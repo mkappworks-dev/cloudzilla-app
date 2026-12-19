@@ -97,17 +97,19 @@ templ GistDetail(data view.GistDetailData) {
 							</svg>
 							<h2 class="font-mono text-[13px] font-medium">{ f.Filename }</h2>
 							<span class="ml-auto max-sm:hidden font-mono text-xs text-muted-foreground">{ gistFileStats(f.Content) }</span>
-							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-								"type":       "button",
-								"class":      "max-sm:ml-auto",
-								"aria-label": "Copy " + f.Filename,
-								"@click":     "navigator.clipboard.writeText($refs.source.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
-							}) {
-								<span x-text="copied ? 'Copied' : 'Copy'" aria-live="polite">Copy</span>
-							}
-							@components.LinkButton(gistRawURL(data.Gist.ID, f.Filename), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"aria-label": "Raw " + f.Filename}) {
-								Raw
-							}
+							<div class="max-sm:ml-auto flex items-center gap-3">
+								@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+									"type":       "button",
+									"class":      "js-only",
+									"aria-label": "Copy " + f.Filename,
+									"@click":     "navigator.clipboard.writeText($refs.source.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+								}) {
+									<span x-text="copied ? 'Copied' : 'Copy'" aria-live="polite">Copy</span>
+								}
+								@components.LinkButton(gistRawURL(data.Gist.ID, f.Filename), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"aria-label": "Raw " + f.Filename}) {
+									Raw
+								}
+							</div>
 						</header>
 						<pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto" x-ref="source"><code>@components.CodeText(f.Content, highlight.BlockWithin(budget, "", f.Filename, f.Content))</code></pre>
 					</section>

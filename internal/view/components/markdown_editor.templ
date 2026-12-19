@@ -10,7 +10,8 @@ type mdEditorOpts struct {
 	textarea                       templ.Attributes
 }
 
-// Tab switching and the toolbar are wired by the global script in the base layout; drafts by
+// Tab switching and the toolbar are wired by the global script in the base layout, so without scripts their strip is
+// js-only and the editor is a bare textarea; drafts by
 // static/markdown-drafts.js and the @ and # suggestions by static/markdown-suggest.js.
 templ MarkdownEditor(id, name, content, placeholder string, rows int) {
 	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows})
@@ -31,7 +32,7 @@ templ MarkdownEditorCompact(id, name, content, placeholder string, rows int, tex
 templ markdownEditor(o mdEditorOpts) {
 	{{ paneHeight := mdPaneHeight(o) }}
 	<div class={ "md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans has-[textarea[aria-invalid=true]]:border-destructive", o.compact) } data-md-editor data-md-plain?={ o.plain }>
-		<div class={ "flex items-center gap-2 border-b border-border group-data-[md-plain]/md:hidden", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
+		<div class={ "js-only flex items-center gap-2 border-b border-border group-data-[md-plain]/md:hidden", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
 			<div role="tablist" aria-label="Editor mode" class="flex">
 				<button type="button" role="tab" id={ o.id + "-tab-write" } aria-controls={ o.id + "-pane-write" } tabindex="0" data-md-tab="write" aria-selected="true" class={ mdTabClass(o.compact), "border-foreground text-foreground font-medium" }>Write</button>
 				<button

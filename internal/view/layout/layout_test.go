@@ -3,6 +3,7 @@ package layout_test
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -332,7 +333,8 @@ func TestBase_SignOutWithoutScripts(t *testing.T) {
 		t.Fatal("a signed-in page has no no-script Sign out form")
 	}
 	form := signedIn[start : strings.Index(signedIn[start:], "</noscript>")+start]
-	for _, want := range []string{`method="POST" action="/api/auth/logout"`, `type="submit"`, `aria-label="Sign out"`} {
+	// A visible label: a bare icon in the corner reads as an alert, not as Sign out.
+	for _, want := range []string{`method="POST" action="/api/auth/logout"`, `type="submit"`, "</svg> Sign out</button>"} {
 		if !strings.Contains(form, want) {
 			t.Errorf("no-script Sign out lacks %s: %s", want, form)
 		}
@@ -359,5 +361,22 @@ func TestBase_ThemeClassComesFromTheScriptAlone(t *testing.T) {
 	}
 	if !strings.Contains(out, `id="theme-toggle" class="js-only `) {
 		t.Error("the theme toggle shows without JavaScript, where it cannot work")
+	}
+}
+
+// The palette needs scripts, so without them its Ctrl K openers hide and a plain link to the search page stands in.
+func TestBase_SearchWithoutScripts(t *testing.T) {
+	out := renderBase(t, view.BasePage{})
+	openers := regexp.MustCompile(`<button [^>]*data-palette-open[^>]*>`).FindAllString(out, -1)
+	if len(openers) != 2 {
+		t.Fatalf("want 2 palette openers, got %d", len(openers))
+	}
+	for _, o := range openers {
+		if !strings.Contains(o, `class="js-only `) {
+			t.Errorf("palette opener shows without scripts: %s", o)
+		}
+	}
+	if !strings.Contains(out, `<noscript><a href="/search"`) {
+		t.Error("no no-script link to the search page")
 	}
 }

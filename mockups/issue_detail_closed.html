@@ -70,7 +70,7 @@
           <form id="desc-form" hidden class="px-4 py-4">
             <div class="border border-border rounded-md bg-card overflow-hidden">
               <div class="md-editor" data-md-editor>
-        <div class="flex items-center gap-2 border-b border-border px-3">
+        <div class="js-only flex items-center gap-2 border-b border-border px-3">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
@@ -472,7 +472,7 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
               <span class="text-[13px] font-medium">Add a comment</span>
             </header>
             <div class="md-editor" data-md-editor>
-        <div class="flex items-center gap-2 border-b border-border px-3">
+        <div class="js-only flex items-center gap-2 border-b border-border px-3">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
@@ -514,7 +514,7 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
         <div data-md-pane="preview" style="height:156px" class="hidden px-4 py-3 prose prose-sm dark:prose-invert max-w-none overflow-y-auto"><p class="text-muted-foreground">Nothing to preview.</p></div>
       </div>
             <div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2">
-              <p class="text-xs text-muted-foreground font-mono flex-1">Markdown supported · drop files to attach</p>
+              <p class="text-xs text-muted-foreground font-mono flex-1">Markdown supported<span class="js-only"> · drop files to attach</span></p>
               <noscript><button type="submit" name="state" value="open" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">Reopen issue</button></noscript>
               <button type="button" id="reopen-btn" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">
                 Reopen issue

@@ -59,7 +59,7 @@
     var tab = c ? 'px-2 py-1.5 text-xs border-b-2 -mb-px' : 'px-3 py-2 text-[13px] border-b-2 -mb-px';
     return `
       <div class="${shell}" data-md-editor>
-        <div class="flex items-center gap-2 border-b border-border ${c ? 'px-1.5' : 'px-3'}">
+        <div class="js-only flex items-center gap-2 border-b border-border ${c ? 'px-1.5' : 'px-3'}">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" id="${uid}-tab-write" aria-controls="${uid}-pane-write" tabindex="0" data-md-tab="write" aria-selected="true" class="${tab} border-foreground text-foreground font-medium">Write</button>
             <button type="button" role="tab" id="${uid}-tab-preview" aria-controls="${uid}-pane-preview" tabindex="-1" data-md-tab="preview" aria-selected="false" class="${tab} border-transparent text-muted-foreground hover:text-foreground">Preview</button>
