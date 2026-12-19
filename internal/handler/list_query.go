@@ -296,7 +296,27 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 	return d
 }
 
-// listChips has one removable chip per filter qualifier. The state shows as the active tab, not as a chip.
+// filteredTabCounts counts each state tab under the list's filters, so "Open 9" never sits over one result. The current
+// tab reuses the list's own total; the others cost one count query each, only while a filter is set.
+func filteredTabCounts(states []string, current string, currentTotal int, count func(state string) (int, error)) (map[string]int, error) {
+	counts := make(map[string]int, len(states))
+	var firstErr error
+	for _, s := range states {
+		if s == current {
+			counts[s] = currentTotal
+			continue
+		}
+		n, err := count(s)
+		if err != nil && firstErr == nil {
+			firstErr = err
+		}
+		counts[s] = n
+	}
+	return counts, firstErr
+}
+
+// listChips has one removable chip per filter qualifier. The state shows as the active tab and the order on the Sort
+// button, not as chips.
 func listChips(link func(listquery.Query) string, q listquery.Query) []components.ListFilterChip {
 	var chips []components.ListFilterChip
 	add := func(key, value string) {
@@ -334,9 +354,6 @@ func listChips(link func(listquery.Query) string, q listquery.Query) []component
 	}
 	if q.CI != "" {
 		add(listquery.KeyCI, q.CI)
-	}
-	if q.Sort != "" {
-		add(listquery.KeySort, q.Sort)
 	}
 	return chips
 }
