@@ -165,8 +165,12 @@ func TestAdminInvite_WithOrgRole(t *testing.T) {
 	}
 
 	email := "b_" + sfx + "@test.invalid"
-	if body := invite(email, orgName, "owner"); !inviteLink.MatchString(body) {
+	body = invite(email, orgName, "owner")
+	if !inviteLink.MatchString(body) {
 		t.Fatalf("no link: %.400s", body)
+	}
+	if !strings.Contains(body, email) || !strings.Contains(body, `<span class="font-medium">`+orgName+`</span> as Owner`) {
+		t.Errorf("the created link should name the recipient, organization and role: %.800s", body)
 	}
 	var gotOrg int64
 	var gotRole string

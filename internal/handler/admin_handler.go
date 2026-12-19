@@ -154,6 +154,9 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		h.render(w, r, fragments.AdminInviteCreated(view.AdminInviteCreatedData{
 			Link:               h.Cfg.Server.BaseURL + "/invite/" + inv.Token,
+			Email:              inv.Email,
+			OrgName:            inv.OrgName,
+			OrgRole:            inv.OrgRole,
 			PendingInvitations: pending,
 		}))
 		return

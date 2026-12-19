@@ -111,7 +111,7 @@ func TestAdminUsers_DialogButtonsRenderAndClose(t *testing.T) {
 	for _, c := range []templ.Component{
 		pages.AdminUsers(view.AdminUsersData{PerPage: 50}),
 		fragments.AdminInviteForm(view.AdminInviteFormData{Email: "a@example.test", Error: "taken"}),
-		fragments.AdminInviteCreated(view.AdminInviteCreatedData{Link: "http://x/invite/t", PendingInvitations: 2}),
+		fragments.AdminInviteCreated(view.AdminInviteCreatedData{Link: "http://x/invite/t", Email: "bo@example.test", PendingInvitations: 2}),
 		fragments.AdminNewUserForm(view.AdminNewUserFormData{UsernameError: "taken"}),
 		fragments.AdminUserCreated(view.AdminUserCreatedData{Username: "alice", Link: "http://x/auth/password/reset/t"}),
 	} {
@@ -123,7 +123,7 @@ func TestAdminUsers_DialogButtonsRenderAndClose(t *testing.T) {
 	if strings.Contains(out, "failed sanitization") {
 		t.Error("a dialog attribute failed templ's sanitization")
 	}
-	for _, want := range []string{`data-dialog-close`, `data-admin-dialog="invite-dialog"`, `data-admin-dialog="newuser-dialog"`, `2 pending invitations`, `@alice created`} {
+	for _, want := range []string{`data-dialog-close`, `data-admin-dialog="invite-dialog"`, `data-admin-dialog="newuser-dialog"`, `2 pending invitations`, `@alice created`, `bo@example.test`, `No organization`, `placeholder="Organization name (optional)"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("dialogs lack %s", want)
 		}
