@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 50 and Claude shard 6 finding 8 (`w12-commit-large-diff`, `w11-commit-outline`, `w12-commit-collapsed-all` at 390).
 
@@ -17,5 +17,11 @@ A file collapsed for size shows "Large diff · 520 lines" at 1440 but the note i
 
 ## Acceptance criteria
 
-- [ ] At 390 a size-collapsed file says why in both themes
-- [ ] No red −0 on added-only files; mock and real match
+- [x] At 390 a size-collapsed file says why in both themes
+- [x] No red −0 on added-only files; mock and real match
+
+## Comments
+
+Claude, 2026-12-19: below `sm` the path and the note stack in one column, and `components.DiffCounts` leaves out a zero
+side in the file header and the outline (the PR Files tab already did). Checked on a 520-line added file at 1440, 820
+and 390 in both themes, real and mock: the note shows at every width and no `−0` is visible.

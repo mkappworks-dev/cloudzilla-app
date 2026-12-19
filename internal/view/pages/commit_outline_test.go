@@ -70,6 +70,9 @@ func TestCommit_LargeFileRendersCollapsed(t *testing.T) {
 	if !strings.Contains(out, "Large diff · 1,204 lines") {
 		t.Errorf("the collapsed file's header does not say why it is collapsed")
 	}
+	if strings.Contains(out, `max-sm:hidden">Large diff`) {
+		t.Errorf("a phone must also say why the file is collapsed")
+	}
 	if !strings.Contains(out, `id="diff-collapse-all"`) {
 		t.Errorf("no Collapse all control")
 	}

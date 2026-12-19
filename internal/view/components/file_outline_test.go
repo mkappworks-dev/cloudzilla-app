@@ -39,10 +39,10 @@ func TestFileOutline_OneEntryPerFileWithStatusCountsAndAnchor(t *testing.T) {
 	}
 	for i, want := range [][]string{
 		{`href="#diff-0"`, "Modified:", "●", "src/a.go", "+3", "−1"},
-		{`href="#diff-1"`, "Added:", ">+<", "new.txt", "+2", "−0"},
-		{`href="#diff-2"`, "Deleted:", ">−<", "gone.txt", "+0", "−4"},
-		{`href="#diff-3"`, "Renamed:", "→", "docs/old.md → docs/guides/new.md", "+0", "−0"},
-		{`href="#diff-4"`, "Modified:", "run.sh", "+0", "−0"},
+		{`href="#diff-1"`, "Added:", ">+<", "new.txt", "+2"},
+		{`href="#diff-2"`, "Deleted:", ">−<", "gone.txt", "−4"},
+		{`href="#diff-3"`, "Renamed:", "→", "docs/old.md → docs/guides/new.md"},
+		{`href="#diff-4"`, "Modified:", "run.sh"},
 		{`href="#diff-5"`, "Modified:", "logo.png", "binary"},
 	} {
 		for _, s := range want {
@@ -53,6 +53,11 @@ func TestFileOutline_OneEntryPerFileWithStatusCountsAndAnchor(t *testing.T) {
 	}
 	if !strings.Contains(entries[3], `title="docs/old.md → docs/guides/new.md"`) {
 		t.Errorf("a rename's full path belongs in title:\n%s", entries[3])
+	}
+	for i, e := range entries {
+		if strings.Contains(e, "+0<") || strings.Contains(e, "−0<") {
+			t.Errorf("entry %d shows a zero count:\n%s", i, e)
+		}
 	}
 	if strings.Contains(entries[5], "+0") {
 		t.Errorf("a binary file shows no line counts:\n%s", entries[5])
