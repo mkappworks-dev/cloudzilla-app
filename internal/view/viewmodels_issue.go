@@ -109,6 +109,8 @@ type IssueNewData struct {
 	TemplateConfig service.IssueTemplateConfig
 	// Selected is the pre-filled body when a specific template was chosen.
 	Selected string
+	// SelectedTemplate is the applied template's slug; empty on a blank issue.
+	SelectedTemplate string
 	// ShowForm is true when the form should be shown (vs. the template chooser).
 	ShowForm bool
 	CanWrite bool

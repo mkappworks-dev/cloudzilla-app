@@ -36,10 +36,10 @@
         <section aria-labelledby="categories">
           <h2 id="categories" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Category</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <a href="#" data-category="1" aria-current="true" class="rounded-md border p-4 transition border-border bg-muted">
+            <a href="#" data-category="1" aria-current="true" class="rounded-md border p-4 transition border-primary ring-1 ring-primary bg-primary/10 text-foreground">
               <div class="flex items-center gap-2">
                 <p class="text-[13px] font-medium">General</p>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="ml-auto text-success" aria-label="Selected"><path d="M20 6L9 17l-5-5"></path></svg>
+                <span class="ml-auto grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span>
               </div>
               <p class="mt-1 text-[12px] text-muted-foreground">Open conversation about anything related to the project.</p>
             </a>
@@ -122,18 +122,20 @@
 <script>
 (function () {
   var cards = document.querySelectorAll('[data-category]');
-  var check = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="ml-auto text-success" aria-label="Selected"><path d="M20 6L9 17l-5-5"></path></svg>';
+  var check = '<span class="ml-auto grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span>';
+  var selected = 'border-primary ring-1 ring-primary bg-primary/10 text-foreground'.split(' ');
   cards.forEach(function (card) {
     card.addEventListener('click', function (e) {
       e.preventDefault();
       cards.forEach(function (c) {
         var on = c === card;
-        c.classList.toggle('bg-muted', on);
+        selected.forEach(function (k) { c.classList.toggle(k, on); });
+        c.classList.toggle('border-border', !on);
         c.classList.toggle('bg-card', !on);
         c.classList.toggle('hover:bg-muted/50', !on);
         if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
         var row = c.firstElementChild;
-        var mark = row.querySelector('svg');
+        var mark = row.querySelector('span');
         if (mark) mark.remove();
         if (on) row.insertAdjacentHTML('beforeend', check);
       });
