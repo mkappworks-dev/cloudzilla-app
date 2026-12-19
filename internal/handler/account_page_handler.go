@@ -506,7 +506,7 @@ func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comme
 			Title:        pr.Title,
 			Author:       pr.AuthorName,
 			State:        state,
-			HideState:    state == stateFilter,
+			HideState:    state == stateFilter || stateFilter == "ready" && state == "open",
 			CommentCount: comments[pr.ID],
 			Conflicts:    markers[pr.ID].HasConflicts,
 			Unresolved:   markers[pr.ID].UnresolvedThreads,

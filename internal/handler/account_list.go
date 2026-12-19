@@ -168,7 +168,12 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 
 	// The tabs show open and closed, so only the other states need a chip to be seen and removed.
 	if q.State != "" && q.State != "closed" {
-		chip := components.ListFilterChip{Label: listquery.Token(listquery.KeyIs, q.State), RemoveHref: link(q.Without(listquery.KeyIs, ""))}
+		label := listquery.Token(listquery.KeyIs, q.State)
+		if q.State == "ready" {
+			// is:ready alone reads as ready to merge; the filter is every open non-draft, blocked ones included.
+			label = "Ready for review"
+		}
+		chip := components.ListFilterChip{Label: label, RemoveHref: link(q.Without(listquery.KeyIs, ""))}
 		d.Chips = append([]components.ListFilterChip{chip}, d.Chips...)
 	}
 	return d

@@ -17,7 +17,14 @@ templ AccountPulls(data view.AccountPullsData) {
 			@components.ListFilterBar(data.Filter)
 			if len(data.Rows) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="mypr-list">
-					<h2 id="mypr-list" class="sr-only">Your pull requests</h2>
+					if data.StateFilter == "ready" {
+						<header class="px-4 py-2.5 border-b border-border bg-muted/40">
+							<h2 id="mypr-list" class="text-[13px] font-medium">Ready for review</h2>
+							<p class="text-[12px] text-muted-foreground">Open and not a draft. A row marked Conflicts or Changes requested can't merge yet.</p>
+						</header>
+					} else {
+						<h2 id="mypr-list" class="sr-only">Your pull requests</h2>
+					}
 					<ul data-shortcut-list>
 						for _, row := range data.Rows {
 							@components.PRListRow(row)
@@ -25,6 +32,10 @@ templ AccountPulls(data view.AccountPullsData) {
 					</ul>
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
+			} else if data.StateFilter == "ready" && data.Filter.HasFilters {
+				@accountListNoMatch("pull requests ready for review", "", data.ClearURL)
+			} else if data.StateFilter == "ready" {
+				@components.EmptyState("No pull requests ready for review.")
 			} else if data.Filter.HasFilters {
 				@accountListNoMatch("pull requests", data.StateFilter, data.ClearURL)
 			} else {
