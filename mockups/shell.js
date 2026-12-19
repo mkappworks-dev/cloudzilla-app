@@ -983,3 +983,10 @@
   p.src = '/assets/popover-fit.js';
   document.head.appendChild(p);
 })();
+
+// list-filter.js folds a filter bar's menus into one Filters button on a phone, as components.ListFilterBar does.
+(function () {
+  var s = document.createElement('script');
+  s.src = 'list-filter.js';
+  document.head.appendChild(s);
+})();

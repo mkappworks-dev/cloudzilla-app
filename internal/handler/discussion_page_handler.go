@@ -275,7 +275,7 @@ func discussionFilterData(base string, q listquery.Query, total int, authors []s
 		}
 	}
 
-	sort := components.ListFilterMenu{Title: "Sort", Base: q.Without(listquery.KeySort, "").String()}
+	sort := components.ListFilterMenu{Title: "Sort", Sort: true, Base: q.Without(listquery.KeySort, "").String()}
 	for _, s := range []struct{ value, label string }{
 		{"newest", "Newest"}, {"oldest", "Oldest"}, {"updated", "Recently active"}, {"comments", "Most replies"},
 	} {

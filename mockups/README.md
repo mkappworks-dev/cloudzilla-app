@@ -24,6 +24,8 @@ extension: `/pr`, `/blob`, `/settings`.
   a `<select data-select-menu>` opens the same listbox as `components.Select` in the app.
 - `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the
   saved-replies menu in every editor toolbar, with sample replies.
+- `list-filter.js`, loaded by `shell.js`, gives every filter bar (`#list-filter-search` and its menus) the phone layout
+  of `components.ListFilterBar`: the menus but Sort fold into one Filters disclosure. Mocks write the desktop row.
 
 ## Keeping a mock honest
 
