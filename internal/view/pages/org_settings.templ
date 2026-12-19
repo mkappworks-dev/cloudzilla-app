@@ -11,6 +11,25 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
+func orgSettingsNavItems(data view.OrgSettingsData) []components.SettingsSidebarItem {
+	items := []components.SettingsSidebarItem{
+		{Label: "General", Href: "#general"},
+		{Label: "Members", Href: "#members", Count: strconv.Itoa(data.MemberCount)},
+		{Label: "Teams", Href: "#teams"},
+		{Label: "Repository defaults", Href: "#repo-defaults"},
+		{Label: "Webhooks", Href: "#webhooks"},
+	}
+	if data.CI != nil {
+		items = append(items, components.SettingsSidebarItem{Label: "CI/CD", Href: "#ci"})
+	}
+	return append(items, []components.SettingsSidebarItem{
+		{Label: "Packages", Href: "#packages"},
+		{Label: "Audit log", Href: "#audit"},
+		{Label: "Transfer ownership", Href: "#transfer", Danger: true},
+		{Label: "Delete organization", Href: "#delete", Danger: true},
+	}...)
+}
+
 templ OrgSettings(data view.OrgSettingsData) {
 	@layout.Base(data.BasePage, data.Org.Name+" — Settings") {
 		<div class="space-y-8">
@@ -34,25 +53,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 
-				<aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
-					<nav data-scroll-strip class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-						<a href="#general" class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">General</a>
-						<a href="#members" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2">
-							Members <span class="ml-auto font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.MemberCount) }</span>
-						</a>
-						<a href="#teams" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
-						<a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
-						<a href="#webhooks" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
-						if data.CI != nil {
-							<a href="#ci" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">CI/CD</a>
-						}
-						<a href="#packages" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
-						<a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
-						<p class="hidden lg:block font-mono text-xs uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
-						<a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
-						<a href="#delete" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Delete organization</a>
-					</nav>
-				</aside>
+				@components.SettingsSidebar(components.SettingsSidebarData{Items: orgSettingsNavItems(data)})
 
 				<div class="col-span-12 lg:col-span-1 space-y-10">
 

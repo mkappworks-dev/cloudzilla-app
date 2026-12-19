@@ -12,6 +12,23 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
+var accountSettingsNavItems = []components.SettingsSidebarItem{
+	{Label: "Profile", Href: "#profile"},
+	{Label: "Email", Href: "#email"},
+	{Label: "Appearance", Href: "#appearance"},
+	{Label: "Keyboard shortcuts", Href: "#keyboard"},
+	{Label: "Notifications", Href: "#notifications"},
+	{Label: "Saved replies", Href: "#saved-replies"},
+	{Label: "Security", Href: "#security"},
+	{Label: "Sessions", Href: "#sessions"},
+	{Label: "SSH keys", Href: "#ssh-keys"},
+	{Label: "Signing keys", Href: "#signing-keys"},
+	{Label: "Access tokens", Href: "#tokens"},
+	{Label: "OAuth apps", Href: "#oauth-apps"},
+	{Label: "Packages", Href: "#packages"},
+	{Label: "Delete account", Href: "#delete", Danger: true},
+}
+
 templ Settings(data view.SettingsData) {
 	@layout.Base(data.BasePage, "Account settings") {
 		if data.Confirm.Any() {
@@ -25,25 +42,7 @@ templ Settings(data view.SettingsData) {
 			<div role="alert" class="mb-6 border border-destructive/40 bg-destructive/10 text-destructive rounded-md px-4 py-2 text-[13px]">{ SettingsErrorMessage(data.ProfileError) }</div>
 		}
 		<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
-			<aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
-				<nav data-scroll-strip class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-					@settingsNavLink("#profile", "Profile", true)
-					@settingsNavLink("#email", "Email", false)
-					@settingsNavLink("#appearance", "Appearance", false)
-					@settingsNavLink("#keyboard", "Keyboard shortcuts", false)
-					@settingsNavLink("#notifications", "Notifications", false)
-					@settingsNavLink("#saved-replies", "Saved replies", false)
-					@settingsNavLink("#security", "Security", false)
-					@settingsNavLink("#sessions", "Sessions", false)
-					@settingsNavLink("#ssh-keys", "SSH keys", false)
-					@settingsNavLink("#signing-keys", "Signing keys", false)
-					@settingsNavLink("#tokens", "Access tokens", false)
-					@settingsNavLink("#oauth-apps", "OAuth apps", false)
-					@settingsNavLink("#packages", "Packages", false)
-					<p class="hidden lg:block font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
-					<a href="#delete" class="block shrink-0 px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
-				</nav>
-			</aside>
+			@components.SettingsSidebar(components.SettingsSidebarData{Items: accountSettingsNavItems})
 			<div class="col-span-12 lg:col-span-1 space-y-8">
 				@settingsProfileSection(data)
 				@settingsEmailsSection(data)
@@ -61,14 +60,6 @@ templ Settings(data view.SettingsData) {
 				@settingsDangerSection(data)
 			</div>
 		</div>
-	}
-}
-
-templ settingsNavLink(href, label string, active bool) {
-	if active {
-		<a href={ templ.SafeURL(href) } class="block shrink-0 px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">{ label }</a>
-	} else {
-		<a href={ templ.SafeURL(href) } class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">{ label }</a>
 	}
 }
 

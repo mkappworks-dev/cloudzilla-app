@@ -24,22 +24,49 @@
 
   <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
     <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
-      <nav data-scroll-strip class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <a href="#profile" class="block shrink-0 px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">Profile</a>
-        <a href="#email" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
-        <a href="#appearance" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
-        <a href="#keyboard" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Keyboard shortcuts</a>
-        <a href="#notifications" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
-        <a href="#saved-replies" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
-        <a href="#security" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Security</a>
-        <a href="#sessions" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
-        <a href="#ssh-keys" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">SSH keys</a>
-        <a href="#signing-keys" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Signing keys</a>
-        <a href="#tokens" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
-        <a href="#oauth-apps" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
-        <a href="#packages" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
-        <p class="hidden lg:block font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
-        <a href="#delete" class="block shrink-0 px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
+      <nav aria-label="Settings sections" class="md:hidden pb-2">
+        <details data-settings-picker class="group relative">
+          <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent">
+            <span class="text-muted-foreground">Section</span>
+            <span data-settings-current class="min-w-0 truncate font-medium text-foreground">Profile</span>
+            <svg class="ml-auto shrink-0 text-muted-foreground transition-transform group-open:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <div class="absolute inset-x-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg p-1 flex flex-col gap-0.5 text-[13px]">
+            <a href="#profile" data-label="Profile" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Profile</a>
+            <a href="#email" data-label="Email" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
+            <a href="#appearance" data-label="Appearance" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
+            <a href="#keyboard" data-label="Keyboard shortcuts" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Keyboard shortcuts</a>
+            <a href="#notifications" data-label="Notifications" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
+            <a href="#saved-replies" data-label="Saved replies" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
+            <a href="#security" data-label="Security" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Security</a>
+            <a href="#sessions" data-label="Sessions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
+            <a href="#ssh-keys" data-label="SSH keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">SSH keys</a>
+            <a href="#signing-keys" data-label="Signing keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Signing keys</a>
+            <a href="#tokens" data-label="Access tokens" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
+            <a href="#oauth-apps" data-label="OAuth apps" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
+            <a href="#packages" data-label="Packages" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
+            <p class="mt-2 mb-0.5 px-2.5 pt-2 border-t border-border font-mono text-xs uppercase tracking-wider text-destructive">Danger zone</p>
+            <a href="#delete" data-label="Delete account" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete account</a>
+          </div>
+        </details>
+      </nav>
+      <nav data-scroll-strip aria-label="Settings sections" class="max-md:hidden lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <a href="#profile" data-label="Profile" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Profile</a>
+        <a href="#email" data-label="Email" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
+        <a href="#appearance" data-label="Appearance" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
+        <a href="#keyboard" data-label="Keyboard shortcuts" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Keyboard shortcuts</a>
+        <a href="#notifications" data-label="Notifications" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
+        <a href="#saved-replies" data-label="Saved replies" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
+        <a href="#security" data-label="Security" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Security</a>
+        <a href="#sessions" data-label="Sessions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
+        <a href="#ssh-keys" data-label="SSH keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">SSH keys</a>
+        <a href="#signing-keys" data-label="Signing keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Signing keys</a>
+        <a href="#tokens" data-label="Access tokens" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
+        <a href="#oauth-apps" data-label="OAuth apps" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
+        <a href="#packages" data-label="Packages" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
+        <span aria-hidden="true" class="lg:hidden shrink-0 w-px my-1 mx-1 bg-border"></span>
+        <p class="hidden lg:block font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p>
+        <a href="#delete" data-label="Delete account" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete account</a>
       </nav>
     </aside>
 
