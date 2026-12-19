@@ -844,7 +844,8 @@ Two independent reviewers, as in wave 13: Codex (GPT-6.3 Astra, high) over all 2
 Down 0.13 overall; tablet and phone hold (+0.02). Most of the drop is in Interaction (-0.37), Content (-0.27) and Empty
 / error / edge (-0.24), and much of it traces to one harness artefact: this seed put the `pull` fixture in the same
 repository as the enriched CI runs, so the pull request said "All checks have passed" above a failed run (see Not
-tickets). Both reviewers made it their first finding. Feature completeness is the only dimension up (+0.10).
+tickets). Both reviewers made it their first finding. Feature completeness is the only dimension up (+0.10). With those
+states re-shot on consistent data the overall is 8.41 (-0.07); see [Corrected scores](#corrected-scores).
 
 | Dimension | Wave 13 mean | Claude | Codex | Wave 14 mean | Δ wave 13 |
 | --- | --- | --- | --- | --- | --- |
@@ -994,3 +995,41 @@ re-authentication lockout lives in the database, so each pass clears `reauth_fai
 `w14-admin-mode-locked` runs last. Six passes ran one theme at a time per width; six menu states were re-shot at 390
 after opening the phone Filters sheet first (#434 moved the menus into it). Container, servers and scratch data were
 removed afterwards.
+
+### Corrected scores
+
+After the PR, `pull`, `pull-commits`, `pull-files` and `pull-checks` were re-shot at all three widths in both themes on
+a pull request whose checks agree: `ines-novak/frosty-widget` #1 on a fresh seed, its changes-requested review removed,
+siteadmin given write access and its head commit two passing statuses, with no run in that repository. The same two
+reviewers that saw them (the Codex run and Claude shard 2) viewed the corrected shots and revised their scores for the
+whole review. Codex withdrew its findings 1 and 2, narrowed 9 and 19, and added two small phone findings (the
+`pull-checks` summary wraps into three columns at 390; a hunk range cuts beside "15 hidden lines" in `pull-files`);
+Claude shard 2 withdrew its findings 1 and 2. The "3 of 5 jobs passed" count is still real: the corrected fixture has no
+run, and `internal/handler/pull_checks_runs.go` counts skipped jobs as passed, so ticket 191 stands.
+
+| Dimension | Wave 13 mean | Claude | Codex | Corrected mean | Δ wave 13 | First pass |
+| --- | --- | --- | --- | --- | --- | --- |
+| Visual design | 8.60 | 8.43 | 8.75 | 8.59 | -0.01 | 8.59 |
+| Information architecture | 8.40 | 8.25 | 8.50 | 8.38 | -0.03 | 8.38 |
+| Interaction & feedback | 8.46 | 8.21 | 8.50 | 8.36 | -0.10 | 8.09 |
+| Empty / error / edge | 8.58 | 8.21 | 8.50 | 8.36 | -0.22 | 8.34 |
+| Accessibility | 8.06 | 8.00 | 8.00 | 8.00 | -0.06 | 8.00 |
+| Content & microcopy | 8.50 | 8.25 | 8.50 | 8.38 | -0.12 | 8.23 |
+| Dark mode | 8.85 | 8.79 | 8.75 | 8.77 | -0.08 | 8.77 |
+| Feature completeness | 8.35 | 8.14 | 8.75 | 8.45 | +0.10 | 8.45 |
+| **Overall** | **8.48** | **8.29** | **8.53** | **8.41** | **-0.07** | **8.35** |
+| Tablet and phone layout (not in the mean) | 8.02 | 8.07 | 8.00 | 8.04 | +0.02 | 8.04 |
+
+| Page or area | Wave 13 | Claude | Codex | Corrected mean | Δ wave 13 | First pass |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pull request conversation and merge box | 8.75 | 8.31 | 8.75 | 8.53 | -0.22 | 7.97 |
+| Pull request files and review | 8.44 | 8.35 | 8.50 | 8.43 | -0.01 | 8.40 |
+| Actions (list, run, statuses) | 8.25 | 8.15 | 8.25 | 8.20 | -0.05 | 8.07 |
+
+Every other page row is unchanged. The remaining -0.07 is within a single Codex run's swing; the one real dip is Empty /
+error / edge (-0.22), from findings in the states added for wave 13's changes (the Filters sheet hides its values, the
+log toolbar's icons have no names).
+
+`cz-admin seed` with the same seed on the same binary built a different world an hour apart (brave-relay #1 closed, the
+runs in `siteadmin/rapid-kiln`, one discussion), so waves are not scored on identical data either. For wave 15, keep CI
+enrichment out of the `pull` fixture's repository and check the seed world before remapping.
