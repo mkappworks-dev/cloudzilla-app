@@ -81,3 +81,9 @@ and 390 in both themes; no dimension at 9.5. Down 0.37 from wave 10, which score
 and 390 (tablet and phone 7.15, kept out of the mean). Scores, findings, feature gaps and the harness are in audit.md;
 findings both reviewers named are tickets 139–147, fixed on `fix/uiux-polish-wave-11` with ticket 138 (no-JavaScript
 Close, Reopen and gist comments). Stays open for the next wave.
+
+2026-12-19 (wave 12 re-score): 8.38 at f5810dd4 (Claude 8.20, Codex 8.56), two reviewers over 232 states at 1440, 820 and
+390 in both themes; no dimension at 9.5. Up 0.29 from wave 11, and tablet and phone up 0.72 to 7.88 after #424 and tickets
+139–147. Discussions dropped to 7.50 on a harness artefact (seeded replies with no author). Scores, findings, feature gaps
+and the harness are in audit.md; findings both reviewers named are tickets 153–173 (`ready-for-agent`), not fixed here.
+Stays open for the next wave.
