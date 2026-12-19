@@ -37,287 +37,319 @@ templ OrgSettings(data view.OrgSettingsData) {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
 
-			<section class="flex flex-wrap items-start justify-between gap-4">
-				<div class="min-w-0">
-					<p class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
-						<a href="/organizations" class="hover:text-foreground">Organizations</a>
-						<span class="opacity-40" aria-hidden="true">/</span>
-						<a href={ templ.SafeURL("/" + data.Org.Name) } class="hover:text-foreground">{ data.Org.Name }</a>
-						<span class="opacity-40" aria-hidden="true">/</span>
-						<span class="text-foreground">Settings</span>
-					</p>
-					<h1 class="text-2xl font-semibold tracking-tight">{ data.Org.Name } settings</h1>
-					<p class="mt-1 text-[13px] text-muted-foreground">Members, teams, repository defaults, webhooks, and danger zone.</p>
-				</div>
-			</section>
+			@settingsPageHeader([]settingsCrumb{{Label: "Organizations", Href: "/organizations"}, {Label: data.Org.Name, Href: "/" + data.Org.Name}}, data.Org.Name+" settings", "Members, teams, repository defaults, webhooks, and danger zone.")
 
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 
 				@components.SettingsSidebar(components.SettingsSidebarData{Items: orgSettingsNavItems(data)})
 
-				<div class="col-span-12 lg:col-span-1 space-y-10">
+				<div class="col-span-12 lg:col-span-1 space-y-8">
 
-					<section id="general" class="rounded-md border border-border bg-card p-6">
-						<h2 class="text-base font-semibold tracking-tight mb-1">General</h2>
-						<p class={ templ.KV("mb-6", data.QuotaSummary == ""), templ.KV("mb-1", data.QuotaSummary != ""), "text-[12.5px] text-muted-foreground" }>How { data.Org.Name } appears across Cloudzilla.</p>
-						@usageLine(data.QuotaSummary)
-						<div class="mb-5">
-							@fragments.AvatarControl(fragments.AvatarControlData{
-								Name:      data.Org.Name,
-								AvatarKey: data.Org.AvatarKey,
-								UploadURL: "/orgs/" + data.Org.Name + "/settings/avatar",
-								RemoveURL: "/orgs/" + data.Org.Name + "/settings/avatar/delete",
-								ErrorSlot: "org-avatar-form-error",
-							})
-						</div>
-
-						<form
-							hx-post={ "/api/orgs/" + data.Org.Name + "/rename" }
-							hx-swap="none"
-							data-toast="Organization renamed"
-							data-confirm-identity="Rename"
-							x-data={ templ.JSONString(map[string]string{"current": data.Org.Name, "name": data.Org.Name}) }
-							class="mb-5 space-y-1.5"
-						>
-							<label class="block text-[12px] font-medium text-muted-foreground" for="org-slug">URL slug</label>
-							<div id="org-rename-form-error" class="empty:hidden"></div>
-							<div class="flex flex-wrap items-end gap-3">
-								<div class="flex min-w-0 flex-1 items-center gap-2">
-									<span class="text-[13px] text-muted-foreground font-mono">/</span>
-									<input id="org-slug" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-								</div>
-								@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-									"type":                "submit",
-									"x-bind:disabled":     "name === current",
-									"data-confirm-action": "true",
-									"data-confirm-title":  "Rename this organization?",
-									":data-confirm-msg":   "'It will move to /' + name + '. Old links and git remotes keep redirecting until another user or organization takes the old name.'",
-									"data-confirm-label":  "Rename",
-									"data-confirm-danger": "true",
-								}) {
-									Rename
+					<section id="general" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<h2 class="text-base font-semibold tracking-tight">General</h2>
+								@components.CardDescription() {
+									How { data.Org.Name } appears across Cloudzilla.
 								}
-							</div>
-							<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the slug to enable Rename.</p>
-							<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
-						</form>
-
-						<form hx-post={ "/api/orgs/" + data.Org.Name + "/profile" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-profile-form-error').textContent=''" class="space-y-5" data-toast="Organization saved">
-							<div id="org-profile-form-error" class="empty:hidden"></div>
-							<div>
-								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-display-name">Display name</label>
-								@components.Input(templ.Attributes{
-									"id":    "org-display-name",
-									"type":  "text",
-									"name":  "display_name",
-									"value": data.Org.DisplayName,
-								})
-							</div>
-
-							<div>
-								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-description">Description</label>
-								<textarea id="org-description" name="description" rows="3" class="w-full bg-field border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">{ data.Org.Description }</textarea>
-							</div>
-
-							<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-								<div>
-									<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-website">Website</label>
-									@components.Input(templ.Attributes{
-										"id":          "org-website",
-										"type":        "url",
-										"name":        "website",
-										"value":       data.Org.Website,
-										"placeholder": "https://example.com",
-										"class":       "font-mono",
+							}
+							@components.CardContent() {
+								@usageLine(data.QuotaSummary)
+								<div class="mb-5">
+									@fragments.AvatarControl(fragments.AvatarControlData{
+										Name:      data.Org.Name,
+										AvatarKey: data.Org.AvatarKey,
+										UploadURL: "/orgs/" + data.Org.Name + "/settings/avatar",
+										RemoveURL: "/orgs/" + data.Org.Name + "/settings/avatar/delete",
+										ErrorSlot: "org-avatar-form-error",
 									})
 								</div>
-								<div>
-									<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-location">Location</label>
-									@components.Input(templ.Attributes{
-										"id":          "org-location",
-										"type":        "text",
-										"name":        "location",
-										"value":       data.Org.Location,
-										"placeholder": "City · Remote",
-									})
-								</div>
-							</div>
 
-							<div>
-								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-contact-email">Contact email</label>
-								@components.Input(templ.Attributes{
-									"id":          "org-contact-email",
-									"type":        "email",
-									"name":        "contact_email",
-									"value":       data.Org.ContactEmail,
-									"placeholder": "hello@example.com",
-									"class":       "font-mono",
-								})
-								<p class="mt-1 text-xs text-muted-foreground">Shown on the public organization profile.</p>
-							</div>
+								<form hx-post={ "/api/orgs/" + data.Org.Name + "/profile" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-profile-form-error').textContent=''" class="space-y-5" data-toast="Organization saved">
+									<div id="org-profile-form-error" class="empty:hidden"></div>
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-display-name">Display name</label>
+										@components.Input(templ.Attributes{
+											"id":    "org-display-name",
+											"type":  "text",
+											"name":  "display_name",
+											"value": data.Org.DisplayName,
+										})
+									</div>
 
-							<div class="flex items-center justify-end gap-2">
-								@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "reset"}) {
-									Cancel
-								}
-								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Save changes
-								}
-							</div>
-						</form>
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-description">Description</label>
+										<textarea id="org-description" name="description" rows="3" class="w-full bg-field border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">{ data.Org.Description }</textarea>
+									</div>
+
+									<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+										<div>
+											<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-website">Website</label>
+											@components.Input(templ.Attributes{
+												"id":          "org-website",
+												"type":        "url",
+												"name":        "website",
+												"value":       data.Org.Website,
+												"placeholder": "https://example.com",
+												"class":       "font-mono",
+											})
+										</div>
+										<div>
+											<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-location">Location</label>
+											@components.Input(templ.Attributes{
+												"id":          "org-location",
+												"type":        "text",
+												"name":        "location",
+												"value":       data.Org.Location,
+												"placeholder": "City · Remote",
+											})
+										</div>
+									</div>
+
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-contact-email">Contact email</label>
+										@components.Input(templ.Attributes{
+											"id":          "org-contact-email",
+											"type":        "email",
+											"name":        "contact_email",
+											"value":       data.Org.ContactEmail,
+											"placeholder": "hello@example.com",
+											"class":       "font-mono",
+										})
+										<p class="mt-1 text-xs text-muted-foreground">Shown on the public organization profile.</p>
+									</div>
+
+									<div class="flex items-center justify-end gap-2">
+										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "reset"}) {
+											Cancel
+										}
+										@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+											Save changes
+										}
+									</div>
+								</form>
+							}
+						}
 					</section>
 
-					<section id="members" class="rounded-md border border-border bg-card p-6">
-						<div class="flex items-start justify-between gap-4 mb-4">
-							<div class="min-w-0">
-								<h2 class="text-base font-semibold tracking-tight mb-1">Members</h2>
-								<p class="text-[12.5px] text-muted-foreground">
-									{ strconv.Itoa(data.MemberCount) }
-									if data.MemberCount == 1 {
-										person.
-									} else {
-										people.
+					<section id="rename" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<h2 class="text-base font-semibold tracking-tight">Organization name</h2>
+								@components.CardDescription() {
+									Renaming moves the organization and its repositories to a new URL.
+								}
+							}
+							@components.CardContent() {
+								<form
+									hx-post={ "/api/orgs/" + data.Org.Name + "/rename" }
+									hx-swap="none"
+									data-toast="Organization renamed"
+									data-confirm-identity="Rename"
+									x-data={ templ.JSONString(map[string]string{"current": data.Org.Name, "name": data.Org.Name}) }
+									class="space-y-1.5"
+								>
+									<label class="block text-[12px] font-medium text-muted-foreground" for="org-slug">Organization name</label>
+									<div id="org-rename-form-error" class="empty:hidden"></div>
+									<div class="flex flex-wrap items-end gap-3">
+										<div class="flex min-w-0 flex-1 items-center gap-2">
+											<span class="text-[13px] text-muted-foreground font-mono">/</span>
+											<input id="org-slug" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+										</div>
+										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+											"type":                "submit",
+											"x-bind:disabled":     "name === current",
+											"data-confirm-action": "true",
+											"data-confirm-title":  "Rename this organization?",
+											":data-confirm-msg":   "'It will move to /' + name + '. Old links and git remotes keep redirecting until another user or organization takes the old name.'",
+											"data-confirm-label":  "Rename",
+											"data-confirm-danger": "true",
+										}) {
+											Rename
+										}
+									</div>
+									<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
+									<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
+								</form>
+							}
+						}
+					</section>
+
+					<section id="members" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+									<div class="min-w-0">
+										<h2 class="text-base font-semibold tracking-tight">Members</h2>
+										<p class="mt-1.5 text-[12px] text-muted-foreground">
+											{ strconv.Itoa(data.MemberCount) }
+											if data.MemberCount == 1 {
+												person.
+											} else {
+												people.
+											}
+											Owners create repositories and manage the org; members need a collaborator role on each repository they work on.
+										</p>
+									</div>
+									<button
+										type="button"
+										onclick="document.getElementById('invite-member-dialog').showModal()"
+										class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shrink-0"
+									>
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+										Add member
+									</button>
+								</div>
+							}
+							@components.CardContent() {
+								<div class="flex items-center gap-2 mb-3" data-org-member-filter>
+									<div class="relative flex-1">
+										<label for="org-member-filter-input" class="sr-only">Filter members</label>
+										<input
+											id="org-member-filter-input"
+											type="search"
+											placeholder="Filter by name or @handle…"
+											data-org-member-filter-input
+											class="w-full bg-field border border-input rounded-md pl-8 pr-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"
+										/>
+										<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+									</div>
+									<label for="org-member-filter-role" class="sr-only">Filter by role</label>
+									@components.Select(templ.Attributes{
+										"id": "org-member-filter-role",
+										"data-org-member-filter-role": true,
+										"class": "h-9 text-[13px]",
+										"wrapper": "w-40",
+									}) {
+										<option value="">All roles</option>
+										<option value="owner">Owners</option>
+										<option value="member">Members</option>
 									}
-									Owners create repositories and manage the org; members need a collaborator role on each repository they work on.
-								</p>
-							</div>
-							<button
-								type="button"
-								onclick="document.getElementById('invite-member-dialog').showModal()"
-								class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shrink-0"
-							>
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-								Add member
-							</button>
-						</div>
+								</div>
 
-						<div class="flex items-center gap-2 mb-3" data-org-member-filter>
-							<div class="relative flex-1">
-								<label for="org-member-filter-input" class="sr-only">Filter members</label>
-								<input
-									id="org-member-filter-input"
-									type="search"
-									placeholder="Filter by name or @handle…"
-									data-org-member-filter-input
-									class="w-full bg-field border border-input rounded-md pl-8 pr-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"
-								/>
-								<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-							</div>
-							<label for="org-member-filter-role" class="sr-only">Filter by role</label>
-							@components.Select(templ.Attributes{
-								"id": "org-member-filter-role",
-								"data-org-member-filter-role": true,
-								"class": "h-9 text-[13px]",
-								"wrapper": "w-40",
-							}) {
-								<option value="">All roles</option>
-								<option value="owner">Owners</option>
-								<option value="member">Members</option>
-							}
-						</div>
-
-						@fragments.OrgMembers(view.OrgMembersFragData{
-							OrgName:   data.Org.Name,
-							Members:   data.Members,
-							CanManage: true,
-							ViewerID:  viewerUserID(data.BasePage),
-						})
-
-						<script>
-							(function() {
-								function applyFilter(scope) {
-									var root = scope || document;
-									var qEl = root.querySelector('[data-org-member-filter-input]');
-									var rEl = root.querySelector('[data-org-member-filter-role]');
-									if (!qEl || !rEl) return;
-									var q = (qEl.value || '').trim().toLowerCase();
-									var r = rEl.value || '';
-									document.querySelectorAll('[data-org-member-row]').forEach(function(row) {
-										var name = (row.getAttribute('data-username') || '').toLowerCase();
-										var role = row.getAttribute('data-role') || '';
-										var matchName = q === '' || name.indexOf(q) !== -1;
-										var matchRole = r === '' || role === r;
-										row.style.display = (matchName && matchRole) ? '' : 'none';
-									});
-								}
-								document.addEventListener('input', function(e) {
-									if (e.target.matches('[data-org-member-filter-input]')) applyFilter();
-								});
-								document.addEventListener('change', function(e) {
-									if (e.target.matches('[data-org-member-filter-role]')) applyFilter();
-								});
-								document.body.addEventListener('htmx:after:swap', function(e) {
-									var target = e.detail.ctx.target;
-									if (target && target.id === 'org-members-list') applyFilter();
-								});
-							})();
-						</script>
-					</section>
-
-					<section id="teams" class="rounded-md border border-border bg-card p-6">
-						<div class="flex items-start justify-between gap-4 mb-4">
-							<div>
-								<h2 class="text-base font-semibold tracking-tight mb-1">Teams</h2>
-								<p class="text-[12.5px] text-muted-foreground">Name a group of members. Any member of { data.Org.Name } can see teams; only owners change them.</p>
-							</div>
-							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('team-dialog').showModal()")}) {
-								New team
-							}
-						</div>
-						@fragments.OrgTeams(view.OrgTeamsFragData{OrgName: data.Org.Name, Teams: data.Teams})
-					</section>
-
-					<section id="repo-defaults" class="rounded-md border border-border bg-card p-6">
-						<h2 class="text-base font-semibold tracking-tight mb-1">Repository defaults</h2>
-						<p class="text-[12.5px] text-muted-foreground mb-6">Applied to new repositories created under { data.Org.Name }.</p>
-
-						<form hx-post={ "/api/orgs/" + data.Org.Name + "/repo-defaults" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-repo-defaults-form-error').textContent=''" class="space-y-5" data-toast="Repository defaults saved">
-							<div id="org-repo-defaults-form-error" class="empty:hidden"></div>
-							<div>
-								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-visibility">Default visibility</label>
-								@components.Select(templ.Attributes{
-									"id": "org-default-visibility",
-									"name": "default_repo_visibility",
-									"class": "h-9 text-sm",
-								}) {
-									<option value="private" selected?={ data.Org.DefaultRepoVisibility != "public" }>Private</option>
-									<option value="public" selected?={ data.Org.DefaultRepoVisibility == "public" }>Public</option>
-								}
-							</div>
-							<div>
-								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-branch">Default branch name</label>
-								@components.Input(templ.Attributes{
-									"id":    "org-default-branch",
-									"type":  "text",
-									"name":  "default_branch_name",
-									"value": defaultBranchOrFallback(data.Org.DefaultBranchName),
-									"class": "font-mono",
+								@fragments.OrgMembers(view.OrgMembersFragData{
+									OrgName:   data.Org.Name,
+									Members:   data.Members,
+									CanManage: true,
+									ViewerID:  viewerUserID(data.BasePage),
 								})
-								<p class="mt-1 text-xs text-muted-foreground">Used as the initial branch when an owner creates a repo here.</p>
-							</div>
 
-							<div class="flex items-center justify-end gap-2">
-								@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "reset"}) {
-									Cancel
-								}
-								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Save changes
-								}
-							</div>
-						</form>
+								<script>
+									(function() {
+										function applyFilter(scope) {
+											var root = scope || document;
+											var qEl = root.querySelector('[data-org-member-filter-input]');
+											var rEl = root.querySelector('[data-org-member-filter-role]');
+											if (!qEl || !rEl) return;
+											var q = (qEl.value || '').trim().toLowerCase();
+											var r = rEl.value || '';
+											document.querySelectorAll('[data-org-member-row]').forEach(function(row) {
+												var name = (row.getAttribute('data-username') || '').toLowerCase();
+												var role = row.getAttribute('data-role') || '';
+												var matchName = q === '' || name.indexOf(q) !== -1;
+												var matchRole = r === '' || role === r;
+												row.style.display = (matchName && matchRole) ? '' : 'none';
+											});
+										}
+										document.addEventListener('input', function(e) {
+											if (e.target.matches('[data-org-member-filter-input]')) applyFilter();
+										});
+										document.addEventListener('change', function(e) {
+											if (e.target.matches('[data-org-member-filter-role]')) applyFilter();
+										});
+										document.body.addEventListener('htmx:after:swap', function(e) {
+											var target = e.detail.ctx.target;
+											if (target && target.id === 'org-members-list') applyFilter();
+										});
+									})();
+								</script>
+							}
+						}
 					</section>
 
-					<section id="webhooks" class="rounded-md border border-border bg-card p-6">
-						<div class="flex items-start justify-between gap-4 mb-4">
-							<div>
-								<h2 class="text-base font-semibold tracking-tight mb-1">Webhooks</h2>
-								<p class="text-[12.5px] text-muted-foreground">Receive HTTP POSTs for events in every repository of { data.Org.Name }. Signed with HMAC-SHA256.</p>
-							</div>
-							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('webhook-dialog').showModal()")}) {
-								Add webhook
+					<section id="teams" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+									<div>
+										<h2 class="text-base font-semibold tracking-tight">Teams</h2>
+										<p class="mt-1.5 text-[12px] text-muted-foreground">Name a group of members. Any member of { data.Org.Name } can see teams; only owners change them.</p>
+									</div>
+									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('team-dialog').showModal()")}) {
+										New team
+									}
+								</div>
 							}
-						</div>
-						@fragments.WebhooksList(view.WebhooksFragData{Owner: data.Org.Name, Webhooks: data.Webhooks, CanManage: true})
+							@components.CardContent() {
+								@fragments.OrgTeams(view.OrgTeamsFragData{OrgName: data.Org.Name, Teams: data.Teams})
+							}
+						}
+					</section>
+
+					<section id="repo-defaults" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<h2 class="text-base font-semibold tracking-tight">Repository defaults</h2>
+								@components.CardDescription() {
+									Applied to new repositories created under { data.Org.Name }.
+								}
+							}
+							@components.CardContent() {
+								<form hx-post={ "/api/orgs/" + data.Org.Name + "/repo-defaults" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-repo-defaults-form-error').textContent=''" class="space-y-5" data-toast="Repository defaults saved">
+									<div id="org-repo-defaults-form-error" class="empty:hidden"></div>
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-visibility">Default visibility</label>
+										@components.Select(templ.Attributes{
+											"id": "org-default-visibility",
+											"name": "default_repo_visibility",
+											"class": "h-9 text-sm",
+										}) {
+											<option value="private" selected?={ data.Org.DefaultRepoVisibility != "public" }>Private</option>
+											<option value="public" selected?={ data.Org.DefaultRepoVisibility == "public" }>Public</option>
+										}
+									</div>
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-branch">Default branch name</label>
+										@components.Input(templ.Attributes{
+											"id":    "org-default-branch",
+											"type":  "text",
+											"name":  "default_branch_name",
+											"value": defaultBranchOrFallback(data.Org.DefaultBranchName),
+											"class": "font-mono",
+										})
+										<p class="mt-1 text-xs text-muted-foreground">Used as the initial branch when an owner creates a repo here.</p>
+									</div>
+
+									<div class="flex items-center justify-end gap-2">
+										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "reset"}) {
+											Cancel
+										}
+										@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+											Save changes
+										}
+									</div>
+								</form>
+							}
+						}
+					</section>
+
+					<section id="webhooks" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+									<div>
+										<h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
+										<p class="mt-1.5 text-[12px] text-muted-foreground">Receive HTTP POSTs for events in every repository of { data.Org.Name }. Signed with HMAC-SHA256.</p>
+									</div>
+									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('webhook-dialog').showModal()")}) {
+										Add webhook
+									}
+								</div>
+							}
+							@components.CardContent() {
+								@fragments.WebhooksList(view.WebhooksFragData{Owner: data.Org.Name, Webhooks: data.Webhooks, CanManage: true})
+							}
+						}
 					</section>
 
 					if data.CI != nil {
@@ -331,102 +363,120 @@ templ OrgSettings(data view.OrgSettingsData) {
 						</div>
 					}
 
-					<section id="packages" class="rounded-md border border-border bg-card p-6">
-						@packagesSectionBody(data.Org.Name+"'s", data.Org.Name, data.PackageUsage)
-					</section>
-
-					<section id="audit" class="rounded-md border border-border bg-card p-6">
-						<h2 class="text-base font-semibold tracking-tight mb-1">Audit log</h2>
-						<p class="text-[12.5px] text-muted-foreground mb-6">Recent admin actions on { data.Org.Name } — profile edits and repository-default changes.</p>
-
-						if len(data.AuditEntries) > 0 {
-							<ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px]">
-								for _, e := range data.AuditEntries {
-									<li class="py-2.5 px-4 flex items-center gap-3">
-										<time datetime={ timefmt.ISO(e.CreatedAt) } class="text-muted-foreground shrink-0 w-32">
-											{ timefmt.DateTime(e.CreatedAt) }
-										</time>
-										<span class={ "shrink-0 px-2 py-0.5 rounded-full text-xs border " + auditActionClass(e.Action) }>{ e.Action }</span>
-										<span class="truncate text-muted-foreground">
-											if e.ActorName != "" {
-												<a href={ templ.SafeURL("/" + e.ActorName) } class="text-foreground hover:underline">{ "@" + e.ActorName }</a>
-											} else {
-												<span class="text-foreground">system</span>
-											}
-											{ " " + auditActionVerb(e.Action) + " " }
-											<span class="text-foreground">{ e.TargetName }</span>
-										</span>
-									</li>
-								}
-							</ul>
-						} else {
-							@components.EmptyStateWithHint("No org-scoped events yet.", "Profile saves, repo-default changes, and deletes will land here as you make them.")
+					<section id="packages" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardContent() {
+								@packagesSectionBody(data.Org.Name+"'s", data.Org.Name, data.PackageUsage)
+							}
 						}
 					</section>
 
-					<section id="danger" class="rounded-md border border-destructive/40 bg-card p-6">
-						<h2 class="text-base font-semibold tracking-tight mb-1 text-destructive">Danger zone</h2>
-						<p class="text-[12.5px] text-muted-foreground mb-6">Irreversible operations that affect everyone in the org.</p>
-
-						<ul class="divide-y divide-border">
-							<li id="transfer" class="py-4 flex items-start justify-between gap-4">
-								<div class="min-w-0">
-									<p class="text-[13.5px] font-medium">Transfer ownership</p>
-									<p class="mt-0.5 text-[12.5px] text-muted-foreground">Hand over { data.Org.Name } to another user. You'll be downgraded to Member.</p>
-								</div>
-								<button
-									type="button"
-									onclick="document.getElementById('transfer-org-dialog').showModal()"
-									class="h-9 px-4 text-sm rounded-md font-medium border border-input bg-transparent hover:bg-accent text-destructive shrink-0"
-								>
-									Transfer
-								</button>
-							</li>
-							<li id="delete" class="py-4 flex items-start justify-between gap-4">
-								<div class="min-w-0">
-									<p class="text-[13.5px] font-medium">Delete organization</p>
-									if data.RepoCount > 0 {
-										<p class="mt-0.5 text-[12.5px] text-muted-foreground">
-											{ data.Org.Name } still has { strconv.Itoa(data.RepoCount) }
-											if data.RepoCount == 1 {
-												repository.
-											} else {
-												repositories.
-											}
-											Delete or transfer
-											if data.RepoCount == 1 {
-												it
-											} else {
-												them
-											}
-											first — deleting the org cascades through every repo, issue, PR, and comment.
-										</p>
-									} else {
-										<p class="mt-0.5 text-[12.5px] text-muted-foreground">
-											No repositories remain. Deletion is permanent and removes all member rows and metadata.
-										</p>
-									}
-								</div>
-								if data.RepoCount > 0 {
-									<button
-										type="button"
-										disabled
-										title="Remove all repositories first"
-										class="h-9 px-4 text-sm rounded-md font-medium bg-destructive-fill text-destructive-fill-foreground opacity-60 cursor-not-allowed shrink-0"
-									>
-										Delete organization
-									</button>
-								} else {
-									<button
-										type="button"
-										onclick="document.getElementById('delete-org-dialog').showModal()"
-										class="h-9 px-4 text-sm rounded-md font-medium bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 shrink-0"
-									>
-										Delete organization
-									</button>
+					<section id="audit" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<h2 class="text-base font-semibold tracking-tight">Audit log</h2>
+								@components.CardDescription() {
+									Recent admin actions on { data.Org.Name } — profile edits and repository-default changes.
 								}
-							</li>
-						</ul>
+							}
+							@components.CardContent() {
+								if len(data.AuditEntries) > 0 {
+									<ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px]">
+										for _, e := range data.AuditEntries {
+											<li class="py-2.5 px-4 flex items-center gap-3">
+												<time datetime={ timefmt.ISO(e.CreatedAt) } class="text-muted-foreground shrink-0 w-32">
+													{ timefmt.DateTime(e.CreatedAt) }
+												</time>
+												<span class={ "shrink-0 px-2 py-0.5 rounded-full text-xs border " + auditActionClass(e.Action) }>{ e.Action }</span>
+												<span class="truncate text-muted-foreground">
+													if e.ActorName != "" {
+														<a href={ templ.SafeURL("/" + e.ActorName) } class="text-foreground hover:underline">{ "@" + e.ActorName }</a>
+													} else {
+														<span class="text-foreground">system</span>
+													}
+													{ " " + auditActionVerb(e.Action) + " " }
+													<span class="text-foreground">{ e.TargetName }</span>
+												</span>
+											</li>
+										}
+									</ul>
+								} else {
+									@components.EmptyStateWithHint("No org-scoped events yet.", "Profile saves, repo-default changes, and deletes will land here as you make them.")
+								}
+							}
+						}
+					</section>
+
+					<section id="danger" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
+							@components.CardHeader() {
+								<h2 class="text-base font-semibold tracking-tight text-destructive">Danger zone</h2>
+								@components.CardDescription() {
+									Irreversible operations that affect everyone in the org.
+								}
+							}
+							@components.CardContent() {
+								<ul class="divide-y divide-border">
+									<li id="transfer" class="py-4 flex items-start justify-between gap-4">
+										<div class="min-w-0">
+											<p class="text-[13.5px] font-medium">Transfer ownership</p>
+											<p class="mt-0.5 text-[12.5px] text-muted-foreground">Hand over { data.Org.Name } to another user. You'll be downgraded to Member.</p>
+										</div>
+										<button
+											type="button"
+											onclick="document.getElementById('transfer-org-dialog').showModal()"
+											class="h-9 px-4 text-sm rounded-md font-medium border border-input bg-transparent hover:bg-accent text-destructive shrink-0"
+										>
+											Transfer
+										</button>
+									</li>
+									<li id="delete" class="py-4 flex items-start justify-between gap-4">
+										<div class="min-w-0">
+											<p class="text-[13.5px] font-medium">Delete organization</p>
+											if data.RepoCount > 0 {
+												<p class="mt-0.5 text-[12.5px] text-muted-foreground">
+													{ data.Org.Name } still has { strconv.Itoa(data.RepoCount) }
+													if data.RepoCount == 1 {
+														repository.
+													} else {
+														repositories.
+													}
+													Delete or transfer
+													if data.RepoCount == 1 {
+														it
+													} else {
+														them
+													}
+													first — deleting the org cascades through every repo, issue, PR, and comment.
+												</p>
+											} else {
+												<p class="mt-0.5 text-[12.5px] text-muted-foreground">
+													No repositories remain. Deletion is permanent and removes all member rows and metadata.
+												</p>
+											}
+										</div>
+										if data.RepoCount > 0 {
+											<button
+												type="button"
+												disabled
+												title="Remove all repositories first"
+												class="h-9 px-4 text-sm rounded-md font-medium bg-destructive-fill text-destructive-fill-foreground opacity-60 cursor-not-allowed shrink-0"
+											>
+												Delete organization
+											</button>
+										} else {
+											<button
+												type="button"
+												onclick="document.getElementById('delete-org-dialog').showModal()"
+												class="h-9 px-4 text-sm rounded-md font-medium bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 shrink-0"
+											>
+												Delete organization
+											</button>
+										}
+									</li>
+								</ul>
+							}
+						}
 					</section>
 
 				</div>
