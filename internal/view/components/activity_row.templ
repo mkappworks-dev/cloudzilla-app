@@ -27,6 +27,7 @@ type ActivityRowData struct {
 	Grouped     bool         // push: several pushes folded into one row
 	Compact     bool         // narrow rail: no card padding, hover or trailing icon
 	Count       int          // identical adjacent events folded into this row; 0 or 1 shows no count
+	MoreRepos   []string     // star: the actor's other repositories starred in the same run
 	WhenISO     string       // machine-readable newest time for <time datetime>
 	WhenTitle   string       // tooltip: the oldest time of a folded run
 }
@@ -58,7 +59,20 @@ templ ActivityRow(a ActivityRowData) {
 				if a.Kind != "push" && a.Count > 1 {
 					<span class="text-muted-foreground">{ " " + strconv.Itoa(a.Count) + " times" }</span>
 				}
+				if len(a.MoreRepos) > 0 {
+					<span class="text-muted-foreground">{ " and " + Count(len(a.MoreRepos), "more repository", "more repositories") }</span>
+				}
 			</p>
+			if len(a.MoreRepos) > 0 {
+				<p class="mt-0.5 text-[12.5px] text-muted-foreground">
+					for i, r := range a.MoreRepos {
+						if i > 0 {
+							{ ", " }
+						}
+						<a href={ templ.SafeURL("/" + r) } class="font-mono hover:underline">@repoNameBreaks(r)</a>
+					}
+				</p>
+			}
 			if a.Kind == "push" && len(a.Commits) > 0 {
 				<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
 					for _, c := range a.Commits {

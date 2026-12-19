@@ -68,12 +68,14 @@
       </div>
     </section>
 
-    <nav aria-label="Profile sections" class="flex flex-wrap items-center gap-1 text-sm">
-      <a href="profile.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Overview</a>
-      <a href="profile.html?tab=repositories" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-xs text-muted-foreground ml-0.5">14</span></a>
-      <a href="owner_packages.html" aria-current="page" class="px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5"><span data-when="list">4</span><span data-when="manage delete relink" hidden>6</span></span></a>
-      <a href="profile.html?tab=stars" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
-      <a href="profile.html?tab=gists" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
+    <nav data-scroll-strip aria-label="Profile sections" class="flex items-center gap-1 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <a href="profile.html" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Overview</a>
+      <a href="profile.html?tab=repositories" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-xs text-muted-foreground ml-0.5">14</span></a>
+      <a href="owner_packages.html" aria-current="page" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5"><span data-when="list">4</span><span data-when="manage delete relink" hidden>6</span></span></a>
+      <a href="profile.html?tab=stars" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
+      <a href="profile.html?tab=gists" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
+      <a href="profile.html?tab=followers" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Followers <span class="font-mono text-xs text-muted-foreground ml-0.5">12</span></a>
+      <a href="profile.html?tab=following" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Following <span class="font-mono text-xs text-muted-foreground ml-0.5">8</span></a>
     </nav>
 
     <section class="flex flex-col gap-4" aria-labelledby="owner-packages">

@@ -328,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function () {
   for (var k = 0; k < 12; k++) labels[Math.floor((k * weeks + 6) / 12)] = MONTHS[k];
   for (var w = 0; w < weeks; w++) {
     var m = document.createElement('div');
-    m.className = 'whitespace-nowrap';
+    m.className = 'whitespace-nowrap'; m.setAttribute('data-strip-label', '');
     m.textContent = labels[w];
     months.appendChild(m);
   }

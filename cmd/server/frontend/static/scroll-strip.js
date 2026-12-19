@@ -16,6 +16,11 @@
     if (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1) more.push('end');
     if (more.length) strip.setAttribute('data-scroll-more', more.join(' '));
     else strip.removeAttribute('data-scroll-more');
+    // A heatmap's month label cut by the start edge read as "ug"; a label hides until it is whole.
+    var left = strip.getBoundingClientRect().left;
+    strip.querySelectorAll('[data-strip-label]').forEach(function (l) {
+      l.style.visibility = l.textContent.trim() && l.getBoundingClientRect().left < left - 0.5 ? 'hidden' : '';
+    });
   }
   // The chevrons in tailwind/input.css are sticky flex items, which stop at the padding and take a gap.
   function measure(strip) {
