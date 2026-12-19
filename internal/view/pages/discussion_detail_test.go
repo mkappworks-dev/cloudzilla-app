@@ -127,7 +127,7 @@ func TestDiscussionDetail_ReplyToRendersTheThreadFormOpen(t *testing.T) {
 		return sb.String()
 	}
 	closed := render(data)
-	for _, want := range []string{`href="?reply_to=2#reply-box-1"`, `id="reply-box-1"`, `method="post"`, `x-data="{ replying: false, shown: true }"`} {
+	for _, want := range []string{`href="?reply_to=2#reply-box-1"`, `id="reply-box-1"`, `method="post"`, `x-data="{ replying: false, shown: true, parentName: &#34;daisy&#34;, parentID: 1 }"`, `href="#reply-1" x-bind:href=`} {
 		if !strings.Contains(closed, want) {
 			t.Errorf("closed page lacks %q", want)
 		}
@@ -139,7 +139,36 @@ func TestDiscussionDetail_ReplyToRendersTheThreadFormOpen(t *testing.T) {
 	if strings.Contains(form, "x-cloak") || !strings.Contains(form, `name="reply_to" value="2"`) || !strings.Contains(form, ">@yumi </textarea>") {
 		t.Errorf("?reply_to=2 does not open the form for yumi's reply:\n%s", form)
 	}
-	if !strings.Contains(open, `x-data="{ replying: true, shown: true }"`) {
-		t.Error("the thread does not start with replying on")
+	if !strings.Contains(open, `x-data="{ replying: true, shown: true, parentName: &#34;yumi&#34;, parentID: 2 }"`) {
+		t.Error("the thread does not start with replying on, naming yumi")
+	}
+	if !strings.Contains(form, `x-text="parentName" class="font-medium text-foreground hover:underline">yumi</a>`) {
+		t.Errorf("the inline form should name the reply it answers:\n%s", form)
+	}
+}
+
+func TestDiscussionDetail_AnswerIsStatedOnceAndLinked(t *testing.T) {
+	answer := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 7, AuthorName: "daisy", CreatedAt: time.Now(), IsAnswer: true}}
+	data := view.DiscussionDetailData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "acme"}},
+		Owner:    "acme", RepoName: "widgets", CanWrite: true,
+		Discussion: model.Discussion{ID: 5, Number: 2, IsAnswered: true},
+		Replies:    []view.RenderedDiscussionReply{answer}, Threads: []view.DiscussionThread{{Root: answer}},
+	}
+	var sb strings.Builder
+	if err := pages.DiscussionDetail(data).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	if strings.Contains(out, "Marked as answer") || strings.Contains(out, "Unmark answer") {
+		t.Error("the answer state should not be repeated beside Unmark")
+	}
+	if n := strings.Count(out, ">Answer\n") + strings.Count(out, "</svg> Answer</span>") + strings.Count(out, "</svg>Answer</span>"); n != 1 {
+		t.Errorf("want the Answer marker once, got %d", n)
+	}
+	for _, want := range []string{`href="#reply-7"`, "Jump to answer", `aria-label="Unmark as answer"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
 	}
 }
