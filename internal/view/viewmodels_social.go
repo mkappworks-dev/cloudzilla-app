@@ -127,8 +127,7 @@ type DiscussionNewData struct {
 
 type GistListItem struct {
 	model.GistListRow
-	LanguageLabel   string
-	LanguageVariant components.BadgeVariant
+	LanguageLabel string
 }
 
 type GistsData struct {
@@ -201,6 +200,8 @@ type TopicData struct {
 	HasNext   bool
 	// TotalPages lets the pager say "Page 1 of 3".
 	TotalPages int
+	// OtherTopics are popular topics to offer when this one has no repositories.
+	OtherTopics []string
 }
 
 type CodeSearchData struct {

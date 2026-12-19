@@ -2,6 +2,7 @@ package pages
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -9,6 +10,15 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
+
+// wikiSlugDiffers is false when the slug is just the title with spaces as hyphens, so the result needn't repeat it.
+func wikiSlugDiffers(slug, title string) bool {
+	return !strings.EqualFold(slug, strings.ReplaceAll(strings.TrimSpace(title), " ", "-"))
+}
+
+func wikiSearchEmpty(data view.WikiSearchData) bool {
+	return data.Refused == "" && data.Pages > 0 && len(data.Hits) == 0
+}
 
 func wikiSearchStatus(data view.WikiSearchData) string {
 	quoted := "“" + data.Query + "”"
@@ -58,7 +68,11 @@ templ WikiSearch(data view.WikiSearchData) {
 							<ul class="divide-y divide-border" aria-label="Matching pages">
 								for _, hit := range data.Hits {
 									<li class="px-4 py-3">
-										<h3 class="text-[14px] font-medium"><a href={ templ.SafeURL(view.WikiPageURL(data.Owner, data.RepoName, hit.Slug)) } class="hover:underline">@wikiMarked(hit.TitleSegments)</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">{ hit.Slug }</span></h3>
+										<h3 class="text-[14px] font-medium"><a href={ templ.SafeURL(view.WikiPageURL(data.Owner, data.RepoName, hit.Slug)) } class="hover:underline">@wikiMarked(hit.TitleSegments)</a>
+											if wikiSlugDiffers(hit.Slug, hit.Title) {
+												<span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">{ hit.Slug }</span>
+											}
+										</h3>
 										if len(hit.Snippet) > 0 {
 											<p class="mt-1 text-[13px] text-muted-foreground">@wikiMarked(hit.Snippet)</p>
 										}
@@ -72,6 +86,18 @@ templ WikiSearch(data view.WikiSearchData) {
 								}
 							</ul>
 						</div>
+					}
+					if wikiSearchEmpty(data) {
+						@components.EmptyStateActions("Nothing in this wiki mentions “"+data.Query+"”", "Try another word, or start the page you were looking for.") {
+							if data.CanWrite {
+								@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/new", components.ButtonOutline, components.ButtonSizeSM, nil) {
+									Create page
+								}
+							}
+							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki", components.ButtonGhost, components.ButtonSizeSM, nil) {
+								Clear search
+							}
+						}
 					}
 					<p class="text-[12px] text-muted-foreground">Searches page titles and text in the current revision, ignoring case. Pages with a title match come first.</p>
 				</div>

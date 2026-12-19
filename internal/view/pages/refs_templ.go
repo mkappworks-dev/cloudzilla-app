@@ -145,7 +145,7 @@ func Refs(data view.RefsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = fragments.TagsList(view.TagsFragData{Owner: data.Owner, RepoName: data.RepoName, Tags: data.Tags, CanWrite: data.CanWrite}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fragments.TagsList(data.Tags).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -386,12 +386,12 @@ func newBranchDialog(data view.RefsData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					if len(data.Tags) > 0 {
+					if len(data.Tags.Tags) > 0 {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<optgroup label=\"Tags\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						for _, t := range data.Tags {
+						for _, t := range data.Tags.Tags {
 							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<option value=\"")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err

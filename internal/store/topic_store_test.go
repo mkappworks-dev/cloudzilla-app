@@ -2,6 +2,8 @@ package store_test
 
 import (
 	"context"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -166,5 +168,39 @@ func TestTopicStore_ListAndCountReposByTopic(t *testing.T) {
 	}
 	if n, _ := ts.CountReposByTopic(ctx, "no-such-topic-"+suffix); n != 0 {
 		t.Errorf("unknown topic count = %d", n)
+	}
+}
+
+func TestTopicStore_PopularNamesCountsPublicRepos(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, "tpp"+suffix)
+	public, secret := "tpp-pub-"+suffix, "tpp-priv-"+suffix
+	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM topics WHERE name = ANY($1)`, []string{public, secret}) })
+	ts := store.NewTopicStore(db)
+	for i, private := range []bool{false, true} {
+		var id int64
+		if err := db.QueryRow(`INSERT INTO repositories (owner_id, owner_name, name, private) VALUES ($1, 'o', $2, $3) RETURNING id`,
+			ownerID, "tpp"+strconv.Itoa(i)+suffix, private).Scan(&id); err != nil {
+			t.Fatalf("insert repo: %v", err)
+		}
+		topics := []string{public}
+		if private {
+			topics = []string{secret}
+		}
+		if err := ts.SetTopics(ctx, id, topics); err != nil {
+			t.Fatalf("SetTopics: %v", err)
+		}
+	}
+	names, err := ts.PopularNames(ctx, "", 10000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(names, public) || slices.Contains(names, secret) {
+		t.Errorf("PopularNames = %v, want %s and not the private-only %s", names, public, secret)
+	}
+	if names, _ := ts.PopularNames(ctx, public, 10000); slices.Contains(names, public) {
+		t.Error("PopularNames lists the topic it was asked to leave out")
 	}
 }

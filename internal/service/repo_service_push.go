@@ -303,6 +303,14 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 	}
 }
 
+// OpenPullCountsByHead counts the open pull requests that use each of branches of repo as their head.
+func (s *RepoService) OpenPullCountsByHead(ctx context.Context, repo *model.Repository, branches []string) (map[string]HeadPullCounts, error) {
+	if s.pulls == nil {
+		return map[string]HeadPullCounts{}, nil
+	}
+	return s.pulls.CountOpenByHeadBranches(ctx, repo.ID, branches)
+}
+
 // PullAtBase is an open pull request with the repository it merges into.
 type PullAtBase struct {
 	Pull model.PullRequest

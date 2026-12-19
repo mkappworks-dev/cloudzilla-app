@@ -2,7 +2,6 @@ package pages
 
 import (
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -75,9 +74,13 @@ templ GistDetail(data view.GistDetailData) {
 						@components.LinkButton("/gists/"+data.Gist.ID+"/edit", components.ButtonOutline, components.ButtonSizeSM, nil) {
 							Edit
 						}
+						<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
 						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
 							"hx-delete":            "/api/gists/" + data.Gist.ID,
-							"hx-confirm":           "Delete this gist?",
+							"hx-confirm":           "The gist, its files and its comments are removed. Forks of it stay.",
+							"data-confirm-title":   "Delete this gist?",
+							"data-confirm-label":   "Delete gist",
+							"data-confirm-danger":  "true",
 							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){window.location.href='/gists'}"),
 						}) {
 							Delete
@@ -121,20 +124,19 @@ templ GistDetail(data view.GistDetailData) {
 	}
 }
 
+// gistForkControl offers Fork to anyone but the owner, who can't fork their own gist; the count is plain text, since
+// nothing lists a gist's forks to link to.
 templ gistForkControl(data view.GistDetailData) {
-	<div class="flex border border-border rounded-md overflow-hidden">
-		if data.CurrentUser == nil {
-			<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center hover:bg-accent">Fork</a>
-		} else if data.IsOwner {
-			<span class="h-8 px-3 text-[13px] inline-flex items-center text-muted-foreground">Forks</span>
-		} else {
-			<button type="button" hx-post={ "/api/gists/" + data.Gist.ID + "/fork" } hx-swap="none" class="h-8 px-3 text-[13px] inline-flex items-center hover:bg-accent">Fork</button>
+	if data.CurrentUser == nil {
+		@components.LinkButton("/login", components.ButtonOutline, components.ButtonSizeSM, nil) {
+			Fork
 		}
-		<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">
-			{ strconv.FormatInt(data.Social.Forks, 10) }
-			<span class="sr-only">{ " " + components.Pluralize(int(data.Social.Forks), "fork", "forks") }</span>
-		</span>
-	</div>
+	} else if !data.IsOwner {
+		@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "hx-post": "/api/gists/" + data.Gist.ID + "/fork", "hx-swap": "none"}) {
+			Fork
+		}
+	}
+	<span class="text-[13px] text-muted-foreground">{ components.Count(int(data.Social.Forks), "fork", "forks") }</span>
 }
 
 templ gistComments(data view.GistDetailData) {

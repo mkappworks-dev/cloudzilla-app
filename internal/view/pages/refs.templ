@@ -46,7 +46,7 @@ templ Refs(data view.RefsData) {
 						}
 					}
 				</div>
-				@fragments.TagsList(view.TagsFragData{Owner: data.Owner, RepoName: data.RepoName, Tags: data.Tags, CanWrite: data.CanWrite})
+				@fragments.TagsList(data.Tags)
 			</div>
 		</div>
 		if data.CanWrite {
@@ -95,9 +95,9 @@ templ newBranchDialog(data view.RefsData) {
 									<option value={ b.Name } selected?={ b.Name == data.Repo.DefaultBranch }>{ b.Name }</option>
 								}
 							</optgroup>
-							if len(data.Tags) > 0 {
+							if len(data.Tags.Tags) > 0 {
 								<optgroup label="Tags">
-									for _, t := range data.Tags {
+									for _, t := range data.Tags.Tags {
 										<option value={ t.Name }>{ t.Name }</option>
 									}
 								</optgroup>

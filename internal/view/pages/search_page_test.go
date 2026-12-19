@@ -124,3 +124,30 @@ func TestSearch_CodeTabSaysItIsCountedOnOpen(t *testing.T) {
 		t.Error("the Code tab has no count, so it should say why")
 	}
 }
+
+func TestSearch_StopWordQueryExplainsItself(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Search(view.SearchData{
+		Query: "the", Type: "all",
+		Results: &service.SearchResults{Query: "the", Type: "all", StopWordsOnly: true},
+	}))
+	if !strings.Contains(out, "“the” is too common to search on its own") || strings.Contains(out, "No results found") {
+		t.Error("a stop-word query should say why it found nothing")
+	}
+	if !strings.Contains(out, `href="/explore"`) {
+		t.Error("the empty search names no next step")
+	}
+}
+
+func TestTopic_EmptyOffersExploreAndOtherTopics(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Topic(view.TopicData{TopicName: "nothing", Sort: "stars", Page: 1, OtherTopics: []string{"rust", "go"}}))
+	if strings.Contains(out, "Sort repositories") {
+		t.Error("an empty topic keeps Sort")
+	}
+	for _, want := range []string{`href="/explore"`, `href="/topic/rust"`, `href="/topic/go"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("empty topic lacks %q", want)
+		}
+	}
+}

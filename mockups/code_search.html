@@ -124,8 +124,7 @@
         (!lang || extOf(h.path) === (LANG_EXT[lang.toLowerCase()] || lang.toLowerCase().replace(/^\./, '')));
     });
     if (!hits.length) {
-      out.innerHTML = '<div class="bg-background border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">No code results found for ' + esc(q) + '.</p>' +
-        '<p class="text-sm text-muted-foreground mt-2">Files are indexed after each push. Empty or binary-only repos will return no results.</p></div>';
+      out.innerHTML = '<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + 'No code results found for “' + esc(q) + '”.' + '</p><p class="text-sm text-muted-foreground max-w-md">Code search matches whole words in each repository&#39;s default branch, indexed after each push.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="search.html?q=' + encodeURIComponent(q) + '" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Search repositories, issues and people</a></div></div>';
       return;
     }
     tabs(q, hits.length);

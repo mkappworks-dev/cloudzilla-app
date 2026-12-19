@@ -97,7 +97,11 @@ templ CodeSearch(data view.CodeSearchData) {
 					}
 					@components.Pager(data.Page, csPages, csPrev, csNext)
 				} else {
-					@components.EmptyStateWithHint("No code results found for "+data.Query+".", "Files are indexed after each push. Empty or binary-only repos will return no results.")
+					@components.EmptyStateActions("No code results found for “"+data.Query+"”.", "Code search matches whole words in each repository's default branch, indexed after each push.") {
+						@components.LinkButton("/search?q="+url.QueryEscape(data.Query), components.ButtonOutline, components.ButtonSizeSM, nil) {
+							Search repositories, issues and people
+						}
+					}
 				}
 			} else {
 				<div class="rounded-md border border-border bg-card p-12 text-center">

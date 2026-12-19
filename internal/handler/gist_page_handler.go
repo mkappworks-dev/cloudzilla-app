@@ -77,12 +77,11 @@ func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 	items := make([]view.GistListItem, 0, len(rows))
 	for _, row := range rows {
 		files := filenamesByGist[row.ID]
-		label, variant := gistLanguage(files)
 		// ListOwnedSorted skips the counts join, so derive FileCount here.
 		if tab == "private" {
 			row.FileCount = int64(len(files))
 		}
-		items = append(items, view.GistListItem{GistListRow: row, LanguageLabel: label, LanguageVariant: variant})
+		items = append(items, view.GistListItem{GistListRow: row, LanguageLabel: gistLanguage(files)})
 	}
 
 	data := view.GistsData{

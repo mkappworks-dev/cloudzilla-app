@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"net/url"
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -30,12 +31,12 @@ templ Topic(data view.TopicData) {
 				</p>
 			</section>
 
-			<div class="mb-3 flex items-center justify-between gap-4">
-				<p class="text-[13px] text-muted-foreground"><span class="font-medium">{ strconv.Itoa(data.Total) }</span> { components.Pluralize(data.Total, "repository", "repositories") }</p>
-				@repoFilterMenu("sort", topicSortLabel(data.Sort), "Sort repositories", "Sort by", topicSortMenu(data))
-			</div>
-
 			if len(data.Repos) > 0 {
+				<div class="mb-3 flex items-center justify-between gap-4">
+					<p class="text-[13px] text-muted-foreground"><span class="font-medium">{ strconv.Itoa(data.Total) }</span> { components.Pluralize(data.Total, "repository", "repositories") }</p>
+					@repoFilterMenu("sort", topicSortLabel(data.Sort), "Sort repositories", "Sort by", topicSortMenu(data))
+				</div>
+
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="repos">
 					<h2 id="repos" class="sr-only">Repositories tagged with { data.TopicName }</h2>
 					<ol class="divide-y divide-border">
@@ -69,7 +70,21 @@ templ Topic(data view.TopicData) {
 				}
 				@components.Pager(data.Page, data.TotalPages, prevURL, nextURL)
 			} else {
-				@components.EmptyState("No public repositories for this topic yet.")
+				@components.EmptyStateActions("No public repositories use this topic yet", "Owners add topics from a repository's About card.") {
+					@components.LinkButton("/explore", components.ButtonOutline, components.ButtonSizeSM, nil) {
+						Explore repositories
+					}
+				}
+				if len(data.OtherTopics) > 0 {
+					<section class="mt-6" aria-labelledby="other-topics">
+						<h2 id="other-topics" class="text-[13px] font-medium mb-2">Other topics</h2>
+						<ul class="flex flex-wrap gap-2">
+							for _, name := range data.OtherTopics {
+								<li><a href={ templ.SafeURL("/topic/" + url.PathEscape(name)) } class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] leading-5 font-medium border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15">{ name }</a></li>
+							}
+						</ul>
+					</section>
+				}
 			}
 		</div>
 	}

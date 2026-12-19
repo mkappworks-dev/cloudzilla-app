@@ -58,6 +58,7 @@ templ Contributors(data view.ContributorsData) {
 										// Below sm the line and weekly columns are hidden, so the row carries them on a second line.
 										<div class="sm:hidden mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-muted-foreground">
 											<span>
+												<span class="font-sans">Lines</span>{ " " }
 												@contributorLines(row)
 											</span>
 											@contributorWeekly(row)

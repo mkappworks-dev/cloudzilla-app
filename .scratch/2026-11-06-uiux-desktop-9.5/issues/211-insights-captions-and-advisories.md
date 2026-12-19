@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 41 and 42; Claude shard 1 (findings 13, 20 and 22), shard 4 (25) and shard 5 (2 and 24). States `pulse`, `pulse-zero-lines` at 820, `contributors-zero-lines` at 390, `dependencies`, `repo-dependencies`.
 
@@ -18,6 +18,6 @@ At 820 Pulse cuts "Pull requests opened per wee" and "peak (", and mixes 30-day 
 
 ## Acceptance criteria
 
-- [ ] No caption is clipped at 820
-- [ ] Only site admins see the command
-- [ ] Mock and real match in both themes
+- [x] No caption is clipped at 820
+- [x] Only site admins see the command
+- [x] Mock and real match in both themes

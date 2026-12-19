@@ -50,15 +50,15 @@
         <input id="wiki-search-main" type="search" name="q" value="release" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
         <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0">Search</button>
       </form>
-      <div class="rounded-md border border-border bg-card overflow-hidden">
+      <div id="wiki-hits" class="rounded-md border border-border bg-card overflow-hidden">
         <ul class="divide-y divide-border" aria-label="Matching pages">
         <li class="px-4 py-3">
-          <h3 class="text-[14px] font-medium"><a href="wiki_release_process.html" class="hover:underline"><mark class="rounded-xs bg-warning/25 text-foreground px-0.5">Release</mark> process</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">Release-process</span></h3>
+          <h3 class="text-[14px] font-medium"><a href="wiki_release_process.html" class="hover:underline"><mark class="rounded-xs bg-warning/25 text-foreground px-0.5">Release</mark> process</a></h3>
           <p class="mt-1 text-[13px] text-muted-foreground">…tag the commit, then publish the <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark> from the Releases tab. Attach the binaries and SHA256SUMS to the <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark>…</p>
           <p class="mt-1 text-[12px] text-muted-foreground/80">Last edited by malith on May 3, 2026 · 3 matches</p>
         </li>
         <li class="px-4 py-3">
-          <h3 class="text-[14px] font-medium"><a href="wiki_contributing.html" class="hover:underline">Contributing</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">Contributing</span></h3>
+          <h3 class="text-[14px] font-medium"><a href="wiki_contributing.html" class="hover:underline">Contributing</a></h3>
           <p class="mt-1 text-[13px] text-muted-foreground">…squash-merged PRs land on main; the next <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark> picks them up from the changelog…</p>
           <p class="mt-1 text-[12px] text-muted-foreground/80">Last edited by Daisy K. on Apr 28, 2026 · 1 match</p>
         </li>
@@ -69,6 +69,22 @@
         </li>
         </ul>
       </div>
+      <div id="wiki-search-empty" class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2" hidden>
+        <p class="text-foreground font-medium">Nothing in this wiki mentions “zebra”</p>
+        <p class="text-sm text-muted-foreground max-w-md">Try another word, or start the page you were looking for.</p>
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+          <a href="wiki_new.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Create page</a>
+          <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Clear search</a>
+        </div>
+      </div>
+      <script>
+        if (new URLSearchParams(location.search).get('state') === 'empty') {
+          document.getElementById('wiki-hits').remove();
+          document.getElementById('wiki-search-empty').hidden = false;
+          document.querySelector('[role=status]').textContent = 'No pages match “zebra”.';
+          document.querySelectorAll('input[type=search]').forEach(function (i) { i.value = 'zebra'; });
+        }
+      </script>
       <p class="text-[12px] text-muted-foreground">Searches page titles and text in the current revision, ignoring case. Pages with a title match come first.</p>
     </div>
   </div>

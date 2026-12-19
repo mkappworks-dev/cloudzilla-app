@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"strings"
 	"sync"
+	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -37,6 +38,9 @@ type BranchInfo struct {
 type TagInfo struct {
 	Name string
 	Hash string
+	// When is the tagger's date for an annotated tag and the commit date for a lightweight one; ListRefsPeeled
+	// alone fills it.
+	When time.Time
 }
 
 // RefsResult holds all branches and tags for a repository.
