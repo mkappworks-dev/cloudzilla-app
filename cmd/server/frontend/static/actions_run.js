@@ -285,12 +285,14 @@
 
   // The toggle is an attribute on the Job, so rows a window load or the live tail adds follow it with no script.
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-ts-toggle]');
-    if (!t) return;
-    var on = t.getAttribute('aria-pressed') !== 'true';
-    t.setAttribute('aria-pressed', String(on));
+    if (!e.target.closest('[data-ts-toggle]')) return;
     var job = document.getElementById('job');
-    if (job) job.toggleAttribute('data-ts', on);
+    if (!job) return;
+    var on = job.toggleAttribute('data-ts');
+    // Phones get the toggle as a View menu checkbox, wider screens as a button; both must show the state.
+    document.querySelectorAll('[data-ts-toggle]').forEach(function (b) {
+      b.setAttribute(b.getAttribute('role') === 'menuitemcheckbox' ? 'aria-checked' : 'aria-pressed', String(on));
+    });
   });
 
   // The live tail appends rows under a search that is still active; mark them too.

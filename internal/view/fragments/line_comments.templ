@@ -22,7 +22,7 @@ templ LineThread(data view.ThreadFragData) {
 	>
 		<td colspan="3" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
-				<div x-show="!open" class="sticky left-0 w-[min(760px,calc(100vw-4.625rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 					if t.Resolved() {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
@@ -43,7 +43,7 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-4.625rem))] rounded-md border border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+			<div x-show="open" class="sticky left-0 w-[calc(100cqw-1.625rem)] rounded-md border border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
 				if t.Resolved() {
 					<p class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success" data-thread-state="resolved">
 						<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
@@ -119,11 +119,11 @@ templ LineThread(data view.ThreadFragData) {
 					</form>
 				}
 				if (data.CanReply && data.PullOpen) || data.CanResolve {
-					<div x-show="!replying" class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
+					<div x-show="!replying" class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30">
 						if data.CanReply && data.PullOpen {
-							<button type="button" x-on:click="replying = true; $nextTick(() => $el.closest('td').querySelector('textarea[name=body]').focus())" class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+							<button type="button" x-on:click="replying = true; $nextTick(() => $el.closest('td').querySelector('textarea[name=body]').focus())" class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
 						} else {
-							<span class="flex-1"></span>
+							<span class="flex-1 max-sm:hidden"></span>
 						}
 						if data.CanResolve {
 							<button
@@ -131,7 +131,7 @@ templ LineThread(data view.ThreadFragData) {
 								hx-post={ threadURL(data) + "/review_threads/" + id + "/" + resolveAction(t) }
 								hx-target={ "#" + view.ThreadDOMID(t.ID) }
 								hx-swap="outerHTML"
-								class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"
+								class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"
 							>
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 								if t.Resolved() {

@@ -167,25 +167,32 @@ templ prReviewBadge(state string) {
 	}
 }
 
+// prCIBadge names the check state in words, so it reads without the icon's colour; the count says how many passed.
 templ prCIBadge(state string, passing, total int) {
 	if total > 0 {
 		switch state {
 		case "success":
-			<span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing">
+			<span class="text-success inline-flex items-center gap-1" title={ prCITitle(passing, total) } data-row-marker="checks">
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+				<span class="text-xs">Checks passing</span>
 				<span class="font-mono text-xs">{ fmt.Sprintf("%d/%d", passing, total) }</span>
 			</span>
 		case "failure", "error":
-			<span class="text-destructive inline-flex items-center gap-1" title="Some checks failing" aria-label="CI failing">
+			<span class="text-destructive inline-flex items-center gap-1" title={ prCITitle(passing, total) } data-row-marker="checks">
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+				<span class="text-xs">Checks failing</span>
 				<span class="font-mono text-xs">{ fmt.Sprintf("%d/%d", passing, total) }</span>
 			</span>
 		default:
-			<span class="text-warning inline-flex items-center gap-1" title="Checks in progress" aria-label="CI pending">
+			<span class="text-warning inline-flex items-center gap-1" title={ prCITitle(passing, total) } data-row-marker="checks">
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+				<span class="text-xs">Checks pending</span>
 				<span class="font-mono text-xs">{ fmt.Sprintf("%d/%d", passing, total) }</span>
 			</span>
 		}
 	}
 }
 
+func prCITitle(passing, total int) string {
+	return fmt.Sprintf("%d of %s passed", passing, Count(total, "check", "checks"))
+}

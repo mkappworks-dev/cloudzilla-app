@@ -85,3 +85,18 @@ func TestMergeabilityBox_ConflictStepsCopyNoPlaceholder(t *testing.T) {
 		}
 	}
 }
+
+func TestCommandCard_WrapsAndSaysCopiedOnItsOwnButton(t *testing.T) {
+	out := renderMergeBox(t, conflictedBoxData())
+	if strings.Contains(out, "overflow-x-auto whitespace-pre ") || !strings.Contains(out, "whitespace-pre-wrap") {
+		t.Error("a long command should wrap, not scroll out of sight")
+	}
+	if !strings.Contains(out, `data-copy="git fetch origin
+git switch feature
+git merge origin/main"`) {
+		t.Error("the copy source should hold the exact commands, one per line")
+	}
+	if strings.Contains(out, "absolute right-full") {
+		t.Error("the copied confirmation should not float over the step title")
+	}
+}

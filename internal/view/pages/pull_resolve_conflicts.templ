@@ -44,12 +44,6 @@ templ PullResolveConflicts(data view.PullResolveData) {
 				<div class="h-1 w-40 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files resolved" aria-valuemin="0" x-bind:aria-valuemax="files.length" x-bind:aria-valuenow="doneCount">
 					<div class="h-full bg-success" x-bind:style="'width:' + (doneCount / files.length * 100) + '%'"></div>
 				</div>
-				<div class="ml-auto flex items-center gap-2">
-					<span class="text-[12px]" x-bind:class="error ? 'text-destructive' : 'text-muted-foreground'" x-text="error || reason"></span>
-					<button type="button" x-on:click="commit()" x-bind:disabled="!canCommit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">
-						<span x-text="busy ? 'Committing…' : 'Commit merge'"></span>
-					</button>
-				</div>
 			</div>
 			<div class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
 				<nav aria-label="Conflicting files" class="lg:sticky lg:top-16">
@@ -184,6 +178,12 @@ templ PullResolveConflicts(data view.PullResolveData) {
 				<p class="mt-1.5 text-[12px] text-muted-foreground">
 					Authored by you, with the parents <span class="font-mono">{ data.Head }</span> then <span class="font-mono">{ data.Base }</span>. Required checks run again on the new tip.
 				</p>
+				<div class="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+					<span class="text-[12px]" x-bind:class="error ? 'text-destructive' : 'text-muted-foreground'" x-text="error || reason"></span>
+					<button type="button" x-on:click="commit()" x-bind:disabled="!canCommit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">
+						<span x-text="busy ? 'Committing…' : 'Commit merge'"></span>
+					</button>
+				</div>
 			</section>
 		</div>
 		<script src={ assets.URL("/static/resolve-conflicts.js") } defer></script>

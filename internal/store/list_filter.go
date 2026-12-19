@@ -16,13 +16,14 @@ type ListFilter struct {
 	No          []string // "label", "milestone", "assignee"
 	// Sort is "oldest", "updated" or "comments"; anything else is newest first.
 	Sort string
-	// State is "open"/"closed" for issues. For pulls it is "open" (non-draft), "ready" (the same), "draft", "merged" or "closed".
+	// State is "open"/"closed" for issues. For pulls it is "open" (drafts included), "ready" (open, not draft), "draft",
+	// "merged" or "closed".
 	State string
 	// CloseReason is "completed" or "not_planned" and implies closed; issues only.
 	CloseReason string
 	// Review is a pull request review state: "none", "required", "approved" or "changes_requested".
 	Review string
-	// CI is "passing", "failing" or "pending" on the head commit's statuses; a pull request with none matches no value.
+	// CI is "passing", "failing" or "pending" on the head commit's statuses, or "none" for a head with no statuses.
 	CI string
 	// Reviewer is a username with a pending review request; pull requests only.
 	Reviewer string
@@ -139,7 +140,7 @@ func escapeLike(s string) string {
 }
 
 // ciPredicate matches the combined state CombineStates gives the pull request's head commit: any error or failure is
-// failing, else any pending is pending, else every status passing. A head with no statuses matches none.
+// failing, else any pending is pending, else every status passing. "none" is a head with no statuses at all.
 func ciPredicate(ci string) string {
 	const statuses = `FROM commit_statuses cs WHERE cs.repo_id = pr.repo_id AND cs.sha = pr.head_sha`
 	switch ci {
@@ -150,6 +151,8 @@ func ciPredicate(ci string) string {
 			AND NOT EXISTS (SELECT 1 ` + statuses + ` AND cs.state IN ('failure', 'error'))`
 	case "passing":
 		return `EXISTS (SELECT 1 ` + statuses + `) AND NOT EXISTS (SELECT 1 ` + statuses + ` AND cs.state <> 'success')`
+	case "none":
+		return `NOT EXISTS (SELECT 1 ` + statuses + `)`
 	}
 	return "FALSE"
 }

@@ -259,7 +259,7 @@
   }
 
   var REPO_TABS = [
-    ['code', 'Code', 'repo.html', 0], ['pull_requests', 'Pull requests', 'pulls.html', 3],
+    ['code', 'Code', 'repo.html', 0], ['pull_requests', 'Pull requests', 'pulls.html', 4],
     ['issues', 'Issues', 'issues.html', 23], ['milestones', 'Milestones', 'milestones.html', 0],
     ['actions', 'Actions', 'actions.html', 0], ['discussions', 'Discussions', 'discussions.html', 5],
     ['projects', 'Projects', 'project.html', 0], ['wiki', 'Wiki', 'wiki.html', 0],
@@ -571,10 +571,18 @@
     var b = e.target.closest && e.target.closest('[data-copy-source], [data-copy-text]');
     if (!b) return;
     var src = document.getElementById(b.dataset.copySource);
-    var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.value || src.innerText).trim();
+    var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.dataset.copy || src.value || src.innerText).trim();
     if (navigator.clipboard && text) navigator.clipboard.writeText(text);
     var c = b.querySelector('[data-icon-copy]'), d = b.querySelector('[data-icon-done]');
     var what = (b.getAttribute('aria-label') || 'Copy').replace(/^Copy /, '');
+    var word = b.querySelector('[data-copy-word]');
+    if (word) {
+      // components.CommandCard: the button's own label says Copied, no pill over the title.
+      word.textContent = 'Copied'; c.toggleAttribute('hidden', true); d.toggleAttribute('hidden', false); b.classList.replace('text-muted-foreground', 'text-success');
+      clearTimeout(b._copied);
+      b._copied = setTimeout(function () { word.textContent = 'Copy'; c.toggleAttribute('hidden', false); d.toggleAttribute('hidden', true); b.classList.replace('text-success', 'text-muted-foreground'); }, 2000);
+      return;
+    }
     var wrap = b.parentNode, pill = wrap.querySelector('[data-copied-pill]'), live = wrap.querySelector('[data-copied-live]');
     if (!pill) {
       wrap.classList.add('relative');

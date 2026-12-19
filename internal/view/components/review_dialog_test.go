@@ -64,19 +64,35 @@ func TestReviewDialog_ClosedPullRequestOnlyComments(t *testing.T) {
 	}
 }
 
-func TestReviewDialog_SummaryRuleShowsOnlyAfterARejectedSubmit(t *testing.T) {
+func TestReviewDialog_StatesTheSummaryRuleBeforeSubmit(t *testing.T) {
 	out := html.UnescapeString(renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", PullOpen: true}))
+	if !strings.Contains(out, `aria-describedby="review-body-hint"`) {
+		t.Error("the summary field isn't described by the hint")
+	}
+	hint := out[strings.Index(out, `id="review-body-hint"`):]
+	hint = hint[:strings.Index(hint, "</p>")]
+	if strings.Contains(hint, "x-show=\"rejected") {
+		t.Errorf("the hint waits for a rejected submit: %s", hint)
+	}
+	for _, want := range []string{
+		`x-show="state === 'commented' && pending === 0 && !rejected" x-cloak>A Comment review needs a summary.`,
+		`x-show="state === 'commented' && pending === 0 && rejected" x-cloak>Add a summary to submit a Comment review.`,
+	} {
+		if !strings.Contains(hint, want) {
+			t.Errorf("hint lacks %q: %s", want, hint)
+		}
+	}
 	for _, want := range []string{
 		`x-on:invalid.capture.prevent="rejected = true; $event.target.focus()"`,
 		`:aria-invalid="rejected ? 'true' : null"`,
-		`x-show="rejected || (state === 'commented' && pending > 0)"`,
 		`:class="rejected ? 'text-destructive' : 'text-muted-foreground'"`,
+		`x-show="state !== 'approved'"`,
 	} {
 		if !strings.Contains(out, want) {
-			t.Errorf("missing %q: %s", want, out)
+			t.Errorf("missing %q", want)
 		}
 	}
-	if strings.Contains(out, "optional when you approve") {
-		t.Error("Approve shows no hint")
+	if strings.Contains(out, "Files tab") {
+		t.Error("the intro still points at the Files tab the dialog opens from")
 	}
 }

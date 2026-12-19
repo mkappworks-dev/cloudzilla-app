@@ -321,8 +321,8 @@ func TestMergeabilityBox_ReadyTitleNamesWhatRemains(t *testing.T) {
 		t.Errorf("the divergence is stated %d times, want once (its row): %s", n, out)
 	}
 	d.UnresolvedThreads = 0
-	if out := renderBox(t, d); !strings.Contains(out, ">Ready to merge<") || !strings.Contains(out, "Updating the branch is optional.") || !strings.Contains(out, "bg-muted/40") {
-		t.Errorf("behind alone keeps a muted Ready header that calls the update optional: %s", out)
+	if out := renderBox(t, d); !strings.Contains(out, ">Ready to merge<") || strings.Count(out, "Updating the branch is optional") != 1 || !strings.Contains(out, "bg-muted/40") {
+		t.Errorf("behind alone keeps a muted Ready header and calls the update optional once, in its row: %s", out)
 	}
 	d.RuleBlocks = []RuleBlock{{BlockerResolvedThreads, "1 unresolved conversation"}}
 	if got := mergeTitle(d, mergeStateOf(d)); strings.Contains(got, "Ready to merge") {

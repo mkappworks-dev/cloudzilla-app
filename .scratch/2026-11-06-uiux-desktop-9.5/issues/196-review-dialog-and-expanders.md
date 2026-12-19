@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 20 and 21; Claude shard 4 (findings 26 and 27) and shard 6 (35). States `review-dialog-open`, `pull-files-review-menu`, `w12-review-dialog-rejected`, `pull-files-expanders`, `pull-files-expanded-viewport`.
 
@@ -18,6 +18,6 @@ The review dialog opens with "Start a review from a line comment on the Files ta
 
 ## Acceptance criteria
 
-- [ ] The dialog explains the summary rule before submit
-- [ ] Each gap has one expander row
-- [ ] Mock and real match in both themes
+- [x] The dialog explains the summary rule before submit
+- [x] Each gap has one expander row
+- [x] Mock and real match in both themes

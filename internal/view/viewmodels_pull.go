@@ -19,7 +19,6 @@ type PullsData struct {
 	RepoName    string
 	StateFilter string
 	OpenURL     string
-	DraftURL    string
 	MergedURL   string
 	ClosedURL   string
 	Filter      components.ListFilterData
@@ -32,7 +31,6 @@ type PullsData struct {
 
 	RepoEmpty   bool // no item in any state: the toolbar is hidden
 	OpenCount   int
-	DraftCount  int
 	MergedCount int
 	ClosedCount int
 	Rows        []components.PRListRowData
@@ -191,6 +189,8 @@ type PullFilesData struct {
 	PendingCount int
 	// FileViews is the signed-in viewer's mark on each file by display path; anonymous viewers have none.
 	FileViews map[string]service.FileViewState
+	// Conflicts holds the paths both branches changed, the ones the merge box lists, by path.
+	Conflicts map[string]bool
 	LoadError bool
 	// Unavailable marks a merged PR whose diff was never recorded.
 	Unavailable bool
@@ -495,7 +495,7 @@ func reviewExcerpt(body string) string {
 	return string([]rune(text)[:reviewExcerptRunes]) + "…"
 }
 
-// DiffExpandStep is how many hidden lines one expand click reveals; a smaller gap expands whole.
+// DiffExpandStep is how many hidden lines one up or down click reveals; a smaller gap expands whole.
 const DiffExpandStep = 20
 
 // DiffGap is a run of unchanged lines a pull request's diff leaves out, by new-side line number. Unchanged lines number
@@ -537,6 +537,17 @@ func (e DiffExpander) CanUp() bool { return e.Header != "" }
 
 // CanDown reports whether lines can be revealed downward from the hunk above the gap.
 func (e DiffExpander) CanDown() bool { return e.Gap.From > 1 }
+
+func (e DiffExpander) Steps() int {
+	n := 0
+	if e.CanUp() {
+		n++
+	}
+	if e.CanDown() {
+		n++
+	}
+	return n
+}
 
 func (e DiffExpander) URL(dir string) string {
 	q := url.Values{

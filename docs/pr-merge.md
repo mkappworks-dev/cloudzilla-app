@@ -40,8 +40,9 @@ conflict that only shows up when a later commit is replayed, or a merge commit i
 **Conflict detection:** `mergeFiles` performs a pure tree-level three-way merge in memory — if the same path (a file,
 symlink or submodule pointer) was changed on both sides relative to the merge base, in content or in mode, all merge
 buttons are hidden and a conflict warning is shown. That includes a chmod on one side and an edit on the other, which
-`git merge` would combine. The developer must rebase locally and push. Only the merge methods write the merged tree,
-through `mergeTreesNoConflict`; viewing a PR writes nothing to the repo.
+`git merge` would combine. The developer must rebase locally and push. The Files tab marks each conflicting path in its
+file list and file header. Only the merge methods write the merged tree, through `mergeTreesNoConflict`; viewing a PR
+writes nothing to the repo.
 
 A file, symlink or submodule on one side where the other side has a directory at the same path is a conflict too, as in
 `git merge`. When base adds the file `lib` and head adds `lib/x`, no path changed on both sides, but a tree can't hold

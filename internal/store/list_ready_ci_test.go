@@ -72,9 +72,11 @@ func TestPullStore_ReadyAndCIFilters(t *testing.T) {
 		fl   store.ListFilter
 		want []int64
 	}{
-		{"passing", store.ListFilter{State: "open", CI: "passing", Sort: "oldest"}, []int64{passing}},
+		{"passing", store.ListFilter{State: "ready", CI: "passing", Sort: "oldest"}, []int64{passing}},
 		{"failing counts failure and error", store.ListFilter{State: "open", CI: "failing", Sort: "oldest"}, []int64{failing, errored}},
 		{"pending", store.ListFilter{State: "open", CI: "pending"}, []int64{pending}},
+		{"none", store.ListFilter{State: "open", CI: "none"}, []int64{noChecks}},
+		{"open includes a draft", store.ListFilter{State: "open", CI: "passing", Sort: "oldest"}, []int64{passing, draftPassing}},
 	}
 	for _, tt := range tests {
 		t.Run("repo list "+tt.name, func(t *testing.T) {
@@ -83,7 +85,7 @@ func TestPullStore_ReadyAndCIFilters(t *testing.T) {
 			}
 		})
 	}
-	// The account list keeps drafts under open; ready leaves them out, and merged stays out of ready.
+	// Ready leaves drafts out, and merged stays out of ready.
 	if got := involving(store.ListFilter{State: "ready", Sort: "oldest"}); !reflect.DeepEqual(got, []int64{passing, failing, errored, pending, noChecks}) {
 		t.Errorf("account ready = %v", got)
 	}

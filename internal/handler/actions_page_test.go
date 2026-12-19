@@ -356,7 +356,7 @@ func failedJobPage(t *testing.T, e *actionsEnv, step0, step1, result string) str
 func TestActionsRun_FailedJobOffersAJumpToTheFirstMarkedLineOfItsFirstFailedStep(t *testing.T) {
 	e := newActionsEnv(t)
 	page := failedJobPage(t, e, "ok\nFAIL early noise in a passing step\n", "start\n--- FAIL: TestX\nlater\nERROR again\n", "failure")
-	mustContain(t, page, `data-failure-line="4"`, "Jump to failure", "Expand all", "Collapse all", "/log-search", "Match case")
+	mustContain(t, page, `data-failure-line="4"`, "Jump to failure", "Expand all", "Collapse all", "/log-search", "Match case", `role="menuitemcheckbox" aria-checked="false" data-ts-toggle`)
 }
 
 func TestActionsRun_JumpFallsBackToTheFailedStepsLastLine(t *testing.T) {

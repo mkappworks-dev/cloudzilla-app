@@ -37,7 +37,7 @@ var (
 	validStates = []string{"open", "closed", "answered", "draft", "merged", "ready", "saved", "unread", "read"}
 	validNo     = []string{KeyLabel, KeyMilestone, KeyAssignee}
 	validReview = []string{"none", "required", "approved", "changes_requested"}
-	validCI     = []string{"passing", "failing", "pending"}
+	validCI     = []string{"passing", "failing", "pending", "none"}
 	validReason = []string{"mention", "review_requested", "assigned", "subscribed"}
 	validClose  = []string{"completed", "not_planned"}
 	validSorts  = []string{"newest", "oldest", "updated", "comments"}
