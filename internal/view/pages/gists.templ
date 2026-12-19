@@ -95,7 +95,7 @@ templ Gists(data view.GistsData) {
 											<time datetime={ timefmt.ISO(g.UpdatedAt) }>{ timefmt.Date(g.UpdatedAt) }</time>
 											if g.LanguageLabel != "" {
 												<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-												@components.Badge(g.LanguageVariant) {
+												@components.Badge(components.BadgeOutline) {
 													{ g.LanguageLabel }
 												}
 											}

@@ -100,9 +100,8 @@ type FollowSwapData struct {
 // GistTabItem is one gist row on the profile Gists tab, with its derived language label.
 type GistTabItem struct {
 	model.Gist
-	FileCount       int
-	LanguageLabel   string
-	LanguageVariant components.BadgeVariant
+	FileCount     int
+	LanguageLabel string
 }
 
 // OrgData holds template data for the organization profile page.

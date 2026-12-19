@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 65; Claude shard 2 (findings 30–32), shard 4 (36), shard 5 (29) and shard 6 (29). States `gists`, `gist`, `new-gist`, `new-gist-footer`, `new-gist-markdown`, `w11-nojs-gist`.
 
@@ -19,5 +19,5 @@ From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 65; Clau
 
 ## Acceptance criteria
 
-- [ ] No control looks disabled without a reason
-- [ ] Mock and real match in both themes
+- [x] No control looks disabled without a reason
+- [x] Mock and real match in both themes

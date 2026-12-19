@@ -42,14 +42,11 @@
         <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Star</button>
         <span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">12<span class="sr-only"> stars</span></span>
       </div>
-      <!-- The owner can't fork their own gist, so the control is a label here. -->
-      <div class="flex border border-border rounded-md overflow-hidden">
-        <span class="h-8 px-3 text-[13px] inline-flex items-center text-muted-foreground">Forks</span>
-        <span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">2<span class="sr-only"> forks</span></span>
-      </div>
+      <span class="text-[13px] text-muted-foreground">2 forks</span>
       <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download all</a>
       <a href="gist_edit.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a>
-      <button type="button" onclick="if (confirm('Delete this gist?')) window.location.href = 'gists.html'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete</button>
+      <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+      <button type="button" onclick="if (confirm('Delete this gist? The gist, its files and its comments are removed. Forks of it stay.')) window.location.href = 'gists.html'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete</button>
     </div>
   </section>
 

@@ -127,8 +127,7 @@ type DiscussionNewData struct {
 
 type GistListItem struct {
 	model.GistListRow
-	LanguageLabel   string
-	LanguageVariant components.BadgeVariant
+	LanguageLabel string
 }
 
 type GistsData struct {

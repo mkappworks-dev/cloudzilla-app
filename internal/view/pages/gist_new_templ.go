@@ -155,14 +155,14 @@ func GistNew(data view.GistNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About gists\"><section aria-labelledby=\"about-gists-heading\"><h2 id=\"about-gists-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About gists</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A gist is a lightweight home for standalone files — snippets, scratch notes, or one-off configuration. Each gist can hold multiple files.</p></section><section aria-labelledby=\"gists-tips-heading\" class=\"border-t border-border pt-5\"><h2 id=\"gists-tips-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>Gists are standalone — they aren't attached to any repository.</li><li>Private gists are visible only to you — others get a not-found page, even with the link.</li><li>A file's extension picks its syntax highlighting and sort order, so name files precisely.</li></ul></section></aside></div></div><script src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div></form></div><aside class=\"max-lg:hidden\" aria-labelledby=\"about-gists-heading\"><h2 id=\"about-gists-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About gists</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">Gists aren't attached to any repository. A file's extension picks its syntax highlighting and sort order.</p></aside></div></div><script src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/file-editor-kind.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/gist_new.templ`, Line: 99, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/gist_new.templ`, Line: 89, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 			if templ_7745c5c3_Err != nil {
