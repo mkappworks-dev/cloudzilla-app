@@ -336,7 +336,7 @@ func Pulse(data view.PulseData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				templ_7745c5c3_Err = pulseStatCard(pulseStat{
-					Label: "Commits", Opened: data.RecentCommits, OpenedLabel: "commits", Closed: -1,
+					Label: "Commits", Opened: data.RecentCommits, OpenedLabel: components.Pluralize(data.RecentCommits, "commit", "commits"), Closed: -1,
 					Chart: data.CommitsLast30, ChartMetric: "Commits",
 				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {

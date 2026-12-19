@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 24 and Claude shard 1 finding 6 (`repo`, `w11-nojs-header`, `release`).
 
@@ -16,5 +16,5 @@ Counts beside branches, tags and forks are not inflected, so a repository reads 
 
 ## Acceptance criteria
 
-- [ ] One reads singular everywhere these counts render
-- [ ] Mock and real match
+- [x] One reads singular everywhere these counts render
+- [x] Mock and real match
