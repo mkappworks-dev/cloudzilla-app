@@ -189,11 +189,19 @@ func matchWikiPage(slug, content string, wordREs []*regexp.Regexp, anyRE *regexp
 // wikiSnippet skips the title heading, which the result already shows.
 func wikiSnippet(content string, anyRE *regexp.Regexp) []WikiTextSegment {
 	titleSkipped := false
+	inFence := false
 	for _, line := range strings.Split(content, "\n") {
 		line = strings.TrimSpace(line)
 		if !titleSkipped && strings.HasPrefix(line, "# ") {
 			titleSkipped = true
 			continue
+		}
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			inFence = !inFence
+			continue
+		}
+		if !inFence {
+			line = plainMarkdownLine(line)
 		}
 		loc := anyRE.FindStringIndex(line)
 		if loc == nil {
@@ -261,4 +269,37 @@ func markMatches(text string, anyRE *regexp.Regexp) []WikiTextSegment {
 		segs = append(segs, WikiTextSegment{Text: text[last:]})
 	}
 	return segs
+}
+
+var (
+	mdBlockPrefix = regexp.MustCompile(`^(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)+`)
+	mdImage       = regexp.MustCompile(`!\[([^\]]*)\]\([^)]*\)`)
+	mdLink        = regexp.MustCompile(`\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])`)
+	mdAutolink    = regexp.MustCompile(`<((?:https?|mailto):[^>]+)>`)
+	mdStrong      = regexp.MustCompile(`(\*\*|__)(\S(?:.*?\S)?)(\*\*|__)`)
+	mdEmphasis    = regexp.MustCompile(`(^|[^\w*])[*_](\S(?:[^*_]*\S)?)[*_]($|[^\w*])`)
+	mdTableRule   = regexp.MustCompile(`^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$`)
+)
+
+// plainMarkdownLine drops one line's Markdown syntax so a snippet reads as text: block markers, link and image
+// targets, emphasis, code spans and table pipes. It is a reading aid, not a renderer: nesting it doesn't know stays.
+func plainMarkdownLine(line string) string {
+	if mdTableRule.MatchString(line) {
+		return ""
+	}
+	line = mdBlockPrefix.ReplaceAllString(line, "")
+	line = mdImage.ReplaceAllString(line, "$1")
+	line = mdLink.ReplaceAllString(line, "$1")
+	line = mdAutolink.ReplaceAllString(line, "$1")
+	line = mdStrong.ReplaceAllString(line, "$2")
+	line = mdEmphasis.ReplaceAllString(line, "$1$2$3")
+	line = strings.ReplaceAll(line, "`", "")
+	if strings.HasPrefix(line, "|") {
+		cells := strings.Split(strings.Trim(line, "| "), "|")
+		for i := range cells {
+			cells[i] = strings.TrimSpace(cells[i])
+		}
+		line = strings.Join(cells, " · ")
+	}
+	return strings.TrimSpace(line)
 }

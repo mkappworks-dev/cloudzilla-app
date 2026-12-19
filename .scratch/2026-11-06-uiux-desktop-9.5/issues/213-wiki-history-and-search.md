@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 60–62; Claude shard 2 (finding 24), shard 5 (30) and shard 6 (8–11). States `w11-wiki-history`, `w11-wiki-search`, `w11-wiki-search-empty`, `new-wiki-page-footer`, `wiki`.
 
@@ -19,6 +19,6 @@ At 390 history cuts the message to "Add Ho…" while the hash and Changes keep t
 
 ## Acceptance criteria
 
-- [ ] No history message truncates at 390
-- [ ] Snippets show plain text
-- [ ] Mock and real match in both themes
+- [x] No history message truncates at 390
+- [x] Snippets show plain text
+- [x] Mock and real match in both themes

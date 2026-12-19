@@ -48,9 +48,14 @@ route still redirects to `Home`.
 - Results rank pages with a title or slug match first, then by the number of matches, then in sidebar order.
 - There is no index: the HEAD tree is read per request, pages over 1 MiB are skipped, at most 50 results are shown, and
   the query is cut at 200 characters.
-- Each result shows its title, slug, a snippet (the first matching line after the title, cut to about 160 characters
-  around the match), the match count and the page's last edit, which `WikiSearch` fills from one history walk for all
-  results. The title and snippet are text segments with a match flag, so the template marks matches without `templ.Raw`.
+- Each result shows its title, its slug only when that isn't the title with hyphens, a snippet (the first line after the
+  title that still matches once `plainMarkdownLine` drops its Markdown syntax, cut to about 160 characters around the
+  match; fenced code is kept as written), the match count and the page's last edit, which `WikiSearch` fills from one
+  history walk for all results. The title and snippet are text segments with a match flag, so the template marks matches
+  without `templ.Raw`.
+- No match shows an empty box with Clear search and, for writers, Create page.
+- The new and edit pages leave search out of the top of the grid, so below `lg` it sits with the page list after the
+  form rather than reading as one of its fields.
 - Access is the page's: `CanRead`, 404 for a private wiki the viewer cannot read and for a disabled wiki.
 
 ## Access
