@@ -95,5 +95,8 @@ func (h *Handler) renderVerifyEmail(w http.ResponseWriter, r *http.Request, link
 	case model.EmailVerificationInvalid:
 		w.WriteHeader(http.StatusBadRequest)
 	}
+	if link.State != model.EmailVerificationPending && !data.CanResend {
+		data.Help = h.authContact(r.Context())
+	}
 	h.render(w, r, pages.VerifyEmail(data))
 }

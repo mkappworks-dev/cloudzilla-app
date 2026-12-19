@@ -28,11 +28,13 @@ templ VerifyEmail(data view.VerifyEmailData) {
 					@authCardHero("Email verification", "Email verified", "Your email address is verified.")
 					@verifyEmailNextLink(data)
 				case model.EmailVerificationExpired:
-					@authCardHero("Email verification", "This link has expired", "Verification links work for 24 hours. "+verifyEmailNextStep(data))
-					@verifyEmailNextLink(data)
+					@deadLink("This link has expired", "Verification links work for 24 hours.", verifyEmailNextStep(data), data.CurrentUser == nil && !data.CanResend) {
+						@verifyEmailNextLink(data)
+					}
 				default:
-					@authCardHero("Email verification", "This link isn't valid", "It may have been used already, replaced by a newer link, or sent to an address your account no longer uses. "+verifyEmailNextStep(data))
-					@verifyEmailNextLink(data)
+					@deadLink("This link isn't valid", "It may have been used already, replaced by a newer link, or sent to an address your account no longer uses.", verifyEmailNextStep(data), data.CurrentUser == nil && !data.CanResend) {
+						@verifyEmailNextLink(data)
+					}
 			}
 		</div>
 	}
@@ -41,17 +43,25 @@ templ VerifyEmail(data view.VerifyEmailData) {
 // verifyEmailNextStep names what to do about a dead link, which depends on being signed in and on outgoing email.
 func verifyEmailNextStep(data view.VerifyEmailData) string {
 	switch {
+	case !data.CanResend:
+		return "This instance can't send email, so ask an administrator to mark your address verified."
 	case data.CurrentUser == nil:
 		return "Sign in to ask for a new one."
-	case data.CanResend:
-		return "Send a new link below. If that doesn't work, ask an administrator to mark your address verified."
 	}
-	return "This instance can't send email, so ask an administrator to mark your address verified."
+	return "Send a new link below. If that doesn't work, ask an administrator to mark your address verified."
 }
 
+// verifyEmailNextLink draws the next step for verifyEmailNextStep's sentence. The verified state uses it too.
 templ verifyEmailNextLink(data view.VerifyEmailData) {
-	if data.CurrentUser != nil && data.CanResend && data.Link.State != model.EmailVerificationVerified {
-		<form method="POST" action="/settings/email/resend-verification" class="space-y-3">
+	if !data.CanResend && data.Link.State != model.EmailVerificationVerified {
+		@deadLinkContact(data.Help, "Ask an administrator")
+		if data.CurrentUser != nil {
+			@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+				Go to email settings
+			}
+		}
+	} else if data.CurrentUser != nil && data.CanResend && data.Link.State != model.EmailVerificationVerified {
+		<form method="POST" action="/settings/email/resend-verification" class="flex flex-col gap-3">
 			@components.CSRFField()
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
 				Send a new link
@@ -65,7 +75,7 @@ templ verifyEmailNextLink(data view.VerifyEmailData) {
 			Go to email settings
 		}
 	} else {
-		@components.LinkButton(view.WithNext("/login", "/settings#email"), components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+		@components.LinkButton(view.WithNext("/login", "/settings#email"), components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 			Sign in
 		}
 	}

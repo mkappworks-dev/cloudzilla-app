@@ -20,7 +20,7 @@ func TestDeadLinks_GiveReasonsAndANextStep(t *testing.T) {
 			[]string{"out of date, already used, or withdrawn", "Ask an administrator for a new invitation", ">Sign in<"},
 		},
 		"finish sign-up": {
-			render(t, pages.RegisterComplete(view.RegisterCompleteData{})),
+			render(t, pages.RegisterComplete(view.RegisterCompleteData{CanRequest: true})),
 			[]string{"expired, been used already, or been replaced", `href="/register"`, ">Request a new link<"},
 		},
 	}
@@ -69,7 +69,7 @@ func TestRegister_KeepsRulesBesideErrorsAndOffersGoogle(t *testing.T) {
 func TestDeadLinks_ShowTheInstanceContact(t *testing.T) {
 	help := view.AuthContact{Contact: "help@example.test", Href: "mailto:help@example.test"}
 	invite := render(t, pages.Invite(view.InviteData{Help: help}))
-	signup := render(t, pages.RegisterComplete(view.RegisterCompleteData{Help: help}))
+	signup := render(t, pages.RegisterComplete(view.RegisterCompleteData{Help: help, CanRequest: true}))
 	for name, out := range map[string]string{"invite": invite, "signup": signup} {
 		for _, want := range []string{"help@example.test", `href="mailto:help@example.test"`} {
 			if !strings.Contains(out, want) {
@@ -80,5 +80,49 @@ func TestDeadLinks_ShowTheInstanceContact(t *testing.T) {
 	noContact := render(t, pages.Invite(view.InviteData{}))
 	if strings.Contains(noContact, "href=\"/") && strings.Contains(noContact, "outside Cloudzilla") || !strings.Contains(noContact, "hasn't published a contact address") {
 		t.Errorf("with no contact the dead end says so and names no account: %s", noContact)
+	}
+}
+
+func TestDeadLinks_WithoutMailAskAnAdministrator(t *testing.T) {
+	help := view.AuthContact{Contact: "help@example.test", Href: "mailto:help@example.test"}
+	signedIn := view.BasePage{CurrentUser: &middleware.Claims{Username: "ada"}}
+	pagesWithoutMail := map[string]string{
+		"reset expired":     render(t, pages.ResetPassword(view.ResetPasswordData{Help: help, Link: model.PasswordResetLink{State: model.PasswordResetExpired}})),
+		"reset invalid":     render(t, pages.ResetPassword(view.ResetPasswordData{Help: help, Link: model.PasswordResetLink{State: model.PasswordResetInvalid}})),
+		"verify signed out": render(t, pages.VerifyEmail(view.VerifyEmailData{Help: help, Link: model.EmailVerificationLink{State: model.EmailVerificationExpired}})),
+		"verify signed in":  render(t, pages.VerifyEmail(view.VerifyEmailData{BasePage: signedIn, Help: help, Link: model.EmailVerificationLink{State: model.EmailVerificationInvalid}})),
+	}
+	for name, out := range pagesWithoutMail {
+		for _, banned := range []string{"Request a new link", "Not getting the email", "Send a new link", "Sign in to ask"} {
+			if strings.Contains(out, banned) {
+				t.Errorf("%s offers email the instance can't send: %q", name, banned)
+			}
+		}
+		for _, want := range []string{"This instance can&#39;t send email", ">Ask an administrator<", `href="mailto:help@example.test"`} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s lacks %q", name, want)
+			}
+		}
+	}
+
+	signup := render(t, pages.RegisterComplete(view.RegisterCompleteData{Help: help}))
+	if strings.Contains(signup, "Request a new link") || strings.Contains(signup, "Not getting the email") || !strings.Contains(signup, ">Create account<") {
+		t.Errorf("without mail, a dead sign-up link points at the direct sign-up form: %s", signup)
+	}
+}
+
+func TestDeadLinks_ShareOneLayout(t *testing.T) {
+	dead := map[string]string{
+		"reset":   render(t, pages.ResetPassword(view.ResetPasswordData{CanRequest: true, Link: model.PasswordResetLink{State: model.PasswordResetInvalid}})),
+		"verify":  render(t, pages.VerifyEmail(view.VerifyEmailData{CanResend: true, Link: model.EmailVerificationLink{State: model.EmailVerificationInvalid}})),
+		"sign-up": render(t, pages.RegisterComplete(view.RegisterCompleteData{CanRequest: true})),
+	}
+	for name, out := range dead {
+		if !strings.Contains(out, ">This link isn&#39;t valid<") || !strings.Contains(out, ">Cloudzilla<") {
+			t.Errorf("%s dead link lacks the shared heading and eyebrow", name)
+		}
+		if !strings.Contains(out, "bg-primary text-primary-foreground") {
+			t.Errorf("%s dead link's next step is not the primary button", name)
+		}
 	}
 }

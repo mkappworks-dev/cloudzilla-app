@@ -111,6 +111,12 @@ func (h *Handler) renderResetPassword(w http.ResponseWriter, r *http.Request, da
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
 	data.BasePage = basePage(r, h.Services)
+	if data.Link.State != model.PasswordResetPending {
+		data.CanRequest = h.Services.PasswordReset.Available()
+		if !data.CanRequest {
+			data.Help = h.authContact(r.Context())
+		}
+	}
 	switch {
 	case data.Link.State == model.PasswordResetExpired:
 		w.WriteHeader(http.StatusGone)

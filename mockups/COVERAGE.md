@@ -234,12 +234,12 @@ Some controls and forms have no behaviour. In particular:
   a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six stars.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
   Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to, and `&empty=1` draws them empty.
-- **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages
-  with the recovery contact box (`&contact=none` draws the box with no published contact);
-  `verify_email.html?state=expired` and `?state=invalid` draw the dead verification link, signed out, and with
-  `&signed_in=1` the version that offers Send a new link (the real page shows the button only when the instance can send
-  email; `&nosmtp=1` draws the version without it). `forgot_password.html?nosmtp=1&contact=none` draws the no-contact
-  box.
+- **Mock-only state:** `invite.html?state=invalid` draws the dead invitation with the recovery contact box
+  (`&contact=none` draws the box with no published contact). `reset_password.html`, `verify_email.html` and
+  `signup_complete.html` draw the shared dead-link layout with `?state=invalid` (and `?state=expired` for the first
+  two); `&nosmtp=1` draws each for an instance that can't send email, with the "Ask an administrator" contact box (or,
+  on sign-up, Create account), and `verify_email.html` adds `&signed_in=1` for the version that offers Send a new link.
+  `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body. `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues
