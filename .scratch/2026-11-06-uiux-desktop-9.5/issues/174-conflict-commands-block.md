@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 1 and Claude shard 3 finding 3 (`pull-conflicts`, `pull-draft-conflicts`, `pull-conflicts-copied-viewport`).
 
@@ -17,6 +17,6 @@ The resolve-locally commands are one code block with one Copy, but the sequence 
 
 ## Acceptance criteria
 
-- [ ] No copyable step contains a placeholder or needs an edit
-- [ ] At 390 no command is clipped without a scroll cue and Copy covers no text
-- [ ] Mock and real match in both themes
+- [x] No copyable step contains a placeholder or needs an edit
+- [x] At 390 no command is clipped without a scroll cue and Copy covers no text
+- [x] Mock and real match in both themes

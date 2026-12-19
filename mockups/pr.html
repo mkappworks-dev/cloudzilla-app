@@ -1103,30 +1103,61 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             </div>
             <p data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here.</p>
             <h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
-            <p class="text-[12px] text-muted-foreground">Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> locally, fix the conflicted files and push. If this page doesn't update, check again.</p>
-            <div class="flex flex-col gap-1">
-              <p class="text-[12px] font-medium">13 conflicting files</p>
-              <ul class="text-[12px] font-mono flex flex-col gap-0.5">
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
-              </ul>
-              <p class="text-[12px] text-muted-foreground">and 3 more</p>
-            </div>
-            <div class="relative"><pre id="conflict-commands-1" class="pr-12 rounded-md border border-border bg-muted/40 pl-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>git fetch origin
+            <ol class="flex flex-col gap-3">
+              <li class="flex gap-2.5">
+                <span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">1</span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div class="min-w-0 rounded-md border border-border bg-muted/40"><div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1"><span class="min-w-0 flex-1 text-[12px] font-medium">Merge main into daisy/oauth-scopes</span><span class="relative inline-flex shrink-0"><button type="button" data-copy-source="conflict-merge-commands-1" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy merge commands" title="Copy merge commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></span></div><pre id="conflict-merge-commands-1" data-scroll-strip class="overflow-x-auto whitespace-pre px-3 py-2.5 font-mono text-[12px] leading-relaxed">git fetch origin
 git switch daisy/oauth-scopes
-git merge origin/main
-# fix the conflicted files, then
-git add &lt;files&gt;
-git commit
-git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="conflict-commands-1" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+git merge origin/main</pre></div>
+                </div>
+              </li>
+              <li class="flex gap-2.5">
+                <span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">2</span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <p class="text-[12px] font-medium">Fix the conflicted files</p>
+                  <p class="text-[12px] text-muted-foreground">Edit each file to keep the changes you want and remove the conflict markers.</p>
+                  <div class="flex flex-col gap-1">
+                    <p class="text-[12px] font-medium">13 conflicting files</p>
+                    <ul class="text-[12px] font-mono flex flex-col gap-0.5">
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
+                    </ul>
+                    <p class="text-[12px] text-muted-foreground">and 3 more</p>
+                  </div>
+                </div>
+              </li>
+              <li class="flex gap-2.5">
+                <span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">3</span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div class="min-w-0 rounded-md border border-border bg-muted/40"><div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1"><span class="min-w-0 flex-1 text-[12px] font-medium">Commit the merge and push</span><span class="relative inline-flex shrink-0"><button type="button" data-copy-source="conflict-push-commands-1" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commit and push commands" title="Copy commit and push commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></span></div><pre id="conflict-push-commands-1" data-scroll-strip class="overflow-x-auto whitespace-pre px-3 py-2.5 font-mono text-[12px] leading-relaxed">git add -- \
+  internal/auth/scopes.go \
+  internal/auth/token.go \
+  internal/handler/token_handler.go \
+  internal/middleware/scope.go \
+  internal/model/token.go \
+  internal/service/token_service.go \
+  internal/store/token_store.go \
+  docs/api-reference.md \
+  docs/access-control.md \
+  internal/router/router.go \
+  internal/router/router_test.go \
+  internal/auth/scopes_test.go \
+  docs/cli.md
+git commit --no-edit
+git push origin daisy/oauth-scopes</pre></div>
+                  <p class="text-[12px] text-muted-foreground">If this page doesn't update after the push, check again.</p>
+                </div>
+              </li>
+            </ol>
             <div>
               <button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
             </div>
@@ -1222,30 +1253,61 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
             </div>
             <p data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here.</p>
             <h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
-            <p class="text-[12px] text-muted-foreground">Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> locally, fix the conflicted files and push. If this page doesn't update, check again.</p>
-            <div class="flex flex-col gap-1">
-              <p class="text-[12px] font-medium">13 conflicting files</p>
-              <ul class="text-[12px] font-mono flex flex-col gap-0.5">
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
-              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
-              </ul>
-              <p class="text-[12px] text-muted-foreground">and 3 more</p>
-            </div>
-            <div class="relative"><pre id="conflict-commands-2" class="pr-12 rounded-md border border-border bg-muted/40 pl-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>git fetch origin
+            <ol class="flex flex-col gap-3">
+              <li class="flex gap-2.5">
+                <span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">1</span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div class="min-w-0 rounded-md border border-border bg-muted/40"><div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1"><span class="min-w-0 flex-1 text-[12px] font-medium">Merge main into daisy/oauth-scopes</span><span class="relative inline-flex shrink-0"><button type="button" data-copy-source="conflict-merge-commands-2" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy merge commands" title="Copy merge commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></span></div><pre id="conflict-merge-commands-2" data-scroll-strip class="overflow-x-auto whitespace-pre px-3 py-2.5 font-mono text-[12px] leading-relaxed">git fetch origin
 git switch daisy/oauth-scopes
-git merge origin/main
-# fix the conflicted files, then
-git add &lt;files&gt;
-git commit
-git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="conflict-commands-2" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+git merge origin/main</pre></div>
+                </div>
+              </li>
+              <li class="flex gap-2.5">
+                <span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">2</span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <p class="text-[12px] font-medium">Fix the conflicted files</p>
+                  <p class="text-[12px] text-muted-foreground">Edit each file to keep the changes you want and remove the conflict markers.</p>
+                  <div class="flex flex-col gap-1">
+                    <p class="text-[12px] font-medium">13 conflicting files</p>
+                    <ul class="text-[12px] font-mono flex flex-col gap-0.5">
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
+                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
+                    </ul>
+                    <p class="text-[12px] text-muted-foreground">and 3 more</p>
+                  </div>
+                </div>
+              </li>
+              <li class="flex gap-2.5">
+                <span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">3</span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div class="min-w-0 rounded-md border border-border bg-muted/40"><div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1"><span class="min-w-0 flex-1 text-[12px] font-medium">Commit the merge and push</span><span class="relative inline-flex shrink-0"><button type="button" data-copy-source="conflict-push-commands-2" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commit and push commands" title="Copy commit and push commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></span></div><pre id="conflict-push-commands-2" data-scroll-strip class="overflow-x-auto whitespace-pre px-3 py-2.5 font-mono text-[12px] leading-relaxed">git add -- \
+  internal/auth/scopes.go \
+  internal/auth/token.go \
+  internal/handler/token_handler.go \
+  internal/middleware/scope.go \
+  internal/model/token.go \
+  internal/service/token_service.go \
+  internal/store/token_store.go \
+  docs/api-reference.md \
+  docs/access-control.md \
+  internal/router/router.go \
+  internal/router/router_test.go \
+  internal/auth/scopes_test.go \
+  docs/cli.md
+git commit --no-edit
+git push origin daisy/oauth-scopes</pre></div>
+                  <p class="text-[12px] text-muted-foreground">If this page doesn't update after the push, check again.</p>
+                </div>
+              </li>
+            </ol>
             <div>
               <button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
             </div>

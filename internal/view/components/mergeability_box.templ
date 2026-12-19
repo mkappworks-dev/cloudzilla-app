@@ -337,23 +337,32 @@ templ conflictGuidance(d MergeabilityBoxData) {
 			<p class="text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
 		}
 		<h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
-		<p class="text-[12px] text-muted-foreground">
-			Merge <span class="font-mono text-foreground">{ mergeBase(d) }</span> into <span class="font-mono text-foreground">{ d.HeadBranch }</span> locally, fix the conflicted files and push. If this page doesn't update, check again.
-		</p>
-		if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
-			<div class="flex flex-col gap-1">
-				<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
-				<ul class="text-[12px] font-mono flex flex-col gap-0.5">
-					for _, p := range shown {
-						<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
-					}
-				</ul>
-				if more > 0 {
-					<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+		<ol class="flex flex-col gap-3">
+			@conflictStep(1) {
+				@CommandCard("conflict-merge-commands", "Merge "+mergeBase(d)+" into "+d.HeadBranch, "Copy merge commands", conflictMergeCommands(d))
+			}
+			@conflictStep(2) {
+				<p class="text-[12px] font-medium">Fix the conflicted files</p>
+				<p class="text-[12px] text-muted-foreground">Edit each file to keep the changes you want and remove the conflict markers.</p>
+				if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
+					<div class="flex flex-col gap-1">
+						<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
+						<ul class="text-[12px] font-mono flex flex-col gap-0.5">
+							for _, p := range shown {
+								<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
+							}
+						</ul>
+						if more > 0 {
+							<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+						}
+					</div>
 				}
-			</div>
-		}
-		@CopyBlock(nil, "conflict-commands", "Copy commands", "rounded-md border border-border bg-muted/40 pl-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto", conflictCommands(d))
+			}
+			@conflictStep(3) {
+				@CommandCard("conflict-push-commands", "Commit the merge and push", "Copy commit and push commands", conflictPushCommands(d))
+				<p class="text-[12px] text-muted-foreground">If this page doesn't update after the push, check again.</p>
+			}
+		</ol>
 		<div>
 			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>
@@ -375,16 +384,47 @@ func FileAnchorID(path string) string {
 	return "file-" + url.PathEscape(path)
 }
 
-func conflictCommands(d MergeabilityBoxData) string {
+templ conflictStep(n int) {
+	<li class="flex gap-2.5">
+		<span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">{ strconv.Itoa(n) }</span>
+		<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+			{ children... }
+		</div>
+	</li>
+}
+
+func conflictMergeCommands(d MergeabilityBoxData) string {
 	return strings.Join([]string{
 		"git fetch origin",
-		"git switch " + d.HeadBranch,
-		"git merge origin/" + d.BaseBranch,
-		"# fix the conflicted files, then",
-		"git add <files>",
-		"git commit",
-		"git push origin " + d.HeadBranch,
+		"git switch " + shellArg(d.HeadBranch),
+		"git merge " + shellArg("origin/"+d.BaseBranch),
 	}, "\n")
+}
+
+// conflictPushCommands stages the conflicted paths by name, so the block copies and runs without an edit. Unrelated
+// histories have no path list, and -u stages every tracked file the merge left unmerged.
+func conflictPushCommands(d MergeabilityBoxData) string {
+	add := "git add -u"
+	switch len(d.ConflictPaths) {
+	case 0:
+	case 1:
+		add = "git add -- " + shellArg(d.ConflictPaths[0])
+	default:
+		lines := []string{"git add --"}
+		for _, p := range d.ConflictPaths {
+			lines = append(lines, "  "+shellArg(p))
+		}
+		add = strings.Join(lines, " \\\n")
+	}
+	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + shellArg(d.HeadBranch)}, "\n")
+}
+
+// shellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
+func shellArg(s string) string {
+	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./+@%:,=") == "" {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func dismissDialogID(b BlockingReview) string {

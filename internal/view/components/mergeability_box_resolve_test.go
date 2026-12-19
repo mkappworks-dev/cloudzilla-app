@@ -58,3 +58,30 @@ func TestMergeabilityBox_DraftWithConflictsOffersTheButtonToo(t *testing.T) {
 		t.Errorf("a draft with conflicts is not offered the resolver")
 	}
 }
+
+func TestConflictPushCommands_NameThePathsWithoutAPlaceholder(t *testing.T) {
+	d := conflictedBoxData()
+	d.ConflictPaths = []string{"a.txt", "docs/it's here.md"}
+	got := conflictPushCommands(d)
+	want := "git add -- \\\n  a.txt \\\n  'docs/it'\\''s here.md'\ngit commit --no-edit\ngit push origin feature"
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+
+	d.ConflictPaths = nil
+	if got := conflictPushCommands(d); !strings.HasPrefix(got, "git add -u\n") {
+		t.Errorf("unrelated histories: got %q", got)
+	}
+}
+
+func TestMergeabilityBox_ConflictStepsCopyNoPlaceholder(t *testing.T) {
+	out := renderMergeBox(t, conflictedBoxData())
+	if strings.Contains(out, "&lt;files&gt;") || strings.Contains(out, "<files>") {
+		t.Error("a copyable step still holds a <files> placeholder")
+	}
+	for _, want := range []string{`id="conflict-merge-commands"`, `id="conflict-push-commands"`, "git add -- a.txt"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
