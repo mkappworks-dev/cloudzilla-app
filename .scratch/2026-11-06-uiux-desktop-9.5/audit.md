@@ -625,6 +625,20 @@ Named by both reviewers and opened as tickets 153–173 (`ready-for-agent`); non
 | 20 | Org People repeats every member as an avatar summary, even beside "No members match." | `org-people`, `w12-org-people-search-empty` | 172 |
 | 21 | Admin invite: a placeholder org reads as a value, the link confirmation omits recipient, org and role | `w12-admin-invite-org-role`, `w12-admin-invite-link-created` | 173 |
 
+### Tickets and branches
+
+Tickets 153–173 in six branches by the code they touch. They can run in parallel, except that 157 changes the shared
+tab strip components: a branch that edits a tab row rebases on it.
+
+| Branch | Tickets | What |
+| --- | --- | --- |
+| `fix/wave-12-code-pages-on-phones` | 155, 157, 163, 164 | Blame attribution, section strips, repository home and contributors rows, count plurals |
+| `fix/wave-12-issue-and-pull-forms` | 158, 159, 160, 161, 162 | Phone metadata summary, close reason in words, compare picker, close dialog weight, new pull errors |
+| `fix/wave-12-diffs-and-review` | 153, 166, 167 | Review dialog validation, large-diff note on phones, diff toggle pressed state |
+| `fix/wave-12-admin-and-orgs` | 154, 156, 172, 173 | Admin tables on phones, disabled-action hint, org People summary, admin invite copy |
+| `fix/wave-12-actions-and-board` | 168, 169, 170 | Empty Actions page, run status context, board at 820 and card menu |
+| `fix/wave-12-no-js-and-search` | 165, 171 | Controls hidden without JavaScript, unknown search type notice |
+
 Named by one reviewer, for the next wave:
 
 - The all-caps breadcrumb changes case-sensitive names (`A11Y-FIXTURE`, `V0.2`, a SHA as `136B1E2`) (two Claude
