@@ -24,7 +24,7 @@ templ WikiEdit(data view.WikiEditData) {
 			</section>
 
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: true})
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: true, OnForm: true})
 
 				<article
 					id="wiki-edit-form"

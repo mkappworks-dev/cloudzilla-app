@@ -134,7 +134,7 @@
   var DATA = {
     branch: [
       { name: 'main', hash: '420b44b', def: true, subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: '2 hours ago', days: 0 },
-      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', days: 3, ahead: 14, behind: 3 },
+      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', days: 3, ahead: 14, behind: 3, pulls: 1, forkPulls: 1 },
       { name: 'fix/contributor-stats-sha-dedup', hash: '5d82e07', subject: 'fix(insights): count a commit once across merged branches', author: 'Rhea', when: '5 days ago', days: 5, ahead: 2, behind: 0 },
       { name: 'feat/release-assets', hash: 'a1c9d02', subject: 'feat(releases): asset download counts', author: 'Malith Kuruppu', when: '9 days ago', days: 9, ahead: 6, behind: 41 },
       { name: 'tech/storage-backends', hash: '77e0b13', subject: 'tech: move avatars behind the storage Backend', author: 'Daisy K.', when: '3 weeks ago', days: 21, ahead: 0, behind: 126 },
@@ -145,8 +145,9 @@
       return { name: 'dependabot/npm_and_yarn/lib-' + n, hash: ('b' + n + 'd3f9a0').slice(0, 7), subject: 'build(deps): bump lib-' + n + ' from 1.' + n + '.0 to 1.' + (n + 1) + '.0', author: 'dependabot', when: (n + 1) + ' weeks ago', days: (n + 1) * 7, ahead: 1, behind: n * 4 };
     })),
     tag: [
-      { name: 'v0.2.0', hash: '420b44b' },
-      { name: 'v0.1.0', hash: '1c7a9d3' }
+      { name: 'v0.2.0', hash: '420b44b', when: '2 days ago', release: 'v0.2.0 — Release assets' },
+      { name: 'v0.2.0-rc.1', hash: '9f3c1ae', when: '1 week ago' },
+      { name: 'v0.1.0', hash: '1c7a9d3', when: '3 months ago', release: 'v0.1.0' }
     ]
   };
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
@@ -161,27 +162,44 @@
     if (!r.capped || r.behind || !r.ahead) parts.push(n(r.behind, 'behind'));
     return '<span class="text-xs inline-flex items-center gap-1.5" title="Compared with main' + (r.capped ? '; counted up to 2,000 commits' : '') + '">' + parts.join('<span class="text-muted-foreground" aria-hidden="true">·</span>') + '</span>';
   }
+  var COMPARE = '<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5V15a3 3 0 0 0 3 3h6.5"></path><path d="M18 15.5V9a3 3 0 0 0-3-3H8.5"></path></svg>';
+  var RELEASE = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>';
+  var ACTION = 'inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent';
+  function action(href, label, icon, text) { return '<a href="' + href + '" class="' + ACTION + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon + text + '</a>'; }
+  function delBtn(kind, name) { return '<button type="button" data-delete="' + esc(name) + '" aria-label="Delete ' + kind + ' ' + esc(name) + '" title="Delete ' + kind + ' ' + esc(name) + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>'; }
   function rowHTML(kind, r) {
-    var meta = kind === 'branch'
-      ? '<p class="text-[12px] text-muted-foreground truncate"><a href="commit.html" class="hover:text-foreground hover:underline">' + esc(r.subject) + '</a> <span aria-hidden="true">·</span> ' + esc(r.author) + ' <span aria-hidden="true">·</span> ' + r.when + '</p>'
-      : '';
-    var row = kind === 'branch'
-      ? 'flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4'
-      : 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
-    var actions = kind === 'branch'
-      ? 'flex items-center gap-3 md:ml-4 md:shrink-0'
-      : 'flex items-center justify-end gap-3 sm:ml-4 sm:shrink-0';
-    return '<div data-row class="' + row + ' px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
+    if (kind === 'tag') {
+      return '<div class="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">' +
+        '<div class="min-w-0 flex-1"><div class="flex items-center gap-2 min-w-0">' +
+        '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
+        (r.release ? '<a href="release_detail.html" class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label="Release ' + esc(r.release) + '">' + RELEASE + 'Release</a>' : '') +
+        '</div><p class="mt-0.5 text-[12px] text-muted-foreground truncate"><span class="font-mono">' + r.hash + '</span> <span aria-hidden="true">·</span> <time>' + r.when + '</time></p></div>' +
+        '<div class="flex items-center gap-1 shrink-0">' + action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') + delBtn('tag', r.name) + '</div></div>';
+    }
+    var meta = '<p class="text-[12px] text-muted-foreground truncate"><a href="commit.html" class="hover:text-foreground hover:underline">' + esc(r.subject) + '</a> <span aria-hidden="true">·</span> ' + esc(r.author) + ' <span aria-hidden="true">·</span> ' + r.when + '</p>';
+    return '<div data-row class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4 px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
       '<div class="min-w-0"><div class="flex items-center gap-2 min-w-0">' +
       '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
       (r.def ? DEFAULT_BADGE : '') +
       '<span class="text-xs text-muted-foreground font-mono shrink-0">' + r.hash + '</span></div>' + meta + '</div>' +
-      '<div class="' + actions + '">' +
-      (kind === 'branch' ? '<span class="flex-1 md:flex-none md:w-44 md:text-right">' + div(r) + '</span>' : '') +
-      '<a href="commits.html" class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent" aria-label="Commit history of ' + esc(r.name) + '" title="Commit history of ' + esc(r.name) + '">' + HISTORY + 'History</a>' +
-      (r.def ? '<span class="w-8 shrink-0" aria-hidden="true"></span>'
-        : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" title="Delete ' + kind + ' ' + esc(r.name) + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>') +
+      '<div class="flex items-center gap-1 md:gap-3 md:ml-4 md:shrink-0">' +
+      '<span class="flex-1 md:flex-none md:w-44 md:text-right">' + div(r) + '</span>' +
+      (r.def ? '' : action('compare.html', 'Compare ' + r.name + ' with main', COMPARE, 'Compare')) +
+      action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') +
+      (r.def ? '<span class="w-8 shrink-0" aria-hidden="true"></span>' : delBtn('branch', r.name)) +
       '</div></div>';
+  }
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function branchEffect(r) {
+    var here = r.pulls || 0, elsewhere = r.forkPulls || 0;
+    var msg = 'The ' + r.name + ' branch is removed from the repository. Commits that are on no other branch can no longer be reached from any branch.';
+    if (!here && !elsewhere) return msg + ' No open pull requests use it.';
+    if (here) msg += ' ' + count(here, 'open pull request', 'open pull requests') + ' in this repository ' + (here === 1 ? 'loses its' : 'lose their') + ' head branch and ' + (here === 1 ? 'stays' : 'stay') + ' open.';
+    if (elsewhere) msg += ' ' + count(elsewhere, 'open pull request', 'open pull requests') + ' in other repositories ' + (elsewhere === 1 ? 'is' : 'are') + ' closed.';
+    return msg;
+  }
+  function tagEffect(r) {
+    return 'The ' + r.name + ' tag is removed from the repository. The commit it marks stays' + (r.release ? ', and the release ' + r.release + ' stays without its tag.' : '.');
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };
   var PAGE = 20, st = { q: '', page: 1 };
@@ -189,7 +207,7 @@
   if (hq) st.q = decodeURIComponent(hq[1].replace(/\+/g, ' '));
   function render(kind) {
     var list = document.getElementById(PLURAL[kind] + '-list');
-    var rows = DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }).sort(function (a, b) { return (a.days || 0) - (b.days || 0); }));
+    var rows = kind === 'tag' ? DATA.tag.slice() : DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }).sort(function (a, b) { return (a.days || 0) - (b.days || 0); }));
     if (kind === 'branch') {
       var q = st.q.toLowerCase();
       if (q) rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; });
@@ -232,7 +250,7 @@
         window.czToast('A ' + kind + ' named ' + name + ' already exists.');
         return;
       }
-      DATA[kind].push({ name: name, hash: '420b44b', subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: 'just now', days: 0, ahead: 0, behind: 0 });
+      DATA[kind][kind === 'tag' ? 'unshift' : 'push']({ name: name, hash: '420b44b', subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: 'just now', days: 0, ahead: 0, behind: 0 });
       render(kind);
       form.elements.name.value = '';
       if (form.closest('dialog')) form.closest('dialog').close();
@@ -245,9 +263,8 @@
     var kind = b.closest('#tags-list') ? 'tag' : 'branch';
     var name = b.dataset.delete;
     document.getElementById('cz-confirm-title').textContent = kind === 'branch' ? 'Delete branch ' + name + '?' : 'Delete tag ' + name + '?';
-    document.getElementById('cz-confirm-msg').textContent = kind === 'branch'
-      ? 'The ' + name + ' branch is removed from the repository, and open pull requests from forks that use it are closed. Commits that are on no other branch can no longer be reached from any branch.'
-      : 'The ' + name + ' tag will be deleted.';
+    var row = DATA[kind].filter(function (r) { return r.name === name; })[0];
+    document.getElementById('cz-confirm-msg').textContent = kind === 'branch' ? branchEffect(row) : tagEffect(row);
     document.getElementById('cz-confirm-ok').textContent = kind === 'branch' ? 'Delete branch' : 'Delete tag';
     pending = function () {
       DATA[kind] = DATA[kind].filter(function (r) { return r.name !== name; });

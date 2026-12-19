@@ -28,6 +28,13 @@ templ wikiAuthorName(rev view.WikiRevisionView, class string) {
 	}
 }
 
+func wikiAsideSearchClass(onForm bool) string {
+	if onForm {
+		return "mb-4"
+	}
+	return "hidden lg:block mb-4"
+}
+
 func wikiSearchURL(owner, repoName string) string {
 	return "/" + owner + "/" + repoName + "/wiki"
 }
@@ -40,13 +47,17 @@ type wikiSidebarProps struct {
 	Pages      []service.WikiPageMeta
 	CanWrite   bool
 	CanReorder bool
+	// OnForm keeps search beside the page list on narrow widths, where a search box above a form reads as its field.
+	OnForm bool
 }
 
-// Below lg the sidebar sits after the page, so the search form is also rendered first in the grid.
+// Below lg the sidebar sits after the page, so on a read page the search form is also rendered first in the grid.
 templ wikiSidebar(p wikiSidebarProps) {
-	@wikiSearchForm(p.Owner, p.RepoName, p.Query, "wiki-search-top", "lg:hidden")
+	if !p.OnForm {
+		@wikiSearchForm(p.Owner, p.RepoName, p.Query, "wiki-search-top", "lg:hidden")
+	}
 	<aside aria-label="Wiki pages" class="order-last lg:order-first">
-		@wikiSearchForm(p.Owner, p.RepoName, p.Query, "wiki-search", "hidden lg:block mb-4")
+		@wikiSearchForm(p.Owner, p.RepoName, p.Query, "wiki-search", wikiAsideSearchClass(p.OnForm))
 		<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
 		<ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
 			for _, pg := range p.Pages {

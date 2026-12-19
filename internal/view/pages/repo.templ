@@ -323,7 +323,14 @@ templ Repo(data view.RepoData) {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
 						</h2>
 						if len(data.Releases) > 0 {
-							@releaseCard(data, data.Releases[0])
+							{{ featured := featuredRelease(data.Releases) }}
+							@releaseCard(data, featured)
+							if draft, ok := newestDraft(data.Releases); ok && draft.ID != featured.ID {
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(draft.TagName)) } class="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-foreground">
+									<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted font-mono">Draft</span>
+									<span class="truncate">{ releaseName(draft) }</span>
+								</a>
+							}
 							if len(data.Releases) > 1 {
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block text-[12px] text-muted-foreground hover:text-foreground mt-2">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
 							}
@@ -441,6 +448,33 @@ templ Repo(data view.RepoData) {
 	}
 }
 
+// featuredRelease is the newest release a reader would see, so a writer's draft never features as released.
+func featuredRelease(rels []model.Release) model.Release {
+	for _, r := range rels {
+		if !r.IsDraft {
+			return r
+		}
+	}
+	return rels[0]
+}
+
+// newestDraft is the draft a writer is working on, listed apart from the featured release.
+func newestDraft(rels []model.Release) (model.Release, bool) {
+	for _, r := range rels {
+		if r.IsDraft {
+			return r, true
+		}
+	}
+	return model.Release{}, false
+}
+
+func releaseName(r model.Release) string {
+	if r.Name != "" {
+		return r.Name
+	}
+	return r.TagName
+}
+
 // releaseCard renders the latest-release summary block in the sidebar.
 templ releaseCard(data view.RepoData, rel model.Release) {
 	<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(rel.TagName)) } class="block rounded-md border border-border bg-card p-4 hover:border-foreground/30">
@@ -462,10 +496,16 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted text-muted-foreground font-mono">Draft</span>
 			}
 		</p>
-		<p class="text-[12px] text-muted-foreground mt-0.5 font-mono">{ rel.TagName }</p>
+		if rel.Name != "" && rel.Name != rel.TagName {
+			<p class="text-[12px] text-muted-foreground mt-0.5 font-mono">{ rel.TagName }</p>
+		}
 		<p class="text-xs text-muted-foreground mt-1">
-			Released
-			<time datetime={ timefmt.ISO(releaseDisplayTime(rel)) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
+			if rel.IsDraft {
+				Draft, not yet published
+			} else {
+				Released
+				<time datetime={ timefmt.ISO(releaseDisplayTime(rel)) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
+			}
 		</p>
 	</a>
 }

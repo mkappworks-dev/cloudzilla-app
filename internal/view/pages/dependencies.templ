@@ -70,11 +70,9 @@ templ dependencyAdvisorySummary(a view.DependencyAdvisorySummary) {
 templ dependencyAdvisoryNotices(a view.DependencyAdvisorySummary) {
 	if !a.FeedLoaded {
 		<div id="notice-no-feed" role="status" class="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-			No advisory feed is loaded, so vulnerabilities are not checked.
+			Advisory data is not set up on this server, so dependencies are not checked for vulnerabilities.
 			if a.CanSync {
-				Run <code class="font-mono text-foreground">cz-admin advisories sync --from &lt;path&gt;</code> to load one.
-			} else {
-				Ask an administrator to load an advisory feed.
+				<span class="block mt-1">Site admins only: run <code class="font-mono text-foreground">cz-admin advisories sync --from &lt;path&gt;</code> on the server to load a feed.</span>
 			}
 		</div>
 	} else if !a.StaleSince.IsZero() {

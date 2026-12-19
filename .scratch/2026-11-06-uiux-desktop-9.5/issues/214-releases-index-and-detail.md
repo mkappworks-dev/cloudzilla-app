@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 63 and 64; Claude shard 2 (findings 26 and 27), shard 4 (9 and 10) and shard 6 (13–15). States `releases`, `release`, `repo-releases`, `w11-releases-index`, `w11-nojs-header`.
 
@@ -19,6 +19,6 @@ Every card says "0 attached files" beside an available source ZIP. The detail re
 
 ## Acceptance criteria
 
-- [ ] No release reads "0 attached files"
-- [ ] A draft never reads as released
-- [ ] Mock and real match in both themes
+- [x] No release reads "0 attached files"
+- [x] A draft never reads as released
+- [x] Mock and real match in both themes

@@ -48,11 +48,12 @@ templ WikiHistory(data view.WikiHistoryData) {
 							for i, rev := range data.Revisions {
 								{{ revSHA := shortSHA(rev.SHA) }}
 								{{ revURL := wikiRevisionURL(data.Owner, data.RepoName, data.Slug, revSHA) }}
-								<li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+								// Below sm the hash and Changes drop under the message, which wraps instead of truncating.
+								<li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
 									@wikiRevisionAvatar(rev)
 									<div class="min-w-0 flex-1">
-										<p class="flex items-center gap-2 text-[13px]">
-											<a href={ templ.SafeURL(revURL) } class="font-medium hover:underline truncate">{ commitSubject(rev.Message) }</a>
+										<p class="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 text-[13px]">
+											<a href={ templ.SafeURL(revURL) } class="font-medium hover:underline break-words sm:truncate">{ commitSubject(rev.Message) }</a>
 											if data.Page == 1 && i == 0 {
 												<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30">Current</span>
 											}
@@ -62,10 +63,12 @@ templ WikiHistory(data view.WikiHistoryData) {
 											edited <time datetime={ timefmt.ISO(rev.AuthorTime) } title={ timefmt.DateTime(rev.AuthorTime) }>{ timefmt.Date(rev.AuthorTime) }</time>
 										</p>
 									</div>
-									<a href={ templ.SafeURL(revURL) } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ rev.SHA }>{ revSHA }</a>
-									@components.LinkButton(revURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "shrink-0", "aria-label": "Changes in " + revSHA}) {
-										Changes
-									}
+									<div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
+										<a href={ templ.SafeURL(revURL) } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline" title={ rev.SHA }>{ revSHA }</a>
+										@components.LinkButton(revURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"aria-label": "Changes in " + revSHA}) {
+											Changes
+										}
+									</div>
 								</li>
 							}
 						</ol>

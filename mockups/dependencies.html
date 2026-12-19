@@ -39,7 +39,8 @@
     </section>
 
     <div id="notice-no-feed" role="status" class="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground" hidden>
-      No advisory feed is loaded, so vulnerabilities are not checked. Run <code class="font-mono text-foreground">cz-admin advisories sync --from &lt;path&gt;</code> to load one.
+      Advisory data is not set up on this server, so dependencies are not checked for vulnerabilities.
+      <span id="notice-no-feed-admin" class="block mt-1">Site admins only: run <code class="font-mono text-foreground">cz-admin advisories sync --from &lt;path&gt;</code> on the server to load a feed.</span>
     </div>
     <div id="notice-stale" role="status" class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning" hidden>
       Advisory data was last updated on Oct 19, 2026, more than 30 days ago. New advisories may be missing.
@@ -224,8 +225,9 @@
         var state = params.get('state');
         var show = function (id) { document.getElementById(id).hidden = false; };
         var hideCols = function () { document.querySelectorAll('.adv-col').forEach(function (el) { el.hidden = true; }); };
-        if (state === 'no-feed') {
+        if (state === 'no-feed' || state === 'no-feed-reader') {
           show('notice-no-feed');
+          if (state === 'no-feed-reader') document.getElementById('notice-no-feed-admin').remove();
           hideCols();
           document.getElementById('deps-summary').hidden = true;
         } else if (state === 'stale') {

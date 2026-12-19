@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -15,6 +16,17 @@ func downloadCountLabel(n int64) string {
 		return "1 download"
 	}
 	return components.Thousands(int(n)) + " downloads"
+}
+
+func releaseURL(data view.ReleasesData, r view.ReleaseView) string {
+	return "/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(r.TagName)
+}
+
+func releaseTitle(r view.ReleaseView) string {
+	if r.Name != "" {
+		return r.Name
+	}
+	return r.TagName
 }
 
 func releaseAnchor(r view.ReleaseView) string {
@@ -56,21 +68,23 @@ templ releaseNotesAndFiles(data view.ReleasesData, release view.ReleaseView) {
 			@templ.Raw(release.BodyHTML)
 		</div>
 		if release.Long {
-			<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="relative z-10 mt-2 inline-block text-[12.5px] font-medium text-primary hover:underline">Read the full notes</a>
+			<a href={ templ.SafeURL(releaseURL(data, release)) } class="relative z-10 mt-2 inline-block text-[12.5px] font-medium text-primary hover:underline">Read the full notes</a>
 		}
 	}
-	if len(release.Assets) > 0 {
-		<ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Attached files">
-			for _, a := range release.Assets {
-				<li class="flex flex-wrap items-center gap-x-2">
-					<a href={ templ.SafeURL(a.DownloadURL) } class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">{ a.Name }</a>
-					<span>{ humanBytes(a.Size) }</span>
-					<span aria-hidden="true">·</span>
-					<span>{ downloadCountLabel(a.DownloadCount) }</span>
-				</li>
-			}
-		</ul>
-	}
+	<ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Files">
+		for _, a := range release.Assets {
+			<li class="flex flex-wrap items-center gap-x-2">
+				<a href={ templ.SafeURL(a.DownloadURL) } class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">{ a.Name }</a>
+				<span>{ humanBytes(a.Size) }</span>
+				<span aria-hidden="true">·</span>
+				<span>{ downloadCountLabel(a.DownloadCount) }</span>
+			</li>
+		}
+		<li class="flex flex-wrap items-center gap-x-2">
+			<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "archive", release.TagName+".zip", "")) } class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">Source code (zip)</a>
+			<span>generated from { release.TagName }</span>
+		</li>
+	</ul>
 }
 
 templ Releases(data view.ReleasesData) {
@@ -95,8 +109,11 @@ templ Releases(data view.ReleasesData) {
 			if len(data.Releases) > 0 {
 				<div class="grid grid-cols-1 lg:grid-cols-[200px_1fr] gap-8">
 					<nav aria-label="Release versions" class="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-						<details class="lg:hidden rounded-md border border-border bg-card px-3 py-2 text-[13px]">
-							<summary class="cursor-pointer font-medium">Versions ({ strconv.Itoa(len(data.Releases)) })</summary>
+						<details class="group lg:hidden rounded-md border border-border bg-card px-3 py-2 text-[13px]">
+							<summary class="flex items-center justify-between gap-2 cursor-pointer font-medium list-none [&::-webkit-details-marker]:hidden">
+								Versions ({ strconv.Itoa(len(data.Releases)) })
+								<svg class="shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg>
+							</summary>
 							@releaseIndex(data.Releases, "mt-2")
 						</details>
 						<div class="hidden lg:block">
@@ -122,13 +139,7 @@ templ Releases(data view.ReleasesData) {
 									</aside>
 									<div class="p-5 min-w-0">
 										<div class="flex flex-wrap items-center gap-2">
-											<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">
-												if release.Name != "" {
-													{ release.Name }
-												} else {
-													{ release.TagName }
-												}
-											</a>
+											<a href={ templ.SafeURL(releaseURL(data, release)) } class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">{ releaseTitle(release) }</a>
 											if release.Name != "" && release.Name != release.TagName {
 												<code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">{ release.TagName }</code>
 											}
@@ -151,12 +162,33 @@ templ Releases(data view.ReleasesData) {
 												<span>{ release.AuthorName }</span>
 												<span aria-hidden="true">·</span>
 											}
-											<span>{ components.Count(len(release.Assets), "attached file", "attached files") }</span>
+											if len(release.Assets) > 0 {
+												<span>{ components.Count(len(release.Assets), "attached file", "attached files") }</span>
+											} else {
+												<span>Source code only</span>
+											}
 											if release.TotalDownloads > 0 {
 												<span aria-hidden="true">·</span>
 												<span>{ downloadCountLabel(release.TotalDownloads) }</span>
 											}
 										</p>
+										if release.IsDraft && data.CanWrite {
+											<div class="relative z-10 mt-3 flex flex-wrap items-center gap-2">
+												@components.LinkButton(releaseURL(data, release), components.ButtonOutline, components.ButtonSizeSM, nil) {
+													Edit
+												}
+												@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
+													"type":                "button",
+													"hx-patch":            "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(release.ID, 10) + "/publish",
+													"hx-swap":             "none",
+													"hx-confirm":          "Subscribers are notified, the audit log records the publish, and the release appears in feeds. To roll it back you delete and recreate the release.",
+													"data-confirm-title":  "Publish " + releaseTitle(release) + "?",
+													"data-confirm-label":  "Publish release",
+												}) {
+													Publish
+												}
+											</div>
+										}
 										if release.Expanded || (release.BodyHTML == "" && len(release.Assets) == 0) {
 											@releaseNotesAndFiles(data, release)
 										} else {

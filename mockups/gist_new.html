@@ -102,7 +102,7 @@
       </section>
         </div>
 
-        <button type="button" id="add-file" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">+ Add file</button>
+        <button type="button" id="add-file" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">+ Add file</button>
 
         <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
         <div class="flex items-center gap-3 pt-2 border-t border-border">
@@ -112,19 +112,9 @@
       </form>
     </div>
 
-    <aside class="space-y-6" aria-label="About gists">
-      <section aria-labelledby="about-gists-heading">
-        <h2 id="about-gists-heading" class="text-[12px] font-medium text-muted-foreground mb-2">About gists</h2>
-        <p class="text-[13px] text-muted-foreground leading-relaxed">A gist is a lightweight home for standalone files — snippets, scratch notes, or one-off configuration. Each gist can hold multiple files.</p>
-      </section>
-      <section aria-labelledby="gists-tips-heading" class="border-t border-border pt-5">
-        <h2 id="gists-tips-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Good to know</h2>
-        <ul class="space-y-2 text-[13px] text-muted-foreground leading-relaxed">
-          <li>Gists are standalone — they aren't attached to any repository.</li>
-          <li>Private gists are visible only to you — others get a not-found page, even with the link.</li>
-          <li>A file's extension picks its syntax highlighting and sort order, so name files precisely.</li>
-        </ul>
-      </section>
+    <aside class="max-lg:hidden" aria-labelledby="about-gists-heading">
+      <h2 id="about-gists-heading" class="text-[12px] font-medium text-muted-foreground mb-2">About gists</h2>
+      <p class="text-[13px] text-muted-foreground leading-relaxed">Gists aren't attached to any repository. A file's extension picks its syntax highlighting and sort order.</p>
     </aside>
   </div>
 </div>

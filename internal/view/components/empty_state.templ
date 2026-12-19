@@ -30,6 +30,17 @@ templ EmptyStateAction(message, hint, href, label string) {
 	</div>
 }
 
+// EmptyStateActions is EmptyStateAction with a row of several next steps as its children.
+templ EmptyStateActions(message, hint string) {
+	<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+		<p class="text-foreground font-medium">{ message }</p>
+		<p class="text-sm text-muted-foreground max-w-md">{ hint }</p>
+		<div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+			{ children... }
+		</div>
+	</div>
+}
+
 // FilterNoMatchRow shows when the page's Alpine `q` matches no sibling's data-name. It goes first in the list so
 // divide-y and last:border-b-0 keep treating the real last row as last.
 templ FilterNoMatchRow(message string) {

@@ -11,7 +11,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-const topicPageSize = 20
+const (
+	topicPageSize    = 20
+	topicSuggestions = 8
+)
 
 // PageTopic renders the explore page for a single topic.
 func (h *Handler) PageTopic(w http.ResponseWriter, r *http.Request) {
@@ -45,14 +48,21 @@ func (h *Handler) PageTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var others []string
+	if total == 0 {
+		if others, err = h.Services.Topic.PopularNames(r.Context(), topicName, topicSuggestions); err != nil {
+			slog.Warn("topic: popular topics failed", "error", err)
+		}
+	}
 	h.render(w, r, pages.Topic(view.TopicData{
-		BasePage:   basePage(r, h.Services),
-		TopicName:  topicName,
-		Repos:      repos,
-		Total:      total,
-		Sort:       sort,
-		Page:       page,
-		HasNext:    page*topicPageSize < total,
-		TotalPages: view.PageCount(total, topicPageSize),
+		BasePage:    basePage(r, h.Services),
+		TopicName:   topicName,
+		Repos:       repos,
+		Total:       total,
+		Sort:        sort,
+		Page:        page,
+		HasNext:     page*topicPageSize < total,
+		TotalPages:  view.PageCount(total, topicPageSize),
+		OtherTopics: others,
 	}))
 }

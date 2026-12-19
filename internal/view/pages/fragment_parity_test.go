@@ -56,8 +56,9 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 		Owner:            "ada",
 		RepoName:         "hollow",
 		NewBranchSources: []service.BranchInfo{{Name: "main", Hash: "1234567", IsDefault: true}, {Name: "feat/x y", Hash: "89abcde"}},
-		Tags:             []service.TagInfo{{Name: "v1.0.0", Hash: "1234567"}},
-		CanWrite:         true,
+		Tags: view.TagsFragData{Owner: "ada", RepoName: "hollow", CanWrite: true, Releases: map[string]string{"v1.0.0": "First"},
+			Tags: []service.TagInfo{{Name: "v1.0.0", Hash: "1234567"}}},
+		CanWrite: true,
 	}
 	refs.BranchList = view.BranchesFragData{
 		Owner: "ada", RepoName: "hollow", CanWrite: true, DefaultBranch: "main", Page: 1, PageSize: 20, Total: 2,
@@ -107,7 +108,7 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 		{
 			name: "tags", id: "tags-list",
 			page:        pages.Refs(refs),
-			frag:        fragments.TagsList(view.TagsFragData{Owner: "ada", RepoName: "hollow", Tags: refs.Tags, CanWrite: true}),
+			frag:        fragments.TagsList(refs.Tags),
 			wantDeletes: 1,
 		},
 		{
