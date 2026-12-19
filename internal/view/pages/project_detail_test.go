@@ -103,6 +103,12 @@ func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
 			t.Errorf("board missing %q", want)
 		}
 	}
+	// The open menu's card controls rise over the next card's, and the board fades the edge it can scroll toward.
+	for _, want := range []string{`data-open:z-30`, `x-bind:data-open="moveOpen"`, `data-scroll-strip x-ref="columns"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("board missing %q", want)
+		}
+	}
 	if strings.Contains(out, "moveCard($el, 2)") {
 		t.Error("the Move menu offers the card's own column")
 	}

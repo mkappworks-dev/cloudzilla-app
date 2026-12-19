@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex findings 56 and 57; Claude shards 4 (finding 7) and 6 (finding 8). States `project-board`, `project-detail-board`, `project-card-move-menu`.
 
@@ -17,5 +17,5 @@ At 820 the board shows two columns and clips Done with no scroll cue. The card M
 
 ## Acceptance criteria
 
-- [ ] At 820 every column is reachable and the overflow is visible
-- [ ] The Move menu is unobstructed in both themes; mock and real match
+- [x] At 820 every column is reachable and the overflow is visible
+- [x] The Move menu is unobstructed in both themes; mock and real match
