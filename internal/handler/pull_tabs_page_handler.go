@@ -246,6 +246,22 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	canManage := false
+	canWrite := false
+	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
+		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
+	}
+	var blockers []components.Blocker
+	conflicts := map[string]bool{}
+	if pull.State == model.PRStateOpen {
+		inputs := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
+		blockers = blockerStrip(inputs, owner, repoName, pull)
+		for _, p := range inputs.ConflictPaths {
+			conflicts[p] = true
+		}
+	}
+
 	// Anchor index must match the pr_files template's section id="diff-N" — both
 	// iterate Diff.Files in order, so sidebar links resolve to the right section.
 	tree := make([]components.DiffFileTreeItem, 0, len(diff.Files))
@@ -257,6 +273,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			Deleted:    f.Deleted,
 			Unresolved: unresolvedByPath[f.DisplayPath()],
 			View:       viewStateName(fileViews[f.DisplayPath()]),
+			Conflict:   conflicts[f.DisplayPath()],
 		})
 	}
 
@@ -278,15 +295,8 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			"owner", owner, "repo", repoName, "pull_number", number, "author_id", pull.AuthorID, "error", err)
 	}
 
-	canManage := false
-	canWrite := false
-	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
-		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-	}
-
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, filesBadge)
-	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
+	chromeCounts.Blockers = blockers
 	chromeCounts.FilesCount = len(diff.Files)
 	chromeCounts.Added = diff.TotalAdded
 	chromeCounts.Deleted = diff.TotalDeleted
@@ -306,6 +316,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		Unresolved:       unresolved,
 		PendingCount:     h.pendingCount(r.Context(), pull.ID, viewer),
 		FileViews:        fileViews,
+		Conflicts:        conflicts,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
 		Unavailable:      !rangeKnown,

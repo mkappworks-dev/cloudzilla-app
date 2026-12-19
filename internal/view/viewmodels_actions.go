@@ -205,7 +205,6 @@ type ActionsRunData struct {
 	FileURL       string
 
 	Stages    [][]JobView
-	Jobs      []JobView
 	Selected  *JobDetail
 	Runner    string
 	Artifacts []ArtifactRow

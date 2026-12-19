@@ -134,13 +134,8 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 		})
 	}
 
-	// The tabs say open or closed; the rest of the pull request lifecycle is a menu, since "ready" is not a tab.
-	statusMenu := components.ListFilterMenu{Title: "Status", Base: q.Without(listquery.KeyIs, "").String(), Note: "Ready for review is open and not a draft."}
-	for _, s := range []struct{ value, label string }{{"ready", "Ready for review"}, {"draft", "Draft"}, {"merged", "Merged"}} {
-		statusMenu.Options = append(statusMenu.Options, components.ListFilterOption{
-			Token: listquery.Token(listquery.KeyIs, s.value), Label: s.label, Checked: q.Has(listquery.KeyIs, s.value),
-		})
-	}
+	// The tabs say open or closed; the rest of the pull request lifecycle is a menu.
+	statusMenu := pullStatusMenu(q, "merged")
 
 	menus := d.Menus[:0:0]
 	for _, m := range d.Menus {
@@ -167,16 +162,37 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 	d.Menus = menus
 
 	// The tabs show open and closed, so only the other states need a chip to be seen and removed.
-	if q.State != "" && q.State != "closed" {
-		label := listquery.Token(listquery.KeyIs, q.State)
-		if q.State == "ready" {
-			// is:ready alone reads as ready to merge; the filter is every open non-draft, blocked ones included.
-			label = "Ready for review"
-		}
-		chip := components.ListFilterChip{Label: label, RemoveHref: link(q.Without(listquery.KeyIs, ""))}
-		d.Chips = append([]components.ListFilterChip{chip}, d.Chips...)
+	if q.State != "closed" {
+		d.Chips = withPullStatusChip(d.Chips, q, link)
 	}
 	return d
+}
+
+// pullStatusMenu is the pull request lists' Status menu: ready for review and draft narrow the Open tab, which counts
+// drafts, plus any extra states the list has no tab for.
+func pullStatusMenu(q listquery.Query, extra ...string) components.ListFilterMenu {
+	labels := map[string]string{"ready": "Ready for review", "draft": "Draft", "merged": "Merged"}
+	m := components.ListFilterMenu{Title: "Status", Base: q.Without(listquery.KeyIs, "").String(), Note: "Ready for review is open and not a draft."}
+	for _, v := range append([]string{"ready", "draft"}, extra...) {
+		m.Options = append(m.Options, components.ListFilterOption{
+			Token: listquery.Token(listquery.KeyIs, v), Label: labels[v], Checked: q.Has(listquery.KeyIs, v),
+		})
+	}
+	return m
+}
+
+// withPullStatusChip puts a removable chip for q's state first, so a state the tabs don't name can be seen and removed.
+func withPullStatusChip(chips []components.ListFilterChip, q listquery.Query, link func(listquery.Query) string) []components.ListFilterChip {
+	if q.State == "" || q.State == "open" {
+		return chips
+	}
+	label := listquery.Token(listquery.KeyIs, q.State)
+	if q.State == "ready" {
+		// is:ready alone reads as ready to merge; the filter is every open non-draft, blocked ones included.
+		label = "Ready for review"
+	}
+	chip := components.ListFilterChip{Label: label, RemoveHref: link(q.Without(listquery.KeyIs, ""))}
+	return append([]components.ListFilterChip{chip}, chips...)
 }
 
 // accountListQuery is the request's query with what the list can't honour taken out, and a notice for each.

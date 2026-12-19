@@ -376,8 +376,11 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   #diff-root[data-view] .diff-unified { display: block; }
 }
 #diff-root.wrap-lines .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* A truncated span still adds its full text to the table's min-content width, which would stop wrapped lines fitting. */
-#diff-root.wrap-lines .diff-expander-header { flex: 1 1 0; width: 0; }
+/* A truncated span still adds its full text to the table's min-content width, which would stop wrapped lines fitting.
+ * Phones don't truncate: a header too long for the row wraps onto a line of its own. */
+@media (width >= 40rem) {
+  #diff-root.wrap-lines .diff-expander-header { flex: 1 1 0; width: 0; }
+}
 
 /* ============================================================================
  * Timeline component (see internal/view/components/timeline.templ)

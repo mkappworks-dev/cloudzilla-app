@@ -12,10 +12,10 @@ import (
 func TestPulls_EmptyTabPointsAtTheStatesThatHoldPullRequests(t *testing.T) {
 	out := renderPage(t, pages.Pulls(view.PullsData{
 		Owner: "o", RepoName: "r", StateFilter: "open",
-		OpenURL: "/o/r/pulls", DraftURL: "/o/r/pulls?state=draft", MergedURL: "/o/r/pulls?state=merged", ClosedURL: "/o/r/pulls?state=closed",
-		DraftCount: 1, MergedCount: 3,
+		OpenURL: "/o/r/pulls", MergedURL: "/o/r/pulls?state=merged", ClosedURL: "/o/r/pulls?state=closed",
+		MergedCount: 3,
 	}))
-	for _, want := range []string{"No open pull requests.", `href="/o/r/pulls?state=draft"`, ">1 draft<", `href="/o/r/pulls?state=merged"`, ">3 merged<"} {
+	for _, want := range []string{"No open pull requests.", `href="/o/r/pulls?state=merged"`, ">3 merged<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("empty Open tab lacks %q", want)
 		}

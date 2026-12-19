@@ -74,6 +74,9 @@ func TestDiffGapSplit(t *testing.T) {
 			t.Errorf("%s: got %+v / %+v, want %+v / %+v", tc.dir, shown, rest, tc.shown, tc.rest)
 		}
 	}
+	if shown, rest := g.Split("all"); shown != g || rest.Len() != 0 {
+		t.Errorf("Show all on a gap over one step expands it whole: got %+v / %+v", shown, rest)
+	}
 	small := DiffGap{From: 1, To: DiffExpandStep, Delta: 0}
 	if shown, rest := small.Split("up"); shown != small || rest.Len() != 0 {
 		t.Errorf("a gap of one step expands whole: got %+v / %+v", shown, rest)

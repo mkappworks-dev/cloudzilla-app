@@ -272,14 +272,12 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 		}, reviewOpts))
 
 		var ciOpts []components.ListFilterOption
-		for _, c := range []struct{ value, label string }{{"passing", "Passing"}, {"failing", "Failing"}, {"pending", "Pending"}} {
+		for _, c := range []struct{ value, label string }{{"passing", "Passing"}, {"failing", "Failing"}, {"pending", "Pending"}, {"none", "No checks"}} {
 			ciOpts = append(ciOpts, opt(listquery.KeyCI, c.value, c.label))
 		}
-		checks := menu("Checks", false, func(q listquery.Query) listquery.Query {
+		d.Menus = append(d.Menus, menu("Checks", false, func(q listquery.Query) listquery.Query {
 			return q.Without(listquery.KeyCI, "")
-		}, ciOpts)
-		checks.Note = "Pull requests with no checks match none of these."
-		d.Menus = append(d.Menus, checks)
+		}, ciOpts))
 	}
 
 	var sortOpts []components.ListFilterOption

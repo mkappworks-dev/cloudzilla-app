@@ -456,7 +456,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " · not required to merge ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " · Updating the branch is optional ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -683,9 +683,9 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var26 string
-				templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(" · not required to merge")
+				templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(" · Resolving them is optional")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 221, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 221, Col: 41}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 				if templ_7745c5c3_Err != nil {
@@ -2607,7 +2607,7 @@ func mergeBase(d MergeabilityBoxData) string {
 }
 
 // Below sm a row's action drops under its text, in line with the text past the 15px icon and the gap-x-3: beside it,
-// "commits ahead … · not required to merge" wrapped to six lines at 390.
+// "commits ahead … · Updating the branch is optional" wrapped to six lines at 390.
 const (
 	// The icon keeps to the first line of text rather than centring on text and button together.
 	mergeRowWithAction     = "max-sm:items-start max-sm:[&>svg]:mt-0.5"
@@ -2722,9 +2722,6 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
-		if d.Behind > 0 {
-			return "Nothing blocks this pull request. Updating the branch is optional."
-		}
 		return "Nothing blocks this pull request."
 	case mergeConflicts:
 		return "Merging is blocked until they are resolved."

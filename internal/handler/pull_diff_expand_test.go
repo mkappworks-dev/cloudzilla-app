@@ -120,6 +120,18 @@ func TestPullDiffExpand_RevealsHiddenLinesFromTheFilesPage(t *testing.T) {
 	}
 }
 
+func TestPullDiffExpand_ShowAllRevealsAGapOverOneStep(t *testing.T) {
+	h, r, _ := seedExpandPull(t, false)
+	all := pageExpandURLs(t, h, r)["all:1"]
+	if all == "" {
+		t.Fatal("the 26-line gap from line 1 has no Show all button")
+	}
+	body := requestAPI(h, http.MethodGet, all, r.owner.token).Body.String()
+	if strings.Contains(body, "diff-expander") || !strings.Contains(body, "line 1<") || !strings.Contains(body, "line 26") || strings.Contains(body, "line 27") {
+		t.Errorf("Show all: want lines 1-26 and no row left:\n%s", body)
+	}
+}
+
 func TestPullDiffExpand_UpDropsTheHeaderNamingAStartLineNowOnScreen(t *testing.T) {
 	h, r, _ := seedExpandPull(t, false)
 	urls := pageExpandURLs(t, h, r)

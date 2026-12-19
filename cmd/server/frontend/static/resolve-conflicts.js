@@ -40,7 +40,7 @@
         },
         get reason() {
           const left = this.files.length - this.doneCount;
-          return left > 0 ? left + ' to go' : '';
+          return left > 0 ? left + (left === 1 ? ' file' : ' files') + ' left to resolve' : '';
         },
 
         select(i) {
