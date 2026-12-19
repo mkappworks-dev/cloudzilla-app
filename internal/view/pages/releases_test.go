@@ -1,0 +1,56 @@
+package pages_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
+)
+
+func TestReleases_NoZeroCountAndSourceArchive(t *testing.T) {
+	published := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
+	out := render(t, pages.Releases(view.ReleasesData{
+		Owner: "ada", RepoName: "hollow", CanWrite: true,
+		Releases: []view.ReleaseView{
+			{Release: model.Release{ID: 2, TagName: "v2.0.0", IsDraft: true}, Expanded: true},
+			{Release: model.Release{ID: 1, TagName: "v1.0.0", Name: "v1.0.0", PublishedAt: &published}, Expanded: true},
+		},
+	}))
+	if strings.Contains(out, "0 attached files") {
+		t.Error("a release without files reads 0 attached files")
+	}
+	for _, want := range []string{
+		`href="/ada/hollow/archive/v1.0.0.zip"`, "Source code only",
+		`hx-patch="/api/repos/ada/hollow/releases/2/publish"`, `data-confirm-title="Publish v2.0.0?"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("releases page lacks %q", want)
+		}
+	}
+	if strings.Count(out, "/publish") != 1 {
+		t.Error("only the draft offers Publish")
+	}
+}
+
+func TestRepo_DraftNeverFeaturesAsReleased(t *testing.T) {
+	published := time.Now().Add(-48 * time.Hour)
+	data := emptyRepoData("alice", false)
+	data.Entries = []service.TreeEntryWithLastCommit{{Name: "README.md", Path: "README.md"}}
+	data.Releases = []model.Release{
+		{ID: 2, TagName: "v2.0.0-draft", IsDraft: true},
+		{ID: 1, TagName: "v1.0.0", PublishedAt: &published},
+	}
+	out := render(t, pages.Repo(data))
+	if strings.Contains(out, "v2.0.0-draft") {
+		t.Error("a draft features in the About card while a published release exists")
+	}
+	data.Releases = data.Releases[:1]
+	out = render(t, pages.Repo(data))
+	if !strings.Contains(out, "Draft, not yet published") || strings.Contains(out, "Released") {
+		t.Error("a lone draft reads as released")
+	}
+}
