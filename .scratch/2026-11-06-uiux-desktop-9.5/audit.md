@@ -686,3 +686,143 @@ siteadmin needed writer rows on four repositories to close brave-relay #2 as not
 with a 520-line file for the large-diff card. `capture.js` now loads the cached `playwright-core` with the cached
 `chromium_headless_shell-1248`. Six captures ran one theme at a time per width (about five minutes each); five states
 were re-shot after a selector or environment fix. Container, servers and scratch data were removed afterwards.
+
+## Wave 13 re-score (2026-12-19)
+
+Real app at origin/main `325751c4` (#427–#432, wave 12's tickets 153–173) on a throwaway server seeded with `cz-admin
+seed --users 12 --orgs 2 --repos 10`, at 1440 × 900, 820 × 1180 and 390 × 844, light and dark. 235 states per width and
+theme (1,410 shots): wave 12's 232 plus three for #432's phone metadata summary opened on an issue, a new issue and a
+pull request. The screenshots are not kept in the repository; tickets cite state names from this capture.
+
+Two independent reviewers, as in wave 12: Codex (GPT-6.3 Astra, high) over all 235 states in one run, and Claude (Opus
+5.5, medium) in six shards of 35–40 states. Same images and method; neither was told earlier scores.
+
+### Dimensions
+
+Up 0.10 overall and 0.14 on tablet and phone. Interaction (+0.29) and Empty / error / edge (+0.35) move most: the
+single review error, named close reasons, the unknown search type notice and the empty Actions page all landed.
+Accessibility, Dark mode and Feature completeness hold within 0.05.
+
+| Dimension | Wave 12 mean | Claude | Codex | Wave 13 mean | Δ wave 12 |
+| --- | --- | --- | --- | --- | --- |
+| Visual design | 8.58 | 8.46 | 8.75 | 8.60 | +0.02 |
+| Information architecture | 8.35 | 8.29 | 8.50 | 8.40 | +0.05 |
+| Interaction & feedback | 8.17 | 8.17 | 8.75 | 8.46 | +0.29 |
+| Empty / error / edge | 8.23 | 8.17 | 9.00 | 8.58 | +0.35 |
+| Accessibility | 8.10 | 7.88 | 8.25 | 8.06 | -0.04 |
+| Content & microcopy | 8.38 | 8.25 | 8.75 | 8.50 | +0.12 |
+| Dark mode | 8.88 | 8.71 | 9.00 | 8.85 | -0.03 |
+| Feature completeness | 8.38 | 7.96 | 8.75 | 8.35 | -0.03 |
+| **Overall** | **8.38** | **8.23** | **8.72** | **8.48** | **+0.10** |
+| Tablet and phone layout (not in the mean) | 7.88 | 7.79 | 8.25 | 8.02 | +0.14 |
+
+No dimension is at 9.5. Accessibility is still lowest (8.06), Dark mode highest (8.85). Codex is at 9.00 on Empty /
+error / edge and Dark mode.
+
+### Pages
+
+Discussions (+1.04) recovers from wave 12's seed artefact: this seed has real reply authors and an accepted answer.
+Milestones (-0.19) moves on the progress denominator and the same harness gap as before.
+
+| Page or area | Wave 12 | Claude | Codex | Wave 13 mean | Δ wave 12 | What moved it |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dashboard (home, activity, attention) | 8.46 | 8.33 | 8.75 | 8.54 | +0.08 | Heatmap shows only recent months at 390 with a faint fade |
+| Notifications | 8.29 | 8.25 | 8.25 | 8.25 | -0.04 | Titles and event text still truncate together at 820 and 390 |
+| Profile, stars, my repositories | 8.33 | 8.17 | 8.50 | 8.33 | +0.00 | Stargazer handles break at the hyphen (189); Following has no active tab |
+| Account settings | 8.50 | 8.50 | 8.75 | 8.62 | +0.12 | One section picker on phones (#431) |
+| Repository home, tree, blob | 8.42 | 8.06 | 8.75 | 8.41 | -0.01 | Files panel repeats the listing; no History for a path (feature) |
+| Blame | 7.62 | 7.75 | 8.25 | 8.00 | +0.38 | Author, date and subject per run on phones (#431) |
+| Commits and commit | 8.66 | 8.38 | 9.00 | 8.69 | +0.03 | PR commit titles cut to a few words at 390 (179); red keywords in added lines |
+| Insights (pulse, contributors, dependencies) | 8.12 | 7.88 | 8.50 | 8.19 | +0.07 | Pulse captions clip at 820 and mixes 30-day, 5-week and all-time windows |
+| Branches and tags (refs) | 8.34 | 8.12 | 8.50 | 8.31 | -0.03 | Tags carry no date or release link |
+| File editors (new and edit file) | 8.33 | 8.08 | 8.75 | 8.42 | +0.09 | Direct commit to main preselected with a small replace warning |
+| Issues (list, detail, new, edit) | 8.32 | 8.30 | 9.00 | 8.65 | +0.33 | Phone metadata summary and close reason in words (#432); comment footer wraps a word per line (182) |
+| Milestones | 8.38 | 7.88 | 8.50 | 8.19 | -0.19 | Progress has no clear denominator; `repo-milestones-closed` still shows the Open tab (harness gap) |
+| Pull request list and new pull request | 8.19 | 7.95 | 8.75 | 8.35 | +0.16 | Compare picker and form overflow at 390 (177); `is:ready` chip (185) |
+| Pull request conversation and merge box | 8.59 | 8.50 | 9.00 | 8.75 | +0.16 | Merge box wraps "commits ahead" to six lines at 390 (187) |
+| Pull request files and review | 8.34 | 8.38 | 8.50 | 8.44 | +0.10 | Paths lose the file name at 390 (179); single inline review error (#427) |
+| Actions (list, run, statuses) | 8.22 | 8.00 | 8.50 | 8.25 | +0.03 | Empty page leads with Add a workflow (#430); log toolbar four rows at 390 (183) |
+| Discussions | 7.50 | 8.33 | 8.75 | 8.54 | +1.04 | Recovers from wave 12's seed artefact: real authors and an answer in this seed |
+| Projects | 8.15 | 8.20 | 8.50 | 8.35 | +0.20 | Board edge fade (#430); `#label:bug` missing from its menu (178); Delete on every phone row (184) |
+| Wiki | 8.38 | 8.00 | 8.50 | 8.25 | -0.13 | Navigation drops below the article on phones; titles double as slugs |
+| Releases | 8.46 | 8.00 | 8.75 | 8.38 | -0.09 | Draft shows "Released" in the About card; zero files beside a source archive |
+| Gists | 8.38 | 8.33 | 8.50 | 8.42 | +0.04 | Script-only controls hidden without JavaScript (#429) |
+| Organizations and teams | 8.19 | 8.19 | 8.75 | 8.47 | +0.28 | People summary on Overview only (#428); invite copy still says immediately (186) |
+| Search, code search, palette, topic | 8.17 | 8.25 | 8.25 | 8.25 | +0.08 | Unknown type named (#429); palette scope squeezes the prompt (188) |
+| Admin (settings, users, user, audit log, SSO, mode, runners, invite and create) | 8.12 | 8.05 | 8.50 | 8.28 | +0.16 | Rows stack on phones (#428); IP and Created off-screen at 820 (175); lockout leaves the button live (176) |
+| Sign-in and recovery | 8.46 | 8.67 | 8.50 | 8.58 | +0.12 | Invalid-link pages still offer email the instance cannot send (180) |
+| Repository and organization settings | 8.47 | 8.25 | 8.75 | 8.50 | +0.03 | Org and repository settings still use different form layouts |
+| New repository, import, fork | 8.75 | 8.50 | 9.00 | 8.75 | +0.00 | Unchanged |
+
+### Findings
+
+Named by both reviewers and opened as tickets 174–190 (`ready-for-agent`); none is fixed in this branch.
+
+| # | Finding | States | Ticket |
+| - | ------- | ------ | ------ |
+| 1 | Conflict commands copy as one block with a manual edit and `git add <files>`; Copy covers line 2 and lines clip at 390 | `pull-conflicts`, `pull-draft-conflicts` | 174 |
+| 2 | Admin users and audit log lose Created, sign-in method and IP at 820 behind a fade | `admin-users`, `audit-log` | 175 |
+| 3 | Re-authentication lockout says wait 15 minutes while the button stays live | `admin-mode-identity-error` | 176 |
+| 4 | Compare picker and new pull request form overflow and truncate repository names at 390 | `w11-compare-*`, `pull-new-compare`, `pull-new-missing-base` | 177 |
+| 5 | A board `#label:bug` filter is active but missing from the Label menu | `w11-board-filter-hash` | 178 |
+| 6 | Pull request file paths lose the file name and commit titles cut to a few words at 390 | `pull-files`, `pull-commits-day-groups` | 179 |
+| 7 | Invalid-link and reset pages still offer email the instance cannot send | `reset-password`, `finish-sign-up`, `verify-email` | 180 |
+| 8 | Strips at 820 and 390 still open part-scrolled or end in fragments ("s 8", "ssigned 2") | `my-pulls`, `w12-my-pulls-markers`, `attention`, repository tabs | 181 |
+| 9 | The comment footer hint wraps a word per line beside the buttons at 390 | `issue`, `w13-issue-metadata-open` | 182 |
+| 10 | Log toolbar breaks into four rows at 390; the current match is not marked | `w11-log-viewer-search`, `actions-run-log` | 183 |
+| 11 | Delete project takes most of each phone list row | `projects` | 184 |
+| 12 | The `is:ready` chip reads as mergeable while it includes blocked pull requests | `w11-my-pulls-ready` | 185 |
+| 13 | Org invite: "Send invitation" under copy that promises immediate access | `w12-org-invite-member-dialog` | 186 |
+| 14 | Merge box wraps "commits ahead" to six lines beside Update branch at 390 | `pull`, `pull-behind` | 187 |
+| 15 | Command palette: scope badge squeezes the prompt at 390; Recent shows other repositories under "this repository" | `command-palette` | 188 |
+| 16 | Stargazer handles break at the hyphen at 390 | `stargazers`, `stars` | 189 |
+| 17 | Issue and pull request list filters fill three rows before any result at 390 | `issues`, `pulls`, `my-pulls` | 190 |
+
+Named by one reviewer, for the next wave:
+
+- Completed issues and "closed" counts use the failure red (two Claude shards).
+- Long job names wrap a word per line in the run's job list (three Claude shards).
+- Syntax highlighting draws keywords red inside added lines (two Claude shards).
+- The all-caps breadcrumb changes case-sensitive names (one Claude shard, again).
+- Pulse captions clip at 820 and mix time windows (one Claude shard).
+- Notification titles and event text truncate together at 820 and 390 (Codex).
+- Milestone progress has no clear denominator (Codex); a draft release shows "Released" in the About card (Claude).
+- The typed delete confirmation shows no mismatch message (Codex).
+
+### Tickets and branches
+
+Tickets 174–190 in four branches by the code they touch; they can run in parallel. 181 changes the shared strip
+script and components, so a branch that edits a tab row rebases on it.
+
+| Branch | Tickets | What |
+| --- | --- | --- |
+| `fix/wave-13-pull-requests` | 174, 177, 179, 185, 187 | Conflict commands, compare and new pull form on phones, file paths and commit titles, `is:ready` chip, merge box rows |
+| `fix/wave-13-admin-and-auth` | 175, 176, 180, 186 | Admin tables at 820, lockout state, recovery copy, org invite copy |
+| `fix/wave-13-lists-and-strips` | 181, 182, 189, 190 | Strip scrolling, comment footer, stargazer rows, list filters on phones |
+| `fix/wave-13-boards-logs-palette` | 178, 183, 184, 188 | Board filter menu, log toolbar, project list rows, command palette |
+
+### Feature gaps
+
+1. **Path history** from the blob, blame and tree (both reviewers).
+2. **Gist revisions** and a comparison (Codex).
+3. **Code search** on other branches and exact phrases (Codex, again).
+4. **Pending invitations** with revoke and resend in admin (Claude).
+
+### Not tickets
+
+- Harness gaps: `bell-menu`, `w11-commits-filter-open`, `w11-branch-picker-context` (no menu open),
+  `repo-milestones-closed` (Open tab), `project-detail-cards` and `new-file-upload` equal their parents.
+- Seed artefacts: "1m 00s" on cancelled jobs and "Failed after 1m 00s" with "Runner: Not assigned" (job times set by
+  SQL); the 390 light `w12-admin-invite-link-created` shot again caught the re-authentication limit, which survives a
+  server restart.
+
+### Harness
+
+Wave 12's copy under a new identity: database `czui13` in the throwaway `czui-pg-w13` (port 5651), server on 18991,
+cookie `cz_w13_token`. The seed world changed again with the same `--seed`: runs in `northwind-dev/crisp-parser` (the
+enrichment ids still fit), review threads in `sofia-haddad/rapid-harbor` #3, reviews on `zoe-okafor/swift-atlas` #5
+(siteadmin authored #3, so it has no Review changes), merges and `lib/` in `swift-atlas`, discussions in `rapid-harbor`
+#2 (answered) and #3 (threaded); brave-relay issue #4 is closed as not planned. `prep.sh` runs the whole setup from a
+fresh seed, `seedfix.sql` adds the writer rows (`on conflict do nothing`: the seed already grants one), and each capture
+pass starts its own server. Six passes ran one theme at a time per width; three states were re-shot at 1440 and 820
+light after the review fixture moved. Container, servers and scratch data were removed afterwards.

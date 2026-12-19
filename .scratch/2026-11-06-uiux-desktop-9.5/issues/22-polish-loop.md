@@ -87,3 +87,8 @@ Close, Reopen and gist comments). Stays open for the next wave.
 139–147. Discussions dropped to 7.50 on a harness artefact (seeded replies with no author). Scores, findings, feature gaps
 and the harness are in audit.md; findings both reviewers named are tickets 153–173 (`ready-for-agent`), not fixed here.
 Stays open for the next wave.
+
+2026-12-19 (wave 13 re-score): 8.48 at 325751c4 (Claude 8.23, Codex 8.72), two reviewers over 235 states at 1440, 820 and
+390 in both themes; no dimension at 9.5. Up 0.10 from wave 12, tablet and phone up 0.14 to 8.02, after tickets 153–173
+(#427–#432). Scores, findings, feature gaps and the harness are in audit.md; findings both reviewers named are tickets
+174–190 (`ready-for-agent`) in four branches, not fixed here. Stays open for the next wave.
