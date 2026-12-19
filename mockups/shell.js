@@ -310,7 +310,7 @@
 
   var footer =
     '<footer role="contentinfo" class="mt-20 w-full max-w-[1400px] mx-auto px-6 text-xs text-muted-foreground">' +
-    '<div class="border-t border-border py-6 flex items-center justify-between"><p class="font-mono">cloudzilla / dev</p>' +
+    '<div class="border-t border-border py-6 flex max-sm:flex-col sm:items-center justify-between gap-3"><p class="font-mono whitespace-nowrap">cloudzilla / v0.8.0-92-g6e11e609</p>' +
     '<nav aria-label="Footer"><ul class="flex gap-4 list-none"><li><a href="' + DOCS_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">Docs</a></li>' +
     '<li><a href="' + API_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">API</a></li>' +
     '<li><a href="' + CHANGELOG_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">Changelog</a></li>' +
@@ -984,8 +984,8 @@
   document.head.appendChild(s);
 })();
 
-// The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges) and
-// popover-fit.js (a filter menu opens on the side that keeps it on-screen).
+// The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges), meta-sep.js
+// (no line starts or ends on a "·") and popover-fit.js (a filter menu opens on the side that keeps it on-screen).
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';
@@ -993,6 +993,9 @@
   var p = document.createElement('script');
   p.src = '/assets/popover-fit.js';
   document.head.appendChild(p);
+  var m = document.createElement('script');
+  m.src = '/assets/meta-sep.js';
+  document.head.appendChild(m);
 })();
 
 // list-filter.js folds a filter bar's menus into one Filters button on a phone, as components.ListFilterBar does.
