@@ -19,7 +19,6 @@ type PullsData struct {
 	RepoName    string
 	StateFilter string
 	OpenURL     string
-	DraftURL    string
 	MergedURL   string
 	ClosedURL   string
 	Filter      components.ListFilterData
@@ -32,7 +31,6 @@ type PullsData struct {
 
 	RepoEmpty   bool // no item in any state: the toolbar is hidden
 	OpenCount   int
-	DraftCount  int
 	MergedCount int
 	ClosedCount int
 	Rows        []components.PRListRowData

@@ -72,7 +72,7 @@
     { repo: 'mkappworks/cloudzilla', n: 341, head: 'feat/oauth-scopes', base: 'main', cs: 'passing', t: 'Add OAuth scopes to access tokens', state: 'open', f: ['created', 'review_requested'], when: '2 hours ago', labels: [['feature', '#22c55e'], ['api', '#3b82f6']], ci: [4, 4], rev: ['daisy', 'yuki'], c: 6, k: 3, u: 2 },
     { repo: 'acme-corp/api', n: 319, head: 'fix/rate-limit', base: 'main', cs: 'failing', t: 'Rate-limit middleware', state: 'open', f: ['review_requested'], when: 'yesterday', labels: [['security', '#ef4444']], ci: [2, 3], rev: ['kiyo'], c: 11, k: 2, x: true, u: 1 },
     { repo: 'mkappworks/ingest-pipeline', n: 87, head: 'feat/replay-window', base: 'develop', cs: 'passing', t: 'Replay window UI', state: 'draft', f: ['assigned', 'created'], when: '3 days ago', labels: [], ci: [1, 1], rev: [], c: 2, k: 1 },
-    { repo: 'acme-corp/api', n: 327, head: 'feat/audit-filters', base: 'main', cs: 'pending', t: 'Audit log filters', state: 'open', f: ['review_requested', 'mentioned'], when: '4 days ago', labels: [['feature', '#22c55e']], ci: [3, 3], rev: ['daisy', 'yuki', 'kiyo', 'mkappworks'], c: 4, k: 4 },
+    { repo: 'acme-corp/api', n: 327, head: 'feat/audit-filters', base: 'main', cs: 'pending', t: 'Audit log filters', state: 'open', f: ['review_requested', 'mentioned'], when: '4 days ago', labels: [['feature', '#22c55e']], ci: [2, 3], rev: ['daisy', 'yuki', 'kiyo', 'mkappworks'], c: 4, k: 4 },
     { repo: 'mkappworks/cloudzilla', n: 338, head: 'perf/avatar-cache', base: 'main', cs: 'none', t: 'Cache avatar lookups per request', state: 'merged', f: ['created'], when: '12 minutes ago', labels: [], ci: [0, 0], rev: ['daisy'], c: 3, k: 5 },
     { repo: 'openforge/runner', n: 54, head: 'chore/drop-sandbox-flag', base: 'main', cs: 'none', t: 'Drop deprecated sandbox flag', state: 'closed', f: ['assigned'], when: 'Nov 30, 2026', labels: [], ci: [0, 0], rev: [], c: 0, k: 6 }
   ];
@@ -100,9 +100,13 @@
     return r ? '<span class="' + r[0] + ' inline-flex items-center gap-1" title="' + r[1] + '" aria-label="Review ' + r[1].toLowerCase() + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + r[2] + '</svg><span class="text-xs">' + r[1] + '</span></span>' : '';
   }
   function row(p) {
-    var ci = p.ci[1] ? (p.ci[0] === p.ci[1]
-      ? '<span class="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-full border text-success border-success/30 bg-success/10" title="CI checks"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"></path></svg>'
-      : '<span class="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-full border text-muted-foreground border-border bg-accent" title="CI checks"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 110 16A8 8 0 010 8zm0 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM7 4a1 1 0 012 0v4a1 1 0 01-2 0V4zm1 8a1 1 0 110-2 1 1 0 010 2z"></path></svg>') + p.ci[0] + '/' + p.ci[1] + '</span>' : '';
+    var CHECKS = {
+      passing: ['text-success', '<path d="M20 6L9 17l-5-5"></path>', 'Checks passing'],
+      failing: ['text-destructive', '<path d="M18 6L6 18M6 6l12 12"></path>', 'Checks failing'],
+      pending: ['text-warning', '<circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path>', 'Checks pending']
+    };
+    var c = CHECKS[p.cs];
+    var ci = c && p.ci[1] ? '<span class="' + c[0] + ' inline-flex items-center gap-1" title="' + p.ci[0] + ' of ' + p.ci[1] + (p.ci[1] === 1 ? ' check' : ' checks') + ' passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + c[1] + '</svg><span class="text-xs">' + c[2] + '</span><span class="font-mono text-xs">' + p.ci[0] + '/' + p.ci[1] + '</span></span>' : '';
     var rev = p.rev.length ? '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + p.rev.length + (p.rev.length === 1 ? ' reviewer' : ' reviewers') + ': ' + p.rev.join(', ') + '">' + p.rev.slice(0, 2).map(function (r) {
       return '<span class="rounded-full ring-2 ring-card" title="' + r + '"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">' + r.slice(0, 1).toUpperCase() + '</span></span>';
     }).join('') + (p.rev.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground" title="' + p.rev.slice(2).join(', ') + '">+' + (p.rev.length - 2) + '</span>' : '') + '</span>' : '';
@@ -156,10 +160,10 @@
     var filtered = chips.length || st.text;
     var menus = menu('Author', 'author', [['@me', '@me']].concat(AUTHORS), st.scope === 'author' ? '@me' : st.author, 'Authors on this page. Type author:name in the search to find anyone else.') +
       menu('Assignee', 'scope', [['assignee', '@me']], isCurrent('assignee')) +
-      menu('Repository', 'repo', REPOS.map(function (r) { return [r, r]; }), st.repo) +
-      menu('Status', 'state', [['ready', 'Ready for review'], ['draft', 'Draft'], ['merged', 'Merged']], STATES.indexOf(st.state) > 1 ? st.state : '', 'Ready for review is open and not a draft.') +
       menu('Review', 'review', [['approved', 'Approved'], ['changes_requested', 'Changes requested'], ['none', 'No reviews']], st.review) +
-      menu('Checks', 'ci', [['passing', 'Passing'], ['failing', 'Failing'], ['pending', 'Pending']], st.ci, 'Pull requests with no checks match none of these.') +
+      menu('Checks', 'ci', [['passing', 'Passing'], ['failing', 'Failing'], ['pending', 'Pending'], ['none', 'No checks']], st.ci) +
+      menu('Status', 'state', [['ready', 'Ready for review'], ['draft', 'Draft'], ['merged', 'Merged']], STATES.indexOf(st.state) > 1 ? st.state : '', 'Ready for review is open and not a draft.') +
+      menu('Repository', 'repo', REPOS.map(function (r) { return [r, r]; }), st.repo) +
       
       menu('Sort', 'sort', SORTS, st.sort);
     document.getElementById('bar').innerHTML = '<div class="space-y-2"><div class="relative flex flex-wrap items-center gap-2">' +
@@ -177,7 +181,7 @@
       else if (k === 'author') { st.author = m[2]; if (st.scope === 'author') st.scope = ''; }
       else if (k === 'repo') st.repo = m[2];
       else if (k === 'sort' && SORTS.some(function (s) { return s[0] === v; })) st.sort = v;
-      else if (k === 'ci' && ['passing', 'failing', 'pending'].indexOf(v) >= 0) st.ci = v;
+      else if (k === 'ci' && ['passing', 'failing', 'pending', 'none'].indexOf(v) >= 0) st.ci = v;
       else if (k === 'review' && ['approved', 'changes_requested', 'none'].indexOf(v) >= 0) st.review = v;
       else rest.push(tok);
     });

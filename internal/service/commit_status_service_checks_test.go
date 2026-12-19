@@ -221,45 +221,43 @@ func TestCommitStatusService_Counts_NilDependencies(t *testing.T) {
 	if req, pass, err := svc.Counts(context.Background(), 1); err != nil || req != 0 || pass != 0 {
 		t.Errorf("Counts = %d/%d, %v; want 0/0 nil", pass, req, err)
 	}
-	got, err := svc.CountsByPullIDs(context.Background(), []int64{1})
-	if err != nil || len(got) != 0 {
-		t.Errorf("CountsByPullIDs = %v, %v; want empty", got, err)
-	}
 }
 
-func TestCommitStatusService_CountsByPullIDs(t *testing.T) {
+func TestCommitStatusService_CIByPullIDs(t *testing.T) {
 	e := newCommitChecksEnv(t)
 	ctx := context.Background()
-	e.protect(t, "main", "ci/build", "ci/test")
+	failingSHA, pendingSHA := strings.Repeat("2", 40), strings.Repeat("3", 40)
 	e.report(t, e.headSHA, "ci/build", model.CommitStatusSuccess)
 	e.report(t, e.headSHA, "ci/test", model.CommitStatusSuccess)
+	e.report(t, failingSHA, "ci/build", model.CommitStatusSuccess)
+	e.report(t, failingSHA, "ci/test", model.CommitStatusFailure)
+	e.report(t, pendingSHA, "ci/build", model.CommitStatusPending)
 
 	green := e.pull(t, e.branch, e.headSHA, "main")
+	red := e.pull(t, "red", failingSHA, "main")
+	running := e.pull(t, "running", pendingSHA, "main")
 	noStatuses := e.pull(t, "other", strings.Repeat("1", 40), "main")
 	noSHA := e.pull(t, "nosha", "", "main")
-	unprotectedBase := e.pull(t, e.branch, e.headSHA, "release")
 
-	got, err := e.svc.CountsByPullIDs(ctx, []int64{green.ID, noStatuses.ID, noSHA.ID, unprotectedBase.ID, -1})
+	got, err := e.svc.CIByPullIDs(ctx, []int64{green.ID, red.ID, running.ID, noStatuses.ID, noSHA.ID, -1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := got[green.ID]; c.Required != 2 || c.Passing != 2 {
-		t.Errorf("green = %+v, want 2/2", c)
+	want := map[int64]service.PullCI{
+		green.ID:   {State: model.CommitStatusSuccess, Passing: 2, Total: 2},
+		red.ID:     {State: model.CommitStatusFailure, Passing: 1, Total: 2},
+		running.ID: {State: model.CommitStatusPending, Passing: 0, Total: 1},
 	}
-	if c := got[noStatuses.ID]; c.Required != 2 || c.Passing != 0 {
-		t.Errorf("noStatuses = %+v, want 0 passing of 2", c)
+	if len(got) != len(want) {
+		t.Errorf("result = %+v, want only the three pull requests with statuses", got)
 	}
-	if _, ok := got[noSHA.ID]; ok {
-		t.Error("a PR with no head sha must be omitted")
-	}
-	if _, ok := got[unprotectedBase.ID]; ok {
-		t.Error("a PR whose base has no required checks must be omitted")
-	}
-	if len(got) != 2 {
-		t.Errorf("result = %v, want 2 entries", got)
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("pull %d = %+v, want %+v", id, got[id], w)
+		}
 	}
 
-	empty, err := e.svc.CountsByPullIDs(ctx, nil)
+	empty, err := e.svc.CIByPullIDs(ctx, nil)
 	if err != nil || len(empty) != 0 {
 		t.Errorf("no ids: %v, %v", empty, err)
 	}

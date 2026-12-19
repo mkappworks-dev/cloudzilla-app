@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 16 and 17; Claude shard 5 (finding 9) and shard 7 (2). States `w12-repo-pulls-markers`, `w12-my-pulls-markers`, `my-pulls`, `w11-repo-pulls-checks-menu`, `w11-my-pulls-ci-failing`.
 
@@ -18,6 +18,6 @@ The repository list keeps drafts under a Draft tab and leaves them out of Open; 
 
 ## Acceptance criteria
 
-- [ ] A draft counts the same on the repository and account lists
-- [ ] Every row with checks shows their state
-- [ ] Mock and real match in both themes
+- [x] A draft counts the same on the repository and account lists
+- [x] Every row with checks shows their state
+- [x] Mock and real match in both themes

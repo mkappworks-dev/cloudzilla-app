@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"math"
 	"time"
 
@@ -150,86 +149,33 @@ func (s *CommitStatusService) CIBySHAs(ctx context.Context, repoID int64, shas [
 	return out, nil
 }
 
-// CIChecks holds the required and passing check counts for a PR.
-type CIChecks struct{ Required, Passing int }
+// PullCI is the combined state of the statuses on a pull request's head commit, and how many of them passed.
+type PullCI struct {
+	State          model.CommitStatusState
+	Passing, Total int
+}
 
-// CountsByPullIDs omits PRs with an empty HeadSHA from the result map.
-func (s *CommitStatusService) CountsByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]CIChecks, error) {
-	if s.pulls == nil || s.protections == nil || s.repos == nil {
-		return map[int64]CIChecks{}, nil
-	}
-	prs, err := s.pulls.GetManyByIDs(ctx, pullIDs)
+// CIByPullIDs returns each pull request's PullCI, read from its stored head commit as the ci: filter is; a pull
+// request with no statuses is absent.
+func (s *CommitStatusService) CIByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]PullCI, error) {
+	byPull, err := s.statuses.ListStatesByPullIDs(ctx, pullIDs)
 	if err != nil {
-		return nil, fmt.Errorf("ci counts: load prs: %w", err)
+		return nil, err
 	}
-
-	repoIDSet := make(map[int64]struct{}, len(prs))
-	for _, pr := range prs {
-		repoIDSet[pr.RepoID] = struct{}{}
-	}
-	repoByID := make(map[int64]*model.Repository, len(repoIDSet))
-	for repoID := range repoIDSet {
-		repo, err := s.repos.GetByID(ctx, repoID)
-		if err != nil || repo == nil {
-			slog.Warn("ci counts: repo load failed; its PRs will show no CI badge",
-				"repo_id", repoID, "error", err)
-			continue
-		}
-		repoByID[repoID] = repo
-	}
-
-	// Cache branch-protection rules per (repoID, baseBranch) to avoid repeat lookups.
-	type bpKey struct {
-		repoID     int64
-		baseBranch string
-	}
-	bpCache := map[bpKey][]string{}
-
-	result := make(map[int64]CIChecks, len(prs))
-	for _, pr := range prs {
-		if pr.HeadSHA == "" {
-			continue
-		}
-		repo := repoByID[pr.RepoID]
-		if repo == nil {
-			continue
-		}
-		k := bpKey{pr.RepoID, pr.BaseBranch}
-		requiredContexts, cached := bpCache[k]
-		if !cached {
-			rule, err := s.protections.MatchForBranch(ctx, pr.RepoID, pr.BaseBranch)
-			if err != nil {
-				slog.Warn("ci counts: branch protection lookup failed",
-					"repo_id", pr.RepoID, "branch", pr.BaseBranch, "error", err)
-			} else if rule != nil {
-				requiredContexts = []string(rule.RequireStatusChecks)
-			}
-			bpCache[k] = requiredContexts
-		}
-		if len(requiredContexts) == 0 {
-			continue
-		}
-		statuses, err := s.statuses.ListBySHA(ctx, pr.RepoID, pr.HeadSHA)
-		if err != nil {
-			slog.Warn("ci counts: status lookup failed",
-				"pull_id", pr.ID, "sha", pr.HeadSHA, "error", err)
-			continue
-		}
-		passingByCtx := make(map[string]bool, len(statuses))
-		for _, st := range statuses {
-			if st.State == model.CommitStatusSuccess {
-				passingByCtx[st.Context] = true
+	out := make(map[int64]PullCI, len(byPull))
+	for id, states := range byPull {
+		ci := PullCI{Total: len(states)}
+		statuses := make([]model.CommitStatus, len(states))
+		for i, st := range states {
+			statuses[i].State = st
+			if st == model.CommitStatusSuccess {
+				ci.Passing++
 			}
 		}
-		pass := 0
-		for _, ctxName := range requiredContexts {
-			if passingByCtx[ctxName] {
-				pass++
-			}
-		}
-		result[pr.ID] = CIChecks{Required: len(requiredContexts), Passing: pass}
+		ci.State = store.CombineStates(statuses)
+		out[id] = ci
 	}
-	return result, nil
+	return out, nil
 }
 
 // Returns (0, 0, nil) when no protection rule matches or required deps are unavailable.

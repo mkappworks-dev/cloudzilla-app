@@ -187,3 +187,37 @@ func (s *CommitStatusStore) ListCIBySHAs(ctx context.Context, repoID int64, shas
 	}
 	return out, rows.Err()
 }
+
+// ListStatesByPullIDs returns the state of every status on each pull request's stored head commit, the commit the list
+// filters' ci: qualifier reads. A pull request with none is absent.
+func (s *CommitStatusStore) ListStatesByPullIDs(ctx context.Context, pullIDs []int64) (map[int64][]model.CommitStatusState, error) {
+	out := map[int64][]model.CommitStatusState{}
+	if len(pullIDs) == 0 {
+		return out, nil
+	}
+	placeholders := make([]string, len(pullIDs))
+	args := make([]any, len(pullIDs))
+	for i, id := range pullIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT pr.id, cs.state
+		 FROM pull_requests pr JOIN commit_statuses cs ON cs.repo_id = pr.repo_id AND cs.sha = pr.head_sha
+		 WHERE pr.id IN (`+strings.Join(placeholders, ",")+`)`,
+		args...,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("commit status states by pull ids: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var state model.CommitStatusState
+		if err := rows.Scan(&id, &state); err != nil {
+			return nil, err
+		}
+		out[id] = append(out[id], state)
+	}
+	return out, rows.Err()
+}

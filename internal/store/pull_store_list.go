@@ -77,10 +77,13 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 	return prs, total, err
 }
 
-// pullStateCond is the predicate for a list tab: "open" is non-draft, and no tab at all matches every state.
+// pullStateCond is the predicate for a list state: "open" includes drafts, "ready" is open minus drafts, and no state
+// at all matches every state.
 func pullStateCond(b *listBuilder, state string) string {
 	switch state {
-	case "open", "ready":
+	case "open":
+		return "pr.state = 'open'"
+	case "ready":
 		return "pr.state = 'open' AND NOT pr.is_draft"
 	case "draft":
 		return "pr.state = 'open' AND pr.is_draft"
@@ -90,21 +93,20 @@ func pullStateCond(b *listBuilder, state string) string {
 	return "TRUE"
 }
 
-// PullStateCounts are a repo's pull request totals per list tab.
+// PullStateCounts are a repo's pull request totals per list tab; Open includes drafts.
 type PullStateCounts struct {
-	Open, Draft, Merged, Closed int
+	Open, Merged, Closed int
 }
 
 // CountByState returns the per-tab pull request totals, ignoring any filter.
 func (s *PullStore) CountByState(ctx context.Context, repoID int64) (PullStateCounts, error) {
 	var c PullStateCounts
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FILTER (WHERE state = 'open' AND NOT is_draft),
-		        COUNT(*) FILTER (WHERE state = 'open' AND is_draft),
+		`SELECT COUNT(*) FILTER (WHERE state = 'open'),
 		        COUNT(*) FILTER (WHERE state = 'merged'),
 		        COUNT(*) FILTER (WHERE state = 'closed')
 		 FROM pull_requests WHERE repo_id = $1`, repoID,
-	).Scan(&c.Open, &c.Draft, &c.Merged, &c.Closed)
+	).Scan(&c.Open, &c.Merged, &c.Closed)
 	if err != nil {
 		return c, fmt.Errorf("pr count by state: %w", err)
 	}

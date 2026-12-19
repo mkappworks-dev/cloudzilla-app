@@ -241,9 +241,9 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	}
-	pullCI, err := h.Services.CommitStatus.CountsByPullIDs(ctx, pullIDs)
+	pullCI, err := h.Services.CommitStatus.CIByPullIDs(ctx, pullIDs)
 	if err != nil {
-		slog.Warn("pulls: failed to load CI counts", "error", err)
+		slog.Warn("pulls: failed to load checks", "error", err)
 		pullCI = nil
 	}
 	pullReviewers, err := h.Services.PullReview.ListReviewersByPullIDs(ctx, pullIDs)
@@ -491,7 +491,7 @@ func (h *Handler) PageAttention(w http.ResponseWriter, r *http.Request) {
 
 // accountPullRows draws /pulls rows with the same component as a repository's list. "required" never appears as a review
 // state here: it depends on each repository's branch rules, which a cross-repository list doesn't load.
-func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.CIChecks, reviewers map[int64][]model.PullReview, reviewStates map[int64]string, markers map[int64]service.RowMarkers) []components.PRListRowData {
+func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.PullCI, reviewers map[int64][]model.PullReview, reviewStates map[int64]string, markers map[int64]service.RowMarkers) []components.PRListRowData {
 	rows := make([]components.PRListRowData, 0, len(pulls))
 	for _, pr := range pulls {
 		state := string(pr.State)
@@ -525,11 +525,8 @@ func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comme
 				row.Reviewers = append(row.Reviewers, rv.AuthorName)
 			}
 		}
-		if c, ok := ci[pr.ID]; ok && c.Required > 0 {
-			row.CITotal, row.CIPassing, row.CIStatus = c.Required, c.Passing, "pending"
-			if c.Passing == c.Required {
-				row.CIStatus = "success"
-			}
+		if c, ok := ci[pr.ID]; ok {
+			row.CIStatus, row.CIPassing, row.CITotal = string(c.State), c.Passing, c.Total
 		}
 		rows = append(rows, row)
 	}
