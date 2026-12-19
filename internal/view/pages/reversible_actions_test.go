@@ -46,6 +46,18 @@ func TestCloseIssue_IsReversibleSoItIsNotRed(t *testing.T) {
 	}
 }
 
+func TestClosePull_IsReversibleSoItIsNotRed(t *testing.T) {
+	out := render(t, pages.PullDetail(view.PullDetailData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "alice"}},
+		Owner:    "o", RepoName: "r", CanWrite: true,
+		Pull: model.PullRequest{Number: 1, Title: "t", State: model.PRStateOpen, AuthorName: "alice", CreatedAt: time.Now()},
+	}))
+	confirm := regexp.MustCompile(`(?s)<dialog id="close-pull-dialog".*?</dialog>`).FindString(out)
+	if confirm == "" || strings.Contains(confirm, filledRed) || !strings.Contains(confirm, "bg-primary") {
+		t.Errorf("the Close pull request dialog's confirm should be primary, like Close issue: %s", confirm)
+	}
+}
+
 func TestMakeSuperadmin_IsOutlinedDestructiveNotFilled(t *testing.T) {
 	out := render(t, pages.AdminUser(view.AdminUserData{
 		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "alice"}},
