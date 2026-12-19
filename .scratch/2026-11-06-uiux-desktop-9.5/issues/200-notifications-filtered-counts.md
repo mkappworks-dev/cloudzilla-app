@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 29 and 30; Claude shard 1 (finding 25), shard 5 (17–19) and shard 6 (34). States `w11-notifications-saved`, `w11-notifications-search`, `w12-notifications-filtered-empty`, `w11-notifications-reason-menu`, `notifications` at 390.
 
@@ -19,6 +19,6 @@ With two saved threads listed, the select-all row says "57 unread". The sidebar 
 
 ## Acceptance criteria
 
-- [ ] Filtered views count only their rows
-- [ ] Icons match the subject type
-- [ ] Mock and real match in both themes
+- [x] Filtered views count only their rows
+- [x] Icons match the subject type
+- [x] Mock and real match in both themes
