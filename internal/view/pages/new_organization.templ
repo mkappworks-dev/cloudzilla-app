@@ -68,7 +68,7 @@ templ NewOrganization(data view.NewOrganizationData) {
 
 						@components.RequiredNote()
 
-						<div class="flex items-center gap-3 pt-2 border-t border-border">
+						<div class="flex flex-wrap items-center gap-3 pt-2 border-t border-border">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
 								"type":             "submit",
 								":disabled":        "!name.trim() || !tos",
@@ -80,7 +80,7 @@ templ NewOrganization(data view.NewOrganizationData) {
 							@components.LinkButton("/organizations", components.ButtonGhost, components.ButtonSizeDefault, nil) {
 								Cancel
 							}
-							<span id="org-submit-reason" class="text-[12px] text-muted-foreground" x-show="orgReason()" x-text="orgReason()"></span>
+							<span id="org-submit-reason" class="text-[12px] text-muted-foreground max-sm:order-first max-sm:basis-full" x-show="orgReason()" x-text="orgReason()"></span>
 						</div>
 					</form>
 				</div>

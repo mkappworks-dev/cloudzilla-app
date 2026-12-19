@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 10 and Claude shard 2 finding 3 (`new-organization`, `sso-settings` at 390, both themes).
 
@@ -16,5 +16,5 @@ The sentence that explains why Create organization (or an SSO toggle) is disable
 
 ## Acceptance criteria
 
-- [ ] At 390 the hint reads in at most two lines and stays inside the card on both pages
-- [ ] 1440 unchanged; mock and real match in both themes
+- [x] At 390 the hint reads in at most two lines and stays inside the card on both pages
+- [x] 1440 unchanged; mock and real match in both themes

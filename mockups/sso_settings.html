@@ -53,12 +53,12 @@
   <div class="col-span-12 lg:col-span-1 space-y-10">
 <div id="ldap" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-center justify-between">
-      <div class="flex flex-col space-y-1.5">
+    <div class="flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-3">
+      <div class="flex flex-col space-y-1.5 min-w-0">
         <h2 class="text-[13px] font-semibold leading-none tracking-tight">LDAP</h2>
         <p class="text-[12px] text-muted-foreground">Authenticate users via LDAP simple bind.</p>
       </div>
-      <div id="ldap-switch" class="flex items-center gap-3"></div>
+      <div id="ldap-switch" class="flex items-center gap-3 max-sm:contents"></div>
     </div>
   </div>
   <div class="p-5">
@@ -153,12 +153,12 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
 
 <div id="saml" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-center justify-between">
-      <div class="flex flex-col space-y-1.5">
+    <div class="flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-3">
+      <div class="flex flex-col space-y-1.5 min-w-0">
         <h2 class="text-[13px] font-semibold leading-none tracking-tight">SAML 2.0</h2>
         <p class="text-[12px] text-muted-foreground">Authenticate users via SAML 2.0 HTTP-POST binding.</p>
       </div>
-      <div id="saml-switch" class="flex items-center gap-3"></div>
+      <div id="saml-switch" class="flex items-center gap-3 max-sm:contents"></div>
     </div>
   </div>
   <div class="p-5">
@@ -311,7 +311,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       '<span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span>';
     var state = '<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span><span aria-hidden="true" class="hidden w-6 text-[12px] font-medium text-foreground group-has-checked:inline">On</span>';
     var html = '';
-    if (!s.ready) html += '<span id="' + p + '-switch-needs" aria-live="polite" class="text-[12px] text-muted-foreground text-right"></span>';
+    if (!s.ready) html += '<span id="' + p + '-switch-needs" aria-live="polite" class="text-[12px] text-muted-foreground text-right max-sm:order-last max-sm:basis-full max-sm:text-left"></span>';
     if (s.ready || s.enabled) {
       html += '<form onsubmit="return false"><label class="group flex items-center gap-2 cursor-pointer"><span class="sr-only">Enable ' + s.name + ' authentication</span>' +
         '<span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="' + p + '_enabled" class="peer sr-only"' + (s.enabled ? ' checked' : '') + ' />' + track + '</span>' + state + '</label></form>';
