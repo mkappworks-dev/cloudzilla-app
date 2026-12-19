@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex findings 23 and 27; Claude shards 1 (finding 3) and 4 (finding 8). States `repo`, `w11-nojs-header`, `contributors`, `contributors-zero-lines` at 390.
 
@@ -17,5 +17,5 @@ At 390 the repository home clips the latest commit to the author ("ines-no…") 
 
 ## Acceptance criteria
 
-- [ ] At 390 the latest commit subject and each contributor's line counts are visible in both themes
-- [ ] Mock and real match
+- [x] At 390 the latest commit subject and each contributor's line counts are visible in both themes
+- [x] Mock and real match
