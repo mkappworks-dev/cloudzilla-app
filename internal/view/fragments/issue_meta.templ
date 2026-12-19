@@ -222,7 +222,7 @@ templ IssueLinkedPullsSidebar(data view.IssueLinkedPullsSidebarData) {
 				}
 			</ul>
 		} else {
-			<p class="text-xs text-muted-foreground">No linked PRs yet.</p>
+			<p class="text-xs text-muted-foreground">No linked pull requests</p>
 		}
 	</div>
 }
@@ -236,7 +236,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/title" }}
 	<div
 		id="issue-title-section"
-		class="flex flex-wrap items-start justify-between gap-3"
+		class="flex items-start justify-between gap-3"
 		if editing {
 			hx-get={ base }
 			hx-trigger="issue-edit-cancel from:body"
@@ -249,7 +249,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 	>
 		if editing {
 			<div data-field class="relative flex-1 min-w-0 space-y-1.5 pb-4 [&>[data-field-error]]:absolute [&>[data-field-error]]:bottom-0 [&>[data-field-error]]:left-0">
-				@components.Label("issue-title-input", false, templ.Attributes{"class": "block text-sm font-medium"}) {
+				@components.Label("issue-title-input", true, templ.Attributes{"class": "block text-sm font-medium"}) {
 					Title
 				}
 				<input
@@ -266,9 +266,9 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 				@components.FieldError("issue-title-input", titleErr)
 			</div>
 		} else {
-			<h1 class="text-2xl font-semibold tracking-tight flex items-center gap-2 flex-wrap min-w-0">
-				{ title }
-				<span class="text-muted-foreground font-normal" aria-label={ "Issue number " + strconv.Itoa(number) }>#{ strconv.Itoa(number) }</span>
+			// The no-break space keeps the number on the title's last line: a flex h1 wrapped it onto a line of its own.
+			<h1 class="text-2xl font-semibold tracking-tight min-w-0 flex-1 break-words">
+				{ title + "\u00a0" }<span class="text-muted-foreground font-normal whitespace-nowrap" aria-label={ "Issue number " + strconv.Itoa(number) }>#{ strconv.Itoa(number) }</span>
 			</h1>
 			if canWrite {
 				<button
@@ -329,7 +329,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 						onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-cancel'))"
 						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
 					>Cancel</button>
-					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
+					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save title and description</button>
 				</div>
 			</form>
 		} else {

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 51–53; Claude shard 1 (finding 39), shard 3 (37), shard 6 (25 and 27) and shard 7 (28 and 29). States `issue`, `issue-closed`, `w11-nojs-issue`, `w13-issue-metadata-open`, `w13-new-issue-metadata-open`, `issue-edit-open`.
 
@@ -18,6 +18,6 @@ At 390 "#1" wraps onto its own line at heading size, then Edit and the state pil
 
 ## Acceptance criteria
 
-- [ ] At 390 the number never sits alone on a line
-- [ ] Empty metadata reads one way
-- [ ] Mock and real match in both themes
+- [x] At 390 the number never sits alone on a line
+- [x] Empty metadata reads one way
+- [x] Mock and real match in both themes

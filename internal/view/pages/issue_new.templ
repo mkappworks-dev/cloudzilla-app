@@ -98,11 +98,11 @@ templ IssueNew(data view.IssueNewData) {
 									@issueNewLinkedPulls(data)
 								</section>
 							} else {
-								@issueNewMetaSection("Assignees", "No one assigned yet.", false)
-								@issueNewMetaSection("Labels", "No labels yet.", true)
-								@issueNewMetaSection("Priority", "No priority set.", true)
-								@issueNewMetaSection("Milestone", "No milestone.", true)
-								@issueNewMetaSection("Linked pull requests", "No linked pull requests.", true)
+								@issueNewMetaSection("Assignees", "No assignees", false)
+								@issueNewMetaSection("Labels", "No labels", true)
+								@issueNewMetaSection("Priority", "No priority", true)
+								@issueNewMetaSection("Milestone", "No milestone", true)
+								@issueNewMetaSection("Linked pull requests", "No linked pull requests", true)
 							}
 						</aside>
 					}
@@ -178,7 +178,7 @@ templ IssueNew(data view.IssueNewData) {
 templ issueNewMetaSection(title, emptyText string, divided bool) {
 	<section class={ "space-y-2", templ.KV("border-t border-border pt-3 lg:pt-6", divided) } aria-label={ title }>
 		<h3 class="text-[12px] font-medium text-muted-foreground">{ title }</h3>
-		<p class="text-[13px] text-muted-foreground">{ emptyText }</p>
+		<p class="text-xs text-muted-foreground">{ emptyText }</p>
 	</section>
 }
 
@@ -267,7 +267,7 @@ templ issueNewAssignees(data view.IssueNewData) {
 					<a href={ templ.SafeURL("/" + c) } class="font-medium hover:underline truncate">{ c }</a>
 				</div>
 			}
-			<span x-show="assignees.length === 0" class="text-xs text-muted-foreground">No one assigned</span>
+			<span x-show="assignees.length === 0" class="text-xs text-muted-foreground">No assignees</span>
 		</div>
 	</div>
 }
@@ -312,7 +312,7 @@ templ issueNewLabels(data view.IssueNewData) {
 					@components.LabelChip(lbl.Name, lbl.Color)
 				</span>
 			}
-			<span x-show="labels.length === 0" class="text-xs text-muted-foreground">None yet</span>
+			<span x-show="labels.length === 0" class="text-xs text-muted-foreground">No labels</span>
 		</div>
 	</div>
 }
@@ -463,7 +463,7 @@ templ issueNewLinkedPulls(data view.IssueNewData) {
 					</li>
 				}
 			</ul>
-			<p x-show="linkedPulls.length === 0" class="text-xs text-muted-foreground">No linked PRs yet.</p>
+			<p x-show="linkedPulls.length === 0" class="text-xs text-muted-foreground">No linked pull requests</p>
 		</div>
 	</div>
 }
