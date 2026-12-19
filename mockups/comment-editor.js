@@ -42,8 +42,8 @@
       </header>
       <!-- MarkdownEditor -->${editor}
       <!-- CommentEditorActions -->
-      <div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
-        <p class="text-xs text-muted-foreground font-mono flex-1">${hint}</p>
+      <div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end">
+        <p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">${hint}</p>
         ${actions}
       </div>
     </form>

@@ -592,7 +592,7 @@ func gistComments(data view.GistDetailData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2\"><p class=\"text-xs text-muted-foreground font-mono flex-1\">Markdown supported</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end\"><p class=\"text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full\">Markdown supported</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

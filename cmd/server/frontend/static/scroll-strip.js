@@ -1,9 +1,9 @@
 // A tab strip or wide table that scrolls sideways on a narrow screen shows no scrollbar, so the current tab can sit
-// off-screen and nothing says there is more. This brings a strip's current tab into view once and marks which edges
-// can still scroll (data-scroll-more), which the stylesheet fades.
+// off-screen and nothing says there is more. This scrolls a strip so it starts on a whole tab and shows its current
+// one, and marks which edges can still scroll (data-scroll-more), which the stylesheet fades.
 (function () {
-  // The width of the edge fade in tailwind/input.css ([data-scroll-more]).
-  var FADE = 40;
+  // The width of the end fade in tailwind/input.css ([data-scroll-more]).
+  var END_FADE = 40;
   function mark(strip) {
     var more = [];
     // A strip that only scrolls below a breakpoint can still overflow visibly above it (a month label past the grid).
@@ -16,51 +16,87 @@
     if (more.length) strip.setAttribute('data-scroll-more', more.join(' '));
     else strip.removeAttribute('data-scroll-more');
   }
-  // Hidden items (a sidebar-only heading) and decorative dividers are not tabs.
-  function tabBefore(el) {
-    el = el.previousElementSibling;
-    while (el && (!el.getClientRects().length || el.getAttribute('aria-hidden') === 'true')) el = el.previousElementSibling;
-    return el;
+  function shown(el) {
+    return el.getClientRects().length > 0;
   }
-  function center(strip) {
+  // Hidden items (a sidebar-only heading, the state tabs a phone shows in a row of their own) and decorative dividers
+  // are not tabs.
+  function tabs(strip) {
+    return Array.prototype.filter.call(strip.children, function (el) {
+      return shown(el) && el.getAttribute('aria-hidden') !== 'true';
+    });
+  }
+  function current(strip) {
+    var all = strip.querySelectorAll('[aria-current="page"], [aria-pressed="true"]');
+    for (var i = 0; i < all.length; i++) if (shown(all[i])) return all[i];
+    return null;
+  }
+  function align(strip) {
     if (strip.dataset.scrollStrip === 'end') {
       strip.scrollLeft = strip.scrollWidth;
       mark(strip);
       return;
     }
-    var cur = strip.querySelector('[aria-current="page"], [aria-pressed="true"]');
-    if (cur && strip.scrollWidth > strip.clientWidth) {
-      // The previous tab starts whole just past the start fade, so the strip never opens mid-word (centring the
-      // current tab did). This scrolls the strip only: scrollIntoView would also move the page.
-      var item = cur;
-      while (item.parentElement && item.parentElement !== strip) item = item.parentElement;
-      var prev = tabBefore(item);
-      var s = strip.getBoundingClientRect(), c = cur.getBoundingClientRect();
-      var delta = prev && tabBefore(prev) ? prev.getBoundingClientRect().left - s.left - FADE : -strip.scrollLeft;
-      // A wide current tab still has to fit: keep its end clear of the end fade.
-      if (c.right - delta > s.right - FADE) delta = c.right - s.right + FADE;
-      strip.scrollLeft += delta;
+    strip.style.paddingInlineEnd = '';
+    var cur = current(strip);
+    var max = strip.scrollWidth - strip.clientWidth;
+    // A strip with nothing current (a wide table) keeps wherever the reader scrolled it.
+    if (cur && max > 0) {
+      var items = tabs(strip);
+      var at = items.findIndex(function (el) { return el.contains(cur); });
+      var s = strip.getBoundingClientRect();
+      var gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+      // Positions in the strip's scrolled content. A tab's start sits one gap before it, so the tab before it shows
+      // nothing past the edge and the start fade only covers padding.
+      var left = function (el) { return el.getBoundingClientRect().left - s.left + strip.scrollLeft - gap; };
+      var curRight = cur.getBoundingClientRect().right - s.left + strip.scrollLeft;
+      var room = strip.clientWidth - (at < items.length - 1 ? END_FADE : 0);
+      // The earliest whole-tab start that still shows the current tab clear of the end fade.
+      var target = null;
+      for (var j = 0; j <= at; j++) {
+        var start = j === 0 ? 0 : left(items[j]);
+        if (curRight - start <= room) { target = start; break; }
+      }
+      if (target === null) target = at > 0 ? left(items[at]) : 0;
+      // Near the end the browser would clamp the scroll and start mid-tab, so the strip gets that much more room after
+      // its last tab instead.
+      if (target > max) {
+        var pad = parseFloat(getComputedStyle(strip).paddingInlineEnd) || 0;
+        strip.style.paddingInlineEnd = pad + target - max + 'px';
+      }
+      strip.scrollLeft = target;
     }
     mark(strip);
   }
   function init(strip) {
     if (strip.dataset.scrollStripReady) return;
     strip.dataset.scrollStripReady = '1';
-    center(strip);
+    align(strip);
     strip.addEventListener('scroll', function () { mark(strip); }, { passive: true });
   }
-  function all() {
-    document.querySelectorAll('[data-scroll-strip]').forEach(init);
+  function strips() {
+    return document.querySelectorAll('[data-scroll-strip]');
   }
+  function all() {
+    strips().forEach(init);
+  }
+  // A phone's address bar showing or hiding resizes only the height; that must not undo the reader's own scrolling.
+  var lastWidth = window.innerWidth;
   window.addEventListener('resize', function () {
-    document.querySelectorAll('[data-scroll-strip]').forEach(mark);
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    strips().forEach(align);
   });
   document.addEventListener('htmx:after:settle', all);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all);
   else all();
+  // The web font swaps in after the first alignment and widens every label, which left strips starting mid-word.
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { strips().forEach(align); });
+  }
   window.czScrollStrips = all;
   // For a strip whose current item changes in place, or that was hidden when the page loaded.
   window.czScrollStripCenter = function (strip) {
-    if (strip) center(strip);
+    if (strip) align(strip);
   };
 })();

@@ -21,6 +21,8 @@ type ListFilterMenu struct {
 	Options  []ListFilterOption
 	// Note says where the options come from when that isn't every possible value.
 	Note string
+	// Sort stays beside the Filters button on a phone, where the other menus fold into it.
+	Sort bool
 }
 
 type ListFilterChip struct {
@@ -48,7 +50,7 @@ type ListFilterData struct {
 templ ListFilterBar(d ListFilterData) {
 	<div class="space-y-2">
 		<div class="relative flex flex-wrap items-center gap-2">
-			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative min-w-56 flex-1">
+			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative min-w-56 flex-1 max-sm:basis-full">
 				<input type="hidden" name="f" value={ d.SearchBase }/>
 				<label for="list-filter-search" class="sr-only">Search or filter { d.Noun }s</label>
 				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
@@ -58,7 +60,17 @@ templ ListFilterBar(d ListFilterData) {
 				<input id="list-filter-search" type="search" name="q" value={ d.Text } placeholder={ d.Placeholder } autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 			</form>
 			for _, m := range d.Menus {
-				@listFilterMenu(d.Action, m)
+				if !m.Sort {
+					@listFilterMenu(d.Action, m, false)
+				}
+			}
+			if hasFilterMenus(d) {
+				@listFilterPhoneMenus(d)
+			}
+			for _, m := range d.Menus {
+				if m.Sort {
+					@listFilterMenu(d.Action, m, false)
+				}
 			}
 		</div>
 		for _, n := range d.Notices {
@@ -84,22 +96,76 @@ templ ListFilterBar(d ListFilterData) {
 	</div>
 }
 
-templ listFilterMenu(action string, m ListFilterMenu) {
+// listFilterPhoneMenus folds every menu but Sort into one Filters disclosure below sm, so the controls take two rows
+// above the list instead of four. The menus render a second time inside it as accordions; both copies are plain GET forms.
+templ listFilterPhoneMenus(d ListFilterData) {
 	<details
-		class="sm:relative"
+		class="sm:hidden"
+		x-data
+		x-on:click.outside="$el.open = false"
+		x-on:keydown.escape="$el.open = false"
+	>
+		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+			<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>
+			Filters
+			if n := activeFilterMenus(d); n > 0 {
+				<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground" aria-label={ Count(n, "filter", "filters") + " set" }>{ strconv.Itoa(n) }</span>
+			}
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		<div class="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+			for _, m := range d.Menus {
+				if !m.Sort {
+					@listFilterMenu(d.Action, m, true)
+				}
+			}
+		</div>
+	</details>
+}
+
+func hasFilterMenus(d ListFilterData) bool {
+	for _, m := range d.Menus {
+		if !m.Sort {
+			return true
+		}
+	}
+	return false
+}
+
+// activeFilterMenus counts the menus with a choice made, for the Filters button's badge.
+func activeFilterMenus(d ListFilterData) int {
+	n := 0
+	for _, m := range d.Menus {
+		if m.Sort {
+			continue
+		}
+		for _, o := range m.Options {
+			if o.Checked {
+				n++
+				break
+			}
+		}
+	}
+	return n
+}
+
+// listFilterMenu is a popover menu, or with inline an accordion section of the phone Filters panel.
+templ listFilterMenu(action string, m ListFilterMenu, inline bool) {
+	<details
+		class={ templ.KV("sm:relative", !inline), templ.KV("max-sm:hidden", !inline && !m.Sort) }
 		x-data="{ dirty: false, q: '' }"
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
 		x-on:toggle="if (!$el.open && dirty) $refs.form.requestSubmit()"
 	>
-		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+		<summary class={ "cursor-pointer list-none items-center gap-1.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden", templ.KV("inline-flex h-8 rounded-md border border-input bg-card px-2.5", !inline), templ.KV("flex h-10 px-3", inline) }>
 			{ m.Title }
 			if m.Selected > 0 {
 				<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">{ strconv.Itoa(m.Selected) }</span>
 			}
-			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			<svg class={ "text-muted-foreground", templ.KV("ml-auto", inline) } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class={ templ.KV("absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md", !inline), templ.KV("border-t border-border bg-background/40", inline) }>
 			<input type="hidden" name="f" value={ m.Base }/>
 			<fieldset class="m-0 min-w-0 border-0 p-0">
 				<legend class="sr-only">Filter by { m.Title }</legend>

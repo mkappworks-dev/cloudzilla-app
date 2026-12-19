@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 11; Claude shards 1 (finding 8), 5 (finding 8) and 6 (finding 1). States `my-pulls`, `my-issues`, `w12-my-pulls-markers`, `attention`, `search`, the repository and org tab bars at 820 and 390.
 
@@ -17,5 +17,5 @@ Ticket 157 starts strips on a whole tab, but some still open part-way scrolled (
 
 ## Acceptance criteria
 
-- [ ] At 820 and 390 every strip shows its current tab and starts on a whole label, in both themes
-- [ ] Mock and real match
+- [x] At 820 and 390 every strip shows its current tab and starts on a whole label, in both themes
+- [x] Mock and real match

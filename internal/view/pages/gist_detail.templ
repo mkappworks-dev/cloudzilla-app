@@ -156,8 +156,8 @@ templ gistComments(data view.GistDetailData) {
 			}) {
 				@components.CommentEditorHeader(data.CurrentUser.Username)
 				@components.MarkdownEditor("gist-comment", "body", "", "Add a comment…", 5)
-				<div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
-					<p class="text-xs text-muted-foreground font-mono flex-1">Markdown supported</p>
+				<div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end">
+					<p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">Markdown supported</p>
 					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 						Comment
 					}

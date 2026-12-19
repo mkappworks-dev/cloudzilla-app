@@ -290,9 +290,11 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 		o.Checked = q.Sort == s.value || q.Sort == "" && s.value == "newest"
 		sortOpts = append(sortOpts, o)
 	}
-	d.Menus = append(d.Menus, menu("Sort", false, func(q listquery.Query) listquery.Query {
+	sortMenu := menu("Sort", false, func(q listquery.Query) listquery.Query {
 		return q.Without(listquery.KeySort, "")
-	}, sortOpts))
+	}, sortOpts)
+	sortMenu.Sort = true
+	d.Menus = append(d.Menus, sortMenu)
 	return d
 }
 
