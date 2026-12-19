@@ -1589,7 +1589,7 @@ func OrgSettings(data view.OrgSettingsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, view.OrgMembersFragData{OrgName: data.Org.Name}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, view.OrgMembersFragData{OrgName: data.Org.Name}, data.Teams).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

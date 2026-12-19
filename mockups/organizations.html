@@ -26,7 +26,7 @@
     <a href="new_organization.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> New organization</a>
   </div>
 
-  <ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
+  <ul class="divide-y divide-border rounded-md border border-border bg-card">
       <li class="flex items-center gap-4 px-4 py-3.5">
         <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="mkappworks">M</span>
         <div class="min-w-0 flex-1">
@@ -49,8 +49,8 @@
           </div>
           <p class="text-xs text-muted-foreground mt-0.5">Acme Corporation · 47 members</p>
         </div>
-        <div class="shrink-0">
-          <button type="button" data-leave data-confirm-title="Leave this organization?" data-confirm="You will lose access to all repositories in acme-corp." data-confirm-label="Leave" data-confirm-danger data-toast="Left organization" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Leave</button>
+        <div class="shrink-0 flex items-center gap-2">
+          <div class="relative inline-block" data-dropdown><button type="button" aria-label="Actions for acme-corp" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="org_profile.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">View organization</a><a href="org_profile.html?tab=people" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">People</a><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-leave data-confirm-title="Leave acme-corp?" data-confirm="You will lose access to all repositories in acme-corp." data-confirm-label="Leave" data-confirm-danger data-toast="Left organization" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive">Leave organization…</button></div></div>
         </div>
       </li>
       <li class="flex items-center gap-4 px-4 py-3.5">
@@ -62,8 +62,9 @@
           </div>
           <p class="text-xs text-muted-foreground mt-0.5">Stitch Labs · 9 members</p>
         </div>
-        <div class="shrink-0">
-          <a href="org_settings.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Settings</a>
+        <div class="shrink-0 flex items-center gap-2">
+          <a href="org_settings.html" class="max-sm:hidden inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Settings</a>
+          <div class="relative inline-block" data-dropdown><button type="button" aria-label="Actions for stitch-labs" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="org_settings.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden sm:hidden text-[13px]">Settings</a><a href="org_profile.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">View organization</a><a href="org_profile.html?tab=people" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">People</a></div></div>
         </div>
       </li>
       <li class="flex items-center gap-4 px-4 py-3.5">
@@ -75,8 +76,8 @@
           </div>
           <p class="text-xs text-muted-foreground mt-0.5">28 members</p>
         </div>
-        <div class="shrink-0">
-          <button type="button" data-leave data-confirm-title="Leave this organization?" data-confirm="You will lose access to all repositories in openforge." data-confirm-label="Leave" data-confirm-danger data-toast="Left organization" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Leave</button>
+        <div class="shrink-0 flex items-center gap-2">
+          <div class="relative inline-block" data-dropdown><button type="button" aria-label="Actions for openforge" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="org_profile.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">View organization</a><a href="org_profile.html?tab=people" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">People</a><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-leave data-confirm-title="Leave openforge?" data-confirm="You will lose access to all repositories in openforge." data-confirm-label="Leave" data-confirm-danger data-toast="Left organization" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive">Leave organization…</button></div></div>
         </div>
       </li>
   </ul>
@@ -121,7 +122,7 @@
   document.querySelectorAll('[data-leave]').forEach(function (b) {
     b.addEventListener('click', function () {
       czConfirm(b, function () {
-        b.closest('li').remove();
+        b.closest('ul > li').remove();
         czToast(b.dataset.toast);
       });
     });

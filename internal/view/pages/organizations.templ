@@ -24,7 +24,7 @@ templ Organizations(data view.OrgListData) {
 			</div>
 
 			if data.CurrentUser != nil || len(data.Entries) > 0 {
-				<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
+				<ul class="divide-y divide-border rounded-md border border-border bg-card">
 					if data.CurrentUser != nil {
 						<li class="flex items-center gap-4 px-4 py-3.5">
 							@components.Avatar(data.CurrentUser.Username, components.AvatarSizeLG, data.CurrentUser.Username)
@@ -70,28 +70,58 @@ templ orgListRow(e view.OrgListEntry, viewerUsername string) {
 			</div>
 			<p class="text-xs text-muted-foreground mt-0.5">{ orgRowSubtitle(e) }</p>
 		</div>
-		<div class="shrink-0">
+		<div class="shrink-0 flex items-center gap-2">
 			if e.Role == model.OrgRoleOwner {
-				@components.LinkButton("/orgs/"+e.Org.Name+"/settings", components.ButtonOutline, components.ButtonSizeSM, nil) {
+				@components.LinkButton("/orgs/"+e.Org.Name+"/settings", components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "max-sm:hidden"}) {
 					Settings
 				}
-			} else if viewerUsername != "" {
-				@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-					"hx-delete":           "/api/orgs/" + e.Org.Name + "/members/" + viewerUsername,
-					"hx-swap":             "none",
-					"hx-confirm":          "You will lose access to all repositories in " + e.Org.Name + ".",
-					"data-confirm-title":  "Leave this organization?",
-					"data-confirm-label":  "Leave",
-					"data-confirm-danger": "true",
-					"data-toast":          "Left organization",
-					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400)window.location.reload()"),
-					"type":                "button",
-				}) {
-					Leave
-				}
+			}
+			if viewerUsername != "" {
+				@orgRowMenu(e, viewerUsername)
 			}
 		</div>
 	</li>
+}
+
+// Leave sits in the menu, never in the spot where an owner's row has Settings.
+templ orgRowMenu(e view.OrgListEntry, viewerUsername string) {
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(templ.Attributes{
+			"aria-label": "Actions for " + e.Org.Name,
+			"class":      "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+		}) {
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			if e.Role == model.OrgRoleOwner {
+				@components.DropdownMenuLink("/orgs/"+e.Org.Name+"/settings", templ.Attributes{"class": "sm:hidden text-[13px]"}) {
+					Settings
+				}
+			}
+			@components.DropdownMenuLink("/"+e.Org.Name, templ.Attributes{"class": "text-[13px]"}) {
+				View organization
+			}
+			@components.DropdownMenuLink("/"+e.Org.Name+"?tab=people", templ.Attributes{"class": "text-[13px]"}) {
+				People
+			}
+			if e.Role != model.OrgRoleOwner {
+				@components.DropdownMenuSeparator()
+				@components.DropdownMenuItem(templ.Attributes{
+					"class":                "text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
+					"hx-delete":            "/api/orgs/" + e.Org.Name + "/members/" + viewerUsername,
+					"hx-swap":              "none",
+					"hx-confirm":           "You will lose access to all repositories in " + e.Org.Name + ".",
+					"data-confirm-title":   "Leave " + e.Org.Name + "?",
+					"data-confirm-label":   "Leave",
+					"data-confirm-danger":  "true",
+					"data-toast":           "Left organization",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400)window.location.reload()"),
+				}) {
+					Leave organization…
+				}
+			}
+		}
+	}
 }
 
 func orgRowSubtitle(e view.OrgListEntry) string {

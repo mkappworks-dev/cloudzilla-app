@@ -15,7 +15,8 @@ of an org's only owner (see [Account deletion](#account-deletion)). Each of thes
 counting owners (`OrgStore.changeMember`; `UserStore.DeleteWithOwnedRepos` locks every org the user belongs to), so two
 owners leaving, demoting each other or deleting their accounts at once, or a member being promoted while deleting their
 account, cannot leave the org without an owner. Any member may remove themselves ("leave"); removing someone else
-requires the owner role.
+requires the owner role. On `/organizations` a member leaves from the row's menu (with a confirmation), never from the
+spot where an owner's row has Settings.
 
 ## Repository ownership
 
@@ -89,8 +90,10 @@ change already uses), and `AddOrgMember`, `RemoveOrgMember` and `UpdateOrgMember
 People list filtered the same way; without `view`, they answer with the settings card's `#org-members-list`.
 
 An owner also gets **Add member**, the settings card's dialog (`fragments.OrgInviteMemberDialog`): a username and a
-role, Member or Owner, where Owner asks for the confirmation. A change on the People tab also sends the heading's count
-out of band (`fragments.OrgPeopleTotal`).
+role, Member or Owner, where Owner asks for the confirmation, and an optional team the new member joins in the same
+request (`team`, a slug). The username field suggests people not yet in the org as you type, from
+`GET /orgs/{org}/member-candidates?username=` (owner only; `<option>` rows for the field's `<datalist>`). A change on
+the People tab also sends the heading's count out of band (`fragments.OrgPeopleTotal`).
 
 A superadmin's invitation from `/admin/users` can name an organization and a role in it, which the new account joins
 when it signs up (see [access-control](./access-control.md#invitation-system)). Org owners invite only existing users,
@@ -234,7 +237,7 @@ entries for the org.
 | POST   | `/api/orgs/`                                      | Required   | Create org (`name`, `display_name`, `description`)                                                                                                          |
 | GET    | `/api/orgs/{org}`                                 | —          | Get org by name, including profile fields and repository defaults                                                                                           |
 | GET    | `/api/orgs/{org}/members`                         | —          | List org members                                                                                                                                            |
-| POST   | `/api/orgs/{org}/members`                         | Required   | Add member (`username`, `role`); owner only                                                                                                                 |
+| POST   | `/api/orgs/{org}/members`                         | Required   | Add member (`username`, `role`, optional `team` slug); owner only                                                                                           |
 | DELETE | `/api/orgs/{org}/members/{username}`              | Required   | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                        |
 | POST   | `/api/orgs/{org}/members/{username}/role`         | Required   | Change a member's role (`role`: `owner` or `member`); owner only; last owner cannot be demoted                                                              |
 | POST   | `/api/orgs/{org}/repos`                           | Required   | Create a repo under the org; owner only; omitted `private` falls back to `default_repo_visibility`                                                          |

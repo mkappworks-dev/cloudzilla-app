@@ -411,13 +411,15 @@
   <form id="invite-form" method="dialog">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="invite-member-dialog-title" class="text-base font-semibold leading-tight">Add member to acme-corp</h2>
-      <p class="text-[13px] text-muted-foreground leading-snug">Add someone by their @handle. They get access to org-wide resources right away; to put them on a team, add them there afterward.</p>
+      <p class="text-[13px] text-muted-foreground leading-snug">Add someone by their @handle. They get access to org-wide resources right away.</p>
     </div>
     <div class="p-5 text-sm">
       <div class="flex flex-col gap-4">
         <div>
           <label for="invite-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
-          <input id="invite-username" name="username" type="text" required autocomplete="off" placeholder="@handle" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="invite-username" name="username" type="text" required autocomplete="off" placeholder="@handle" list="invite-username-options" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <datalist id="invite-username-options"><option value="ada-silva"></option><option value="adrian-kowal"></option><option value="aiko-tanaka"></option></datalist>
+          <p class="mt-1 text-xs text-muted-foreground">Type two or more letters to see matching people.</p>
         </div>
         <div>
           <label for="invite-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
@@ -426,6 +428,15 @@
             <option value="owner">Owner</option>
           </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
           <p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
+        </div>
+        <div>
+          <label for="invite-team" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Team <span class="font-normal">(optional)</span></label>
+          <div class="relative"><select data-select-menu id="invite-team" name="team" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px]">
+            <option value="" selected>No team</option>
+            <option value="core">Core</option>
+            <option value="design">Design</option>
+            <option value="infra">Infrastructure</option>
+          </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
         </div>
         <p id="invite-owner-confirm" class="hidden text-[12px] text-muted-foreground">Adding an owner needs your password.</p>
       </div>

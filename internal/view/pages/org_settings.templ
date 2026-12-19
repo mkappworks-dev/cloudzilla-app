@@ -484,7 +484,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 			</div>
 		</div>
 
-		@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, view.OrgMembersFragData{OrgName: data.Org.Name})
+		@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, view.OrgMembersFragData{OrgName: data.Org.Name}, data.Teams)
 		@orgWebhookDialog(data.Org.Name)
 		@orgTeamDialog(data.Org.Name)
 		@orgTransferDialog(data.Org.Name)
