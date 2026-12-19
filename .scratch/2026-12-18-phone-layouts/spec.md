@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: Feature gaps item 1 and the phone findings "for the next wave" in the
 [wave 11 re-score](../2026-11-06-uiux-desktop-9.5/audit.md#wave-11-re-score-2026-12-18). Docs to read first:
@@ -75,3 +75,8 @@ At 390 and 820 the re-score found layouts built for a desktop column and squeeze
 Throwaway server on a scratch database seeded with `cz-admin seed --users 12 --orgs 2 --repos 10`; mock and real page
 at 1440, 820 and 390 in light and dark; a 1440 before/after pair per touched page showing no change; no horizontal page
 scroll (`documentElement.scrollWidth == clientWidth`) at 390.
+
+## Comments
+
+Claude, 2026-12-19: all six tickets are done; the wave 14 re-score of the UI (`../2026-11-06-uiux-desktop-9.5/audit.md`)
+measured them at 820 and 390.

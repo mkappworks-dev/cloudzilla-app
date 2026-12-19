@@ -92,3 +92,9 @@ Stays open for the next wave.
 390 in both themes; no dimension at 9.5. Up 0.10 from wave 12, tablet and phone up 0.14 to 8.02, after tickets 153–173
 (#427–#432). Scores, findings, feature gaps and the harness are in audit.md; findings both reviewers named are tickets
 174–190 (`ready-for-agent`) in four branches, not fixed here. Stays open for the next wave.
+
+2026-12-19 (wave 14 re-score): 8.35 at 6e11e609 (Claude 8.27, Codex 8.44), two reviewers over 245 states at 1440, 820 and
+390 in both themes; no dimension at 9.5. Down 0.13 from wave 13, tablet and phone level at 8.04, after tickets 174–190
+(#434–#437); much of the drop is one harness artefact (checks banner over a failed run). Scores, findings, feature gaps
+and the harness are in audit.md; findings both reviewers named are tickets 191–221 (`ready-for-agent`) in five
+branches, not fixed here. Stays open for the next wave.
