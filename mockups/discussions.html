@@ -323,7 +323,14 @@
     if (!q) return;
     document.getElementById('list-filter-search').value = q;
     var toks = q.split(/\s+/).filter(Boolean), text = [], chips = [];
-    toks.forEach(function (t) { (/^[a-z]+:\S+$/.test(t) ? chips : text).push(t); });
+    // The order is not a filter: sort: shows on the Sort button, not as a chip.
+    toks.forEach(function (t) { if (!/^sort:/.test(t)) (/^[a-z]+:\S+$/.test(t) ? chips : text).push(t); });
+    var sort = /(?:^|\s)sort:(\w+)/.exec(q), SORTS = { oldest: 'Oldest', updated: 'Recently active', comments: 'Most replies' };
+    document.querySelectorAll('details > summary').forEach(function (s) {
+      if (!sort || !SORTS[sort[1]] || !/^Sort\b/.test(s.textContent.trim()) || s.querySelector('.truncate')) return;
+      s.firstChild.replaceWith(Object.assign(document.createElement('span'), { className: 'shrink-0', textContent: 'Sort' }));
+      s.firstChild.insertAdjacentHTML('afterend', ' <span class="min-w-0 truncate text-muted-foreground"><span aria-hidden="true">· </span>' + SORTS[sort[1]] + '</span>');
+    });
     var needle = text.join(' ').toLowerCase(), shown = 0;
     document.querySelectorAll('#disc-list ~ ol > li, section[aria-labelledby="disc-list"] ol > li').forEach(function (li) {
       var hit = !needle || li.textContent.toLowerCase().indexOf(needle) !== -1;

@@ -37,7 +37,8 @@ templ CopyButton(sourceID, label string) {
 	</span>
 }
 
-// CopyText copies a literal string, for a row control whose source is not an element on the page.
+// CopyText copies a literal string, for a row control whose source is not an element on the page. Its pill floats above
+// the button: a row puts the copied value (a commit hash) just left of it, and the pill must not cover what was copied.
 templ CopyText(text, label string) {
 	<span x-data="{ copied: false }" class="js-only relative inline-flex shrink-0">
 		<button
@@ -51,7 +52,8 @@ templ CopyText(text, label string) {
 			<svg x-show="!copied" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
 			<svg x-show="copied" x-cloak width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
 		</button>
-		@copyFeedback(label)
+		<span x-show="copied" x-cloak aria-hidden="true" class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm">Copied</span>
+		<span class="sr-only" role="status" aria-live="polite" data-msg={ copiedMessage(label) } x-text="copied ? $el.dataset.msg : ''"></span>
 	</span>
 }
 

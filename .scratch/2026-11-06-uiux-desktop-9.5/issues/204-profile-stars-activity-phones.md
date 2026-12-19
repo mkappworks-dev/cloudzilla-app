@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 25–28; Claude shard 1 (findings 18 and 26), shard 4 (35) and shard 6 (31 and 32). States `profile`, `w11-profile-follow`, `w11-profile-followers`, `stars`, `activity`, `activity-pager`.
 
@@ -19,6 +19,6 @@ Following shows no active tab. At 390 the contribution graph clips "Aug" with a 
 
 ## Acceptance criteria
 
-- [ ] Every profile view has a marked tab
-- [ ] At 390 tabs and the Unstar control read correctly
-- [ ] Mock and real match in both themes
+- [x] Every profile view has a marked tab
+- [x] At 390 tabs and the Unstar control read correctly
+- [x] Mock and real match in both themes

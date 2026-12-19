@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 24, 33 and 34; Claude shard 1 (finding 15), shard 6 (20) and shard 7 (12). States `w12-tree-files-open`, `w12-blob-files-open`, `repo`, `tree`, `home` at 390.
 
@@ -18,5 +18,5 @@ With Files open at the root the tree and the table list the same entries, so a p
 
 ## Acceptance criteria
 
-- [ ] At 390 the directory is listed once and no column is clipped
-- [ ] Mock and real match in both themes
+- [x] At 390 the directory is listed once and no column is clipped
+- [x] Mock and real match in both themes

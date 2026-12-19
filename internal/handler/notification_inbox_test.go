@@ -109,8 +109,9 @@ func ids(ids ...int64) url.Values {
 }
 
 // unreadBadge matches the inbox header's "N unread" counter.
+// unreadBadge matches the Unread folder's count in the sidebar.
 func unreadBadge(n int) *regexp.Regexp {
-	return regexp.MustCompile(`>` + strconv.Itoa(n) + `</span> unread`)
+	return regexp.MustCompile(`<span>Unread</span> <span class="font-mono[^"]*">` + strconv.Itoa(n) + `</span>`)
 }
 
 func TestMarkNotificationsDone_MarksTheSelectedOnesRead(t *testing.T) {

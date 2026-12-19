@@ -35,8 +35,9 @@ templ RepoToolbar(p RepoToolbarProps) {
 		})
 		{ children... }
 
-		<div class="ml-auto flex flex-wrap items-center gap-1.5">
-			<div class="js-only relative">
+		// Below sm Go to file takes its own row, so Add file and Clone share the next one instead of Clone wrapping alone.
+		<div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
+			<div class="js-only relative max-sm:basis-full">
 				<label for="file-finder" class="sr-only">Go to file</label>
 				<input
 					id="file-finder"
@@ -44,7 +45,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 					x-model="q"
 					type="search"
 					placeholder="Go to file"
-					class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+					class="w-48 max-sm:w-full h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
 				/>
 				<kbd class="font-mono absolute right-2 top-1.5 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
 			</div>

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 31; Claude shard 4 (finding 14) and shard 7 (27). States `command-palette`, `w14-command-palette-typed`.
 
@@ -17,5 +17,5 @@ With the scope chip on `acme-labs/silent-quill` and "Search this repository…" 
 
 ## Acceptance criteria
 
-- [ ] Nothing in the palette contradicts the scope chip
-- [ ] Mock and real match in both themes
+- [x] Nothing in the palette contradicts the scope chip
+- [x] Mock and real match in both themes

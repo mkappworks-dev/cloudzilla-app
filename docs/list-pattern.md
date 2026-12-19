@@ -19,15 +19,19 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
   shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
   them into the canonical `?q=`.
-- Below `sm` the field takes its own row and every menu but Sort (`ListFilterMenu.Sort`) folds into one Filters
-  disclosure beside Sort, badged with the number of menus that have a choice; the menus repeat inside it as accordion
-  sections, so the controls take two rows above the list. Chips stay under them.
+- Below `lg` every menu but Sort (`ListFilterMenu.Sort`) folds into one Filters disclosure beside Sort, badged with the
+  number of menus that have a choice; the menus repeat inside it as accordion sections that name their value ("Author ·
+  @me"), under a copy of the active chips. Below `sm` the field also takes its own row. Chips stay under the controls.
+- The order is not a filter: it shows on the Sort button ("Sort · Recently updated") when it isn't the default, never as
+  a chip.
 - The placeholder is `Search, e.g. <qualifier>` (`Search, e.g. close:not_planned`), at most about 31 characters: at
   768px the field shares its row with all the menus and has about 200px of text. Name the one or two qualifiers worth
   discovering on that list; the full list lives here, not in the hint. A standing mock carries the same string. The
   commit history's field takes its own row on a phone (about 296px of text), so its hint names two:
   `Search, e.g. author:daisy since:2026-05-01`.
-- Filtering and paging run in SQL (`store.ListFilter`); tab counts stay unfiltered.
+- Filtering and paging run in SQL (`store.ListFilter`). A repository's issue and pull request tabs count under the
+  filters (`filteredTabCounts`, one count query per other tab while a filter is set); the account lists' and the
+  discussions' tab counts stay unfiltered.
 - A client-only surface, such as the project board, applies the same grammar in the browser and keeps `q` in the URL
   hash.
 - Commit history has a second filter bar, `components.HistoryFilterBar`, with its own parser, `internal/commitquery`

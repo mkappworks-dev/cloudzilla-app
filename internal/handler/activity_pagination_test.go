@@ -39,10 +39,10 @@ func eventRange(from, to int) []string {
 	return out
 }
 
-func TestPageActivity_PagesTenEventsAtATimeAndKeepsTheScope(t *testing.T) {
+func TestPageActivity_PagesThirtyEventsAtATimeAndKeepsTheScope(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)
-	seedEvents(t, repo, 25)
+	seedEvents(t, repo, 65)
 	h := newPageHandler(t, db)
 	page := func(n int) string {
 		return getActivity(t, h, repo.owner.token, fmt.Sprintf("/activity?filter=yours&page=%d", n)).Body.String()
@@ -51,7 +51,7 @@ func TestPageActivity_PagesTenEventsAtATimeAndKeepsTheScope(t *testing.T) {
 	prevLink := `<a href="/activity?filter=yours"`
 
 	first := page(1)
-	if got, want := shownEvents(first), eventRange(0, 10); !slices.Equal(got, want) {
+	if got, want := shownEvents(first), eventRange(0, 30); !slices.Equal(got, want) {
 		t.Errorf("page 1 shows %v; want %v", got, want)
 	}
 	if !strings.Contains(first, next(2)) || !strings.Contains(first, disabledPrevious) {
@@ -59,7 +59,7 @@ func TestPageActivity_PagesTenEventsAtATimeAndKeepsTheScope(t *testing.T) {
 	}
 
 	second := page(2)
-	if got, want := shownEvents(second), eventRange(10, 20); !slices.Equal(got, want) {
+	if got, want := shownEvents(second), eventRange(30, 60); !slices.Equal(got, want) {
 		t.Errorf("page 2 shows %v; want %v (each event on exactly one page)", got, want)
 	}
 	if !strings.Contains(second, next(3)) || !strings.Contains(second, prevLink) || !strings.Contains(second, "← Previous</a>") {
@@ -67,7 +67,7 @@ func TestPageActivity_PagesTenEventsAtATimeAndKeepsTheScope(t *testing.T) {
 	}
 
 	third := page(3)
-	if got, want := shownEvents(third), eventRange(20, 25); !slices.Equal(got, want) {
+	if got, want := shownEvents(third), eventRange(60, 65); !slices.Equal(got, want) {
 		t.Errorf("page 3 shows %v; want %v", got, want)
 	}
 	if strings.Contains(third, "Next →</a>") || !strings.Contains(third, disabledNext) {

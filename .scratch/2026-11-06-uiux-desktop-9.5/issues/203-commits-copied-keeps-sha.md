@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 38; Claude shard 4 (finding 28). States `repo-commits-copied-viewport`.
 
@@ -16,5 +16,5 @@ After copying, "Copied" takes the place of the short hash, so the user cannot ch
 
 ## Acceptance criteria
 
-- [ ] The hash stays visible after copying and the row does not shift
-- [ ] Mock and real match in both themes
+- [x] The hash stays visible after copying and the row does not shift
+- [x] Mock and real match in both themes

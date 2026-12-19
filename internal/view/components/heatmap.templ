@@ -13,7 +13,7 @@ templ Heatmap(counts map[time.Time]int, year int) {
 		<div data-scroll-strip="end" class="min-w-0 flex-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
 		<div class="grid grid-flow-col auto-cols-fr max-sm:w-max max-sm:auto-cols-[10px] gap-[2px] mb-1 text-xs leading-none text-muted-foreground">
 			for _, label := range heatmapMonthLabels(year) {
-				<div class="whitespace-nowrap">{ label }</div>
+				<div data-strip-label class="whitespace-nowrap">{ label }</div>
 			}
 		</div>
 		<div class="grid grid-flow-col auto-cols-fr max-sm:w-max max-sm:auto-cols-[10px] gap-[2px]" style="grid-template-rows: repeat(7, auto);" aria-hidden="true">
@@ -40,7 +40,7 @@ templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 		>
 		<div class={ "grid w-full grid-flow-col auto-cols-fr gap-[3px] mb-1 text-xs leading-none text-muted-foreground", templ.KV("max-sm:w-max max-sm:auto-cols-[10px]", weeks > heatmapPhoneStretchWeeks) } aria-hidden="true">
 			for _, label := range heatmapWeekMonthLabels(heatmapDays(today, weeks)) {
-				<div class="whitespace-nowrap">{ label }</div>
+				<div data-strip-label class="whitespace-nowrap">{ label }</div>
 			}
 		</div>
 		<div class={ "grid w-full grid-flow-col grid-rows-[repeat(7,1fr)] auto-cols-fr h-[150px] gap-[3px]", templ.KV("max-sm:w-max max-sm:auto-cols-[10px] max-sm:grid-rows-[repeat(7,10px)] max-sm:h-auto", weeks > heatmapPhoneStretchWeeks) } aria-hidden="true">
