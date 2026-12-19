@@ -45,10 +45,9 @@ templ IssueDetail(data view.IssueDetailData) {
 				</div>
 			</section>
 
-			<div class="grid grid-cols-1 sm:max-lg:grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-[1fr_280px] lg:gap-8">
+			<div class="group/issue grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5">
 
-				<article class="group/issue space-y-5 min-w-0 max-lg:col-span-full max-lg:order-1 max-lg:my-3">
-
+				<div class="min-w-0 lg:col-start-1 lg:row-start-1">
 					@fragments.IssueBodyCard(view.IssueBodyCardData{
 						Owner:       data.Owner,
 						RepoName:    data.RepoName,
@@ -60,6 +59,66 @@ templ IssueDetail(data view.IssueDetailData) {
 						CanWrite:    data.CanWrite,
 						Editing:     false,
 					})
+				</div>
+
+				@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1 lg:row-span-2"}, issueMetaSummary(data), nil) {
+					<aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]" aria-label="Issue metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
+
+						<section>
+							@components.AssigneeSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Assignees, data.Collaborators, data.CanWrite)
+						</section>
+
+						<section class="border-t border-border pt-3 lg:pt-6">
+							@components.LabelSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Labels, data.AllLabels, data.CanWrite)
+						</section>
+
+						<section class="border-t border-border pt-3 lg:pt-6">
+							@fragments.IssuePrioritySidebar(view.IssuePrioritySidebarData{
+								Owner:       data.Owner,
+								RepoName:    data.RepoName,
+								IssueNumber: data.Issue.Number,
+								Priority:    data.Issue.Priority,
+								CanWrite:    data.CanWrite,
+							})
+						</section>
+
+						<section class="border-t border-border pt-3 lg:pt-6">
+							@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
+								Owner:         data.Owner,
+								RepoName:      data.RepoName,
+								ItemNumber:    data.Issue.Number,
+								IsPull:        false,
+								Current:       data.Milestone,
+								AllMilestones: data.AllMilestones,
+								CanWrite:      data.CanWrite,
+							})
+						</section>
+
+						<section class="border-t border-border pt-3 lg:pt-6">
+							@fragments.IssueLinkedPullsSidebar(view.IssueLinkedPullsSidebarData{
+								Owner:       data.Owner,
+								RepoName:    data.RepoName,
+								IssueNumber: data.Issue.Number,
+								Linked:      linkedPullsView(data.Owner, data.RepoName, data.LinkedPRs),
+								AllPulls:    linkedPullsView(data.Owner, data.RepoName, data.RepoPulls),
+								CanWrite:    data.CanWrite,
+							})
+						</section>
+
+						if data.CurrentUser != nil {
+							<section class="border-t border-border pt-3 lg:pt-6 max-lg:order-2">
+								@fragments.ThreadSubscription(data.ThreadSubscription)
+							</section>
+						}
+
+						if data.CanManage {
+							@MaintainerSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.IsPinned, data.Issue.IsLocked)
+						}
+
+					</aside>
+				}
+
+				<article class="space-y-5 min-w-0 lg:col-start-1 lg:row-start-2">
 
 					<ol id="comments" class="space-y-4" aria-label="Issue activity">
 						for _, e := range issueTimeline(data.Comments, data.Events) {
@@ -139,62 +198,6 @@ templ IssueDetail(data view.IssueDetailData) {
 					}
 
 				</article>
-
-				<aside class="max-lg:contents sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:space-y-6 text-[12.5px]" aria-label="Issue metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
-
-					<section>
-						@components.AssigneeSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Assignees, data.Collaborators, data.CanWrite)
-					</section>
-
-					<section class="border-t border-border pt-3 lg:pt-6">
-						@components.LabelSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Labels, data.AllLabels, data.CanWrite)
-					</section>
-
-					<section class="border-t border-border pt-3 lg:pt-6">
-						@fragments.IssuePrioritySidebar(view.IssuePrioritySidebarData{
-							Owner:       data.Owner,
-							RepoName:    data.RepoName,
-							IssueNumber: data.Issue.Number,
-							Priority:    data.Issue.Priority,
-							CanWrite:    data.CanWrite,
-						})
-					</section>
-
-					<section class="border-t border-border pt-3 lg:pt-6">
-						@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
-							Owner:         data.Owner,
-							RepoName:      data.RepoName,
-							ItemNumber:    data.Issue.Number,
-							IsPull:        false,
-							Current:       data.Milestone,
-							AllMilestones: data.AllMilestones,
-							CanWrite:      data.CanWrite,
-						})
-					</section>
-
-					<section class="border-t border-border pt-3 lg:pt-6">
-						@fragments.IssueLinkedPullsSidebar(view.IssueLinkedPullsSidebarData{
-							Owner:       data.Owner,
-							RepoName:    data.RepoName,
-							IssueNumber: data.Issue.Number,
-							Linked:      linkedPullsView(data.Owner, data.RepoName, data.LinkedPRs),
-							AllPulls:    linkedPullsView(data.Owner, data.RepoName, data.RepoPulls),
-							CanWrite:    data.CanWrite,
-						})
-					</section>
-
-					if data.CurrentUser != nil {
-						<section class="border-t border-border pt-3 lg:pt-6 max-lg:order-2">
-							@fragments.ThreadSubscription(data.ThreadSubscription)
-						</section>
-					}
-
-					if data.CanManage {
-						@MaintainerSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.IsPinned, data.Issue.IsLocked)
-					}
-
-				</aside>
-
 			</div>
 		</div>
 

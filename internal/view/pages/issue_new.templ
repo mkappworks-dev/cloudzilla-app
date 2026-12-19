@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -50,84 +51,88 @@ templ IssueNew(data view.IssueNewData) {
 					</div>
 				}
 
-				<div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
-					<section aria-labelledby="composer" class="rounded-md border border-border bg-card p-6">
+				<form id="issue-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues/new") } data-validate aria-labelledby="composer" class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+					@components.CSRFField()
+					<div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 lg:col-start-1 lg:row-start-1">
 						<h2 id="composer" class="text-[13px] font-medium mb-4">Compose</h2>
-						<form id="issue-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues/new") } data-validate class="space-y-5">
-							@components.CSRFField()
-							<div data-field class="space-y-1.5">
-								@components.Label("title", true, templ.Attributes{"class": "block text-sm font-medium"}) {
-									Title
-								}
-								@components.Input(components.Invalid(templ.Attributes{
-									"id":          "title",
-									"name":        "title",
-									"type":        "text",
-									"required":    "required",
-									"autofocus":   "autofocus",
-									"placeholder": "Short summary of the issue",
-									"value":       data.Title,
-								}, "title", data.TitleError))
-								@components.FieldError("title", data.TitleError)
-							</div>
-
-							<div class="space-y-1.5">
-								<label for="body" class="block text-sm font-medium">Description</label>
-								<div class="rounded-md border border-border bg-card overflow-hidden">
-									@components.MarkdownEditor("body", "body", data.Selected, "Describe the issue. Markdown supported.", 12)
-								</div>
-								<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
-							</div>
-
-							if data.CanWrite {
-								<div class="flex items-center gap-2">
-									@components.Checkbox(templ.Attributes{"id": "visibility_private", "name": "visibility", "value": "private"})
-									<label for="visibility_private" class="text-sm cursor-pointer">Private issue <span class="text-muted-foreground">(visible only to collaborators with write access)</span></label>
-								</div>
+						<div data-field class="space-y-1.5">
+							@components.Label("title", true, templ.Attributes{"class": "block text-sm font-medium"}) {
+								Title
 							}
+							@components.Input(components.Invalid(templ.Attributes{
+								"id":          "title",
+								"name":        "title",
+								"type":        "text",
+								"required":    "required",
+								"autofocus":   "autofocus",
+								"placeholder": "Short summary of the issue",
+								"value":       data.Title,
+							}, "title", data.TitleError))
+							@components.FieldError("title", data.TitleError)
+						</div>
+					</div>
 
-							@components.RequiredNote()
+					@components.MetaDisclosure(templ.Attributes{
+						"class":                     "max-lg:border-x max-lg:border-border max-lg:bg-card max-lg:px-6 max-lg:pb-5 lg:col-start-2 lg:row-start-1 lg:row-span-2",
+						"x-data":                    issueNewSidebarState(data),
+						"x-on:keydown.escape.window": "open = null",
+					}, issueNewMetaSummary(data), templ.Attributes{"x-text": "summary()"}) {
+						<aside
+							class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]"
+							aria-label="Issue metadata"
+						>
+							if data.CanWrite {
+								<section>
+									@issueNewAssignees(data)
+								</section>
+								<section class="border-t border-border pt-3 lg:pt-6">
+									@issueNewLabels(data)
+								</section>
+								<section class="border-t border-border pt-3 lg:pt-6">
+									@issueNewPriority()
+								</section>
+								<section class="border-t border-border pt-3 lg:pt-6">
+									@issueNewMilestone(data)
+								</section>
+								<section class="border-t border-border pt-3 lg:pt-6">
+									@issueNewLinkedPulls(data)
+								</section>
+							} else {
+								@issueNewMetaSection("Assignees", "No one assigned yet.", false)
+								@issueNewMetaSection("Labels", "No labels yet.", true)
+								@issueNewMetaSection("Priority", "No priority set.", true)
+								@issueNewMetaSection("Milestone", "No milestone.", true)
+								@issueNewMetaSection("Linked pull requests", "No linked pull requests.", true)
+							}
+						</aside>
+					}
 
-							<div class="flex items-center gap-3 pt-2">
-								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Create issue
-								}
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
+					<div class="min-w-0 rounded-b-md border border-t-0 border-border bg-card px-6 pb-6 space-y-5 lg:col-start-1 lg:row-start-2">
+						<div class="space-y-1.5">
+							<label for="body" class="block text-sm font-medium">Description</label>
+							<div class="rounded-md border border-border bg-card overflow-hidden">
+								@components.MarkdownEditor("body", "body", data.Selected, "Describe the issue. Markdown supported.", 12)
 							</div>
-						</form>
-					</section>
+							<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
+						</div>
 
-					<aside
-						class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 max-lg:order-first lg:block lg:space-y-6 text-[12.5px]"
-						aria-label="Issue metadata"
-						x-data={ issueNewSidebarState(data) }
-						x-on:keydown.escape.window="open = null"
-					>
 						if data.CanWrite {
-							<section>
-								@issueNewAssignees(data)
-							</section>
-							<section class="border-t border-border pt-3 lg:pt-6">
-								@issueNewLabels(data)
-							</section>
-							<section class="border-t border-border pt-3 lg:pt-6">
-								@issueNewPriority()
-							</section>
-							<section class="border-t border-border pt-3 lg:pt-6">
-								@issueNewMilestone(data)
-							</section>
-							<section class="border-t border-border pt-3 lg:pt-6">
-								@issueNewLinkedPulls(data)
-							</section>
-						} else {
-							@issueNewMetaSection("Assignees", "No one assigned yet.", false)
-							@issueNewMetaSection("Labels", "No labels yet.", true)
-							@issueNewMetaSection("Priority", "No priority set.", true)
-							@issueNewMetaSection("Milestone", "No milestone.", true)
-							@issueNewMetaSection("Linked pull requests", "No linked pull requests.", true)
+							<div class="flex items-center gap-2">
+								@components.Checkbox(templ.Attributes{"id": "visibility_private", "name": "visibility", "value": "private"})
+								<label for="visibility_private" class="text-sm cursor-pointer">Private issue <span class="text-muted-foreground">(visible only to collaborators with write access)</span></label>
+							</div>
 						}
-					</aside>
-				</div>
+
+						@components.RequiredNote()
+
+						<div class="flex items-center gap-3 pt-2">
+							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+								Create issue
+							}
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
+						</div>
+					</div>
+				</form>
 			} else {
 				<section aria-labelledby="templates">
 					<h2 id="templates" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Templates</h2>
@@ -499,6 +504,31 @@ func issueNewSidebarState(data view.IssueNewData) string {
 	if labels == nil {
 		labels = []string{}
 	}
+	labelNames, milestoneNames := map[string]string{}, map[string]string{}
+	for _, l := range data.Labels {
+		labelNames[strconv.FormatInt(l.ID, 10)] = l.Name
+	}
+	for _, m := range data.Milestones {
+		milestoneNames[strconv.FormatInt(m.ID, 10)] = m.Title
+	}
 	return "{ open: null, assignees: " + components.JSLiteral(assignees) + ", labels: " + components.JSLiteral(labels) +
-		", priority: '', milestone: '', linkedPulls: [], toggle(a, v) { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) } }"
+		", priority: '', milestone: '', linkedPulls: [], toggle(a, v) { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) }" +
+		", labelNames: " + components.JSLiteral(labelNames) + ", milestoneNames: " + components.JSLiteral(milestoneNames) +
+		", summary() { const n = " + components.MetaNamesJS + "; return [n(this.assignees, 'No assignees'), n(this.labels.map(id => this.labelNames[id] || id), 'No labels'), this.priority || 'No priority', this.milestoneNames[this.milestone] || 'No milestone'].join(' · ') } }"
+}
+
+// issueNewMetaSummary is the summary line before Alpine takes it over: the template's preset assignees and labels.
+func issueNewMetaSummary(data view.IssueNewData) string {
+	var labels []string
+	for _, l := range data.Labels {
+		if slices.Contains(data.PresetLabels, strconv.FormatInt(l.ID, 10)) {
+			labels = append(labels, l.Name)
+		}
+	}
+	return components.MetaSummary(
+		components.MetaNames(data.PresetAssignees, "No assignees"),
+		components.MetaNames(labels, "No labels"),
+		"No priority",
+		"No milestone",
+	)
 }

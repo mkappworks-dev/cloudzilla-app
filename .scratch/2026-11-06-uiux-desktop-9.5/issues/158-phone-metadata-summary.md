@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex findings 35, 44 and 45; Claude shards 1 (finding 4), 3 (finding 5), 4 (finding 8) and 6 (finding 8). States `new-issue`, `issue`, `issue-edit-open`, `pull`, `pull-new-compare-valid`, `w12-pull-new-metadata` at 820 and 390.
 
@@ -18,6 +18,6 @@ From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex findings 35, 44 
 
 ## Acceptance criteria
 
-- [ ] At 390 the Title field (new) or description (detail) is in the first screen in both themes
-- [ ] Every metadata control stays reachable in one tap, and without JavaScript the summary is a `<details>`
-- [ ] 1440 unchanged; mock and real match
+- [x] At 390 the Title field (new) or description (detail) is in the first screen in both themes
+- [x] Every metadata control stays reachable in one tap, and without JavaScript the summary is a `<details>`
+- [x] 1440 unchanged; mock and real match
