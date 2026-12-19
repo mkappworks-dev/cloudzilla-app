@@ -1377,14 +1377,14 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
 <dialog id="review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="review-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="review-dialog-title" class="text-base font-semibold leading-tight"><span data-when="pending=no">Review changes</span><span data-when="pending=yes">Finish your review</span></h2>
-    <p class="text-[13px] text-muted-foreground leading-snug"><span data-when="pending=no">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-when="pending=yes">Your <strong class="text-foreground">3 pending comments</strong> are published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
+    <p class="text-[13px] text-muted-foreground leading-snug"><span data-when="pending=no">Add a summary and choose a verdict for <strong class="text-foreground">#341</strong>.</span><span data-when="pending=yes">Your <strong class="text-foreground">3 pending comments</strong> are published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
   </div>
   <form id="review-form">
     <div class="p-5 text-sm">
       <div data-markdown-editor data-compact data-rows="4" data-id="review-body" data-placeholder="Leave a summary — Markdown supported" data-attrs='aria-describedby="review-body-hint"'></div>
       <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
-        <span data-hint="commented"><span data-when="pending=no">A comment needs a summary.</span><span data-when="pending=yes">A summary is optional while you have pending comments.</span></span>
-        <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
+        <span data-hint="commented"><span data-when="pending=no"><span data-rule>A Comment review needs a summary.</span><span data-fix hidden>Add a summary to submit a Comment review.</span></span><span data-when="pending=yes">A summary is optional while you have pending comments.</span></span>
+        <span data-hint="changes_requested" hidden><span data-rule>Request changes needs a summary of what to fix.</span><span data-fix hidden>Add a summary of what to fix to request changes.</span></span>
         <span data-hint="approved" hidden></span>
       </p>
       <div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
@@ -1702,8 +1702,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   });
 </script>
 <script>
-  // A rule shows only after the empty summary rejected a submit, in red until the reviewer types or switches; the one
-  // note shown up front is that pending comments make a Comment summary optional.
+  // The summary rule shows up front; a rejected submit turns it into what to do, in red until the reviewer types or switches.
   (function () {
     var form = document.getElementById('review-form');
     var hint = form.querySelector('[data-review-hint]');
@@ -1716,7 +1715,9 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       hint.querySelectorAll('[data-hint]').forEach(function (h) { h.hidden = h.dataset.hint !== s; });
       hint.classList.toggle('text-destructive', rejected);
       hint.classList.toggle('text-muted-foreground', !rejected);
-      hint.hidden = !rejected && !(s === 'commented' && needs.hidden);
+      hint.querySelectorAll('[data-rule]').forEach(function (h) { h.hidden = rejected; });
+      hint.querySelectorAll('[data-fix]').forEach(function (h) { h.hidden = !rejected; });
+      hint.hidden = s === 'approved';
       var body = document.getElementById('review-body');
       if (rejected) body.setAttribute('aria-invalid', 'true'); else body.removeAttribute('aria-invalid');
     }

@@ -148,14 +148,14 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
     <dialog id="review-dialog" aria-labelledby="review-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
         <h2 id="review-dialog-title" class="text-base font-semibold leading-tight" data-review-title>Review changes</h2>
-        <p class="text-[13px] text-muted-foreground leading-snug"><span data-desc="none">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-desc="some" hidden>Your <strong class="text-foreground"><span data-pending-n>0</span> pending <span data-pending-noun>comments</span></strong> <span data-pending-be>are</span> published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
+        <p class="text-[13px] text-muted-foreground leading-snug"><span data-desc="none">Add a summary and choose a verdict for <strong class="text-foreground">#341</strong>.</span><span data-desc="some" hidden>Your <strong class="text-foreground"><span data-pending-n>0</span> pending <span data-pending-noun>comments</span></strong> <span data-pending-be>are</span> published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
       </div>
       <form id="review-form" onsubmit="document.getElementById('review-dialog').close(); czToast('Review submitted'); return false">
         <div class="p-5 text-sm">
           <div data-markdown-editor data-compact data-rows="4" data-id="review-body" data-placeholder="Leave a summary — Markdown supported" data-attrs='aria-describedby="review-body-hint"'></div>
           <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
-            <span data-hint="commented"><span data-pn="none">A comment needs a summary.</span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
-            <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
+            <span data-hint="commented"><span data-pn="none"><span data-rule>A Comment review needs a summary.</span><span data-fix hidden>Add a summary to submit a Comment review.</span></span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
+            <span data-hint="changes_requested" hidden><span data-rule>Request changes needs a summary of what to fix.</span><span data-fix hidden>Add a summary of what to fix to request changes.</span></span>
             <span data-hint="approved" hidden></span>
     </p>
               <div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
@@ -816,39 +816,39 @@ Suggested change
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">89</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td>
 </tr>
-<tr data-expander data-layout="unified" data-from="90" data-to="99" data-delta="12" data-header="@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {"></tr>
+<tr data-expander data-layout="unified" data-from="90" data-to="139" data-delta="12" data-header="@@ -128,7 +140,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {"></tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 100">+</button>88</td>
-<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">100</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 140">+</button>128</td>
+<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">140</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	return t</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 101">+</button>89</td>
-<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">101</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 141">+</button>129</td>
+<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">141</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> }</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 102">+</button>90</td>
-<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">102</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 142">+</button>130</td>
+<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">142</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 91">+</button>91</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 131">+</button>131</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top"></td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-// legacyAllScopes treated a token with no scopes as unrestricted.</td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 92">+</button>92</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 132">+</button>132</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top"></td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-func legacyAllScopes(t *model.AccessToken) bool {</td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 93">+</button>93</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 133">+</button>133</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top"></td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-	return len(t.Scopes) == 0</td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 94">+</button>94</td>
+<td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 134">+</button>134</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top"></td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-}</td>
 </tr>
@@ -884,14 +884,14 @@ Suggested change
 <tr><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30"></td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">87</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border bg-success/6 dark:bg-success/10 text-success">+}</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">75</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">88</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">76</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">89</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td></tr>
-<tr data-expander data-layout="split" data-from="90" data-to="99" data-delta="12" data-header="@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {"></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">88</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 	return t</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">100</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 	return t</td></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">89</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> }</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">101</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> }</td></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">90</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">102</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">91</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-// legacyAllScopes treated a token with no scopes as unrestricted.</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">92</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-func legacyAllScopes(t *model.AccessToken) bool {</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">93</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-	return len(t.Scopes) == 0</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
-<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">94</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-}</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
+<tr data-expander data-layout="split" data-from="90" data-to="139" data-delta="12" data-header="@@ -128,7 +140,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {"></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">128</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 	return t</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">140</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 	return t</td></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">129</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> }</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">141</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> }</td></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">130</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">142</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">131</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-// legacyAllScopes treated a token with no scopes as unrestricted.</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">132</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-func legacyAllScopes(t *model.AccessToken) bool {</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">133</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-	return len(t.Scopes) == 0</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
+<tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">134</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden bg-destructive/6 dark:bg-destructive/10 text-destructive">-}</td><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30 border-l border-border"></td></tr>
 </tbody>
 </table>
 </div>
@@ -1506,8 +1506,7 @@ Suggested change
   })();
 </script>
 <script>
-  // A rule shows only after the empty summary rejected a submit, in red until the reviewer types or switches; the one
-  // note shown up front is that pending comments make a Comment summary optional.
+  // The summary rule shows up front; a rejected submit turns it into what to do, in red until the reviewer types or switches.
   (function () {
     var form = document.getElementById('review-form');
     var hint = form.querySelector('[data-review-hint]');
@@ -1520,7 +1519,9 @@ Suggested change
       hint.querySelectorAll('[data-hint]').forEach(function (h) { h.hidden = h.dataset.hint !== s; });
       hint.classList.toggle('text-destructive', rejected);
       hint.classList.toggle('text-muted-foreground', !rejected);
-      hint.hidden = !rejected && !(s === 'commented' && needs.hidden);
+      hint.querySelectorAll('[data-rule]').forEach(function (h) { h.hidden = rejected; });
+      hint.querySelectorAll('[data-fix]').forEach(function (h) { h.hidden = !rejected; });
+      hint.hidden = s === 'approved';
       var body = document.getElementById('review-body');
       if (rejected) body.setAttribute('aria-invalid', 'true'); else body.removeAttribute('aria-invalid');
     }
@@ -1545,25 +1546,31 @@ Suggested change
     function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function len(g) { return Math.max(0, g.to - g.from + 1); }
     function noun(n) { return n === 1 ? 'line' : 'lines'; }
-    function line(g, dir, label, text, last) {
+    var BTN = 'h-6 shrink-0 inline-flex items-center hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2';
+    function gutter(g, buttons) {
       var split = g.layout === 'split';
-      var hdr = last && g.header && !g.detached ? '<span class="diff-expander-header px-3 truncate select-none">' + esc(g.header) + '</span>' : '';
-      return '<div class="flex items-center min-w-0 text-muted-foreground">' +
-        '<button type="button" data-dir="' + dir + '" class="h-6 shrink-0 inline-flex items-center hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2" aria-label="' + label + '" title="' + label + '">' +
-        '<span class="grid place-items-center ' + (split ? 'w-12' : 'w-24') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + ICONS[dir] + '</svg></span>' +
-        '<span class="pr-3 font-medium" aria-hidden="true">' + text + '</span></button>' + hdr + '</div>';
+      return split && buttons > 1 ? 'w-6' : (split || buttons > 1 ? 'w-12' : 'w-24');
     }
-    // A row with lines revealed between it and its hunk (g.detached) leaves the hunk header out: it names a start line now on screen.
+    function button(dir, label, width, inner) {
+      var icon = width ? '<span class="grid place-items-center h-6 ' + width + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + ICONS[dir] + '</svg></span>' : '';
+      return '<button type="button" data-dir="' + dir + '" class="' + BTN + '" aria-label="' + label + '" title="' + label + '">' + icon + (inner || '') + '</button>';
+    }
+    // One row per gap: step chevrons in the gutter, then "Show all", then the hunk header, which a row with lines
+    // revealed between it and its hunk (g.detached) leaves out: it names a start line now on screen.
     function fill(tr, g) {
-      var n = len(g), rows = '';
-      var up = !!g.header;
-      if (n <= STEP) rows = line(g, 'all', 'Show ' + n + ' hidden ' + noun(n), n + ' hidden ' + noun(n), true);
-      else {
-        if (g.from > 1) rows += line(g, 'down', 'Show ' + STEP + ' more lines below', STEP + ' more lines below', !up);
-        if (up) rows += line(g, 'up', 'Show ' + STEP + ' more lines above', STEP + ' more lines above', true);
+      var n = len(g), html = '';
+      var up = !!g.header, down = g.from > 1;
+      if (n <= STEP) {
+        html = button('all', 'Show ' + n + ' hidden ' + noun(n), gutter(g, 1), '<span class="px-3 font-medium" aria-hidden="true">' + n + ' hidden ' + noun(n) + '</span>');
+      } else {
+        var steps = (up ? 1 : 0) + (down ? 1 : 0);
+        if (down) html += button('down', 'Show ' + STEP + ' more lines below', gutter(g, steps));
+        if (up) html += button('up', 'Show ' + STEP + ' more lines above', gutter(g, steps));
+        html += button('all', 'Show all ' + n + ' lines', '', '<span class="px-3 font-medium" aria-hidden="true">Show all ' + n + ' lines</span>');
       }
+      if (g.header && !g.detached) html += '<span class="diff-expander-header px-3 truncate select-none">' + esc(g.header) + '</span>';
       tr.className = 'diff-expander';
-      tr.innerHTML = '<td colspan="' + (g.layout === 'split' ? 4 : 3) + '" class="bg-primary/5 border-y border-border p-0 align-middle"><div class="flex flex-col">' + rows + '</div></td>';
+      tr.innerHTML = '<td colspan="' + (g.layout === 'split' ? 4 : 3) + '" class="bg-primary/5 border-y border-border p-0 align-middle"><div class="flex items-center min-w-0 text-muted-foreground">' + html + '</div></td>';
       tr._gap = g;
     }
     var NUM = 'w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top';

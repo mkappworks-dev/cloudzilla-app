@@ -9,41 +9,42 @@ import (
 )
 
 // DiffExpanderRow replaces a hunk header row in a pull request's diff when lines are hidden above the hunk, and follows
-// the last hunk when lines are hidden below it.
+// the last hunk when lines are hidden below it. A gap is one row: the step buttons sit in the line-number gutter, then
+// "Show all", then the hunk header, unless lines revealed above the hunk have left it naming a start line now on screen.
 templ DiffExpanderRow(e view.DiffExpander) {
 	<tr class="diff-expander">
 		<td
 			colspan={ strconv.Itoa(expanderColumns(e.Layout)) }
 			class="bg-primary/5 border-y border-border p-0 align-middle"
 		>
-			<div class="flex flex-col">
+			<div class="flex items-center min-w-0 text-muted-foreground">
 				if e.Gap.Len() <= view.DiffExpandStep {
-					@diffExpandLine(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), true)
+					@diffExpandButton(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), gutterWidth(e.Layout, 1)) {
+						<span class="px-3 font-medium" aria-hidden="true">{ strconv.Itoa(e.Gap.Len()) } hidden { lineNoun(e.Gap.Len()) }</span>
+					}
 				} else {
+					{{ steps := e.Steps() }}
 					if e.CanDown() {
-						@diffExpandLine(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", strconv.Itoa(view.DiffExpandStep)+" more lines below", !e.CanUp())
+						@diffExpandButton(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", gutterWidth(e.Layout, steps))
 					}
 					if e.CanUp() {
-						@diffExpandLine(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", strconv.Itoa(view.DiffExpandStep)+" more lines above", true)
+						@diffExpandButton(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", gutterWidth(e.Layout, steps))
 					}
+					@diffExpandButton(e, "all", "Show all "+strconv.Itoa(e.Gap.Len())+" lines", "") {
+						<span class="px-3 font-medium" aria-hidden="true">Show all { strconv.Itoa(e.Gap.Len()) } lines</span>
+					}
+				}
+				if e.Header != "" && !e.Detached {
+					<span class="diff-expander-header px-3 truncate select-none">{ e.Header }</span>
 				}
 			</div>
 		</td>
 	</tr>
 }
 
-// diffExpandLine is one expander button with its visible text; the last line of the row also carries the hunk header,
-// unless lines revealed above the hunk have left it naming a start line that is now on screen.
-templ diffExpandLine(e view.DiffExpander, dir, label, text string, last bool) {
-	<div class="flex items-center min-w-0 text-muted-foreground">
-		@diffExpandButton(e, dir, label, text)
-		if last && e.Header != "" && !e.Detached {
-			<span class="diff-expander-header px-3 truncate select-none">{ e.Header }</span>
-		}
-	</div>
-}
-
-templ diffExpandButton(e view.DiffExpander, dir, label, text string) {
+// diffExpandButton shows its chevron in a gutter-sized box when width is set; the "Show all" button passes "" and
+// carries text only.
+templ diffExpandButton(e view.DiffExpander, dir, label, width string) {
 	<button
 		type="button"
 		hx-get={ e.URL(dir) }
@@ -54,17 +55,19 @@ templ diffExpandButton(e view.DiffExpander, dir, label, text string) {
 		aria-label={ label }
 		title={ label }
 	>
-		<span class={ "grid place-items-center", templ.KV("w-12", e.Layout == "split"), templ.KV("w-24", e.Layout != "split") }>
-			switch dir {
-				case "up":
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg>
-				case "down":
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
-				default:
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9l5-5 5 5"></path><path d="M7 15l5 5 5-5"></path></svg>
-			}
-		</span>
-		<span class="pr-3 font-medium" aria-hidden="true">{ text }</span>
+		if width != "" {
+			<span class={ "grid place-items-center h-6", width }>
+				switch dir {
+					case "up":
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg>
+					case "down":
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+					default:
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9l5-5 5 5"></path><path d="M7 15l5 5 5-5"></path></svg>
+				}
+			</span>
+		}
+		{ children... }
 	</button>
 }
 
@@ -126,6 +129,18 @@ func lineNoun(n int) string {
 		return "line"
 	}
 	return "lines"
+}
+
+// gutterWidth splits the line-number gutter (two columns unified, one per side split) between a row's chevron buttons.
+func gutterWidth(layout string, buttons int) string {
+	switch {
+	case layout == "split" && buttons > 1:
+		return "w-6"
+	case layout == "split" || buttons > 1:
+		return "w-12"
+	default:
+		return "w-24"
+	}
 }
 
 func expanderColumns(layout string) int {

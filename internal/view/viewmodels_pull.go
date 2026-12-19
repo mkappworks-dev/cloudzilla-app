@@ -495,7 +495,7 @@ func reviewExcerpt(body string) string {
 	return string([]rune(text)[:reviewExcerptRunes]) + "…"
 }
 
-// DiffExpandStep is how many hidden lines one expand click reveals; a smaller gap expands whole.
+// DiffExpandStep is how many hidden lines one up or down click reveals; a smaller gap expands whole.
 const DiffExpandStep = 20
 
 // DiffGap is a run of unchanged lines a pull request's diff leaves out, by new-side line number. Unchanged lines number
@@ -537,6 +537,17 @@ func (e DiffExpander) CanUp() bool { return e.Header != "" }
 
 // CanDown reports whether lines can be revealed downward from the hunk above the gap.
 func (e DiffExpander) CanDown() bool { return e.Gap.From > 1 }
+
+func (e DiffExpander) Steps() int {
+	n := 0
+	if e.CanUp() {
+		n++
+	}
+	if e.CanDown() {
+		n++
+	}
+	return n
+}
 
 func (e DiffExpander) URL(dir string) string {
 	q := url.Values{

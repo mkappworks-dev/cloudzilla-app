@@ -121,13 +121,14 @@ Mocks show the happy path. These real states are not drawn:
 - **Conflicting files.** On an open pull request with conflicts, `pr_files.html` marks each path both branches changed
   (`auth.go` in the mock): a red warning triangle in the file list and tree, and a red "Conflict" pill after the path in
   its file header. A merged or closed pull request, or one without conflicts, has no marks.
-- **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind an expander row in place of
-  the hunk header. Each button reads in text beside its chevron: "6 hidden lines" when 20 or fewer are hidden, otherwise
-  "20 more lines above" with the hunk header after it (and, between two hunks, a "20 more lines below" button over it).
-  The row after a file's last hunk has only "… below". The aria-labels say "Show N hidden lines" or "Show 20 more lines
-  above". After a "above" click the row left over drops the hunk header, which would name a start line now on screen.
-  The mock fills the revealed rows with placeholder text; the app reads them from the pull request's head and answers a
-  moved branch with a toast asking to reload.
+- **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind one expander row per gap in
+  place of the hunk header. A gap of 20 or fewer lines has one button reading "6 hidden lines" beside its chevron. A
+  longer gap has chevron buttons in the line-number gutter ("Show 20 more lines below", "Show 20 more lines above" as
+  aria-labels and tooltips), then a "Show all N lines" button, then the hunk header, all on one line; the row after a
+  file's last hunk has no up chevron and the row before the first hunk has no down chevron. A partial click leaves the
+  rest of the gap as one row. After an "above" click the row left over drops the hunk header, which would name a start
+  line now on screen. The mock fills the revealed rows with placeholder text; the app reads them from the pull request's
+  head and answers a moved branch with a toast asking to reload.
 - **New pull request.** Below `sm` the pickers in `pull_new.html` and `compare.html` stack full width and the first of
   each side reads "Into …" or "From …" in place of the ←. `pull_new.html#empty` is the head that adds nothing to the
   base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't

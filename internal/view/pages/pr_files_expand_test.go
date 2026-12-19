@@ -73,7 +73,7 @@ func TestPRFileDiff_ExpandersStandInForHiddenLines(t *testing.T) {
 		got := expanders(t, tc.out)
 		want := [][]string{
 			{"Show 7 hidden lines"},
-			{"Show 20 more lines below", "Show 20 more lines above"},
+			{"Show 20 more lines below", "Show 20 more lines above", "Show all 23 lines"},
 			{"Show 7 hidden lines"},
 		}
 		if len(got) != len(want) {
@@ -87,10 +87,13 @@ func TestPRFileDiff_ExpandersStandInForHiddenLines(t *testing.T) {
 				t.Errorf("%s row %d spans %d columns, want %d", layout, i, e.columns, tc.columns)
 			}
 		}
-		for _, text := range []string{">7 hidden lines<", ">20 more lines below<", ">20 more lines above<"} {
+		for _, text := range []string{">7 hidden lines<", ">Show all 23 lines<"} {
 			if !strings.Contains(tc.out, text) {
-				t.Errorf("%s: visible expander text %q missing; two rows must differ by more than a chevron", layout, text)
+				t.Errorf("%s: visible expander text %q missing", layout, text)
 			}
+		}
+		if n := strings.Count(tc.out, `<div class="flex items-center min-w-0 text-muted-foreground">`); n != len(want) {
+			t.Errorf("%s: %d expander lines for %d gaps; a gap is one line however many buttons it has", layout, n, len(want))
 		}
 		if !strings.Contains(tc.out, "/fragments/acme/widgets/pulls/7/expand?") || !strings.Contains(tc.out, "layout="+layout) {
 			t.Errorf("%s: expand URL missing:\n%s", layout, tc.out)
