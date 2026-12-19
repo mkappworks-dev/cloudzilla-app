@@ -61,7 +61,7 @@
   // Mock only: &contact=none draws the box for an instance with no recovery contact set.
   if (new URLSearchParams(location.search).get('contact') === 'none') {
     document.querySelector('#contact').innerHTML =
-      '<p class="font-medium">Ask an administrator for a new invitation</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Ask the person who runs it.</p>';
+      '<p class="font-medium">Ask an administrator for a new invitation</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Ask an administrator of this instance.</p>';
   }
   }
   document.getElementById('form').addEventListener('submit', function (e) {

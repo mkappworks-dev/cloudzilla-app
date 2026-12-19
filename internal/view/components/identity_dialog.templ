@@ -22,10 +22,12 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 		<form method="dialog" data-validate>
 			@DialogHeader() {
 				@DialogTitle("cz-identity-dialog") {
-					Confirm it's you
+					<span data-identity-open hidden?={ f.Locked() }>Confirm it's you</span>
+					<span data-identity-lockout hidden?={ !f.Locked() }>Confirming is locked</span>
 				}
 				@DialogDescription() {
-					{ "This action needs " + f.Needs() + "." }
+					<span data-identity-open hidden?={ f.Locked() }>{ "This action needs " + f.Needs() + "." }</span>
+					<span data-identity-lockout hidden?={ !f.Locked() }>Wait until it opens again, or sign out or reset your password if you can't confirm.</span>
 				}
 			}
 			@DialogBody() {
@@ -35,7 +37,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 							@ReauthLocked(f)
 						}
 					</div>
-					<div class="flex flex-wrap items-end gap-3">
+					<div data-identity-open class="flex flex-wrap items-end gap-3" hidden?={ f.Locked() }>
 						@confirmFields("cz-identity", f, true, true)
 					</div>
 				</div>
@@ -44,12 +46,22 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "data-identity-cancel": true}) {
 					Cancel
 				}
-				@Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "data-identity-ok": true, "data-unavailable": f.Unavailable, "disabled": f.Unavailable || f.Locked()}) {
+				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "cz-identity-signout", "data-identity-lockout": true, "hidden": !f.Locked()}) {
+					Sign out
+				}
+				@LinkButton("/auth/password/forgot", ButtonDefault, ButtonSizeDefault, templ.Attributes{"data-identity-lockout": true, "hidden": !f.Locked()}) {
+					Reset password
+				}
+				@Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "data-identity-ok": true, "data-identity-open": true, "data-unavailable": f.Unavailable, "disabled": f.Unavailable || f.Locked(), "hidden": f.Locked()}) {
 					Confirm
 				}
 			}
 		</form>
 	}
+	// Outside the dialog's own form, which a nested form would break.
+	<form id="cz-identity-signout" method="POST" action="/api/auth/logout" hidden>
+		@CSRFField()
+	</form>
 	<script>
 		(function () {
 			var dlg = document.getElementById('cz-identity-dialog');
@@ -66,7 +78,9 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 			function setDisabled() {
 				var off = locked();
 				okBtn.disabled = off || okBtn.hasAttribute('data-unavailable');
-				box.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-ok])').forEach(function (el) { el.disabled = off; });
+				dlg.querySelectorAll('[data-identity-open]').forEach(function (el) { el.hidden = off; });
+				dlg.querySelectorAll('[data-identity-lockout]').forEach(function (el) { el.hidden = !off; });
+				box.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-ok]):not([data-identity-lockout])').forEach(function (el) { el.disabled = off; });
 			}
 			// notice is a ReauthLocked element; it stays until its time passes, across closing and reopening the dialog.
 			function lock(notice) {

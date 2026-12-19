@@ -68,12 +68,14 @@ type BasePage struct {
 	UnreadNotifCount  int
 	AllowLogin        bool
 	AllowRegistration bool
-	UserOrgs          []OrgEntry
-	RepoSubnav        *RepoSubnavInfo
-	AccountSubnav     *AccountSubnavInfo
-	ExploreSubnav     *ExploreSubnavInfo
-	OrgSubnav         *OrgSubnavInfo
-	RepoSwitcher      []RepoRef
+	// Path is the request path, set only when signed out: the header leaves out the link to the auth page on screen.
+	Path          string
+	UserOrgs      []OrgEntry
+	RepoSubnav    *RepoSubnavInfo
+	AccountSubnav *AccountSubnavInfo
+	ExploreSubnav *ExploreSubnavInfo
+	OrgSubnav     *OrgSubnavInfo
+	RepoSwitcher  []RepoRef
 	// RepoSwitcherTotal counts every repo the switcher could list; RepoSwitcher holds at most SwitcherRenderCap.
 	RepoSwitcherTotal int
 	// OwnerContext is the user or org whose page is being viewed (e.g. `/{owner}`

@@ -28,11 +28,11 @@ templ VerifyEmail(data view.VerifyEmailData) {
 					@authCardHero("Email verification", "Email verified", "Your email address is verified.")
 					@verifyEmailNextLink(data)
 				case model.EmailVerificationExpired:
-					@deadLink("This link has expired", "Verification links work for 24 hours.", verifyEmailNextStep(data), data.CurrentUser == nil && !data.CanResend) {
+					@deadLink("This verification link has expired", "Verification links work for 24 hours.", verifyEmailNextStep(data), data.CurrentUser == nil && !data.CanResend) {
 						@verifyEmailNextLink(data)
 					}
 				default:
-					@deadLink("This link isn't valid", "It may have been used already, replaced by a newer link, or sent to an address your account no longer uses.", verifyEmailNextStep(data), data.CurrentUser == nil && !data.CanResend) {
+					@deadLink("This verification link isn't valid", "It may have been used already, replaced by a newer link, or sent to an address your account no longer uses.", verifyEmailNextStep(data), data.CurrentUser == nil && !data.CanResend) {
 						@verifyEmailNextLink(data)
 					}
 			}
@@ -43,6 +43,8 @@ templ VerifyEmail(data view.VerifyEmailData) {
 // verifyEmailNextStep names what to do about a dead link, which depends on being signed in and on outgoing email.
 func verifyEmailNextStep(data view.VerifyEmailData) string {
 	switch {
+	case !data.CanResend && verifyEmailViewerIsAdmin(data):
+		return "This instance can't send email, so mark your address verified from the admin settings."
 	case !data.CanResend:
 		return "This instance can't send email, so ask an administrator to mark your address verified."
 	case data.CurrentUser == nil:
@@ -51,9 +53,20 @@ func verifyEmailNextStep(data view.VerifyEmailData) string {
 	return "Send a new link below. If that doesn't work, ask an administrator to mark your address verified."
 }
 
+func verifyEmailViewerIsAdmin(data view.VerifyEmailData) bool {
+	return data.CurrentUser != nil && data.CurrentUser.IsSuperadmin
+}
+
 // verifyEmailNextLink draws the next step for verifyEmailNextStep's sentence. The verified state uses it too.
 templ verifyEmailNextLink(data view.VerifyEmailData) {
-	if !data.CanResend && data.Link.State != model.EmailVerificationVerified {
+	if !data.CanResend && data.Link.State != model.EmailVerificationVerified && verifyEmailViewerIsAdmin(data) {
+		@components.LinkButton("/admin/settings#email-verification", components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+			Verify it in admin settings
+		}
+		@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+			Go to email settings
+		}
+	} else if !data.CanResend && data.Link.State != model.EmailVerificationVerified {
 		@deadLinkContact(data.Help, "Ask an administrator")
 		if data.CurrentUser != nil {
 			@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {

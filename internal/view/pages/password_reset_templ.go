@@ -189,7 +189,7 @@ func adminContacts(data view.ForgotPasswordData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"text-muted-foreground\">This instance hasn't published a contact address. Ask the person who invited you or who runs it. They can issue a link from the command line with <code class=\"font-mono text-[12px]\">cz-admin password-reset-link</code>.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"text-muted-foreground\">This instance hasn't published a contact address. Ask the person who invited you or an administrator of this instance. They can issue a link from the command line with <code class=\"font-mono text-[12px]\">cz-admin password-reset-link</code>.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -282,7 +282,7 @@ func deadLinkContact(c view.AuthContact, title string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<p class=\"text-muted-foreground\">This instance hasn't published a contact address. Ask the person who runs it.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<p class=\"text-muted-foreground\">This instance hasn't published a contact address. Ask an administrator of this instance.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -682,7 +682,7 @@ func ResetPassword(data view.ResetPasswordData) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = deadLink("This link has expired", "Reset links work for a limited time.", resetNextStep(data), true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = deadLink("This reset link has expired", "Reset links work for a limited time.", resetNextStep(data), true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -705,7 +705,7 @@ func ResetPassword(data view.ResetPasswordData) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = deadLink("This link isn't valid", "It may have been used already or replaced by a newer link, or the account's password or email changed since it was sent.", resetNextStep(data), true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = deadLink("This reset link isn't valid", "It may have been used already or replaced by a newer link, or the account's password or email changed since it was sent.", resetNextStep(data), true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

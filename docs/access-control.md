@@ -219,7 +219,8 @@ is claimed with one conditional `UPDATE` before the password is checked, so conc
 and a success gives its attempt back. The window runs from its first failure and doesn't slide. While the window is
 spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says when it opens again
 (`components.ReauthLocked`, from `ReauthService.LockedUntil`): a refused dialog request gets that notice in its error
-slot, and a page rendered during the lockout draws the dialog locked. The dialog re-enables itself at that time.
+slot, and a page rendered during the lockout draws the dialog locked: titled "Confirming is locked", with Sign out and
+Reset password in place of the fields and Confirm. The dialog re-enables itself at that time.
 
 ### Device login
 
