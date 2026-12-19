@@ -769,3 +769,10 @@ Codex (GPT-6.1 Sol, high) and Claude (Sonnet 5.5, medium), the Claude one in fou
 requests count of 107 (ticket 122), and ticket 98's keyboard pass, skipped in wave 9, passes. Codex's high finding (blank
 action labels in dark) is not real. Opened as tickets: 119–137, all `ready-for-agent`, in six branches. Details,
 feature gaps and harness notes in [audit.md](./audit.md#wave-10-re-score-2026-12-15).
+
+2026-12-19 (wave 14 re-score, ticket 22): 8.35 at 6e11e609 (Claude 8.27, Codex 8.44), two reviewers over 245 states at
+1440, 820 and 390 in both themes; no dimension at 9.5, Accessibility lowest (8.00). Down 0.13 from wave 13, tablet and
+phone level at 8.04, after tickets 174–190 (#434–#437); much of the drop is a harness artefact (a pull request in the
+enriched CI repository read "All checks have passed" above a failed run). Opened as tickets: 191–221, all
+`ready-for-agent`, in five branches. Details, feature gaps and harness notes in
+[audit.md](./audit.md#wave-14-re-score-2026-12-19).
