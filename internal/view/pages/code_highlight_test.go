@@ -46,7 +46,7 @@ func TestBlame_RendersHighlightedLines(t *testing.T) {
 		Path:  "main.c",
 		Lines: []service.BlameLine{{LineNum: 1, Text: "int", HTML: hlSpan}},
 	}))
-	for _, want := range []string{`class="hl overflow-x-auto"`, `whitespace-pre">` + hlSpan + `</td>`} {
+	for _, want := range []string{`class="hl overflow-x-auto @container"`, `whitespace-pre">` + hlSpan + `</td>`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("blame page missing %q", want)
 		}

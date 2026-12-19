@@ -75,13 +75,16 @@ func TestCodeService_BlameOfManyCommitsDoesOneLookupPerKeyKind(t *testing.T) {
 	svc := &CodeService{}
 	svc.WithSignatures(context.Background(), f.service())
 
-	svc.attachBlameSignatures(context.Background(), repo, lines)
+	svc.attachBlameCommits(context.Background(), repo, lines)
 
 	if f.calls.ssh != 1 || f.calls.gpg > 1 || f.calls.dir > 1 {
 		t.Errorf("lookups = %+v, want one batch for 40 distinct commits", f.calls)
 	}
 	if lines[0].Signature.Status == "" || lines[1].Signature.Status != "" {
 		t.Errorf("signature on hunk start %+v, on a continuation line %+v", lines[0].Signature, lines[1].Signature)
+	}
+	if lines[20].Subject == "" || lines[21].Subject != "" {
+		t.Errorf("subject on hunk start %q, on a continuation line %q", lines[20].Subject, lines[21].Subject)
 	}
 }
 

@@ -24,7 +24,8 @@ type BlameLine struct {
 	AuthorName string
 	AuthorTime time.Time
 	ShowMeta   bool
-	// Signature is set on hunk-start lines only; the rest of a hunk renders no badge.
+	// Subject and Signature are set on hunk-start lines only; the rest of a hunk renders no metadata.
+	Subject   string
 	Signature SignatureResult
 }
 
@@ -73,7 +74,7 @@ func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path s
 		}
 	}
 
-	s.attachBlameSignatures(ctx, repo, lines)
+	s.attachBlameCommits(ctx, repo, lines)
 
 	texts := make([]string, len(lines))
 	for i, l := range lines {
@@ -94,9 +95,10 @@ func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path s
 	}, nil
 }
 
-// attachBlameSignatures verifies each distinct commit once, however many hunks or lines it owns.
-func (s *CodeService) attachBlameSignatures(ctx context.Context, repo *gogit.Repository, lines []BlameLine) {
+// attachBlameCommits reads and verifies each distinct commit once, however many hunks or lines it owns.
+func (s *CodeService) attachBlameCommits(ctx context.Context, repo *gogit.Repository, lines []BlameLine) {
 	seen := map[string]bool{}
+	subjects := map[string]string{}
 	var commits []*object.Commit
 	for _, l := range lines {
 		if !l.ShowMeta || seen[l.FullHash] {
@@ -105,12 +107,14 @@ func (s *CodeService) attachBlameSignatures(ctx context.Context, repo *gogit.Rep
 		seen[l.FullHash] = true
 		if c, err := repo.CommitObject(plumbing.NewHash(l.FullHash)); err == nil {
 			commits = append(commits, c)
+			subjects[l.FullHash] = commitSubject(c.Message)
 		}
 	}
 	results := s.verifySignatures(ctx, commits)
 	for i := range lines {
 		if lines[i].ShowMeta {
 			lines[i].Signature = results[plumbing.NewHash(lines[i].FullHash)]
+			lines[i].Subject = subjects[lines[i].FullHash]
 		}
 	}
 }
