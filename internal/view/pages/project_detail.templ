@@ -303,9 +303,10 @@ func columnDeletePrompt(cards int) string {
 }
 
 // boardFilterBar filters the board's cards in the browser (boardFilter in kanban.js), over what the page already holds:
-// the search field and the Assignee, Label and Type menus. The state is kept in the URL hash.
+// the search field and the Assignee, Label and Type menus. The state is kept in the URL hash. Below sm the summary row
+// comes first: a menu opens over what is beneath the toolbar, and Clear filters must stay reachable.
 templ boardFilterBar(cols []service.KanbanColumnView) {
-	<div x-data="boardFilter" data-options={ boardFilterOptionsJSON(cols) } class="space-y-2" @click.outside="menu = ''" @keydown.escape="menu = ''">
+	<div x-data="boardFilter" data-options={ boardFilterOptionsJSON(cols) } class="flex flex-col gap-2" @click.outside="menu = ''" @keydown.escape="menu = ''">
 		<div class="relative flex flex-wrap items-center gap-2">
 			<form role="search" @submit.prevent="submitSearch()" class="relative min-w-56 flex-1 sm:max-w-sm">
 				<label for="board-search" class="sr-only">Search or filter cards</label>
@@ -315,14 +316,14 @@ templ boardFilterBar(cols []service.KanbanColumnView) {
 			<div class="sm:relative">
 				@boardFilterMenu("Assignee", "assignee", "assignee.length")
 			</div>
-			<div class="sm:relative" x-show="options.labels.length" x-cloak>
+			<div class="sm:relative" x-show="options.labels.length || label.length" x-cloak>
 				@boardFilterMenu("Label", "label", "label.length")
 			</div>
 			<div class="sm:relative">
 				@boardFilterMenu("Type", "kind", "kind ? 1 : 0")
 			</div>
 		</div>
-		<div x-show="filtering" x-cloak class="flex flex-wrap items-center gap-1.5 text-[12px]">
+		<div x-show="filtering" x-cloak class="flex flex-wrap items-center gap-1.5 text-[12px] max-sm:order-first">
 			<template x-for="c in chips" x-bind:key="c.key + c.value">
 				<button type="button" @click="remove(c)" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" x-bind:aria-label="'Remove filter ' + c.text">
 					<span x-text="c.text"></span>

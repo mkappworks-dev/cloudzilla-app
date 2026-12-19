@@ -358,9 +358,11 @@ to load them. The sticky log bar holds:
   client). A finished Job's answer may be cached by the browser for a minute; a running Job's never is. It matches the
   text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its last state. Next and
   previous load the window around a match that is not on the page. The count reads `n of m`, with `+` when the 1,000
-  match cap stopped the scan.
+  match cap stopped the scan. The current match is a solid mark with a bar on its row; the other hits keep a light mark.
+  Below `sm` the search, count and Previous/Next share the first row and the toggles the second, as icons.
 - **Jump to failure** on a failed Job: the first line the page marks as an error in the Job's first failed Step, or that
-  Step's last line when none is marked, however far into the log it is.
+  Step's last line when none is marked, however far into the log it is. That line's number is marked in red whether or
+  not the reader jumped to it.
 - **Expand all** and **Collapse all** for the Steps.
 - **Timestamps**, a time on every line. It is the time the server received the chunk holding the line, so the lines of
   one chunk (about a second of output) share a time and repeats are dimmed. A Job whose chunks have expired shows none.

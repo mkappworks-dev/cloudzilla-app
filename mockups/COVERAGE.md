@@ -213,7 +213,8 @@ Some controls and forms have no behaviour. In particular:
   search on load (Status and Checks menus, branch and review state on rows); `notifications.html#q=is:saved` or
   `#q=reason:review_requested` applies one to the inbox (search bar, Reason and Repository menus, Save star and Saved
   view; `#q=zzzz` is a search with no hits: "0/14" tab counts and the empty state's Clear filters);
-  `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`, `no:assignee`, `type:`).
+  `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`, `no:assignee`, `type:`);
+  `#q=label:bug+label:bgu` adds a label no card has, listed ticked at the top of the Label menu.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 41 and Claude shard 2 finding 3 (`projects` at 390).
 
@@ -16,5 +16,5 @@ Each project row carries a full Delete project button, a permanent action, which
 
 ## Acceptance criteria
 
-- [ ] Project rows show the title on one line at 390 and no inline destructive button
-- [ ] Mock and real match in both themes
+- [x] Project rows show the title on one line at 390 and no inline destructive button
+- [x] Mock and real match in both themes

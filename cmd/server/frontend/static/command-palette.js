@@ -301,7 +301,8 @@
     function addGroup(g) {
       if (!g[1].length) return;
       var h = tpl('heading').cloneNode(true);
-      h.textContent = g[0];
+      // Recents are the viewer's, from anywhere: under a scope the heading says so rather than seem filtered by it.
+      h.textContent = g[0] === 'Recent' && level ? 'Recent across Cloudzilla' : g[0];
       frag.appendChild(h);
       g[1].forEach(function (row) {
         frag.appendChild(fill(tpl('row'), row));
@@ -499,7 +500,7 @@
     open(opt, e.metaKey || e.ctrlKey);
   });
   dlg.addEventListener('click', function (e) {
-    if (e.target === dlg) dlg.close();
+    if (e.target === dlg || e.target.closest('[data-palette-close]')) dlg.close();
   });
 
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
