@@ -216,7 +216,10 @@ minutes, counted per user across all of these actions and the `/auth/2fa` code p
 of the window with `429` (`reauth_throttled`). This stops a stolen session from guessing the password. The counts live
 on the user row (`reauth_failures`, `reauth_window_start`, migration 094), so every instance shares them. Each attempt
 is claimed with one conditional `UPDATE` before the password is checked, so concurrent guesses can't get past the limit,
-and a success gives its attempt back. The window runs from its first failure and doesn't slide.
+and a success gives its attempt back. The window runs from its first failure and doesn't slide. While the window is
+spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says when it opens again
+(`components.ReauthLocked`, from `ReauthService.LockedUntil`): a refused dialog request gets that notice in its error
+slot, and a page rendered during the lockout draws the dialog locked. The dialog re-enables itself at that time.
 
 ### Device login
 

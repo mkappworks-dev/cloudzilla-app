@@ -7,7 +7,7 @@
  *   CzIdentity.ask('Delete account', function () {})      for a mock that submits without a form
  *
  * Mock only: any password but "wrong" confirms, and ?identity_error=1 opens the dialog on the first confirming form
- * with that refusal showing. The markup is a fixed build-time template; nothing here takes user input. */
+ * with that refusal showing; ?identity_locked=1 opens it locked after too many wrong attempts. The markup is a fixed build-time template; nothing here takes user input. */
 (function () {
   var factors = window.CZ_CONFIRM_FACTORS || {};
   var BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm ';
@@ -19,13 +19,13 @@
     '<dialog id="cz-identity-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="cz-identity-dialog-title">' +
     '<form method="dialog" data-validate novalidate>' +
     '<div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="cz-identity-dialog-title" class="text-base font-semibold leading-tight">Confirm it\'s you</h2><p id="cz-identity-needs" class="text-[13px] text-muted-foreground leading-snug"></p></div>' +
-    '<div class="p-5 text-sm"><div class="flex flex-wrap items-end gap-3">' +
+    '<div class="p-5 text-sm"><div class="flex flex-col gap-3"><div data-identity-locked class="empty:hidden"></div><div class="flex flex-wrap items-end gap-3">' +
     '<div data-field class="min-w-0 basis-full"><label for="cz-identity-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password' + STAR + '</label>' +
     '<div class="relative"><input type="password" autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" id="cz-identity-password" name="password" required />' +
     '<button type="button" data-password-reveal aria-label="Show password" title="Show password" aria-pressed="false" class="group absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">' + EYE + '</button></div></div>' +
     '<div data-field id="cz-identity-code-field"><label for="cz-identity-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Two-factor code' + STAR + '</label>' +
       '<input id="cz-identity-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" data-pattern-message="Use the digits only." maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="h-9 w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 text-foreground focus:outline-hidden focus:border-ring" /></div>' +
-    '</div></div>' +
+    '</div></div></div>' +
     '<div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">' +
     '<button class="' + BTN + 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground" data-identity-cancel type="button">Cancel</button>' +
     '<button class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90" data-identity-ok type="submit">Confirm</button></div>' +
@@ -98,6 +98,14 @@
     if (reset) reset.reset();
   });
 
+  if (/[?&]identity_locked=1(&|$)/.test(location.search)) {
+    var form1 = document.querySelector('form[data-confirm-identity]');
+    open(form1 ? form1.getAttribute('data-confirm-identity') : 'Confirm', null, null);
+    dlg.querySelector('[data-identity-locked]').innerHTML = '<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked>Too many incorrect passwords. Try again at <time datetime="2026-11-07T07:42:00Z">07:42 UTC</time>.</div>';
+    box.querySelectorAll('input, [data-password-reveal]').forEach(function (el) { el.disabled = true; });
+    okBtn.disabled = true;
+    dlg.querySelector('[data-identity-cancel]').focus();
+  }
   if (/[?&]identity_error=1(&|$)/.test(location.search)) {
     var first = document.querySelector('form[data-confirm-identity]');
     open(first ? first.getAttribute('data-confirm-identity') : 'Confirm', null, null);

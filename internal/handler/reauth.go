@@ -80,6 +80,9 @@ func (h *Handler) confirmFactors(r *http.Request, userID int64) components.Confi
 	if _, err := r.Cookie(signInFailedCookie); err == nil {
 		cf.ProviderFailed = true
 	}
+	if cf.LockedUntil, err = h.Services.Reauth.LockedUntil(r.Context(), userID); err != nil {
+		slog.Error("load reauth lockout", "user_id", userID, "error", err)
+	}
 	return cf
 }
 
@@ -110,6 +113,12 @@ func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID i
 	}
 	if code == "reauth_failed" {
 		code = reauthFailedCode(h.confirmFactors(r, userID))
+	}
+	if code == "reauth_throttled" && slot != "" && r.Header.Get("HX-Request") == "true" {
+		if f := h.confirmFactors(r, userID); f.Locked() {
+			renderFormErrorComponent(w, r, slot, components.ReauthLocked(f))
+			return false
+		}
 	}
 	if slot != "" && r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, pages.SettingsErrorMessage(code))

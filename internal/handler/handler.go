@@ -71,6 +71,16 @@ func renderFormError(w http.ResponseWriter, slot, msg string) {
 	_, _ = w.Write([]byte(`<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">` + html.EscapeString(msg) + `</div>`))
 }
 
+// renderFormErrorComponent is renderFormError for a message with markup of its own.
+func renderFormErrorComponent(w http.ResponseWriter, r *http.Request, slot string, c templ.Component) {
+	w.Header().Set("HX-Retarget", slot)
+	w.Header().Set("HX-Reswap", "innerHTML")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := c.Render(r.Context(), w); err != nil {
+		slog.Error("render form error", "error", err)
+	}
+}
+
 // settingsError answers an HTMX settings form with JSON, which the layout shows
 // as an error toast; a plain text body would only show the HTTP status.
 func settingsError(w http.ResponseWriter, r *http.Request, status int, msg string) {

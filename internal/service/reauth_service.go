@@ -368,6 +368,11 @@ func (s *ReauthService) claim(ctx context.Context, userID int64) error {
 	return nil
 }
 
+// LockedUntil returns when userID may try confirming again after too many failures, or the zero time if they may now.
+func (s *ReauthService) LockedUntil(ctx context.Context, userID int64) (time.Time, error) {
+	return s.users.ReauthLockedUntil(ctx, userID, reauthFailureLimit, reauthFailureWindow)
+}
+
 // A release that fails only leaves this success counted as a failure.
 func (s *ReauthService) release(ctx context.Context, userID int64) {
 	if err := s.users.ReleaseReauthAttempt(ctx, userID); err != nil {

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 3 and Claude shard 3 finding 7 (`admin-mode-identity-error`, `w12-admin-invite-link-created`).
 
@@ -17,5 +17,5 @@ After too many wrong passwords the dialog says to try again in 15 minutes, but t
 
 ## Acceptance criteria
 
-- [ ] A locked dialog cannot be submitted and says when it unlocks
-- [ ] Mock and real match in both themes
+- [x] A locked dialog cannot be submitted and says when it unlocks
+- [x] Mock and real match in both themes

@@ -33,6 +33,21 @@ func (s *UserStore) ClaimReauthAttempt(ctx context.Context, userID int64, limit 
 	return true, nil
 }
 
+// ReauthLockedUntil returns when userID's spent failure window reopens, or the zero time while attempts remain.
+func (s *UserStore) ReauthLockedUntil(ctx context.Context, userID int64, limit int, window time.Duration) (time.Time, error) {
+	var until sql.NullTime
+	err := s.db.QueryRowContext(ctx,
+		`SELECT CASE WHEN reauth_failures >= $2 AND reauth_window_start > NOW() - make_interval(secs => $3)
+		             THEN reauth_window_start + make_interval(secs => $3) END
+		 FROM users WHERE id = $1`,
+		userID, limit, window.Seconds(),
+	).Scan(&until)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("user reauth locked until: %w", err)
+	}
+	return until.Time, nil
+}
+
 // ReleaseReauthAttempt uncounts a claimed attempt that succeeded, so only failures use up the window.
 func (s *UserStore) ReleaseReauthAttempt(ctx context.Context, userID int64) error {
 	if _, err := s.db.ExecContext(ctx,

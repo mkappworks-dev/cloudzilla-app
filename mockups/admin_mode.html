@@ -34,7 +34,7 @@
     </p>
   </div>
   <ul class="list-disc pl-5 text-sm text-muted-foreground space-y-1">
-    <li>It needs your password or second factor again.</li>
+    <li>It needs your password again.</li>
     <li>It applies to this browser only. It ends after 1 hour, or sooner when you select Leave admin mode, sign out or change your password.</li>
     <li>Every change made because of it is written to the audit log.</li>
     <li>It never applies to API tokens, git or SSH.</li>
@@ -58,8 +58,8 @@
 <dialog id="cz-identity-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="cz-identity-dialog-title">
   <form id="identity-form" method="dialog" data-validate novalidate>
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="cz-identity-dialog-title" class="text-base font-semibold leading-tight">Confirm it's you</h2><p class="text-[13px] text-muted-foreground leading-snug">This action needs your password.</p></div>
-    <div class="p-5 text-sm"><div class="flex flex-wrap items-end gap-3"><div data-field class="min-w-0 basis-full"><label for="cz-identity-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password <span class="text-destructive" aria-hidden="true">*</span></label><div class="relative"><input type="password" autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" id="cz-identity-password" name="password" required /></div></div></div></div>
-    <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border"><button class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm" id="identity-cancel" type="button">Cancel</button><button class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" type="submit">Enter admin mode</button></div>
+    <div class="p-5 text-sm"><div class="flex flex-col gap-3"><div id="identity-locked" class="empty:hidden"></div><div class="flex flex-wrap items-end gap-3"><div data-field class="min-w-0 basis-full"><label for="cz-identity-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password <span class="text-destructive" aria-hidden="true">*</span></label><div class="relative"><input type="password" autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" id="cz-identity-password" name="password" required /></div></div></div></div></div>
+    <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border"><button class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm" id="identity-cancel" type="button">Cancel</button><button id="identity-ok" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" type="submit">Enter admin mode</button></div>
   </form>
 </dialog>
 <script src="shell.js"></script>
@@ -89,6 +89,15 @@
     dlg.showModal();
     pw.value = 'wrong';
     refuse();
+  }
+  // Mock only: ?identity_locked=1 opens the dialog after the attempts ran out (ReauthLocked): Confirm and the field are
+  // disabled until the time it names, and Cancel still closes it.
+  if (/[?&]identity_locked=1(&|$)/.test(location.search)) {
+    document.getElementById('identity-locked').innerHTML = '<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked>Too many incorrect passwords. Try again at <time datetime="2026-11-07T07:42:00Z">07:42 UTC</time>.</div>';
+    pw.disabled = true;
+    document.getElementById('identity-ok').disabled = true;
+    dlg.showModal();
+    document.getElementById('identity-cancel').focus();
   }
   if (/[?&]admin_mode=1(&|$)/.test(location.search)) {
     document.getElementById('admin-mode-enter').hidden = true;

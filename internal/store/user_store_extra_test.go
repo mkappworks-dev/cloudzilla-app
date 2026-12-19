@@ -510,6 +510,42 @@ func TestUserStore_ClaimReauthAttempt(t *testing.T) {
 	}
 }
 
+func TestUserStore_ReauthLockedUntil(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	s := store.NewUserStore(db)
+	userID := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
+	lockedUntil := func() time.Time {
+		t.Helper()
+		until, err := s.ReauthLockedUntil(ctx, userID, 2, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return until
+	}
+
+	if until := lockedUntil(); !until.IsZero() {
+		t.Errorf("fresh account locked until %v; want zero", until)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := s.ClaimReauthAttempt(ctx, userID, 2, time.Hour); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var start time.Time
+	if err := db.QueryRow(`SELECT reauth_window_start FROM users WHERE id = $1`, userID).Scan(&start); err != nil {
+		t.Fatal(err)
+	}
+	if until := lockedUntil(); !until.Equal(start.Add(time.Hour)) {
+		t.Errorf("spent window locked until %v; want the window's end %v", until, start.Add(time.Hour))
+	}
+
+	testutil.Exec(t, db, `UPDATE users SET reauth_window_start = NOW() - INTERVAL '2 hours' WHERE id = $1`, userID)
+	if until := lockedUntil(); !until.IsZero() {
+		t.Errorf("after the window, locked until %v; want zero", until)
+	}
+}
+
 func TestUserStore_IssueReauthCode(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
