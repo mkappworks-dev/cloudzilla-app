@@ -148,7 +148,7 @@ func closedVerb(closeReason string) string {
 	if closeReason == model.IssueCloseNotPlanned {
 		return "closed as not planned"
 	}
-	return "closed"
+	return "closed as completed"
 }
 
 func pinnedIssueState(issue model.Issue) string {
