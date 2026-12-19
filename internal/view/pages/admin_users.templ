@@ -125,7 +125,7 @@ templ AdminUsers(data view.AdminUsersData) {
 														{ "2FA " + adminTwoFactorLabel(u.User.TOTPEnabled) }
 													}
 												</div>
-												<div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">
+												<div class="text-xs text-muted-foreground sm:whitespace-nowrap">
 													{ "Sign-in: " + adminUserSignIn(u) + " · Created " }
 													<time datetime={ timefmt.ISO(u.User.CreatedAt) }>{ timefmt.Date(u.User.CreatedAt) }</time>
 												</div>

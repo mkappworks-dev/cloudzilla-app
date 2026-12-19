@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
@@ -19,9 +20,23 @@ templ AuditLog(data view.AuditLogData) {
 				<h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
 				<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "entry", "entries") }</span>
 			</div>
-			<div class="rounded-md border border-border bg-card p-4">
+			<div x-data="{ open: false }" class="flex flex-col gap-3">
+				<button
+					type="button"
+					class="sm:hidden self-start inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent"
+					x-on:click="open = !open"
+					x-bind:aria-expanded="open ? 'true' : 'false'"
+					aria-controls="audit-filters"
+				>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>
+					Filters
+					if n := len(auditActiveFilters(data.Filter)); n > 0 {
+						<span class="rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">{ strconv.Itoa(n) }</span>
+					}
+				</button>
+				<div id="audit-filters" class="rounded-md border border-border bg-card p-4" x-bind:class="open ? '' : 'max-sm:hidden'">
 				<form method="GET" action="/admin/audit-log" class="flex flex-wrap gap-4 items-end">
-					<div class="space-y-1.5">
+					<div class="space-y-1.5 max-sm:w-full">
 						<label for="filter-actor" class="block text-xs font-medium text-muted-foreground">Actor starts with</label>
 						@components.Input(templ.Attributes{
 							"id":          "filter-actor",
@@ -29,36 +44,36 @@ templ AuditLog(data view.AuditLogData) {
 							"name":        "actor",
 							"value":       data.Filter.ActorName,
 							"placeholder": "e.g. alice",
-							"class":       "w-40",
+							"class":       "sm:w-40",
 						})
 					</div>
-					<div class="space-y-1.5">
+					<div class="space-y-1.5 max-sm:w-full">
 						<label for="filter-action" class="block text-xs font-medium text-muted-foreground">Action</label>
-						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-80"}) {
+						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-full sm:w-80"}) {
 							<option value="">All actions</option>
 							for _, c := range auditChoices(model.AuditActions, data.Filter.Action) {
 								<option value={ c.Value } selected?={ c.Value == data.Filter.Action }>{ auditActionOption(c) }</option>
 							}
 						}
 					</div>
-					<div class="space-y-1.5">
+					<div class="space-y-1.5 max-sm:w-full">
 						<label for="filter-target-type" class="block text-xs font-medium text-muted-foreground">Target type</label>
-						@components.Select(templ.Attributes{"id": "filter-target-type", "name": "target_type", "wrapper": "w-44"}) {
+						@components.Select(templ.Attributes{"id": "filter-target-type", "name": "target_type", "wrapper": "w-full sm:w-44"}) {
 							<option value="">All targets</option>
 							for _, c := range auditChoices(model.AuditTargetTypes, data.Filter.TargetType) {
 								<option value={ c.Value } selected?={ c.Value == data.Filter.TargetType }>{ c.Label }</option>
 							}
 						}
 					</div>
-					<div class="space-y-1.5">
+					<div class="space-y-1.5 max-sm:w-full">
 						<label for="filter-from" class="block text-xs font-medium text-muted-foreground">From (UTC)</label>
-						<div class="w-36">
+						<div class="w-full sm:w-36">
 							@components.DatePicker(components.DatePickerProps{ID: "filter-from", Name: "from", Label: "From", Value: auditDateValue(data.Filter.From), Placeholder: "Any day"})
 						</div>
 					</div>
-					<div class="space-y-1.5">
+					<div class="space-y-1.5 max-sm:w-full">
 						<label for="filter-to" class="block text-xs font-medium text-muted-foreground">Through (UTC, day included)</label>
-						<div class="w-36">
+						<div class="w-full sm:w-36">
 							@components.DatePicker(components.DatePickerProps{ID: "filter-to", Name: "to", Label: "Through", Value: auditDateValue(data.Filter.To), Placeholder: "Any day"})
 						</div>
 					</div>
@@ -71,6 +86,7 @@ templ AuditLog(data view.AuditLogData) {
 						}
 					</div>
 				</form>
+				</div>
 			</div>
 			<div data-scroll-strip class="rounded-md border border-border bg-card overflow-x-auto">
 				if len(data.Entries) > 0 {
