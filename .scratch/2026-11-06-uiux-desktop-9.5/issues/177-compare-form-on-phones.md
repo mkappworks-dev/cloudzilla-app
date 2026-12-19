@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex findings 4 and 34; Claude shards 3 (finding 1), 4 (finding 7) and 5 (finding 8). States `w11-compare-branches`, `w11-compare-cross-fork`, `w11-compare-picker`, `w11-pull-new-cross-fork`, `pull-new-compare`, `pull-new-missing-base` at 390.
 
@@ -17,6 +17,6 @@ At 390 the two-column picker truncates both repository names (`beatriz-fis…`),
 
 ## Acceptance criteria
 
-- [ ] At 390 both repository names read in full and nothing overflows its card
-- [ ] At 1440 the three selects stay aligned with an error showing
-- [ ] Mock and real match in both themes
+- [x] At 390 both repository names read in full and nothing overflows its card
+- [x] At 1440 the three selects stay aligned with an error showing
+- [x] Mock and real match in both themes

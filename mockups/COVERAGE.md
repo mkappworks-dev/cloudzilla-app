@@ -124,16 +124,17 @@ Mocks show the happy path. These real states are not drawn:
   above". After a "above" click the row left over drops the hunk header, which would name a start line now on screen.
   The mock fills the revealed rows with placeholder text; the app reads them from the pull request's head and answers a
   moved branch with a toast asking to reload.
-- **New pull request.** `pull_new.html#empty` is the head that adds nothing to the base ("… already has everything on
-  this branch"), and `#missing` a stale link to a head branch the repository doesn't have: the select lists it as
-  "chore/apply-session (missing)" and is marked invalid, the error under it names the branch ("There's no branch … in
-  daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as draft are off. `#missingbase` is
-  the same for a base branch, with the error under Base and focus on it. `#listfail` is a branch listing that failed:
-  the summary says "The branches couldn't be loaded." beside a Retry button (the mock's Retry clears the failure), which
-  takes focus, and the same two buttons are off, rather than claiming a branch is missing. Each message appears once:
-  the buttons carry only the action that fixes it ("Choose another base branch", "Retry loading the branches"), and the
-  "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a repository with no branches: a card
-  with a "See push instructions" link in place of the form.
+- **New pull request.** Below `sm` the pickers in `pull_new.html` and `compare.html` stack full width and the first of
+  each side reads "Into …" or "From …" in place of the ←. `pull_new.html#empty` is the head that adds nothing to the
+  base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
+  have: the select lists it as "chore/apply-session (missing)" and is marked invalid, the error under it names the
+  branch ("There's no branch … in daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as
+  draft are off. `#missingbase` is the same for a base branch, with the error under Base and focus on it. `#listfail` is
+  a branch listing that failed: the summary says "The branches couldn't be loaded." beside a Retry button (the mock's
+  Retry clears the failure), which takes focus, and the same two buttons are off, rather than claiming a branch is
+  missing. Each message appears once: the buttons carry only the action that fixes it ("Choose another base branch",
+  "Retry loading the branches"), and the "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a
+  repository with no branches: a card with a "See push instructions" link in place of the form.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,

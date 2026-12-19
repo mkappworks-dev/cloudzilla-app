@@ -29,17 +29,21 @@ templ Compare(data view.ComparePageData) {
 					x-on:change={ "compareGo($el, " + components.JSLiteral(data.Owner) + ", " + components.JSLiteral(data.RepoName) + ", $event.target.name)" }
 				>
 					<div class="flex flex-wrap items-end gap-3">
-						<div class="grid grid-cols-2 gap-3 w-full lg:contents">
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:contents">
 							<div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
-								<p class="block text-[12px] font-medium text-muted-foreground">Base repository</p>
+								<p class="block text-[12px] font-medium text-muted-foreground">
+									@compareLabel("Base repository", "Into base repository")
+								</p>
 								<p class="h-9 px-3 flex items-center min-w-0 rounded-md border border-border bg-muted/40 text-sm font-mono" title={ data.Owner + "/" + data.RepoName }><span class="truncate">{ data.Owner + "/" + data.RepoName }</span></p>
 							</div>
 							@compareBranchSelect("base_branch", "Base branch", data.BaseBranches, data.Base, "")
 						</div>
 						<span class="text-muted-foreground pb-2 max-lg:hidden" aria-hidden="true">←</span>
-						<div class="grid grid-cols-2 gap-3 w-full lg:contents">
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:contents">
 							<div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
-								<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
+								<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">
+									@compareLabel("Head repository", "From head repository")
+								</label>
 								@components.Select(templ.Attributes{"id": "head_repo", "name": "head_repo", "class": "h-9 text-sm font-mono"}) {
 									for _, c := range data.HeadRepoChoices {
 										<option value={ c } selected?={ c == data.HeadRepo }>{ c }</option>
@@ -114,4 +118,17 @@ templ compareCreateRow(data view.ComparePageData) {
 			</p>
 		}
 	}
+}
+
+// compareLabel names a picker by its direction on phones, where the pickers stack and the ← between them is hidden.
+templ compareLabel(label, phoneLabel string) {
+	<span class="sm:hidden">{ phoneLabel }</span><span class="max-sm:hidden">{ label }</span>
+}
+
+// compareArrow sits in line with the selects: an invisible label line above it takes the labels' height.
+templ compareArrow() {
+	<span class="max-sm:hidden flex flex-col gap-1.5 text-muted-foreground" aria-hidden="true">
+		<span class="invisible text-[12px]">←</span>
+		<span class="h-9 grid place-items-center">←</span>
+	</span>
 }
