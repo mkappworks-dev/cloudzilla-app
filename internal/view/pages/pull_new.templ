@@ -61,13 +61,15 @@ templ PullNew(data view.PullNewData) {
 						<fieldset class="min-w-0 rounded-md border border-border bg-card p-4">
 							<legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
 							<div class="flex flex-col gap-3 sm:flex-row sm:items-start">
-								@pullNewBranchSelect("base_branch", "Base branch", "Into base branch", "(target)", data.Branches, data.Base, data)
+								@pullNewBranchSelect("base_branch", "Base branch", "(target)", data.Branches, data.Base, data)
 								@compareArrow()
 								if len(data.HeadRepoChoices) > 0 {
-									@pullNewHeadRepoSelect(data)
-									@pullNewBranchSelect("head_branch", "Head branch", "Head branch", "(yours)", headBranches, effHead, data)
+									<div class="flex-1 xl:flex-2 min-w-0 flex flex-col gap-3 xl:flex-row xl:items-start">
+										@pullNewHeadRepoSelect(data)
+										@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, effHead, data)
+									</div>
 								} else {
-									@pullNewBranchSelect("head_branch", "Head branch", "From head branch", "(yours)", headBranches, effHead, data)
+									@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, effHead, data)
 								}
 							</div>
 							<p class="mt-3 text-[12px] text-muted-foreground">
@@ -181,7 +183,7 @@ func pullNewErrorShown(data view.PullNewData) bool {
 templ pullNewHeadRepoSelect(data view.PullNewData) {
 	<div class="flex-1 min-w-0 space-y-1.5">
 		<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">
-			@compareLabel("Head repository", "From head repository")
+			Head repository
 		</label>
 		@components.Select(templ.Attributes{
 			"id": "head_repo",
@@ -199,12 +201,11 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 
 // pullNewBranchSelect renders one labelled branch <select> in the Compare fieldset, with the option matching current
 // pre-selected.
-templ pullNewBranchSelect(id, labelText, phoneLabel, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
+templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
 	{{ invalid := pullCompareInvalidField(data.Preview) == id }}
 	<div class="flex-1 min-w-0 flex flex-col gap-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
-			@compareLabel(labelText, phoneLabel)
-			<span class="max-sm:hidden text-muted-foreground">{ " " + hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
+			{ labelText }<span class="text-muted-foreground">{ " " + hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
 		</label>
 		<div class="relative">
 			@components.Select(templ.Attributes{

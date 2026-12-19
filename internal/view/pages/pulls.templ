@@ -33,13 +33,9 @@ templ Pulls(data view.PullsData) {
 			<div id="bulk-view" class="space-y-6">
 			if !data.RepoEmpty {
 				<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Pull request state">
-					@components.TabLink(data.OpenURL, data.StateFilter == "open") {
+					@components.TabLink(data.OpenURL, pullsOpenTab(data.StateFilter)) {
 						Open
 						<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.OpenCount) + " open" }>{ strconv.Itoa(data.OpenCount) }</span>
-					}
-					@components.TabLink(data.DraftURL, data.StateFilter == "draft") {
-						Draft
-						<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.DraftCount) + " draft" }>{ strconv.Itoa(data.DraftCount) }</span>
 					}
 					@components.TabLink(data.MergedURL, data.StateFilter == "merged") {
 						Merged
@@ -69,14 +65,14 @@ templ Pulls(data view.PullsData) {
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
 				<div class="bg-background border border-border rounded-lg p-8 text-center">
-					<p class="text-muted-foreground">{ "No " + data.StateFilter + " pull requests match these filters." }</p>
+					<p class="text-muted-foreground">{ "No " + pullsStateNoun(data.StateFilter) + " pull requests match these filters." }</p>
 					<a href={ templ.SafeURL(data.ClearURL) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
 				</div>
 			} else if data.RepoEmpty {
 				@components.EmptyStateWithHint("No pull requests yet.", "Pull requests propose merging one branch into another.")
 			} else {
 				<div class="bg-background border border-border rounded-lg p-8 text-center">
-					<p class="text-muted-foreground">{ "No " + data.StateFilter + " pull requests." }</p>
+					<p class="text-muted-foreground">{ "No " + pullsStateNoun(data.StateFilter) + " pull requests." }</p>
 					if others := pullsInOtherStates(data); len(others) > 0 {
 						<p class="text-sm text-muted-foreground mt-2">
 							{ "Also here: " }
@@ -96,6 +92,18 @@ templ Pulls(data view.PullsData) {
 	}
 }
 
+// pullsOpenTab reports whether the Open tab is the active one: ready for review and draft narrow it.
+func pullsOpenTab(state string) bool {
+	return state == "open" || state == "ready" || state == "draft"
+}
+
+func pullsStateNoun(state string) string {
+	if state == "ready" {
+		return "ready-for-review"
+	}
+	return state
+}
+
 type pullStateLink struct {
 	Label string
 	URL   string
@@ -111,11 +119,10 @@ func pullsInOtherStates(data view.PullsData) []pullStateLink {
 		url   string
 	}{
 		{"open", data.OpenCount, data.OpenURL},
-		{"draft", data.DraftCount, data.DraftURL},
 		{"merged", data.MergedCount, data.MergedURL},
 		{"closed", data.ClosedCount, data.ClosedURL},
 	} {
-		if s.state != data.StateFilter && s.count > 0 {
+		if s.state != data.StateFilter && !(s.state == "open" && pullsOpenTab(data.StateFilter)) && s.count > 0 {
 			links = append(links, pullStateLink{Label: strconv.Itoa(s.count) + " " + s.state, URL: s.url})
 		}
 	}

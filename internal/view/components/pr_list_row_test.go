@@ -82,12 +82,12 @@ func TestPRListRow_RendersLabelChips(t *testing.T) {
 func TestPRListRow_CIBadge(t *testing.T) {
 	cases := []struct {
 		ciStatus string
-		wantAria string
+		wantText string
 	}{
-		{"success", `aria-label="CI passing"`},
-		{"failure", `aria-label="CI failing"`},
-		{"error", `aria-label="CI failing"`},
-		{"pending", `aria-label="CI pending"`},
+		{"success", ">Checks passing<"},
+		{"failure", ">Checks failing<"},
+		{"error", ">Checks failing<"},
+		{"pending", ">Checks pending<"},
 	}
 	for _, tc := range cases {
 		d := PRListRowData{
@@ -100,10 +100,10 @@ func TestPRListRow_CIBadge(t *testing.T) {
 			t.Fatalf("ciStatus=%s render: %v", tc.ciStatus, err)
 		}
 		out := buf.String()
-		if !strings.Contains(out, tc.wantAria) {
-			t.Errorf("ciStatus=%s: expected %q in output, got: %s", tc.ciStatus, tc.wantAria, out)
+		if !strings.Contains(out, tc.wantText) {
+			t.Errorf("ciStatus=%s: expected %q in output, got: %s", tc.ciStatus, tc.wantText, out)
 		}
-		if !strings.Contains(out, "8/12") {
+		if !strings.Contains(out, "8/12") || !strings.Contains(out, `title="8 of 12 checks passed"`) {
 			t.Errorf("ciStatus=%s: expected check count 8/12 in output, got: %s", tc.ciStatus, out)
 		}
 	}
@@ -120,10 +120,8 @@ func TestPRListRow_NoChecks_NoCIBadge(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	for _, marker := range []string{`aria-label="CI passing"`, `aria-label="CI failing"`, `aria-label="CI pending"`} {
-		if strings.Contains(out, marker) {
-			t.Errorf("CITotal 0: expected no CI badge, but found %q in: %s", marker, out)
-		}
+	if strings.Contains(out, `data-row-marker="checks"`) {
+		t.Errorf("CITotal 0: expected no CI badge in: %s", out)
 	}
 }
 

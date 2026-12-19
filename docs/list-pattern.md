@@ -46,14 +46,18 @@ a tooltip naming its shortcut, and is disabled with a reason when it cannot appl
 
 ## Pull request rows
 
-`components.PRListRow` draws every pull request list (a repository's, `/pulls`, search). Its status cluster says what
-stands between an open pull request and a merge, and wraps under the meta line on a phone:
+`components.PRListRow` draws every pull request list (a repository's, `/pulls`, search). A draft is an open pull request
+on every list: the Open tab counts it and the row carries a **Draft** badge, and the Status menu's `is:ready` and
+`is:draft` narrow that tab. The row's status cluster says what stands between an open pull request and a merge, and
+wraps under the meta line on a phone:
 
 - **Conflicts** (red) when head and base changed the same path, from `CodeService.Mergeability`. It is memoized per
   (repository, base tip, head tip), so a list pays one in-memory merge per open pull request per push; a check that
   fails draws nothing.
-- **Changes requested**, **Review required** and the check count, as before. "Review required" needs each base branch's
-  rule, so `/pulls` leaves it out.
+- **Changes requested**, **Review required** and the checks, as before. The checks say their state in words (**Checks
+  passing**, **Checks failing**, **Checks pending**) beside how many passed, from every status on the head commit, as
+  the `ci:` filter reads them; `ci:none` (**No checks**) finds the heads with none. "Review required" needs each base
+  branch's rule, so `/pulls` leaves it out.
 - **N unresolved** (muted) counts open review threads with a published comment
   (`PullReviewThreadStore.CountUnresolvedByPullIDs`, one query per page). It never blocks a merge by itself.
 

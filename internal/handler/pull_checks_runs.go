@@ -72,13 +72,10 @@ func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.Wo
 		Waiting:    run.Status == model.CIStatusWaiting,
 		CanApprove: canWrite && run.Status == model.CIStatusWaiting,
 	}
-	passed, started := 0, 0
+	started := 0
 	for _, j := range jobs {
 		switch j.Status {
-		case model.CIStatusSuccess, model.CIStatusSkipped:
-			passed++
-			started++
-		case model.CIStatusFailure, model.CIStatusCancelled, model.CIStatusRunning:
+		case model.CIStatusSuccess, model.CIStatusSkipped, model.CIStatusFailure, model.CIStatusCancelled, model.CIStatusRunning:
 			started++
 		}
 		card.Jobs = append(card.Jobs, components.CheckRow{
@@ -90,15 +87,44 @@ func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.Wo
 	case card.Waiting:
 		meta = append(meta, fmt.Sprintf("%d of %d jobs started", started, len(jobs)))
 	case run.Status.Finished():
-		meta = append(meta, fmt.Sprintf("%d of %d jobs passed", passed, len(jobs)), runDuration(&run), timefmt.Relative(run.CreatedAt))
+		meta = append(meta, jobTally(jobs), runDuration(&run), timefmt.Relative(run.CreatedAt))
 	default:
-		meta = append(meta, fmt.Sprintf("%d of %d jobs passed", passed, len(jobs)))
+		meta = append(meta, jobTally(jobs))
 		if run.StartedAt != nil {
 			meta = append(meta, "running for "+runDuration(&run))
 		}
 	}
 	card.Meta = strings.Join(meta, " · ")
 	return card
+}
+
+// jobTally counts a Run's Jobs by outcome, such as "2 passed, 1 failed, 1 skipped", leaving out empty outcomes.
+func jobTally(jobs []model.WorkflowJob) string {
+	if len(jobs) == 0 {
+		return "No jobs"
+	}
+	n := map[model.CIStatus]int{}
+	for _, j := range jobs {
+		n[j.Status]++
+	}
+	var parts []string
+	counted := 0
+	for _, o := range []struct {
+		status model.CIStatus
+		word   string
+	}{
+		{model.CIStatusSuccess, "passed"}, {model.CIStatusFailure, "failed"}, {model.CIStatusSkipped, "skipped"},
+		{model.CIStatusCancelled, "cancelled"}, {model.CIStatusRunning, "running"}, {model.CIStatusQueued, "queued"},
+	} {
+		if n[o.status] > 0 {
+			parts = append(parts, strconv.Itoa(n[o.status])+" "+o.word)
+			counted += n[o.status]
+		}
+	}
+	if rest := len(jobs) - counted; rest > 0 {
+		parts = append(parts, strconv.Itoa(rest)+" waiting")
+	}
+	return strings.Join(parts, ", ")
 }
 
 // jobSummary is the line under a Job's name, with its duration where it has one.

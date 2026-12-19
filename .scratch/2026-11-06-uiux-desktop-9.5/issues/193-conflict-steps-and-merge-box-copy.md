@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 9–12; Claude shard 3 (findings 11, 12, 14 and 21) and shard 5 (16). States `pull-draft-conflicts`, `pull-conflicts-copied-viewport`, `pull-draft-conflicts-files`, `w11-resolve-conflicts`, `pull-behind`, `pull-unresolved-threads`.
 
@@ -19,6 +19,6 @@ At 390 `git switch chore/draft-conflict-dem…` and `git push origin chore/draft
 
 ## Acceptance criteria
 
-- [ ] At 390 no command or title is hidden by clipping or the copied chip
-- [ ] Files changed names the conflicting file
-- [ ] Mock and real match in both themes
+- [x] At 390 no command or title is hidden by clipping or the copied chip
+- [x] Files changed names the conflicting file
+- [x] Mock and real match in both themes

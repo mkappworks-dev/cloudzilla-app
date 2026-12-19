@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -53,11 +54,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 
 	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyRepo, "")
 	q, foreign := foreignQualifiers(q, false)
-	// The repository list's Open tab is already the non-drafts, so ready is that tab; saved is a notification state.
-	if q.State == "ready" {
-		q.State = "open"
-	}
-	q = q.OnlyStates("open", "draft", "merged", "closed")
+	q = q.OnlyStates("open", "ready", "draft", "merged", "closed")
 	stateFilter := q.State
 	if stateFilter == "" {
 		stateFilter = "open"
@@ -109,7 +106,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			Title:        sr.Title,
 			Author:       sr.AuthorName,
 			State:        rowState,
-			HideState:    rowState == stateFilter,
+			HideState:    rowState == stateFilter || stateFilter == "ready" && rowState == "open",
 			CIStatus:     sr.CIStatus,
 			CIPassing:    sr.CIPassing,
 			CITotal:      sr.CITotal,
@@ -152,6 +149,13 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		return listURL(base, q.With(listquery.KeyIs, state), 1)
 	}
 
+	filter := listFilterData(base, "pull request", true, q, total, people, signedIn, allLabels, allMilestones)
+	// Drafts count under Open, so ready for review and draft narrow that tab rather than having tabs of their own.
+	if stateFilter == "ready" || stateFilter == "draft" {
+		filter.Chips = withPullStatusChip(filter.Chips, q, func(q listquery.Query) string { return listURL(base, q, 1) })
+	}
+	filter.Menus = slices.Insert(filter.Menus, len(filter.Menus)-1, pullStatusMenu(q))
+
 	h.render(w, r, pages.Pulls(view.PullsData{
 		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
 		Repo:        *repo,
@@ -159,22 +163,20 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		RepoName:    repoName,
 		StateFilter: stateFilter,
 		OpenURL:     tab("open"),
-		DraftURL:    tab("draft"),
 		MergedURL:   tab("merged"),
 		ClosedURL:   tab("closed"),
-		Filter:      withPageNotice(withNotices(listFilterData(base, "pull request", true, q, total, people, signedIn, allLabels, allMilestones), foreign), asked, page),
+		Filter:      withPageNotice(withNotices(filter, foreign), asked, page),
 		ClearURL:    listURL(base, listquery.Query{State: q.State}, 1),
 		Page:        page,
 		TotalPages:  totalPages,
 		PrevURL:     prevURL,
 		NextURL:     nextURL,
-		RepoEmpty:   countErr == nil && counts.Open+counts.Draft+counts.Merged+counts.Closed == 0,
+		RepoEmpty:   countErr == nil && counts.Open+counts.Merged+counts.Closed == 0,
 		OpenCount:   counts.Open,
-		DraftCount:  counts.Draft,
 		MergedCount: counts.Merged,
 		ClosedCount: counts.Closed,
 		Rows:        rows,
-		Bulk:        bulkSelect(canTriage, r, base+"/bulk", "pull requests", map[string]string{"open": "close", "draft": "close", "closed": "reopen"}[stateFilter], allLabels, allMilestones, people),
+		Bulk:        bulkSelect(canTriage, r, base+"/bulk", "pull requests", map[string]string{"open": "close", "ready": "close", "draft": "close", "closed": "reopen"}[stateFilter], allLabels, allMilestones, people),
 	}))
 }
 
