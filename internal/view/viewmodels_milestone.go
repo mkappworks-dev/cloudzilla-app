@@ -65,6 +65,8 @@ type MilestoneDetailData struct {
 	PerPage    int
 
 	DescriptionHTML string
+	// Editing opens the title and description editors on load: the list's Edit action links here with ?edit=1.
+	Editing bool
 }
 
 type MilestoneBodyCardData struct {

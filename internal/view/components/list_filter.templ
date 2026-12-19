@@ -1,6 +1,9 @@
 package components
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // ListFilterOption is one choice of a filter menu. Token is the qualifier it submits, e.g. label:bug.
 type ListFilterOption struct {
@@ -79,10 +82,7 @@ templ ListFilterBar(d ListFilterData) {
 		if len(d.Chips) > 0 || d.HasFilters {
 			<div class="flex flex-wrap items-center gap-1.5 text-[12px]">
 				for _, c := range d.Chips {
-					<a href={ templ.SafeURL(c.RemoveHref) } class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label={ "Remove filter " + c.Label }>
-						{ c.Label }
-						<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
-					</a>
+					@listFilterChip(c)
 				}
 				<span class="text-muted-foreground">
 					{ Count(d.Total, "result", "results") }
@@ -96,11 +96,12 @@ templ ListFilterBar(d ListFilterData) {
 	</div>
 }
 
-// listFilterPhoneMenus folds every menu but Sort into one Filters disclosure below sm, so the controls take two rows
-// above the list instead of four. The menus render a second time inside it as accordions; both copies are plain GET forms.
+// listFilterPhoneMenus folds every menu but Sort into one Filters disclosure below lg, where the row of menus would wrap
+// (at 820 the pull request menus took two rows). The menus render a second time inside it as accordions that name
+// their values, under the active chips the open panel would otherwise cover; both copies are plain GET forms.
 templ listFilterPhoneMenus(d ListFilterData) {
 	<details
-		class="sm:hidden"
+		class="lg:hidden"
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
@@ -113,7 +114,14 @@ templ listFilterPhoneMenus(d ListFilterData) {
 			}
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<div class="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-80 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+			if len(d.Chips) > 0 {
+				<div class="flex flex-wrap items-center gap-1.5 px-3 py-2.5 text-[12px]">
+					for _, c := range d.Chips {
+						@listFilterChip(c)
+					}
+				</div>
+			}
 			for _, m := range d.Menus {
 				if !m.Sort {
 					@listFilterMenu(d.Action, m, true)
@@ -121,6 +129,25 @@ templ listFilterPhoneMenus(d ListFilterData) {
 			}
 		</div>
 	</details>
+}
+
+templ listFilterChip(c ListFilterChip) {
+	<a href={ templ.SafeURL(c.RemoveHref) } class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label={ "Remove filter " + c.Label }>
+		{ c.Label }
+		<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+	</a>
+}
+
+// menuValue names a menu's choice for its accordion row ("Author · @me"), or the order on the Sort button when it isn't
+// the default first option.
+func menuValue(m ListFilterMenu) string {
+	var picked []string
+	for i, o := range m.Options {
+		if o.Checked && !(m.Sort && i == 0) {
+			picked = append(picked, o.Label)
+		}
+	}
+	return strings.Join(picked, ", ")
 }
 
 func hasFilterMenus(d ListFilterData) bool {
@@ -152,15 +179,17 @@ func activeFilterMenus(d ListFilterData) int {
 // listFilterMenu is a popover menu, or with inline an accordion section of the phone Filters panel.
 templ listFilterMenu(action string, m ListFilterMenu, inline bool) {
 	<details
-		class={ templ.KV("sm:relative", !inline), templ.KV("max-sm:hidden", !inline && !m.Sort) }
+		class={ templ.KV("sm:relative", !inline), templ.KV("max-lg:hidden", !inline && !m.Sort), templ.KV("min-w-0", m.Sort) }
 		x-data="{ dirty: false, q: '' }"
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
 		x-on:toggle="if (!$el.open && dirty) $refs.form.requestSubmit()"
 	>
 		<summary class={ "cursor-pointer list-none items-center gap-1.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden", templ.KV("inline-flex h-8 rounded-md border border-input bg-card px-2.5", !inline), templ.KV("flex h-10 px-3", inline) }>
-			{ m.Title }
-			if m.Selected > 0 {
+			<span class="shrink-0">{ m.Title }</span>
+			if v := menuValue(m); v != "" && (inline || m.Sort) {
+				<span class="min-w-0 truncate text-muted-foreground"><span aria-hidden="true">· </span>{ v }</span>
+			} else if m.Selected > 0 {
 				<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">{ strconv.Itoa(m.Selected) }</span>
 			}
 			<svg class={ "text-muted-foreground", templ.KV("ml-auto", inline) } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>

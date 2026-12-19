@@ -105,12 +105,14 @@ templ User(data view.UserData) {
 				}
 			</section>
 
-			<nav aria-label="Profile sections" class="flex flex-wrap items-center gap-1 text-sm">
+			<nav data-scroll-strip aria-label="Profile sections" class="flex items-center gap-1 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 				@profileTab(data.Tab == "overview", "/"+data.User.Username, "Overview", 0)
 				@profileTab(data.Tab == "repositories", "/"+data.User.Username+"?tab=repositories", "Repositories", data.ReposTotal)
 				@profileTab(data.Tab == "packages", "/"+data.User.Username+"?tab=packages", "Packages", data.Packages.Total)
 				@profileTab(data.Tab == "stars", "/"+data.User.Username+"?tab=stars", "Stars", data.StarsTotal)
 				@profileTab(data.Tab == "gists", "/"+data.User.Username+"?tab=gists", "Gists", data.GistsTotal)
+				@profileTab(data.Tab == "followers", "/"+data.User.Username+"?tab=followers", "Followers", data.Follows.Followers)
+				@profileTab(data.Tab == "following", "/"+data.User.Username+"?tab=following", "Following", data.Follows.Following)
 			</nav>
 
 			if data.Tab == "overview" {

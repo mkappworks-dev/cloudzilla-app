@@ -65,10 +65,10 @@
         <a href="refs.html" role="menuitem" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs text-[13px] hover:bg-accent">View all branches</a>
       </div>
     </div>
-          <div class="ml-auto flex flex-wrap items-center gap-1.5">
-            <div class="js-only relative">
+          <div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
+            <div class="js-only relative max-sm:basis-full">
               <label for="file-finder" class="sr-only">Go to file</label>
-              <input id="file-finder" type="search" placeholder="Go to file" class="w-48 h-8 pl-3 pr-9 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+              <input id="file-finder" type="search" placeholder="Go to file" class="w-48 max-sm:w-full h-8 pl-3 pr-9 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
               <kbd class="font-mono absolute right-2 top-1.5 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
             </div>
 
@@ -479,6 +479,7 @@
                 <time datetime="2026-05-13T11:00:00Z">2 hours ago</time>
               </span>
             </div>
+        <div data-tree-listing>
         <table class="w-full caption-bottom text-sm">
           <caption class="mt-4 text-sm text-muted-foreground sr-only">Repository files at main, directories first</caption>
           <colgroup>
@@ -596,6 +597,7 @@
                 </tr>
           </tbody>
         </table>
+        </div>
       </section>
     </div>
   </div>
@@ -656,6 +658,9 @@
     tree.hidden = treeHidden && !mobileOpen;
     tree.classList.toggle('max-md:hidden', !mobileOpen);
     tree.classList.toggle('md:hidden', treeHidden);
+    // tree.templ: on a phone the open tree replaces the listing it repeats.
+    var listing = document.querySelector('[data-tree-listing]');
+    if (listing) listing.classList.toggle('max-md:hidden', mobileOpen);
     layout.querySelectorAll('[data-tree-mobile]').forEach(function (b) { b.setAttribute('aria-expanded', String(mobileOpen)); });
   }
   function setHidden(hidden) {

@@ -149,17 +149,17 @@ document.addEventListener('DOMContentLoaded', function () {
               <colgroup>
                 <col style="width: 28px"/>
                 <col/>
-                <col style="width: 120px"/>
+                <col class="max-sm:hidden" style="width: 120px"/>
                 <col style="width: 90px"/>
-                <col style="width: 120px"/>
+                <col class="max-sm:hidden" style="width: 120px"/>
               </colgroup>
               <thead>
                 <tr class="border-b border-border text-[12px] font-mono uppercase tracking-wider text-muted-foreground">
                   <th scope="col" class="border-l-2 border-l-transparent px-4 py-2.5 font-normal"><span class="sr-only">Visibility</span></th>
                   <th scope="col" class="px-4 py-2.5 font-normal">Name</th>
-                  <th scope="col" class="px-4 py-2.5 font-normal">Language</th>
+                  <th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal">Language</th>
                   <th scope="col" class="px-4 py-2.5 font-normal text-right" abbr="Pull requests">PRs</th>
-                  <th scope="col" class="px-4 py-2.5 font-normal text-right">Updated</th>
+                  <th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal text-right">Updated</th>
                 </tr>
               </thead>
               <tbody>
@@ -171,11 +171,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">cloudzilla</a>
                     <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
                     <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate mt-0.5 font-normal">Self-hosted Git forge with HTMX</p>
-                  </th>
-                  <td class="px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Self-hosted Git forge with HTMX</p>
+                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span><time datetime="2026-05-13T13:00:00Z">Updated 2 hours ago</time></span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
                   <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>12</td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-13T13:00:00Z">2 hours ago</time></td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-13T13:00:00Z">2 hours ago</time></td>
                 </tr>
                 <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
                   <td class="border-l-2 border-l-transparent group-hover:border-l-foreground px-4 py-3 transition-colors">
@@ -186,11 +186,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
                     <span class="text-muted-foreground text-[12px]">main</span>
                     <span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span>
-                    <p class="text-[12px] text-muted-foreground truncate mt-0.5 font-normal">Event ingestion: Kafka → ClickHouse with replay</p>
-                  </th>
-                  <td class="px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #DEA584" aria-hidden="true"></span>Rust</span></td>
+                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Event ingestion: Kafka → ClickHouse with replay</p>
+                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #DEA584" aria-hidden="true"></span>Rust<span aria-hidden="true">·</span><time datetime="2026-05-12T13:00:00Z">Updated yesterday</time></span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #DEA584" aria-hidden="true"></span>Rust</span></td>
                   <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>3</td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-12T13:00:00Z">yesterday</time></td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-12T13:00:00Z">yesterday</time></td>
                 </tr>
                 <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
                   <td class="border-l-2 border-l-transparent group-hover:border-l-foreground px-4 py-3 transition-colors">
@@ -200,11 +200,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">benchlabs-site</a>
                     <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
                     <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate mt-0.5 font-normal">Marketing site, Astro + Tailwind</p>
-                  </th>
-                  <td class="px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript</span></td>
+                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Marketing site, Astro + Tailwind</p>
+                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript<span aria-hidden="true">·</span><time datetime="2026-05-10T13:00:00Z">Updated 3 days ago</time></span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript</span></td>
                   <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>2</td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-10T13:00:00Z">3 days ago</time></td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-10T13:00:00Z">3 days ago</time></td>
                 </tr>
                 <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
                   <td class="border-l-2 border-l-transparent group-hover:border-l-foreground px-4 py-3 transition-colors">
@@ -214,11 +214,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">dotfiles</a>
                     <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
                     <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate mt-0.5 font-normal">Personal config, nvim + zsh</p>
-                  </th>
-                  <td class="px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua</span></td>
+                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Personal config, nvim + zsh</p>
+                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua<span aria-hidden="true">·</span><time datetime="2026-05-06T13:00:00Z">Updated May 6, 2026</time></span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua</span></td>
                   <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>0</td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-06T13:00:00Z">May 6, 2026</time></td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-06T13:00:00Z">May 6, 2026</time></td>
                 </tr>
                 <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
                   <td class="border-l-2 border-l-transparent group-hover:border-l-foreground px-4 py-3 transition-colors">
@@ -228,11 +228,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">go-service-starter</a>
                     <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
                     <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate mt-0.5 font-normal">Template · chi + sqlx + migrations</p>
-                  </th>
-                  <td class="px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Template · chi + sqlx + migrations</p>
+                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span><time datetime="2026-04-29T13:00:00Z">Updated Apr 29, 2026</time></span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
                   <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>0</td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-04-29T13:00:00Z">Apr 29, 2026</time></td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-04-29T13:00:00Z">Apr 29, 2026</time></td>
                 </tr>
               </tbody>
             </table>
@@ -328,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function () {
   for (var k = 0; k < 12; k++) labels[Math.floor((k * weeks + 6) / 12)] = MONTHS[k];
   for (var w = 0; w < weeks; w++) {
     var m = document.createElement('div');
-    m.className = 'whitespace-nowrap';
+    m.className = 'whitespace-nowrap'; m.setAttribute('data-strip-label', '');
     m.textContent = labels[w];
     months.appendChild(m);
   }

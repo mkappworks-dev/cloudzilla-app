@@ -113,10 +113,10 @@
             <a href="refs.html#tags-list" class="hover:underline">2 tags</a>
           </span>
 
-          <div class="ml-auto flex flex-wrap items-center gap-1.5">
-            <div class="js-only relative">
+          <div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
+            <div class="js-only relative max-sm:basis-full">
               <label for="file-finder" class="sr-only">Go to file</label>
-              <input id="file-finder" type="search" placeholder="Go to file" class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+              <input id="file-finder" type="search" placeholder="Go to file" class="w-48 max-sm:w-full h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
               <kbd class="font-mono absolute right-2 top-1.5 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
             </div>
 
@@ -551,7 +551,7 @@ make dev</code></pre>
           <p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
           <div class="rounded-md border border-border bg-card p-3.5">
             <div class="grid w-full grid-flow-col gap-[3px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
-              <div class="whitespace-nowrap"></div><div class="whitespace-nowrap">Feb</div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap">Mar</div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap">Apr</div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div>
+              <div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap">Feb</div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap">Mar</div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap">Apr</div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div>
             </div>
             <div class="flex gap-1.5"><div class="flex flex-col shrink-0 text-xs leading-none text-muted-foreground" aria-hidden="true"><div class="grid flex-1 gap-[3px]" style="grid-template-rows: repeat(7, minmax(0, 1fr));"><span></span><span class="self-center">Mon</span><span></span><span class="self-center">Wed</span><span></span><span class="self-center">Fri</span><span></span></div></div><div class="min-w-0 flex-1">
             <div role="img" aria-label="Commit activity over the past 13 weeks" class="grid w-full grid-flow-col gap-[3px]" style="grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); height: 150px;">

@@ -45,8 +45,8 @@ func (d SettingsSidebarData) split() (plain, danger []SettingsSidebarItem) {
 	return plain, danger
 }
 
-// SettingsSidebar is a settings page's section menu and the grid cell holding it: a sidebar from lg, a strip from md,
-// and below md a "Section" picker so a phone does not stack this strip under the page's own tab strip.
+// SettingsSidebar is a settings page's section menu and the grid cell holding it: a sidebar from lg, and below lg a
+// "Section" picker, since at tablet width a strip of fifteen sections cut mid-word and mixed in the danger items.
 // static/settings-sections.js shows one section at a time and needs the aside directly before the content column.
 // Without JavaScript the picker is a native disclosure of plain anchors and every section stays visible.
 func SettingsSidebar(d SettingsSidebarData) templ.Component {
@@ -68,7 +68,7 @@ func SettingsSidebar(d SettingsSidebarData) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		plain, danger := d.split()
 		active := d.activeItem()
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav aria-label=\"Settings sections\" class=\"md:hidden pb-2\"><details data-settings-picker class=\"group relative\"><summary class=\"list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent\"><span class=\"text-muted-foreground\">Section</span> <span data-settings-current class=\"min-w-0 truncate font-medium text-foreground\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav aria-label=\"Settings sections\" class=\"lg:hidden pb-2\"><details data-settings-picker class=\"group relative\"><summary class=\"list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent\"><span class=\"text-muted-foreground\">Section</span> <span data-settings-current class=\"min-w-0 truncate font-medium text-foreground\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -103,7 +103,7 @@ func SettingsSidebar(d SettingsSidebarData) templ.Component {
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></details></nav><nav data-scroll-strip aria-label=\"Settings sections\" class=\"max-md:hidden lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></details></nav><nav aria-label=\"Settings sections\" class=\"max-lg:hidden sticky top-4 flex flex-col gap-0.5 text-[13px] whitespace-nowrap\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -114,7 +114,7 @@ func SettingsSidebar(d SettingsSidebarData) templ.Component {
 			}
 		}
 		if len(danger) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<span aria-hidden=\"true\" class=\"lg:hidden shrink-0 w-px my-1 mx-1 bg-border\"></span><p class=\"hidden lg:block font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive\">Danger zone</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p class=\"font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive\">Danger zone</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -161,7 +161,7 @@ func settingsSidebarLink(it SettingsSidebarItem, on bool) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(it.Href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 84, Col: 31}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 83, Col: 31}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
@@ -174,7 +174,7 @@ func settingsSidebarLink(it SettingsSidebarItem, on bool) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(it.Label).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 85, Col: 23}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 84, Col: 23}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {
@@ -234,7 +234,7 @@ func settingsSidebarLink(it SettingsSidebarItem, on bool) templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(it.Label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 96, Col: 12}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 95, Col: 12}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
@@ -252,7 +252,7 @@ func settingsSidebarLink(it SettingsSidebarItem, on bool) templ.Component {
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(it.Count)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 98, Col: 75}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/settings_sidebar.templ`, Line: 97, Col: 75}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {

@@ -139,7 +139,7 @@ func TestHeatmapLarge_RendersOneMonthRowAtEachMonthStart(t *testing.T) {
 	if n := strings.Count(out, "mb-1 text-xs"); n != 1 {
 		t.Fatalf("got %d month rows, want 1", n)
 	}
-	const cell = `<div class="whitespace-nowrap">`
+	const cell = `<div data-strip-label class="whitespace-nowrap">`
 	if n := strings.Count(out, cell); n != 13 {
 		t.Fatalf("got %d label cells, want one per week column (13)", n)
 	}

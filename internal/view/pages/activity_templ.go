@@ -160,7 +160,7 @@ func activityScopeTab(label, value, current, href string, counts map[string]int,
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"px-3 py-2.5 border-b -mb-px border-foreground font-medium inline-flex items-center gap-1.5\" aria-current=\"page\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"shrink-0 px-3 py-2.5 border-b -mb-px border-foreground font-medium inline-flex items-center gap-1.5\" aria-current=\"page\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -195,7 +195,7 @@ func activityScopeTab(label, value, current, href string, counts map[string]int,
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" class=\"px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" class=\"shrink-0 px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -250,7 +250,7 @@ func Activity(data view.ActivityData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"mb-6\"><h1 class=\"text-2xl font-semibold tracking-tight\">Activity feed</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Everything that&#39;s happened on your repos and the ones you watch.</p></section><nav class=\"mb-6 flex items-center gap-1 border-b border-border text-sm\" aria-label=\"Activity scope\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"mb-6\"><h1 class=\"text-2xl font-semibold tracking-tight\">Activity feed</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Everything that&#39;s happened on your repos and the ones you watch.</p></section><nav data-scroll-strip class=\"mb-6 flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\" aria-label=\"Activity scope\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

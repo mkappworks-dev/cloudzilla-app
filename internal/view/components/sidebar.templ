@@ -117,7 +117,7 @@ templ LabelSidebar(owner, repoName string, itemNumber int, kind string, labels [
 			</div>
 			<div class="flex flex-wrap gap-1">
 				if len(labels) == 0 {
-					<span class="text-xs text-muted-foreground">None yet</span>
+					<span class="text-xs text-muted-foreground">No labels</span>
 				} else {
 					for _, lbl := range labels {
 						@LabelChip(lbl.Name, lbl.Color)
@@ -195,7 +195,7 @@ templ AssigneeSidebar(owner, repoName string, itemNumber int, kind string, assig
 			</div>
 			<div class="space-y-1">
 				if len(assignees) == 0 {
-					<span class="text-xs text-muted-foreground">No one assigned</span>
+					<span class="text-xs text-muted-foreground">No assignees</span>
 				} else {
 					for _, a := range assignees {
 						<div class="flex items-center gap-2 text-[13px]">

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 18 and 19; Claude shard 2 (findings 13 and 14) and shard 3 (20). States `pull-files`, `w12-pull-files-wrap`, `pull-unresolved-link-viewport`, `pull-unresolved-threads-2`.
 
@@ -17,6 +17,6 @@ At 390 two line-number gutters take about 100 of 340 px and the hunk header trun
 
 ## Acceptance criteria
 
-- [ ] At 390 the first diff line shows on the first screen and the hunk header reads in full
-- [ ] Threads span the diff at 1440
-- [ ] Mock and real match in both themes
+- [x] At 390 the first diff line shows on the first screen and the hunk header reads in full
+- [x] Threads span the diff at 1440
+- [x] Mock and real match in both themes

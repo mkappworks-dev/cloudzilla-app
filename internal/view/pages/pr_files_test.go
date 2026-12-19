@@ -609,3 +609,25 @@ func TestPullFiles_AnonymousViewerSeesNoViewedControls(t *testing.T) {
 		t.Error("an anonymous page must not collapse any file")
 	}
 }
+
+func TestPullFiles_MarksConflictingFilesInTheListTreeAndHeader(t *testing.T) {
+	data := filesData(nil)
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{modifiedFile("a.go"), modifiedFile("b.go")}}
+	data.Tree = []components.DiffFileTreeItem{
+		{Path: "a.go", Anchor: "diff-0", Conflict: true},
+		{Path: "b.go", Anchor: "diff-1"},
+	}
+	data.Conflicts = map[string]bool{"a.go": true}
+
+	out := renderHTML(t, pullFilesBody(data))
+	if n := strings.Count(out, "(conflicts with the base branch)"); n != 2 {
+		t.Errorf("the list and the tree should each mark a.go once, got %d", n)
+	}
+	if n := strings.Count(out, "data-file-conflict"); n != 1 {
+		t.Errorf("only a.go's header should carry the badge, got %d", n)
+	}
+	header := out[strings.Index(out, `id="diff-0"`):strings.Index(out, `id="diff-1"`)]
+	if !strings.Contains(header, "data-file-conflict") {
+		t.Errorf("the badge should be on a.go's header")
+	}
+}

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 58 and 59; Claude shard 2 (findings 21 and 23), shard 6 (1 and 2) and shard 7 (14). States `project-board`, `project-detail-board`, `w11-board-filter-hash`, `w14-board-label-menu-unknown`, `w14-projects-row-menu`, `projects`.
 
@@ -18,6 +18,6 @@ At 820 the third column is cut with no cue and Add column is off-screen. At 390 
 
 ## Acceptance criteria
 
-- [ ] A filtered phone board shows where its matches are
-- [ ] No row menu holds only a destructive item
-- [ ] Mock and real match in both themes
+- [x] A filtered phone board shows where its matches are
+- [x] No row menu holds only a destructive item
+- [x] Mock and real match in both themes

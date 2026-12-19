@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 2, 3 and 5; Claude shard 2 (findings 2, 6 and 7), shard 3 (1–3), shard 4 (1–3), shard 5 (31) and shard 7 (26). States `actions-run`, `actions-run-statuses`, `actions-run-failed-job`, `pull-checks`, `w14-log-viewer-next-match`.
 
@@ -19,6 +19,6 @@ At 1440 the cancelled job `integration-with-a-rather-long-job-name-for-truncatio
 
 ## Acceptance criteria
 
-- [ ] No job name wraps beyond one line at 1440
-- [ ] The summary count matches the job rows for a run with a skipped job
-- [ ] Mock and real match in both themes
+- [x] No job name wraps beyond one line at 1440
+- [x] The summary count matches the job rows for a run with a skipped job
+- [x] Mock and real match in both themes

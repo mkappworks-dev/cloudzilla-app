@@ -171,7 +171,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					} else {
 						@mergeNoteIcon()
 						<span class={ "flex-1", mergeRowTextWithAction } data-merge-note="behind">
-							{ aheadBehindDescription(d.Ahead, d.Behind) } · not required to merge
+							{ aheadBehindDescription(d.Ahead, d.Behind) } · Updating the branch is optional
 							if d.CanUpdateBranch {
 								<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
 							}
@@ -218,7 +218,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
 						<span class="flex-1">
 							<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
-							{ " · not required to merge" }
+							{ " · Resolving them is optional" }
 						</span>
 					</li>
 				}
@@ -712,7 +712,7 @@ func mergeBase(d MergeabilityBoxData) string {
 }
 
 // Below sm a row's action drops under its text, in line with the text past the 15px icon and the gap-x-3: beside it,
-// "commits ahead … · not required to merge" wrapped to six lines at 390.
+// "commits ahead … · Updating the branch is optional" wrapped to six lines at 390.
 const (
 	// The icon keeps to the first line of text rather than centring on text and button together.
 	mergeRowWithAction     = "max-sm:items-start max-sm:[&>svg]:mt-0.5"
@@ -827,9 +827,6 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
-		if d.Behind > 0 {
-			return "Nothing blocks this pull request. Updating the branch is optional."
-		}
 		return "Nothing blocks this pull request."
 	case mergeConflicts:
 		return "Merging is blocked until they are resolved."

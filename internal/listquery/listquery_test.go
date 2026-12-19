@@ -311,6 +311,9 @@ func TestReadinessAndInboxQualifiers(t *testing.T) {
 	if u := Parse("ci:green").Unrecognized(); len(u) != 1 || !strings.Contains(u[0], "passing") {
 		t.Errorf("Unrecognized = %v", u)
 	}
+	if got := Parse("ci:none"); got.CI != "none" || got.String() != "ci:none" {
+		t.Errorf("ci:none = %+v", got)
+	}
 }
 
 func TestCloseQualifier(t *testing.T) {

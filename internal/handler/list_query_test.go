@@ -107,7 +107,8 @@ func TestListFilterDataChipsAndMenus(t *testing.T) {
 	for _, c := range d.Chips {
 		chips = append(chips, c.Label)
 	}
-	if want := []string{"author:priya", "label:bug", "label:ui", "no:milestone", "sort:updated"}; !reflect.DeepEqual(chips, want) {
+	// The order shows on the Sort button, not as a chip.
+	if want := []string{"author:priya", "label:bug", "label:ui", "no:milestone"}; !reflect.DeepEqual(chips, want) {
 		t.Errorf("chips = %v, want %v", chips, want)
 	}
 	if got := d.Chips[1].RemoveHref; got != "/o/r/issues?q=author%3Apriya+no%3Amilestone+label%3Aui+sort%3Aupdated+crash" &&
@@ -254,5 +255,19 @@ func TestForeignQualifiersAreDroppedWithANotice(t *testing.T) {
 		if len(notes) != 1 || !strings.Contains(notes[0], "applies to discussions") {
 			t.Errorf("account list (issues=%v) notes = %q", issues, notes)
 		}
+	}
+}
+
+func TestFilteredTabCounts(t *testing.T) {
+	var asked []string
+	got, err := filteredTabCounts([]string{"open", "closed"}, "open", 1, func(s string) (int, error) {
+		asked = append(asked, s)
+		return 3, nil
+	})
+	if err != nil || got["open"] != 1 || got["closed"] != 3 {
+		t.Errorf("counts = %v, %v; want open 1 from the list's own total, closed 3", got, err)
+	}
+	if !reflect.DeepEqual(asked, []string{"closed"}) {
+		t.Errorf("counted %v; want only the other tab", asked)
 	}
 }

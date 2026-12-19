@@ -28,31 +28,44 @@
       <p class="mt-1 text-[13px] text-muted-foreground">Describe the bug, request, or task — the more context, the faster it gets triaged.</p>
     </section>
 
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Issue templates" data-form-state>
-          <a href="issue_new.html?template=bug_report" title="Something is broken or behaves unexpectedly." class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] font-medium hover:bg-muted/50 transition">Bug report</a>
-          <a href="issue_new.html?template=feature_request" title="Suggest an idea for Cloudzilla." class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] font-medium hover:bg-muted/50 transition">Feature request</a>
-          <a href="issue_new.html?template=question" class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] font-medium hover:bg-muted/50 transition">Question</a>
-          <a href="issue_new.html?blank=1" class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] text-muted-foreground hover:bg-muted/50 transition">Blank issue</a>
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="issue-template-label" data-form-state data-template-chips>
+          <span id="issue-template-label" class="text-[12px] font-medium text-muted-foreground mr-1">Template</span>
+          <a href="issue_new.html?template=bug_report" title="Something is broken or behaves unexpectedly." class="inline-flex items-center gap-1.5 px-3 h-8 rounded-md border text-[13px] font-medium transition border-input bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground">Bug report</a>
+          <a href="issue_new.html?template=feature_request" title="Suggest an idea for Cloudzilla." class="inline-flex items-center gap-1.5 px-3 h-8 rounded-md border text-[13px] font-medium transition border-input bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground">Feature request</a>
+          <a href="issue_new.html?template=question" class="inline-flex items-center gap-1.5 px-3 h-8 rounded-md border text-[13px] font-medium transition border-input bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground">Question</a>
+          <a href="issue_new.html?blank=1" title="Start from an empty body" aria-current="true" class="inline-flex items-center gap-1.5 px-3 h-8 rounded-md border text-[13px] font-medium transition border-primary ring-1 ring-primary bg-primary/10 text-foreground">Blank issue<span class="ml-auto grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></a>
     </div>
 
     <!-- Mock only: ?chooser=1 shows the template chooser, which the real page shows before a template is picked. -->
     <section aria-labelledby="templates" data-chooser-state hidden>
       <h2 id="templates" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Templates</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <a href="issue_new.html?template=bug_report" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-          <p class="text-[13px] font-medium">Bug report</p>
-          <p class="mt-1 text-[12px] text-muted-foreground">Something is broken or behaves unexpectedly.</p>
+        <a href="issue_new.html?template=bug_report" class="group flex items-center gap-3 rounded-md border border-border bg-card p-4 hover:bg-muted/50 hover:border-input transition">
+          <span class="min-w-0 flex-1">
+            <span class="block text-[13px] font-medium">Bug report</span>
+            <span class="mt-1 block text-[12px] text-muted-foreground">Something is broken or behaves unexpectedly.</span>
+          </span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
         </a>
-        <a href="issue_new.html?template=feature_request" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-          <p class="text-[13px] font-medium">Feature request</p>
-          <p class="mt-1 text-[12px] text-muted-foreground">Suggest an idea for Cloudzilla.</p>
+        <a href="issue_new.html?template=feature_request" class="group flex items-center gap-3 rounded-md border border-border bg-card p-4 hover:bg-muted/50 hover:border-input transition">
+          <span class="min-w-0 flex-1">
+            <span class="block text-[13px] font-medium">Feature request</span>
+            <span class="mt-1 block text-[12px] text-muted-foreground">Suggest an idea for Cloudzilla.</span>
+          </span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
         </a>
-        <a href="issue_new.html?template=question" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-          <p class="text-[13px] font-medium">Question</p>
+        <a href="issue_new.html?template=question" class="group flex items-center gap-3 rounded-md border border-border bg-card p-4 hover:bg-muted/50 hover:border-input transition">
+          <span class="min-w-0 flex-1">
+            <span class="block text-[13px] font-medium">Question</span>
+          </span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
         </a>
-        <a href="issue_new.html?blank=1" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-          <p class="text-[13px] font-medium text-muted-foreground">Blank issue</p>
-          <p class="mt-1 text-[12px] text-muted-foreground">Start from an empty body.</p>
+        <a href="issue_new.html?blank=1" class="group flex items-center gap-3 rounded-md border border-border bg-card p-4 hover:bg-muted/50 hover:border-input transition">
+          <span class="min-w-0 flex-1">
+            <span class="block text-[13px] font-medium">Blank issue</span>
+            <span class="mt-1 block text-[12px] text-muted-foreground">Start from an empty body.</span>
+          </span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
         </a>
       </div>
           <div data-contact hidden class="mt-6">
@@ -134,7 +147,7 @@
                 <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span>
                 <a href="profile.html" class="font-medium hover:underline truncate">daisy</a>
               </div>
-                  <span data-empty class="text-xs text-muted-foreground">No one assigned</span>
+                  <span data-empty class="text-xs text-muted-foreground">No assignees</span>
                 </div>
               </div>
             </section>
@@ -188,7 +201,7 @@
               <span data-entry="enhancement" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e">enhancement</span>
               <span data-entry="performance" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7">performance</span>
               <span data-entry="documentation" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#06b6d438;--label-border:#06b6d48c;--label-fg:#046d7f;--label-dark-fg:#06b6d4">documentation</span>
-                  <span data-empty class="text-xs text-muted-foreground">None yet</span>
+                  <span data-empty class="text-xs text-muted-foreground">No labels</span>
                 </div>
               </div>
             </section>
@@ -347,7 +360,7 @@
                 </a>
               </li>
                 </ul>
-                <p data-empty class="text-xs text-muted-foreground">No linked PRs yet.</p>
+                <p data-empty class="text-xs text-muted-foreground">No linked pull requests</p>
               </div>
             </section>
 
@@ -543,6 +556,14 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       feature_request: { title: '', labels: ['enhancement'], assignees: [], body: '## The problem\n\n## The idea\n' }
     }[q.get('template')];
     if (!T) return;
+    var chips = document.querySelectorAll('[data-template-chips] a');
+    var check = chips[chips.length - 1].querySelector('span');
+    chips.forEach(function (a) {
+      var on = a.getAttribute('href').endsWith('template=' + q.get('template'));
+      'border-primary ring-1 ring-primary bg-primary/10 text-foreground'.split(' ').forEach(function (c) { a.classList.toggle(c, on); });
+      'border-input bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground'.split(' ').forEach(function (c) { a.classList.toggle(c, !on); });
+      if (on) { a.setAttribute('aria-current', 'true'); a.appendChild(check); } else a.removeAttribute('aria-current');
+    });
     document.getElementById('title').value = T.title;
     document.querySelector('#issue-new-form textarea').value = T.body;
     T.labels.concat(T.assignees).forEach(function (key) {

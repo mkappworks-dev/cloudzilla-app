@@ -2,6 +2,7 @@ package pages
 
 import (
 	"encoding/json"
+	"slices"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -9,14 +10,25 @@ import (
 )
 
 // groupActivityRows maps newest-first events to rows, folding adjacent identical events by one actor into a single row
-// with a count; pushes to one branch also sum their commits. It never looks past the slice, so a group cannot span
-// pages, and it works on a fetched page so row-based counts and the heatmap stay untouched.
+// with a count; pushes to one branch also sum their commits, and one actor's run of stars lists its other repositories
+// on the first star's row. It never looks past the slice, so a group cannot span pages, and it works on a fetched page
+// so row-based counts and the heatmap stay untouched.
 func groupActivityRows(events []model.Event) []components.ActivityRowData {
 	rows := make([]components.ActivityRowData, 0, len(events))
 	var prevKey string
-	for _, e := range events {
+	for i, e := range events {
 		row := eventToActivityRow(e)
 		row.WhenISO = timefmt.ISO(e.CreatedAt)
+		if i > 0 && foldsStar(events[i-1], e) && len(rows) > 0 {
+			last := &rows[len(rows)-1]
+			if row.RepoName != last.RepoName || len(last.MoreRepos) > 0 {
+				if row.RepoName != last.RepoName && !slices.Contains(last.MoreRepos, row.RepoName) {
+					last.MoreRepos = append(last.MoreRepos, row.RepoName)
+				}
+				last.WhenTitle = "Since " + timefmt.DateTime(e.CreatedAt)
+				continue
+			}
+		}
 		key := activityGroupKey(e)
 		if key != "" && key == prevKey {
 			last := &rows[len(rows)-1]
@@ -34,6 +46,11 @@ func groupActivityRows(events []model.Event) []components.ActivityRowData {
 		prevKey = key
 	}
 	return rows
+}
+
+// foldsStar reports whether a star continues the previous event's run of stars by the same actor.
+func foldsStar(prev, e model.Event) bool {
+	return e.EventType == model.EventStar && prev.EventType == model.EventStar && prev.ActorName == e.ActorName
 }
 
 // activityGroupKey is empty for anything that must stay its own row. Other types key on the full payload so distinct

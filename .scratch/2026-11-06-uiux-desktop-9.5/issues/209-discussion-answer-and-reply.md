@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 56 and 57; Claude shard 3 (finding 36) and shard 6 (6). States `discussion-answers`, `w11-discussion-reply-to`, `w11-discussion-thread`.
 
@@ -17,6 +17,6 @@ One accepted reply carries the banner, an "Answer" badge, "Marked as answer" and
 
 ## Acceptance criteria
 
-- [ ] The answer is stated once and linked
-- [ ] The inline reply names its parent
-- [ ] Mock and real match in both themes
+- [x] The answer is stated once and linked
+- [x] The inline reply names its parent
+- [x] Mock and real match in both themes

@@ -2,6 +2,7 @@ package pages
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -103,8 +104,15 @@ func TestGroupActivityRows_IdenticalStarsCount(t *testing.T) {
 	}
 }
 
-func TestGroupActivityRows_RunSplitByOtherEvent(t *testing.T) {
-	rows := groupActivityRows([]model.Event{starEvent("mk", "w"), starEvent("mk", "other"), starEvent("mk", "w")})
+func TestGroupActivityRows_StarsAcrossRepositoriesFoldIntoOneRow(t *testing.T) {
+	rows := groupActivityRows([]model.Event{starEvent("mk", "w"), starEvent("mk", "other"), starEvent("mk", "w"), starEvent("mk", "third")})
+	if len(rows) != 1 || rows[0].RepoName != "acme/w" || !slices.Equal(rows[0].MoreRepos, []string{"acme/other", "acme/third"}) {
+		t.Fatalf("rows = %+v; want one row for acme/w listing the other two", rows)
+	}
+}
+
+func TestGroupActivityRows_StarRunEndsAtAnotherActor(t *testing.T) {
+	rows := groupActivityRows([]model.Event{starEvent("mk", "w"), starEvent("ab", "other"), starEvent("mk", "third")})
 	if len(rows) != 3 {
 		t.Fatalf("rows = %d, want 3", len(rows))
 	}

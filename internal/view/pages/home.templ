@@ -207,17 +207,17 @@ templ Home(data view.HomeData) {
 									<colgroup>
 										<col style="width: 28px"/>
 										<col/>
-										<col style="width: 120px"/>
+										<col class="max-sm:hidden" style="width: 120px"/>
 										<col style="width: 90px"/>
-										<col style="width: 120px"/>
+										<col class="max-sm:hidden" style="width: 120px"/>
 									</colgroup>
 									<thead>
 										<tr class="border-b border-border text-[12px] font-mono uppercase tracking-wider text-muted-foreground">
 											<th scope="col" class="border-l-2 border-l-transparent px-4 py-2.5 font-normal"><span class="sr-only">Visibility</span></th>
 											<th scope="col" class="px-4 py-2.5 font-normal">Name</th>
-											<th scope="col" class="px-4 py-2.5 font-normal">Language</th>
+											<th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal">Language</th>
 											<th scope="col" class="px-4 py-2.5 font-normal text-right" abbr="Pull requests">PRs</th>
-											<th scope="col" class="px-4 py-2.5 font-normal text-right">Updated</th>
+											<th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal text-right">Updated</th>
 										</tr>
 									</thead>
 									<tbody>
@@ -237,10 +237,19 @@ templ Home(data view.HomeData) {
 														<span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Archived</span>
 													}
 													if repo.Description != "" {
-														<p class="text-[12px] text-muted-foreground truncate mt-0.5 font-normal">{ repo.Description }</p>
+														<p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">{ repo.Description }</p>
 													}
+													// Below sm the Language and Updated columns are gone (Language clipped to "Pythor"), so they join the name.
+													<span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+														if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
+															<span class="h-1.5 w-1.5 rounded-full" style={ "background-color: " + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
+															{ *repo.PrimaryLanguage }
+															<span aria-hidden="true">·</span>
+														}
+														<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ "Updated " + timefmt.Relative(repo.UpdatedAt) }</time>
+													</span>
 												</th>
-												<td class="px-4 py-3">
+												<td class="max-sm:hidden px-4 py-3">
 													if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
 														<span class="flex items-center gap-1.5 text-[12px] text-muted-foreground">
 															<span class="h-1.5 w-1.5 rounded-full" style={ "background-color: " + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
@@ -252,7 +261,7 @@ templ Home(data view.HomeData) {
 													<span class="sr-only">Open pull requests: </span>
 													{ strconv.Itoa(data.RepoOpenPRs[repo.ID]) }
 												</td>
-												<td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">
+												<td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">
 													<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
 												</td>
 											</tr>
