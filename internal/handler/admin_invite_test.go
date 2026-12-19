@@ -55,9 +55,9 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 	}
 
 	page := adminRequest(t, h, http.MethodGet, "/admin/users", token, nil)
-	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), ">Invite user<") ||
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), ">Create invite link<") ||
 		!strings.Contains(page.Body.String(), `href="/admin/settings#invitations"`) {
-		t.Fatalf("users page: %d, lacks the Invite user button or the invitations link", page.Code)
+		t.Fatalf("users page: %d, lacks the Create invite link button or the invitations link", page.Code)
 	}
 	before := pendingShown(t, page.Body.String())
 
@@ -154,7 +154,7 @@ func TestAdminInvite_WithOrgRole(t *testing.T) {
 	page := adminRequest(t, h, http.MethodGet, "/admin/users", token, nil).Body.String()
 	for _, want := range []string{`name="org"`, `name="org_role"`, `<option value="owner"`} {
 		if !strings.Contains(page, want) {
-			t.Errorf("Invite user dialog lacks %s", want)
+			t.Errorf("Create invite link dialog lacks %s", want)
 		}
 	}
 

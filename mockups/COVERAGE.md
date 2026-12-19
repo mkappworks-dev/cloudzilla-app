@@ -229,7 +229,7 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or a
   day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.
-- **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Invite user and New user dialogs,
+- **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Create invite link and Create account dialogs,
   `&state=link` shows the link (the invite's for neo@example.test, joining acme-corp as Owner), and
   `?dialog=invite&state=orgerror` the error for an unknown organization; the dialogs ask for the password first and show
   a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six stars.

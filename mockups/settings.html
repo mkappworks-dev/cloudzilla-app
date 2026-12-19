@@ -1065,7 +1065,8 @@
             Type <span class="font-mono text-foreground">cloudzilla</span> to confirm
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input id="visibility-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="visibility-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" aria-describedby="visibility-confirm-name-mismatch" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <p id="visibility-confirm-name-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn&#39;t match cloudzilla</p>
         </div>
       </div>
     </div>
@@ -1089,7 +1090,8 @@
             Type <span class="font-mono text-foreground">cloudzilla</span> to confirm
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input id="archive-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="archive-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" aria-describedby="archive-confirm-name-mismatch" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <p id="archive-confirm-name-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn&#39;t match cloudzilla</p>
         </div>
       </div>
     </div>
@@ -1113,7 +1115,8 @@
             Type <span class="font-mono text-foreground">cloudzilla</span> to confirm
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input id="delete-repo-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="delete-repo-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" aria-describedby="delete-repo-confirm-name-mismatch" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <p id="delete-repo-confirm-name-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn&#39;t match cloudzilla</p>
         </div>
       </div>
     </div>
@@ -1401,5 +1404,14 @@
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
+<script>
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (!t.id || !/-confirm-name$/.test(t.id)) return;
+  var off = t.value.trim() !== '' && t.value !== t.getAttribute('pattern');
+  document.getElementById(t.id + '-mismatch').hidden = !off;
+  if (off) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
+});
+</script>
 </body>
 </html>

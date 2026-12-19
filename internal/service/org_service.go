@@ -197,6 +197,11 @@ func (s *OrgService) SearchMembers(ctx context.Context, orgID int64, q string, r
 	return s.orgs.SearchMembers(ctx, orgID, q, role)
 }
 
+// ListNames returns every organization's name, for a superadmin's pickers.
+func (s *OrgService) ListNames(ctx context.Context) ([]string, error) {
+	return s.orgs.ListNames(ctx)
+}
+
 // ListOwnedByUser returns the organizations in which the given user has the owner role.
 // Used by the "new repository" form to populate the owner-selector with eligible orgs.
 func (s *OrgService) ListOwnedByUser(ctx context.Context, userID int64) ([]model.Organization, error) {

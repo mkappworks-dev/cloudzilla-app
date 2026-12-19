@@ -1,6 +1,8 @@
 package fragments
 
 import (
+	"slices"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -57,10 +59,24 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 	<form hx-post="/api/admin/invitations" hx-target={ "#" + AdminInviteDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create invitation link" data-validate novalidate class="p-5 space-y-4">
 		<input type="hidden" name="from" value="users"/>
 		<div id="invite-dialog-error" class="empty:hidden"></div>
-		@adminDialogHeading(AdminInviteDialogID, "Invite user", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
+		@adminDialogHeading(AdminInviteDialogID, "Create invite link", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
 		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true)
 		<div class="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-4">
-			@adminDialogField("invite-org", "org", "Organization", "text", "Organization name (optional)", data.Org, data.OrgError, false)
+			<div data-field>
+				<div class="space-y-1.5">
+					<label for="invite-org" class="block text-xs font-medium text-muted-foreground">Organization</label>
+					@components.Select(components.Invalid(templ.Attributes{"id": "invite-org", "name": "org", "class": "h-9 text-sm"}, "invite-org", data.OrgError)) {
+						<option value="" selected?={ data.Org == "" }>No organization</option>
+						if data.Org != "" && !slices.Contains(data.OrgNames, data.Org) {
+							<option value={ data.Org } selected>{ data.Org }</option>
+						}
+						for _, n := range data.OrgNames {
+							<option value={ n } selected?={ n == data.Org }>{ n }</option>
+						}
+					}
+				</div>
+				@components.FieldError("invite-org", data.OrgError)
+			</div>
 			<div class="space-y-1.5">
 				<label for="invite-org-role" class="block text-xs font-medium text-muted-foreground">Role</label>
 				@components.Select(templ.Attributes{"id": "invite-org-role", "name": "org_role", "class": "h-9 text-sm"}) {
@@ -69,7 +85,7 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 				}
 			</div>
 		</div>
-		<p class="-mt-2 text-xs text-muted-foreground">The new account joins this organization when the link is used. Owners can also create repositories and manage settings, members, and ownership; members need a collaborator role on each repository they work on.</p>
+		<p class="-mt-2 text-xs text-muted-foreground">The new account joins the organization when the link is used. Owners can also create repositories and manage settings, members, and ownership; members need a collaborator role on each repository they work on.</p>
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -115,20 +131,20 @@ templ AdminInviteCreated(data view.AdminInviteCreatedData) {
 }
 
 templ AdminNewUserForm(data view.AdminNewUserFormData) {
-	<form hx-post="/api/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create user" data-validate novalidate class="p-5 space-y-4">
+	<form hx-post="/api/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create account" data-validate novalidate class="p-5 space-y-4">
 		<div id="newuser-dialog-error" class="empty:hidden">
 			if data.Error != "" {
 				<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ data.Error }</div>
 			}
 		</div>
-		@adminDialogHeading(AdminNewUserDialogID, "New user", "Creates the account without a usable password and gives you a 24-hour link to set one.")
+		@adminDialogHeading(AdminNewUserDialogID, "Create account", "Creates the account without a usable password and gives you a 24-hour link to set one.")
 		@adminDialogField("newuser-username", "username", "Username", "text", "alice", data.Username, data.UsernameError, true)
 		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", data.Email, data.EmailError, true)
 		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", data.Name, "", false)
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-				Create user
+				Create account
 			}
 		</div>
 	</form>
