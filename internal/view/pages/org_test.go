@@ -129,6 +129,26 @@ func TestOrg_ShowAllPeople(t *testing.T) {
 	}
 }
 
+// The avatar summary repeats the members, so only the Overview shows it; beside a filter it would contradict it.
+func TestOrg_PeopleSummaryOnOverviewOnly(t *testing.T) {
+	data := orgWithMembers(3)
+	if out := renderOrg(t, data); !strings.Contains(out, `id="org-people-heading"`) {
+		t.Error("overview lacks the people summary")
+	}
+	for name, set := range map[string]func(*view.OrgData){
+		"people":       func(d *view.OrgData) { d.ShowAllPeople = true; d.People = nil; d.PeopleQuery = "zzz" },
+		"teams":        func(d *view.OrgData) { d.ShowTeams = true },
+		"packages":     func(d *view.OrgData) { d.ShowPackages = true },
+		"repositories": func(d *view.OrgData) { d.ShowAllRepos = true },
+	} {
+		d := orgWithMembers(3)
+		set(&d)
+		if out := renderOrg(t, d); strings.Contains(out, `id="org-people-heading"`) {
+			t.Errorf("%s tab repeats the people summary", name)
+		}
+	}
+}
+
 func TestOrg_PeopleSearch(t *testing.T) {
 	data := orgWithMembers(13)
 	data.ShowAllPeople = true

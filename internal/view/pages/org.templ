@@ -187,35 +187,36 @@ templ Org(data view.OrgData) {
 				</div>
 
 				<aside class="space-y-7">
-					<section id="org-people-heading" aria-labelledby="people-heading">
-						<div class="flex items-baseline justify-between mb-2">
-							<h2 id="people-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground">
-								People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
-							</h2>
-							if data.MemberCount > 12 && !data.ShowAllPeople {
-								<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-xs text-primary hover:underline">View all</a>
-							}
-						</div>
-						if len(data.Members) > 0 {
-							<div class="flex flex-wrap gap-1.5">
-								for i, m := range data.Members {
-									if i < 12 {
-										<a href={ templ.SafeURL("/" + m.Username) } title={ m.Username } class="hover:opacity-80">
-											@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
-										</a>
-									}
-								}
+					if orgOverviewTab(data) {
+						<section id="org-people-heading" aria-labelledby="people-heading">
+							<div class="flex items-baseline justify-between mb-2">
+								<h2 id="people-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground">
+									People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
+								</h2>
 								if data.MemberCount > 12 {
-									<span class="inline-grid place-items-center h-7 w-7 rounded-sm bg-accent border border-border text-xs text-muted-foreground">
-										+{ strconv.Itoa(data.MemberCount - 12) }
-									</span>
+									<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-xs text-primary hover:underline">View all</a>
 								}
 							</div>
-						} else {
-							<p class="text-[12px] text-muted-foreground">No members yet.</p>
-						}
-					</section>
-
+							if len(data.Members) > 0 {
+								<div class="flex flex-wrap gap-1.5">
+									for i, m := range data.Members {
+										if i < 12 {
+											<a href={ templ.SafeURL("/" + m.Username) } title={ m.Username } class="hover:opacity-80">
+												@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
+											</a>
+										}
+									}
+									if data.MemberCount > 12 {
+										<span class="inline-grid place-items-center h-7 w-7 rounded-sm bg-accent border border-border text-xs text-muted-foreground">
+											+{ strconv.Itoa(data.MemberCount - 12) }
+										</span>
+									}
+								</div>
+							} else {
+								<p class="text-[12px] text-muted-foreground">No members yet.</p>
+							}
+						</section>
+					}
 					if len(data.TopLangs) > 0 {
 						<section aria-labelledby="org-langs-heading">
 							<h2 id="org-langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
@@ -321,6 +322,11 @@ templ orgTeamsList(data view.OrgData) {
 			@components.EmptyStateWithHint("No teams yet.", "A team groups members of "+data.Org.Name+" under one name and gives them a role on chosen repositories.")
 		}
 	</section>
+}
+
+// orgOverviewTab is the tab the People summary belongs to; every other tab lists or filters something else.
+func orgOverviewTab(data view.OrgData) bool {
+	return !data.ShowAllPeople && !data.ShowTeams && !data.ShowPackages && !data.ShowAllRepos
 }
 
 func orgRoleDisplay(role model.OrgRole) string {
