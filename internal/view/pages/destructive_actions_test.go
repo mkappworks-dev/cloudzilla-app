@@ -103,22 +103,20 @@ func TestRepoSettings_VisibilityIsForManagersAndOthersSeeNothing(t *testing.T) {
 	}
 }
 
-func TestRowDeleteButtons_AreQuietIcons(t *testing.T) {
+func TestProjectRow_DeleteIsInTheRowMenu(t *testing.T) {
 	projects := render(t, pages.Projects(view.ProjectsData{
 		Owner: "alice", RepoName: "r", CanWrite: true, StateFilter: "open", OpenCount: 1,
 		Items: []service.ProjectListView{{Project: model.Project{ID: 3, Name: "Roadmap"}}},
 	}))
-	label := `aria-label="Delete project Roadmap"`
-	if !strings.Contains(projects, label) {
-		t.Errorf("no %s", label)
+	for _, want := range []string{`aria-label="Actions for project Roadmap"`, `role="menu"`, `role="menuitem"`, "Delete project…", `data-confirm-label="Delete project"`} {
+		if !strings.Contains(projects, want) {
+			t.Errorf("project row lacks %q", want)
+		}
 	}
-	for _, loud := range []string{filledDestructive, "border-destructive/40", ">Delete<"} {
+	for _, loud := range []string{filledDestructive, "border-destructive/40", `aria-label="Delete project Roadmap"`} {
 		if strings.Contains(dialogsAndScripts.ReplaceAllString(projects, ""), loud) {
 			t.Errorf("project row still has %q", loud)
 		}
-	}
-	if !strings.Contains(projects, "<svg") {
-		t.Error("project delete is not an icon")
 	}
 }
 
@@ -141,16 +139,6 @@ func TestRefRows_ShareTheQuietIconDeleteAndHistoryLink(t *testing.T) {
 		if strings.Contains(tc.out, "border-destructive/40") || regexp.MustCompile(`</svg>\s*Delete\s*</button>`).MatchString(tc.out) {
 			t.Errorf("%s row still has the red labelled Delete", name)
 		}
-	}
-}
-
-func TestProjectRow_DeleteIsNamed(t *testing.T) {
-	out := render(t, pages.Projects(view.ProjectsData{
-		Owner: "alice", RepoName: "r", CanWrite: true, StateFilter: "open", OpenCount: 1,
-		Items: []service.ProjectListView{{Project: model.Project{ID: 3, Name: "Roadmap"}}},
-	}))
-	if !strings.Contains(out, "Delete project\n") && !strings.Contains(out, "Delete project</button>") {
-		t.Error("the project row's delete control has no visible label")
 	}
 }
 
