@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -210,6 +211,35 @@ func TestAdminInviteForm_OrganizationIsAPicker(t *testing.T) {
 	for _, want := range []string{`<option value="acme">acme</option>`, `<option value="globex">globex</option>`, `<option value="gone" selected>gone</option>`, `aria-invalid="true"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("invite form lacks %s", want)
+		}
+	}
+}
+
+func TestAdminInviteForm_RoleOnlyWithAnOrganization(t *testing.T) {
+	render := func(org string) string {
+		var sb strings.Builder
+		if err := fragments.AdminInviteForm(view.AdminInviteFormData{Org: org, OrgNames: []string{"acme"}}).Render(context.Background(), &sb); err != nil {
+			t.Fatal(err)
+		}
+		return sb.String()
+	}
+	if n := strings.Count(render(""), `hidden x-bind:hidden="!org"`); n != 2 {
+		t.Errorf("with no organization, want the role and its help hidden, got %d hidden", n)
+	}
+	if n := strings.Count(render("acme"), `hidden x-bind:hidden="!org"`); n != 0 {
+		t.Errorf("with an organization, want the role shown, got %d hidden", n)
+	}
+}
+
+func TestAdminNewUserForm_ShowsUsernameRules(t *testing.T) {
+	var sb strings.Builder
+	if err := fragments.AdminNewUserForm(view.AdminNewUserFormData{}).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	for _, want := range []string{components.UsernameRules, `aria-describedby="newuser-username-hint"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("create form lacks %s", want)
 		}
 	}
 }

@@ -3,6 +3,8 @@ package fragments
 import (
 	"strings"
 
+	"github.com/a-h/templ"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -13,4 +15,11 @@ func topicNames(topics []model.Topic) string {
 		names[i] = t.Name
 	}
 	return strings.Join(names, ", ")
+}
+
+func fieldHintAttrs(attrs templ.Attributes, id, hint string) templ.Attributes {
+	if hint != "" {
+		attrs["aria-describedby"] = id + "-hint"
+	}
+	return attrs
 }

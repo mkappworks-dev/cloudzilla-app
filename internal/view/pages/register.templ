@@ -24,7 +24,7 @@ templ Register(data view.RegisterData) {
 						"value":            data.Username,
 						"aria-describedby": "username-hint",
 					}, "username", data.FieldErrors["username"]))
-					<p id="username-hint" class="text-xs text-muted-foreground">Letters, numbers, - and _. Up to 39 characters.</p>
+					<p id="username-hint" class="text-xs text-muted-foreground">{ components.UsernameRules }</p>
 					@components.FieldError("username", data.FieldErrors["username"])
 				</div>
 				<div data-field class="space-y-1.5">

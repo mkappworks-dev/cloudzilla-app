@@ -743,10 +743,11 @@ Superadmin generates token link → shares manually. No SMTP required.
 There are two entry points. The Invitations card on `/admin/settings#invitations` lists every invitation and gets the
 list back. **Create invite link** on `/admin/users` opens a dialog that posts `from=users` and gets back the full
 `<base_url>/invite/{token}` link with a Copy button in place of its form (the dialog also has the Organization picker,
-listing every organization, and Role fields; the card has the address alone, and lists each invitation's org and role),
-plus the page's "N pending invitations" line (invitations whose link still works, linking to the Settings card; hidden
-at zero). Both sit behind the [identity confirmation](#confirming-sensitive-actions). A refused address comes back as
-the dialog's form with an inline error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
+listing every organization, and a Role field shown only once an organization is chosen; the card has the address alone,
+and lists each invitation's org and role), plus the page's "N pending invitations" line (invitations whose link still
+works, linking to the Settings card; hidden at zero). Both sit behind the
+[identity confirmation](#confirming-sensitive-actions). A refused address comes back as the dialog's form with an inline
+error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
 
 `is_invited` users always bypass `allow_registration` and `allow_login` checks.
 
@@ -1065,10 +1066,11 @@ re-count in the same transaction (`keepActiveSuperadmin`), so of two admins remo
 
 ### Creating an account
 
-**Create account** on `/admin/users` opens a dialog (username, email, optional name) that posts to
-`POST /api/admin/users`, behind the admin's [confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin`
-validates the username (`ValidateOwnerName`) and the address, and refuses a taken one (any case) with `ErrUsernameTaken`
-or `ErrEmailTaken`, which the dialog shows inline on the field. The account:
+**Create account** on `/admin/users` opens a dialog (username with registration's hint, `components.UsernameRules`;
+email; optional name) that posts to `POST /api/admin/users`, behind the admin's
+[confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin` validates the username (`ValidateOwnerName`)
+and the address, and refuses a taken one (any case) with `ErrUsernameTaken` or `ErrEmailTaken`, which the dialog shows
+inline on the field. The account:
 
 - gets a bcrypt hash of 32 random bytes nobody sees, not an empty hash: an empty one marks a single sign-on account,
   which `IssueLink` refuses and the forgot-password mail treats as having no password. No password signs it in until the
