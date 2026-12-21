@@ -57,7 +57,7 @@
         <h2 class="font-mono text-[13px] font-medium">retry.go</h2>
         <span class="ml-auto max-sm:hidden font-mono text-xs text-muted-foreground">25 lines · 0.5 KB</span>
         <div class="max-sm:ml-auto flex items-center gap-3">
-          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="const s = this.closest('section').querySelector('code'); czCopy(s.textContent, s).then(ok => { if (!ok) return; this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
           <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
         </div>
       </header>
@@ -93,7 +93,7 @@ func Do(ctx context.Context, attempts int, base time.Duration, fn func() error) 
         <h2 class="font-mono text-[13px] font-medium">retry_test.go</h2>
         <span class="ml-auto max-sm:hidden font-mono text-xs text-muted-foreground">20 lines · 0.3 KB</span>
         <div class="max-sm:ml-auto flex items-center gap-3">
-          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="const s = this.closest('section').querySelector('code'); czCopy(s.textContent, s).then(ok => { if (!ok) return; this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
           <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
         </div>
       </header>

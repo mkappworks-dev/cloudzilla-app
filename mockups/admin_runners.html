@@ -204,8 +204,7 @@
     if (e.target.closest('#confirm-go')) { $('confirm-dialog').close(); window.czToast(toastText); return; }
     var cp = e.target.closest('[data-copy]');
     if (cp) {
-      try { navigator.clipboard.writeText($(cp.dataset.copy).value); } catch (err) {}
-      window.czToast('Command copied');
+      window.czCopy($(cp.dataset.copy).value, $(cp.dataset.copy)).then(function (ok) { cp.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(function () { cp.textContent = 'Copy command'; }, ok ? 1500 : 8000); });
     }
   });
 })();

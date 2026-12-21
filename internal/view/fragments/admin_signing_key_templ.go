@@ -126,7 +126,7 @@ func AdminSigningKey(data view.AdminSigningKeyFragData) templ.Component {
 			})
 			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 				"type":   "button",
-				"@click": "navigator.clipboard.writeText($refs.key.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+				"@click": "czCopy($refs.key.textContent, $refs.key).then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })",
 			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

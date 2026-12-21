@@ -574,7 +574,9 @@
     if (!b) return;
     var src = document.getElementById(b.dataset.copySource);
     var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.dataset.copy || src.value || src.innerText).trim();
-    if (navigator.clipboard && text) navigator.clipboard.writeText(text);
+    window.czCopy(text, src).then(function (ok) { if (ok) copied(b); });
+  });
+  function copied(b) {
     var c = b.querySelector('[data-icon-copy]'), d = b.querySelector('[data-icon-done]');
     var what = (b.getAttribute('aria-label') || 'Copy').replace(/^Copy /, '');
     var word = b.querySelector('[data-copy-word]');
@@ -592,7 +594,7 @@
       pill.setAttribute('data-copied-pill', '');
       pill.setAttribute('aria-hidden', 'true');
       // components.CopyText sits right of the hash it copies, so its pill goes above rather than over the hash.
-      pill.className = 'pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm ' +
+      pill.className = 'max-md:hidden pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm ' +
         (b.dataset.copyText !== undefined ? 'bottom-full left-1/2 mb-1 -translate-x-1/2' : 'right-full top-1/2 mr-1 -translate-y-1/2');
       pill.textContent = 'Copied';
       live = document.createElement('span');
@@ -603,12 +605,12 @@
       wrap.insertBefore(pill, b); wrap.appendChild(live);
     }
     pill.hidden = false; live.textContent = 'Copied ' + what;
-    c.hidden = true; d.hidden = false; b.classList.add('text-success');
+    c.toggleAttribute('hidden', true); d.toggleAttribute('hidden', false); b.classList.add('text-success');
     clearTimeout(b._copied);
     b._copied = setTimeout(function () {
-      c.hidden = false; d.hidden = true; b.classList.remove('text-success'); pill.hidden = true; live.textContent = '';
+      c.toggleAttribute('hidden', false); d.toggleAttribute('hidden', true); b.classList.remove('text-success'); pill.hidden = true; live.textContent = '';
     }, 2000);
-  });
+  }
 
   // Anything left unwired says so instead of failing silently: a `#` link or a button that changed nothing on the
   // page gets a toast. Editor toolbars and copy buttons act on text or the clipboard, which isn't a DOM change.
@@ -622,6 +624,21 @@
     setTimeout(function () { t.remove(); }, 2600);
   }
   window.czToast = toast;
+  // components.ToastContainer: copy.js reports a refused copy through the toast event.
+  document.addEventListener('toast', function (e) {
+    var d = e.detail, t = document.createElement('div');
+    t.className = 'fixed top-5 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 z-[100] flex items-center gap-2 rounded-lg border border-border-strong bg-popover px-3.5 py-2.5 text-[13px] text-popover-foreground shadow-lg';
+    t.setAttribute('role', 'status');
+    t.innerHTML = '<svg class="shrink-0 text-destructive" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>' +
+      '<span class="min-w-0"><span></span><code data-toast-text hidden class="block font-mono text-[12px] select-all [overflow-wrap:anywhere]"></code></span>' +
+      '<button type="button" aria-label="Dismiss notification" title="Dismiss notification" class="-mr-1 ml-1 shrink-0 inline-grid h-6 w-6 place-items-center rounded-sm text-muted-foreground hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>';
+    t.querySelector('span span').textContent = d.message;
+    var code = t.querySelector('code');
+    if (d.text) { code.textContent = d.text; code.hidden = false; } else code.remove();
+    t.querySelector('button').addEventListener('click', function () { t.remove(); });
+    document.body.appendChild(t);
+    if (d.duration !== 0) setTimeout(function () { t.remove(); }, 8000);
+  });
   // The click listener below runs in the capture phase: a target's own handler would otherwise change the page, and
   // the observer would count it, before the baseline is taken.
   var changes = 0;
@@ -1001,7 +1018,8 @@
 })();
 
 // The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges), meta-sep.js
-// (no line starts or ends on a "·") and popover-fit.js (a filter menu opens on the side that keeps it on-screen).
+// (no line starts or ends on a "·"), popover-fit.js (a filter menu opens on the side that keeps it on-screen) and
+// copy.js (a copy control confirms only what the browser copied).
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';
@@ -1012,6 +1030,9 @@
   var m = document.createElement('script');
   m.src = '/assets/meta-sep.js';
   document.head.appendChild(m);
+  var c = document.createElement('script');
+  c.src = '/assets/copy.js';
+  document.head.appendChild(c);
 })();
 
 // list-filter.js folds a filter bar's menus into one Filters button on a phone, as components.ListFilterBar does.

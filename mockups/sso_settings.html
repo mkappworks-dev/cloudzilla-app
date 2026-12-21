@@ -409,6 +409,6 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
 </script>
 <script src="shell.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
-<script>document.getElementById('saml-copy-acs').addEventListener('click', function () { navigator.clipboard && navigator.clipboard.writeText(document.getElementById('saml-instance-acs-url').textContent.trim()); window.czToast && window.czToast('Copied'); });</script>
+<script>document.getElementById('saml-copy-acs').addEventListener('click', function () { var u = document.getElementById('saml-instance-acs-url'); czCopy(u.textContent.trim(), u).then(function (ok) { if (ok) czToast('Copied'); }); });</script>
 </body>
 </html>

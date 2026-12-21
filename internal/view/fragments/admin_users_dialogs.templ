@@ -97,13 +97,14 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 
 // adminDialogLink shows a link once, with Copy; the dialog drops it on close.
 templ adminDialogLink(id, title, description, link string) {
-	<div class="p-5 space-y-4" x-data="{ copied: false }">
+	<div class="p-5 space-y-4" x-data="{ copy: '' }">
 		@adminDialogHeading(id, title, description)
 		{ children... }
 		<div class="flex items-center gap-2">
 			<code x-ref="link" class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs" title={ link }>{ link }</code>
-			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-on:click": "navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"}) {
-				<span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-on:click": "czCopy($refs.link.textContent, $refs.link).then(ok => { copy = ok ? 'Copied' : 'Copy failed'; setTimeout(() => copy = '', ok ? 1500 : 8000) })"}) {
+				// A toast would sit behind this dialog's backdrop, so the button also says when the copy failed.
+				<span x-text="copy || 'Copy'" aria-live="polite">Copy</span>
 			}
 		</div>
 		<div class="flex justify-end">

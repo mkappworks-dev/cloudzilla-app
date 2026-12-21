@@ -793,7 +793,7 @@ func commentMenu(data view.ThreadFragData, c view.RenderedLineComment) templ.Com
 }
 
 func copyLinkScript(threadID int64) string {
-	return "navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(() => document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })))"
+	return "czCopy(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(ok => { if (ok) document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })) })"
 }
 
 // LineCommentSlot is the empty row a "+" opens its new-thread form in.

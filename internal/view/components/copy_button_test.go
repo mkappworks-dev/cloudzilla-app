@@ -1,6 +1,12 @@
 package components
 
-import "testing"
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestCopyButton(t *testing.T) {
 	out := render(t, CopyButton("clone-url", "Copy clone URL"))
@@ -22,7 +28,7 @@ func TestCopyText(t *testing.T) {
 	out := render(t, CopyText("9c8e2a41f0b7", "Copy commit SHA"))
 	assertHas(t, out,
 		`aria-label="Copy commit SHA"`,
-		`navigator.clipboard.writeText(`,
+		`czCopy(`,
 		`9c8e2a41f0b7`,
 		`x-data="{ copied: false }"`,
 		`x-show="copied"`,
@@ -67,4 +73,21 @@ func TestListRowsHideStateBadge(t *testing.T) {
 
 func TestRequiredNote(t *testing.T) {
 	assertHas(t, render(t, RequiredNote()), `aria-hidden="true">*</span> Required`)
+}
+
+// A control that writes to the clipboard itself confirms a copy the browser may have refused; czCopy reports the refusal.
+func TestCopyControlsGoThroughCzCopy(t *testing.T) {
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || filepath.Ext(path) != ".templ" {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err == nil && strings.Contains(string(src), "clipboard.writeText") {
+			t.Errorf("%s calls clipboard.writeText; use czCopy from static/copy.js", path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }

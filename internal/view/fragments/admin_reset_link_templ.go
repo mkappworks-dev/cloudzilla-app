@@ -96,7 +96,7 @@ func AdminResetLink(data view.AdminResetLinkFragData) templ.Component {
 		})
 		templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 			"type":   "button",
-			"@click": "navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+			"@click": "czCopy($refs.link.textContent, $refs.link).then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })",
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 24 and 63; Claude shard 3 (6) and shard 4 (28).
 States `pull-conflicts-copied-viewport`, `repo-commits-copied-viewport`.
@@ -21,6 +21,6 @@ covers "siteadmin committed": ticket 203 moved it off the hash and onto the line
 
 ## Acceptance criteria
 
-- [ ] With the clipboard blocked, no copy control reports success
-- [ ] At 390 the confirmation covers no text
-- [ ] Mock and real match in both themes
+- [x] With the clipboard blocked, no copy control reports success
+- [x] At 390 the confirmation covers no text
+- [x] Mock and real match in both themes

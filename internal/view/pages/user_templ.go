@@ -358,7 +358,7 @@ func User(data view.UserData) templ.Component {
 				templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 					"x-data": "{ copied: false }",
 					"class":  "js-only",
-					"@click": "navigator.clipboard.writeText(window.location.origin + " + components.JSLiteral("/"+data.User.Username) + "); copied = true; setTimeout(() => copied = false, 1500)",
+					"@click": "czCopy(window.location.origin + " + components.JSLiteral("/"+data.User.Username) + ").then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 1500) })",
 				}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

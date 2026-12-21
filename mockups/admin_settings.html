@@ -366,7 +366,8 @@ You are responsible for activity under your account and for keeping your credent
     });
     $('sk-copy').addEventListener('click', function () {
       var b = this;
-      navigator.clipboard.writeText($('sk-public').textContent).then(function () {
+      czCopy($('sk-public').textContent, $('sk-public')).then(function (ok) {
+        if (!ok) return;
         b.textContent = 'Copied';
         setTimeout(function () { b.textContent = 'Copy'; }, 2000);
       });
