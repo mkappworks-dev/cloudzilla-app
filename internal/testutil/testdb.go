@@ -89,8 +89,11 @@ func Exec(t *testing.T, db *sql.DB, query string, args ...any) {
 // DeleteUsers deletes users along with the repositories they own. The repositories
 // go first, in their own statement: Postgres runs the NO ACTION checks on issue,
 // pull and comment authors before the owner cascade would have removed those rows.
+// Notifications go first for the same reason: actor_id is NO ACTION, and a
+// repository-less row (a follow) is only removed by the recipient cascade.
 func DeleteUsers(t *testing.T, db *sql.DB, ids ...int64) {
 	t.Helper()
+	Exec(t, db, `DELETE FROM notifications WHERE user_id = ANY($1) OR actor_id = ANY($1)`, ids)
 	Exec(t, db, `DELETE FROM repositories WHERE owner_id = ANY($1)`, ids)
 	Exec(t, db, `DELETE FROM users WHERE id = ANY($1)`, ids)
 }
