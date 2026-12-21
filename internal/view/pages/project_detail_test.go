@@ -635,3 +635,32 @@ func TestProjectDetail_StagePickerNamesEveryColumnWithItsCount(t *testing.T) {
 		t.Error("a board without columns has no stage picker")
 	}
 }
+
+func TestProjectDetail_ProjectMenuEditsClosesAndDeletes(t *testing.T) {
+	out := renderBoard(t, boardData(true))
+	for _, want := range []string{"Edit…", "Close project", "Delete project…", `id="edit-project-dialog"`, "Project deleted"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("board missing %q", want)
+		}
+	}
+	if strings.Contains(renderBoard(t, boardData(false)), "Actions for project") {
+		t.Error("a reader sees the project menu")
+	}
+}
+
+func TestProjectDetail_CardMenuReordersInItsColumn(t *testing.T) {
+	out := renderBoard(t, boardData(true))
+	for _, where := range []string{"top", "up", "down", "bottom"} {
+		if !strings.Contains(out, "reorderCard($el, &#39;"+where+"&#39;)") {
+			t.Errorf("the card menu cannot move a card %s", where)
+		}
+	}
+}
+
+func TestProjectDetail_CardDialogFooterSaysWhatIsSavedAndEndsWithDelete(t *testing.T) {
+	out := renderBoard(t, boardData(true))
+	summary, convert, del := strings.Index(out, `x-text="saveSummary"`), strings.Index(out, `x-ref="convertButton"`), strings.Index(out, `x-ref="deleteButton"`)
+	if summary < 0 || summary > convert || convert > del {
+		t.Errorf("want the save summary, Convert, then Delete (at %d, %d, %d)", summary, convert, del)
+	}
+}

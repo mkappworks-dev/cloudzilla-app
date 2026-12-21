@@ -12,7 +12,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"strconv"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -750,7 +750,7 @@ func Projects(data view.ProjectsData) templ.Component {
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							templ_7745c5c3_Err = projectRowMenu(data.Owner, data.RepoName, p).Render(ctx, templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = projectMenu(data.Owner, data.RepoName, p.Project, "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "window.location.reload()").Render(ctx, templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
@@ -784,8 +784,9 @@ func Projects(data view.ProjectsData) templ.Component {
 	})
 }
 
-// projectRowMenu keeps the permanent Delete one step away from the row on every width, after the everyday actions.
-func projectRowMenu(owner, repo string, p service.ProjectListView) templ.Component {
+// projectMenu is the menu of a project row and of the board itself. It keeps the permanent Delete one step away on every
+// width, after the everyday actions. afterDelete is a script: a list reloads, a board has no page left and goes to one.
+func projectMenu(owner, repo string, p model.Project, triggerClass, afterDelete string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -835,7 +836,7 @@ func projectRowMenu(owner, repo string, p service.ProjectListView) templ.Compone
 			})
 			templ_7745c5c3_Err = components.DropdownMenuTrigger(templ.Attributes{
 				"aria-label": "Actions for project " + name,
-				"class":      "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+				"class":      triggerClass,
 			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var40), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -888,7 +889,7 @@ func projectRowMenu(owner, repo string, p service.ProjectListView) templ.Compone
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var43 templ.ComponentScript = setProjectClosedJS(owner, repo, id, !p.IsClosed())
+					var templ_7745c5c3_Var43 templ.ComponentScript = setProjectClosedJS(owner, repo, id, p.ClosedAt == nil)
 					templ_7745c5c3_ElementScripts = append(templ_7745c5c3_ElementScripts, templ_7745c5c3_Var43)
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var43.Call)
 					if templ_7745c5c3_Err != nil {
@@ -912,7 +913,7 @@ func projectRowMenu(owner, repo string, p service.ProjectListView) templ.Compone
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if p.IsClosed() {
+				if p.ClosedAt != nil {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" class=\"shrink-0\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 12a9 9 0 0115-6.7L21 8\"></path><path d=\"M21 3v5h-5\"></path></svg> Reopen project")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -960,7 +961,7 @@ func projectRowMenu(owner, repo string, p service.ProjectListView) templ.Compone
 					"data-confirm-title":   "Delete " + name + "?",
 					"data-confirm-label":   "Delete project",
 					"data-confirm-danger":  "true",
-					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400)window.location.reload()"),
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){" + afterDelete + "}"),
 				}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var44), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -981,7 +982,7 @@ func projectRowMenu(owner, repo string, p service.ProjectListView) templ.Compone
 	})
 }
 
-// editProjectDialog is shared by every row: a row's Edit item fills it through the edit-project event.
+// editProjectDialog is shared by every projectMenu on the page: a menu's Edit item fills it through the edit-project event.
 func editProjectDialog(owner, repoName string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1018,7 +1019,7 @@ func editProjectDialog(owner, repoName string) templ.Component {
 			var templ_7745c5c3_Var47 string
 			templ_7745c5c3_Var47, templ_7745c5c3_Err = templruntime.NewAttributeExpression(owner).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/projects.templ`, Line: 254, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/projects.templ`, Line: 255, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var47)
 			if templ_7745c5c3_Err != nil {
@@ -1031,7 +1032,7 @@ func editProjectDialog(owner, repoName string) templ.Component {
 			var templ_7745c5c3_Var48 string
 			templ_7745c5c3_Var48, templ_7745c5c3_Err = templruntime.NewAttributeExpression(repoName).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/projects.templ`, Line: 255, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/projects.templ`, Line: 256, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var48)
 			if templ_7745c5c3_Err != nil {

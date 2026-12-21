@@ -128,8 +128,10 @@ templ ProjectDetail(data view.ProjectDetailData) {
 			@cardDialog(data)
 			if data.CanWrite {
 				@addColumnDialog()
+				@editProjectDialog(data.Owner, data.RepoName)
 			}
-			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="project-title">
+			<p class="sr-only" role="status" aria-live="polite" x-text="moved"></p>
+			<section class="flex items-start justify-between gap-4" aria-labelledby="project-title">
 				<div class="min-w-0">
 					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
@@ -152,17 +154,9 @@ templ ProjectDetail(data view.ProjectDetailData) {
 					<p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown by its badge.</p>
 				</div>
 				if data.CanWrite {
-					<button
-						type="button"
-						class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm"
-						onclick={ setProjectClosedJS(data.Owner, data.RepoName, data.Project.ID, data.Project.ClosedAt == nil) }
-					>
-						if data.Project.ClosedAt != nil {
-							Reopen
-						} else {
-							Close project
-						}
-					</button>
+					<div class="shrink-0">
+						@projectMenu(data.Owner, data.RepoName, data.Project, "inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Project deleted'}));location.href="+components.JSLiteral("/"+data.Owner+"/"+data.RepoName+"/projects")+";")
+					</div>
 				}
 			</section>
 			@boardFilterBar(data.Columns)
@@ -511,7 +505,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 		}
 		if data.CanWrite {
 			// An open menu lifts its card's controls over the next card's, which come later and share z-10.
-			<div class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5" x-data="{ moveOpen: false }" x-bind:data-open="moveOpen">
+			<div class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5" x-data="cardMenu" x-bind:data-open="moveOpen">
 				<span class="in-data-filtering:hidden grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true">
 					<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
 				</span>
@@ -520,29 +514,46 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					@click.stop
 					@click.outside="moveOpen = false"
 					@keydown.escape="moveOpen = false"
+					@scroll.window.capture="onScroll($event)"
+					@resize.window="moveOpen = false"
 				>
 					<button
 						type="button"
+						x-ref="trigger"
+						data-card-menu-trigger
 						aria-label="Card actions"
 						title="Card actions"
 						aria-haspopup="menu"
 						x-bind:aria-expanded="moveOpen.toString()"
-						@click="moveOpen = !moveOpen"
+						@click="toggle()"
 						class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
 					</button>
-					<div x-show="moveOpen" x-cloak role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">
-						<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>
-						for _, target := range data.Columns {
-							if target.ID != columnID {
-								<button
-									type="button"
-									role="menuitem"
-									@click={ "moveOpen = false; moveCard($el, " + strconv.FormatInt(target.ID, 10) + ")" }
-									class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted"
-								>{ target.Name }</button>
-							}
+					// Fixed, placed by cardMenu: the columns scroll sideways, and that box would clip a menu taller than them.
+					<div x-show="moveOpen" x-cloak x-bind:style="menuStyle" x-ref="menu" role="menu" aria-label="Card actions" class="w-48 overflow-y-auto rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">
+						<div role="group" aria-label="Move in column">
+							<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-hidden="true">Move in column</p>
+							@cardMoveItem("Move to top", "top")
+							@cardMoveItem("Move up", "up")
+							@cardMoveItem("Move down", "down")
+							@cardMoveItem("Move to bottom", "bottom")
+						</div>
+						if len(data.Columns) > 1 {
+							<div role="separator" class="my-1 h-px bg-border"></div>
+							<div role="group" aria-label="Move to column">
+								<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-hidden="true">Move to column</p>
+								for _, target := range data.Columns {
+									if target.ID != columnID {
+										<button
+											type="button"
+											role="menuitem"
+											@click={ "moveOpen = false; moveCard($el, " + strconv.FormatInt(target.ID, 10) + ")" }
+											class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted"
+										>{ target.Name }</button>
+									}
+								}
+							</div>
 						}
 					</div>
 				</div>
@@ -558,6 +569,17 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			>✕</button>
 		}
 	</li>
+}
+
+// cardMoveItem reorders the card in its column; cardMenu disables the moves that would change nothing.
+templ cardMoveItem(label, where string) {
+	<button
+		type="button"
+		role="menuitem"
+		x-bind:disabled={ "stuck." + where }
+		@click={ "moveOpen = false; reorderCard($el, '" + where + "')" }
+		class="block w-full rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-60"
+	>{ label }</button>
 }
 
 func linkedItemURL(data view.ProjectDetailData, card service.KanbanCardView) string {
@@ -911,15 +933,8 @@ templ cardDialog(data view.ProjectDetailData) {
 			<div class="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4">
 				if data.CanWrite {
 					<div x-show="!editor.confirm" class="flex w-full flex-wrap items-center gap-2">
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{
-							"type":            "button",
-							"x-ref":           "deleteButton",
-							"x-show":          "editor.mode === 'edit'",
-							"x-bind:disabled": "editor.busy || anySaving",
-							"@click":          "ask('delete')",
-						}) {
-							Delete
-						}
+						// Not a live region: each field already announces its own save.
+						<p x-show="editor.mode === 'edit'" x-text="saveSummary" class="mr-auto min-w-0 text-xs text-muted-foreground max-sm:basis-full" data-card-save-summary></p>
 						if data.Repo.AllowIssues {
 							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 								"type":            "button",
@@ -930,6 +945,16 @@ templ cardDialog(data view.ProjectDetailData) {
 							}) {
 								Convert to issue
 							}
+						}
+						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{
+							"type":            "button",
+							"class":           "max-sm:ml-auto",
+							"x-ref":           "deleteButton",
+							"x-show":          "editor.mode === 'edit'",
+							"x-bind:disabled": "editor.busy || anySaving",
+							"@click":          "ask('delete')",
+						}) {
+							Delete
 						}
 						<div x-show="editor.mode === 'create'" class="ml-auto flex items-center gap-2">
 							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-bind:disabled": "editor.busy", "@click": "close()"}) {

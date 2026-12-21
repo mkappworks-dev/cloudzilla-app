@@ -121,8 +121,9 @@
         <p id="card-error" hidden class="px-5 pb-3 text-[12px] text-destructive" role="alert"></p>
         <div class="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4">
           <div id="card-actions" class="flex w-full flex-wrap items-center gap-2">
-            <button type="button" id="card-delete" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete</button>
+            <p id="card-save-summary" class="mr-auto min-w-0 text-xs text-muted-foreground max-sm:basis-full"></p>
             <button type="button" id="card-convert" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Convert to issue</button>
+            <button type="button" id="card-delete" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete</button>
             <div id="create-actions" class="ml-auto flex items-center gap-2">
               <button type="button" id="create-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
               <button type="submit" id="create-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground">Create card</button>
@@ -158,7 +159,31 @@
       </form>
     </dialog>
 
-    <section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="project-title">
+    <dialog id="edit-project-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="edit-project-dialog-title">
+      <form id="edit-project-form">
+        <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+          <h2 id="edit-project-dialog-title" class="text-base font-semibold leading-tight">Edit project</h2>
+        </div>
+        <div class="p-5 text-sm">
+          <div class="space-y-3">
+            <div>
+              <label for="edit-project-name" class="block text-[12px] font-medium text-foreground mb-1">Name</label>
+              <input id="edit-project-name" type="text" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
+            </div>
+            <div>
+              <label for="edit-project-description" class="block text-[12px] font-medium text-foreground mb-1">Description (optional)</label>
+              <input id="edit-project-description" type="text" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
+            </div>
+          </div>
+        </div>
+        <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+          <button type="button" id="edit-project-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <section class="flex items-start justify-between gap-4" aria-labelledby="project-title">
       <div class="min-w-0">
         <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
           <a href="repo.html" class="hover:underline">cloudzilla</a>
@@ -171,10 +196,13 @@
           <h1 id="project-title" class="text-2xl font-semibold tracking-tight">Roadmap Q2</h1>
           <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Closed</span>
         </div>
-        <p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
+        <p id="project-desc" class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
         <p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown by its badge.</p>
       </div>
-      <button type="button" id="toggle-closed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Close project</button>
+      <div class="relative shrink-0" data-dropdown>
+            <button type="button" aria-label="Actions for project Roadmap Q2" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" id="project-edit" data-name="Roadmap Q2" data-desc="Phase 16–17 work — performance, search, and the new SSO settings UI." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" id="toggle-closed" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Close project</span></button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" id="project-delete" data-name="Roadmap Q2" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
+          </div>
     </section>
 
     <div id="board-filter"></div>
@@ -265,6 +293,17 @@
   }
   function plain(md) { return esc(md).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>'); }
 
+  var MOVE_HEAD = '<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-hidden="true">';
+  function moveItems(card) {
+    var all = cols.filter(function (c) { return c.cards.indexOf(card) >= 0; })[0].cards;
+    var list = all.filter(function (c) { return !filtering() || matches(c); });
+    var stuck = [all[0], list[0], list[list.length - 1], all[all.length - 1]];
+    return '<div role="group" aria-label="Move in column">' + MOVE_HEAD + 'Move in column</p>' +
+      [['top', 'Move to top'], ['up', 'Move up'], ['down', 'Move down'], ['bottom', 'Move to bottom']].map(function (m, i) {
+        var off = card === stuck[i];
+        return '<button type="button" role="menuitem" data-reorder="' + m[0] + '"' + (off ? ' disabled' : '') + ' class="block w-full rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-60">' + m[1] + '</button>';
+      }).join('') + '</div>';
+  }
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
     var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 pr-14 shadow-xs hover:border-ring/60" data-card-id="' + card.id + '" ' + (filtering() ? '' : 'draggable="true"') + ' data-card-open>';
@@ -298,7 +337,7 @@
       }
       h += '</div>';
     }
-    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5"><span class="' + (filtering() ? 'hidden ' : '') + 'grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg"><p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div>';
+    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5"><span class="' + (filtering() ? 'hidden ' : '') + 'grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Card actions" class="fixed w-48 overflow-y-auto rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">' + moveItems(card) + '<div role="separator" class="my-1 h-px bg-border"></div><div role="group" aria-label="Move to column">' + MOVE_HEAD + 'Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div></div>';
     if (!note) h += '<button type="button" data-remove aria-label="Remove from board" class="absolute right-1.5 top-8 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6">✕</button>';
     return h + '</li>';
   }
@@ -465,7 +504,15 @@
     $('desc-preview').hidden = !draft.desc;
     $('desc-add').hidden = !!draft.desc;
   }
+  var saved = false, editingField = {};
+  function saveSummary() {
+    $('card-save-summary').hidden = mode !== 'edit';
+    $('card-save-summary').textContent = editingField.title || editingField.desc ? 'Not saved until you press Save.'
+      : saved ? 'All changes saved.' : 'Each change is saved as you make it.';
+  }
   function setEditing(field, on) {
+    editingField[field] = on;
+    saveSummary();
     if (field === 'title') { $('title-view').hidden = on; $('title-editor').hidden = !on; if (on) { $('card-title-edit').value = draft.title; $('card-title-edit').focus(); } }
     if (field === 'desc') { $('desc-view').hidden = on; $('desc-editor').hidden = !on; $('desc-edit-btn').hidden = on; if (on) descTa().value = draft.desc || ''; }
   }
@@ -477,7 +524,7 @@
     $('confirm-ok').setAttribute('data-kind', kind);
   }
   function openCard(col, card) {
-    cur = { col: col, card: card };
+    cur = { col: col, card: card }; saved = false;
     mode = card ? 'edit' : 'create';
     draft = card ? JSON.parse(JSON.stringify(card)) : { kind: 'note', title: '', desc: '', labels: [], assignees: [] };
     $('card-column').hidden = mode !== 'edit';
@@ -504,6 +551,7 @@
   function commit() {
     if (mode !== 'edit') return;
     Object.keys(draft).forEach(function (k) { cur.card[k] = draft[k]; });
+    saved = true; saveSummary();
     render();
   }
 
@@ -518,7 +566,19 @@
       closeMoves();
       mp.hidden = mwas; mv.setAttribute('aria-expanded', String(!mwas));
       mv.closest('[data-move-wrap]').toggleAttribute('data-open', !mwas);
+      // Fixed like the app's cardMenu, so the board's sideways scroll box does not clip it.
+      var r = mv.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 12, up = below < 288 && above > below;
+      mp.style.cssText = 'right:' + (document.documentElement.clientWidth - r.right) + 'px;max-height:' + (up ? above : below) + 'px;' + (up ? 'bottom:' + (innerHeight - r.top + 4) : 'top:' + (r.bottom + 4)) + 'px';
       return;
+    }
+    var ro = t.closest('[data-reorder]');
+    if (ro) {
+      var rf = find(+ro.closest('[data-card-id]').getAttribute('data-card-id')), list = rf.col.cards;
+      var vis = list.filter(function (c) { return !filtering() || matches(c); }), vi = vis.indexOf(rf.card), how = ro.getAttribute('data-reorder');
+      var near = how === 'up' ? vis[vi - 1] : vis[vi + 1];
+      list.splice(rf.idx, 1);
+      list.splice(how === 'top' ? 0 : how === 'bottom' ? list.length : list.indexOf(near) + (how === 'down' ? 1 : 0), 0, rf.card);
+      render(); return;
     }
     var mt = t.closest('[data-move-to]');
     if (mt) {
@@ -550,6 +610,8 @@
     if (!e.target.closest('[data-move],[data-move-panel]')) closeMoves();
     if (!e.target.closest('[data-multi]')) dlg.querySelectorAll('[data-multi-list]').forEach(function (x) { x.hidden = true; });
   });
+
+  addEventListener('scroll', function (e) { if (!(e.target.closest && e.target.closest('[data-move-panel]'))) closeMoves(); }, true);
 
   var dragging = null;
   board.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('[data-card-id]'); if (li) { dragging = +li.getAttribute('data-card-id'); e.dataTransfer.effectAllowed = 'move'; } });
@@ -646,7 +708,23 @@
   $('toggle-closed').addEventListener('click', function () {
     closed = !closed;
     $('closed-badge').hidden = !closed;
-    this.textContent = closed ? 'Reopen' : 'Close project';
+    this.querySelector('span').textContent = closed ? 'Reopen project' : 'Close project';
+  });
+  var editDlg = $('edit-project-dialog'), projTitle = $('project-title'), projDesc = $('project-desc');
+  $('project-edit').addEventListener('click', function () {
+    $('edit-project-name').value = projTitle.textContent;
+    $('edit-project-description').value = projDesc.textContent;
+    editDlg.showModal();
+  });
+  $('edit-project-cancel').addEventListener('click', function () { editDlg.close(); });
+  $('edit-project-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    projTitle.textContent = $('edit-project-name').value;
+    projDesc.textContent = $('edit-project-description').value;
+    editDlg.close();
+  });
+  $('project-delete').addEventListener('click', function () {
+    if (confirm('The board ' + projTitle.textContent + ' and all its columns and cards will be deleted. This cannot be undone.')) location.href = 'project.html';
   });
 
   document.addEventListener('click', function (e) {

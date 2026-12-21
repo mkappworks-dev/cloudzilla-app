@@ -334,7 +334,8 @@ Some controls and forms have no behaviour. In particular:
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.
 - **Project board cards.** Every card opens the card dialog, with the linked issue or PR shown as a link inside it. In
-  the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item.
+  the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item. Its project
+  menu edits, closes and deletes in the page only, and the card dialog's footer never shows "Saving…" or a failed save.
 - **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
   state" bar (or `?state=` and `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The
   real pages derive both from the data and the session, and have no such bar.
