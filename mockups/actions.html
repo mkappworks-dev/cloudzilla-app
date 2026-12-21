@@ -232,7 +232,10 @@ jobs:
         '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">' + sub +
         '<span aria-hidden="true">·</span><span>' + r.by + '</span><span aria-hidden="true">·</span>' +
-        '<span class="' + BRANCH + '">' + r.branch + '</span><a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a></p></div>' +
+        '<span class="' + BRANCH + '">' + r.branch + '</span><a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a>' +
+        '<span aria-hidden="true" class="sm:hidden">·</span>' +
+        (r.dur === '—' ? '' : '<span class="sm:hidden font-mono">' + r.dur + '</span><span aria-hidden="true" class="sm:hidden">·</span>') +
+        '<span class="sm:hidden">' + r.when + '</span></p></div>' +
         approve +
         '<div class="hidden sm:flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-muted-foreground">' + dur + '<span>' + r.when + '</span></div></li>';
     }
