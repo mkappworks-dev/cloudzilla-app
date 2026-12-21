@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 19 and 53; Claude shard 4 (16) and shard 5 (2
 and 38). States `w11-my-pulls-ready`, `w11-my-pulls-ci-failing`, `my-pulls`, `my-pulls-tab-count`,
@@ -22,6 +22,12 @@ now named by both.
 
 ## Acceptance criteria
 
-- [ ] Every filtered view shows a selected scope and state
-- [ ] At 390 there are at most two tab rows
-- [ ] Mock and real match in both themes
+- [x] Every filtered view shows a selected scope and state
+- [x] At 390 there are at most two tab rows
+- [x] Mock and real match in both themes
+
+## Comments
+
+"All" is a permanent scope, not one that appears only when nothing else applies. A merged list gets a Merged tab, since
+neither Open nor Closed counts it. The scope tabs and the state tabs are separate strips now: at 820 one strip pushed the
+selected state off-screen.

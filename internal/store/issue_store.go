@@ -750,6 +750,7 @@ func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[strin
 		created   = `i.author_id = $1`
 		mentioned = `EXISTS (SELECT 1 FROM mentions m JOIN comments c ON c.id = m.comment_id WHERE c.issue_id = i.id AND m.user_id = $1)`
 	)
+	all := `(` + assigned + ` OR ` + created + ` OR ` + mentioned + `) AND ` + issueVisibleTo("i", "$1")
 	sub := func(state, cond string) string {
 		return `(SELECT COUNT(*) FROM issues i JOIN repositories r ON r.id = i.repo_id
 		         WHERE r.deleted_at IS NULL AND i.state = '` + state + `' AND ` + cond + ` AND ` + vis + `)`
@@ -757,15 +758,17 @@ func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[strin
 	q := `SELECT ` +
 		sub("open", assigned) + `, ` + sub("closed", assigned) + `, ` +
 		sub("open", created) + `, ` + sub("closed", created) + `, ` +
-		sub("open", mentioned) + `, ` + sub("closed", mentioned)
-	var ao, ac, co, cc, mo, mc int
-	if err := s.db.QueryRowContext(ctx, q, userID).Scan(&ao, &ac, &co, &cc, &mo, &mc); err != nil {
+		sub("open", mentioned) + `, ` + sub("closed", mentioned) + `, ` +
+		sub("open", all) + `, ` + sub("closed", all)
+	var ao, ac, co, cc, mo, mc, allOpen, allClosed int
+	if err := s.db.QueryRowContext(ctx, q, userID).Scan(&ao, &ac, &co, &cc, &mo, &mc, &allOpen, &allClosed); err != nil {
 		return nil, fmt.Errorf("issue counts for user: %w", err)
 	}
 	return map[string]int{
 		"assigned:open": ao, "assigned:closed": ac,
 		"created:open": co, "created:closed": cc,
 		"mentioned:open": mo, "mentioned:closed": mc,
+		"all:open": allOpen, "all:closed": allClosed,
 	}, nil
 }
 

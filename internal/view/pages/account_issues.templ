@@ -55,27 +55,70 @@ templ AccountIssues(data view.AccountIssuesData) {
 
 // Scope tabs on the left set one @me qualifier; the state tabs on the right set is:.
 templ accountListTabs(label string, nav view.AccountListNav) {
-	@components.Tabs(label) {
-		for _, tab := range nav.ScopeTabs {
-			@components.TabLink(tab.URL, tab.Active) {
-				{ tab.Label }
-				@tabCountBadge(nav.Counts, tab.CountKey)
+	// Open and Closed keep their own strip, so at 820 only the scopes scroll and the selected state stays in view. On a
+	// phone two strips would stack under the account tabs, so the scope is a picker instead.
+	<div class="flex items-center max-sm:gap-2">
+		@accountScopePicker(nav)
+		<div class="max-sm:hidden min-w-0 flex-1">
+			@components.Tabs(label) {
+				for _, tab := range nav.ScopeTabs {
+					@components.TabLink(tab.URL, tab.Active) {
+						{ tab.Label }
+						@tabCountBadge(nav.Counts, tab.CountKey)
+					}
+				}
 			}
-		}
-		<span class="ml-auto max-sm:hidden inline-flex items-center">
-			@accountStateTabs(nav)
-		</span>
-	}
-	// On a phone the scope tabs fill the strip, so Open and Closed take a row of their own.
-	<div class="sm:hidden mt-2">
-		@components.Tabs(label + " state") {
-			@accountStateTabs(nav)
-		}
+		</div>
+		<div class="min-w-0 max-sm:flex-1 sm:shrink-0">
+			@components.Tabs(label + " state") {
+				@accountStateTabs(nav)
+			}
+		</div>
 	</div>
 }
 
+templ accountScopePicker(nav view.AccountListNav) {
+	<details class="sm:hidden relative shrink-0" x-data x-on:click.outside="$el.open = false" x-on:keydown.escape="$el.open = false">
+		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+			<span class="sr-only">Show: </span>
+			{ activeScopeLabel(nav) }
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		<ul class="absolute left-0 top-full z-50 mt-1.5 w-56 rounded-md border border-input bg-popover p-1 text-popover-foreground shadow-lg">
+			for _, tab := range nav.ScopeTabs {
+				<li>
+					<a
+						href={ templ.SafeURL(tab.URL) }
+						class={ "flex h-9 items-center justify-between rounded-md px-2 text-[13px] hover:bg-accent", templ.KV("bg-accent font-medium", tab.Active) }
+						if tab.Active {
+							aria-current="page"
+						}
+					>
+						{ tab.Label }
+						@tabCountBadge(nav.Counts, tab.CountKey)
+					</a>
+				</li>
+			}
+		</ul>
+	</details>
+}
+
+func activeScopeLabel(nav view.AccountListNav) string {
+	var labels []string
+	for _, tab := range nav.ScopeTabs {
+		if tab.Active {
+			labels = append(labels, tab.Label)
+		}
+	}
+	if len(labels) > 1 {
+		return strconv.Itoa(len(labels)) + " scopes"
+	}
+	return strings.Join(labels, "")
+}
+
 templ accountStateTabs(nav view.AccountListNav) {
-	@components.TabLink(nav.OpenURL, nav.StateFilter == "open") {
+	// Ready for review and draft narrow the open list, so Open stays the selected state.
+	@components.TabLink(nav.OpenURL, nav.StateFilter == "open" || nav.StateFilter == "ready" || nav.StateFilter == "draft") {
 		Open
 		if nav.ActiveScope != "" {
 			@tabCountBadge(nav.Counts, nav.ActiveScope+":open")
@@ -85,6 +128,11 @@ templ accountStateTabs(nav view.AccountListNav) {
 		Closed
 		if nav.ActiveScope != "" {
 			@tabCountBadge(nav.Counts, nav.ActiveScope+":closed")
+		}
+	}
+	if nav.MergedURL != "" {
+		@components.TabLink(nav.MergedURL, true) {
+			Merged
 		}
 	}
 }

@@ -71,6 +71,7 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 		"created:open": 1, "created:closed": 1,
 		"assigned:open": 1, "assigned:closed": 1,
 		"mentioned:open": 1, "mentioned:closed": 1,
+		"all:open": 3, "all:closed": 3,
 	}
 	for k, v := range want {
 		if got[k] != v {

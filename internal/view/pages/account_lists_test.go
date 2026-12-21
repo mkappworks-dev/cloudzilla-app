@@ -121,3 +121,20 @@ func TestRepoLists_ShareRowAndSortControl(t *testing.T) {
 		}
 	}
 }
+
+func TestAccountPulls_NarrowedOpenListKeepsOpenSelected(t *testing.T) {
+	for _, state := range []string{"ready", "draft"} {
+		html := renderPage(t, pages.AccountPulls(view.AccountPullsData{AccountListNav: view.AccountListNav{
+			StateFilter: state, OpenURL: "/pulls?q=", ClosedURL: "/pulls?q=is%3Aclosed", ActiveScope: "all",
+			Counts: map[string]int{"all:open": 41, "all:closed": 42},
+		}}))
+		if !strings.Contains(html, `href="/pulls?q=" aria-current="page"`) {
+			t.Errorf("is:%s leaves Open unselected", state)
+		}
+		for _, n := range []string{">41<", ">42<"} {
+			if !strings.Contains(html, n) {
+				t.Errorf("is:%s dropped the count %s", state, n)
+			}
+		}
+	}
+}

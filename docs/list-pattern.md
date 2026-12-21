@@ -32,6 +32,10 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - Filtering and paging run in SQL (`store.ListFilter`). A repository's issue and pull request tabs count under the
   filters (`filteredTabCounts`, one count query per other tab while a filter is set); the account lists' and the
   discussions' tab counts stay unfiltered.
+- The account lists (`/pulls`, `/issues`) always show one selected scope and one selected state. **All** is selected
+  when no `@me` qualifier applies and counts everything that involves the viewer; `is:ready` and `is:draft` keep Open
+  selected; `is:merged` adds a Merged tab. The scopes and the states are two strips, and below `sm` the scopes become a
+  picker beside Open and Closed (`accountListTabs`).
 - A client-only surface, such as the project board, applies the same grammar in the browser and keeps `q` in the URL
   hash.
 - Commit history has a second filter bar, `components.HistoryFilterBar`, with its own parser, `internal/commitquery`
