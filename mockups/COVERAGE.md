@@ -10,7 +10,6 @@ in December 2026; update it when a mock is added.
 | `setup.templ`           | `/setup`                                 | First-run setup |
 | `oauth_authorize.templ` | `/oauth/authorize`                       |                 |
 | `device_login.templ`    | `/login/device`, `/login/device/confirm` |                 |
-| `not_found.templ`       | any 404                                  |                 |
 
 ## CI mocks
 

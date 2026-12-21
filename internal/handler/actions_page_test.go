@@ -337,7 +337,7 @@ func TestActionsRun_PrivateRepoLooksMissingToAStranger(t *testing.T) {
 	}
 	missing := e.get(t, "/nobody/nothing/actions", stranger.token, http.StatusNotFound)
 	private := e.get(t, e.base(), stranger.token, http.StatusNotFound)
-	if strings.Contains(private, e.r.name) || len(private) != len(missing) && !strings.Contains(private, "Not found") {
+	if strings.Contains(private, e.r.name) || len(private) != len(missing) && !strings.Contains(private, "Page not found") {
 		t.Errorf("a private repo's 404 differs from a missing repo's")
 	}
 	if rr := e.req(http.MethodPost, e.base()+"/runs/1/cancel", stranger.token, nil); rr.Code != http.StatusNotFound {
