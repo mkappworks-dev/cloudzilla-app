@@ -152,7 +152,6 @@ document.addEventListener('alpine:init', () => {
       } catch (_) {}
       this.$nextTick(() => {
         if (!window.czScrollStripCenter) return;
-        window.czScrollStripCenter(this.$refs.stages);
         // Staging stacks the columns below sm, so the board's edge fade is marked again once it has.
         window.czScrollStripCenter(this.$refs.columns);
       });

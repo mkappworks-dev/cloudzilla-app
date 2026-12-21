@@ -181,12 +181,18 @@
 
     <div class="group/board relative" data-staged>
       <div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
-        <div id="stages" data-scroll-strip role="group" aria-label="Stages" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
+        <div id="stages" role="group" aria-label="Stages" class="flex flex-wrap gap-1"></div>
       </div>
-      <button type="button" onclick="document.getElementById('board').scrollBy({ left: document.getElementById('board').clientWidth - 64, behavior: 'smooth' })" aria-label="Scroll to more columns" class="absolute right-0 top-2 z-10 hidden h-8 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-sm hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex">
-        More columns
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
-      </button>
+      <div class="mb-2 hidden items-center justify-end gap-2 group-has-[[data-board-columns][data-scroll-more]]/board:flex">
+        <button type="button" onclick="document.getElementById('board').scrollBy({ left: -(document.getElementById('board').clientWidth - 64), behavior: 'smooth' })" class="hidden h-7 items-center gap-1 rounded-full border border-border bg-card pl-2 pr-3 text-[12px] font-medium text-foreground shadow-xs hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=start]]/board:inline-flex">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"></path></svg>
+          Earlier columns
+        </button>
+        <button type="button" onclick="document.getElementById('board').scrollBy({ left: document.getElementById('board').clientWidth - 64, behavior: 'smooth' })" class="hidden h-7 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-xs hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex">
+          More columns
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+        </button>
+      </div>
       <div id="board" data-scroll-strip data-board-columns class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
     </div>
   </div>
@@ -318,7 +324,7 @@
   function stageEmpty(col) { return filtering() && !col.cards.some(matches); }
   function stagesHTML() {
     return cols.map(function (col) {
-      return '<button type="button" data-stage="' + col.id + '" aria-pressed="' + (col.id === stage) + '"' + (stageEmpty(col) ? ' data-stage-none' : '') + ' class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border data-stage-none:opacity-50">' +
+      return '<button type="button" data-stage="' + col.id + '" aria-pressed="' + (col.id === stage) + '"' + (stageEmpty(col) ? ' data-stage-none' : '') + ' class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border">' +
         '<span class="max-w-48 truncate">' + esc(col.name) + '</span><span class="rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">' + colCount(col) + '</span></button>';
     }).join('');
   }
@@ -327,7 +333,6 @@
     if (!b) return;
     stage = +b.getAttribute('data-stage');
     render();
-    if (window.czScrollStripCenter) window.czScrollStripCenter($('stages'));
   });
   function delPrompt(n) {
     return n === 0 ? 'Delete this column?' : n === 1 ? 'Delete this column and its 1 card?' : 'Delete this column and its ' + n + ' cards?';
@@ -357,9 +362,9 @@
         (o[2] ? '<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background-color:' + o[2] + '" aria-hidden="true"></span>' : '') + '<span class="min-w-0 flex-1 truncate">' + esc(o[1]) + '</span></label></li>';
     }).join('');
     var n = multi ? sel.length : (sel ? 1 : 0);
-    return '<details class="sm:relative"' + (openMenu === key ? ' open' : '') + ' data-fmenu="' + key + '"><summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">' + title +
+    return '<details class="sm:relative max-sm:open:basis-full"' + (openMenu === key ? ' open' : '') + ' data-fmenu="' + key + '"><summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">' + title +
       (n ? ' <span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">' + n + '</span>' : '') + ' ' + CARET + '</summary>' +
-      '<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">' + items + '</ul></fieldset></div></details>';
+      '<div class="absolute inset-x-0 top-full z-50 mt-1.5 max-sm:static sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">' + items + '</ul></fieldset></div></details>';
   }
   // An active value no card carries is listed first, ticked, so it can be unticked.
   function missing(known, sel) {
@@ -382,7 +387,7 @@
       fmenu('Assignee', 'assignee', missing(people, flt.assignee).concat(people), flt.assignee, true) +
       fmenu('Label', 'label', missing(labels, flt.label).concat(labels), flt.label, true) +
       fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div>' +
-      (filtering() ? '<div class="flex flex-wrap items-center gap-1.5 text-[12px] max-sm:order-first">' + chips.join('') + '<span class="text-muted-foreground">' + shown + ' of ' + total + ' cards <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a>' +
+      (filtering() ? '<div class="order-first flex flex-wrap items-center gap-1.5 text-[12px]">' + chips.join('') + '<span class="text-muted-foreground">' + shown + ' of ' + total + ' cards <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a>' +
       '<span class="ml-2">Dragging is paused while filtered; use a card’s Move menu.</span></span></div>' : '') + '</div>';
   }
   function applyFilter(raw) {

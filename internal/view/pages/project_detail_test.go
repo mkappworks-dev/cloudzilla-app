@@ -612,9 +612,21 @@ func TestProjectDetail_StagePickerNamesEveryColumnWithItsCount(t *testing.T) {
 		`<span data-stage-count="3" class="`,
 		`x-bind:data-stage-off="stage !== &#39;3&#39;"`,
 		"max-sm:group-data-staged/board:data-stage-off:hidden",
+		// The stages wrap so no count is cut, and the scroll cues take a row above the column headers.
+		`role="group" aria-label="Stages" class="flex flex-wrap gap-1"`,
+		"Earlier columns",
+		"More columns",
+		// Menus open below the summary row, and below sm push the stage strip down instead of covering it.
+		`class="order-first flex flex-wrap`,
+		"max-sm:has-[[open]]:basis-full",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("board missing %q", want)
+		}
+	}
+	for _, gone := range []string{"data-stage-none:opacity-50", "absolute right-0 top-2 z-10"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("board still has %q", gone)
 		}
 	}
 
