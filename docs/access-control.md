@@ -217,10 +217,11 @@ of the window with `429` (`reauth_throttled`). This stops a stolen session from 
 on the user row (`reauth_failures`, `reauth_window_start`, migration 094), so every instance shares them. Each attempt
 is claimed with one conditional `UPDATE` before the password is checked, so concurrent guesses can't get past the limit,
 and a success gives its attempt back. The window runs from its first failure and doesn't slide. While the window is
-spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says when it opens again
-(`components.ReauthLocked`, from `ReauthService.LockedUntil`): a refused dialog request gets that notice in its error
-slot, and a page rendered during the lockout draws the dialog locked: titled "Confirming is locked", with Sign out and
-Reset password in place of the fields and Confirm. The dialog re-enables itself at that time.
+spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says what is locked, why, and until
+when (`components.ReauthLocked`: "in 12 minutes" beside the date and time, from `ReauthService.LockedUntil`): a refused
+dialog request gets that notice in its error slot, and a page rendered during the lockout draws the dialog locked:
+titled "Too many attempts", with Sign out and Reset password in place of the fields and Confirm. The dialog re-enables
+itself at that time.
 
 ### Device login
 
@@ -754,9 +755,11 @@ error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
 An invite is usable only while unaccepted, unexpired, and no account has its email (case-insensitive). Every other
 token, unknown ones included, gets the same generic "no longer valid" page without the invitation, because accepted
 invitations stay in the table and their email now belongs to a registered account. That page, and the dead self-service
-sign-up link's, show the same recovery contact box as the forgot-password page (the published contact, else "ask the
-person who runs it"; never a list of administrators, since any token reaches the page), because a signed-out visitor has
-no other way to ask for a new link.
+sign-up link's, show the same recovery contact box as the forgot-password page (`contactBox` in `password_reset.templ`),
+because a signed-out visitor has no other way to ask for a new link. It names the published contact, else the
+administrators, else just says to ask whoever invited them, and ends with what to tell them. Any token reaches these
+pages, so `authContact` lists administrators only while email is off, when `/auth/password/forgot` already names them to
+everyone.
 
 A dead reset, verification or sign-up link shares one layout (`deadLink` in `password_reset.templ`): the reason, the
 next step, and that step as the primary button. With email configured the step is a new link; without it, the reset and

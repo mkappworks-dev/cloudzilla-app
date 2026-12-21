@@ -216,7 +216,7 @@ func TestAdminMode_LockoutSaysWhenItEnds(t *testing.T) {
 		b, _ := io.ReadAll(resp.Body)
 		body = string(b)
 	}
-	if !strings.Contains(body, "data-reauth-locked=") || !strings.Contains(body, "Too many incorrect passwords. Try again at") || strings.Contains(body, "or codes") {
+	if !strings.Contains(body, "data-reauth-locked=") || !strings.Contains(body, "Too many incorrect passwords. Try again") || strings.Contains(body, "or codes") {
 		t.Errorf("locked refusal = %q; want the unlock time, naming only passwords", body)
 	}
 

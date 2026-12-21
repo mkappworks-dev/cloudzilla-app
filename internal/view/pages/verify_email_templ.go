@@ -283,7 +283,7 @@ func verifyEmailNextLink(data view.VerifyEmailData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else if !data.CanResend && data.Link.State != model.EmailVerificationVerified {
-			templ_7745c5c3_Err = deadLinkContact(data.Help, "Ask an administrator").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = contactBox(data.Help, "Ask an administrator", askForVerify).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

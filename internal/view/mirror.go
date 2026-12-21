@@ -1,11 +1,10 @@
 package view
 
 import (
-	"math"
 	"strings"
 	"time"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 // MirrorBanner is the strip a pull mirror's repo page opens with.
@@ -49,33 +48,11 @@ func Ago(t time.Time) string {
 	if d < time.Minute {
 		return "just now"
 	}
-	return roundedSpan(d) + " ago"
+	return timefmt.Span(d) + " ago"
 }
 
 // In is a future t relative to now: "in 6 hours".
-func In(t time.Time) string {
-	d := time.Until(t)
-	if d < time.Minute {
-		return "in a moment"
-	}
-	return "in " + roundedSpan(d)
-}
+func In(t time.Time) string { return timefmt.In(t) }
 
 // Span is a duration in words: "1 hour", "40 minutes".
-func Span(d time.Duration) string { return roundedSpan(d) }
-
-// roundedSpan rounds to the minute, then moves up a unit only when the
-// rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
-func roundedSpan(d time.Duration) string {
-	if m := round(d, time.Minute); m < 60 {
-		return components.Count(max(m, 1), "minute", "minutes")
-	}
-	if h := round(d, time.Hour); h < 24 {
-		return components.Count(h, "hour", "hours")
-	}
-	return components.Count(round(d, 24*time.Hour), "day", "days")
-}
-
-func round(d, unit time.Duration) int {
-	return int(math.Round(float64(d) / float64(unit)))
-}
+func Span(d time.Duration) string { return timefmt.Span(d) }

@@ -61,7 +61,7 @@ templ RegisterComplete(data view.RegisterCompleteData) {
 						@components.LinkButton("/register", components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 							Request a new link
 						}
-						@deadLinkContact(data.Help, "Not getting the email?")
+						@contactBox(data.Help, "Not getting the email?", askForSignup)
 					}
 				} else {
 					@deadLink("This sign-up link isn't valid", signupDeadLinkWhy, "This instance no longer emails sign-up links, so create your account from the sign-up page.", true) {

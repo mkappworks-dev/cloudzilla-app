@@ -29,11 +29,7 @@
       <h1 class="mt-1 text-xl font-semibold tracking-tight">This link is no longer valid</h1>
       <p class="mt-2 text-[13px] text-muted-foreground">The link may be out of date, already used, or withdrawn by an administrator.</p>
     </div>
-    <div id="contact" class="mb-4 rounded-md border border-border bg-muted/40 p-4 text-sm space-y-2">
-      <p class="font-medium">Ask an administrator for a new invitation</p>
-      <p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p>
-      <a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>
-    </div>
+    <div id="contact" class="mb-4"></div>
     <a href="login.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Sign in</a>
     <p class="mt-5 text-center text-[12px] text-muted-foreground">If you already finished setting up your account, sign in with it.</p>
   </div>
@@ -51,6 +47,7 @@
 </main>
 
 <div id="cz-footer"></div>
+<script src="contact-box.js"></script>
 <script>
 (function () {
   // Mock only: ?state=invalid draws the page for a link that is expired, used or withdrawn.
@@ -58,11 +55,7 @@
     document.getElementById('live').hidden = true;
     document.getElementById('live-hero').hidden = true;
     document.getElementById('dead').hidden = false;
-  // Mock only: &contact=none draws the box for an instance with no recovery contact set.
-  if (new URLSearchParams(location.search).get('contact') === 'none') {
-    document.querySelector('#contact').innerHTML =
-      '<p class="font-medium">Ask an administrator for a new invitation</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Ask an administrator of this instance.</p>';
-  }
+    document.getElementById('contact').innerHTML = czContactBox('Ask an administrator for a new invitation', 'Tell them the address the invitation was for. A new link works for 7 days.');
   }
   document.getElementById('form').addEventListener('submit', function (e) {
     e.preventDefault();

@@ -150,3 +150,25 @@ func TestPasswordResetEdges_ForgotPageRendersWithSMTP(t *testing.T) {
 	wantStatus(t, rr, http.StatusOK)
 	bodyHas(t, rr, `name="email"`)
 }
+
+// Any token reaches the dead-link pages, so they may name administrators only while forgot-password does too.
+func TestDeadLinks_NameAdministratorsOnlyWithoutSMTP(t *testing.T) {
+	smtp, _ := testutil.FakeSMTP(t)
+	for _, tc := range []struct {
+		name  string
+		smtp  config.SMTPConfig
+		named bool
+	}{{"without SMTP", config.SMTPConfig{}, true}, {"with SMTP", smtp, false}} {
+		h, _, db := newVerificationRouter(t, tc.smtp)
+		id := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
+		if _, err := db.Exec(`UPDATE users SET is_superadmin = true WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{"/auth/password/forgot", "/auth/password/reset/nope", "/verify-email?token=nope", "/invite/nope"} {
+			body := serve(h, browserRequest(http.MethodGet, path, "", nil)).Body.String()
+			if got := strings.Contains(body, "one of its administrators outside Cloudzilla:"); got != tc.named {
+				t.Errorf("%s: %s names the administrator: %v, want %v", tc.name, path, got, tc.named)
+			}
+		}
+	}
+}

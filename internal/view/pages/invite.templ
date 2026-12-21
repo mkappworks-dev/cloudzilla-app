@@ -12,7 +12,7 @@ templ Invite(data view.InviteData) {
 			if data.Invitation == nil {
 				@authCardHero("Invitation", "This link is no longer valid", "The link may be out of date, already used, or withdrawn by an administrator.")
 				<div class="flex flex-col gap-4">
-					@deadLinkContact(data.Help, "Ask an administrator for a new invitation")
+					@contactBox(data.Help, "Ask an administrator for a new invitation", askForInvite)
 					@components.LinkButton("/login", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 						Sign in
 					}
