@@ -7,6 +7,8 @@
   const MAX_FILE = 25 * 1024 * 1024;
   const MAX_BATCH = 100 * 1024 * 1024;
 
+  const csrf = () => (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
+
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
   const size = (bytes) => {
@@ -43,9 +45,14 @@
       busy: false,
       checked: false,
       seq: 0,
+      replaced: [],
+      unchecked: false,
+      lookup: 0,
+      lookupTimer: 0,
 
       init() {
         this.folder = this.$refs.folder.value;
+        this.$watch('folder', () => this.findReplaced());
       },
 
       get prefix() {
@@ -60,7 +67,37 @@
         return this.files.reduce((n, f) => n + f.file.size, 0);
       },
       get summary() {
-        return plural(this.files.length, 'file', 'files') + ' · ' + size(this.total);
+        const n = this.files.filter((f) => this.replaces(f)).length;
+        const parts = [plural(this.files.length, 'file', 'files'), size(this.total)];
+        if (n) parts.push(plural(n, 'replaces an existing file', 'replace existing files'));
+        if (this.unchecked) parts.push('couldn’t check for existing files');
+        return parts.join(' · ');
+      },
+      replaces(f) {
+        return this.replaced.includes(this.dest(f));
+      },
+
+      // findReplaced asks which listed paths are files on the branch already; only the latest answer counts.
+      findReplaced() {
+        const lookup = ++this.lookup;
+        clearTimeout(this.lookupTimer);
+        this.lookupTimer = setTimeout(async () => {
+          if (!this.files.length || this.files.length > MAX_FILES) return;
+          let replaced = null;
+          try {
+            const res = await fetch(this.$root.dataset.checkUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+              body: JSON.stringify({ paths: this.files.map((f) => this.dest(f)) }),
+            });
+            if (res.ok) replaced = (await res.json()).replaced || [];
+          } catch (err) {
+            // Reported as unchecked below.
+          }
+          if (lookup !== this.lookup) return;
+          this.unchecked = !replaced;
+          this.replaced = replaced || [];
+        }, 200);
       },
       get placeholder() {
         const n = this.files.length;
@@ -75,6 +112,7 @@
       add(list) {
         for (const { file, rel } of list) this.files.push({ key: ++this.seq, file, rel: rel || file.name });
         this.check();
+        this.findReplaced();
       },
       pick(event, folder) {
         this.add([...event.target.files].map((file) => ({ file, rel: folder ? file.webkitRelativePath : '' })));
