@@ -51,7 +51,7 @@ func TestOrgSettings_RenameExplainsDisabled(t *testing.T) {
 	if err := pages.OrgSettings(data).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	if !strings.Contains(sb.String(), "Change the slug to enable Rename.") {
+	if !strings.Contains(sb.String(), "Change the name to enable Rename.") {
 		t.Error("the disabled Rename button has no visible reason")
 	}
 }

@@ -317,6 +317,24 @@ func (s *OrgStore) ListByMember(ctx context.Context, userID int64) ([]model.Orga
 	return orgs, rows.Err()
 }
 
+// ListNames returns every organization's name, alphabetically.
+func (s *OrgStore) ListNames(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT name FROM organizations ORDER BY name`)
+	if err != nil {
+		return nil, fmt.Errorf("org list names: %w", err)
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
+}
+
 // SwapAvatarKey sets the org's avatar key and returns the one it replaced,
 // read under the row lock. It returns sql.ErrNoRows when the org doesn't exist.
 func (s *OrgStore) SwapAvatarKey(ctx context.Context, orgID int64, key string) (string, error) {

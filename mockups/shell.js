@@ -242,9 +242,11 @@
     noscript('<form method="POST" action="login.html" class="ml-1"><button type="submit" class="h-7 px-2.5 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-md border border-input text-[13px] text-foreground hover:bg-accent">' +
     svg('logout', 13, ' class="text-muted-foreground"') + 'Sign out</button></form>');
 
+  // The header leaves out the link to the auth page on screen, as layout.templ does.
+  var page = location.pathname.replace(/^.*\//, '').replace(/\.html$/, '');
   var anonLinks =
-    '<a href="login.html" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>' +
-    '<a href="register.html" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Create account</a>';
+    (page === 'login' ? '' : '<a href="login.html" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>') +
+    (page === 'register' || page === 'signup_complete' ? '' : '<a href="register.html" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Create account</a>');
 
   function tab(key, text, href, active, extra) {
     var base = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md inline-flex items-center gap-1.5 ' + (extra || '');

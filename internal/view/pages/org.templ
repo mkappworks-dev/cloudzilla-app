@@ -287,7 +287,7 @@ templ orgPeopleList(data view.OrgData) {
 		} }}
 		@fragments.OrgMembers(list)
 		if data.CanManage {
-			@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, list)
+			@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, list, data.Teams)
 		}
 	</section>
 }

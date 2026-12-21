@@ -257,6 +257,16 @@ func (s *SearchService) Suggest(ctx context.Context, query string, requestingUse
 	return out, nil
 }
 
+// SuggestUsernames matches a username prefix, for a handle field's suggestions; under SuggestMinQuery characters it
+// returns nothing.
+func (s *SearchService) SuggestUsernames(ctx context.Context, query string, limit int) ([]model.User, error) {
+	query = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(query), "@"))
+	if utf8.RuneCountInString(query) < SuggestMinQuery || utf8.RuneCountInString(query) > suggestMaxQuery {
+		return nil, nil
+	}
+	return s.search.SuggestUsers(ctx, query, limit)
+}
+
 const (
 	paletteIssueLimit  = 5
 	paletteRepoLimit   = 4

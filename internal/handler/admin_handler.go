@@ -127,6 +127,9 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case usersDialog:
 			form := view.AdminInviteFormData{Email: email, Org: orgName, OrgRole: orgRole}
+			if form.OrgNames, err = h.Services.Org.ListNames(r.Context()); err != nil {
+				slog.Error("list org names", "error", err)
+			}
 			if errors.Is(err, service.ErrInvitationOrgNotFound) || errors.Is(err, service.ErrInvalidOrgRole) {
 				form.OrgError = refusal
 			} else {

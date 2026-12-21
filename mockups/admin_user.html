@@ -164,7 +164,8 @@
       '<h2 class="text-base font-semibold tracking-tight text-destructive">Delete this account</h2><p class="' + CLS.cd + '">' + desc + '</p></div>' +
       '<div class="p-5"><form id="delete-form" class="flex flex-wrap items-end justify-end gap-3"><div class="min-w-0">' +
       '<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">' + name + '</span> to confirm</label>' +
-      '<input id="delete-user-confirm" type="text" name="confirm_username" required autocomplete="off" class="' + CLS.input + ' w-56" /></div>' +
+      '<input id="delete-user-confirm" type="text" name="confirm_username" required autocomplete="off" aria-describedby="delete-user-mismatch" class="' + CLS.input + ' w-56" />' +
+      '<p id="delete-user-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn\'t match ' + name + '</p></div>' +
       '<button type="submit" disabled class="' + CLS.des + '">Delete account</button></form></div></div>';
   }
 
@@ -254,7 +255,11 @@
 
   root.addEventListener('input', function (e) {
     if (e.target.id !== 'delete-user-confirm') return;
-    e.target.form.querySelector('button[type=submit]').disabled = e.target.value.trim() !== name;
+    var typed = e.target.value.trim();
+    e.target.form.querySelector('button[type=submit]').disabled = typed !== name;
+    var off = typed !== '' && typed !== name;
+    document.getElementById('delete-user-mismatch').hidden = !off;
+    if (off) e.target.setAttribute('aria-invalid', 'true'); else e.target.removeAttribute('aria-invalid');
   });
 
   render();

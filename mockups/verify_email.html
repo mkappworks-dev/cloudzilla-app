@@ -51,7 +51,7 @@
   function contactBox(title) {
     var none = new URLSearchParams(location.search).get('contact') === 'none';
     return '<div class="rounded-md border border-border bg-muted/40 p-4 text-sm space-y-2"><p class="font-medium">' + title + '</p>' +
-      (none ? '<p class="text-muted-foreground">This instance hasn’t published a contact address. Ask the person who runs it.</p>'
+      (none ? '<p class="text-muted-foreground">This instance hasn’t published a contact address. Ask an administrator of this instance.</p>'
             : '<p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p><a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>') +
       '</div>';
   }
@@ -64,13 +64,18 @@
   }
   var nosmtp = location.search.indexOf('nosmtp=1') !== -1;
   // Mock only: ?state=expired or ?state=invalid draws a dead link, signed out; &signed_in=1 draws the signed-in version,
-  // which offers Send a new link; &nosmtp=1 draws either for an instance that can't send email.
+  // which offers Send a new link; &nosmtp=1 draws either for an instance that can't send email, and &admin=1 with both
+  // draws a superadmin's, who verifies from the admin settings.
   var q = location.search.match(/state=(expired|invalid)/);
   if (q) {
     var signedIn = location.search.indexOf('signed_in=1') !== -1;
     var settings = '<a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
     var next, actions;
-    if (nosmtp) {
+    var admin = signedIn && location.search.indexOf('admin=1') !== -1;
+    if (nosmtp && admin) {
+      next = 'This instance can\u2019t send email, so mark your address verified from the admin settings.';
+      actions = '<a href="admin_settings.html#email-verification" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Verify it in admin settings</a>' + settings;
+    } else if (nosmtp) {
       next = 'This instance can\u2019t send email, so ask an administrator to mark your address verified.';
       actions = contactBox('Ask an administrator') + (signedIn ? settings : '');
     } else if (signedIn) {
@@ -82,8 +87,8 @@
     }
     var dead = document.getElementById('dead');
     dead.innerHTML = q[1] === 'expired'
-      ? deadLink('This link has expired', 'Verification links work for 24 hours.', next, actions, !signedIn && nosmtp)
-      : deadLink('This link isn\u2019t valid', 'It may have been used already, replaced by a newer link, or sent to an address your account no longer uses.', next, actions, !signedIn && nosmtp);
+      ? deadLink('This verification link has expired', 'Verification links work for 24 hours.', next, actions, !signedIn && nosmtp)
+      : deadLink('This verification link isn\u2019t valid', 'It may have been used already, replaced by a newer link, or sent to an address your account no longer uses.', next, actions, !signedIn && nosmtp);
     dead.hidden = false;
     document.getElementById('pending').hidden = true;
   }

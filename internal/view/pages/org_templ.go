@@ -978,7 +978,7 @@ func orgPeopleList(data view.OrgData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if data.CanManage {
-			templ_7745c5c3_Err = fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, list).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, list, data.Teams).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

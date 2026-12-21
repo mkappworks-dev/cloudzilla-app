@@ -169,7 +169,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 
 // ConfirmNameField asks for name to be typed in, as confirm_name; the server checks it too.
 templ ConfirmNameField(idPrefix, name string) {
-	<div>
+	<div x-data={ templ.JSONString(map[string]string{"typed": "", "want": name}) }>
 		<label for={ idPrefix + "-confirm-name" } class="block text-[12px] font-medium text-muted-foreground mb-1.5">
 			Type <span class="font-mono text-foreground">{ name }</span> to confirm
 			<span class="text-destructive" aria-hidden="true">*</span>
@@ -183,7 +183,11 @@ templ ConfirmNameField(idPrefix, name string) {
 			data-pattern-message="Type the name exactly as shown."
 			autocomplete="off"
 			spellcheck="false"
+			x-model="typed"
+			:aria-invalid="typed.trim() !== '' && typed !== want ? 'true' : null"
+			aria-describedby={ idPrefix + "-confirm-name-mismatch" }
 			class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 		/>
+		<p id={ idPrefix + "-confirm-name-mismatch" } x-show="typed.trim() !== '' && typed !== want" x-cloak class="mt-1 text-[12px] text-destructive">{ "Doesn't match " + name }</p>
 	</div>
 }

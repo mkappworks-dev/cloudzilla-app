@@ -49,7 +49,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 						<input type="hidden" name="provider" value="ldap"/>
 						<div id="sso-ldap-form-error" class="empty:hidden"></div>
 						<p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Needed before this provider can be turned on. You can save without them.</p>
-						<div class="grid grid-cols-2 gap-4">
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div class="space-y-1.5">
 								<label for="ldap_host" class="block text-sm font-medium text-foreground">Host <span class="text-destructive" aria-hidden="true">*</span></label>
 								if data.LDAPConfig != nil {
@@ -153,7 +153,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 					</form>
 					@ssoTestForm("ldap", "LDAP") {
 						<p class="text-xs text-muted-foreground">Tries the settings above without saving them: connects, binds as the sync account, and signs in as the test user to show the role their groups give. A saved sync password is sent only while host, port and TLS are unchanged.</p>
-						<div class="grid grid-cols-2 gap-4">
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div class="space-y-1.5">
 								<label for="ldap_test_username" class="block text-sm font-medium text-foreground">Test username</label>
 								@components.Input(templ.Attributes{"id": "ldap_test_username", "type": "text", "name": "ldap_test_username", "autocomplete": "off"})
@@ -323,7 +323,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 }
 
 templ samlOptions(data view.SSOSettingsData) {
-	<div class="grid grid-cols-2 gap-4">
+	<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 		<div class="space-y-1.5">
 			<label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
 			@components.Select(templ.Attributes{"id": "saml_nameid_format", "name": "saml_nameid_format", "aria-describedby": "saml_nameid_format-help"}) {
@@ -387,7 +387,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 				</p>
 			}
 		</div>
-		<div class="grid grid-cols-2 gap-4">
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 			<div class="space-y-1.5">
 				<label for="ldap_sync_bind_dn" class="block text-sm font-medium text-foreground">Sync bind DN</label>
 				@components.Input(templ.Attributes{
@@ -395,7 +395,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 					"type":        "text",
 					"name":        "ldap_sync_bind_dn",
 					"value":       ldapSetting(data.LDAPConfig, model.LDAPKeySyncBindDN),
-					"placeholder": "cn=cloudzilla-sync,ou=services,dc=example,dc=com",
+					"placeholder": "cn=sync,ou=services,dc=example,dc=com",
 					"class": ssoExampleClass,
 				})
 			</div>

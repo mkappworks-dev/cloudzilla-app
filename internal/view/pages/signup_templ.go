@@ -268,7 +268,7 @@ func RegisterComplete(data view.RegisterCompleteData) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = deadLink("This link isn't valid", signupDeadLinkWhy, "Request a new one to finish creating your account.", true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = deadLink("This sign-up link isn't valid", signupDeadLinkWhy, "Request a new one to finish creating your account.", true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -309,7 +309,7 @@ func RegisterComplete(data view.RegisterCompleteData) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = deadLink("This link isn't valid", signupDeadLinkWhy, "This instance no longer emails sign-up links, so create your account from the sign-up page.", true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = deadLink("This sign-up link isn't valid", signupDeadLinkWhy, "This instance no longer emails sign-up links, so create your account from the sign-up page.", true).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

@@ -153,7 +153,27 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "Confirm it's you")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<span data-identity-open")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					if f.Locked() {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " hidden")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, ">Confirm it's you</span> <span data-identity-lockout")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					if !f.Locked() {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, " hidden")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ">Confirming is locked</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -175,12 +195,40 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<span data-identity-open")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					if f.Locked() {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " hidden")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, ">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 					var templ_7745c5c3_Var11 string
 					templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs("This action needs " + f.Needs() + ".")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/identity_dialog.templ`, Line: 28, Col: 45}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/identity_dialog.templ`, Line: 29, Col: 93}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</span> <span data-identity-lockout")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					if !f.Locked() {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, " hidden")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, ">Wait until it opens again, or sign out or reset your password if you can't confirm.</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -208,7 +256,7 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"flex flex-col gap-3\"><div data-identity-locked class=\"empty:hidden\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"flex flex-col gap-3\"><div data-identity-locked class=\"empty:hidden\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -218,7 +266,17 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"flex flex-wrap items-end gap-3\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div><div data-identity-open class=\"flex flex-wrap items-end gap-3\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if f.Locked() {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " hidden")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, ">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -226,7 +284,7 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -260,7 +318,7 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "Cancel")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "Cancel")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -282,13 +340,57 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "Confirm")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "Sign out")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "data-identity-ok": true, "data-unavailable": f.Unavailable, "disabled": f.Unavailable || f.Locked()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "cz-identity-signout", "data-identity-lockout": true, "hidden": !f.Locked()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Var16 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+					templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+					templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+					if !templ_7745c5c3_IsBuffer {
+						defer func() {
+							templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+							if templ_7745c5c3_Err == nil {
+								templ_7745c5c3_Err = templ_7745c5c3_BufErr
+							}
+						}()
+					}
+					ctx = templ.InitializeContext(ctx)
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "Reset password")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					return nil
+				})
+				templ_7745c5c3_Err = LinkButton("/auth/password/forgot", ButtonDefault, ButtonSizeDefault, templ.Attributes{"data-identity-lockout": true, "hidden": !f.Locked()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Var17 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+					templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+					templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+					if !templ_7745c5c3_IsBuffer {
+						defer func() {
+							templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+							if templ_7745c5c3_Err == nil {
+								templ_7745c5c3_Err = templ_7745c5c3_BufErr
+							}
+						}()
+					}
+					ctx = templ.InitializeContext(ctx)
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "Confirm")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					return nil
+				})
+				templ_7745c5c3_Err = Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "data-identity-ok": true, "data-identity-open": true, "data-unavailable": f.Unavailable, "disabled": f.Unavailable || f.Locked(), "hidden": f.Locked()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -298,7 +400,7 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -308,7 +410,15 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<script>\n\t\t(function () {\n\t\t\tvar dlg = document.getElementById('cz-identity-dialog');\n\t\t\tif (!dlg || typeof dlg.showModal !== 'function') return;\n\t\t\tvar box = dlg.querySelector('form');\n\t\t\tvar okBtn = dlg.querySelector('[data-identity-ok]');\n\t\t\tvar lockBox = dlg.querySelector('[data-identity-locked]');\n\t\t\tvar pending = null;\n\t\t\tvar resubmitting = null;\n\t\t\tvar waitingForError = null;\n\t\t\tvar unlockTimer = null;\n\n\t\t\tfunction locked() { return !!lockBox.querySelector('[data-reauth-locked]'); }\n\t\t\tfunction setDisabled() {\n\t\t\t\tvar off = locked();\n\t\t\t\tokBtn.disabled = off || okBtn.hasAttribute('data-unavailable');\n\t\t\t\tbox.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-ok])').forEach(function (el) { el.disabled = off; });\n\t\t\t}\n\t\t\t// notice is a ReauthLocked element; it stays until its time passes, across closing and reopening the dialog.\n\t\t\tfunction lock(notice) {\n\t\t\t\tlockBox.replaceChildren(notice);\n\t\t\t\tclearTimeout(unlockTimer);\n\t\t\t\tvar wait = new Date(notice.getAttribute('data-reauth-locked')) - Date.now();\n\t\t\t\tif (wait > 0) unlockTimer = setTimeout(function () { lockBox.replaceChildren(); setDisabled(); }, wait);\n\t\t\t\telse lockBox.replaceChildren();\n\t\t\t\tsetDisabled();\n\t\t\t}\n\t\t\tif (locked()) lock(lockBox.querySelector('[data-reauth-locked]'));\n\n\t\t\t// Capture at the document runs before htmx's own submit listener on the form.\n\t\t\tdocument.addEventListener('submit', function (e) {\n\t\t\t\tvar form = e.target;\n\t\t\t\tif (!form.matches || !form.matches('form[data-confirm-identity]')) return;\n\t\t\t\tif (form === resubmitting) return;\n\t\t\t\t// Leaves a form that fails its inline checks to field-validation.js, so it never asks for a password first.\n\t\t\t\tif (form.matches('[data-validate]') && !form.checkValidity()) return;\n\t\t\t\te.preventDefault();\n\t\t\t\te.stopPropagation();\n\t\t\t\tpending = { form: form, submitter: e.submitter };\n\t\t\t\tokBtn.textContent = form.getAttribute('data-confirm-identity') || 'Confirm';\n\t\t\t\tbox.reset();\n\t\t\t\tCzFields.clearAll(box);\n\t\t\t\tbox.querySelectorAll('[data-password-reveal][aria-pressed=\"true\"]').forEach(function (b) { b.click(); });\n\t\t\t\tsetDisabled();\n\t\t\t\tdlg.returnValue = '';\n\t\t\t\tdlg.showModal();\n\t\t\t}, true);\n\n\t\t\tdlg.querySelector('[data-identity-cancel]').addEventListener('click', function () { dlg.close(); });\n\n\t\t\tbox.addEventListener('submit', function (e) {\n\t\t\t\te.preventDefault();\n\t\t\t\tvar target = pending;\n\t\t\t\tif (!target) return;\n\t\t\t\tvar factors = new FormData(box);\n\t\t\t\t// htmx builds its request body with new FormData(form) too, so this reaches htmx and native posts alike.\n\t\t\t\ttarget.form.addEventListener('formdata', function (fe) {\n\t\t\t\t\tfactors.forEach(function (v, k) { fe.formData.set(k, v); });\n\t\t\t\t}, { once: true });\n\t\t\t\t// An htmx form answers a wrong factor in place, so the dialog stays open until the request is accepted.\n\t\t\t\tif (target.form.matches('[hx-post],[hx-put],[hx-patch],[hx-delete]')) {\n\t\t\t\t\twaitingForError = target.form;\n\t\t\t\t\tokBtn.disabled = true;\n\t\t\t\t} else {\n\t\t\t\t\tpending = null;\n\t\t\t\t\tdlg.close('confirmed');\n\t\t\t\t}\n\t\t\t\tresubmitting = target.form;\n\t\t\t\ttry { target.form.requestSubmit(target.submitter); } finally { resubmitting = null; }\n\t\t\t});\n\n\t\t\t// renderFormError retargets a refusal to the form's own error slot, behind the backdrop; move it into the dialog.\n\t\t\t// finally:request, not after:request: htmx skips after:request when the fetch itself throws.\n\t\t\tdocument.addEventListener('htmx:finally:request', function (e) {\n\t\t\t\tvar ctx = e.detail.ctx;\n\t\t\t\t// A swap that replaces the form with its list leaves sourceElement pointing at the new markup.\n\t\t\t\tif (!waitingForError || (ctx.sourceElement !== waitingForError && waitingForError.isConnected)) return;\n\t\t\t\tsetDisabled();\n\t\t\t\tif (ctx.hx && ctx.hx.retarget) return;\n\t\t\t\tfinish();\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:after:swap', function (e) {\n\t\t\t\tvar ctx = e.detail.ctx;\n\t\t\t\tif (!waitingForError || ctx.sourceElement !== waitingForError || !(ctx.hx && ctx.hx.retarget)) return;\n\t\t\t\tvar slot = waitingForError.querySelector(ctx.hx.retarget) || document.querySelector(ctx.hx.retarget);\n\t\t\t\tvar notice = slot && slot.querySelector('[data-reauth-locked]');\n\t\t\t\tif (notice) {\n\t\t\t\t\tlock(notice);\n\t\t\t\t\tslot.textContent = '';\n\t\t\t\t\tCzFields.clearAll(box);\n\t\t\t\t\tdlg.querySelector('[data-identity-cancel]').focus();\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tvar msg = slot ? slot.textContent.trim() : '';\n\t\t\t\tif (slot) slot.textContent = '';\n\t\t\t\tvar field = box.querySelector('input:not([type=hidden])');\n\t\t\t\tif (field) {\n\t\t\t\t\tCzFields.show(field, msg || \"That didn't confirm it's you.\");\n\t\t\t\t\tfield.focus();\n\t\t\t\t\tif (field.select) field.select();\n\t\t\t\t}\n\t\t\t});\n\n\t\t\tfunction finish() {\n\t\t\t\tvar target = pending;\n\t\t\t\tpending = null;\n\t\t\t\twaitingForError = null;\n\t\t\t\tif (target) dlg.close('confirmed');\n\t\t\t}\n\n\t\t\tdlg.addEventListener('close', function () {\n\t\t\t\tif (dlg.returnValue === 'confirmed') return;\n\t\t\t\tvar target = pending;\n\t\t\t\tpending = null;\n\t\t\t\twaitingForError = null;\n\t\t\t\tif (target && target.form.hasAttribute('data-confirm-reset')) target.form.reset();\n\t\t\t});\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<form id=\"cz-identity-signout\" method=\"POST\" action=\"/api/auth/logout\" hidden>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = CSRFField().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</form><script>\n\t\t(function () {\n\t\t\tvar dlg = document.getElementById('cz-identity-dialog');\n\t\t\tif (!dlg || typeof dlg.showModal !== 'function') return;\n\t\t\tvar box = dlg.querySelector('form');\n\t\t\tvar okBtn = dlg.querySelector('[data-identity-ok]');\n\t\t\tvar lockBox = dlg.querySelector('[data-identity-locked]');\n\t\t\tvar pending = null;\n\t\t\tvar resubmitting = null;\n\t\t\tvar waitingForError = null;\n\t\t\tvar unlockTimer = null;\n\n\t\t\tfunction locked() { return !!lockBox.querySelector('[data-reauth-locked]'); }\n\t\t\tfunction setDisabled() {\n\t\t\t\tvar off = locked();\n\t\t\t\tokBtn.disabled = off || okBtn.hasAttribute('data-unavailable');\n\t\t\t\tdlg.querySelectorAll('[data-identity-open]').forEach(function (el) { el.hidden = off; });\n\t\t\t\tdlg.querySelectorAll('[data-identity-lockout]').forEach(function (el) { el.hidden = !off; });\n\t\t\t\tbox.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-ok]):not([data-identity-lockout])').forEach(function (el) { el.disabled = off; });\n\t\t\t}\n\t\t\t// notice is a ReauthLocked element; it stays until its time passes, across closing and reopening the dialog.\n\t\t\tfunction lock(notice) {\n\t\t\t\tlockBox.replaceChildren(notice);\n\t\t\t\tclearTimeout(unlockTimer);\n\t\t\t\tvar wait = new Date(notice.getAttribute('data-reauth-locked')) - Date.now();\n\t\t\t\tif (wait > 0) unlockTimer = setTimeout(function () { lockBox.replaceChildren(); setDisabled(); }, wait);\n\t\t\t\telse lockBox.replaceChildren();\n\t\t\t\tsetDisabled();\n\t\t\t}\n\t\t\tif (locked()) lock(lockBox.querySelector('[data-reauth-locked]'));\n\n\t\t\t// Capture at the document runs before htmx's own submit listener on the form.\n\t\t\tdocument.addEventListener('submit', function (e) {\n\t\t\t\tvar form = e.target;\n\t\t\t\tif (!form.matches || !form.matches('form[data-confirm-identity]')) return;\n\t\t\t\tif (form === resubmitting) return;\n\t\t\t\t// Leaves a form that fails its inline checks to field-validation.js, so it never asks for a password first.\n\t\t\t\tif (form.matches('[data-validate]') && !form.checkValidity()) return;\n\t\t\t\te.preventDefault();\n\t\t\t\te.stopPropagation();\n\t\t\t\tpending = { form: form, submitter: e.submitter };\n\t\t\t\tokBtn.textContent = form.getAttribute('data-confirm-identity') || 'Confirm';\n\t\t\t\tbox.reset();\n\t\t\t\tCzFields.clearAll(box);\n\t\t\t\tbox.querySelectorAll('[data-password-reveal][aria-pressed=\"true\"]').forEach(function (b) { b.click(); });\n\t\t\t\tsetDisabled();\n\t\t\t\tdlg.returnValue = '';\n\t\t\t\tdlg.showModal();\n\t\t\t}, true);\n\n\t\t\tdlg.querySelector('[data-identity-cancel]').addEventListener('click', function () { dlg.close(); });\n\n\t\t\tbox.addEventListener('submit', function (e) {\n\t\t\t\te.preventDefault();\n\t\t\t\tvar target = pending;\n\t\t\t\tif (!target) return;\n\t\t\t\tvar factors = new FormData(box);\n\t\t\t\t// htmx builds its request body with new FormData(form) too, so this reaches htmx and native posts alike.\n\t\t\t\ttarget.form.addEventListener('formdata', function (fe) {\n\t\t\t\t\tfactors.forEach(function (v, k) { fe.formData.set(k, v); });\n\t\t\t\t}, { once: true });\n\t\t\t\t// An htmx form answers a wrong factor in place, so the dialog stays open until the request is accepted.\n\t\t\t\tif (target.form.matches('[hx-post],[hx-put],[hx-patch],[hx-delete]')) {\n\t\t\t\t\twaitingForError = target.form;\n\t\t\t\t\tokBtn.disabled = true;\n\t\t\t\t} else {\n\t\t\t\t\tpending = null;\n\t\t\t\t\tdlg.close('confirmed');\n\t\t\t\t}\n\t\t\t\tresubmitting = target.form;\n\t\t\t\ttry { target.form.requestSubmit(target.submitter); } finally { resubmitting = null; }\n\t\t\t});\n\n\t\t\t// renderFormError retargets a refusal to the form's own error slot, behind the backdrop; move it into the dialog.\n\t\t\t// finally:request, not after:request: htmx skips after:request when the fetch itself throws.\n\t\t\tdocument.addEventListener('htmx:finally:request', function (e) {\n\t\t\t\tvar ctx = e.detail.ctx;\n\t\t\t\t// A swap that replaces the form with its list leaves sourceElement pointing at the new markup.\n\t\t\t\tif (!waitingForError || (ctx.sourceElement !== waitingForError && waitingForError.isConnected)) return;\n\t\t\t\tsetDisabled();\n\t\t\t\tif (ctx.hx && ctx.hx.retarget) return;\n\t\t\t\tfinish();\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:after:swap', function (e) {\n\t\t\t\tvar ctx = e.detail.ctx;\n\t\t\t\tif (!waitingForError || ctx.sourceElement !== waitingForError || !(ctx.hx && ctx.hx.retarget)) return;\n\t\t\t\tvar slot = waitingForError.querySelector(ctx.hx.retarget) || document.querySelector(ctx.hx.retarget);\n\t\t\t\tvar notice = slot && slot.querySelector('[data-reauth-locked]');\n\t\t\t\tif (notice) {\n\t\t\t\t\tlock(notice);\n\t\t\t\t\tslot.textContent = '';\n\t\t\t\t\tCzFields.clearAll(box);\n\t\t\t\t\tdlg.querySelector('[data-identity-cancel]').focus();\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tvar msg = slot ? slot.textContent.trim() : '';\n\t\t\t\tif (slot) slot.textContent = '';\n\t\t\t\tvar field = box.querySelector('input:not([type=hidden])');\n\t\t\t\tif (field) {\n\t\t\t\t\tCzFields.show(field, msg || \"That didn't confirm it's you.\");\n\t\t\t\t\tfield.focus();\n\t\t\t\t\tif (field.select) field.select();\n\t\t\t\t}\n\t\t\t});\n\n\t\t\tfunction finish() {\n\t\t\t\tvar target = pending;\n\t\t\t\tpending = null;\n\t\t\t\twaitingForError = null;\n\t\t\t\tif (target) dlg.close('confirmed');\n\t\t\t}\n\n\t\t\tdlg.addEventListener('close', function () {\n\t\t\t\tif (dlg.returnValue === 'confirmed') return;\n\t\t\t\tvar target = pending;\n\t\t\t\tpending = null;\n\t\t\t\twaitingForError = null;\n\t\t\t\tif (target && target.form.hasAttribute('data-confirm-reset')) target.form.reset();\n\t\t\t});\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

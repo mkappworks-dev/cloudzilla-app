@@ -123,7 +123,7 @@ func TestAdminUsers_DialogButtonsRenderAndClose(t *testing.T) {
 	if strings.Contains(out, "failed sanitization") {
 		t.Error("a dialog attribute failed templ's sanitization")
 	}
-	for _, want := range []string{`data-dialog-close`, `data-admin-dialog="invite-dialog"`, `data-admin-dialog="newuser-dialog"`, `2 pending invitations`, `@alice created`, `bo@example.test`, `No organization`, `placeholder="Organization name (optional)"`} {
+	for _, want := range []string{`data-dialog-close`, `data-admin-dialog="invite-dialog"`, `data-admin-dialog="newuser-dialog"`, `2 pending invitations`, `@alice created`, `bo@example.test`, `No organization`, `<select`, `id="invite-org"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("dialogs lack %s", want)
 		}
@@ -197,5 +197,19 @@ func TestAuditLog_TabletRowsFoldActorAndIP(t *testing.T) {
 	}
 	if n := strings.Count(out, `<td class="max-lg:hidden`); n != 3 {
 		t.Errorf("want the actor, target and IP cells hidden below lg, got %d", n)
+	}
+}
+
+func TestAdminInviteForm_OrganizationIsAPicker(t *testing.T) {
+	var sb strings.Builder
+	data := view.AdminInviteFormData{Org: "gone", OrgError: "No organization has that name.", OrgNames: []string{"acme", "globex"}}
+	if err := fragments.AdminInviteForm(data).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	for _, want := range []string{`<option value="acme">acme</option>`, `<option value="globex">globex</option>`, `<option value="gone" selected>gone</option>`, `aria-invalid="true"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("invite form lacks %s", want)
+		}
 	}
 }

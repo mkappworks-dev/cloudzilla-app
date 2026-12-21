@@ -559,7 +559,8 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	}
 
 	var teams []model.Team
-	if showTeams {
+	// The People tab's Add member dialog offers the teams too.
+	if showTeams || (showAllPeople && canManage) {
 		if teams, err = h.Services.Team.List(r.Context(), org.ID, *viewerID); err != nil {
 			slog.Error("org profile: failed to load teams", "org", org.Name, "error", err)
 			h.ServerError(w, r)

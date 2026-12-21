@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 72 and 73; Claude shard 2 (finding 33) and shard 7 (23). States `organizations`, `org-people`, `w14-org-add-member-dialog`, `w14-org-settings-add-member`.
 
@@ -17,5 +17,5 @@ A red Leave sits where a neighbouring row has Settings, at the same weight. Add 
 
 ## Acceptance criteria
 
-- [ ] Leave is never in the Settings position
-- [ ] Mock and real match in both themes
+- [x] Leave is never in the Settings position
+- [x] Mock and real match in both themes

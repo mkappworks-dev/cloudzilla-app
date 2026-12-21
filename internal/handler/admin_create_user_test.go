@@ -48,7 +48,7 @@ func TestAdminCreateUser(t *testing.T) {
 	}
 
 	page := adminRequest(t, h, http.MethodGet, "/admin/users", token, nil)
-	if !strings.Contains(page.Body.String(), ">New user<") || !strings.Contains(page.Body.String(), `hx-post="/api/admin/users"`) {
+	if !strings.Contains(page.Body.String(), ">Create account<") || !strings.Contains(page.Body.String(), `hx-post="/api/admin/users"`) {
 		t.Fatal("users page lacks the New user button and dialog")
 	}
 

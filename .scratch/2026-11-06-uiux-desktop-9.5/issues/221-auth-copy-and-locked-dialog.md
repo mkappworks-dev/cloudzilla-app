@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 81–83; Claude shard 3 (findings 32–35), shard 4 (32–34) and shard 7 (25). States `login`, `register`, `login-wrong-password`, `reset-password`, `verify-email`, `finish-sign-up`, `forgot-password`, `verify-email-signed-in`, `w14-admin-mode-locked`.
 
@@ -19,6 +19,6 @@ The signed-out header offers Sign in on the sign-in page and Create account on r
 
 ## Acceptance criteria
 
-- [ ] No auth page links to itself
-- [ ] The three dead-link pages and the locked dialog name their state
-- [ ] Mock and real match in both themes
+- [x] No auth page links to itself
+- [x] The three dead-link pages and the locked dialog name their state
+- [x] Mock and real match in both themes

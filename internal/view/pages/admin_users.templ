@@ -18,7 +18,7 @@ templ AdminUsers(data view.AdminUsersData) {
 			@components.ConfirmIdentityDialog(data.Confirm)
 		}
 		@adminUsersDialog(fragments.AdminInviteDialogID) {
-			@fragments.AdminInviteForm(view.AdminInviteFormData{})
+			@fragments.AdminInviteForm(view.AdminInviteFormData{OrgNames: data.OrgNames})
 		}
 		@adminUsersDialog(fragments.AdminNewUserDialogID) {
 			@fragments.AdminNewUserForm(view.AdminNewUserFormData{})
@@ -36,10 +36,10 @@ templ AdminUsers(data view.AdminUsersData) {
 				</div>
 				<div class="flex items-center gap-2">
 					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-admin-dialog": fragments.AdminInviteDialogID}) {
-						Invite user
+						Create invite link
 					}
 					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-admin-dialog": fragments.AdminNewUserDialogID}) {
-						New user
+						Create account
 					}
 				</div>
 			</div>
@@ -125,7 +125,7 @@ templ AdminUsers(data view.AdminUsersData) {
 														{ "2FA " + adminTwoFactorLabel(u.User.TOTPEnabled) }
 													}
 												</div>
-												<div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">
+												<div class="text-xs text-muted-foreground sm:whitespace-nowrap">
 													{ "Sign-in: " + adminUserSignIn(u) + " · Created " }
 													<time datetime={ timefmt.ISO(u.User.CreatedAt) }>{ timefmt.Date(u.User.CreatedAt) }</time>
 												</div>
@@ -473,8 +473,11 @@ templ adminUserDelete(data view.AdminUserData) {
 						"required":     "required",
 						"autocomplete": "off",
 						"x-model":      "typed",
+						":aria-invalid": "typed.trim() !== '' && typed.trim() !== want ? 'true' : null",
+						"aria-describedby": "delete-user-mismatch",
 						"class":        "w-56",
 					})
+					<p id="delete-user-mismatch" x-show="typed.trim() !== '' && typed.trim() !== want" x-cloak class="mt-1 text-[12px] text-destructive">{ "Doesn't match " + u.Username }</p>
 				</div>
 				@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{
 					"type":                "submit",

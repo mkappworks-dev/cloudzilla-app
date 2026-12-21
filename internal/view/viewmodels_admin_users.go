@@ -20,6 +20,7 @@ type AdminUsersData struct {
 	PerPage     int
 	// PendingInvitations counts the invitations whose link still works.
 	PendingInvitations int
+	OrgNames           []string // for the Invite dialog's Organization picker
 	Confirm            components.ConfirmFactors
 }
 
@@ -30,6 +31,8 @@ type AdminInviteFormData struct {
 	Org      string
 	OrgRole  model.OrgRole
 	OrgError string
+	// OrgNames fills the Organization picker; Org is kept as a choice even when it is not among them.
+	OrgNames []string
 }
 
 // AdminNewUserFormData is the Users page's New user dialog form, re-rendered with a field's error when refused.
