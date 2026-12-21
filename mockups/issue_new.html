@@ -95,7 +95,8 @@
       <details class="group/meta min-w-0 lg:details-content:[content-visibility:visible] max-lg:border-x max-lg:border-border max-lg:bg-card max-lg:px-6 max-lg:pb-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
         <summary class="lg:hidden flex items-center gap-2 min-h-10 rounded-md border border-border bg-card px-3 py-2 text-[13px] cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
-          <span class="min-w-0 flex-1 truncate text-muted-foreground" data-meta-summary>No assignees · No labels · No priority · No milestone</span>
+          <span class="font-medium">Details</span>
+          <span class="min-w-0 flex-1 wrap-anywhere text-muted-foreground" data-meta-summary>None set</span>
           <svg class="shrink-0 text-muted-foreground transition-transform group-open/meta:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
         </summary>
         <div class="max-lg:pt-3">
@@ -594,17 +595,22 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     function shown(sec) {
       return Array.prototype.filter.call(sec.querySelectorAll('[data-entry]'), function (e) { return !e.hidden; });
     }
-    function names(a, e) { return a.length === 0 ? e : a.length <= 2 ? a.join(', ') : a[0] + ', ' + a[1] + ' +' + (a.length - 2); }
+    function summary(g) {
+      var set = g.filter(function (x) { return x[0]; }).map(function (x) { return x[0]; });
+      var unset = g.filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; });
+      return !set.length ? 'None set' : set.concat(unset.length > 1 ? unset.length + ' not set' : unset).join(' · ');
+    }
+    function names(a) { return a.length <= 2 ? a.join(', ') : a[0] + ', ' + a[1] + ' +' + (a.length - 2); }
     function key(e) { return e.dataset.entry; }
     function update() {
       var priority = shown(sections[2])[0];
       var milestone = shown(sections[3])[0];
-      out.textContent = [
-        names(shown(sections[0]).map(key), 'No assignees'),
-        names(shown(sections[1]).map(key), 'No labels'),
-        priority ? key(priority) : 'No priority',
-        milestone ? milestone.querySelector('a').textContent.trim() : 'No milestone'
-      ].join(' · ');
+      out.textContent = summary([
+        [names(shown(sections[0]).map(key)), 'No assignees'],
+        [names(shown(sections[1]).map(key)), 'No labels'],
+        [priority && key(priority), 'No priority'],
+        [milestone && milestone.querySelector('a').textContent.trim(), 'No milestone']
+      ]);
     }
     update();
     document.addEventListener('click', update);

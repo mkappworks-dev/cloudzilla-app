@@ -45,10 +45,12 @@ templ IssueListRow(d IssueListRowData) {
 						<span class="font-mono text-[12px] text-muted-foreground">{ d.Repo }</span>
 						<span class="opacity-50" aria-hidden="true">·</span>
 					}
-					if d.Private {
-						<span class="inline-flex items-center text-warning" title="Private" role="img" aria-label="Private"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>
-					}
-					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@Highlight(d.Title, d.Query)</p>
+					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">
+						if d.Private {
+							<span class="inline-flex align-[-2px] mr-1.5 text-warning" title="Private" role="img" aria-label="Private"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>
+						}
+						@Highlight(d.Title, d.Query)
+					</p>
 					if !d.HideState {
 						@IssueStateBadge(d.State, d.CloseReason)
 					}

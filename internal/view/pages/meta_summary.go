@@ -22,23 +22,23 @@ func labelNames(labels []model.Label) []string {
 	return out
 }
 
-func milestoneSummary(m *model.Milestone) string {
+func milestoneSummary(m *model.Milestone) components.MetaGroup {
 	if m == nil {
-		return "No milestone"
+		return components.MetaGroup{Empty: "No milestone"}
 	}
-	return m.Title
+	return components.MetaGroup{Value: m.Title}
 }
 
 // issueMetaSummary is the phone summary line of an issue's sidebar. It is drawn with the page, so a sidebar edit made
 // on the page shows in it after the next load.
 func issueMetaSummary(data view.IssueDetailData) string {
-	priority := "No priority"
-	if data.Issue.Priority != nil && *data.Issue.Priority != "" {
-		priority = *data.Issue.Priority
+	priority := components.MetaGroup{Empty: "No priority"}
+	if data.Issue.Priority != nil {
+		priority.Value = *data.Issue.Priority
 	}
 	return components.MetaSummary(
-		components.MetaNames(userNames(data.Assignees), "No assignees"),
-		components.MetaNames(labelNames(data.Labels), "No labels"),
+		components.MetaGroup{Value: components.MetaNames(userNames(data.Assignees)), Empty: "No assignees"},
+		components.MetaGroup{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"},
 		priority,
 		milestoneSummary(data.Milestone),
 	)
@@ -53,13 +53,13 @@ func pullMetaSummary(data view.PullDetailData) string {
 		reviewers = append(reviewers, data.Owner+"/"+t.Slug)
 	}
 	return components.MetaSummary(
-		components.MetaNames(reviewers, "No reviewers"),
-		components.MetaNames(userNames(data.Assignees), "No assignees"),
-		components.MetaNames(labelNames(data.Labels), "No labels"),
+		components.MetaGroup{Value: components.MetaNames(reviewers), Empty: "No reviewers"},
+		components.MetaGroup{Value: components.MetaNames(userNames(data.Assignees)), Empty: "No assignees"},
+		components.MetaGroup{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"},
 		milestoneSummary(data.Milestone),
 	)
 }
 
 func discussionMetaSummary(data view.DiscussionDetailData) string {
-	return components.MetaSummary(data.Category.Name, components.MetaNames(labelNames(data.Labels), "No labels"))
+	return components.MetaSummary(components.MetaGroup{Value: data.Category.Name}, components.MetaGroup{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"})
 }
