@@ -61,8 +61,14 @@ func ValidateName(name string) error {
 }
 
 // RepoService manages repository creation, access control, and git directory lifecycle.
-// HeadPullCounts counts the open pull requests that use one branch as their head.
-type HeadPullCounts = store.HeadPullCounts
+type HeadPull = store.HeadPull
+
+// HeadPulls are the open pull requests that use one branch as their head. Hidden counts those in repositories the viewer
+// cannot read, which are never named.
+type HeadPulls struct {
+	Here, Elsewhere []HeadPull
+	Hidden          int
+}
 
 type RepoService struct {
 	lfs              *store.LFSStore

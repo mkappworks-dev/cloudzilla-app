@@ -342,7 +342,7 @@ func TestPullStore_MergedWithoutRange(t *testing.T) {
 	}
 }
 
-func TestPullStore_CountOpenByHeadBranches(t *testing.T) {
+func TestPullStore_ListOpenByHeadBranches(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
 	ownerID := testutil.SeedUser(t, db, suffix)
@@ -367,11 +367,15 @@ func TestPullStore_CountOpenByHeadBranches(t *testing.T) {
 			}
 		}
 	}
-	got, err := ps.CountOpenByHeadBranches(ctx, repoID, []string{"feat", "fix", "none"})
+	got, err := ps.ListOpenByHeadBranches(ctx, repoID, []string{"feat", "fix", "none"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got["feat"] != (store.HeadPullCounts{Here: 2, Elsewhere: 1}) {
-		t.Errorf("counts = %+v, want feat: 2 here, 1 elsewhere, and nothing for fix (another repo's own branch)", got)
+	feat := got["feat"]
+	if len(got) != 1 || len(feat) != 3 {
+		t.Fatalf("pulls = %+v, want 3 for feat and nothing for fix (another repo's own branch)", got)
+	}
+	if feat[0].RepoID != repoID || feat[1].RepoID != repoID || feat[0].Number >= feat[1].Number || feat[2].RepoID != baseID || feat[2].Title != "t" {
+		t.Errorf("feat = %+v, want the repository's own two by number, then the other repository's", feat)
 	}
 }

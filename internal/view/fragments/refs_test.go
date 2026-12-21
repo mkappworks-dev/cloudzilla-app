@@ -28,8 +28,8 @@ func TestBranchesList_DefaultBranchKeepsTheDeleteColumn(t *testing.T) {
 	if got := strings.Count(out, `w-8 shrink-0" aria-hidden="true"`); got != 1 {
 		t.Errorf("want one placeholder for the default branch, got %d", got)
 	}
-	if got := strings.Count(out, `aria-label="Delete branch`); got != 1 {
-		t.Errorf("want a delete button on the other branch only, got %d", got)
+	if got := strings.Count(out, `aria-label="Delete branch dev"`); got != 2 || strings.Contains(out, "Delete branch main") {
+		t.Errorf("want an icon and a phone menu item on the other branch only, got %d", got)
 	}
 }
 
@@ -97,15 +97,20 @@ func TestBranchesList_SearchPagerAndDeleteKeepTheView(t *testing.T) {
 func TestBranchesList_CompareAndDeleteEffect(t *testing.T) {
 	out := renderBranches(t, view.BranchesFragData{
 		Owner: "alice", RepoName: "app", DefaultBranch: "main", CanWrite: true,
-		Rows:      []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "feat/x"}, {Name: "quiet"}},
-		HeadPulls: map[string]service.HeadPullCounts{"feat/x": {Here: 2, Elsewhere: 1}},
+		Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "feat/x"}, {Name: "quiet"}},
+		HeadPulls: map[string]service.HeadPulls{"feat/x": {
+			Here:      []service.HeadPull{{RepoOwner: "alice", RepoName: "app", Number: 4, Title: "Add x"}, {RepoOwner: "alice", RepoName: "app", Number: 7, Title: "Try x"}},
+			Elsewhere: []service.HeadPull{{RepoOwner: "bob", RepoName: "base", Number: 9, Title: "Upstream x"}},
+			Hidden:    1,
+		}},
 	})
 	if got := strings.Count(out, `href="/alice/app/compare/main...`); got != 2 {
 		t.Errorf("want Compare on the two non-default branches, got %d", got)
 	}
 	for _, want := range []string{
 		`href="/alice/app/compare/main...feat/x"`,
-		"2 open pull requests in this repository lose their head branch and stay open. 1 open pull request in other repositories is closed.",
+		"2 open pull requests in this repository lose their head branch and stay open. 2 open pull requests in other repositories are closed.",
+		`href="/alice/app/pulls/4"`, `href="/alice/app/pulls/7"`, `href="/bob/base/pulls/9"`, "1 more in repositories you cannot see",
 		"No open pull requests use it.",
 	} {
 		if !strings.Contains(out, want) {
@@ -134,5 +139,41 @@ func TestTagsList_DateAndRelease(t *testing.T) {
 	}
 	if got := strings.Count(out, "/releases/tag/"); got != 1 {
 		t.Errorf("only the released tag links to a release, got %d", got)
+	}
+}
+
+func TestBranchesList_OnlyTheMessageIsCut(t *testing.T) {
+	out := renderBranches(t, view.BranchesFragData{Owner: "alice", RepoName: "app", Rows: []service.BranchRow{
+		{Name: "main", Subject: "A long subject", AuthorName: "ada", When: time.Now().Add(-48 * time.Hour)},
+	}})
+	if !strings.Contains(out, `<time class="shrink-0"`) || !strings.Contains(out, `class="truncate min-w-0 hover:text-foreground hover:underline">A long subject`) {
+		t.Errorf("the age should keep its width while the subject is cut:\n%s", out)
+	}
+}
+
+func TestTagsList_FilterKeepsTheBranchList(t *testing.T) {
+	var buf bytes.Buffer
+	err := TagsList(view.TagsFragData{
+		Owner: "alice", RepoName: "app", CanWrite: true, Total: 3, Query: "rc", BranchQuery: "dep", BranchSort: "name",
+		Tags: []service.TagInfo{{Name: "v1-rc"}},
+	}).Render(context.Background(), &buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		`action="/alice/app/refs#tags"`, `name="tq" value="rc"`, `<input type="hidden" name="q" value="dep">`, "1 tag<",
+		`hx-delete="/api/repos/alice/app/tags?name=v1-rc&amp;q=dep&amp;sort=name&amp;tq=rc"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("tags list lacks %q", want)
+		}
+	}
+	buf.Reset()
+	if err := TagsList(view.TagsFragData{Owner: "alice", RepoName: "app", Total: 3, Query: "zz", BranchQuery: "dep"}).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	if out := buf.String(); !strings.Contains(out, "No tags match &ldquo;zz&rdquo;.") || !strings.Contains(out, `href="/alice/app/refs?q=dep#tags"`) {
+		t.Errorf("empty tag search state missing:\n%s", out)
 	}
 }

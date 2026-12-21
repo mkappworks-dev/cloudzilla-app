@@ -23,9 +23,13 @@
         Branches
       </p>
       <h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
+      <nav class="mt-2 flex items-center gap-4 text-[13px] text-muted-foreground" aria-label="On this page">
+        <a href="#branches" class="hover:text-foreground hover:underline">26 branches</a>
+        <a href="#tags" class="hover:text-foreground hover:underline">3 tags</a>
+      </nav>
     </section>
 
-    <div class="rounded-md border border-border bg-card">
+    <div id="branches" class="rounded-md border border-border bg-card scroll-mt-4">
       <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <h2 class="font-semibold text-foreground">Branches</h2>
         <button type="button" onclick="document.getElementById('new-branch-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New branch</button>
@@ -42,10 +46,18 @@
       <nav id="branches-pager" class="px-4 py-3 border-t border-border flex items-center justify-center gap-4 text-[12px]" aria-label="Branches pagination"></nav>
     </div>
 
-    <div class="rounded-md border border-border bg-card">
+    <div id="tags" class="rounded-md border border-border bg-card scroll-mt-4">
       <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <h2 class="font-semibold text-foreground">Tags</h2>
         <button type="button" onclick="document.getElementById('new-tag-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New tag</button>
+      </div>
+      <div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
+        <form role="search" onsubmit="return false" class="relative min-w-56 flex-1">
+          <label for="tag-q" class="sr-only">Search tags</label>
+          <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <input id="tag-q" type="search" name="tq" placeholder="Search tags" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </form>
+        <p id="tag-count" class="text-[12px] text-muted-foreground empty:hidden" aria-live="polite"></p>
       </div>
       <div id="tags-list"></div>
     </div>
@@ -115,9 +127,12 @@
 <dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
-    <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>
+    <div class="text-[13px] text-muted-foreground leading-relaxed mb-5">
+      <p id="cz-confirm-msg"></p>
+      <div id="cz-confirm-details"></div>
+    </div>
     <div class="flex justify-end gap-2">
-      <button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" autofocus id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" id="cz-confirm-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete</button>
     </div>
   </div>
@@ -134,7 +149,7 @@
   var DATA = {
     branch: [
       { name: 'main', hash: '420b44b', def: true, subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: '2 hours ago', days: 0 },
-      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', days: 3, ahead: 14, behind: 3, pulls: 1, forkPulls: 1 },
+      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', days: 3, ahead: 14, behind: 3, pulls: [{ n: 41, t: 'Discussions: threaded replies' }], forkPulls: [{ repo: 'acme/cloudzilla', n: 7, t: 'Backport discussions' }] },
       { name: 'fix/contributor-stats-sha-dedup', hash: '5d82e07', subject: 'fix(insights): count a commit once across merged branches', author: 'Rhea', when: '5 days ago', days: 5, ahead: 2, behind: 0 },
       { name: 'feat/release-assets', hash: 'a1c9d02', subject: 'feat(releases): asset download counts', author: 'Malith Kuruppu', when: '9 days ago', days: 9, ahead: 6, behind: 41 },
       { name: 'tech/storage-backends', hash: '77e0b13', subject: 'tech: move avatars behind the storage Backend', author: 'Daisy K.', when: '3 weeks ago', days: 21, ahead: 0, behind: 126 },
@@ -166,17 +181,24 @@
   var RELEASE = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>';
   var ACTION = 'inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent';
   function action(href, label, icon, text) { return '<a href="' + href + '" class="' + ACTION + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon + text + '</a>'; }
-  function delBtn(kind, name) { return '<button type="button" data-delete="' + esc(name) + '" aria-label="Delete ' + kind + ' ' + esc(name) + '" title="Delete ' + kind + ' ' + esc(name) + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>'; }
+  // Wired by the page's own click handler: shell.js wires only the menus it finds at load, and these rows re-render.
+  function delBtn(kind, name) {
+    var label = 'Delete ' + kind + ' ' + esc(name);
+    return '<span class="max-md:hidden"><button type="button" data-delete="' + esc(name) + '" title="' + label + '" aria-label="' + label + '" class="' + DELETE_CLASS + '">' + TRASH + '</button></span>' +
+      '<div class="md:hidden relative inline-block"><button type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ' + esc(name) + '" class="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent">More<svg class="text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>' +
+      '<div hidden role="menu" class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="commits.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">' + HISTORY + 'Commit history</a><button type="button" role="menuitem" data-delete="' + esc(name) + '" title="' + label + '" aria-label="' + label + '" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"><span class="inline-flex items-center gap-2 text-destructive">' + TRASH + 'Delete ' + kind + '</span></button></div></div>';
+  }
   function rowHTML(kind, r) {
     if (kind === 'tag') {
-      return '<div class="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">' +
-        '<div class="min-w-0 flex-1"><div class="flex items-center gap-2 min-w-0">' +
+      return '<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">' +
+        '<div class="max-md:col-span-2 flex items-center gap-2 min-w-0">' +
         '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
         (r.release ? '<a href="release_detail.html" class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label="Release ' + esc(r.release) + '">' + RELEASE + 'Release</a>' : '') +
-        '</div><p class="mt-0.5 text-[12px] text-muted-foreground truncate"><span class="font-mono">' + r.hash + '</span> <span aria-hidden="true">·</span> <time>' + r.when + '</time></p></div>' +
-        '<div class="flex items-center gap-1 shrink-0">' + action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') + delBtn('tag', r.name) + '</div></div>';
+        '</div><p class="mt-0.5 text-[12px] text-muted-foreground truncate"><span class="font-mono">' + r.hash + '</span> <span aria-hidden="true">·</span> <time>' + r.when + '</time></p>' +
+        '<div class="flex items-center gap-1 md:col-start-2 md:row-start-1 md:row-span-2">' + '<span class="max-md:hidden">' + action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') + '</span>' + delBtn('tag', r.name) + '</div></div>';
     }
-    var meta = '<p class="text-[12px] text-muted-foreground truncate"><a href="commit.html" class="hover:text-foreground hover:underline">' + esc(r.subject) + '</a> <span aria-hidden="true">·</span> ' + esc(r.author) + ' <span aria-hidden="true">·</span> ' + r.when + '</p>';
+    var DOT = '<span aria-hidden="true">·</span>';
+    var meta = '<p class="flex items-center gap-1 min-w-0 whitespace-nowrap text-[12px] text-muted-foreground"><a href="commit.html" class="truncate min-w-0 hover:text-foreground hover:underline">' + esc(r.subject) + '</a>' + DOT + '<span class="shrink-0 truncate max-w-[45%]">' + esc(r.author) + '</span>' + DOT + '<time class="shrink-0">' + r.when + '</time></p>';
     return '<div data-row class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4 px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
       '<div class="min-w-0"><div class="flex items-center gap-2 min-w-0">' +
       '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
@@ -185,29 +207,42 @@
       '<div class="flex items-center gap-1 md:gap-3 md:ml-4 md:shrink-0">' +
       '<span class="flex-1 md:flex-none md:w-44 md:text-right">' + div(r) + '</span>' +
       (r.def ? '' : action('compare.html', 'Compare ' + r.name + ' with main', COMPARE, 'Compare')) +
-      action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') +
-      (r.def ? '<span class="w-8 shrink-0" aria-hidden="true"></span>' : delBtn('branch', r.name)) +
+      '<span' + (r.def ? '' : ' class="max-md:hidden"') + '>' + action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') + '</span>' +
+      (r.def ? '<span class="max-md:hidden w-8 shrink-0" aria-hidden="true"></span>' : delBtn('branch', r.name)) +
       '</div></div>';
   }
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function branchEffect(r) {
-    var here = r.pulls || 0, elsewhere = r.forkPulls || 0;
+    var here = (r.pulls || []).length, elsewhere = (r.forkPulls || []).length;
     var msg = 'The ' + r.name + ' branch is removed from the repository. Commits that are on no other branch can no longer be reached from any branch.';
     if (!here && !elsewhere) return msg + ' No open pull requests use it.';
     if (here) msg += ' ' + count(here, 'open pull request', 'open pull requests') + ' in this repository ' + (here === 1 ? 'loses its' : 'lose their') + ' head branch and ' + (here === 1 ? 'stays' : 'stay') + ' open.';
     if (elsewhere) msg += ' ' + count(elsewhere, 'open pull request', 'open pull requests') + ' in other repositories ' + (elsewhere === 1 ? 'is' : 'are') + ' closed.';
     return msg;
   }
+  function pullLinks(r) {
+    var li = (r.pulls || []).map(function (p) { return ['#' + p.n, p.t, 'stays open']; }).concat((r.forkPulls || []).map(function (p) { return [p.repo + '#' + p.n, p.t, 'is closed']; }));
+    return li.length ? '<ul class="mt-3 max-h-40 overflow-y-auto flex flex-col gap-1.5" aria-label="Pull requests from this branch">' + li.map(function (p) { return '<li><a href="pr.html" class="text-foreground hover:underline"><span class="font-mono">' + esc(p[0]) + '</span> ' + esc(p[1]) + '</a> · ' + p[2] + '</li>'; }).join('') + '</ul>' : '';
+  }
   function tagEffect(r) {
     return 'The ' + r.name + ' tag is removed from the repository. The commit it marks stays' + (r.release ? ', and the release ' + r.release + ' stays without its tag.' : '.');
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };
-  var PAGE = 20, st = { q: '', page: 1 };
+  var PAGE = 20, st = { q: '', page: 1, tq: '' };
   var hq = /q=([^&]*)/.exec(location.hash);
   if (hq) st.q = decodeURIComponent(hq[1].replace(/\+/g, ' '));
   function render(kind) {
     var list = document.getElementById(PLURAL[kind] + '-list');
     var rows = kind === 'tag' ? DATA.tag.slice() : DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }).sort(function (a, b) { return (a.days || 0) - (b.days || 0); }));
+    if (kind === 'tag' && st.tq) {
+      rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(st.tq.toLowerCase()) >= 0; });
+      if (!rows.length) {
+        document.getElementById('tag-count').textContent = '0 tags';
+        list.innerHTML = '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No tags match &ldquo;' + esc(st.tq) + '&rdquo;. <a href="#tags" data-clear-tags class="text-primary hover:underline">Clear search</a></div>';
+        return;
+      }
+    }
+    if (kind === 'tag') document.getElementById('tag-count').textContent = st.tq ? count(rows.length, 'tag', 'tags') : '';
     if (kind === 'branch') {
       var q = st.q.toLowerCase();
       if (q) rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; });
@@ -232,7 +267,15 @@
   }
   document.getElementById('branch-q').value = st.q;
   document.getElementById('branch-q').addEventListener('input', function (e) { st.q = e.target.value.trim(); st.page = 1; render('branch'); });
+  document.getElementById('tag-q').addEventListener('input', function (e) { st.tq = e.target.value.trim(); render('tag'); });
   document.addEventListener('click', function (e) {
+    var more = e.target.closest('[data-more]');
+    document.querySelectorAll('[data-more]').forEach(function (b) {
+      var open = b === more && b.nextElementSibling.hidden;
+      b.nextElementSibling.hidden = !open;
+      b.setAttribute('aria-expanded', open);
+    });
+    if (e.target.closest('[data-clear-tags]')) { st.tq = ''; document.getElementById('tag-q').value = ''; render('tag'); return; }
     var pg = e.target.closest('[data-page]');
     if (pg) { e.preventDefault(); st.page = +pg.dataset.page; render('branch'); return; }
     if (e.target.closest('[data-clear]')) { e.preventDefault(); st.q = ''; st.page = 1; document.getElementById('branch-q').value = ''; render('branch'); }
@@ -265,6 +308,7 @@
     document.getElementById('cz-confirm-title').textContent = kind === 'branch' ? 'Delete branch ' + name + '?' : 'Delete tag ' + name + '?';
     var row = DATA[kind].filter(function (r) { return r.name === name; })[0];
     document.getElementById('cz-confirm-msg').textContent = kind === 'branch' ? branchEffect(row) : tagEffect(row);
+    document.getElementById('cz-confirm-details').innerHTML = kind === 'branch' ? pullLinks(row) : '';
     document.getElementById('cz-confirm-ok').textContent = kind === 'branch' ? 'Delete branch' : 'Delete tag';
     pending = function () {
       DATA[kind] = DATA[kind].filter(function (r) { return r.name !== name; });

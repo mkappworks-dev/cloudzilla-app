@@ -2,6 +2,7 @@ package components
 
 // ConfirmDialog: page-global confirmation modal mounted once near </body>.
 // Triggered by hx-confirm (htmx) or data-confirm-action (non-htmx).
+// A <template data-confirm-details> inside the trigger is copied under the message, for links and lists.
 // Also wires data-toast sugar (htmx success + cross-redirect via sessionStorage).
 templ ConfirmDialog() {
 	<dialog
@@ -11,9 +12,13 @@ templ ConfirmDialog() {
 	>
 		<div class="p-5">
 			<h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
-			<p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>
+			<div class="text-[13px] text-muted-foreground leading-relaxed mb-5">
+				<p id="cz-confirm-msg"></p>
+				<div id="cz-confirm-details"></div>
+			</div>
 			<div class="flex justify-end gap-2">
-				<button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				// Without it a link in the details would take the first focus.
+				<button type="button" autofocus id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
 				<button type="button" id="cz-confirm-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Confirm</button>
 			</div>
 		</div>
@@ -23,6 +28,7 @@ templ ConfirmDialog() {
 			var dlg       = document.getElementById('cz-confirm-dialog');
 			var titleEl   = document.getElementById('cz-confirm-title');
 			var msgEl     = document.getElementById('cz-confirm-msg');
+			var detailsEl = document.getElementById('cz-confirm-details');
 			var okBtn     = document.getElementById('cz-confirm-ok');
 			var cancelBtn = document.getElementById('cz-confirm-cancel');
 			if (!dlg || typeof dlg.showModal !== 'function') return;
@@ -36,6 +42,8 @@ templ ConfirmDialog() {
 			function open(opts) {
 				titleEl.textContent = opts.title   || 'Are you sure?';
 				msgEl.textContent   = opts.message || '';
+				var details = opts.source && opts.source.querySelector('template[data-confirm-details]');
+				detailsEl.replaceChildren(details ? details.content.cloneNode(true) : '');
 				okBtn.textContent   = opts.label   || 'Confirm';
 				okBtn.className     = opts.danger ? OK_DANGER : OK_PRIMARY;
 				dlg.returnValue = '';
@@ -57,6 +65,7 @@ templ ConfirmDialog() {
 				e.preventDefault();
 				// htmx holds the request, and the element's request queue, until one of these runs.
 				open({
+					source:  elt,
 					title:   elt.getAttribute('data-confirm-title') || 'Are you sure?',
 					message: e.detail.ctx.confirm || '',
 					label:   elt.getAttribute('data-confirm-label') || 'Confirm',
@@ -70,6 +79,7 @@ templ ConfirmDialog() {
 				if (trigger.dataset.confirmBypass === '1') { delete trigger.dataset.confirmBypass; return; }
 				e.preventDefault();
 				open({
+					source:  trigger,
 					title:   trigger.getAttribute('data-confirm-title') || 'Are you sure?',
 					message: trigger.getAttribute('data-confirm-msg')   || '',
 					label:   trigger.getAttribute('data-confirm-label') || 'Confirm',

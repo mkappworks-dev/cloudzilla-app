@@ -87,8 +87,9 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
 - `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit and
   `When` set (tagger date, else commit date), newest first, at two object reads per tag; for the refs page, which shows
-  both and links a tag to its published release. Its branch delete dialog counts the open pull requests that use the
-  branch as head (`RepoService.OpenPullCountsByHead`): those in the repository stay open, those in forks' bases close
+  both and links a tag to its published release. Its branch delete dialog names and links the open pull requests that
+  use the branch as head (`RepoService.OpenPullsByHead`): those in the repository stay open, those in other repositories
+  close. One in a repository the viewer cannot read is counted, never named
 - `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
   `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
 - `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
@@ -442,6 +443,12 @@ HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment
 - **Create and delete** re-render `#branches-list` for the `q`, `sort` and `page` the page sends (`hx-vals` on the New
   branch form, the query string on Delete), so cleaning up a filtered list keeps its place; deleting the last row of the
   last page shows the page before it.
+
+### Tags
+
+Every tag is on the page, under a jump link (`#tags`) beside the title. `tq` filters them by a case-insensitive
+substring; each list's search form carries the other's parameters, so filtering one keeps the other, and creating or
+deleting a tag keeps the filter. Below `md` a row's History and Delete sit in a "More" menu.
 
 The repo home, tree, blob and blame pages share a branch/tag picker (`components.RefPicker`) that lists every ref from
 `ListRefs`. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the

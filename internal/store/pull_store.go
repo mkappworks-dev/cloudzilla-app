@@ -782,42 +782,42 @@ func (s *PullStore) ListOpenFromHead(ctx context.Context, headRepoID int64, bran
 	return prs, rows.Err()
 }
 
-// HeadPullCounts counts the open pull requests whose head is one branch: Here in its own repository, Elsewhere in
-// other repositories.
-type HeadPullCounts struct {
-	Here, Elsewhere int
+// HeadPull is an open pull request seen from its head branch; RepoOwner and RepoName are the repository it merges into.
+type HeadPull struct {
+	RepoID              int64
+	RepoOwner, RepoName string
+	Number              int
+	Title               string
 }
 
-// CountOpenByHeadBranches counts, per branch of repoID, the open pull requests that use it as their head. Branches
-// with none are absent from the map.
-func (s *PullStore) CountOpenByHeadBranches(ctx context.Context, repoID int64, branches []string) (map[string]HeadPullCounts, error) {
-	out := map[string]HeadPullCounts{}
+// ListOpenByHeadBranches lists, per branch of repoID, the open pull requests that use it as their head: those in repoID
+// first, then those in other repositories. Branches with none are absent from the map.
+func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, branches []string) (map[string][]HeadPull, error) {
+	out := map[string][]HeadPull{}
 	if len(branches) == 0 {
 		return out, nil
 	}
 	in, params := textPlaceholders(2, branches)
 	args := append([]any{repoID}, params...)
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT head_branch,
-		        COUNT(*) FILTER (WHERE repo_id = $1),
-		        COUNT(*) FILTER (WHERE repo_id <> $1)
-		 FROM pull_requests
-		 WHERE state = 'open' AND head_branch IN (`+in+`)
-		   AND (head_repo_id = $1 OR (repo_id = $1 AND head_repo_id IS NULL AND head_repo_label = ''))
-		 GROUP BY head_branch`,
+		`SELECT p.head_branch, p.repo_id, r.owner_name, r.name, p.number, p.title
+		 FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
+		 WHERE p.state = 'open' AND p.head_branch IN (`+in+`)
+		   AND (p.head_repo_id = $1 OR (p.repo_id = $1 AND p.head_repo_id IS NULL AND p.head_repo_label = ''))
+		 ORDER BY p.repo_id <> $1, r.owner_name, r.name, p.number`,
 		args...,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("count open pulls by head branch: %w", err)
+		return nil, fmt.Errorf("list open pulls by head branch: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var name string
-		var c HeadPullCounts
-		if err := rows.Scan(&name, &c.Here, &c.Elsewhere); err != nil {
-			return nil, fmt.Errorf("scan head pull counts: %w", err)
+		var branch string
+		var p HeadPull
+		if err := rows.Scan(&branch, &p.RepoID, &p.RepoOwner, &p.RepoName, &p.Number, &p.Title); err != nil {
+			return nil, fmt.Errorf("scan head pull: %w", err)
 		}
-		out[name] = c
+		out[branch] = append(out[branch], p)
 	}
 	return out, rows.Err()
 }

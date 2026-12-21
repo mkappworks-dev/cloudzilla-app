@@ -423,6 +423,33 @@ func TestForkBranchDeleted_ClosesItsOpenPull(t *testing.T) {
 	}
 }
 
+func TestOpenPullsByHead_CountsButDoesNotNameAPullTheViewerCannotRead(t *testing.T) {
+	e := newForkPullEnv(t)
+	ctx := context.Background()
+	pr := openForkPullService(t, e)
+	e.repos.WithPullStore(store.NewPullStore(e.db))
+	outsider := testutil.SeedUser(t, e.db, "out"+testutil.UniqueSuffix(t))
+
+	got, err := e.repos.OpenPullsByHead(ctx, e.fork, []string{"fix-x"}, &outsider)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := got["fix-x"]; len(h.Elsewhere) != 1 || h.Elsewhere[0].Number != pr.Number || h.Hidden != 0 {
+		t.Errorf("public base: %+v, want the pull request named", h)
+	}
+
+	if _, err := e.db.ExecContext(ctx, `UPDATE repositories SET private = TRUE WHERE owner_name = $1 AND name = $2`, e.upOwner, e.upRepo); err != nil {
+		t.Fatal(err)
+	}
+	got, err = e.repos.OpenPullsByHead(ctx, e.fork, []string{"fix-x"}, &outsider)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := got["fix-x"]; len(h.Elsewhere) != 0 || h.Hidden != 1 {
+		t.Errorf("private base: %+v, want one hidden pull request and no name", h)
+	}
+}
+
 func TestForkRenamed_PullShowsTheCurrentName(t *testing.T) {
 	e := newForkPullEnv(t)
 	ctx := context.Background()

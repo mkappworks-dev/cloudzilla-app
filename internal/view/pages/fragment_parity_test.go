@@ -103,13 +103,13 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 			name: "branches", id: "branches-list",
 			page:        pages.Refs(refs),
 			frag:        fragments.BranchesList(refs.BranchList),
-			wantDeletes: 1,
+			wantDeletes: 2, // the icon and the phone menu item
 		},
 		{
 			name: "tags", id: "tags-list",
 			page:        pages.Refs(refs),
 			frag:        fragments.TagsList(refs.Tags),
-			wantDeletes: 1,
+			wantDeletes: 2, // the icon and the phone menu item
 		},
 		{
 			name: "empty ssh keys", id: "ssh-keys-list",
