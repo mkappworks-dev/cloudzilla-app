@@ -135,8 +135,10 @@ Mocks show the happy path. These real states are not drawn:
   − and tint carry it), the file list's folded box gives way to a Files button in the toolbar, and Hide whitespace, Wrap
   lines and Single file sit in a View menu as checkboxes kept in step with the wider screens' buttons. Thread cards span
   the diff at every width, and below `sm` Resolve conversation takes its own row under Reply.
-- **New pull request.** Below `sm` the pickers in `pull_new.html` and `compare.html` stack full width and the first of
-  each side reads "Into …" or "From …" in place of the ←. `pull_new.html#empty` is the head that adds nothing to the
+- **New pull request.** In `pull_new.html` the base side (repository, branch) and the head side sit in two columns from
+  `xl` and stack in one below it; the repositories show only where there is a fork to choose, and long names wrap in the
+  pickers. In `compare.html` the pickers stack full width below `sm`. The page opens on the newest branch with commits
+  the base lacks; `#nohead` is the page when there is none. `pull_new.html#empty` is the head that adds nothing to the
   base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
   have: the select lists it as "chore/apply-session (missing)" and is marked invalid, the error under it names the
   branch ("There's no branch … in daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as
@@ -145,7 +147,9 @@ Mocks show the happy path. These real states are not drawn:
   Retry clears the failure), which takes focus, and the same two buttons are off, rather than claiming a branch is
   missing. Each message appears once: the buttons carry only the action that fixes it ("Choose another base branch",
   "Retry loading the branches"), and the "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a
-  repository with no branches: a card with a "See push instructions" link in place of the form.
+  repository with no branches: a card with a "See push instructions" link in place of the form. `#loadfail` is the same
+  card with "Try again", for a listing that failed before the form was drawn. The introduction asks for two branches
+  only when there are branches to choose.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,

@@ -294,6 +294,10 @@ JSON API answers `422` and the form re-renders with the compare page's sentence.
 summary with no commits disables Create pull request and Save as draft and focuses the head selector; picking another
 branch re-enables them and keeps the typed text.
 
+**Head preselected on a new pull request:** without `?head=`, `CodeService.NewestBranchAhead` picks the branch with the
+newest tip commit that base does not contain, looking at the 20 newest tips. Git keeps no push time per branch, so the
+commit time stands in for it. When none is ahead the picker starts on "Choose a branch" and submitting is off.
+
 **Update branch:** a writer sees it beside Merge whenever head is behind base without conflicts
 (`MergeabilityBoxData.CanUpdateBranch`). `POST …/pulls/{n}/update-branch` calls `CodeService.UpdatePullBranch`, which
 merges base into head as a two-parent commit by the caller (`Merge branch 'main' into 'feature'`, parents head then

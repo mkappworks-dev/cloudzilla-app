@@ -26,7 +26,7 @@
         Compare
       </p>
       <h1 id="new-title" class="text-2xl font-semibold tracking-tight">Open a pull request</h1>
-      <p class="mt-1 text-[13px] text-muted-foreground">Choose a base and head branch — Cloudzilla will compare and let you create the request.</p>
+      <p data-intro class="mt-1 text-[13px] text-muted-foreground">Choose a base and head branch — Cloudzilla will compare and let you create the request.</p>
     </section>
 
     <div data-norepo hidden class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
@@ -35,59 +35,71 @@
       <div class="mt-2"><a href="repo.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">See push instructions</a></div>
     </div>
 
+    <div data-loadfail hidden class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+      <p class="text-foreground font-medium">The branches couldn't be loaded</p>
+      <p class="text-sm text-muted-foreground max-w-md">Cloudzilla couldn't read this repository's branches. Try again in a moment.</p>
+      <div class="mt-2"><a href="pull_new.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Try again</a></div>
+    </div>
+
     <form method="POST" action="pulls.html" class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
 
       <div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 space-y-5 lg:col-start-1 lg:row-start-1">
 
         <fieldset class="min-w-0 rounded-md border border-border bg-card p-4">
           <legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-            <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">
-              Base branch <span class="text-muted-foreground">(target)</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
-            </label>
-            <div class="relative">
-                            <div class="relative"><select data-select-menu id="base_branch" name="base_branch" required aria-describedby="base_branch-error" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono aria-invalid:border-destructive">
-              <option value="main" selected>main</option>
-              <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
-              <option value="feat/search-as-you-type">feat/search-as-you-type</option>
-              <option value="fix/webhook-retry">fix/webhook-retry</option>
-              </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-              <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
+          <div class="flex flex-col gap-3 xl:flex-row xl:items-start">
+            <div class="flex-1 min-w-0 flex flex-col gap-3">
+              <div class="space-y-1.5">
+                <p class="text-[12px] font-medium text-muted-foreground">Base repository</p>
+                <p class="min-h-9 px-3 py-1 flex items-center rounded-md border border-border bg-muted/40 text-sm font-mono"><span class="min-w-0 wrap-anywhere">mkappworks/cloudzilla</span></p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">
+                  Base branch <span class="text-muted-foreground">(target)</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                  <div class="relative"><select data-select-menu id="base_branch" name="base_branch" required aria-describedby="base_branch-error" class="appearance-none flex w-full rounded-md border border-input bg-field pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-auto min-h-9 text-sm font-mono [&>span]:whitespace-normal [&>span]:wrap-anywhere pl-8 aria-invalid:border-destructive">
+                  <option value="main" selected>main</option>
+                  <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
+                  <option value="feat/search-as-you-type">feat/search-as-you-type</option>
+                  <option value="fix/webhook-retry">fix/webhook-retry</option>
+                  </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+                  <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
+                </div>
+                <p id="base_branch-error" class="text-[12px] text-destructive" hidden></p>
+              </div>
             </div>
-            <p id="base_branch-error" class="text-[12px] text-destructive" hidden></p>
-          </div>
-            <span class="max-sm:hidden flex flex-col gap-1.5 text-muted-foreground" aria-hidden="true"><span class="invisible text-[12px]">←</span><span class="h-9 grid place-items-center">←</span></span>
-            <div class="flex-1 xl:flex-2 min-w-0 flex flex-col gap-3 xl:flex-row xl:items-start">
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-              <div class="relative"><select data-select-menu id="head_repo" name="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
-                <option value="">mkappworks/cloudzilla</option>
-                <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
-              </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-            </div>
-            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-            <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">
-              Head branch <span class="text-muted-foreground">(yours)</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
-            </label>
-            <div class="relative">
-                            <div class="relative"><select data-select-menu id="head_branch" name="head_branch" required aria-describedby="head_branch-error" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono aria-invalid:border-destructive">
-              <option value="main">main</option>
-              <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
-              <option value="feat/search-as-you-type">feat/search-as-you-type</option>
-              <option value="fix/webhook-retry">fix/webhook-retry</option>
-              </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-              <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-            </div>
-            <p id="head_branch-error" class="text-[12px] text-destructive" hidden></p>
-          </div>
+            <span class="max-xl:hidden" aria-hidden="true"><span class="max-sm:hidden flex flex-col gap-1.5 text-muted-foreground" aria-hidden="true"><span class="invisible text-[12px]">←</span><span class="h-9 grid place-items-center">←</span></span></span>
+            <div class="flex-1 min-w-0 flex flex-col gap-3">
+              <div class="space-y-1.5">
+                <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
+                <div class="relative"><select data-select-menu id="head_repo" name="head_repo" class="appearance-none flex w-full rounded-md border border-input bg-field pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-auto min-h-9 text-sm font-mono [&>span]:whitespace-normal [&>span]:wrap-anywhere pl-3">
+                  <option value="">mkappworks/cloudzilla</option>
+                  <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
+                </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">
+                  Head branch <span class="text-muted-foreground">(yours)</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                  <div class="relative"><select data-select-menu id="head_branch" name="head_branch" required aria-describedby="head_branch-error" class="appearance-none flex w-full rounded-md border border-input bg-field pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-auto min-h-9 text-sm font-mono [&>span]:whitespace-normal [&>span]:wrap-anywhere pl-8 aria-invalid:border-destructive">
+                  <option value="main">main</option>
+                  <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
+                  <option value="feat/search-as-you-type">feat/search-as-you-type</option>
+                  <option value="fix/webhook-retry">fix/webhook-retry</option>
+                  </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+                  <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
+                </div>
+                <p id="head_branch-error" class="text-[12px] text-destructive" hidden></p>
+              </div>
             </div>
           </div>
           <p class="mt-3 text-[12px] text-muted-foreground">
             <a href="compare.html" class="underline hover:text-foreground">Compare without opening a pull request</a>, or against forks you can only read.
           </p>
           <p data-compare="comparing" class="mt-3 text-[12px] text-muted-foreground">
-            Comparing <span id="compare-head" class="font-mono text-foreground">daisy/cloudzilla:daisy/oauth-scopes</span> → <span class="font-mono text-foreground">main</span>.
+            Comparing <span id="compare-head" class="font-mono text-foreground wrap-anywhere">daisy/cloudzilla:daisy/oauth-scopes</span> → <span class="font-mono text-foreground wrap-anywhere">mkappworks/cloudzilla:main</span>.
           </p>
           <div data-compare="commits" class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
             <p><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Able to merge</span></p>
@@ -101,6 +113,9 @@
               The branches couldn't be loaded.
               <button type="button" id="compare-retry" data-retry class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Retry</button>
             </p>
+          </div>
+          <div data-compare="nohead" hidden class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status">
+            <p>Choose a head branch to see what it adds to <span class="font-mono text-foreground wrap-anywhere">mkappworks/cloudzilla:main</span>.</p>
           </div>
           <div data-compare="empty" hidden class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status">
             <p><span class="font-mono text-foreground">main</span> already has everything on this branch. Pick a different head branch.</p>
@@ -245,8 +260,7 @@
       <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
       <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
     </div>
-    <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting"><button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg></button><button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg></button><button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button><button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg></button><button type="button" data-md-action="quote" aria-label="Quote" title="Quote" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg></button><button type="button" data-md-action="list" aria-label="Bulleted list" title="Bulleted list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button type="button" data-md-action="task" aria-label="Task list" title="Task list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="M3 17l2 2 4-4"/><line x1="13" y1="8" x2="21" y2="8"/><line x1="13" y1="17" x2="21" y2="17"/></svg></button></div>
-    <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting"><button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg></button><button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg></button><button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button><button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg></button>
+    <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting"><button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg></button><button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg></button><button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button><button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg></button><button type="button" data-md-action="quote" aria-label="Quote" title="Quote" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg></button><button type="button" data-md-action="list" aria-label="Bulleted list" title="Bulleted list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button type="button" data-md-action="task" aria-label="Task list" title="Task list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="M3 17l2 2 4-4"/><line x1="13" y1="8" x2="21" y2="8"/><line x1="13" y1="17" x2="21" y2="17"/></svg></button>
           <div class="relative" data-saved-replies>
             <button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path></svg>
@@ -330,12 +344,15 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   // a stale link to a head branch the repository doesn't have, and #missingbase one to a base branch, each shown as a
   // "(missing)" choice with the error under its picker until another is picked; opening with #listfail is a branch
   // listing that failed, which blocks the buttons until Retry; #norepo is a repository with no branches, whose card
-  // links to the push instructions.
+  // links to the push instructions; #loadfail is a listing that failed before the form was drawn; #nohead is a
+  // repository whose branches add nothing to the base, so none is picked.
   (function () {
     var base = document.getElementById('base_branch');
     var head = document.getElementById('head_branch');
     var listfail = false;
     var stale = null, staleBase = null;
+    var intro = document.querySelector('[data-intro]');
+    var chooseIntro = intro.textContent;
     function fieldError(sel, msg) {
       var p = document.getElementById(sel.id + '-error');
       p.innerHTML = msg;
@@ -345,10 +362,12 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     function sync() {
       var missingBase = !listfail && base.value === 'gone';
       var missing = !listfail && !missingBase && head.value === 'chore/apply-session';
-      var empty = !listfail && !missingBase && !missing && head.value === base.value;
+      var nohead = !listfail && !missingBase && !head.value;
+      var empty = !listfail && !missingBase && !missing && !nohead && head.value === base.value;
       var reason = listfail ? 'Retry loading the branches'
         : missingBase ? 'Choose another base branch'
         : missing ? 'Choose another head branch'
+        : nohead ? 'Choose a head branch'
         : empty ? 'Choose a head branch with new commits' : '';
       fieldError(base, missingBase ? 'There\'s no branch <span class="font-mono">gone</span> in this repository. Choose another base branch.' : '');
       fieldError(head, missing ? 'There\'s no branch <span class="font-mono">chore/apply-session</span> in daisy/cloudzilla. Choose another head branch.' : '');
@@ -356,6 +375,9 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       document.querySelector('[data-compare=commits]').hidden = !!reason;
       document.querySelector('[data-compare=listfail]').hidden = !listfail;
       document.querySelector('[data-compare=empty]').hidden = !empty;
+      document.querySelector('[data-compare=nohead]').hidden = !nohead;
+      document.getElementById('compare-changes').hidden = !!reason;
+      intro.textContent = listfail ? 'Retry loading the branches, then choose the two to compare.' : chooseIntro;
       document.getElementById('compare-head').textContent = 'daisy/cloudzilla:' + head.value;
       document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = !!reason; b.title = reason; });
       var out = document.getElementById('pr-submit-reason');
@@ -373,10 +395,17 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     });
     document.querySelector('[data-retry]').addEventListener('click', function () { listfail = false; sync(); });
     if (location.hash === '#listfail') { listfail = true; sync(); }
-    if (location.hash === '#norepo') {
-      document.querySelector('[data-norepo]').hidden = false;
+    if (location.hash === '#norepo' || location.hash === '#loadfail') {
+      document.querySelector(location.hash === '#norepo' ? '[data-norepo]' : '[data-loadfail]').hidden = false;
+      intro.textContent = 'A pull request asks to merge one branch into another.';
       document.querySelector('form[action="pulls.html"]').hidden = true;
       document.getElementById('compare-changes') && (document.getElementById('compare-changes').hidden = true);
+    }
+    if (location.hash === '#nohead') {
+      var none = new Option('Choose a branch', '', true, true);
+      none.disabled = none.hidden = true;
+      head.add(none, 0);
+      sync();
     }
     if (location.hash === '#empty') { head.value = 'main'; sync(); }
     if (location.hash === '#missingbase') {

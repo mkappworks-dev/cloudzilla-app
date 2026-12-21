@@ -203,19 +203,21 @@ type PullNewData struct {
 	RepoName     string
 	TemplateBody string
 	Branches     []service.BranchInfo
-	Base         string
-	Head         string
-	CanWrite     bool
-	AllLabels    []model.Label
-	Reviewer     components.ReviewerPickerData
-	Error        string
+	// BranchesFailed tells a listing that failed from a repository without branches; Branches is empty for both.
+	BranchesFailed bool
+	Base           string
+	Head           string
+	CanWrite       bool
+	AllLabels      []model.Label
+	Reviewer       components.ReviewerPickerData
+	Error          string
 
 	// HeadRepo is the "owner/name" the head branch is taken from, empty for the repository itself. HeadRepoChoices
 	// are the other repositories of the fork network the viewer can write to; HeadBranches are HeadRepo's branches.
 	HeadRepo        string
 	HeadRepoChoices []string
 	HeadBranches    []service.BranchInfo
-	// Preview is nil until a head branch is chosen.
+	// Preview is nil only when there is no base branch to compare with.
 	Preview *PullCompareData
 }
 
@@ -375,10 +377,14 @@ func PullHeadLabel(p *model.PullRequest) string {
 
 // PullCompareData is the comparison a new pull request would open with.
 type PullCompareData struct {
-	Owner     string
-	RepoName  string
-	Base      string
+	Owner    string
+	RepoName string
+	Base     string
+	// BaseLabel and HeadLabel name the branches for display, each with its repository when the head is a fork's.
+	BaseLabel string
 	HeadLabel string
+	// NoHead means no head branch is picked yet.
+	NoHead bool
 	// ListFailed means a repository's branches couldn't be listed, so no branch is claimed missing and no comparison is
 	// attempted.
 	ListFailed bool

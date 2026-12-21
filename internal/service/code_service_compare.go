@@ -1,9 +1,11 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -68,6 +70,86 @@ func compareHead(repo *gogit.Repository, headBranch string, headHash plumbing.Ha
 	}
 	c, _, err := resolveRef(repo, headBranch)
 	return c, err
+}
+
+// maxAheadCandidates bounds how many branches NewestBranchAhead walks history for on one page load.
+const maxAheadCandidates = 20
+
+// NewestBranchAhead names the head repository's newest branch with commits base lacks, or "" when none of the newest
+// maxAheadCandidates has any. A branch sharing no history with base, such as an orphan gh-pages, never counts. headOwner and headName are as for Compare. Pushes aren't timed per branch, so the
+// tip's commit time stands in for the push.
+func (s *CodeService) NewestBranchAhead(ctx context.Context, owner, repoName, headOwner, headName, base string) (string, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return "", err
+	}
+	headRepo := repo
+	if headOwner != "" {
+		if headRepo, err = s.openRepo(ctx, headOwner, headName); err != nil {
+			return "", fmt.Errorf("open head repository: %w", err)
+		}
+		if repo, err = gogit.Open(fallbackStorer{repo.Storer, headRepo.Storer}, nil); err != nil {
+			return "", err
+		}
+	}
+	baseCommit, err := branchHeadCommit(repo, base)
+	if err != nil {
+		return "", err
+	}
+
+	type tip struct {
+		name   string
+		commit *object.Commit
+	}
+	var tips []tip
+	refs, err := headRepo.Branches()
+	if err != nil {
+		return "", err
+	}
+	err = refs.ForEach(func(ref *plumbing.Reference) error {
+		// A tip that can't be read is only left out: one bad branch shouldn't cost the page its suggestion.
+		if c, err := repo.CommitObject(ref.Hash()); err == nil && c.Hash != baseCommit.Hash {
+			tips = append(tips, tip{ref.Name().Short(), c})
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	slices.SortFunc(tips, func(a, b tip) int {
+		return cmp.Or(b.commit.Committer.When.Compare(a.commit.Committer.When), cmp.Compare(a.name, b.name))
+	})
+	// Tips come newest first, so one walk down from base recognises every merged one. A tip it misses may still be
+	// merged when commit dates run backwards, so only the merge base settles that.
+	fromBase := newPaintWalk(repo)
+	fromBase.start(baseCommit, fromA)
+	for _, t := range tips[:min(len(tips), maxAheadCandidates)] {
+		if err := fromBase.downTo(ctx, t.commit.Committer.When); err != nil {
+			return "", err
+		}
+		if fromBase.nodes[t.commit.Hash] != nil {
+			continue
+		}
+		mergeBase, err := findMergeBase(repo, t.commit, baseCommit)
+		if errors.Is(err, ErrNoCommonAncestor) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if mergeBase.Hash != t.commit.Hash {
+			return t.name, nil
+		}
+	}
+	return "", nil
+}
+
+func branchHeadCommit(repo *gogit.Repository, branch string) (*object.Commit, error) {
+	ref, err := repo.Reference(plumbing.NewBranchReferenceName(branch), true)
+	if err != nil {
+		return nil, fmt.Errorf("branch %q: %w", branch, ErrRefNotFound)
+	}
+	return repo.CommitObject(ref.Hash())
 }
 
 // Compare previews a pull request from headBranch into base. headOwner and headName are empty unless the head is a

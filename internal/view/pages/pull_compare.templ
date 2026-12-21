@@ -34,6 +34,8 @@ func pullCompareReason(data *view.PullCompareData) string {
 		return "Choose another base branch"
 	case data.Missing != "":
 		return "Choose another head branch"
+	case data.NoHead:
+		return "Choose a head branch"
 	case pullCompareEmpty(data):
 		return "Choose a head branch with new commits"
 	}
@@ -112,13 +114,15 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 				}
 			</p>
 		} else if data.Missing != "" {
+		} else if data.NoHead {
+			<p>Choose a head branch to see what it adds to <span class="font-mono text-foreground wrap-anywhere">{ data.BaseLabel }</span>.</p>
 		} else if c := data.Comparison; c == nil {
 			<p class="text-destructive">The comparison couldn't be loaded. You can still create the pull request.</p>
 		} else if c.TotalCommits == 0 {
 			<p><span class="font-mono text-foreground">{ data.Base }</span> already has everything on this branch. Pick a different head branch.</p>
 		} else {
 			<p>
-				Comparing <span class="font-mono text-foreground">{ data.HeadLabel }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
+				Comparing <span class="font-mono text-foreground wrap-anywhere">{ data.HeadLabel }</span> → <span class="font-mono text-foreground wrap-anywhere">{ data.BaseLabel }</span>.
 			</p>
 			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				if c.Mergeability.HasConflicts {
