@@ -81,6 +81,9 @@ func TestBlameRow_HunkStartOpensWithAPhoneHeaderNamingTheCommit(t *testing.T) {
 	if !strings.Contains(row, `class="max-sm:hidden w-[280px]`) {
 		t.Errorf("the commit column should hide below sm: %s", row)
 	}
+	if !strings.Contains(row, `class="max-lg:hidden flex-1 min-w-0 truncate font-sans hover:underline">Fix the router</a>`) {
+		t.Errorf("the desktop gutter should name the subject from lg: %s", row)
+	}
 
 	cont := renderBlameRow(t, BlameLine{LineNumber: 10, ShortSHA: "abc1234", CommitURL: "/x/y/commit/abc"})
 	if strings.Contains(cont, "sm:hidden bg-muted") {

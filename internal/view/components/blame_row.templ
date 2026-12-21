@@ -52,12 +52,15 @@ templ BlameRow(line BlameLine) {
 		</tr>
 	}
 	<tr class={ "h-6 hover:bg-muted/50", templ.KV("sm:border-t sm:border-border", line.HunkStart && line.LineNumber > 1) }>
-		<td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+		<td class="max-sm:hidden w-[280px] lg:w-[440px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
 			if line.HunkStart {
 				<div class="flex items-center gap-2 overflow-hidden">
-					<a href={ templ.SafeURL(line.CommitURL) } class="font-mono font-medium hover:underline shrink-0">{ line.ShortSHA }</a>
+					<a href={ templ.SafeURL(line.CommitURL) } title={ line.Subject } class="font-mono font-medium hover:underline shrink-0">{ line.ShortSHA }</a>
 					@SignatureIcon(line.Signature)
-					@blameAuthor(line, "text-muted-foreground")
+					if line.Subject != "" {
+						<a href={ templ.SafeURL(line.CommitURL) } class="max-lg:hidden flex-1 min-w-0 truncate font-sans hover:underline">{ line.Subject }</a>
+					}
+					@blameAuthor(line, "text-muted-foreground lg:max-w-28")
 					<time class="ml-auto shrink-0 text-muted-foreground" datetime={ timefmt.ISO(line.CommittedAt) } title={ timefmt.DateTime(line.CommittedAt) }>{ timefmt.Date(line.CommittedAt) }</time>
 				</div>
 			} else {

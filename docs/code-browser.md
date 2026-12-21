@@ -133,8 +133,9 @@ full SHA, and every URL is built from it. Only displayed text shortens it, throu
   `BlameURL`, breadcrumbs
 - `BlameResult` — `Lines []BlameLine` (`Author` is the email, `AuthorName` the name) with `ShowMeta bool` (true when
   commit run changes; that line also carries the commit's `Subject` and `Signature`, read once per commit), `BlobURL`,
-  breadcrumbs. Below `sm` the blame page hides the attribution column and opens each run with a full-width row naming
-  the author, relative date, SHA and subject
+  breadcrumbs. From `lg` the attribution column names each run's SHA, subject, author and date; between `sm` and `lg` it
+  leaves the subject to the SHA's tooltip. Below `sm` the page hides the column and its legend, and opens each run with
+  a full-width row naming the author, relative date, SHA and subject
 
 The commit and blame pages show a commit's author as the account username, linked to the profile, with the address in a
 tooltip. `UserService.ResolveCommitAuthors` maps addresses to usernames through the same lookup a push uses (noreply
