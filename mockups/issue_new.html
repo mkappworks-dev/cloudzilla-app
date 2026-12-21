@@ -573,6 +573,20 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   })();
 </script>
 <script>
+  // The app's issue-new.js asks in the confirm dialog; here the browser's own prompt stands in.
+  (function () {
+    var form = document.getElementById('issue-new-form');
+    var title = document.getElementById('title'), body = form.querySelector('textarea');
+    var start = [title.value, body.value, form.querySelectorAll('[data-entry]:not([hidden])').length].join('|');
+    document.querySelectorAll('[data-template-chips] a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if ([title.value, body.value, form.querySelectorAll('[data-entry]:not([hidden])').length].join('|') === start) return;
+        if (!confirm('Switch to ' + a.textContent.trim() + '?\n\nThis replaces the title, description and other choices on this form.')) e.preventDefault();
+      });
+    });
+  })();
+</script>
+<script>
   // Mock only: the summary line follows the pickers, as the real form's Alpine summary() does.
   (function () {
     var out = document.querySelector('[data-meta-summary]');

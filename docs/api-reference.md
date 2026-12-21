@@ -1003,7 +1003,7 @@ pages return 404 and the directory stays with `<repo>.wiki`.
 | ------ | ------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | POST   | `/api/repos/:owner/:repo/discussions`                               | Required | Create a discussion                                                                      |
 | POST   | `/api/repos/:owner/:repo/discussions/:number/replies`               | Required | Reply to a discussion; `parent_id` threads it (see below)                                |
-| PATCH  | `/api/repos/:owner/:repo/discussions/:number`                       | Required | Mark a reply as the accepted answer                                                      |
+| PATCH  | `/api/repos/:owner/:repo/discussions/:number`                       | Required | Mark a reply as the accepted answer, replacing any other; `answer_id: null` clears it    |
 | DELETE | `/api/repos/:owner/:repo/discussions/:number/replies/:id`           | Required | Delete a reply                                                                           |
 | POST   | `/api/repos/:owner/:repo/discussions/:number/labels/:labelID`       | CanWrite | Add a label to a discussion                                                              |
 | DELETE | `/api/repos/:owner/:repo/discussions/:number/labels/:labelID`       | CanWrite | Remove it                                                                                |

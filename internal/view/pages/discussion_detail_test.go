@@ -16,7 +16,7 @@ import (
 func renderReplyFragment(t *testing.T, reply view.RenderedDiscussionReply, count int, canWrite bool) string {
 	t.Helper()
 	var sb strings.Builder
-	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: reply}, count, canWrite, true, true).Render(context.Background(), &sb); err != nil {
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: reply}, count, canWrite, true, true, false).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	return sb.String()
@@ -72,7 +72,7 @@ func TestDiscussionReplyCreated_AnswerControlsOnlyInQACategories(t *testing.T) {
 		BodyHTML:        "<p>hi</p>",
 	}
 	var sb strings.Builder
-	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: reply}, 1, true, true, false).Render(context.Background(), &sb); err != nil {
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: reply}, 1, true, true, false, false).Render(context.Background(), &sb); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(sb.String(), "Mark as answer") {
@@ -91,7 +91,7 @@ func TestDiscussionReplyCreated_ThreadNestsRepliesUnderTheRoot(t *testing.T) {
 		ReplyToReplyID:  1,
 	}
 	var sb strings.Builder
-	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: root, Replies: []view.RenderedDiscussionReply{nested}}, 2, true, true, true).Render(context.Background(), &sb); err != nil {
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: root, Replies: []view.RenderedDiscussionReply{nested}}, 2, true, true, true, false).Render(context.Background(), &sb); err != nil {
 		t.Fatal(err)
 	}
 	out := sb.String()
@@ -160,15 +160,36 @@ func TestDiscussionDetail_AnswerIsStatedOnceAndLinked(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := sb.String()
-	if strings.Contains(out, "Marked as answer") || strings.Contains(out, "Unmark answer") {
-		t.Error("the answer state should not be repeated beside Unmark")
+	if strings.Contains(out, "Marked as answer") {
+		t.Error("the answer state should not be repeated beside Unmark answer")
 	}
 	if n := strings.Count(out, ">Answer\n") + strings.Count(out, "</svg> Answer</span>") + strings.Count(out, "</svg>Answer</span>"); n != 1 {
 		t.Errorf("want the Answer marker once, got %d", n)
 	}
-	for _, want := range []string{`href="#reply-7"`, "Jump to answer", `aria-label="Unmark as answer"`} {
+	for _, want := range []string{`href="#reply-7"`, "Jump to answer", "Unmark answer"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+}
+
+func TestDiscussionDetail_OtherRepliesOfferToReplaceTheAnswer(t *testing.T) {
+	answer := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 7, AuthorName: "daisy", CreatedAt: time.Now(), IsAnswer: true}}
+	other := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 8, AuthorName: "yumi", CreatedAt: time.Now()}}
+	page := func(answered bool) string {
+		answer.IsAnswer = answered
+		return render(t, pages.DiscussionDetail(view.DiscussionDetailData{
+			BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "acme"}},
+			Owner:    "acme", RepoName: "widgets", CanWrite: true,
+			Category:   model.DiscussionCategory{Name: "Q&A"},
+			Discussion: model.Discussion{ID: 5, Number: 2, IsAnswered: answered},
+			Threads:    []view.DiscussionThread{{Root: answer}, {Root: other}},
+		}))
+	}
+	if out := page(true); strings.Count(out, "Replace answer") != 1 || strings.Contains(out, "Mark as answer") {
+		t.Error("with an answer marked, the other reply should offer to replace it")
+	}
+	if out := page(false); strings.Count(out, "Mark as answer") != 2 || strings.Contains(out, "Replace answer") {
+		t.Error("with no answer marked, both replies should offer Mark as answer")
 	}
 }

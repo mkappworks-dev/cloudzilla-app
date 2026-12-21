@@ -623,7 +623,7 @@ func DiscussionDetail(data view.DiscussionDetailData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, thread := range data.Threads {
-				templ_7745c5c3_Err = discussionThread(data.Owner, data.RepoName, data.Discussion.Number, thread, data.CanWrite, data.BasePage.CurrentUser != nil, data.Category.AcceptsAnswers(), discussionCanReply(data), data.ReplyTo).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = discussionThread(data.Owner, data.RepoName, data.Discussion.Number, thread, data.CanWrite, data.BasePage.CurrentUser != nil, data.Category.AcceptsAnswers(), data.Discussion.IsAnswered, discussionCanReply(data), data.ReplyTo).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -969,7 +969,7 @@ func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.Re
 // discussionThread is a top-level reply with its replies indented under it, a Hide/Show toggle, and the thread's one
 // inline Reply form. Posting the form swaps the whole thread back, which closes the form. replyTo, from ?reply_to=,
 // server-renders the form open for that reply, so Reply works without Alpine.
-func discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, canReply bool, replyTo int64) templ.Component {
+func discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, answered, canReply bool, replyTo int64) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1020,7 +1020,7 @@ func discussionThread(owner, repoName string, number int, thread view.Discussion
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = discussionReply(owner, repoName, number, thread.Root, canWrite, signedIn, answerable, canReply).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = discussionReply(owner, repoName, number, thread.Root, canWrite, signedIn, answerable, answered, canReply).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1061,7 +1061,7 @@ func discussionThread(owner, repoName string, number int, thread view.Discussion
 				return templ_7745c5c3_Err
 			}
 			for _, reply := range thread.Replies {
-				templ_7745c5c3_Err = discussionReply(owner, repoName, number, reply, canWrite, signedIn, answerable, canReply).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = discussionReply(owner, repoName, number, reply, canWrite, signedIn, answerable, answered, canReply).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1297,8 +1297,9 @@ func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-box-" + strconv.FormatInt(root, 10)
 }
 
-// discussionReply is one reply card. Only a top-level reply can be marked as the answer.
-func discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable, canReply bool) templ.Component {
+// discussionReply is one reply card. Only a top-level reply can be marked as the answer. A discussion has one answer, so
+// once it is answered, marking another reply replaces it and the button says so.
+func discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable, answered, canReply bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1328,7 +1329,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 			var templ_7745c5c3_Var55 string
 			templ_7745c5c3_Var55, templ_7745c5c3_Err = templruntime.NewAttributeExpression("reply-" + strconv.FormatInt(reply.ID, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 390, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 391, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var55)
 			if templ_7745c5c3_Err != nil {
@@ -1421,7 +1422,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 		var templ_7745c5c3_Var60 string
 		templ_7745c5c3_Var60, templ_7745c5c3_Err = templ.JoinStringErrs(reply.AuthorName)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 395, Col: 53}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 396, Col: 53}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var60))
 		if templ_7745c5c3_Err != nil {
@@ -1439,7 +1440,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 			var templ_7745c5c3_Var61 string
 			templ_7745c5c3_Var61, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("#reply-" + strconv.FormatInt(reply.ReplyToReplyID, 10))).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 397, Col: 131}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 398, Col: 131}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var61)
 			if templ_7745c5c3_Err != nil {
@@ -1452,7 +1453,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 			var templ_7745c5c3_Var62 string
 			templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(reply.ReplyToName)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 397, Col: 193}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 398, Col: 193}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var62))
 			if templ_7745c5c3_Err != nil {
@@ -1475,7 +1476,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 		var templ_7745c5c3_Var63 string
 		templ_7745c5c3_Var63, templ_7745c5c3_Err = templruntime.NewAttributeExpression(timefmt.ISO(reply.CreatedAt)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 401, Col: 104}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 402, Col: 104}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var63)
 		if templ_7745c5c3_Err != nil {
@@ -1488,7 +1489,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 		var templ_7745c5c3_Var64 string
 		templ_7745c5c3_Var64, templ_7745c5c3_Err = templruntime.NewAttributeExpression(timefmt.DateTime(reply.CreatedAt)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 401, Col: 148}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 402, Col: 148}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var64)
 		if templ_7745c5c3_Err != nil {
@@ -1501,7 +1502,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 		var templ_7745c5c3_Var65 string
 		templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs(timefmt.Date(reply.CreatedAt))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 401, Col: 182}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/discussion_detail.templ`, Line: 402, Col: 182}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var65))
 		if templ_7745c5c3_Err != nil {
@@ -1575,7 +1576,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 							}()
 						}
 						ctx = templ.InitializeContext(ctx)
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 127, "Unmark")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 127, "Unmark answer")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -1584,7 +1585,6 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 					templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 						"type":                 "button",
 						"class":                "h-10 lg:h-8",
-						"aria-label":           "Unmark as answer",
 						"hx-patch":             patchURL,
 						"hx-vals":              `{"answer_id": "null"}`,
 						"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
@@ -1610,9 +1610,16 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 129, "Mark as answer")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
+					if answered {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 129, "Replace answer")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					} else {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 130, "Mark as answer")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
 					}
 					return nil
 				})
@@ -1626,12 +1633,12 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 130, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 131, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 131, "</footer></article>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 132, "</footer></article>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1641,7 +1648,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 
 // DiscussionReplyCreated is the response after posting a reply: the reply's thread (appended to #discussion-timeline
 // for a new top-level reply, else swapped over its old self) plus out-of-band swaps refreshing both reply counts.
-func DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, signedIn, answerable bool) templ.Component {
+func DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, signedIn, answerable, answered bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1658,7 +1665,7 @@ func DiscussionReplyCreated(owner, repoName string, number int, thread view.Disc
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, signedIn, 0).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, answered, signedIn, 0).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

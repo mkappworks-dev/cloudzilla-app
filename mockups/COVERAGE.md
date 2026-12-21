@@ -253,8 +253,9 @@ Some controls and forms have no behaviour. In particular:
   `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
-  body. `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues
-  off and lists contact links.
+  body. Switching template after an edit asks with the browser's prompt, where the app uses its confirm dialog.
+  `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues off and
+  lists contact links.
 - **Mock-only state:** `milestone_detail.html?complete=1` draws an open milestone whose issues and pull requests are all
   closed: the All done callout with Close milestone, and each tab opens on Closed. `?edit=1` opens the title and
   description editors, where the list's Edit action lands.

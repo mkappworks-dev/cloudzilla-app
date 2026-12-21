@@ -68,3 +68,24 @@ func TestIssueNew_AppliedTemplateChipIsMarkedAndCarriedOnSubmit(t *testing.T) {
 		t.Error("with no template applied, Blank issue is the marked chip")
 	}
 }
+
+func TestIssueNew_TemplateChipsCanAskBeforeDroppingEdits(t *testing.T) {
+	data := view.IssueNewData{
+		Owner: "alice", RepoName: "r", ShowForm: true,
+		Templates:        []service.IssueTemplate{{Slug: "bug", Name: "Bug report"}, {Slug: "feature", Name: "Feature request"}},
+		SelectedTemplate: "bug",
+	}
+	out := render(t, pages.IssueNew(data))
+	for _, want := range []string{"/static/issue-new.js", "data-template-chip", `data-confirm-title="Switch to Feature request?"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("form is missing %s", want)
+		}
+	}
+	if strings.Contains(out, "data-edited") {
+		t.Error("a fresh form counts as edited")
+	}
+	data.Error = "title is required"
+	if !strings.Contains(render(t, pages.IssueNew(data)), "data-edited") {
+		t.Error("a form sent back with the typed text must count as edited")
+	}
+}
