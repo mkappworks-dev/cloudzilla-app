@@ -1031,9 +1031,10 @@ ignoring case (`%`, `_` and `\` are literal; the leading wildcard means a scan o
 `role` (`superadmin`, `user`), `status` (`active`, `suspended`) and `twofactor` (`on`, `off`) filter it, and an unknown
 value matches everything. Sorting and paging keep every filter. `sort` (`created`, `username`, `email`) and `dir`
 (`asc`, `desc`) order it; an unknown value falls back to newest first. `/admin/audit-log` takes the same two parameters
-over `time`, `actor`, `action` and `target`, and filters by `actor` (a case-insensitive name prefix), `action`,
-`target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an unparsable date is ignored). Action and
-target type are selects of the values in `model.AuditActions` and `model.AuditTargetTypes`, each with a readable label
+over `time`, `actor`, `action` and `target` (below `sm`, where the columns fold into one, `components.SortStrip` puts
+all four links in its heading), and filters by `actor` (a case-insensitive name prefix), `action`, `target_type` and
+`from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an unparsable date is ignored). Action and target type are selects
+of the values in `model.AuditActions` and `model.AuditTargetTypes`, each with a readable label
 (`TestAuditChoices_CoverEveryConstant` fails when a new `AuditAction*` or `AuditTarget*` constant has none); a value
 outside the list, from an old bookmark, stays selected. A filtered empty result names the filters in force and offers
 **Clear filters**. It shows each entry's metadata in a Details column, where a value that is an RFC 3339 time renders as

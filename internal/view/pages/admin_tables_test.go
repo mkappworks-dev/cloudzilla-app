@@ -157,7 +157,7 @@ func TestAdminTables_PhoneRowsCarryTheKeyColumns(t *testing.T) {
 	audit := view.AuditLogData{
 		Entries: []model.AuditEntry{{
 			Action: "admin.user.suspend", ActorName: "root", ActorUsername: "root",
-			TargetType: "user", TargetName: "ada", CreatedAt: time.Now(),
+			TargetType: "user", TargetName: "ada", IPAddress: "203.0.113.9", CreatedAt: time.Now(),
 		}},
 		TotalCount: 1, Page: 1, PerPage: 50,
 	}
@@ -167,13 +167,20 @@ func TestAdminTables_PhoneRowsCarryTheKeyColumns(t *testing.T) {
 	out = sb.String()
 	phone := out[strings.Index(out, `<td class="sm:hidden`):]
 	phone = phone[:strings.Index(phone, "</td>")]
-	for _, want := range []string{"admin.user.suspend", "ada", `href="/root"`, "<time "} {
+	for _, want := range []string{"admin.user.suspend", "ada", `href="/root"`, "<time ", "203.0.113.9"} {
 		if !strings.Contains(phone, want) {
 			t.Errorf("phone audit row lacks %s", want)
 		}
 	}
 	if !strings.Contains(phone[:strings.Index(phone, `href="/root"`)], "admin.user.suspend") {
 		t.Error("phone audit row should lead with the action, before the actor")
+	}
+	strip := out[strings.Index(out, `<th scope="col" class="px-4 py-3 font-medium sm:hidden">`):]
+	strip = strip[:strings.Index(strip, "</th>")]
+	for _, want := range []string{"sort=time", "sort=actor", "sort=action", "sort=target", `aria-label="Time, sorted descending"`} {
+		if !strings.Contains(strip, want) {
+			t.Errorf("phone audit heading lacks %s", want)
+		}
 	}
 }
 
