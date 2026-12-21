@@ -115,8 +115,9 @@ The org name (URL slug) changes through [Rename](#rename), not through this form
 
 ## Rename
 
-An owner renames the org from the Organization name card on the settings page: `POST /api/orgs/{org}/rename` with
-`name`, behind the danger-confirm dialog and the same step-up as transfer. The name follows the creation rule
+An owner renames the org from the Organization name card on the settings page (`renameForm`, shared with repositories:
+the current and new paths stay on screen, and again in the confirmation): `POST /api/orgs/{org}/rename` with `name`,
+behind the danger-confirm dialog and the same step-up as transfer. The name follows the creation rule
 ([Usernames](./access-control.md#usernames)) and the shared user/org namespace. Statuses: 422 for an invalid name or the
 name it already has; 409 when a user, another org or a leftover directory holds the name, or while one of its mirrors is
 syncing; 403 for a non-owner. The `org.rename` audit entry records `from` and `to`.

@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex finding 51; Claude shard 3 (39) and shard 8 (27). States
 `w15-repo-rename`, `w15-repo-rename-dialog`, `w15-org-rename`.
@@ -19,5 +19,5 @@ rename cannot be checked. The organization field has a "/" prefix and the reposi
 
 ## Acceptance criteria
 
-- [ ] Before confirming, both paths are on screen
-- [ ] Mock and real match in both themes
+- [x] Before confirming, both paths are on screen
+- [x] Mock and real match in both themes

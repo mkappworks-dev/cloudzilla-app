@@ -11,10 +11,10 @@ collaborators, deploy keys, webhooks, mirrors, forks and the wiki all carry over
 `IsOwner`. The request also passes `confirmGrant`, the same step-up as a transfer (password, plus the 2FA code when
 enabled; a `repo:admin` token skips it, a plain token can't rename).
 
-| Surface  | Request                                                                                                   |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| Settings | **Rename** on the General card, which opens a confirmation dialog; `POST /{owner}/{repo}/settings/rename` |
-| API      | `PATCH /api/repos/{owner}/{repo}` with `name` (see the [API reference](./api-reference.md))               |
+| Surface  | Request                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings | **Rename** on the Repository name card, whose confirmation dialog shows the old and new paths; `POST /{owner}/{repo}/settings/rename` |
+| API      | `PATCH /api/repos/{owner}/{repo}` with `name` (see the [API reference](./api-reference.md))                                           |
 
 `name` on the API can't be combined with `description`, `website` or `license`: that is `422`, because a rename moves
 directories and the other fields don't. After a settings rename the browser lands on the new settings URL. Each rename
