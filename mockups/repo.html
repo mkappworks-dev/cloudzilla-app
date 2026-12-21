@@ -66,6 +66,33 @@
       </form>
     </div>
 
+    <nav class="lg:hidden flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground" aria-label="Repository summary">
+      <a href="release_detail.html" class="inline-flex items-center gap-1.5 min-w-0 hover:text-foreground">
+        <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+        <span class="truncate text-foreground font-medium">v0.2.0</span>
+        <span>latest</span>
+      </a>
+      <a href="#lang-heading" class="inline-flex items-center gap-3 hover:text-foreground" aria-label="Languages: Go 62%, Templ 21%, CSS 9%, JavaScript 5%, Shell 3%">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>
+          <span class="text-foreground">Go</span>
+          <span>62%</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: #66ADD0" aria-hidden="true"></span>
+          <span class="text-foreground">Templ</span>
+          <span>21%</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: #563D7C" aria-hidden="true"></span>
+          <span class="text-foreground">CSS</span>
+          <span>9%</span>
+        </span>
+      </a>
+      <a href="#contrib-heading" class="hover:text-foreground">4 contributors</a>
+      <a href="#about-heading" class="hover:text-foreground">About</a>
+    </nav>
+
     <div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
       <div class="flex flex-col gap-6 min-w-0" data-finder-scope>
@@ -111,6 +138,10 @@
             <a href="refs.html" class="hover:underline">3 branches</a>
             <span aria-hidden="true">·</span>
             <a href="refs.html#tags-list" class="hover:underline">2 tags</a>
+            <span class="sm:hidden">
+              <span aria-hidden="true">·</span>
+              <a href="commits.html" class="hover:underline">245 commits</a>
+            </span>
           </span>
 
           <div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
@@ -186,7 +217,7 @@ git push -u origin main</pre></div><p class="text-[12px] text-muted-foreground">
             <span class="text-muted-foreground shrink-0">
               <time datetime="2026-05-13T11:00:00Z">2 hours ago</time>
             </span>
-            <a href="commits.html" class="font-mono text-[12px] text-muted-foreground hover:underline shrink-0">245 commits</a>
+            <a href="commits.html" class="max-sm:hidden font-mono text-[12px] text-muted-foreground hover:underline shrink-0">245 commits</a>
           </div>
           <table class="w-full text-left">
             <caption class="sr-only">Repository files at main, directories first</caption>

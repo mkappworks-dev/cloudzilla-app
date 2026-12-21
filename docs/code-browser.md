@@ -447,6 +447,10 @@ The repo home, tree, blob and blame pages share a branch/tag picker (`components
 repo home, the default branch opens the home page and other refs open their tree. The commits page's ref badge links to
 `/{owner}/{repo}/refs` (via `RefsURL` on `CommitsData`).
 
+Below `lg` the repo home's sidebar follows the whole README, so a summary row above the branch row (`repoSummaryStrip`)
+repeats the latest release, the top three languages and the contributor count, with jumps to their sections. Below `sm`
+the commit count sits beside the branch and tag counts, which leaves the latest-commit row to the author, hash and age.
+
 ## Syntax highlighting
 
 `internal/highlight` runs Chroma on the server and emits `<span class="hl-<token>">` with no inline colors.

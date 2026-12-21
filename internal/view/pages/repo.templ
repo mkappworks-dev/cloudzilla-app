@@ -121,6 +121,8 @@ templ Repo(data view.RepoData) {
 				@forkSyncStrip(*data.ForkSync)
 			}
 
+			@repoSummaryStrip(data)
+
 			<!-- Two-column layout -->
 			<div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
@@ -147,6 +149,12 @@ templ Repo(data view.RepoData) {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ components.Count(data.BranchCount, "branch", "branches") }</a>
 							<span aria-hidden="true">·</span>
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ components.Count(data.TagCount, "tag", "tags") }</a>
+							if data.CommitCount > 0 {
+								<span class="sm:hidden">
+									<span aria-hidden="true">·</span>
+									<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, "")) } class="hover:underline">{ components.Count(data.CommitCount, "commit", "commits") }</a>
+								</span>
+							}
 						</span>
 					}
 
@@ -164,7 +172,7 @@ templ Repo(data view.RepoData) {
 										<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) } data-local-time="ago">{ timefmt.Ago(data.LatestCommit.Timestamp) }</time>
 									</span>
 									if data.CommitCount > 0 {
-										<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, "")) } class="font-mono text-[12px] text-muted-foreground hover:underline shrink-0">{ components.Count(data.CommitCount, "commit", "commits") }</a>
+										<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, "")) } class="max-sm:hidden font-mono text-[12px] text-muted-foreground hover:underline shrink-0">{ components.Count(data.CommitCount, "commit", "commits") }</a>
 									}
 								</div>
 							}
@@ -473,6 +481,57 @@ func releaseName(r model.Release) string {
 		return r.Name
 	}
 	return r.TagName
+}
+
+// repoSummaryStrip repeats the sidebar's headline facts above the files below lg, where the sidebar follows the whole
+// README.
+templ repoSummaryStrip(data view.RepoData) {
+	<nav class="lg:hidden flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground" aria-label="Repository summary">
+		if len(data.Releases) > 0 {
+			{{ featured := featuredRelease(data.Releases) }}
+			<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(featured.TagName)) } class="inline-flex items-center gap-1.5 min-w-0 hover:text-foreground">
+				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+				<span class="truncate text-foreground font-medium">{ releaseName(featured) }</span>
+				if featured.IsDraft {
+					<span>draft</span>
+				} else if featured.IsPrerelease {
+					<span>pre-release</span>
+				} else {
+					<span>latest</span>
+				}
+			</a>
+		} else {
+			<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="hover:text-foreground">No releases</a>
+		}
+		if len(data.Languages) > 0 {
+			<a href="#lang-heading" class="inline-flex items-center gap-3 hover:text-foreground" aria-label={ "Languages: " + languagesSummary(data.Languages) }>
+				for _, lang := range topLanguages(data.Languages, 3) {
+					<span class="inline-flex items-center gap-1.5">
+						<span class="inline-block w-2 h-2 rounded-full" style={ "background-color: " + lang.Color } aria-hidden="true"></span>
+						<span class="text-foreground">{ lang.Name }</span>
+						<span>{ strconv.Itoa(lang.Percent) + "%" }</span>
+					</span>
+				}
+			</a>
+		}
+		<a href="#contrib-heading" class="hover:text-foreground">{ components.Count(len(data.TopContribs), "contributor", "contributors") }</a>
+		<a href="#about-heading" class="hover:text-foreground">About</a>
+	</nav>
+}
+
+func topLanguages(langs []components.LangBarItem, n int) []components.LangBarItem {
+	if len(langs) > n {
+		return langs[:n]
+	}
+	return langs
+}
+
+func languagesSummary(langs []components.LangBarItem) string {
+	parts := make([]string, 0, len(langs))
+	for _, l := range langs {
+		parts = append(parts, l.Name+" "+strconv.Itoa(l.Percent)+"%")
+	}
+	return strings.Join(parts, ", ")
 }
 
 // releaseCard renders the latest-release summary block in the sidebar.
