@@ -53,6 +53,7 @@ templ Commits(data view.CommitsData) {
 										@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
 										<div class="min-w-0 flex-1">
 											<a href={ commitURL } class="block text-[13px] font-medium hover:underline truncate">{ commitSubject(c.Message) }</a>
+											// The time stays UTC with JavaScript too: the day headings and the Date filter count UTC days.
 											<p class="text-[12px] text-muted-foreground">
 												<span class="font-medium">{ c.Author }</span>
 												if c.IsMerge() {
@@ -62,7 +63,7 @@ templ Commits(data view.CommitsData) {
 												} else {
 													committed at
 												}
-												<time datetime={ timefmt.ISO(c.AuthorTime) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
+												<time data-local-time="fixed" datetime={ timefmt.ISO(c.AuthorTime) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
 											</p>
 										</div>
 										<div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">

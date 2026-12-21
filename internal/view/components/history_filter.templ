@@ -1,5 +1,7 @@
 package components
 
+import "strconv"
+
 // HistoryFilterData drives the search field, Author, Date and Merges popovers and chips above the commit history. The
 // embedded ListFilterData's Text is the whole query, which the search field edits as one string. Every control is a
 // plain GET, so the page works without JavaScript.
@@ -31,7 +33,7 @@ templ HistoryFilterBar(d HistoryFilterData) {
 				</svg>
 				<input id="history-q" type="search" name="q" value={ d.Text } placeholder={ d.Placeholder } autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 			</form>
-			@historyPopover("Author") {
+			@historyPopover("Author", countSet(d.Author)) {
 				<form method="GET" action={ templ.SafeURL(d.Action) } class={ historyPopoverPanel + " p-3 space-y-2" }>
 					<input type="hidden" name="q" value={ d.AuthorBase }/>
 					<label for="history-author" class="block text-[12px] font-medium text-muted-foreground">Author name or email</label>
@@ -39,7 +41,7 @@ templ HistoryFilterBar(d HistoryFilterData) {
 					<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
 				</form>
 			}
-			@historyPopover("Date") {
+			@historyPopover("Date", countSet(d.Since, d.Until)) {
 				<form method="GET" action={ templ.SafeURL(d.Action) } class={ historyPopoverPanel + " p-3 space-y-2" }>
 					<input type="hidden" name="q" value={ d.DateBase }/>
 					<div>
@@ -50,11 +52,11 @@ templ HistoryFilterBar(d HistoryFilterData) {
 						<label for="history-until" class="block text-[12px] font-medium text-muted-foreground mb-1">To (inclusive)</label>
 						<input id="history-until" type="date" name="until" value={ d.Until } class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 					</div>
-					<p class="text-[11px] text-muted-foreground">Author dates, in UTC.</p>
+					<p class="text-[11px] text-muted-foreground">Days in UTC, like the dates and times in the list.</p>
 					<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
 				</form>
 			}
-			@historyPopover("Merges") {
+			@historyPopover("Merges", countSet(d.Merges)) {
 				<form x-ref="form" method="GET" action={ templ.SafeURL(d.Action) } class={ historyPopoverPanel }>
 					<input type="hidden" name="q" value={ d.MergesBase }/>
 					<fieldset class="m-0 min-w-0 border-0 p-1" x-on:change="$refs.form.requestSubmit()">
@@ -92,18 +94,31 @@ templ HistoryFilterBar(d HistoryFilterData) {
 	</div>
 }
 
-const historyPopoverPanel = "absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+const historyPopoverPanel = "absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-input bg-popover text-popover-foreground shadow-lg"
 
-templ historyPopover(title string) {
+func countSet(values ...string) int {
+	n := 0
+	for _, v := range values {
+		if v != "" {
+			n++
+		}
+	}
+	return n
+}
+
+templ historyPopover(title string, active int) {
 	<details
-		class="sm:relative"
+		class="group/menu sm:relative"
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false; $el.querySelector('summary').focus()"
 	>
 		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
 			{ title }
-			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			if active > 0 {
+				<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground" aria-label={ Count(active, "filter", "filters") + " set" }>{ strconv.Itoa(active) }</span>
+			}
+			<svg class="text-muted-foreground group-open/menu:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
 		{ children... }
 	</details>
