@@ -205,7 +205,7 @@ templ runControls(d view.ActionsRunData) {
 					<button type="submit" class={ "inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path></svg>
 						if d.RerunFailed {
-							Re-run failed jobs
+							{ d.RerunFailedLabel }
 						} else {
 							Re-run all jobs
 						}
@@ -220,7 +220,7 @@ templ runControls(d view.ActionsRunData) {
 							<form method="post" action={ templ.SafeURL(d.RerunURL) }>
 								@components.CSRFField()
 								<input type="hidden" name="failed" value="1"/>
-								<button type="submit" role="menuitem" class={ runMenuItem }>Re-run failed jobs</button>
+								<button type="submit" role="menuitem" class={ runMenuItem }>{ d.RerunFailedLabel }</button>
 							</form>
 						}
 						<form method="post" action={ templ.SafeURL(d.RerunURL) }>

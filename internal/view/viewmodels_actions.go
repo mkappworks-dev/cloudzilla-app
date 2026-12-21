@@ -193,10 +193,12 @@ type ActionsRunData struct {
 	RerunURL  string
 	// RerunFailed is the default re-run: only Jobs that failed or were cancelled.
 	RerunFailed bool
-	ApproveURL  string
-	CanCancel   bool
-	CanRerun    bool
-	CanApprove  bool
+	// RerunFailedLabel names the kinds of Job RerunFailed covers, such as "Re-run failed and cancelled jobs".
+	RerunFailedLabel string
+	ApproveURL       string
+	CanCancel        bool
+	CanRerun         bool
+	CanApprove       bool
 
 	CancelledNote string
 	ParseError    bool

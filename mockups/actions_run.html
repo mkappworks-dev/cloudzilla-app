@@ -412,7 +412,7 @@
     } else if (s[0] === 'queued' || s[0] === 'skipped') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">integration-with-a-rather-long-job-name-for-truncation</span>.</p></div>';
     } else if (state === 'no-log' && s[0] === 'failure') {
-      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run the job to capture its log, or check that a runner is online.</p></div>';
+      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Use “Re-run failed jobs” to capture its log, or check that a runner is online.</p></div>';
     } else {
       hasLog = true;
       var lineOffset = 0;
@@ -549,7 +549,9 @@
     document.querySelector('[data-f=wfname]').textContent = wf;
     document.querySelector('[data-f=wfpath]').textContent = '.cloudzilla/workflows/' + (deploy ? 'deploy' : s === 'no-runner' ? 'gpu' : 'ci') + '.yml';
     document.querySelector('[data-f=runner]').textContent = r.runner || 'docker · runner-01';
-    document.querySelector('[data-f=rerun-label]').textContent = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? 'Re-run failed jobs' : 'Re-run all jobs';
+    var failedLabel = s === 'cancelled' ? 'Re-run cancelled jobs' : 'Re-run failed jobs';
+    document.querySelector('[data-f=rerun-label]').textContent = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? failedLabel : 'Re-run all jobs';
+    document.querySelector('[role=menuitem][data-rerun=failed]').textContent = failedLabel;
     document.querySelector('[data-f=rerun-main]').dataset.rerun = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? 'failed' : 'all';
     document.querySelectorAll('[data-when]').forEach(function (el) {
       el.toggleAttribute('hidden', el.dataset.when.split(' ').indexOf(s) < 0);
