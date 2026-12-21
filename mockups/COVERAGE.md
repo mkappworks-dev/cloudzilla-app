@@ -185,7 +185,7 @@ Mocks show the happy path. These real states are not drawn:
   `wrong` for the inline refusal, or open `?identity_error=1`); `?identity_locked=1` opens it locked (titled for the
   lock, offering Sign out and Reset password) after too many wrong attempts, with Confirm disabled and the unlock time.
 - **Without JavaScript.** Any mock with `?nojs=1` applies the app's no-script stylesheet: controls marked `js-only`
-  (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the drop-files hint, Copy buttons, Go to
+  (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the hint about images, Copy buttons, Go to
   file) hide, and the header shows its Search link and labelled Sign out. The page's own scripts still run.
 - **Confirming in the identity dialog.** `settings.html`, `org_settings.html`, `account_settings.html` and
   `admin_user.html` load `identity-dialog.js`, which draws the same dialog for every form marked `data-confirm-identity`

@@ -25,6 +25,8 @@ extension: `/pr`, `/blob`, `/settings`.
   `meta-sep.js`, `copy.js` and `popover-fit.js` the same way.
 - `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the
   saved-replies menu in every editor toolbar, with sample replies.
+- `markdown-toolbar.js` draws the formatting tools of every editor, including the pages that write their editor inline
+  (an empty `<div data-md-toolbar></div>`), and loads the app's `static/markdown-toolbar.js` for the More menu.
 - `list-filter.js`, loaded by `shell.js`, gives every filter bar (`#list-filter-search` and its menus) the phone layout
   of `components.ListFilterBar`: the menus but Sort fold into one Filters disclosure. Mocks write the desktop row.
 

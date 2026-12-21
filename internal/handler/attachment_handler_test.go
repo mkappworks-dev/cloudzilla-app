@@ -214,10 +214,10 @@ func TestAttachment_EditorsGetTheUploadURLExceptOnTheWiki(t *testing.T) {
 	if issue.Code != http.StatusOK || !strings.Contains(issue.Body.String(), attr) {
 		t.Errorf("new issue page: %d, has %s: %v", issue.Code, attr, strings.Contains(issue.Body.String(), attr))
 	}
-	if rr := e.get(t, repo.path+"/wiki/new", auth); rr.Code == http.StatusOK && strings.Contains(rr.Body.String(), "data-attachments-url") {
+	if rr := e.get(t, repo.path+"/wiki/new", auth); rr.Code == http.StatusOK && strings.Contains(rr.Body.String(), `data-attachments-url="`) {
 		t.Error("the wiki editor offers uploads, but wiki pages live in git where the sweep can't see their references")
 	}
-	if rr := e.get(t, repo.path+"/issues", nil); strings.Contains(rr.Body.String(), "data-attachments-url") {
+	if rr := e.get(t, repo.path+"/issues", nil); strings.Contains(rr.Body.String(), `data-attachments-url="`) {
 		t.Error("a signed-out page offers uploads")
 	}
 }

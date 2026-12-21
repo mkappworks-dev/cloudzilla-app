@@ -24,7 +24,7 @@
   }
 
   var avatar = mount.getAttribute('data-avatar') || '';
-  var hint = mount.getAttribute('data-hint') || 'Markdown supported<span class="js-only"> · drop files to attach</span>';
+  var hint = mount.getAttribute('data-hint') || 'Markdown supported<span class="js-only"> · drop or attach images</span>';
   var actions = mount.innerHTML; // page-specific action buttons
   var editor = window.CZMarkdownEditor.html({
     rows: mount.getAttribute('data-rows'),

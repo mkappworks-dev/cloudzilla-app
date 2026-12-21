@@ -95,6 +95,8 @@
   function noscript(html) { return nojs ? html : '<noscript>' + html + '</noscript>'; }
   var adminMode = !anon && ((mount && mount.hasAttribute('data-admin-mode')) || /[?&]admin_mode=1(&|$)/.test(location.search));
   var repoTab = ds.repoTab || '';
+  // As attachmentsURL in layout.templ: editors on repository pages take images, the wiki's do not.
+  if (repoTab && repoTab !== 'wiki' && !anon) document.body.setAttribute('data-attachments-url', '');
   var accountTab = ds.accountTab || '';
   var exploreTab = ds.exploreTab || '';
   var orgTab = ds.orgTab || '';

@@ -5,6 +5,7 @@
      <div data-markdown-editor data-rows="18" data-placeholder="Edit the description…">
        <textarea>existing markdown…</textarea>
      </div>
+     <script src="markdown-toolbar.js"></script>
      <script src="markdown-editor.js"></script>
 
    Add data-standalone="false" when the mount already sits inside a bordered
@@ -16,28 +17,6 @@
    Auto-hydrates every [data-markdown-editor] mount on load. Markup below is a
    fixed build-time template; the only inputs are data-* attributes / opts. */
 (function () {
-  var TOOLBAR = [
-    ['bold', 'Bold', '<path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"/>'],
-    ['italic', 'Italic', '<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>'],
-    ['code', 'Code', '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'],
-    ['link', 'Insert link', '<path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"/>'],
-    ['quote', 'Quote', '<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>'],
-    ['list', 'Bulleted list', '<line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'],
-    ['task', 'Task list', '<rect x="3" y="5" width="6" height="6" rx="1"/><path d="M3 17l2 2 4-4"/><line x1="13" y1="8" x2="21" y2="8"/><line x1="13" y1="17" x2="21" y2="17"/>']
-  ];
-  function toolbar(compact) {
-    return TOOLBAR.map(function (b) {
-      return '<button type="button" data-md-action="' + b[0] + '" aria-label="' + b[1] + '" title="' + b[1] + '" class="shrink-0 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground ' + (compact ? 'h-6 w-6' : 'h-7 w-7') + '">'
-        + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">' + b[2] + '</svg></button>';
-      }).join('') + `
-      <div class="relative" data-saved-replies>
-        <button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class="shrink-0 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground ${compact ? 'h-6 w-6' : 'h-7 w-7'}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>
-        </button>
-        <div data-saved-replies-menu hidden></div>
-      </div>`;
-  }
-
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   }
@@ -59,12 +38,12 @@
     var tab = c ? 'px-2 py-1.5 text-xs border-b-2 -mb-px' : 'px-3 py-2 text-[13px] border-b-2 -mb-px';
     return `
       <div class="${shell}" data-md-editor>
-        <div class="js-only flex items-center gap-2 border-b border-border ${c ? 'px-1.5' : 'px-3'}">
+        <div class="js-only flex items-center gap-2 @container/md-bar border-b border-border ${c ? 'px-1.5' : 'px-3'}">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" id="${uid}-tab-write" aria-controls="${uid}-pane-write" tabindex="0" data-md-tab="write" aria-selected="true" class="${tab} border-foreground text-foreground font-medium">Write</button>
             <button type="button" role="tab" id="${uid}-tab-preview" aria-controls="${uid}-pane-preview" tabindex="-1" data-md-tab="preview" aria-selected="false" class="${tab} border-transparent text-muted-foreground hover:text-foreground">Preview</button>
           </div>
-          <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting">${toolbar(c)}</div>
+          ${window.CZMarkdownToolbar(c)}
         </div>
         <div id="${uid}-pane-write" role="tabpanel" aria-labelledby="${uid}-tab-write" data-md-pane="write">
           <textarea ${opts.id ? 'id="' + opts.id + '"' : ''} name="body" rows="${rows}" placeholder="${placeholder}" aria-label="Markdown editor" ${opts.attrs || ''} class="w-full font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground ${c ? 'px-2.5 py-2 text-xs' : 'px-3 py-3 text-[13px]'}" style="height:${paneHeight}">${esc(opts.value || '')}</textarea>
