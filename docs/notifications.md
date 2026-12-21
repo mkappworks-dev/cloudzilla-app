@@ -224,7 +224,9 @@ The search bar above the list is the shared filter bar ([list-pattern](./list-pa
 subject title, repository or actor name (case-insensitive substring), a Reason menu and a Repository menu set `reason:`
 and `repo:`, and `is:saved`, `is:unread` and `is:read` pick a sidebar tab. `store.NotifFilter` carries the state,
 reason, repo and text; the form's GET (`?f=` and `?q=`) redirects to the canonical `?filter&reason&repo&q` address.
-Counts in the sidebar follow the reason, repo and text but not the tab. "Mark all as read" is hidden under any filter.
+Counts in the sidebar follow the reason, repo and text but not the tab. With a filter on, the open tab shows "N of M"
+and the others only N, so all four fit a phone. Below `lg` the bulk bar's actions are icons, and below `md` the
+sidebar's settings link moves beside the page title. "Mark all as read" is hidden under any filter.
 
 Notifications are grouped by thread before pagination, then displayed under their repo. Reason filters match mentions or
 current review requests, assignments, and subscriptions. The inbox supports `j`/`k` navigation, `e` to mark read, `u` to
