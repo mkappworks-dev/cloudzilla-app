@@ -16,6 +16,11 @@ type BlockingReview struct {
 	Reviewer string
 }
 
+// CheckTally counts checks by result; the ones neither passed nor failed are still running.
+type CheckTally struct {
+	Total, Passed, Failed int
+}
+
 type MergeabilityBoxData struct {
 	PatchURL string
 	BaseBranch string
@@ -77,6 +82,8 @@ type MergeabilityBoxData struct {
 	FirstUnresolvedThreadID int64
 	// NoChecks is set when no check ran on the head commit and none is required, so a green box isn't read as "CI passed".
 	NoChecks bool
+	// OtherChecks are the checks that ran on the head commit without being required.
+	OtherChecks CheckTally
 	// UpdateFromFork says the head is behind base but lives in another repository, which only its owner can update.
 	UpdateFromFork bool
 
@@ -171,7 +178,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					} else {
 						@mergeNoteIcon()
 						<span class={ "flex-1", mergeRowTextWithAction } data-merge-note="behind">
-							{ aheadBehindDescription(d.Ahead, d.Behind) } · Updating the branch is optional
+							{ aheadBehindDescription(d.Ahead, d.Behind) } · { behindAdvice(d) }
 							if d.CanUpdateBranch {
 								<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
 							}
@@ -199,6 +206,19 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					<li class="px-5 py-3 flex items-center gap-3">
 						@mergeRowIcon(d.PassingChecks >= d.RequiredChecks)
 						<span class="flex-1">{ checksDescription(d.PassingChecks, d.RequiredChecks) }</span>
+					</li>
+				}
+				if d.OtherChecks.Total > 0 {
+					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks">
+						if d.OtherChecks.Passed == d.OtherChecks.Total {
+							@mergeRowIcon(true)
+						} else {
+							@mergeNoteIcon()
+						}
+						<span class="flex-1">
+							<a href={ templ.SafeURL(d.ChecksURL) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
+							· Not required to merge
+						</span>
 					</li>
 				}
 				if d.RequiredReviews > 0 {
@@ -865,6 +885,31 @@ func checksDescription(passing, required int) string {
 		return fmt.Sprintf("All %s passed", Count(required, "required check", "required checks"))
 	}
 	return fmt.Sprintf("%d of %s passed", passing, Count(required, "required check", "required checks"))
+}
+
+// behindAdvice never calls the update optional above a conflict: resolving one merges the base branch in.
+func behindAdvice(d MergeabilityBoxData) string {
+	if d.HasConflicts {
+		return "Resolving the conflicts also updates the branch"
+	}
+	return "Updating the branch is optional"
+}
+
+func otherChecksDescription(t CheckTally, besideRequired bool) string {
+	one, many := "check", "checks"
+	if besideRequired {
+		one, many = "other check", "other checks"
+	}
+	total := Count(t.Total, one, many)
+	switch {
+	case t.Failed > 0:
+		return fmt.Sprintf("%d of %s failed", t.Failed, total)
+	case t.Passed < t.Total:
+		return fmt.Sprintf("%d of %s still running", t.Total-t.Passed, total)
+	case t.Total == 1:
+		return total + " passed"
+	}
+	return "All " + total + " passed"
 }
 
 func reviewsDescription(approved, required, stale int) string {

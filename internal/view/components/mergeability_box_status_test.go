@@ -50,3 +50,36 @@ func TestMergeabilityBox_DraftWithConflictsDoesNotOfferAGreenReadyButton(t *test
 		t.Errorf("a clean draft keeps the primary Ready for review")
 	}
 }
+
+func TestMergeabilityBox_ConflictNeverCallsTheUpdateOptional(t *testing.T) {
+	for _, draft := range []bool{false, true} {
+		out := renderBox(t, MergeabilityBoxData{CanWrite: true, Draft: draft, HasConflicts: true, Ahead: 1, Behind: 2})
+		if strings.Contains(out, "Updating the branch is optional") || !strings.Contains(out, "Resolving the conflicts also updates the branch") {
+			t.Errorf("draft=%v: the behind row must point at the conflict: %s", draft, out)
+		}
+	}
+	if out := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1, Behind: 2}); !strings.Contains(out, "Updating the branch is optional") {
+		t.Errorf("without a conflict the update stays optional")
+	}
+}
+
+func TestMergeabilityBox_ChecksThatAreNotRequiredGetARow(t *testing.T) {
+	for _, tc := range []struct {
+		tally    CheckTally
+		required int
+		want     string
+	}{
+		{CheckTally{Total: 1, Passed: 1}, 0, "1 check passed"},
+		{CheckTally{Total: 2, Passed: 2}, 0, "All 2 checks passed"},
+		{CheckTally{Total: 3, Passed: 1, Failed: 1}, 0, "1 of 3 checks failed"},
+		{CheckTally{Total: 3, Passed: 1}, 2, "2 of 3 other checks still running"},
+	} {
+		out := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1, OtherChecks: tc.tally, RequiredChecks: tc.required, ChecksURL: "/o/r/pulls/1/checks"})
+		if !strings.Contains(out, tc.want+"</a> · Not required to merge") || !strings.Contains(out, `href="/o/r/pulls/1/checks"`) {
+			t.Errorf("%+v: want %q linked to the Checks tab: %s", tc.tally, tc.want, out)
+		}
+	}
+	if out := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1}); strings.Contains(out, "other-checks") {
+		t.Errorf("no row expected when only required checks ran")
+	}
+}

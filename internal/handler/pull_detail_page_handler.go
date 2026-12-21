@@ -116,6 +116,12 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 
 	mergeabilityBox := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, canWrite2, canManage2)
 	mergeabilityBox.NoChecks = len(headStatuses) == 0 && mergeabilityBox.RequiredChecks == 0
+	if required, err := h.Services.CommitStatus.RequiredContexts(r.Context(), repo.ID, pull.BaseBranch); err != nil {
+		slog.Warn("pull detail: required checks lookup failed; the merge box won't state the other checks",
+			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
+	} else {
+		mergeabilityBox.OtherChecks = otherChecks(headStatuses, required)
+	}
 	if pull.AutoMergeEnabled && pull.AutoMergeBy != nil {
 		if armer, err := h.Services.User.GetByID(r.Context(), *pull.AutoMergeBy); err == nil {
 			mergeabilityBox.AutoMergeByName = armer.Username

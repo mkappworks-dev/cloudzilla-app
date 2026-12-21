@@ -249,6 +249,12 @@ with unresolved threads no rule blocks on, it names what remains: "Ready to merg
 keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read
 as fine print under a success colour.
 
+**Check rows.** Required checks get one row ("4 of 6 required checks passed"). Checks that ran on the head commit
+without being required get their own, linked to the Checks tab and ending "Not required to merge"
+(`MergeabilityBoxData.OtherChecks`), so a box is never silent about CI that ran. With neither, the box says no checks
+are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
+it.
+
 **Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
 line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge
 box" link at the row's end. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,

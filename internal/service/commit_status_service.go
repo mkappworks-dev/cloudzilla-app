@@ -184,6 +184,18 @@ func (s *CommitStatusService) Counts(ctx context.Context, pullID int64) (require
 	return required, passing, err
 }
 
+// RequiredContexts lists the checks the branch's protection rule requires; none when no rule matches.
+func (s *CommitStatusService) RequiredContexts(ctx context.Context, repoID int64, branch string) ([]string, error) {
+	if s.protections == nil {
+		return nil, nil
+	}
+	rule, err := s.protections.MatchForBranch(ctx, repoID, branch)
+	if err != nil || rule == nil {
+		return nil, err
+	}
+	return rule.RequireStatusChecks, nil
+}
+
 // RequiredCheckCounts also reports the required checks that failed or errored with no passing status.
 func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID int64) (required, passing, failing int, err error) {
 	if s.pulls == nil || s.protections == nil || s.code == nil {
@@ -197,16 +209,9 @@ func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID in
 	if err != nil || repo == nil {
 		return 0, 0, 0, err
 	}
-	rule, err := s.protections.MatchForBranch(ctx, pr.RepoID, pr.BaseBranch)
-	if err != nil {
+	requiredContexts, err := s.RequiredContexts(ctx, pr.RepoID, pr.BaseBranch)
+	if err != nil || len(requiredContexts) == 0 {
 		return 0, 0, 0, err
-	}
-	if rule == nil {
-		return 0, 0, 0, nil
-	}
-	requiredContexts := []string(rule.RequireStatusChecks)
-	if len(requiredContexts) == 0 {
-		return 0, 0, 0, nil
 	}
 	// Prefer the cached head SHA (kept fresh on push); resolve the ref only as a fallback.
 	headSHA := pr.HeadSHA

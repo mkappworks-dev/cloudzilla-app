@@ -39,10 +39,11 @@ names that button. Long Job names wrap with the full name in a tooltip. Below `s
 on the line under the title, and Job chips keep their durations. Line numbers count across the whole Job, so an open
 Step that starts after line 1 says which lines sit in earlier Steps, and a line that starts with `FAIL` or `ERROR` or
 reports a non-zero exit status is marked as a failure. The pull request **Checks** tab groups each Run's Jobs under it,
-with **View run**, and keeps statuses that external CI posted in an **Other statuses** card. The commit list, the pull
-request header and the file tree's last-commit row show the combined state of the commit as an icon that links to its
-latest Run (or to the commit when only external CI reported). `/{owner}/{repo}/checks` still resolves: it redirects to
-the Actions tab, where **Commit statuses** lists what external CI posted.
+with **View run**, and keeps statuses that external CI posted in an **Other statuses** card. The pull request header
+states the head commit's combined state in words under the title ("CI passed"). The commit list and the file tree's
+last-commit row show the combined state of the commit as an icon that links to its latest Run (or to the commit when
+only external CI reported). `/{owner}/{repo}/checks` still resolves: it redirects to the Actions tab, where **Commit
+statuses** lists what external CI posted.
 
 **Switches.** `ci.enabled` (default on) hides the tab, the routes (including `/admin/runners` and its Admin nav tab) and
 the schedulers when off, and creates no Runs. Settings, CI/CD has a per-repository toggle that stops new Runs and keeps
