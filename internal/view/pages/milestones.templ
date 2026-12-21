@@ -112,7 +112,7 @@ templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 				}
 			</div>
 			if canWrite {
-				<div class="relative z-10 -my-1 shrink-0">
+				<div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0">
 					@milestoneRowMenu(owner, repoName, m)
 				</div>
 			}

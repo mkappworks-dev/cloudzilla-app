@@ -746,7 +746,7 @@ func Projects(data view.ProjectsData) templ.Component {
 							}
 						}
 						if data.CanWrite {
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<div class=\"relative z-10 -my-1 shrink-0\">")
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<div class=\"relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0\">")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}

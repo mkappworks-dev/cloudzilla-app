@@ -36,7 +36,7 @@ func TestMilestones_RowMenuHoldsEditAndClose(t *testing.T) {
 		OpenMilestones:   []model.Milestone{{Number: 1, Title: "v1", State: "open", ClosedCount: 2}},
 		ClosedMilestones: []model.Milestone{{Number: 2, Title: "v0", State: "closed"}},
 	}))
-	for _, want := range []string{`href="/o/r/milestones/1?edit=1"`, "Close milestone", "Reopen milestone", `name="return" value="list"`, "Ready to close"} {
+	for _, want := range []string{`href="/o/r/milestones/1?edit=1"`, "Close milestone", "Reopen milestone", `name="return" value="list"`, "Ready to close", "relative z-10 has-[[aria-expanded=true]]:z-30"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("milestone list is missing %q", want)
 		}

@@ -178,7 +178,7 @@ templ Projects(data view.ProjectsData) {
 										</div>
 									}
 									if data.CanWrite {
-										<div class="relative z-10 -my-1 shrink-0">
+										<div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0">
 											@projectRowMenu(data.Owner, data.RepoName, p)
 										</div>
 									}
