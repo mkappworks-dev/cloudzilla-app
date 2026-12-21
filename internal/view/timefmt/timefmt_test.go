@@ -109,3 +109,19 @@ func TestShortAt(t *testing.T) {
 		t.Errorf("zero time = %q, want empty", got)
 	}
 }
+
+func TestDayRange(t *testing.T) {
+	dec := time.Date(2026, 12, 22, 9, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		from, to time.Time
+		want     string
+	}{
+		{dec.AddDate(0, 0, -29), dec, "Nov 23 – Dec 22, 2026"},
+		{dec, dec.AddDate(0, 0, 14), "Dec 22, 2026 – Jan 5, 2027"},
+		{time.Time{}, dec, ""},
+	} {
+		if got := DayRange(c.from, c.to); got != c.want {
+			t.Errorf("DayRange = %q, want %q", got, c.want)
+		}
+	}
+}

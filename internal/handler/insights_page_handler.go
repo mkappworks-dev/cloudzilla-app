@@ -6,9 +6,12 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
+
+const pulseWeeks = 5
 
 func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -20,7 +23,9 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := viewerOf(r)
 
-	since := time.Now().Add(-30 * 24 * time.Hour)
+	// Totals start where the weekly charts do, so each card's figures cover its chart's dates.
+	now := time.Now()
+	since := service.WeekWindowStart(now, pulseWeeks)
 
 	issuesOpened, err := h.Services.Issue.CountCreatedSince(r.Context(), repo.ID, since)
 	if err != nil {
@@ -39,25 +44,25 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("pulse: count pulls merged failed", "repo_id", repo.ID, "error", err)
 	}
 
-	commitsLast30, err := h.Services.CommitStats.WeeklyForRepo(r.Context(), repo.ID, 5)
+	commitsWeekly, err := h.Services.CommitStats.WeeklyForRepo(r.Context(), repo.ID, pulseWeeks)
 	if err != nil {
 		slog.Warn("pulse: weekly commits failed", "repo_id", repo.ID, "error", err)
 	}
-	issuesLast30, err := h.Services.Issue.WeeklyCreated(r.Context(), repo.ID, 5)
+	issuesWeekly, err := h.Services.Issue.WeeklyCreated(r.Context(), repo.ID, pulseWeeks)
 	if err != nil {
 		slog.Warn("pulse: weekly issues failed", "repo_id", repo.ID, "error", err)
 	}
-	pullsLast30, err := h.Services.Pull.WeeklyCreated(r.Context(), repo.ID, 5)
+	pullsWeekly, err := h.Services.Pull.WeeklyCreated(r.Context(), repo.ID, pulseWeeks)
 	if err != nil {
 		slog.Warn("pulse: weekly pulls failed", "repo_id", repo.ID, "error", err)
 	}
 
 	recentCommits := 0
-	for _, n := range commitsLast30 {
+	for _, n := range commitsWeekly {
 		recentCommits += n
 	}
 
-	contributors, err := h.Services.ContributorStats.ForRepo(r.Context(), repo.ID)
+	contributors, err := h.Services.ContributorStats.ForRepoSince(r.Context(), repo.ID, since)
 	if err != nil {
 		slog.Warn("pulse: contributor stats failed", "repo_id", repo.ID, "error", err)
 	}
@@ -72,14 +77,16 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 		Repo:          *repo,
 		Owner:         owner,
 		RepoName:      repoName,
+		Since:         since,
+		Until:         now,
 		IssuesOpened:  issuesOpened,
 		IssuesClosed:  issuesClosed,
 		PullsOpened:   pullsOpened,
 		PullsMerged:   pullsMerged,
 		RecentCommits: recentCommits,
-		CommitsLast30: commitsLast30,
-		IssuesLast30:  issuesLast30,
-		PullsLast30:   pullsLast30,
+		CommitsWeekly: commitsWeekly,
+		IssuesWeekly:  issuesWeekly,
+		PullsWeekly:   pullsWeekly,
 		Contributors:  contributors,
 	}))
 }

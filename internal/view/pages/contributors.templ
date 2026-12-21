@@ -12,6 +12,7 @@ import (
 )
 
 templ Contributors(data view.ContributorsData) {
+	{{ peak := busiestWeek(data.Rows) }}
 	@layout.Base(data.BasePage, "Contributors · "+data.Repo.OwnerName+"/"+data.Repo.Name) {
 		@components.InsightsFrame(data.Repo.OwnerName, data.Repo.Name, "contributors") {
 		<div class="space-y-6">
@@ -43,7 +44,7 @@ templ Contributors(data view.ContributorsData) {
 								}
 								@components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell w-72"}) {
 									Commits per week
-									<span class="block normal-case tracking-normal font-normal text-xs">oldest → latest, scaled per person</span>
+									<span class="block normal-case tracking-normal font-normal text-xs">oldest → latest, shared 0–{ strconv.Itoa(peak) } scale</span>
 								}
 							}
 						}
@@ -61,7 +62,7 @@ templ Contributors(data view.ContributorsData) {
 												<span class="font-sans">Lines</span>{ " " }
 												@contributorLines(row)
 											</span>
-											@contributorWeekly(row)
+											@contributorWeekly(row, peak)
 										</div>
 									}
 									@components.TableCell(templ.Attributes{"class": "text-right font-semibold font-mono"}) {
@@ -71,7 +72,7 @@ templ Contributors(data view.ContributorsData) {
 										@contributorLines(row)
 									}
 									@components.TableCell(templ.Attributes{"class": "hidden md:table-cell text-muted-foreground"}) {
-										@contributorWeekly(row)
+										@contributorWeekly(row, peak)
 									}
 								}
 							}
@@ -98,11 +99,20 @@ templ contributorLines(row service.ContributorWithTimeline) {
 	}
 }
 
-templ contributorWeekly(row service.ContributorWithTimeline) {
+templ contributorWeekly(row service.ContributorWithTimeline, peak int) {
 	<div class="flex items-center gap-2">
-		@components.Sparkline(row.Timeline, 80, 24, contributorActivityLabel(row))
-		<span class="font-mono text-xs whitespace-nowrap" aria-hidden="true">0–{ strconv.Itoa(peakOf(row.Timeline)) } / week</span>
+		@components.Sparkline(row.Timeline, peak, 80, 24, contributorActivityLabel(row))
+		<span class="font-mono text-xs whitespace-nowrap" aria-hidden="true">peak { strconv.Itoa(peakOf(row.Timeline)) } / week</span>
 	</div>
+}
+
+// busiestWeek is the scale every contributor's line shares, so lines of equal height mean equal counts.
+func busiestWeek(rows []service.ContributorWithTimeline) int {
+	peak := 0
+	for _, row := range rows {
+		peak = max(peak, peakOf(row.Timeline))
+	}
+	return peak
 }
 
 func contributorActivityLabel(row service.ContributorWithTimeline) string {

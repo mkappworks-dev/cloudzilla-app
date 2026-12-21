@@ -452,6 +452,13 @@ Below `lg` the repo home's sidebar follows the whole README, so a summary row ab
 repeats the latest release, the top three languages and the contributor count, with jumps to their sections. Below `sm`
 the commit count sits beside the branch and tag counts, which leaves the latest-commit row to the author, hash and age.
 
+## Insights
+
+Pulse covers one period: the last five calendar weeks in UTC, from `service.WeekWindowStart` to now. Its totals, weekly
+charts and top contributors (`ContributorStatsService.ForRepoSince`) all count from that Monday, so a card's total is
+the sum of its chart, and each names the dates. The Contributors page covers the whole history; its sparklines share one
+scale, the busiest week of any contributor (`Sparkline`'s `peak`), so lines of equal height mean equal counts.
+
 ## Syntax highlighting
 
 `internal/highlight` runs Chroma on the server and emits `<span class="hl-<token>">` with no inline colors.

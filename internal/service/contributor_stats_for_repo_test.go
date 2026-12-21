@@ -60,6 +60,39 @@ func TestContributorStatsService_ForRepo_RanksContributorsAndAlignsWeeklyTimelin
 	}
 }
 
+func TestWeekWindowStart_IsTheMondayOfTheOldestWeek(t *testing.T) {
+	tue := time.Date(2026, 12, 22, 9, 0, 0, 0, time.UTC)
+	if got, want := service.WeekWindowStart(tue, 5), time.Date(2026, 11, 23, 0, 0, 0, 0, time.UTC); !got.Equal(want) {
+		t.Errorf("WeekWindowStart = %v; want %v", got, want)
+	}
+}
+
+func TestContributorStatsService_ForRepoSince_CountsOnlyTheWindow(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	svc := service.NewContributorStatsService(store.NewContributorStatsStore(db), store.NewUserStore(db))
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	alice := testutil.SeedUser(t, db, "a"+suffix)
+	bob := testutil.SeedUser(t, db, "b"+suffix)
+	repoID := testutil.SeedRepo(t, db, alice, "testuser_a"+suffix, suffix)
+	for i, c := range []struct {
+		user int64
+		day  int
+	}{{alice, 5}, {bob, 5}, {alice, 11}, {alice, 20}} {
+		if err := svc.IngestCommit(ctx, repoID, c.user, time.Date(2026, 5, c.day, 0, 0, 0, 0, time.UTC), string(rune('a'+i)), 1, 0); err != nil {
+			t.Fatalf("IngestCommit: %v", err)
+		}
+	}
+
+	got, err := svc.ForRepoSince(ctx, repoID, time.Date(2026, 5, 11, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("ForRepoSince: %v", err)
+	}
+	if len(got) != 1 || got[0].Commits != 2 || !slices.Equal(got[0].Timeline, []int{1, 1}) {
+		t.Errorf("since 11 May = %+v; want alice alone with 2 commits", got)
+	}
+}
+
 func TestContributorStatsService_ForRepo_NoCommitsIsEmpty(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	svc := service.NewContributorStatsService(store.NewContributorStatsStore(db), store.NewUserStore(db))

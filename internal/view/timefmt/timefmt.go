@@ -105,6 +105,17 @@ func DateTime(t time.Time) string {
 	return t.UTC().Format(dateTimeLayout)
 }
 
+// DayRange names a period by its first and last day, the year once when both share it: "Nov 23 – Dec 22, 2026".
+func DayRange(from, to time.Time) string {
+	if from.IsZero() || to.IsZero() {
+		return ""
+	}
+	if from.UTC().Year() == to.UTC().Year() {
+		return from.UTC().Format("Jan 2") + " – " + Date(to)
+	}
+	return Date(from) + " – " + Date(to)
+}
+
 // ISO is the machine-readable instant for a <time datetime> attribute, never for visible text.
 func ISO(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)

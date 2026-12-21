@@ -6,8 +6,8 @@ import (
 )
 
 // Sparkline draws values as a line. label is its text equivalent; "" hides it from assistive tech, for a chart whose
-// numbers are already on the page.
-templ Sparkline(values []int, width, height int, label string) {
+// numbers are already on the page. peak is the value at the top edge, shared by lines meant to be compared.
+templ Sparkline(values []int, peak, width, height int, label string) {
 	if len(values) == 0 {
 		<span class="text-xs text-muted-foreground">—</span>
 	} else {
@@ -16,7 +16,7 @@ templ Sparkline(values []int, width, height int, label string) {
 				<title>{ label }</title>
 			}
 			<line x1="0" y1={ sparkH(height) } x2={ sparkW(width) } y2={ sparkH(height) } stroke="currentColor" stroke-opacity="0.25" stroke-width="1"></line>
-			<polyline fill="none" stroke="currentColor" stroke-width="1.5" points={ sparkPoints(values, sparkWInt(width), sparkHInt(height)) }/>
+			<polyline fill="none" stroke="currentColor" stroke-width="1.5" points={ sparkPoints(values, peak, sparkWInt(width), sparkHInt(height)) }/>
 		</svg>
 	}
 }
@@ -29,12 +29,10 @@ func sparkViewBox(w, h int) string {
 	return fmt.Sprintf("0 0 %d %d", sparkWInt(w), sparkHInt(h))
 }
 
-func sparkPoints(values []int, w, h int) string {
-	max := 1
+func sparkPoints(values []int, peak, w, h int) string {
+	top := max(peak, 1)
 	for _, v := range values {
-		if v > max {
-			max = v
-		}
+		top = max(top, v)
 	}
 	n := len(values)
 	if n == 1 {
@@ -44,7 +42,7 @@ func sparkPoints(values []int, w, h int) string {
 	var b strings.Builder
 	for i, v := range values {
 		x := float64(i) * step
-		y := float64(h) - (float64(v)/float64(max))*float64(h)
+		y := float64(h) - (float64(v)/float64(top))*float64(h)
 		fmt.Fprintf(&b, "%.1f,%.1f ", x, y)
 	}
 	return strings.TrimSpace(b.String())

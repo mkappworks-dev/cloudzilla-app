@@ -411,9 +411,11 @@ type PulseData struct {
 	PullsOpened   int
 	PullsMerged   int
 	RecentCommits int
-	CommitsLast30 []int
-	IssuesLast30  []int
-	PullsLast30   []int
+	// Every figure covers Since to Until; the weekly series have one bucket per calendar week of it.
+	Since, Until  time.Time
+	CommitsWeekly []int
+	IssuesWeekly  []int
+	PullsWeekly   []int
 	Contributors  []service.ContributorWithTimeline
 }
 

@@ -28,11 +28,23 @@ type ContributorWithTimeline struct {
 	FirstWeek time.Time
 }
 
+// WeekWindowStart is the Monday (UTC) that opens the last n calendar weeks, the current one included: the first bucket
+// of every weekly series.
+func WeekWindowStart(now time.Time, weeks int) time.Time {
+	return store.MondayUTC(now).AddDate(0, 0, -7*(weeks-1))
+}
+
 func (s *ContributorStatsService) ForRepo(ctx context.Context, repoID int64) ([]ContributorWithTimeline, error) {
+	return s.ForRepoSince(ctx, repoID, time.Time{})
+}
+
+// ForRepoSince counts only weeks starting at or after since, which should be a WeekWindowStart: the stats are weekly.
+func (s *ContributorStatsService) ForRepoSince(ctx context.Context, repoID int64, since time.Time) ([]ContributorWithTimeline, error) {
 	rows, err := s.stats.ListForRepo(ctx, repoID)
 	if err != nil {
 		return nil, err
 	}
+	rows = slices.DeleteFunc(rows, func(r store.ContributorWeekStat) bool { return r.Week.Before(since) })
 	type bucket struct {
 		commits, additions, deletions int
 		timeline                      map[time.Time]int
