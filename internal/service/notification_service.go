@@ -38,7 +38,7 @@ func (s *NotificationService) WithThreadSubscriptions(t *ThreadSubscriptionServi
 // checked here, not when the user watched or authored the subject: a watch or
 // an authorship outlives a revoked collaborator role or org ownership.
 func (s *NotificationService) create(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
-	if !s.repos.CanRead(ctx, repo, &n.UserID) {
+	if !s.canSeeSubject(ctx, repo, n.UserID, n.SubjectKind, n.SubjectID) {
 		return false
 	}
 	if err := s.notifs.Create(ctx, n); err != nil {
@@ -46,6 +46,22 @@ func (s *NotificationService) create(ctx context.Context, repo *model.Repository
 		return false
 	}
 	return true
+}
+
+// canSeeSubject is read access to the repo plus, for an issue, the private-issue rule: a row carries the issue's title.
+func (s *NotificationService) canSeeSubject(ctx context.Context, repo *model.Repository, userID int64, kind string, number int64) bool {
+	if !s.repos.CanRead(ctx, repo, &userID) {
+		return false
+	}
+	if kind != model.ThreadKindIssue {
+		return true
+	}
+	hidden, err := s.notifs.IssueHiddenFrom(ctx, repo.ID, number, userID)
+	if err != nil {
+		slog.Error("failed to check issue visibility", "user_id", userID, "repo_id", repo.ID, "number", number, "error", err)
+		return false
+	}
+	return !hidden
 }
 
 // notifyThread sends n to everyone following one thread: its author, its

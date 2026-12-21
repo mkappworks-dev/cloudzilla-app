@@ -40,7 +40,6 @@ func newCommentSvc(t *testing.T) (*service.CommentService, model.Repository, mod
 		store.NewPullStore(db),
 		userSvc,
 		notifSvc,
-		repoSvc,
 	)
 
 	repo := model.Repository{
@@ -194,7 +193,7 @@ func TestCommentService_CreateForIssue_MentionsNotifyOnlyUsersWhoCanReadRepo(t *
 	userSvc := service.NewUserService(store.NewUserStore(db), config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})
 	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, config.GitConfig{})
 	notifSvc := service.NewNotificationService(store.NewNotificationStore(db), store.NewWatchStore(db), repoSvc, service.NewEmailService(config.SMTPConfig{}), userSvc)
-	svc := service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc, repoSvc)
+	svc := service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc)
 	mentions := store.NewMentionStore(db)
 
 	issue := &model.Issue{RepoID: repoID, AuthorID: ownerID, Title: "Mention test", State: model.IssueStateOpen, Visibility: "public"}
@@ -266,7 +265,7 @@ func TestCommentService_TeamMentionNotifiesReadableMembersOnce(t *testing.T) {
 	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, config.GitConfig{})
 	orgSvc := service.NewOrgService(store.NewOrgStore(db), store.NewRepoStore(db), store.NewUserStore(db), config.GitConfig{})
 	notifSvc := service.NewNotificationService(store.NewNotificationStore(db), store.NewWatchStore(db), repoSvc, service.NewEmailService(config.SMTPConfig{}), userSvc)
-	svc := service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc, repoSvc).
+	svc := service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc).
 		WithTeamMentions(service.NewTeamService(store.NewTeamStore(db), orgSvc))
 
 	issue := &model.Issue{RepoID: repoID, AuthorID: authorID, Title: "Team mention", State: model.IssueStateOpen, Visibility: "public"}

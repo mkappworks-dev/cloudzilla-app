@@ -40,9 +40,10 @@ Notifications are never created when `actorID == authorID` (self-actions are sil
 review a PR's author may leave on their own PR; the author cannot approve or request changes (`ErrOwnPullVerdict`).
 Every notification, watchers' copies included, is created only if its recipient can read the repo at that moment
 (`RepoService.CanRead`), so watching a repo or having opened the issue, PR or discussion stops counting once the user is
-removed as a collaborator, removed from the org or demoted from org owner. `CommentService` likewise records an
-@-mention only for users who can read the repo. The exception is `repo_transfer`: its recipient can't read a private
-repo until they accept it.
+removed as a collaborator, removed from the org or demoted from org owner. An issue's notifications also skip anyone who
+can't see the issue when it is private (`NotificationStore.IssueHiddenFrom`), since a row carries its title.
+`CommentService` records an @-mention under the same two rules. The exception is `repo_transfer`: its recipient can't
+read a private repo until they accept it.
 
 `review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
 `PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with

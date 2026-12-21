@@ -33,3 +33,26 @@ func TestCommentService_MentionStoresThreadTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestCommentService_PrivateIssueNotifiesOnlyWhoCanSeeIt(t *testing.T) {
+	e := newAutoSubEnv(t, nil)
+	ctx := context.Background()
+	issue, err := e.issues.Create(ctx, e.ownerName, e.repoName, e.author, "a private issue", "", "private")
+	if err != nil {
+		t.Fatalf("seed private issue: %v", err)
+	}
+	if err := e.threads.Set(ctx, e.third, e.repoID, model.ThreadKindIssue, int64(issue.Number), model.ThreadStateSubscribed); err != nil {
+		t.Fatalf("subscribe reader: %v", err)
+	}
+	if _, err := e.comments.CreateForIssue(ctx, e.repo(), issue.ID, issue.Number, e.other, e.otherName, "cc @"+e.thirdName+" @"+e.ownerName); err != nil {
+		t.Fatalf("CreateForIssue: %v", err)
+	}
+	e.notifs.NotifyIssueComment(ctx, e.repo(), *issue, e.other, e.otherName)
+
+	if got, err := e.notifs.List(ctx, e.third); err != nil || len(got) != 0 {
+		t.Errorf("reader notifications = %+v (err %v), want none", got, err)
+	}
+	if got, err := e.notifs.List(ctx, e.author); err != nil || len(got) != 2 {
+		t.Errorf("author notifications = %+v (err %v), want the mention and the comment", got, err)
+	}
+}

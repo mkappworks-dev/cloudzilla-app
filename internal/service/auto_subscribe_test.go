@@ -72,7 +72,7 @@ func newAutoSubEnv(t *testing.T, sub autoSubscriber) *autoSubEnv {
 	e.issues = service.NewIssueService(store.NewIssueStore(db), repoStore, store.NewPullStore(db), repoSvc).WithThreadSubscriptions(sub)
 	e.pulls = service.NewPullService(store.NewPullStore(db), repoStore, repoSvc).WithThreadSubscriptions(sub)
 	e.discussion = service.NewDiscussionService(store.NewDiscussionStore(db), repoStore).WithThreadSubscriptions(sub)
-	e.comments = service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc, repoSvc).WithThreadSubscriptions(sub)
+	e.comments = service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc).WithThreadSubscriptions(sub)
 	e.reviews = service.NewPullReviewService(store.NewPullReviewStore(db), store.NewPullStore(db), repoStore, nil).WithThreadSubscriptions(sub)
 	e.assignees = service.NewAssigneeService(store.NewAssigneeStore(db), repoStore, store.NewIssueStore(db), store.NewPullStore(db), userStore).WithThreadSubscriptions(sub)
 

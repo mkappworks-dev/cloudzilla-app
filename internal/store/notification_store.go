@@ -450,3 +450,13 @@ func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) 
 	}
 	return out, rows.Err()
 }
+
+// IssueHiddenFrom reports whether the repo's issue number is a private issue that issueVisibleTo keeps from the user.
+func (s *NotificationStore) IssueHiddenFrom(ctx context.Context, repoID, number, userID int64) (bool, error) {
+	var hidden bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $1 AND i.number = $2 AND NOT `+issueVisibleTo("i", "$3")+`)`,
+		repoID, number, userID,
+	).Scan(&hidden)
+	return hidden, err
+}

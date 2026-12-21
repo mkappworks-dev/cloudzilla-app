@@ -16,7 +16,6 @@ type CommentService struct {
 	pulls    *store.PullStore
 	users    *UserService
 	notifs   *NotificationService
-	repos    *RepoService
 	threads  threadAutoSubscriber
 	teams    *TeamService
 }
@@ -29,7 +28,6 @@ func NewCommentService(
 	pulls *store.PullStore,
 	users *UserService,
 	notifs *NotificationService,
-	repos *RepoService,
 ) *CommentService {
 	return &CommentService{
 		comments: comments,
@@ -38,7 +36,6 @@ func NewCommentService(
 		pulls:    pulls,
 		users:    users,
 		notifs:   notifs,
-		repos:    repos,
 	}
 }
 
@@ -140,7 +137,7 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 			return
 		}
 		seen[userID] = true
-		if !s.repos.CanRead(ctx, &repo, &userID) {
+		if !s.notifs.canSeeSubject(ctx, &repo, userID, kind, int64(subjectNumber)) {
 			return
 		}
 		s.notifs.NotifyMention(ctx, repo, actorID, actorName, userID, kind, subjectNumber, subjectURL, title)
