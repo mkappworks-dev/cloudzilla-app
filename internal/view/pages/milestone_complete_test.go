@@ -42,3 +42,18 @@ func TestMilestones_RowMenuHoldsEditAndClose(t *testing.T) {
 		}
 	}
 }
+
+func TestMilestones_ClosedCardDimsOnlyItsTitle(t *testing.T) {
+	out := render(t, pages.Milestones(view.MilestonesData{
+		Owner: "o", RepoName: "r",
+		ClosedMilestones: []model.Milestone{{Number: 2, Title: "v0", State: "closed", OpenCount: 3, ClosedCount: 1}},
+	}))
+	if strings.Contains(out, "opacity-70") {
+		t.Error("a closed card fades its open count along with its title")
+	}
+	for _, want := range []string{"line-through text-muted-foreground", `<span class="whitespace-nowrap">3 open</span>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("closed milestone card is missing %q", want)
+		}
+	}
+}

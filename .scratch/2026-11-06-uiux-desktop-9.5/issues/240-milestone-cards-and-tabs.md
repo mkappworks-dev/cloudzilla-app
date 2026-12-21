@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 18, 71 and 72; Claude shard 1 (34), shard 2
 (37), shard 4 (22 and 23) and shard 8 (11 and 12). States `repo-milestones-closed`, `repo-milestones`, `milestones`,
@@ -21,6 +21,6 @@ open" breaks across lines, and Issues, Pull requests, Open and Closed read as fo
 
 ## Acceptance criteria
 
-- [ ] In dark, a closed card's open count meets 4.5:1
-- [ ] At 390 no count wraps away from its label
-- [ ] Mock and real match in both themes
+- [x] In dark, a closed card's open count meets 4.5:1
+- [x] At 390 no count wraps away from its label
+- [x] Mock and real match in both themes

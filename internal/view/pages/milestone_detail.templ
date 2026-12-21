@@ -112,20 +112,23 @@ templ milestoneItemsSection(data view.MilestoneDetailData, base string) {
 	{{ pullsTotal := data.PullOpenCount + data.PullClosedCount }}
 	{{ stateBase := base + "?tab=" + data.Tab + "&state=" }}
 	<section class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issues and pull requests in this milestone">
-		<nav class="flex items-center gap-1 border-b border-border px-2 text-sm" aria-label="Milestone items">
-			<a
-				href={ templ.SafeURL(base + "?tab=issues&state=" + data.State) }
-				class={ "px-3 py-2.5 -mb-px border-b-2", templ.KV("border-foreground font-medium text-foreground", data.Tab == "issues"), templ.KV("border-transparent text-muted-foreground hover:text-foreground", data.Tab != "issues") }
-			>
-				Issues <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(issuesTotal) }</span>
-			</a>
-			<a
-				href={ templ.SafeURL(base + "?tab=pulls&state=" + data.State) }
-				class={ "px-3 py-2.5 -mb-px border-b-2", templ.KV("border-foreground font-medium text-foreground", data.Tab == "pulls"), templ.KV("border-transparent text-muted-foreground hover:text-foreground", data.Tab != "pulls") }
-			>
-				Pull requests <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(pullsTotal) }</span>
-			</a>
-			<div class="ml-auto flex items-center py-1.5">
+		// Below sm the state filter takes a row under the tabs: side by side the four read as peers and their counts wrap.
+		<nav class="flex flex-wrap items-center border-b border-border text-sm whitespace-nowrap" aria-label="Milestone items">
+			<div class="flex gap-1 px-2 max-sm:w-full max-sm:border-b border-border">
+				<a
+					href={ templ.SafeURL(base + "?tab=issues&state=" + data.State) }
+					class={ "px-3 py-2.5 -mb-px border-b-2", templ.KV("border-foreground font-medium text-foreground", data.Tab == "issues"), templ.KV("border-transparent text-muted-foreground hover:text-foreground", data.Tab != "issues") }
+				>
+					Issues <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(issuesTotal) }</span>
+				</a>
+				<a
+					href={ templ.SafeURL(base + "?tab=pulls&state=" + data.State) }
+					class={ "px-3 py-2.5 -mb-px border-b-2", templ.KV("border-foreground font-medium text-foreground", data.Tab == "pulls"), templ.KV("border-transparent text-muted-foreground hover:text-foreground", data.Tab != "pulls") }
+				>
+					Pull requests <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(pullsTotal) }</span>
+				</a>
+			</div>
+			<div class="flex items-center px-2 py-1.5 sm:ml-auto">
 				<div class="inline-flex border border-border rounded-md overflow-hidden text-[12px]" role="group" aria-label="Filter by state">
 					<a
 						href={ templ.SafeURL(stateBase + "open") }
