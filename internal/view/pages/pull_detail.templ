@@ -45,13 +45,16 @@ templ pullDetailBody(data view.PullDetailData) {
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
 			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
-				<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
+				<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
-					<a href={ templ.SafeURL("/" + prAuthor(data)) } class="text-[13px] font-medium hover:underline">{ "@" + prAuthor(data) }</a>
-					<span class="text-[12px] text-muted-foreground">
-						opened this pull request
-						<time datetime={ timefmt.ISO(data.Pull.CreatedAt) }>{ timefmt.Date(data.Pull.CreatedAt) }</time>
-					</span>
+					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
+						<a href={ templ.SafeURL("/" + prAuthor(data)) } class="text-[13px] font-medium hover:underline wrap-anywhere">{ "@" + prAuthor(data) }</a>
+						<span class="text-[12px] text-muted-foreground">
+							opened
+							<span class="max-sm:hidden">this pull request</span>
+							<time datetime={ timefmt.ISO(data.Pull.CreatedAt) }>{ timefmt.Date(data.Pull.CreatedAt) }</time>
+						</span>
+					</div>
 					<span class="ml-auto text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
 					if data.CanWrite {
 						<button type="button" id="edit-desc-btn" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
@@ -503,20 +506,15 @@ templ reviewTimelineEntry(rev model.PullReview, threads []view.ReviewThreadItem,
 	}
 }
 
-// Ellipsis trims whole characters, so the path box's sub-character remainder would sit before the "…". The :line
-// padding snaps the path box to whole ch (Geist Mono's "…" is 1ch wide); the 0.25px bias keeps LayoutUnit rounding
-// from landing a hair under a whole ch and dropping one more character.
-templ threadPathLine(path string, line int, grow string) {
-	<span class={ "font-mono text-[12px] text-foreground min-w-0 flex", grow }><span class="truncate [direction:rtl]"><bdi>{ path }</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:{ strconv.Itoa(line) }</span></span>
-}
-
 templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
 	<ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
 		for _, t := range threads {
 			<li>
 				<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
 					<span class="flex items-center gap-2 min-w-0">
-						@threadPathLine(t.Path, t.Line, "flex-1")
+						<span class="min-w-0 flex-1 text-[12px] text-foreground">
+							@components.PathLine(t.Path, t.Line)
+						</span>
 						if t.Resolved {
 							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span>
 						}
@@ -524,8 +522,8 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 						}
 					</span>
-					<span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0">
-						<span class="truncate min-w-0 flex-1">{ t.Excerpt }</span>
+					<span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0">
+						<span class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">{ t.Excerpt }</span>
 						<span class="shrink-0 text-xs">{ replyCountLabel(t.Replies) }</span>
 					</span>
 				</a>
@@ -546,31 +544,51 @@ templ unresolvedThreadsEntry(threads []view.UnresolvedThreadItem, owner, repo st
 			</p>
 			<ul aria-label="Unresolved conversations" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
 				for _, t := range threads {
-					<li class="flex items-center gap-2 pr-3" data-unresolved-thread={ strconv.FormatInt(t.ID, 10) }>
-						<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+					<li x-data="{ open: false }" class="flex max-sm:flex-col sm:flex-wrap sm:items-center" data-unresolved-thread={ strconv.FormatInt(t.ID, 10) }>
+						<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="sm:flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
 							<span class="flex items-center gap-2 min-w-0">
-								@threadPathLine(t.Path, t.Line, "")
+								<span class="min-w-0 text-[12px] text-foreground">
+									@components.PathLine(t.Path, t.Line)
+								</span>
 								if t.Outdated {
 									<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 								}
 							</span>
 							<span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0">
-								<span class="truncate min-w-0 sm:flex-1">{ t.Excerpt }</span>
+								<span x-show="!open" class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">{ t.Excerpt }</span>
 								<span class="shrink-0 text-xs">{ t.Author } · { replyCountLabel(t.Replies) }</span>
 							</span>
 						</a>
-						if t.CanResolve {
+						<div class="flex items-center gap-2 px-3 max-sm:pb-2.5 max-sm:*:flex-1">
 							<button
 								type="button"
-								hx-post={ fmt.Sprintf("/api/repos/%s/%s/pulls/%d/review_threads/%d/resolve", owner, repo, pullNumber, t.ID) }
-								hx-swap="none"
-								hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Conversation resolved'}));location.reload();}"
-								aria-label={ "Resolve conversation on " + t.Path + ":" + strconv.Itoa(t.Line) }
-								class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
+								x-on:click="open = !open"
+								x-text="open ? 'Hide thread' : 'Show thread'"
+								:aria-expanded="open"
+								aria-expanded="false"
+								aria-controls={ "thread-text-" + strconv.FormatInt(t.ID, 10) }
+								class="js-only h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
 							>
-								Resolve
+								Show thread
 							</button>
-						}
+							if t.CanResolve {
+								<button
+									type="button"
+									hx-post={ fmt.Sprintf("/api/repos/%s/%s/pulls/%d/review_threads/%d/resolve", owner, repo, pullNumber, t.ID) }
+									hx-swap="none"
+									hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Conversation resolved'}));location.reload();}"
+									aria-label={ "Resolve conversation on " + t.Path + ":" + strconv.Itoa(t.Line) }
+									class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
+								>
+									Resolve
+								</button>
+							}
+						</div>
+						<ul x-show="open" x-cloak id={ "thread-text-" + strconv.FormatInt(t.ID, 10) } class="basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3">
+							for _, c := range t.Comments {
+								@fragments.ThreadCommentText(c)
+							}
+						</ul>
 					</li>
 				}
 			</ul>

@@ -108,7 +108,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	viewer := viewerIDOf(r)
-	reviewThreads, unresolvedThreads, err := h.reviewThreadItems(r.Context(), pull, owner, repoName, viewer, canWrite2)
+	reviewThreads, unresolvedThreads, err := h.reviewThreadItems(r, pull, owner, repoName, viewer, canWrite2)
 	if err != nil {
 		slog.Warn("pull detail: review threads failed; reviews render without their thread lists, the timeline without open threads",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -248,18 +248,21 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 
 // reviewThreadItems reads the threads once for both lists: each review's threads, and the open ones the timeline ends
 // with on an open pull request.
-func (h *Handler) reviewThreadItems(ctx context.Context, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
-	threads, err := h.Services.PullLineComment.ListThreads(ctx, pull.ID, viewer)
+func (h *Handler) reviewThreadItems(r *http.Request, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
+	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	if err != nil {
 		return nil, nil, err
 	}
-	comments, err := h.Services.PullLineComment.ListByPull(ctx, owner, repoName, pull.Number, viewer)
+	comments, err := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, pull.Number, viewer)
 	if err != nil {
 		return nil, nil, err
 	}
 	var unresolved []view.UnresolvedThreadItem
 	if pull.State == model.PRStateOpen {
-		unresolved = view.UnresolvedThreads(threads, comments, view.ThreadResolvers{ViewerID: viewer, PullAuthorID: pull.AuthorID, CanWrite: canWrite})
+		render := func(cs []model.PullLineComment) []view.RenderedLineComment {
+			return h.lineCommentViews(r, owner, repoName, pull.HeadRef(), cs)
+		}
+		unresolved = view.UnresolvedThreads(threads, comments, render, view.ThreadResolvers{ViewerID: viewer, PullAuthorID: pull.AuthorID, CanWrite: canWrite})
 	}
 	return view.ReviewThreadsByReview(threads, comments), unresolved, nil
 }

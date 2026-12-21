@@ -123,13 +123,16 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
     <div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
       <div class="min-w-0 lg:col-start-1 lg:row-start-1">
         <article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
-          <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
+          <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
-            <a href="profile.html" class="text-[13px] font-medium hover:underline">@daisy</a>
-            <span class="text-[12px] text-muted-foreground">
-              opened this pull request
-              <time datetime="2026-05-13T11:00:00Z">May 13, 2026</time>
-            </span>
+            <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
+              <a href="profile.html" class="text-[13px] font-medium hover:underline wrap-anywhere">@daisy</a>
+              <span class="text-[12px] text-muted-foreground">
+                opened
+                <span class="max-sm:hidden">this pull request</span>
+                <time datetime="2026-05-13T11:00:00Z">May 13, 2026</time>
+              </span>
+            </div>
             <span class="ml-auto text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
             <button type="button" id="edit-desc-btn" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -548,11 +551,13 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <article class="rounded-md border border-border bg-card overflow-hidden">
             <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
-              <a href="profile.html" class="text-[13px] font-medium hover:underline">malith</a>
-              <span class="text-[12px] text-muted-foreground">
-                commented
-                <time datetime="2026-05-13">May 13, 2026</time>
-              </span>
+              <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
+                <a href="profile.html" class="text-[13px] font-medium hover:underline wrap-anywhere">malith</a>
+                <span class="text-[12px] text-muted-foreground">
+                  commented
+                  <time datetime="2026-05-13">May 13, 2026</time>
+                </span>
+              </div>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
               <p>Nice work. One question on the middleware — if a token has no scopes assigned (legacy tokens), do we treat that as "all scopes" or "no scopes"? Right now <code>internal/middleware/auth.go:88</code> reads like "all scopes" but I want to be sure.</p>
@@ -572,16 +577,16 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85"><code>internal/middleware/auth.go:88</code> treats a token with no scopes as having every scope. Tokens created before this change would keep full access without anyone choosing that.</div>
           <ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
           <li><a href="pr_files.html#thread-1" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:88</span></span></span>
-            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-xs">2 replies</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="min-w-0 flex-1 text-[12px] text-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>internal/</span><span>middleware/</span><span>auth.go:88</span></span></span></span>
+            <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access. Should an empty column mean no scopes, with a migration that names them?</span><span class="shrink-0 text-xs">2 replies</span></span>
           </a></li>
           <li><a href="pr_files.html#thread-2" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>internal/store/token_store.go</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:41</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
-            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">Should this query filter on revoked_at too?</span><span class="shrink-0 text-xs">1 reply</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="min-w-0 flex-1 text-[12px] text-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>internal/</span><span>store/</span><span>token_store.go:41</span></span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
+            <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">Should this query filter on revoked_at too?</span><span class="shrink-0 text-xs">1 reply</span></span>
           </a></li>
           <li><a href="pr_files.html#thread-3" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>docs/api-reference.md</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:212</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
-            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">No replies</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="min-w-0 flex-1 text-[12px] text-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:212</span></span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
+            <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">No replies</span></span>
           </a></li>
           </ul>
         </div>
@@ -592,11 +597,13 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <article class="rounded-md border border-border bg-card overflow-hidden">
             <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="mkappworks">M</span>
-              <a href="profile.html" class="text-[13px] font-medium hover:underline">mkappworks</a>
-              <span class="text-[12px] text-muted-foreground">
-                commented
-                <time datetime="2026-05-13">May 13, 2026</time>
-              </span>
+              <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
+                <a href="profile.html" class="text-[13px] font-medium hover:underline wrap-anywhere">mkappworks</a>
+                <span class="text-[12px] text-muted-foreground">
+                  commented
+                  <time datetime="2026-05-13">May 13, 2026</time>
+                </span>
+              </div>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
               <p>Good catch. Please fix it with this migration:</p>
@@ -645,19 +652,45 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <a href="pr_files.html#thread-1" class="text-muted-foreground text-xs underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground hover:decoration-foreground">Open in Files changed</a>
           </p>
           <ul aria-label="Unresolved conversations" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
-          <li class="flex items-center gap-2 pr-3">
-            <a href="pr_files.html#thread-1" class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-              <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:88</span></span></span>
-              <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 sm:flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-xs">review-bot · 2 replies</span></span>
+          <li class="flex max-sm:flex-col sm:flex-wrap sm:items-center">
+            <a href="pr_files.html#thread-1" class="sm:flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+              <span class="flex items-center gap-2 min-w-0"><span class="min-w-0 text-[12px] text-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>internal/</span><span>middleware/</span><span>auth.go:88</span></span></span></span>
+              <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span data-excerpt class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access. Should an empty column mean no scopes, with a migration that names them?</span><span class="shrink-0 text-xs">review-bot · 2 replies</span></span>
             </a>
-            <button type="button" aria-label="Resolve conversation on internal/middleware/auth.go:88" data-when="viewer=reviewer,author" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Resolve</button>
+            <div class="flex items-center gap-2 px-3 max-sm:pb-2.5 max-sm:*:flex-1">
+              <button type="button" data-show-thread aria-expanded="false" aria-controls="thread-text-1" class="js-only h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Show thread</button>
+              <button type="button" aria-label="Resolve conversation on internal/middleware/auth.go:88" data-when="viewer=reviewer,author" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Resolve</button>
+            </div>
+            <ul id="thread-text-1" hidden class="basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3">
+                <li class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-x-2 text-xs"><a href="profile.html" class="font-semibold text-foreground hover:underline">review-bot</a><span class="text-muted-foreground">May 13, 2026</span></p>
+                  <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>This treats an empty scopes column as every scope, which keeps legacy tokens at full access. Should an empty column mean no scopes, with a migration that names them?</p><p>Nobody chose full access for those tokens.</p></div>
+                </li>
+                <li class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-x-2 text-xs"><a href="profile.html" class="font-semibold text-foreground hover:underline">daisy</a><span class="text-muted-foreground">May 13, 2026</span></p>
+                  <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Agreed. I’ll add the migration first so nothing loses access on deploy.</p></div>
+                </li>
+                <li class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-x-2 text-xs"><a href="profile.html" class="font-semibold text-foreground hover:underline">malith</a><span class="text-muted-foreground">May 14, 2026</span></p>
+                  <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Works for me.</p></div>
+                </li>
+            </ul>
           </li>
-          <li class="flex items-center gap-2 pr-3">
-            <a href="pr_files.html#thread-3" class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-              <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate [direction:rtl]"><bdi>docs/api-reference.md</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:212</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
-              <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 sm:flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">review-bot · No replies</span></span>
+          <li class="flex max-sm:flex-col sm:flex-wrap sm:items-center">
+            <a href="pr_files.html#thread-3" class="sm:flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+              <span class="flex items-center gap-2 min-w-0"><span class="min-w-0 text-[12px] text-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:212</span></span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
+              <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span data-excerpt class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">review-bot · No replies</span></span>
             </a>
-            <button type="button" aria-label="Resolve conversation on docs/api-reference.md:212" data-when="viewer=reviewer,author" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Resolve</button>
+            <div class="flex items-center gap-2 px-3 max-sm:pb-2.5 max-sm:*:flex-1">
+              <button type="button" data-show-thread aria-expanded="false" aria-controls="thread-text-3" class="js-only h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Show thread</button>
+              <button type="button" aria-label="Resolve conversation on docs/api-reference.md:212" data-when="viewer=reviewer,author" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Resolve</button>
+            </div>
+            <ul id="thread-text-3" hidden class="basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3">
+                <li class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-x-2 text-xs"><a href="profile.html" class="font-semibold text-foreground hover:underline">review-bot</a><span class="text-muted-foreground">May 13, 2026</span></p>
+                  <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>The example response still lists the old scope names.</p></div>
+                </li>
+            </ul>
           </li>
           </ul>
         </div>
@@ -1734,5 +1767,16 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   })();
 </script>
 <script src="saved-replies.js"></script>
+<script>
+  document.querySelectorAll('[data-show-thread]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = document.getElementById(b.getAttribute('aria-controls'));
+      text.hidden = !text.hidden;
+      b.textContent = text.hidden ? 'Show thread' : 'Hide thread';
+      b.setAttribute('aria-expanded', !text.hidden);
+      b.closest('li').querySelector('[data-excerpt]').hidden = !text.hidden;
+    });
+  });
+</script>
 </body>
 </html>

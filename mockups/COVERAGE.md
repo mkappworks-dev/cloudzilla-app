@@ -91,9 +91,9 @@ Mocks show the happy path. These real states are not drawn:
   published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
   link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
 - **Unresolved conversations.** `pr.html#pr=open` (and `#pr=draft`) ends the timeline with "2 unresolved conversations":
-  the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Resolve for
-  `#viewer=reviewer|author` and none for `readonly`. Merged and closed show no entry. The real page lists only threads
-  that hold a published comment the viewer can see.
+  the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Show thread, which
+  expands the comments in place, and Resolve for `#viewer=reviewer|author` and none for `readonly`. Merged and closed
+  show no entry. The real page lists only threads that hold a published comment the viewer can see.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
   (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
   the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where
@@ -134,7 +134,9 @@ Mocks show the happy path. These real states are not drawn:
 - **Files on phones.** Below `sm` `pr_files.html` shows one gutter, the new line numbers (a deleted line's is blank, its
   − and tint carry it), the file list's folded box gives way to a Files button in the toolbar, and Hide whitespace, Wrap
   lines and Single file sit in a View menu as checkboxes kept in step with the wider screens' buttons. Thread cards span
-  the diff at every width, and below `sm` Resolve conversation takes its own row under Reply.
+  the diff at every width, and below `sm` they and the suggestion in them lose their borders and side padding, the date
+  sits under the author, and Resolve conversation takes its own row under Reply. `pr_files.html#thread-1` is a linked
+  thread, which opens and names its file and line.
 - **New pull request.** In `pull_new.html` the base side (repository, branch) and the head side sit in two columns from
   `xl` and stack in one below it; the repositories show only where there is a fork to choose, and long names wrap in the
   pickers. In `compare.html` the pickers stack full width below `sm`. The page opens on the newest branch with commits

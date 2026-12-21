@@ -296,7 +296,8 @@ branch re-enables them and keeps the typed text.
 
 **Head preselected on a new pull request:** without `?head=`, `CodeService.NewestBranchAhead` picks the branch with the
 newest tip commit that base does not contain, looking at the 20 newest tips. Git keeps no push time per branch, so the
-commit time stands in for it. When none is ahead the picker starts on "Choose a branch" and submitting is off.
+commit time stands in for it. A branch with no history in common with the base, such as an orphan `gh-pages`, is
+skipped. When none is ahead the picker starts on "Choose a branch" and submitting is off.
 
 **Update branch:** a writer sees it beside Merge whenever head is behind base without conflicts
 (`MergeabilityBoxData.CanUpdateBranch`). `POST …/pulls/{n}/update-branch` calls `CodeService.UpdatePullBranch`, which
@@ -428,7 +429,11 @@ an excerpt of its first comment, who wrote it and the reply count, with an Outda
 links to `#thread-<id>` on the Files tab, and a viewer who may resolve the thread (starter, author, writer) gets
 **Resolve**, which posts the endpoint above and reloads. `view.UnresolvedThreads` builds the list from the same threads
 and comments as each review's thread list, so both follow the Files tab's visibility. Merged and closed pull requests
-show no entry.
+show no entry. The excerpt takes two lines below `sm`, and **Show thread** expands every comment in place, with Applied
+on a suggestion already committed, so a thread can be read in full before it is resolved.
+
+Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
+the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
 
 A thread follows its line across pushes. `anchor_blob` is the blob its line number refers to: the head's file for a
 right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the

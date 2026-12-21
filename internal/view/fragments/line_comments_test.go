@@ -91,7 +91,7 @@ func TestLineThread_ResolvedThreadCollapsesToOneLineNamingTheResolver(t *testing
 	d.CanResolve = true
 
 	out := renderLineThread(t, d)
-	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", "min-h-6 items-center", `x-data="{ open: false, replying: false }"`, "/review_threads/9/unresolve", "Unresolve conversation</button>", `data-thread-state="resolved"`, "Resolved by malith"} {
+	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", "min-h-6 items-center", `x-data="{ open: false, replying: false, linked: false }"`, "/review_threads/9/unresolve", "Unresolve conversation</button>", `data-thread-state="resolved"`, "Resolved by malith"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
@@ -184,5 +184,20 @@ func TestLineThread_DeleteAsksNamingTheFileAndLine(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
+	}
+}
+
+func TestLineThread_NamesItsFileAndLineWhenLinkedOrDetached(t *testing.T) {
+	d := threadData(view.RenderedLineComment{PullLineComment: model.PullLineComment{AuthorName: "yumi"}, BodyHTML: "<p>one</p>"})
+	d.Thread.Path, d.Thread.Line = "internal/view/a.go", 12
+	const place = `<span>internal/</span><span>view/</span><span>a.go:12</span>`
+
+	linked := renderLineThread(t, d)
+	if !strings.Contains(linked, place) || !strings.Contains(linked, `x-show="linked"`) {
+		t.Errorf("a linked thread doesn't name its place: %s", linked)
+	}
+	d.Thread.Detached = true
+	if out := renderLineThread(t, d); strings.Contains(out, `x-show="linked"`) {
+		t.Error("a detached thread names its place only when linked")
 	}
 }

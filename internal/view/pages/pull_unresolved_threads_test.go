@@ -11,7 +11,7 @@ import (
 
 func TestPullDetail_EndsTheTimelineWithUnresolvedThreads(t *testing.T) {
 	threads := []view.UnresolvedThreadItem{
-		{ReviewThreadItem: view.ReviewThreadItem{ID: 41, Path: "auth.go", Line: 88, Excerpt: "Legacy tokens keep full access", Replies: 2}, Author: "ada", CanResolve: true},
+		{ReviewThreadItem: view.ReviewThreadItem{ID: 41, Path: "auth.go", Line: 88, Excerpt: "Legacy tokens keep full access", Replies: 2}, Author: "ada", CanResolve: true, Comments: []view.RenderedLineComment{{BodyHTML: "<p>The whole comment</p>"}, {BodyHTML: "<p>And its reply</p>"}}},
 		{ReviewThreadItem: view.ReviewThreadItem{ID: 42, Path: "docs/api.md", Line: 7, Excerpt: "Old scope names", Outdated: true}, Author: "bo"},
 	}
 	html := renderToString(t, pages.PullDetail(view.PullDetailData{
@@ -26,8 +26,9 @@ func TestPullDetail_EndsTheTimelineWithUnresolvedThreads(t *testing.T) {
 	for _, want := range []string{
 		"2 unresolved conversations",
 		`href="/acme/widgets/pulls/3/files#thread-41"`,
-		`>auth.go</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:88<`, "Legacy tokens keep full access", "ada · 2 replies",
-		`>docs/api.md</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:7<`, "Outdated", "bo · No replies",
+		`<span>auth.go:88</span>`, "Legacy tokens keep full access", "ada · 2 replies",
+		`<span>docs/</span><span>api.md:7</span>`, "Outdated", "bo · No replies",
+		`aria-controls="thread-text-41"`, "The whole comment", "And its reply",
 		`hx-post="/api/repos/acme/widgets/pulls/3/review_threads/41/resolve"`,
 	} {
 		if !strings.Contains(entry, want) {

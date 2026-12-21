@@ -412,7 +412,8 @@ type ReviewThreadItem struct {
 	Outdated bool
 }
 
-const reviewExcerptRunes = 90
+// reviewExcerptRunes fills the two lines a phone shows; the row clamps it to fit.
+const reviewExcerptRunes = 160
 
 // ReviewThreadsByReview groups threads under each review that published a comment in them. Both inputs must already be
 // filtered for the viewer; pending comments are skipped so a reply count never includes unpublished ones.
@@ -449,6 +450,8 @@ type UnresolvedThreadItem struct {
 	ReviewThreadItem
 	Author     string
 	CanResolve bool
+	// Comments is the whole thread, read in place before it is resolved.
+	Comments []RenderedLineComment
 }
 
 // ThreadResolvers says who is viewing, against the rule the resolve endpoint applies: the thread's starter, the pull
@@ -464,8 +467,9 @@ func (r ThreadResolvers) canResolve(t model.PullReviewThread) bool {
 }
 
 // UnresolvedThreads lists the open threads that hold a published comment, in the order given, which is the count
-// CountUnresolved makes. Both inputs must already be filtered for the viewer.
-func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLineComment, who ThreadResolvers) []UnresolvedThreadItem {
+// CountUnresolved makes. Both inputs must already be filtered for the viewer. render turns the listed threads' comments
+// into their views.
+func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLineComment, render func([]model.PullLineComment) []RenderedLineComment, who ThreadResolvers) []UnresolvedThreadItem {
 	byThread := map[int64][]model.PullLineComment{}
 	for _, c := range comments {
 		if !c.IsPending() {
@@ -473,6 +477,7 @@ func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLi
 		}
 	}
 	var out []UnresolvedThreadItem
+	var listed []model.PullLineComment
 	for _, t := range threads {
 		cs := byThread[t.ID]
 		if t.Resolved() || len(cs) == 0 {
@@ -486,6 +491,14 @@ func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLi
 			Author:     cs[0].AuthorName,
 			CanResolve: who.canResolve(t),
 		})
+		listed = append(listed, cs...)
+	}
+	rendered := map[int64][]RenderedLineComment{}
+	for _, c := range render(listed) {
+		rendered[c.ThreadID] = append(rendered[c.ThreadID], c)
+	}
+	for i := range out {
+		out[i].Comments = rendered[out[i].ID]
 	}
 	return out
 }

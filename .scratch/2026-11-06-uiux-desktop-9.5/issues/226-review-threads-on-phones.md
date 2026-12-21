@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 74, 75 and 77; Claude shard 2 (12), shard 3 (7
 and 10), shard 7 (34 and 35) and shard 8 (17). States `pull`, `pull-unresolved-threads*`,
@@ -23,5 +23,10 @@ nested boxes.
 
 ## Acceptance criteria
 
-- [ ] At 390 a thread can be read in full before it is resolved
-- [ ] Mock and real match in both themes
+- [x] At 390 a thread can be read in full before it is resolved
+- [x] Mock and real match in both themes
+
+## Notes
+
+- Paths wrap between segments instead of being cut, so nothing of them is hidden.
+- Show thread expands every comment of an unresolved thread on the Conversation tab, suggestions included.
