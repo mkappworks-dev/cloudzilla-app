@@ -12,6 +12,8 @@ import (
 type CommentService struct {
 	comments *store.CommentStore
 	mentions *store.MentionStore
+	issues   *store.IssueStore
+	pulls    *store.PullStore
 	users    *UserService
 	notifs   *NotificationService
 	repos    *RepoService
@@ -23,6 +25,8 @@ type CommentService struct {
 func NewCommentService(
 	comments *store.CommentStore,
 	mentions *store.MentionStore,
+	issues *store.IssueStore,
+	pulls *store.PullStore,
 	users *UserService,
 	notifs *NotificationService,
 	repos *RepoService,
@@ -30,6 +34,8 @@ func NewCommentService(
 	return &CommentService{
 		comments: comments,
 		mentions: mentions,
+		issues:   issues,
+		pulls:    pulls,
 		users:    users,
 		notifs:   notifs,
 		repos:    repos,
@@ -126,6 +132,7 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 	if c.IssueID == nil {
 		kind, subjectURL = model.ThreadKindPull, fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, subjectNumber)
 	}
+	title := s.subjectTitle(ctx, c)
 	seen := map[int64]bool{actorID: true}
 	var userIDs []int64
 	notify := func(userID int64) {
@@ -136,7 +143,7 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 		if !s.repos.CanRead(ctx, &repo, &userID) {
 			return
 		}
-		s.notifs.NotifyMention(ctx, repo, actorID, actorName, userID, kind, subjectNumber, subjectURL)
+		s.notifs.NotifyMention(ctx, repo, actorID, actorName, userID, kind, subjectNumber, subjectURL, title)
 		userIDs = append(userIDs, userID)
 	}
 	for _, t := range teams {
@@ -163,4 +170,20 @@ func (s *CommentService) teamMembers(ctx context.Context, t TeamMention, actorID
 		return nil, ErrTeamNotFound
 	}
 	return s.teams.MentionedMembers(ctx, t, actorID)
+}
+
+// subjectTitle is the title of the issue or pull request c is on; a failed lookup leaves it empty, and the inbox then
+// names the thread by kind and number.
+func (s *CommentService) subjectTitle(ctx context.Context, c *model.Comment) string {
+	switch {
+	case c.IssueID != nil:
+		if issue, err := s.issues.GetByID(ctx, *c.IssueID); err == nil && issue != nil {
+			return issue.Title
+		}
+	case c.PullID != nil:
+		if pr, err := s.pulls.GetByID(ctx, *c.PullID); err == nil && pr != nil {
+			return pr.Title
+		}
+	}
+	return ""
 }

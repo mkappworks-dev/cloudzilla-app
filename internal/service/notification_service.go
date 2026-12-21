@@ -360,21 +360,22 @@ func (s *NotificationService) NotifyPRReview(ctx context.Context, repo model.Rep
 // NotifyMention fires a mention notification for mentionedUserID and
 // subscribes them to the thread. It ignores a mute: a mention is addressed to
 // the user. Silent if actorID == mentionedUserID.
-func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repository, actorID int64, actorName string, mentionedUserID int64, kind string, subjectNumber int, subjectURL string) {
+func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repository, actorID int64, actorName string, mentionedUserID int64, kind string, subjectNumber int, subjectURL, subjectTitle string) {
 	if actorID == mentionedUserID {
 		return
 	}
 	n := &model.Notification{
-		UserID:      mentionedUserID,
-		ActorID:     actorID,
-		ActorName:   actorName,
-		Type:        model.NotifMention,
-		RepoID:      repo.ID,
-		RepoName:    repo.Name,
-		OwnerName:   repo.OwnerName,
-		SubjectID:   int64(subjectNumber),
-		SubjectURL:  subjectURL,
-		SubjectKind: kind,
+		UserID:       mentionedUserID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifMention,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(subjectNumber),
+		SubjectURL:   subjectURL,
+		SubjectTitle: subjectTitle,
+		SubjectKind:  kind,
 	}
 	if !s.create(ctx, &repo, n) {
 		return

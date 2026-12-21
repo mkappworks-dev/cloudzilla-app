@@ -83,6 +83,10 @@ subscriber and gets `discussion_reply`, unless they muted the discussion.
 `NotifyMention` ignores a mute. After creating the notification it calls `SubscribeOnMention`, which flips the row to
 `subscribed`. A mention for a user who can't read the repo creates neither.
 
+A mention stores the issue or pull request title, which `CommentService` looks up when the comment mentions someone.
+Discussion replies send no mentions. Mentions stored before titles were recorded name the thread by kind and number
+instead ("Issue #4") in the inbox, and their email says "mentioned you in issue #4" without a title.
+
 A failure to list muted users or subscribers is logged and the fan-out is skipped, rather than notifying someone who
 muted the thread.
 
@@ -225,8 +229,8 @@ Counts in the sidebar follow the reason, repo and text but not the tab. "Mark al
 Notifications are grouped by thread before pagination, then displayed under their repo. Reason filters match mentions or
 current review requests, assignments, and subscriptions. The inbox supports `j`/`k` navigation, `e` to mark read, `u` to
 mark unread, `x` to select, and `?` for the shortcut list. A row shows `subject_title` when set, with the "@actor did X"
-text beside it; mentions, repo transfers and rows created before migration 112 have no title and show only the action
-text.
+text beside it; an untitled mention shows its kind and number instead, and repo transfers and other rows created before
+migration 112 show only the action text.
 
 ## NotificationService (`internal/service/notification_service.go`)
 
@@ -253,9 +257,10 @@ text.
 - `NotifyDiscussionReply(ctx, repo, discussion, actorID, actorName)` — call from `CreateReply` handler; author and
   subscribers only
 - `WithThreadSubscriptions(svc)` — builder; without it no thread rows are consulted
-- `NotifyMention(ctx, repo, actorID, actorName, mentionedUserID, kind, subjectNumber, subjectURL)` — called by
-  `CommentService` for each readable @-mention in a new issue/PR comment, and for each readable member of a mentioned
-  `@org/team` (see [organizations](./organizations.md#teams)); `kind` is `model.ThreadKindIssue` or `ThreadKindPull`
+- `NotifyMention(ctx, repo, actorID, actorName, mentionedUserID, kind, subjectNumber, subjectURL, subjectTitle)` —
+  called by `CommentService` for each readable @-mention in a new issue/PR comment, and for each readable member of a
+  mentioned `@org/team` (see [organizations](./organizations.md#teams)); `kind` is `model.ThreadKindIssue` or
+  `ThreadKindPull`
 - `NotifyFollowed(ctx, followeeID, followerID, followerName)` — sent by `FollowService.Follow` when a follow row is
   inserted; no repository, no thread
 - `NotifyRepoTransfer(ctx, transfer)` — call from `TransferRepo` handler when the transfer awaits its recipient;

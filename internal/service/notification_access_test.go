@@ -208,7 +208,7 @@ func TestNotification_DirectRecipientWithoutReadAccess_NotNotified(t *testing.T)
 			env.svc.NotifyDiscussionReply(ctx, repo, model.Discussion{Number: 5, AuthorID: formerID}, env.actorID, "actor")
 		}},
 		{"mention", outsiderID, func() {
-			env.svc.NotifyMention(ctx, repo, env.actorID, "actor", outsiderID, model.ThreadKindIssue, 1, "/x")
+			env.svc.NotifyMention(ctx, repo, env.actorID, "actor", outsiderID, model.ThreadKindIssue, 1, "/x", "")
 		}},
 	}
 	for _, tc := range cases {

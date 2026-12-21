@@ -38,13 +38,35 @@ func notifSubject(n model.Notification) string {
 	switch n.Type {
 	case model.NotifSecretAlert, model.NotifSecretAllowed:
 		return view.SecretTypeLabel(n.SubjectTitle)
+	case model.NotifMention:
+		// Mentions stored before they carried a title still name their thread.
+		if n.SubjectTitle == "" && n.SubjectID > 0 {
+			if kind := notifThreadKind(n.SubjectKind); kind != "" {
+				return strings.ToUpper(kind[:1]) + kind[1:] + " #" + strconv.FormatInt(n.SubjectID, 10)
+			}
+		}
 	}
 	return n.SubjectTitle
+}
+
+func notifThreadKind(kind string) string {
+	switch kind {
+	case model.ThreadKindIssue:
+		return "issue"
+	case model.ThreadKindPull:
+		return "pull request"
+	case model.ThreadKindDiscussion:
+		return "discussion"
+	}
+	return ""
 }
 
 // notifNumber is the issue or pull request number a phone keeps beside the truncated subject; wider rows show it in
 // the reason that follows.
 func notifNumber(n model.Notification) string {
+	if n.SubjectTitle == "" {
+		return ""
+	}
 	if (n.SubjectKind == model.ThreadKindIssue || n.SubjectKind == model.ThreadKindPull) && n.SubjectID > 0 {
 		return "#" + strconv.FormatInt(n.SubjectID, 10)
 	}
@@ -56,6 +78,16 @@ func notifTitle(n model.Notification) string {
 	case model.NotifPRReview:
 		return "@" + n.ActorName + " reviewed PR #" + strconv.FormatInt(n.SubjectID, 10)
 	case model.NotifMention:
+		if n.SubjectTitle != "" && n.SubjectID > 0 {
+			switch n.SubjectKind {
+			case model.ThreadKindIssue:
+				return "@" + n.ActorName + " mentioned you in issue #" + strconv.FormatInt(n.SubjectID, 10)
+			case model.ThreadKindPull:
+				return "@" + n.ActorName + " mentioned you in PR #" + strconv.FormatInt(n.SubjectID, 10)
+			case model.ThreadKindDiscussion:
+				return "@" + n.ActorName + " mentioned you in discussion #" + strconv.FormatInt(n.SubjectID, 10)
+			}
+		}
 		return "@" + n.ActorName + " mentioned you"
 	case model.NotifPRMerged:
 		return "@" + n.ActorName + " merged PR #" + strconv.FormatInt(n.SubjectID, 10)
@@ -363,7 +395,7 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 			@notifIconClass(g.Notification, read)
 			// Below lg the right-hand column leaves the title a few characters, so subject and title take a line each.
 			<a href={ templ.SafeURL(g.SubjectURL) } class="min-w-0 flex-1 truncate max-lg:whitespace-normal">
-				if g.SubjectTitle != "" {
+				if notifSubject(g.Notification) != "" {
 					<span class={ "text-[13.5px] max-lg:flex max-lg:min-w-0", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>
 						<span class="max-lg:truncate">{ notifSubject(g.Notification) }</span>
 						if n := notifNumber(g.Notification); n != "" {
