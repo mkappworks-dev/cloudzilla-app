@@ -781,3 +781,9 @@ enriched CI repository read "All checks have passed" above a failed run). Opened
 re-scored by the same two reviewers. Corrected overall **8.41** (Claude 8.29, Codex 8.53), -0.07 from wave 13 instead
 of -0.13; the pull request conversation moves from 7.97 to 8.53. Tickets 191–221 stand. Details in
 [audit.md](./audit.md#corrected-scores).
+
+2026-12-22 (wave 15 re-score, ticket 22): **8.63** at 0c6768c3 (Claude 8.41, Codex 8.84), two reviewers over 274 states
+at 1440, 820 and 390 in both themes; no dimension at 9.5, Accessibility lowest (8.16). Up 0.22 from wave 14's corrected
+8.41, tablet and phone up 0.34 to 8.38, after tickets 191–221 (#439, #441–#444); more than half of the gain is the Codex
+run. Opened as tickets: 222–257, all `ready-for-agent`, in five branches. Details, feature gaps and harness notes in
+[audit.md](./audit.md#wave-15-re-score-2026-12-22).

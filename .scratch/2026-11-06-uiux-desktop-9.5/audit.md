@@ -1033,3 +1033,196 @@ log toolbar's icons have no names).
 `cz-admin seed` with the same seed on the same binary built a different world an hour apart (brave-relay #1 closed, the
 runs in `siteadmin/rapid-kiln`, one discussion), so waves are not scored on identical data either. For wave 15, keep CI
 enrichment out of the `pull` fixture's repository and check the seed world before remapping.
+
+## Wave 15 re-score (2026-12-22)
+
+Real app at origin/main `0c6768c3547b35d3129a8f1b05a33801b29ee2f1` (#439, #441–#444, wave 14's tickets 191–221) on a
+throwaway server seeded with `cz-admin seed --users 12 --orgs 2 --repos 10`, at 1440 × 900, 820 × 1180 and 390 × 844,
+light and dark. 274 states per width and theme (1,644 shots): wave 14's 245 plus 29 for what wave 14 changed. #445
+landed during the wave and only changes a test helper. The screenshots are not kept in the repository; tickets cite
+state names from this capture.
+
+Two independent reviewers, as in wave 14: Codex (GPT-6.3 Astra, high) over all 274 states in one run, and Claude (Opus
+5.5, medium) in eight shards of 35 states (29 in the last). Same images, and wave 14's brief with two notes added (native
+username suggestions, invented job times); neither was told earlier scores.
+
+### Dimensions
+
+Every delta is against wave 14's **corrected** scores (overall 8.41), not its first pass (8.35). Up 0.22 overall; tablet
+and phone up 0.34. Claude moves from 8.29 to 8.41 and Codex from 8.53 to 8.84, so more than half of the gain is one
+Codex run, whose swing between waves has been large before. Both reviewers are up, and no dimension falls. No dimension
+reaches 9.5: Dark mode is closest (8.89) and Accessibility lowest (8.16).
+
+| Dimension | Wave 14 mean | Claude | Codex | Wave 15 mean | Δ wave 14 |
+| --- | --- | --- | --- | --- | --- |
+| Visual design | 8.59 | 8.59 | 9.00 | 8.80 | +0.21 |
+| Information architecture | 8.38 | 8.34 | 8.75 | 8.55 | +0.17 |
+| Interaction & feedback | 8.36 | 8.34 | 9.00 | 8.67 | +0.31 |
+| Empty / error / edge | 8.36 | 8.47 | 9.00 | 8.73 | +0.37 |
+| Accessibility | 8.00 | 8.06 | 8.25 | 8.16 | +0.16 |
+| Content & microcopy | 8.38 | 8.47 | 8.75 | 8.61 | +0.23 |
+| Dark mode | 8.77 | 8.78 | 9.00 | 8.89 | +0.12 |
+| Feature completeness | 8.45 | 8.25 | 9.00 | 8.62 | +0.18 |
+| **Overall** | **8.41** | **8.41** | **8.84** | **8.63** | **+0.22** |
+| Tablet and phone layout (not in the mean) | 8.04 | 8.25 | 8.50 | 8.38 | +0.34 |
+
+### Pages
+
+The baseline is wave 14's page table, with its three corrected rows (pull request conversation 8.53, pull request files
+8.43, Actions 8.20). Discussions and File editors (+0.45) move most; Gists (-0.06) is the only page down. What moved it
+names the main cause seen in the reviews; it is not measured, and "settled" means the earlier finding was not raised
+again.
+
+| Page or area | Wave 14 | Claude | Codex | Wave 15 mean | Δ wave 14 | What moved it |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dashboard (home, activity, attention) | 8.44 | 8.67 | 8.75 | 8.71 | +0.27 | Feed still ungrouped; heatmap has no number scale |
+| Notifications | 8.17 | 8.31 | 8.25 | 8.28 | +0.11 | Mentions name no thread (230); phone rows cut (231) |
+| Profile, stars, my repositories | 8.25 | 8.50 | 8.75 | 8.62 | +0.38 | Follow and tabs settled (204); summaries sink at 820 (242) |
+| Account settings | 8.50 | 8.62 | 9.00 | 8.81 | +0.31 | Section picker at 820 (198) holds |
+| Repository home, tree, blob | 8.38 | 8.31 | 8.50 | 8.41 | +0.03 | Phone file list settled (205); no path history (feature) |
+| Blame | 8.00 | 8.25 | 8.25 | 8.25 | +0.25 | No commit subject at 1440 (243) |
+| Commits and commit | 8.60 | 8.45 | 8.75 | 8.60 | +0.00 | UTC filter over local times (234); Copied covers the author (224) |
+| Insights (pulse, contributors, dependencies) | 8.25 | 8.25 | 8.75 | 8.50 | +0.25 | Pulse periods and sparkline scales (244) |
+| Branches and tags (refs) | 8.41 | 8.60 | 8.50 | 8.55 | +0.14 | Tag dates and releases landed (212); ages cut at 390 (245) |
+| File editors (new and edit file) | 8.38 | 8.67 | 9.00 | 8.83 | +0.45 | Upload state now shows files; replacements unmarked (246) |
+| Issues (list, detail, new, edit) | 8.57 | 8.54 | 9.00 | 8.77 | +0.20 | Header and metadata settled (206); toolbar and summary cut at 390 (235, 236) |
+| Milestones | 8.46 | 8.62 | 9.00 | 8.81 | +0.35 | Ready-to-close state landed (208); closed cards dim (240) |
+| Pull request list and new pull request | 8.38 | 8.19 | 8.75 | 8.47 | +0.09 | Dead-end head branch (225); filter leaves no tab selected (232) |
+| Pull request conversation and merge box | 8.53 | 8.45 | 9.00 | 8.72 | +0.20 | Consistent checks fixture; "optional" above a conflict (223) |
+| Pull request files and review | 8.43 | 8.46 | 9.00 | 8.73 | +0.30 | Single gutter and expanders landed (196, 197); wrapped code (227) |
+| Actions (list, run, statuses) | 8.20 | 8.42 | 8.75 | 8.58 | +0.38 | Job counts and log menu landed (191, 192); times hidden at 390 (222) |
+| Discussions | 8.21 | 8.31 | 9.00 | 8.66 | +0.45 | Answer stated once (209); replacing an answer unexplained (241) |
+| Projects | 8.12 | 8.20 | 8.50 | 8.35 | +0.23 | Row menu overlap (237); cue covers Done at 820 (238) |
+| Wiki | 8.25 | 8.33 | 8.75 | 8.54 | +0.29 | History and search settled (213); title rule contradicts itself (247) |
+| Releases | 8.25 | 8.31 | 9.00 | 8.66 | +0.41 | Draft and file counts settled (214); Publish changes colour (248) |
+| Gists | 8.41 | 8.20 | 8.50 | 8.35 | -0.06 | Rows show no file name; another owner under viewer tabs (249) |
+| Organizations and teams | 8.53 | 8.35 | 8.75 | 8.55 | +0.02 | Leave and Add member settled (218); personal account in the list (256) |
+| Search, code search, palette, topic | 8.28 | 8.29 | 8.75 | 8.52 | +0.24 | Empty searches settled (216); "counted on open" (250) |
+| Admin (settings, users, user, audit log, SSO, mode, runners, invite and create) | 8.46 | 8.32 | 8.75 | 8.54 | +0.08 | Typed delete and picker landed (220); role without organization (251) |
+| Sign-in and recovery | 8.38 | 8.88 | 8.75 | 8.81 | +0.43 | Header links and dead-link titles landed (221); contact differs (252) |
+| Repository and organization settings | 8.50 | 8.54 | 9.00 | 8.77 | +0.27 | Rename has its own section (217); no old and new path (255) |
+| New repository, import, fork | 8.75 | 8.75 | 9.00 | 8.88 | +0.12 | Little changed |
+
+### Findings
+
+Opened as tickets 222–257 (`ready-for-agent`); none is fixed in this branch. Both reviewers named 34 of them. Two rest
+on one reviewer and were opened because the code confirms a defect: 229 (Claude) and 237 (Codex). Codex finding numbers
+are from its single run; Claude's are per shard. The tickets name the code where a cause was traced; the rest were
+checked against the shots or rest on both reviewers seeing the same thing.
+
+| # | Finding | States | Ticket |
+| - | ------- | ------ | ------ |
+| 1 | Run age, run duration and job durations are hidden at 390; the job icon sits alone above the name | `actions`, `actions-filters`, `actions-run` | 222 |
+| 2 | Merge box calls the update optional above a conflict and has no row for non-required checks; the title tick reads as approval | `pull-conflicts`, `pull-draft-conflicts`, `w15-pull-with-run` | 223 |
+| 3 | A failed copy selects nothing; the Copied pill covers the author at 390 | `pull-conflicts-copied-viewport`, `repo-commits-copied-viewport` | 224 |
+| 4 | New pull request preselects a branch with nothing to merge; repository names cut at 390; introduction ignores empty and failed states | `new-pull`, `pull-new-compare*`, `pull-new-missing-base` | 225 |
+| 5 | Unresolved threads offer Resolve beside cut text; the linked thread loses its file name; headers wrap in two columns | `pull`, `pull-unresolved-threads*`, `pull-unresolved-link-viewport` | 226 |
+| 6 | Wrapped code restarts under the sign and splits tokens at 390 | `commit`, `pull-unresolved-link-viewport`, `w15-pull-thread-reply-open` | 227 |
+| 7 | A cancelled job says to re-run it, but the button names failed jobs only | `w15-actions-run-cancelled-job` | 228 |
+| 8 | "Closes #2" is plain text although the editor says `#` links issues (one reviewer, confirmed in the code) | `pull-unresolved-threads-2`, `new-issue` | 229 |
+| 9 | Mentions carry no thread title or number | `w15-notification-folders-filtered` | 230 |
+| 10 | At 390 the header button wraps, titles are cut, filtered counts push Saved away and the settings link is missing | `notifications`, `w11-notifications-saved`, `w11-notifications-search` | 231 |
+| 11 | A status filter leaves no tab selected; three tab rows stack at 390 | `w11-my-pulls-ready`, `w11-my-pulls-ci-failing`, `my-pulls` | 232 |
+| 12 | Filter panels blend into the list in dark and have no Done control | `issues-label-menu`, `pulls-label-menu`, `w14-issues-filters-open` | 233 |
+| 13 | Date filter is in UTC over local times; active commit filters are unmarked | `w11-commits-filter-open`, `w11-commits-filtered`, `w11-commits-merges-only` | 234 |
+| 14 | The metadata summary is cut at 390; the lock sits alone above the title | `issue`, `issue-closed`, `new-issue` | 235 |
+| 15 | Editor tools past the link button are cut at 390 with no cue | `issue`, `discussion`, `new-issue` | 236 |
+| 16 | The next row's "…" is drawn over the open project menu, beside Delete (one reviewer, confirmed in the code) | `w14-projects-row-menu` | 237 |
+| 17 | "More columns" covers the Done header at 820; an open menu hides the phone stage strip | `project-board`, `project-detail-board`, `w12-board-stage-picker` | 238 |
+| 18 | Close is the only board action; card edits show no save status; no in-column reorder without dragging | `project-detail-board`, `project-detail-cards`, `project-card-move-menu` | 239 |
+| 19 | Closed milestones dim their open count; counts wrap from labels at 390 | `repo-milestones-closed`, `repo-milestones`, `milestones` | 240 |
+| 20 | "Mark as answer" hides that it replaces one; switching a template does not say what happens to edits | `discussion-answers`, `w15-discussion-reply-composer`, `w11-issue-template-form` | 241 |
+| 21 | Repository and profile summaries sink under long content at 820; the last author is cut at 390 | `repo`, `profile`, `w11-profile-follow` | 242 |
+| 22 | Blame omits the subject at 1440 and explains a bar phones do not draw | `blame` | 243 |
+| 23 | Pulse mixes periods; contributor sparklines each have their own scale | `pulse`, `pulse-zero-lines`, `contributors` | 244 |
+| 24 | Ref rows cut the age at 390; the delete dialog does not name the pull request; tags have no search or jump | `refs`, `w11-refs-branch-context`, `w12-refs-tags` | 245 |
+| 25 | Uploads do not mark the files they replace; the heading names a target before it is chosen | `new-file-upload`, `w11-upload-files`, `new-file` | 246 |
+| 26 | The wiki title rule contradicts itself; the page list and Search are out of reach on phones | `new-wiki-page`, `edit-wiki-page`, `new-wiki-page-footer` | 247 |
+| 27 | Publish changes colour between pages; "−0" shows in red | `new-release`, `w11-releases-index`, `w15-release-draft-detail` | 248 |
+| 28 | Gist rows show no file name; Delete wraps alone at 390; another owner's gist sits under the viewer's tabs | `gists`, `gist`, `w11-nojs-gist` | 249 |
+| 29 | "Counted on open" on an open tab; faint selection in the palette, branch picker and file tree | `w15-code-search-empty`, `code-search`, `search` | 250 |
+| 30 | Role stays on with no organization; create user omits the username rules; role help ignores teams | `w11-admin-invite-dialog`, `w12-admin-invite-org-role`, `w11-admin-create-dialog` | 251 |
+| 31 | "Confirming is locked" is vague; dead-link pages do not name the administrator forgot-password names | `w14-admin-mode-locked`, `admin-mode-identity-error`, `forgot-password` | 252 |
+| 32 | The 404 page repeats itself and offers no search | `not-found` | 253 |
+| 33 | The audit log drops the IP address and sorting at 390 | `audit-log`, `w15-audit-filters-open` | 254 |
+| 34 | Rename never shows the old and new paths together | `w15-repo-rename`, `w15-repo-rename-dialog`, `w15-org-rename` | 255 |
+| 35 | Personal account in the organizations list; people shown as initials with no visible names | `organizations`, `w15-org-row-menu`, `profile` | 256 |
+| 36 | LDAP syntax examples are placeholders that vanish while typing | `sso-settings` | 257 |
+
+Named by one reviewer, for the next wave:
+
+- Completed issues and "closed" counts use the failure red (five Claude shards, third wave running; Codex has not named
+  it).
+- The all-caps breadcrumb changes hashes and repository names, and separators differ between pages (five Claude shards,
+  again).
+- Reopen issue is a filled green button beside a filled Comment (two Claude shards).
+- The Files changed tab of your own pull request has no review button (two Claude shards).
+- Commit is plain text on a release page (two Claude shards).
+- Dialogs differ: close button, footer divider and confirm colour (three Claude shards).
+- Actions filters need an Apply click, unlike the other lists (one Claude shard).
+- The admin area has no title and the header shows the personal account (four Claude shards).
+- The Review dialog does not name the pull request title or repository; "Accept both" does not state the order (Codex).
+- Your own reaction is shown by its border only (three Claude shards).
+
+From wave 14's one-reviewer list, the Ready for review filter is now named by both (232). The missing New discussion
+button was not repeated. Red closed counts and capital breadcrumbs were, by Claude again.
+
+### Tickets and branches
+
+Tickets 222–257 in five branches by the code they touch; they can run in parallel. Files more than one branch edits:
+
+- `project_detail.templ`: 238 and 239 (projects branch) and the card avatars of 256 (settings branch).
+- Pull request list rows: 232 (lists branch) and the reviewer avatar of 256.
+- `copy_button.templ` and the commit rows: 224 (pull requests branch) and the filter bar of 234 (lists branch).
+- Notification and issue code: 230 and 235 (lists branch) and the body rendering of 229 (pull requests branch).
+- Profile page: 242 (repository branch) and the organization avatars of 256. Whoever lands second rebases; 256 is best
+  done last.
+
+| Branch | Tickets | What |
+| --- | --- | --- |
+| `fix/wave-15-pull-requests-and-actions` | 222–229 | Runs on phones, merge box, copy fallback, new pull request, review threads, wrapped code, re-run label, `#N` links |
+| `fix/wave-15-lists-and-notifications` | 230–236 | Mentions, notifications, account lists, filter panels, commit filters, phone metadata, editor toolbar |
+| `fix/wave-15-projects-milestones-discussions` | 237–241 | Project menus, boards, card dialog, milestones, answers and templates |
+| `fix/wave-15-repository-pages` | 242–250 | Repository and profile summaries, blame, insights, refs, uploads, wiki, releases, gists, search and pickers |
+| `fix/wave-15-settings-admin-auth` | 251–257 | Invites, locked and dead-link copy, 404, audit log, rename, organizations and initials, SSO |
+
+### Feature gaps
+
+1. **Path history** from the blob and tree, and prior-version blame (both reviewers, again).
+2. **Closing as a duplicate** with a link to the original, and a comment on close (Claude).
+3. **Generated release notes**, tar.gz archives and tag comparison (Claude).
+4. **Branch rows** with their pull request and its state (two Claude shards).
+5. **New pull request** with assignee and milestone, and "allow edits from maintainers" for forks (Claude).
+6. **Audit log export** (Claude, again), **priority filter** for issues (Claude), **gist revisions** (Codex).
+
+### Not tickets
+
+- Not real: the advisory command shown to every visitor (`dependencies.templ` shows it to site admins, and the capture
+  is signed in as one); the phone log menu's Timestamps without a state (it has a check when on); the phone board with
+  one reachable column (the stage picker reaches the others); no blank issue (it exists and the fixture repository turns
+  it off).
+- Deliberate: a search marks the whole word its prefix matched (`highlight.go`); the README renders on the repository
+  home, not on `/tree`.
+- Harness: `bell-menu` shows a focused bell and no menu, because the bell is a link; the copy failure in
+  `pull-conflicts-copied-viewport` comes from the headless browser refusing the clipboard, though what the page then
+  does is real (224).
+- Seed: job times and runners set by SQL; the invite link on 127.0.0.1. All 63 seeded mentions lack a title, and so do
+  real ones (230).
+
+### Harness
+
+Wave 14's copy under a new identity: database `czui15` in the throwaway `czui-pg-w15` (port 5711), server on 19031,
+cookie `cz_w15_token`. The served `main.css` matched the fresh build. Wave 14's artefact did not return: the enriched
+run sits in `siteadmin/a11y-fixture`, which has no pull request, and its commit statuses were checked against its jobs.
+The `pull` fixture is `northwind-dev/quiet-ledger` #4, with two passing external statuses and no run;
+`northwind-dev/plain-pipeline` #2 covers a pull request with a real seeded run.
+
+Four of wave 14's gaps are closed: `new-file-upload`, `repo-milestones-closed`, `w11-commits-filter-open` and
+`w11-branch-picker-context` now show their own state. Settings pages reopen the last section (sessionStorage) and the
+diff view sticks (localStorage), so both are cleared before each state. Five states failed on the first run for changed
+labels and selectors and were re-shot in all six passes.
+
+Still equal or near-equal: `actions-run`, `actions-run-failed-job` and `actions-run-statuses` (the failed job opens by
+default); three phone-only states at 1440 and 820 (`w15-pull-files-phone-outline`, `w15-pull-files-view-menu`,
+`w15-log-view-menu`); `w11-notifications-search`, still an empty result in this seed. The seed world differs from wave
+14's, so the two waves are not scored on identical data. Container, server and database were removed afterwards.

@@ -102,3 +102,8 @@ branches, not fixed here. Stays open for the next wave.
 2026-12-19 (wave 14 correction): with the four pull request states re-shot on consistent data, wave 14 is 8.41
 (Claude 8.29, Codex 8.53), -0.07 from wave 13 rather than -0.13. Tickets 191–221 stand; see audit.md, "Corrected
 scores".
+
+2026-12-22 (wave 15 re-score): 8.63 at 0c6768c3 (Claude 8.41, Codex 8.84), two reviewers over 274 states at 1440, 820
+and 390 in both themes; no dimension at 9.5. Up 0.22 from wave 14's corrected 8.41, tablet and phone up 0.34 to 8.38,
+after tickets 191–221 (#439, #441–#444). Scores, findings, feature gaps and the harness are in audit.md; the findings
+are tickets 222–257 (`ready-for-agent`) in five branches, not fixed here. Stays open for the next wave.
