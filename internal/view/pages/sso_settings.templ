@@ -71,68 +71,39 @@ templ SSOSettings(data view.SSOSettingsData) {
 							</div>
 							<div class="space-y-1.5">
 								<label for="ldap_port" class="block text-sm font-medium text-foreground">Port</label>
-								if data.LDAPConfig != nil {
-									@components.Input(templ.Attributes{
-										"id":          "ldap_port",
-										"type":        "text",
-										"name":        "ldap_port",
-										"value":       data.LDAPConfig.Config["port"],
-										"placeholder": "389",
-										"class": ssoExampleClass,
-									})
-								} else {
-									@components.Input(templ.Attributes{
-										"id":          "ldap_port",
-										"type":        "text",
-										"name":        "ldap_port",
-										"placeholder": "389",
-										"class": ssoExampleClass,
-									})
-								}
+								@components.Input(templ.Attributes{
+									"id":                "ldap_port",
+									"type":              "text",
+									"name":              "ldap_port",
+									"value":             ldapSetting(data.LDAPConfig, model.LDAPKeyPort),
+									"aria-describedby":  "ldap_port-example",
+								})
+								<p id="ldap_port-example" class="text-xs text-muted-foreground">389 when blank.</p>
 							</div>
 						</div>
 						<div class="space-y-1.5">
 							<label for="ldap_base_dn" class="block text-sm font-medium text-foreground">Base DN</label>
-							if data.LDAPConfig != nil {
-								@components.Input(templ.Attributes{
-									"id":          "ldap_base_dn",
-									"type":        "text",
-									"name":        "ldap_base_dn",
-									"value":       data.LDAPConfig.Config["base_dn"],
-									"placeholder": "dc=example,dc=com",
-									"class": ssoExampleClass,
-								})
-							} else {
-								@components.Input(templ.Attributes{
-									"id":          "ldap_base_dn",
-									"type":        "text",
-									"name":        "ldap_base_dn",
-									"placeholder": "dc=example,dc=com",
-									"class": ssoExampleClass,
-								})
-							}
+							@components.Input(templ.Attributes{
+								"id":                "ldap_base_dn",
+								"type":              "text",
+								"name":              "ldap_base_dn",
+								"value":             ldapSetting(data.LDAPConfig, model.LDAPKeyBaseDN),
+								"aria-describedby":  "ldap_base_dn-example",
+							})
+							@ssoExample("ldap_base_dn-example", "dc=example,dc=com")
 						</div>
 						<div class="space-y-1.5">
 							<label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template <span class="text-destructive" aria-hidden="true">*</span></label>
-							if data.LDAPConfig != nil {
-								@components.Input(templ.Attributes{
-									"id":                "ldap_bind_dn_tmpl",
-									"type":              "text",
-									"name":              "ldap_bind_dn_tmpl",
-									"value":             data.LDAPConfig.Config["bind_dn_tmpl"],
-									"placeholder":       "uid=%s,ou=people,dc=example,dc=com",
-									"class": ssoExampleClass,
-									"data-sso-required": ssoFieldLabels[model.LDAPKeyBindDNTmpl],
-								})
-							} else {
-								@components.Input(templ.Attributes{
-									"id":                "ldap_bind_dn_tmpl",
-									"type":              "text",
-									"name":              "ldap_bind_dn_tmpl",
-									"placeholder":       "uid=%s,ou=people,dc=example,dc=com",
-									"class": ssoExampleClass,
-									"data-sso-required": ssoFieldLabels[model.LDAPKeyBindDNTmpl],
-								})
+							@components.Input(templ.Attributes{
+								"id":                "ldap_bind_dn_tmpl",
+								"type":              "text",
+								"name":              "ldap_bind_dn_tmpl",
+								"value":             ldapSetting(data.LDAPConfig, model.LDAPKeyBindDNTmpl),
+								"aria-describedby":  "ldap_bind_dn_tmpl-example",
+								"data-sso-required": ssoFieldLabels[model.LDAPKeyBindDNTmpl],
+							})
+							@ssoExample("ldap_bind_dn_tmpl-example", "uid=%s,ou=people,dc=example,dc=com") {
+								{ " where " }<code class="font-mono">%s</code> is the username.
 							}
 						</div>
 						<label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
@@ -274,7 +245,8 @@ templ SSOSettings(data view.SSOSettingsData) {
 						<p class="text-xs text-muted-foreground">Checks the settings above without saving them. Given the IdP's metadata URL, it fetches the metadata and compares its signing certificate and SSO URL.</p>
 						<div class="space-y-1.5">
 							<label for="saml_test_metadata_url" class="block text-sm font-medium text-foreground">IdP metadata URL (optional)</label>
-							@components.Input(templ.Attributes{"id": "saml_test_metadata_url", "type": "url", "name": "saml_test_metadata_url", "placeholder": "https://idp.example.com/metadata"})
+							@components.Input(templ.Attributes{"id": "saml_test_metadata_url", "type": "url", "name": "saml_test_metadata_url", "aria-describedby": "saml_test_metadata_url-example"})
+							@ssoExample("saml_test_metadata_url-example", "https://idp.example.com/metadata")
 						</div>
 					}
 				}
@@ -374,12 +346,21 @@ templ samlOptions(data view.SSOSettingsData) {
 	</div>
 }
 
+// ssoExample is a syntax example under its field, where it stays readable while the field has text.
+templ ssoExample(id, example string) {
+	<p id={ id } class="text-xs text-muted-foreground">
+		Example: <code class="wrap-anywhere font-mono">{ example }</code>
+		{ children... }
+	</p>
+}
+
 // ldapGroupOptions are the group mapping and the sync account that applies it between sign-ins.
 templ ldapGroupOptions(data view.SSOSettingsData) {
 	<div class="border-t border-border pt-4 flex flex-col gap-4">
 		<div class="space-y-1.5">
 			<label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
-			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="placeholder:text-muted-foreground/55 flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
+			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-example ldap_group_map-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
+			@ssoExample("ldap_group_map-example", "superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com")
 			<p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
 			if ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) != "" {
 				<p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
@@ -395,9 +376,9 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 					"type":        "text",
 					"name":        "ldap_sync_bind_dn",
 					"value":       ldapSetting(data.LDAPConfig, model.LDAPKeySyncBindDN),
-					"placeholder": "cn=sync,ou=services,dc=example,dc=com",
-					"class": ssoExampleClass,
+					"aria-describedby": "ldap_sync_bind_dn-example",
 				})
+				@ssoExample("ldap_sync_bind_dn-example", "cn=sync,ou=services,dc=example,dc=com")
 			</div>
 			<div class="space-y-1.5">
 				<label for="ldap_sync_password" class="block text-sm font-medium text-foreground">Sync password</label>
@@ -413,17 +394,20 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 		</div>
 		<div class="space-y-1.5">
 			<label for="ldap_sync_interval_minutes" class="block text-sm font-medium text-foreground">Sync every (minutes)</label>
-			@components.Input(templ.Attributes{
-				"id":               "ldap_sync_interval_minutes",
-				"type":             "number",
-				"name":             "ldap_sync_interval_minutes",
-				"min":              "0",
-				"value":            ldapSetting(data.LDAPConfig, model.LDAPKeySyncInterval),
-				"placeholder":      "0",
-				"class":            "max-w-40 " + ssoExampleClass,
-				"aria-describedby": "ldap_sync_interval_minutes-help",
-			})
-			<p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">0 is off; otherwise at least { strconv.Itoa(model.LDAPMinSyncInterval) }. Sync reads every LDAP account as the sync account and applies the mapping without a sign-in. An account the Directory no longer has, or Active Directory marks disabled, is demoted, not suspended. Without a sync account, roles change at sign-in only.</p>
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+				<div class="w-24">
+					@components.Input(templ.Attributes{
+						"id":               "ldap_sync_interval_minutes",
+						"type":             "number",
+						"name":             "ldap_sync_interval_minutes",
+						"min":              "0",
+						"value":            ldapSetting(data.LDAPConfig, model.LDAPKeySyncInterval),
+						"aria-describedby": "ldap_sync_interval_minutes-off ldap_sync_interval_minutes-help",
+					})
+				</div>
+				<span id="ldap_sync_interval_minutes-off" class="text-[13px] text-foreground">{ "0 or blank turns sync off. The shortest is " + strconv.Itoa(model.LDAPMinSyncInterval) + "." }</span>
+			</div>
+			<p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">Applies the group mapping to every LDAP account without waiting for a sign-in. An account missing or disabled in the directory is demoted, not suspended. Needs the sync account above.</p>
 		</div>
 	</div>
 }

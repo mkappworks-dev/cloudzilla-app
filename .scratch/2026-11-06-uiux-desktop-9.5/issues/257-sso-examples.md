@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex finding 47; Claude shard 3 (32). States `sso-settings`.
 
@@ -18,5 +18,5 @@ placeholder, and the help is long and small.
 
 ## Acceptance criteria
 
-- [ ] An example stays visible while its field has text
-- [ ] Mock and real match in both themes
+- [x] An example stays visible while its field has text
+- [x] Mock and real match in both themes

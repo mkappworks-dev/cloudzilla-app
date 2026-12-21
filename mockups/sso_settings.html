@@ -72,16 +72,19 @@
           </div>
           <div class="space-y-1.5">
             <label for="ldap_port" class="block text-sm font-medium text-foreground">Port</label>
-            <input id="ldap_port" type="text" name="ldap_port" value="389" placeholder="389" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+            <input id="ldap_port" type="text" name="ldap_port" value="389" aria-describedby="ldap_port-example" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+            <p id="ldap_port-example" class="text-xs text-muted-foreground">389 when blank.</p>
           </div>
       </div>
           <div class="space-y-1.5">
             <label for="ldap_base_dn" class="block text-sm font-medium text-foreground">Base DN</label>
-            <input id="ldap_base_dn" type="text" name="ldap_base_dn" value="ou=people,dc=example,dc=test" placeholder="dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+            <input id="ldap_base_dn" type="text" name="ldap_base_dn" value="ou=people,dc=example,dc=test" aria-describedby="ldap_base_dn-example" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+            <p id="ldap_base_dn-example" class="text-xs text-muted-foreground">Example: <code class="wrap-anywhere font-mono">dc=example,dc=com</code></p>
           </div>
           <div class="space-y-1.5">
             <label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template <span class="text-destructive" aria-hidden="true">*</span></label>
-            <input id="ldap_bind_dn_tmpl" type="text" name="ldap_bind_dn_tmpl" value="uid=%s,ou=people,dc=example,dc=test" placeholder="uid=%s,ou=people,dc=example,dc=com" data-sso-required="Bind DN Template" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+            <input id="ldap_bind_dn_tmpl" type="text" name="ldap_bind_dn_tmpl" value="uid=%s,ou=people,dc=example,dc=test" data-sso-required="Bind DN Template" aria-describedby="ldap_bind_dn_tmpl-example" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+            <p id="ldap_bind_dn_tmpl-example" class="text-xs text-muted-foreground">Example: <code class="wrap-anywhere font-mono">uid=%s,ou=people,dc=example,dc=com</code> where <code class="font-mono">%s</code> is the username.</p>
           </div>
       <label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" id="ldap_use_tls" name="ldap_use_tls" value="true" checked class="h-4 w-4 shrink-0 rounded-sm border border-input bg-transparent accent-ring checked:bg-ring checked:border-ring disabled:cursor-not-allowed" />
@@ -93,8 +96,9 @@
       <div class="border-t border-border pt-4 flex flex-col gap-4">
         <div class="space-y-1.5">
           <label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
-          <textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground/55">superadmin: cn=cz-admins,ou=groups,dc=example,dc=test
+          <textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-example ldap_group_map-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs">superadmin: cn=cz-admins,ou=groups,dc=example,dc=test
 user: cn=staff,ou=groups,dc=example,dc=test</textarea>
+          <p id="ldap_group_map-example" class="text-xs text-muted-foreground">Example: <code class="wrap-anywhere font-mono">superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com</code></p>
           <p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
           <!-- Rendered only while a saved group mapping is set. -->
           <p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
@@ -104,7 +108,8 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <label for="ldap_sync_bind_dn" class="block text-sm font-medium text-foreground">Sync bind DN</label>
-            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=sync,ou=services,dc=example,dc=test" placeholder="cn=sync,ou=services,dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=sync,ou=services,dc=example,dc=test" aria-describedby="ldap_sync_bind_dn-example" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+            <p id="ldap_sync_bind_dn-example" class="text-xs text-muted-foreground">Example: <code class="wrap-anywhere font-mono">cn=sync,ou=services,dc=example,dc=com</code></p>
           </div>
           <div class="space-y-1.5">
             <label for="ldap_sync_password" class="block text-sm font-medium text-foreground">Sync password</label>
@@ -114,8 +119,8 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         </div>
         <div class="space-y-1.5">
           <label for="ldap_sync_interval_minutes" class="block text-sm font-medium text-foreground">Sync every (minutes)</label>
-          <input id="ldap_sync_interval_minutes" type="number" name="ldap_sync_interval_minutes" min="0" value="15" placeholder="0" aria-describedby="ldap_sync_interval_minutes-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed max-w-40" />
-          <p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">0 is off; otherwise at least 5. Sync reads every LDAP account as the sync account and applies the mapping without a sign-in. An account the Directory no longer has, or Active Directory marks disabled, is demoted, not suspended. Without a sync account, roles change at sign-in only.</p>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1"><div class="w-24"><input id="ldap_sync_interval_minutes" type="number" name="ldap_sync_interval_minutes" min="0" value="15" aria-describedby="ldap_sync_interval_minutes-off ldap_sync_interval_minutes-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div><span id="ldap_sync_interval_minutes-off" class="text-[13px] text-foreground">0 or blank turns sync off. The shortest is 5.</span></div>
+          <p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">Applies the group mapping to every LDAP account without waiting for a sign-in. An account missing or disabled in the directory is demoted, not suspended. Needs the sync account above.</p>
         </div>
       </div>
     </form>
@@ -145,8 +150,8 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
   </div>
   <div class="flex items-center p-5 border-t border-border">
     <div class="ml-auto flex items-center gap-2">
-      <button type="submit" form="sso-ldap-test-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Test connection</button>
-      <button type="submit" form="sso-ldap-form" data-sso-save class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save LDAP settings</button>
+      <button type="submit" form="sso-ldap-test-form" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Test connection</button>
+      <button type="submit" form="sso-ldap-form" data-sso-save class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save LDAP settings</button>
     </div>
   </div>
 </div>
@@ -231,7 +236,8 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <p class="text-xs text-muted-foreground">Checks the settings above without saving them. Given the IdP's metadata URL, it fetches the metadata and compares its signing certificate and SSO URL.</p>
       <div class="space-y-1.5">
         <label for="saml_test_metadata_url" class="block text-sm font-medium text-foreground">IdP metadata URL (optional)</label>
-        <input id="saml_test_metadata_url" type="url" name="saml_test_metadata_url" placeholder="https://idp.example.com/metadata" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+        <input id="saml_test_metadata_url" type="url" name="saml_test_metadata_url" aria-describedby="saml_test_metadata_url-example" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+        <p id="saml_test_metadata_url-example" class="text-xs text-muted-foreground">Example: <code class="wrap-anywhere font-mono">https://idp.example.com/metadata</code></p>
       </div>
       <div id="sso-saml-test-result" aria-live="polite" class="hidden">
         <ul class="rounded-md border border-border bg-muted/40 p-3 flex flex-col gap-1.5 text-xs">
@@ -246,8 +252,8 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
   <div class="flex items-center p-5 border-t border-border">
     <div id="saml-footer" class="ml-auto flex items-center gap-2">
       <a id="saml-metadata" href="#" class="hidden items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">View SP Metadata</a>
-      <button type="submit" form="sso-saml-test-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Test connection</button>
-      <button type="submit" form="sso-saml-form" data-sso-save class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save SAML settings</button>
+      <button type="submit" form="sso-saml-test-form" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Test connection</button>
+      <button type="submit" form="sso-saml-form" data-sso-save class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save SAML settings</button>
     </div>
   </div>
 </div>
