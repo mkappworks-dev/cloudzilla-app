@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex finding 69; Claude shard 4 (16), shard 5 (7), shard 7
 (28) and shard 8 (30). States `issues-label-menu`, `pulls-label-menu`, `w14-issues-filters-open`,
@@ -21,6 +21,10 @@ options. There is no Done or close control, and an open section keeps its chevro
 
 ## Acceptance criteria
 
-- [ ] At 390 in dark the panel edge is distinct from the rows
-- [ ] The panel closes from a visible control
-- [ ] Mock and real match in both themes
+- [x] At 390 in dark the panel edge is distinct from the rows
+- [x] The panel closes from a visible control
+- [x] Mock and real match in both themes
+
+## Comments
+
+Done also shows at 820, where the same panel opens. It submits a changed multi-choice section, as closing the section does.

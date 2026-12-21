@@ -204,8 +204,6 @@
   document.addEventListener('click', function (e) {
     document.querySelectorAll('#bar details[open], #scope-picker[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
   });
-  // #q=... applies a search on load, e.g. #q=repo:acme-corp/db
-  if (location.hash.indexOf('#q=') === 0) { st.scope = ''; apply(decodeURIComponent(location.hash.slice(3).replace(/\+/g, ' '))); }
   render();
 })();
 </script>

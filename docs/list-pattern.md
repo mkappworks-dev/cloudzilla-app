@@ -21,7 +21,8 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
   them into the canonical `?q=`.
 - Below `lg` every menu but Sort (`ListFilterMenu.Sort`) folds into one Filters disclosure beside Sort, badged with the
   number of menus that have a choice; the menus repeat inside it as accordion sections that name their value ("Author ·
-  @me"), under a copy of the active chips. Below `sm` the field also takes its own row. Chips stay under the controls.
+  @me"), under a copy of the active chips. A sticky Done button closes the panel and submits a changed section. Below
+  `sm` the field also takes its own row. Chips stay under the controls.
 - The order is not a filter: it shows on the Sort button ("Sort · Recently updated") when it isn't the default, never as
   a chip.
 - The placeholder is `Search, e.g. <qualifier>` (`Search, e.g. close:not_planned`), at most about 31 characters: at
@@ -40,8 +41,9 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
   hash.
 - Commit history has a second filter bar, `components.HistoryFilterBar`, with its own parser, `internal/commitquery`
   (the same grammar; `author:`, `since:`, `until:`, `merges:` and message text). It reuses the `ListFilterData` and
-  `ListFilterChip` shapes, folds its menus into `?q=` with `redirectHistoryForm`, and scans git history with a cap
-  instead of SQL; see [Commit history](./code-browser.md#commit-history).
+  `ListFilterChip` shapes, marks each active menu with its number of filters, folds its menus into `?q=` with
+  `redirectHistoryForm`, and scans git history with a cap instead of SQL; see
+  [Commit history](./code-browser.md#commit-history).
 
 ## Act per row
 

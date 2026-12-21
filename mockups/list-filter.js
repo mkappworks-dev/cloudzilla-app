@@ -25,7 +25,7 @@
   function accordion(menu) {
     var d = menu.cloneNode(true);
     d.removeAttribute('open');
-    d.className = '';
+    d.className = 'group/menu';
     var s = d.querySelector(':scope > summary');
     s.className = SUMMARY + ' flex h-10 px-3';
     var v = value(menu);
@@ -44,10 +44,20 @@
       wrap.after(val);
     }
     var caret = s.querySelector('svg:last-child');
-    if (caret) caret.setAttribute('class', 'text-muted-foreground ml-auto');
+    if (caret) caret.setAttribute('class', 'text-muted-foreground ml-auto group-open/menu:rotate-180');
     var panel = d.querySelector(':scope > form, :scope > div');
-    if (panel) panel.className = 'border-t border-border bg-background/40';
+    if (panel) panel.className = 'border-t border-border bg-background/20';
     return d;
+  }
+  // The desktop menus: the chevron follows the open one, over the stronger popover edge.
+  function raise(menu) {
+    menu.classList.add('group/menu');
+    var caret = menu.querySelector(':scope > summary > svg:last-child');
+    if (caret) caret.classList.add('group-open/menu:rotate-180');
+    var panel = menu.querySelector(':scope > form, :scope > div');
+    if (!panel) return;
+    panel.classList.remove('border-border', 'shadow-md');
+    panel.classList.add('border-input', 'shadow-lg');
   }
   function fold(row) {
     if (row.querySelector(':scope > details.lg\\:hidden')) return;
@@ -59,11 +69,11 @@
     var sort = menus.filter(isSort)[0] || null;
     var n = rest.filter(chosen).length;
     var phone = document.createElement('details');
-    phone.className = 'lg:hidden';
+    phone.className = 'lg:hidden group/filters';
     phone.innerHTML = '<summary class="' + SUMMARY + ' inline-flex h-8 rounded-md border border-input bg-card px-2.5">' + ICON + 'Filters' +
       (n ? '<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground" aria-label="' + n + (n === 1 ? ' filter' : ' filters') + ' set">' + n + '</span>' : '') +
-      CARET + '</summary>' +
-      '<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-80 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-border bg-popover text-popover-foreground shadow-md"></div>';
+      CARET.replace('text-muted-foreground', 'text-muted-foreground group-open/filters:rotate-180') + '</summary>' +
+      '<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-80 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-input bg-popover dark:bg-secondary text-popover-foreground shadow-xl"></div>';
     var panel = phone.lastElementChild;
     var chips = row.nextElementSibling && row.nextElementSibling.querySelectorAll('a[aria-label^="Remove filter"]');
     if (chips && chips.length) {
@@ -76,6 +86,12 @@
       d.classList.add('max-lg:hidden');
       panel.appendChild(accordion(d));
     });
+    var foot = document.createElement('div');
+    foot.className = 'sticky bottom-0 flex justify-end bg-popover dark:bg-secondary p-2';
+    foot.innerHTML = '<button type="button" class="h-8 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">Done</button>';
+    foot.firstChild.addEventListener('click', function () { phone.open = false; phone.querySelector('summary').focus(); });
+    panel.appendChild(foot);
+    menus.forEach(raise);
     row.insertBefore(phone, sort);
     document.addEventListener('click', function (e) {
       if (phone.open && !phone.contains(e.target)) phone.open = false;

@@ -23,7 +23,7 @@ func TestListFilterBarFoldsMenusOnPhones(t *testing.T) {
 	}
 	out := buf.String()
 
-	start := strings.Index(out, `<details class="lg:hidden"`)
+	start := strings.Index(out, `<details class="lg:hidden group/filters"`)
 	if start < 0 {
 		t.Fatal("no phone Filters disclosure")
 	}
@@ -53,6 +53,9 @@ func TestListFilterBarFoldsMenusOnPhones(t *testing.T) {
 	if !strings.Contains(phone, `<span class="shrink-0">Author</span> <span class="min-w-0 truncate text-muted-foreground"><span aria-hidden="true">· </span>ann</span>`) {
 		t.Error("the Author accordion row should name its value")
 	}
+	if !strings.Contains(phone, ">Done</button>") {
+		t.Error("the Filters panel needs a visible way to close it")
+	}
 	if !strings.Contains(phone, `aria-label="Remove filter author:ann"`) {
 		t.Error("the open Filters panel should repeat the active chips it covers")
 	}
@@ -64,7 +67,7 @@ func TestListFilterBarWithOnlySortHasNoFiltersButton(t *testing.T) {
 	if err := ListFilterBar(d).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(buf.String(), `<details class="lg:hidden"`) {
+	if strings.Contains(buf.String(), `<details class="lg:hidden group/filters"`) {
 		t.Error("a bar with only Sort needs no Filters disclosure")
 	}
 }
