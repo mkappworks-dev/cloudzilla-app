@@ -1191,7 +1191,7 @@
   var visDlg = document.getElementById('visibility-dialog');
   var visForm = document.getElementById('visibility-dialog-form');
   var PUBLIC_BADGE = badgeBox.innerHTML;
-  var PRIVATE_BADGE = PUBLIC_BADGE.replace('bg-success/15 text-success border-success/30', 'bg-secondary text-secondary-foreground border-transparent').replace('Public', 'Private');
+  var PRIVATE_BADGE = PUBLIC_BADGE.replace('bg-success/15 text-success border-success/30', 'bg-warning/15 text-warning border-warning/30').replace('Public', 'Private');
   function renderVis() {
     var pub = vis.isPublic;
     badgeBox.innerHTML = pub ? PUBLIC_BADGE : PRIVATE_BADGE;

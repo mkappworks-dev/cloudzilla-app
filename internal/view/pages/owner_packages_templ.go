@@ -382,7 +382,7 @@ func OwnerPackagesTab(data view.OwnerPackagesData) templ.Component {
 					}
 				}
 				if p.RepoPrivate {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<span class=\"ml-1 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground\">Private</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<span class=\"ml-1 text-xs px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning\">Private</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

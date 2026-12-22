@@ -156,8 +156,11 @@
         'cloudzilla-docs', 'dotfiles', 'storage-bench', 'go-git-fork', 'ldap-test', 'infra', 'website', 'cz-cli']
         .map(function (r) { return ['repo.html', '<span class="truncate max-w-64">' + r + '</span>', r]; }),
         ownerPage + '?tab=repositories', 'All repositories', true)) +
-      '<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm ' +
-      'text-muted-foreground">Public</span>';
+      '<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 border rounded-sm ' +
+      // Mock only: ?repo=private shows the header of a private repository.
+      (new URLSearchParams(location.search).get('repo') === 'private'
+        ? 'bg-warning/15 border-warning/30 text-warning">Private</span>'
+        : 'bg-muted border-border text-muted-foreground">Public</span>');
   }
 
   // The header has no search field of its own: this opens the ⌘K palette, which also searches.
@@ -423,7 +426,7 @@
         html += '<a id="' + panel.id + '-' + i + '" role="option" aria-selected="false" data-suggest-item href="' + r.href + '" class="' + SUGGEST_ROW + '">' +
           (r.kind === 'repo' ? BOOK : '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + escHtml(initialsOf(r.title)) + '</span>') +
           '<span class="shrink-0 truncate font-medium max-w-[65%]">' + escHtml(r.title) + '</span>' +
-          (r.priv ? '<span class="shrink-0 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span>' : '') +
+          (r.priv ? '<span class="shrink-0 text-xs px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>' : '') +
           (r.detail ? '<span class="truncate text-muted-foreground">' + escHtml(r.detail) + '</span>' : '') + '</a>';
       });
       html += '<a id="' + panel.id + '-' + rows.length + '" role="option" aria-selected="false" data-suggest-item href="search.html?q=' + encodeURIComponent(q) +

@@ -215,6 +215,7 @@ Some controls and forms have no behaviour. In particular:
   webhook, Save changes, member Role selects, and Save profile): these do not persist changes; several forms suppress
   submission without feedback.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
+- **Mock-only state:** `?repo=private` on any repository page shows the header of a private repository.
 - **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
   HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
   account with no repositories.

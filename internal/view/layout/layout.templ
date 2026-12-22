@@ -142,13 +142,11 @@ templ Base(base view.BasePage, title string) {
 									}
 								}
 							}
-							<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">
-								if base.RepoSubnav.Private {
-									Private
-								} else {
-									Public
-								}
-							</span>
+							if base.RepoSubnav.Private {
+								<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>
+							} else {
+								<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Public</span>
+							}
 						}
 					}
 
