@@ -644,8 +644,8 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 	return jd, runner
 }
 
-// The live tail starts only when the window reaches the end of the log, so a poll never appends lines that do not follow
-// the last row.
+// The live tail starts only when the window reaches the log's end, or a poll would append lines that don't follow the last
+// row.
 func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.WorkflowJob, steps []model.WorkflowStep, runURL string, start, limit int) {
 	page, err := h.Services.WorkflowLog.ReadLog(ctx, job.ID, start, limit)
 	if err != nil {
@@ -787,19 +787,19 @@ func timedLine(ll view.LogLine, times []time.Time, i int) view.LogLine {
 
 func logLine(index int, text string) view.LogLine {
 	ll := view.LogLine{No: index + 1, Spans: view.ParseANSI(text)}
-	ll.Error = failureLine.MatchString(text)
+	var shown strings.Builder
 	for _, sp := range ll.Spans {
+		shown.WriteString(sp.Text)
 		if strings.Contains(sp.Class, "text-destructive") {
 			ll.Error = true
 		}
 	}
+	ll.Error = ll.Error || failureLine.MatchString(shown.String())
 	return ll
 }
 
-// The match runs on the raw line, so ANSI colours don't matter.
 var failureLine = regexp.MustCompile(`^\s*(--- )?(FAIL|ERROR)\b|\bexit (status|code)[: ]+[1-9]\d*\b`)
 
-// When the Job has ended it asks the page to reload so every status settles.
 func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 	repo, run, job, _, ok := h.readableJob(r)
 	if !ok {
@@ -841,7 +841,6 @@ func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.ActionsTail(data))
 }
 
-// logWindowAround is how many lines of a window lie before the line it is centred on; the window holds LogWindowStep.
 const logWindowAround = view.LogWindowStep / 2
 
 // ?start= and ?end= are line offsets (end exclusive); a span over MaxLogLineLimit is trimmed on the side
