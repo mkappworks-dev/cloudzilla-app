@@ -372,7 +372,7 @@ func TestPRFileDiff_LeftThreadRendersUnderTheDeletedRow(t *testing.T) {
 
 func TestPRFileDiff_GutterButtonRevealsOnHoverAndFocus(t *testing.T) {
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile("src/app.go")))
-	requireContains(t, page, "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100", `aria-label="Comment on deleted line 2"`)
+	requireContains(t, page, `class="line-comment-button"`, `aria-label="Comment on deleted line 2"`)
 }
 
 func TestPRFileDiff_AddCommentURLKeepsThePath(t *testing.T) {

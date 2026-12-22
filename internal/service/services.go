@@ -151,7 +151,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
 	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
-		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleClientID != "")
+		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleConfigured())
 	userSvc.WithReauth(reauthSvc)
 	code.WithSignatures(context.Background(), NewSignatureService(stores.GPGKey, stores.SSHSigningKey, userSvc).WithInstanceKeys(stores.InstanceSigningKey))
 	emailVerificationSvc.WithAdditionalEmails(stores.UserEmail, reauthSvc)

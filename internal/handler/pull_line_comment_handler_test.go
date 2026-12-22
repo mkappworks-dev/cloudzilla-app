@@ -83,6 +83,25 @@ func TestCreateLineComment_DiffSideMustBeLeftOrRight(t *testing.T) {
 	}
 }
 
+func TestCreateLineComment_RefusesABlankBodyOrAMissingPosition(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	api := newAPIRouter(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	seedOpenPull(t, db, repo)
+	for _, body := range []string{
+		`{"path":"a.txt","line":1,"body":" \n"}`,
+		`{"path":"a.txt","line":0,"body":"note"}`,
+		`{"path":"a.txt","line":-1,"body":"note"}`,
+		`{"path":"","line":1,"body":"note"}`,
+		`{"path":"` + strings.Repeat("a", 5000) + `","line":1,"body":"note"}`,
+	} {
+		rr := requestAPIBody(api, http.MethodPost, "/api/repos"+repo.path+"/pulls/1/line_comments", repo.owner.token, body)
+		if rr.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%.60s = %d, want 422", body, rr.Code)
+		}
+	}
+}
+
 func TestApplySuggestion_RecordsWhoAppliedItAndRefusesASecondApply(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()

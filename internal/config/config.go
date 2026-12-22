@@ -445,6 +445,10 @@ type OAuthConfig struct {
 	GoogleRedirectURL  string `mapstructure:"google_redirect_url"`
 }
 
+func (c OAuthConfig) GoogleConfigured() bool {
+	return c.GoogleClientID != "" && c.GoogleClientSecret != ""
+}
+
 type SMTPConfig struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`

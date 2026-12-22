@@ -45,6 +45,35 @@ func (t *linkSanitizer) Transform(doc *ast.Document, reader text.Reader, _ parse
 	})
 }
 
+const headingIDPrefix = "user-content-"
+
+// Without the prefix a comment's heading could take an id the page uses, such as a dialog button or an htmx target,
+// because the first element with an id wins.
+type headingIDPrefixer struct{}
+
+func (t *headingIDPrefixer) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
+	source := reader.Source()
+	headings := map[string]bool{}
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if h, ok := n.(*ast.Heading); ok && entering {
+			if v, ok := h.Attribute("id"); ok {
+				id := v.Str(source)
+				headings[id] = true
+				h.SetAttribute("id", text.NewMultiLineValueFromString(headingIDPrefix+id, text.IdentityDecoder))
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if link, ok := n.(*ast.Link); ok && entering {
+			if id, ok := strings.CutPrefix(link.Destination.Value(source), "#"); ok && headings[id] {
+				link.Destination = text.NewSingleLineValueFromString("#"+headingIDPrefix+id, text.IdentityDecoder)
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+}
+
 func hasDangerousScheme(dest string) bool {
 	lower := strings.ToLower(strings.TrimSpace(dest))
 	for _, prefix := range []string{"javascript:", "vbscript:", "data:"} {
@@ -152,6 +181,7 @@ func render(ctx context.Context, src string, extra ...parser.Option) string {
 		parser.WithAutoHeadingID(),
 		parser.WithASTTransformers(
 			util.Prioritized[parser.ASTTransformer](&linkSanitizer{}, 999),
+			util.Prioritized[parser.ASTTransformer](&headingIDPrefixer{}, 1000),
 		),
 	}, extra...)...)
 	r := ghtml.New(

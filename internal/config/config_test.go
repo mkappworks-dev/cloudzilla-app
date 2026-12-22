@@ -646,3 +646,14 @@ func TestLoad_AdvisoriesRejectsANonPositiveStaleAfter(t *testing.T) {
 		t.Errorf("want an error naming advisories.stale_after, got %v", err)
 	}
 }
+
+func TestOAuthConfig_GoogleNeedsTheIDAndTheSecret(t *testing.T) {
+	for _, tc := range []struct {
+		id, secret string
+		want       bool
+	}{{"", "", false}, {"id", "", false}, {"", "secret", false}, {"id", "secret", true}} {
+		if got := (config.OAuthConfig{GoogleClientID: tc.id, GoogleClientSecret: tc.secret}).GoogleConfigured(); got != tc.want {
+			t.Errorf("id %q, secret %q = %v, want %v", tc.id, tc.secret, got, tc.want)
+		}
+	}
+}

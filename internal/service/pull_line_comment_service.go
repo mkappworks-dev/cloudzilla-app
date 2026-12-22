@@ -50,6 +50,12 @@ var ErrPendingNotAllowed = errors.New("you need write access to start a review")
 
 var ErrPullIsDraft = errors.New("a draft pull request cannot be reviewed")
 
+var ErrLineCommentBodyRequired = errors.New("body is required")
+
+var ErrLineCommentPosition = errors.New("path and a line of 1 or more are required")
+
+const maxLineCommentPath = 4096
+
 var ErrThreadNotFound = errors.New("thread not found")
 
 var ErrThreadPending = errors.New("a thread of pending comments cannot be resolved")
@@ -66,6 +72,12 @@ func (s *PullLineCommentService) CreatePending(ctx context.Context, owner, repoN
 }
 
 func (s *PullLineCommentService) create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, line int, body string, pending bool) (*model.PullLineComment, error) {
+	if strings.TrimSpace(body) == "" {
+		return nil, ErrLineCommentBodyRequired
+	}
+	if threadID == 0 && (path == "" || len(path) > maxLineCommentPath || line < 1) {
+		return nil, ErrLineCommentPosition
+	}
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)

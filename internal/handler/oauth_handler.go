@@ -44,7 +44,7 @@ func (h *Handler) googleOAuthConfig() *oauth2.Config {
 }
 
 func (h *Handler) googleConfigured() bool {
-	return h.Cfg.OAuth.GoogleClientID != ""
+	return h.Cfg.OAuth.GoogleConfigured()
 }
 
 func (h *Handler) GoogleOAuthBegin(w http.ResponseWriter, r *http.Request) {
