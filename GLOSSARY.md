@@ -42,6 +42,21 @@ revoke `admin`.
 **Pull request** — a request to merge a head branch into a base branch, merged by fast-forward, merge commit, squash or
 rebase.
 
+**Stack** — an ordered chain of open Pull requests in one Repository, each based on the head branch of the one below it.
+A chain, never a tree.
+
+**Bottom of the stack** — a Stack's first Pull request, the only one whose base branch is not another Stack member's
+head branch.
+
+**Parent** / **Child** — the Pull request directly below or directly above another in its Stack. Not "downstack" or
+"upstack".
+
+**Restack** — replaying a Child's own commits onto the current tip of its base branch, after its Parent changed or
+merged.
+
+**Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for its author to
+Restack it locally.
+
 **Close reason** — why an issue was closed: `completed` or `not_planned`. A close that gives no reason, such as a
 closing keyword in a merged pull request, is `completed`. Reopening clears it.
 

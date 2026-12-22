@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stacked pull requests · UI options — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<div id="cz-header" data-repo-tab="pull_requests"></div>
+
+<main class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full flex flex-col gap-12">
+  <header>
+    <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Design options · not a shipped page</p>
+    <h1 class="text-2xl tracking-tight font-medium">Stacked pull requests</h1>
+    <p class="text-[13px] text-muted-foreground mt-1 max-w-3xl">
+      Example stack in <span class="font-mono">cloudzilla</span>:
+      <span class="font-mono">main</span> ← #340 Scopes table ← <strong class="text-foreground font-medium">#341 Add OAuth scopes</strong> (the page you are on) ← #342 Scope badges (draft).
+      Settled: U1 A on Conversation and B on the other tabs, U4 A. The chosen ones go into <span class="font-mono">pr.html</span> and <span class="font-mono">pulls.html</span>.
+    </p>
+  </header>
+
+  <!-- 1. Stack panel -->
+  <section aria-labelledby="s1" class="flex flex-col gap-4">
+    <h2 id="s1" class="text-lg font-medium">U1 · Where the stack shows on a pull request</h2>
+    <div class="grid lg:grid-cols-2 gap-6">
+
+      <div class="rounded-md border border-border p-4 flex flex-col gap-3">
+        <p class="text-[13px] font-medium">A · Sidebar section, first in the aside</p>
+        <p class="text-[12px] text-muted-foreground">Always visible beside the conversation; reads top-down like the chain.</p>
+        <div class="w-[280px] rounded-md border border-dashed border-border p-3">
+          <section aria-labelledby="stack-a-heading">
+            <div class="flex items-center justify-between mb-2">
+              <h3 id="stack-a-heading" class="text-[12px] font-medium text-muted-foreground inline-flex items-center gap-1.5">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+                Stack · 2 of 3
+              </h3>
+            </div>
+            <ol class="flex flex-col text-[13px]">
+              <li class="flex items-center gap-2 py-1.5 pl-2 border-l-2 border-transparent">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-muted-foreground" aria-label="Draft"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zM13.5 10.628a2.251 2.251 0 11-1.5 0V8h1.5z"></path></svg>
+                <a href="#" class="truncate hover:underline">Scope badges in token list</a>
+                <span class="ml-auto font-mono text-xs text-muted-foreground">#342</span>
+              </li>
+              <li class="flex items-center gap-2 py-1.5 pl-2 border-l-2 border-foreground bg-accent rounded-r-sm" aria-current="page">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-label="Open"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354z"></path></svg>
+                <span class="truncate font-medium">Add OAuth scopes to access tokens</span>
+                <span class="ml-auto font-mono text-xs text-muted-foreground">#341</span>
+              </li>
+              <li class="flex items-center gap-2 py-1.5 pl-2 border-l-2 border-transparent">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-label="Open"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354z"></path></svg>
+                <a href="#" class="truncate hover:underline">Scopes table and model</a>
+                <span class="ml-auto font-mono text-xs text-muted-foreground">#340</span>
+              </li>
+              <li class="flex items-center gap-2 py-1.5 pl-2 border-l-2 border-transparent text-muted-foreground">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><path d="M6 9v12"></path></svg>
+                <span class="font-mono text-[12px]">main</span>
+              </li>
+            </ol>
+          </section>
+        </div>
+      </div>
+
+      <div class="rounded-md border border-border p-4 flex flex-col gap-3">
+        <p class="text-[13px] font-medium">B · Strip under the title, above the tabs</p>
+        <p class="text-[12px] text-muted-foreground">Seen on every tab (Files, Commits) without scrolling; chain reads left-to-right from the base.</p>
+        <div class="rounded-md border border-dashed border-border p-3">
+          <nav aria-label="Stack" class="flex flex-wrap items-center gap-1.5 text-[12px]">
+            <span class="inline-flex items-center gap-1.5 text-muted-foreground mr-1">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+              Stack
+            </span>
+            <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm">main</span>
+            <span class="text-muted-foreground" aria-hidden="true">←</span>
+            <a href="#" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border border-success/30 bg-success/10 text-success hover:bg-success/15"><span class="font-mono">#340</span> Scopes table</a>
+            <span class="text-muted-foreground" aria-hidden="true">←</span>
+            <span aria-current="page" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border border-foreground/40 bg-accent text-foreground font-medium"><span class="font-mono">#341</span> This pull request</span>
+            <span class="text-muted-foreground" aria-hidden="true">←</span>
+            <a href="#" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border border-transparent bg-muted text-muted-foreground hover:text-foreground"><span class="font-mono">#342</span> Scope badges · draft</a>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Merge box -->
+  <section aria-labelledby="s2" class="flex flex-col gap-4">
+    <h2 id="s2" class="text-lg font-medium">U2 · Merge box on a PR in the middle of a stack</h2>
+    <div class="grid lg:grid-cols-2 gap-6 items-start">
+
+      <section aria-label="Mergeability, ready" class="border border-border rounded-md">
+        <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-success/10">
+          <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-success-fill text-success-fill-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-[14px] font-semibold text-success">Ready to merge 2 pull requests</h3>
+            <p class="text-[12px] text-muted-foreground mt-0.5">Merging this also merges the pull request below it, in order, into <span class="font-mono">main</span>.</p>
+          </div>
+        </header>
+        <ol class="divide-y divide-border text-[13px]">
+          <li class="px-5 py-3 flex items-center gap-3"><span class="font-mono text-xs text-muted-foreground w-4">1</span><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1"><a href="#" class="font-mono hover:underline">#340</a> Scopes table and model</span><span class="text-xs text-muted-foreground">1 approval · 6/6 checks</span></li>
+          <li class="px-5 py-3 flex items-center gap-3"><span class="font-mono text-xs text-muted-foreground w-4">2</span><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1"><span class="font-mono">#341</span> Add OAuth scopes · this pull request</span><span class="text-xs text-muted-foreground">1 approval · 6/6 checks</span></li>
+          <li class="px-5 py-3 flex items-center gap-3 text-muted-foreground"><svg class="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1"><a href="#" class="font-mono hover:underline">#342</a> stays open; its base moves to <span class="font-mono">main</span> and it is restacked.</span></li>
+        </ol>
+        <footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-md overflow-hidden">
+            <button type="button" class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+              Squash and merge 2
+            </button>
+            <button type="button" aria-label="Choose merge strategy" class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-fill-foreground/25">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+            </button>
+          </div>
+          <span class="text-[12px] text-muted-foreground">One commit per pull request.</span>
+          <button type="button" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent">Close pull request</button>
+        </footer>
+      </section>
+
+      <section aria-label="Mergeability, blocked below" class="border border-border rounded-md">
+        <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-destructive/10">
+          <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-destructive text-destructive-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-[14px] font-semibold text-destructive">A pull request below this one can't merge</h3>
+            <p class="text-[12px] text-muted-foreground mt-0.5">This pull request is ready, but it merges together with <span class="font-mono">#340</span>.</p>
+          </div>
+        </header>
+        <ol class="divide-y divide-border text-[13px]">
+          <li class="px-5 py-3 flex items-center gap-3"><span class="font-mono text-xs text-muted-foreground w-4">1</span><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="flex-1"><a href="#" class="font-mono hover:underline">#340</a> Scopes table and model</span><a href="#" class="text-xs text-destructive underline underline-offset-2">1 failing check</a></li>
+          <li class="px-5 py-3 flex items-center gap-3"><span class="font-mono text-xs text-muted-foreground w-4">2</span><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1"><span class="font-mono">#341</span> Add OAuth scopes · this pull request</span><span class="text-xs text-muted-foreground">1 approval · 6/6 checks</span></li>
+        </ol>
+        <footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md border border-dashed border-border-strong bg-muted text-muted-foreground">Squash and merge 2</button>
+          <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Enable auto-merge</button>
+          <button type="button" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent">Close pull request</button>
+        </footer>
+      </section>
+    </div>
+  </section>
+
+  <!-- 3. Restack states -->
+  <section aria-labelledby="s3" class="flex flex-col gap-4">
+    <h2 id="s3" class="text-lg font-medium">U3 · Restack rows in the merge box</h2>
+    <p class="text-[13px] text-muted-foreground -mt-2">Both sit in the merge box's checklist, like today's "behind the base branch" row with Update branch.</p>
+    <div class="grid lg:grid-cols-2 gap-6 items-start">
+      <div class="flex flex-col gap-2">
+        <p class="text-[13px] font-medium">Out of date: the Parent got new commits</p>
+        <ul class="border border-border rounded-md text-[13px]">
+          <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1"><a href="#" class="font-mono hover:underline">#340</a> has 2 new commits this branch doesn't have<span class="block text-[12px] text-muted-foreground mt-0.5">Restack replays this pull request's 3 commits onto <span class="font-mono">daisy/scopes-table</span>.</span></span><button type="button" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Restack</button></li>
+        </ul>
+      </div>
+      <div class="flex flex-col gap-2">
+        <p class="text-[13px] font-medium">Needs restack: the server hit a conflict</p>
+        <ul class="border border-border rounded-md text-[13px]">
+          <li class="px-5 py-3 flex items-start gap-3 bg-destructive/5"><svg class="text-destructive shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+            <span class="flex-1 min-w-0">
+              <span class="font-medium">Needs restack</span> · <a href="#" class="font-mono hover:underline">#340</a> merged, and replaying this branch onto <span class="font-mono">main</span> conflicts in <span class="font-mono">internal/auth/scopes.go</span>.
+              <span class="block text-[12px] text-muted-foreground mt-1">Resolve it locally, then push:</span>
+              <pre class="mt-1.5 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto">cz stack sync</pre>
+            </span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. PR list -->
+  <section aria-labelledby="s4" class="flex flex-col gap-4">
+    <h2 id="s4" class="text-lg font-medium">U4 · Stacked pull requests in the list</h2>
+    <div class="grid lg:grid-cols-2 gap-6 items-start">
+      <div class="flex flex-col gap-2">
+        <p class="text-[13px] font-medium">A · Chip after the title</p>
+        <div class="border border-border rounded-md px-4 py-3">
+          <div class="flex items-start gap-3 mb-1.5">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354z"></path></svg>
+            <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+              <p class="text-[13.5px] font-medium leading-snug">Add OAuth scopes to access tokens</p>
+              <span class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-sm border border-border text-[11px] font-medium text-muted-foreground" title="Stack: #340 ← #341 ← #342">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+                2/3
+              </span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground pl-[27px]"><span class="font-mono">#341</span><span class="opacity-50">·</span><span>daisy</span><span class="opacity-50">·</span><span>2 hours ago</span></div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <p class="text-[13px] font-medium">B · "on #340" in the meta row</p>
+        <div class="border border-border rounded-md px-4 py-3">
+          <div class="flex items-start gap-3 mb-1.5">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354z"></path></svg>
+            <p class="text-[13.5px] font-medium leading-snug">Add OAuth scopes to access tokens</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground pl-[27px]"><span class="font-mono">#341</span><span class="opacity-50">·</span><span>daisy</span><span class="opacity-50">·</span><span>2 hours ago</span><span class="opacity-50">·</span>
+            <span class="inline-flex items-center gap-1"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>on <span class="font-mono">#340</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Timeline -->
+  <section aria-labelledby="s5" class="flex flex-col gap-4">
+    <h2 id="s5" class="text-lg font-medium">U5 · Timeline events</h2>
+    <ol class="cz-timeline space-y-4 max-w-3xl" aria-label="Example timeline">
+      <li class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg></span>
+        <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground"><a href="#" class="font-medium text-foreground">daisy</a> stacked this on <a href="#" class="font-mono text-foreground hover:underline">#340</a> <time class="ml-1">May 13, 2026</time></p></div>
+      </li>
+      <li class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
+        <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground"><a href="#" class="font-medium text-foreground">malith</a> merged <a href="#" class="font-mono text-foreground hover:underline">#340</a> and changed the base from <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">daisy/scopes-table</span> to <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">main</span> <time class="ml-1">May 14, 2026</time></p></div>
+      </li>
+      <li class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4v6h6"></path><path d="M3.51 15a9 9 0 102.13-9.36L1 10"></path></svg></span>
+        <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground">Restacked 3 commits onto <span class="font-mono text-foreground">main</span> <span class="font-mono text-xs">a1b2c3d → 9f8e7d6</span> · approvals kept, diff unchanged <time class="ml-1">May 14, 2026</time></p></div>
+      </li>
+      <li class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon text-warning bg-warning/15" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg></span>
+        <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground"><span class="font-medium text-foreground">Needs restack</span>: replaying onto <span class="font-mono text-foreground">main</span> conflicts in <span class="font-mono">internal/auth/scopes.go</span> <time class="ml-1">May 14, 2026</time></p></div>
+      </li>
+    </ol>
+  </section>
+</main>
+
+<script src="shell.js"></script>
+</body>
+</html>
