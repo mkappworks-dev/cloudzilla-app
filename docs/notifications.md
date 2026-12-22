@@ -72,11 +72,11 @@ unsubscribe link.
 ### Rows hidden after access is lost
 
 Both rules apply again on every read, so losing access to a private repo, or an issue made private later, hides the
-older rows. Nothing is deleted: the rows come back as they were if the access does. In `notification_store.go`,
-`subjectVisible` is the private-issue rule, `repoVisible` the repository rule (`readableBy`), and `inboxVisible` joins
-them. The inbox list, its counts, the header badge, the Repository menu and "Select all" use `inboxVisible`, and the
-mark-read, save and unsubscribe actions skip hidden rows, so "Mark all as read" leaves them unread. Any new query that
-reads a user's notifications needs it too.
+older rows. Hiding deletes nothing: the rows come back as they were if the access does, unless the retention sweep took
+old read ones first. In `notification_store.go`, `subjectVisible` is the private-issue rule, `repoVisible` the
+repository rule (`readableBy`), and `inboxVisible` joins them. The inbox list, its counts, the header badge, the
+Repository menu and "Select all" use `inboxVisible`, and the mark-read, save and unsubscribe actions skip hidden rows,
+so "Mark all as read" leaves them unread. Any new query that reads a user's notifications needs it too.
 
 These rows stay without read access:
 

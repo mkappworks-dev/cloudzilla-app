@@ -32,9 +32,9 @@ constraint requires exactly one of the two. Access comes only from the org and f
 So a member who created a repo keeps only what the org and their explicit role give them: leaving the org or being
 demoted takes away the rest, over git, the web UI and the API alike. Deploy keys, webhooks and forks they set up belong
 to the repo, not to them, and stay until an owner removes them. The store queries that filter many repos by what the
-viewer can read (account issue and PR lists and counts, the activity feed, the attention inbox, repo search) use
-`readableBy` and `ownedBy` from `internal/store/repo_store.go`, the SQL forms of `RepoService.CanRead` and `IsOwner`;
-`readableBy` also counts team grants.
+viewer can read (account issue and PR lists and counts, the activity feed, the attention inbox, the notification inbox,
+repo search) use `readableBy` and `ownedBy` from `internal/store/repo_store.go`, the SQL forms of `RepoService.CanRead`
+and `IsOwner`; `readableBy` also counts team grants.
 
 A live org repo's name is unique within the org (`idx_repos_org_name_live`). A soft-deleted one does not hold its name,
 so `Restore` refuses when the name has been taken since. Any org owner may soft-delete, restore or transfer an org repo;

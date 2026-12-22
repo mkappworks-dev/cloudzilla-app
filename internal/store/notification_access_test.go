@@ -108,7 +108,7 @@ func (e *notifAccess) check(when string, repoListed bool, want ...int64) {
 func TestNotificationStore_InboxFollowsRepoAccess(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		// setup returns the statements, each taking no arguments, that give the user access and take it away.
+		// setup returns functions that give the user access and take it away.
 		setup func(e *notifAccess) (grant, revoke func())
 	}{
 		{"collaborator", func(e *notifAccess) (func(), func()) {
@@ -256,17 +256,20 @@ func TestNotificationStore_BulkActionsSkipHiddenRows(t *testing.T) {
 	if threads, err := e.ns.ThreadsOf(ctx, e.userID, ids); err != nil || len(threads) != 0 {
 		t.Errorf("ThreadsOf = %v, %v; want none", threads, err)
 	}
-	for name, act := range map[string]func() error{
-		"MarkRead":        func() error { return e.ns.MarkRead(ctx, unread, e.userID) },
-		"MarkAllRead":     func() error { return e.ns.MarkAllRead(ctx, e.userID) },
-		"MarkDone":        func() error { return e.ns.MarkDone(ctx, e.userID, ids) },
-		"MarkUnread":      func() error { return e.ns.MarkUnread(ctx, e.userID, ids) },
-		"MarkThreadsRead": func() error { return e.ns.MarkThreadsRead(ctx, e.userID, ids) },
-		"SaveThreads":     func() error { return e.ns.SaveThreads(ctx, e.userID, ids) },
-		"UnsaveThreads":   func() error { return e.ns.UnsaveThreads(ctx, e.userID, ids) },
+	for _, a := range []struct {
+		name string
+		act  func() error
+	}{
+		{"MarkRead", func() error { return e.ns.MarkRead(ctx, unread, e.userID) }},
+		{"MarkAllRead", func() error { return e.ns.MarkAllRead(ctx, e.userID) }},
+		{"MarkDone", func() error { return e.ns.MarkDone(ctx, e.userID, ids) }},
+		{"MarkUnread", func() error { return e.ns.MarkUnread(ctx, e.userID, ids) }},
+		{"MarkThreadsRead", func() error { return e.ns.MarkThreadsRead(ctx, e.userID, ids) }},
+		{"SaveThreads", func() error { return e.ns.SaveThreads(ctx, e.userID, ids) }},
+		{"UnsaveThreads", func() error { return e.ns.UnsaveThreads(ctx, e.userID, ids) }},
 	} {
-		if err := act(); err != nil {
-			t.Fatalf("%s: %v", name, err)
+		if err := a.act(); err != nil {
+			t.Fatalf("%s: %v", a.name, err)
 		}
 		grant()
 		for state, want := range map[string][]int64{
@@ -275,7 +278,7 @@ func TestNotificationStore_BulkActionsSkipHiddenRows(t *testing.T) {
 			got, err := e.ns.ThreadHeadIDs(ctx, e.userID, store.NotifFilter{State: state})
 			slices.Sort(got)
 			if err != nil || !slices.Equal(got, want) {
-				t.Errorf("after %s on hidden rows, %s = %v, %v; want %v", name, state, got, err, want)
+				t.Errorf("after %s on hidden rows, %s = %v, %v; want %v", a.name, state, got, err, want)
 			}
 		}
 		revoke()

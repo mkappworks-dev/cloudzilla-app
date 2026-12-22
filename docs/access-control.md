@@ -629,13 +629,13 @@ func (s *RepoService) IsOwner(ctx, repo, userID int64) bool
 `IsOwner` looks only at `org_members` for an org repo and only at `owner_id` for a personal one, and the other three
 build on it. For a role they ask `RepoStore.EffectiveRole`, which takes the highest of the `permissions` row and the
 user's `team_repos` grants. Store queries that filter many repos by what the viewer can read (account issue and PR lists
-and counts, the activity feed, the attention inbox, repo, issue, PR and code search, the notification email digest) use
-`readableBy` and `ownedBy` (`internal/store/repo_store.go`), the SQL forms of `CanRead` and `IsOwner`; `readableBy` has
-an `EXISTS` over `team_repos` and `team_members` (`teamGrants`). Issue search also applies `issueVisibleTo`
-(`internal/store/issue_store.go`), the private-issue rule that issue pages, pinned issues, milestone issue lists and
-counts, a pull request's linked issues, and the repo's Issues tab count use: a private issue shows only to its author
-and to the users `CanWrite` lets in (the repo's owners and effective `writer` or `admin`, direct or by team). Search
-skips soft-deleted repos.
+and counts, the activity feed, the attention inbox, repo, issue, PR and code search, the notification inbox with its
+badge, the notification email digest) use `readableBy` and `ownedBy` (`internal/store/repo_store.go`), the SQL forms of
+`CanRead` and `IsOwner`; `readableBy` has an `EXISTS` over `team_repos` and `team_members` (`teamGrants`). Issue search
+also applies `issueVisibleTo` (`internal/store/issue_store.go`), the private-issue rule that issue pages, pinned issues,
+milestone issue lists and counts, a pull request's linked issues, and the repo's Issues tab count use: a private issue
+shows only to its author and to the users `CanWrite` lets in (the repo's owners and effective `writer` or `admin`,
+direct or by team). Search skips soft-deleted repos.
 
 ### Two-Layer Enforcement Pattern
 
