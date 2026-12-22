@@ -53,8 +53,12 @@ func TestOrganizations_RendersEntries(t *testing.T) {
 }
 
 func TestOrganizations_EmptyState(t *testing.T) {
-	out := renderOrganizations(t, view.OrgListData{})
+	signedIn := view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}}
+	out := renderOrganizations(t, view.OrgListData{BasePage: signedIn})
 
+	if strings.Contains(out, "Your personal account") {
+		t.Errorf("the viewer's own account is not an organization\n%s", out)
+	}
 	if !strings.Contains(out, "not a member of any organizations") {
 		t.Errorf("organizations listing missing empty state\n--- output ---\n%s", out)
 	}

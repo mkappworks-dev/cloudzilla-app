@@ -102,9 +102,8 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 	{{ labels := data.Labels[d.ID] }}
 	{{ category := discussionCategoryByID(data.Categories, d.CategoryID) }}
 	<li>
-		<a
-			href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(d.Number)) }
-			class="group relative block px-4 py-3 transition-[padding] hover:bg-muted/50 hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100"
+		<div
+			class="group relative px-4 py-3 transition-[padding] hover:bg-muted/50 hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100"
 		>
 			<div class="flex items-start gap-3 mb-1.5">
 				if d.IsAnswered {
@@ -118,7 +117,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 					</svg>
 				}
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@components.Highlight(d.Title, data.Query)</p>
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(d.Number)) } class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">@components.Highlight(d.Title, data.Query)</a>
 					if d.IsLocked {
 						@components.Badge(components.BadgeSecondary) {
 							Locked
@@ -126,7 +125,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 					}
 				</div>
 			</div>
-			<div class="pl-[28px] flex items-center justify-between gap-3">
+			<div class="pl-[28px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline">
 				<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">
 					<span class="font-mono">#{ strconv.Itoa(d.Number) }</span>
 					<span aria-hidden="true">·</span>
@@ -146,21 +145,8 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 						@components.LabelChip(lbl.Name, lbl.Color)
 					}
 				</div>
-				<div class="flex items-center gap-3 text-[12px] shrink-0">
-					if len(parts) > 0 {
-						<div class="flex -space-x-1.5" aria-label={ components.Count(len(parts), "participant", "participants") }>
-							for i, p := range parts {
-								if i < 3 {
-									<span class="rounded-full ring-2 ring-card inline-block">
-										@components.Avatar(p, components.AvatarSizeXS, "")
-									</span>
-								}
-							}
-							if len(parts) > 3 {
-								<span class="inline-grid place-items-center rounded-full bg-muted border border-border h-5 w-5 text-[9px] font-medium text-muted-foreground ring-2 ring-card" title={ "+" + strconv.Itoa(len(parts)-3) + " more" }>+{ strconv.Itoa(len(parts) - 3) }</span>
-							}
-						</div>
-					}
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] min-w-0 has-[details[open]]:items-baseline">
+					@components.AvatarStack(parts, "Participant", "Participants", true)
 					if d.IsAnswered {
 						<span class="inline-flex items-center gap-1 text-xs text-success font-medium" title="Answered">
 							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
@@ -175,7 +161,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 					</span>
 				</div>
 			</div>
-		</a>
+		</div>
 	</li>
 }
 

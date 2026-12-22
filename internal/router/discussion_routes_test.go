@@ -444,10 +444,10 @@ func TestDiscussions_ListSearchFiltersAndLegacyURLs(t *testing.T) {
 		wantStatus(t, rr, http.StatusOK)
 		return rr.Body.String()
 	}
-	if body := list("TRACING"); !strings.Contains(body, `<mark class="bg-warning/25 text-inherit rounded-sm">Tracing</mark>`) || strings.Contains(body, "Unrelated idea") || strings.Contains(body, "question</p>") {
+	if body := list("TRACING"); !strings.Contains(body, `<mark class="bg-warning/25 text-inherit rounded-sm">Tracing</mark>`) || strings.Contains(body, "Unrelated idea") || strings.Contains(body, "question</a>") {
 		t.Error("free text must match open titles and highlight them")
 	}
-	if body := list("is:answered tracing"); !strings.Contains(body, "question</p>") || strings.Contains(body, "spans") {
+	if body := list("is:answered tracing"); !strings.Contains(body, "question</a>") || strings.Contains(body, "spans") {
 		t.Error("is:answered with text")
 	}
 	if body := list("category:ideas"); !strings.Contains(body, "Unrelated idea") || strings.Contains(body, "Tracing spans") || !strings.Contains(body, `aria-label="Remove filter category:Ideas"`) {

@@ -230,6 +230,7 @@ Some controls and forms have no behaviour. In particular:
 - **List row markers.** `pulls.html` draws "Conflicts" on #338 and "N unresolved" on #341 and #338; `my_pulls.html`
   draws "2 unresolved" on #341 and Conflicts with "1 unresolved" on #319 (Review requests tab). `search.html` uses the
   same row. The status cluster wraps under the meta line at 390px.
+- **Mock-only state:** `organizations.html?state=empty` draws the page for someone in no organization.
 - **Mock-only state:** `pulls.html?empty=open` empties the Open tab of a repository whose pull requests are in other
   states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once

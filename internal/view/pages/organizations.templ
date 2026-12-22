@@ -23,24 +23,8 @@ templ Organizations(data view.OrgListData) {
 				}
 			</div>
 
-			if data.CurrentUser != nil || len(data.Entries) > 0 {
+			if len(data.Entries) > 0 {
 				<ul class="divide-y divide-border rounded-md border border-border bg-card">
-					if data.CurrentUser != nil {
-						<li class="flex items-center gap-4 px-4 py-3.5">
-							@components.Avatar(data.CurrentUser.Username, components.AvatarSizeLG, data.CurrentUser.Username)
-							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-center gap-2">
-									<a href={ templ.SafeURL("/" + data.CurrentUser.Username) } class="text-sm font-medium hover:underline">
-										{ data.CurrentUser.Username }
-									</a>
-									@components.Badge(components.BadgeOutline) {
-										Personal
-									}
-								</div>
-								<p class="text-xs text-muted-foreground mt-0.5">Your personal account</p>
-							</div>
-						</li>
-					}
 					for _, e := range data.Entries {
 						@orgListRow(e, viewerUsername(data))
 					}

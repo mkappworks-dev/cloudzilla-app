@@ -65,20 +65,42 @@ func TestInitials_Rule(t *testing.T) {
 	}
 }
 
-func TestAvatarStack_TwoAvatarsThenOverflowChip(t *testing.T) {
-	out := renderString(t, context.Background(), AvatarStack([]string{"alice", "bob", "carol", "dave"}, "reviewer", "reviewers"))
-	if got := strings.Count(out, "h-6 w-6"); got != 2 {
-		t.Errorf("want 2 avatars at 24px, got %d in %s", got, out)
+func TestAvatarStack_OneNameOrAListThatOpens(t *testing.T) {
+	stack := func(showNoun bool, names ...string) string {
+		return renderString(t, context.Background(), AvatarStack(names, "Reviewer", "Reviewers", showNoun))
 	}
-	for _, want := range []string{">+2<", `title="carol, dave"`, `aria-label="4 reviewers: alice, bob, carol, dave"`} {
-		if !strings.Contains(out, want) {
-			t.Errorf("want %q in %s", want, out)
+	four := stack(true, "alice", "bob", "carol", "dave")
+	for _, want := range []string{"<details", ">+2<", `aria-label="Reviewers: alice, bob, carol, dave"`, "<span>Reviewers</span>"} {
+		if !strings.Contains(four, want) {
+			t.Errorf("want %q in %s", want, four)
 		}
 	}
-	if out := renderString(t, context.Background(), AvatarStack([]string{"alice", "bob"}, "reviewer", "reviewers")); strings.Contains(out, ">+") {
-		t.Errorf("two people need no chip: %s", out)
+	// Two people who share an initial are told apart in the opened list.
+	two := stack(false, "ada", "alan")
+	for _, name := range []string{"ada", "alan"} {
+		if !strings.Contains(two, `<span class="truncate">`+name+"</span>") || !strings.Contains(two, `href="/`+name+`"`) {
+			t.Errorf("the list should name and link %s: %s", name, two)
+		}
 	}
-	if out := renderString(t, context.Background(), AvatarStack(nil, "reviewer", "reviewers")); out != "" {
+	if strings.Contains(two, ">+") || strings.Contains(two, "<span>Reviewers</span>") {
+		t.Errorf("two people need no chip, and the word is off: %s", two)
+	}
+	one := stack(true, "alice")
+	if strings.Contains(one, "<details") || !strings.Contains(one, ">Reviewer</span>") || !strings.Contains(one, `<span class="truncate">alice</span>`) {
+		t.Errorf("one person shows the role and the handle, with nothing to open: %s", one)
+	}
+	if out := stack(true); out != "" {
 		t.Errorf("empty stack should render nothing: %s", out)
+	}
+}
+
+func TestPRListRow_ReviewersAreNotInsideTheRowsLink(t *testing.T) {
+	out := renderString(t, context.Background(), PRListRow(PRListRowData{
+		OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", Reviewers: []string{"ada", "alan"},
+	}))
+	link := out[strings.Index(out, "<a "):]
+	link = link[:strings.Index(link, "</a>")]
+	if !strings.Contains(link, `href="/o/r/pulls/1"`) || strings.Contains(link, "<details") {
+		t.Errorf("the row's link must not wrap the control that lists the reviewers: %s", out)
 	}
 }

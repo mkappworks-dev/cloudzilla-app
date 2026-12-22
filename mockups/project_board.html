@@ -14,6 +14,7 @@
 
 <div id="cz-header" data-repo-tab="projects"></div>
 <script src="shell.js"></script>
+<script src="avatar-stack.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20">
   <div class="space-y-6 pt-2" id="board-root">
@@ -244,7 +245,7 @@
   var nextId = 100;
   var cols = [
     { id: 1, name: 'Backlog', cards: [
-      { id: 1, kind: 'issue', num: 142, title: 'Index commits table by repo_id + author_date', state: 'open', labels: [2], assignees: ['priya'] },
+      { id: 1, kind: 'issue', num: 142, title: 'Index commits table by repo_id + author_date', state: 'open', labels: [2], assignees: ['malith', 'mina'] },
       { id: 2, kind: 'issue', num: 138, title: 'Profile slow query: pulls list with assignee join', state: 'open', labels: [2], assignees: [] },
       { id: 3, kind: 'note', title: 'Decide retention window for audit_log table', desc: '90 days vs 365 days. Check with **compliance** before the SSO audit export lands.', labels: [4], assignees: ['malith'], due: '2026-05-30' }
     ] },
@@ -314,7 +315,7 @@
     }
     if (card.num || card.due || card.desc || card.assignees.length) {
       var overdue = card.due && card.due < TODAY;
-      h += '<div class="mt-2 flex items-center justify-between gap-2"><div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">';
+      h += '<div class="mt-2 flex flex-wrap items-center justify-between gap-2"><div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">';
       if (card.num) h += '<span class="inline-flex items-center gap-1.5">' + kindIcon(card.kind) + '<span class="font-mono text-muted-foreground">#' + card.num + '</span>' + linkState(card) + '</span>';
       if (card.due || card.desc) h += '<span class="inline-flex items-center gap-3">';
       if (card.due) h += '<span class="inline-flex items-center gap-1 ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span>· Overdue</span>' : '') + '</span>';
@@ -322,9 +323,7 @@
       if (card.due || card.desc) h += '</span>';
       h += '</div>';
       if (card.assignees.length) {
-        h += '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + card.assignees.length + (card.assignees.length === 1 ? ' assignee' : ' assignees') + ': ' + card.assignees.map(esc).join(', ') + '">' + card.assignees.slice(0, 2).map(function (a) {
-          return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a, 'h-6 w-6 text-xs') + '</span>';
-        }).join('') + (card.assignees.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground" title="' + card.assignees.slice(2).map(esc).join(', ') + '">+' + (card.assignees.length - 2) + '</span>' : '') + '</span>';
+        h += czAvatarStack(card.assignees.map(esc), 'Assignee', false);
       }
       h += '</div>';
     }
@@ -595,7 +594,7 @@
       return;
     }
     var li = t.closest('li[data-card-open]');
-    if (li) { var ff = find(+li.getAttribute('data-card-id')); openCard(ff.col, ff.card); }
+    if (li && !t.closest('details')) { var ff = find(+li.getAttribute('data-card-id')); openCard(ff.col, ff.card); }
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-col-panel],[data-col-menu]')) board.querySelectorAll('[data-col-panel]').forEach(function (x) { x.hidden = true; });

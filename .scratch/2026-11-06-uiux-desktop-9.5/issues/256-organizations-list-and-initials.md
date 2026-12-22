@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 38 and 82; Claude shard 1 (5), shard 2 (13 and
 33), shard 4 (4), shard 6 (26) and shard 7 (1 and 2). States `organizations`, `w15-org-row-menu`, `profile`,
@@ -22,5 +22,5 @@ nothing visible, and touch has no hover.
 
 ## Acceptance criteria
 
-- [ ] Two people with the same initial can be told apart by touch
-- [ ] Mock and real match in both themes
+- [x] Two people with the same initial can be told apart by touch
+- [x] Mock and real match in both themes

@@ -54,6 +54,15 @@ a tooltip naming its shortcut, and is disabled with a reason when it cannot appl
   whole list container back (`NotificationsInbox` into `#notifications-view`), so the view stays where the caller was.
 - The row action and its bulk form share one server endpoint: a row posts one id, the bar posts the selected ids.
 
+## People on a row
+
+Initials repeat and touch has no hover, so a row never shows an avatar alone. `components.AvatarStack` draws whoever
+holds a role on a row or card: one person as avatar and handle, more as initials that open a list of names. List rows
+pass `showNoun`, which writes the role ("Reviewers") beside them; board cards leave it to screen readers for room. The
+list opens in the flow, because rows and board columns clip a popover. A control can't sit inside a link, so a row that
+has one stretches its title's link over the row (`after:absolute after:inset-0`) and the stack sits above it.
+`components.AccountChip` is the avatar and handle on its own, for participants and a profile's organizations.
+
 ## Pull request rows
 
 `components.PRListRow` draws every pull request list (a repository's, `/pulls`, search). A draft is an open pull request

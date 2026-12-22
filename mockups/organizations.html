@@ -28,19 +28,6 @@
 
   <ul class="divide-y divide-border rounded-md border border-border bg-card">
       <li class="flex items-center gap-4 px-4 py-3.5">
-        <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="mkappworks">M</span>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="profile.html" class="text-sm font-medium hover:underline">mkappworks</a>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Personal</span>
-          </div>
-          <p class="text-xs text-muted-foreground mt-0.5">Your personal account</p>
-        </div>
-        <div class="shrink-0">
-          
-        </div>
-      </li>
-      <li class="flex items-center gap-4 px-4 py-3.5">
         <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="acme-corp">A</span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
@@ -127,6 +114,10 @@
       });
     });
   });
+
+  if (new URLSearchParams(location.search).get('state') === 'empty') {
+    document.querySelector('[data-leave]').closest('ul.divide-y').outerHTML = '<div class="bg-background border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">You\'re not a member of any organizations yet.</p></div>';
+  }
 })();
 </script>
 </body>
