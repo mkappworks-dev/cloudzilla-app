@@ -711,6 +711,9 @@ func TestNotificationStore_ReadsHideAnIssueTheUserCanNoLongerSee(t *testing.T) {
 		if n, err := ns.CountUnread(ctx, id); err != nil || n != want {
 			t.Errorf("%s: CountUnread = %d, %v; want %d", who, n, err, want)
 		}
+		if repos, err := ns.Repos(ctx, id, 10); err != nil || len(repos) != want {
+			t.Errorf("%s: Repos = %v, %v; want %d", who, repos, err, want)
+		}
 	}
 	check("reader of a public issue", readerID, 1)
 	if _, err := db.ExecContext(ctx, `UPDATE issues SET visibility = 'private' WHERE repo_id = $1`, repoID); err != nil {
