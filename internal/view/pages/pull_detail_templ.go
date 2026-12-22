@@ -1891,7 +1891,7 @@ func unresolvedThreadsEntry(threads []view.UnresolvedThreadItem, owner, repo str
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "\" class=\"basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "\" class=\"wrap-lines basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

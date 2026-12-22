@@ -404,6 +404,15 @@ the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` 
 through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the push
 side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`).
 
+## Wrapped diff lines
+
+Wrap lines is on by default below `sm`, where the read-only tables (commits, wiki history, the edit preview) always
+wrap. The rows after a line's first hang past where its code starts, so only signs sit in the sign column. `.diff-code`
+cells hold the sign and the code, `.diff-text` cells the code alone; the rules are in `tailwind/input.css`.
+`static/diff-wrap.js` adds what CSS can't: it holds a sign and the indentation to the first token, and offers breaks
+after the punctuation inside long tokens before any word is split. Call `window.czDiffWrap()` after making cells wrap;
+htmx swaps are covered.
+
 ## Review threads
 
 A line comment belongs to a review thread (`pull_review_threads`), and the thread owns the position: `path`, `diff_side`

@@ -135,8 +135,9 @@ Mocks show the happy path. These real states are not drawn:
   − and tint carry it), the file list's folded box gives way to a Files button in the toolbar, and Hide whitespace, Wrap
   lines and Single file sit in a View menu as checkboxes kept in step with the wider screens' buttons. Thread cards span
   the diff at every width, and below `sm` they and the suggestion in them lose their borders and side padding, the date
-  sits under the author, and Resolve conversation takes its own row under Reply. `pr_files.html#thread-1` is a linked
-  thread, which opens and names its file and line.
+  sits under the author, and Resolve conversation takes its own row under Reply. Wrapped diff lines here and in
+  `commit.html` hang under their code, never under the sign, and break after punctuation before splitting a word; Wrap
+  lines off scrolls sideways. `pr_files.html#thread-1` is a linked thread, which opens and names its file and line.
 - **New pull request.** In `pull_new.html` the base side (repository, branch) and the head side sit in two columns from
   `xl` and stack in one below it; the repositories show only where there is a fork to choose, and long names wrap in the
   pickers. In `compare.html` the pickers stack full width below `sm`. The page opens on the newest branch with commits

@@ -328,7 +328,7 @@ func DiffHunkTable(hunks []service.DiffHunk) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</td><td class=\"pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</td><td class=\"diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

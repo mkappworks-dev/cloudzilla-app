@@ -584,7 +584,7 @@ templ unresolvedThreadsEntry(threads []view.UnresolvedThreadItem, owner, repo st
 								</button>
 							}
 						</div>
-						<ul x-show="open" x-cloak id={ "thread-text-" + strconv.FormatInt(t.ID, 10) } class="basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3">
+						<ul x-show="open" x-cloak id={ "thread-text-" + strconv.FormatInt(t.ID, 10) } class="wrap-lines basis-full min-w-0 border-t border-border bg-muted/30 px-3 py-2.5 flex flex-col gap-3">
 							for _, c := range t.Comments {
 								@fragments.ThreadCommentText(c)
 							}

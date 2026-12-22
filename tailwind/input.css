@@ -375,7 +375,15 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   #diff-root[data-view] .diff-split { display: none; }
   #diff-root[data-view] .diff-unified { display: block; }
 }
-#diff-root.wrap-lines .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Diff lines that wrap: rows after the first hang two columns past where the code starts, so nothing but a sign sits
+ * under a sign. .diff-code holds the sign and the code; .diff-text only the code, with the sign in the cell before it.
+ * diff-wrap.js adds the .diff-join after the sign and indentation, and the break points inside long tokens. */
+.wrap-lines .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(0.75rem + 3ch); text-indent: -3ch; }
+@media (width < 40rem) {
+  .diff-text { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(0.5rem + 2ch); text-indent: -2ch; }
+}
+.diff-join::after { content: "\2060"; }
+.diff-indent { white-space: pre; }
 /* A truncated span still adds its full text to the table's min-content width, which would stop wrapped lines fitting.
  * Phones don't truncate: a header too long for the row wraps onto a line of its own. */
 @media (width >= 40rem) {
