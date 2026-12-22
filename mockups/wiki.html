@@ -37,16 +37,19 @@
   </section>
 
   <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-    <form role="search" action="wiki_search.html" method="get" class="lg:hidden">
-        <label for="wiki-search-top" class="sr-only">Search the wiki</label>
-        <input id="wiki-search-top" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
-          </form>
-    <aside aria-label="Wiki pages" class="order-last lg:order-first">
-      <form role="search" action="wiki_search.html" method="get" class="hidden lg:block mb-4">
+    <aside aria-label="Wiki pages" class="min-w-0">
+      <form role="search" action="wiki_search.html" method="get" class="mb-4 flex items-center gap-1.5">
         <label for="wiki-search" class="sr-only">Search the wiki</label>
-        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
       </form>
-      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
+      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="flex h-9 w-full items-center gap-2 rounded-md border border-input px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
+        Pages
+        <span class="font-mono text-[12px] font-normal text-muted-foreground">6</span>
+        <span class="ml-auto text-muted-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></span>
+      </button>
+      <div id="wiki-pages" class="hidden lg:block mt-3 lg:mt-0">
+      <p class="hidden lg:block font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
       <ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
         <li data-slug="Home"><a href="wiki.html" class="block px-2 py-1.5 rounded-md font-medium bg-muted text-foreground" aria-current="page">Home</a><span class="wiki-move-controls hidden px-2 pb-1 space-x-1"><button type="button" data-move="up" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="Move Home up">↑</button><button type="button" data-move="down" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="Move Home down">↓</button></span></li>
         <li data-slug="Architecture"><a href="wiki_architecture.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Architecture</a><span class="wiki-move-controls hidden px-2 pb-1 space-x-1"><button type="button" data-move="up" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="Move Architecture up">↑</button><button type="button" data-move="down" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="Move Architecture down">↓</button></span></li>
@@ -58,6 +61,7 @@
       <a href="wiki_new.html" class="inline-block mt-3 text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">+ New page</a>
       <p id="wiki-order-status" class="sr-only" role="status"></p>
       <button type="button" id="wiki-reorder-toggle" class="mt-2 inline-block text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">Reorder pages</button>
+      </div>
     </aside>
 
     <article class="rounded-md border border-border bg-card p-6">
