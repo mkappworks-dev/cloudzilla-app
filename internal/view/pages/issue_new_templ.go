@@ -1711,7 +1711,7 @@ func issueNewPriority() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = issueNewPriorityBadge("P1", "bg-blue-500/10 text-blue-500 border-blue-500/30").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = issueNewPriorityBadge("P1", "bg-blue-500/10 text-blue-700 border-blue-500/30").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

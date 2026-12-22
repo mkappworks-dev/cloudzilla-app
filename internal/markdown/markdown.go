@@ -1,6 +1,7 @@
 package markdown
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"html"
@@ -73,6 +74,30 @@ func renderMermaid(next ghtml.NodeRenderer) ghtml.NodeRenderer {
 	})
 }
 
+// labelTasks names the checkbox of a task list item. goldmark writes it without a label, and the item's text can't be
+// one: it may hold links, which a label must not wrap.
+func labelTasks(next ghtml.NodeRenderer) ghtml.NodeRenderer {
+	return ghtml.NodeRendererFunc(func(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
+		status, isTask := extension.TaskStatusOf(node.Parent())
+		if !entering || !isTask {
+			return next.Render(w, source, node, entering, rc)
+		}
+		label := "Incomplete task"
+		if status == extension.TaskStatusCompleted {
+			label = "Completed task"
+		}
+		var opening bytes.Buffer
+		bw := bufio.NewWriter(&opening)
+		walk, err := next.Render(bw, source, node, entering, rc)
+		if err != nil {
+			return walk, err
+		}
+		_ = bw.Flush()
+		_, err = io.WriteString(w, strings.Replace(opening.String(), "<input ", `<input aria-label="`+label+`" `, 1))
+		return walk, err
+	})
+}
+
 // Highlighting is capped per document because Render runs uncached on every
 // view of user-written content; a request's budget from highlight.WithBudget
 // caps a page of many documents on top. highlightBytes is a variable only so export_test.go can shrink it.
@@ -140,6 +165,7 @@ func render(ctx context.Context, src string, extra ...parser.Option) string {
 		ghtml.WithExtensions(extension.NewGFMHTMLRenderer()),
 		ghtml.WithNodeRendererDecorator(ast.KindCodeBlock, highlightCode(highlight.BudgetFrom(ctx).Sub(highlightBytes, highlightTime))),
 		ghtml.WithNodeRendererDecorator(ast.KindCodeBlock, renderMermaid),
+		ghtml.WithNodeRendererDecorator(ast.KindParagraph, labelTasks),
 	)
 	var buf bytes.Buffer
 	if err := r.Render(&buf, source, p.Parse(source)); err != nil {
