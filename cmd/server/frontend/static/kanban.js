@@ -250,7 +250,8 @@ document.addEventListener('alpine:init', () => {
 
     onCardClick(e) {
       const card = e.target.closest('[data-card-open]');
-      if (card) this.openEdit(card);
+      // The assignee list opens in place, not the card's dialog.
+      if (card && !e.target.closest('details')) this.openEdit(card);
     },
 
     openCreate(button) {

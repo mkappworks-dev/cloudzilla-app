@@ -18,3 +18,6 @@ func RefLabel(ref string) string {
 	}
 	return ref
 }
+
+// UsernameRules says in words what service.ValidateOwnerName checks.
+const UsernameRules = "Letters, numbers, - and _, starting with a letter or number. Up to 39 characters."

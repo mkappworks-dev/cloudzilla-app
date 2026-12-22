@@ -1,4 +1,4 @@
-/* The identity dialog ("Confirm it's you", or "Confirming is locked" after too many wrong attempts), mirroring internal/view/components/identity_dialog.templ.
+/* The identity dialog ("Confirm it's you", or "Too many attempts" after too many wrong attempts), mirroring internal/view/components/identity_dialog.templ.
  *
  *   <script src="identity-dialog.js"></script>            after field-validation.js
  *   <form data-confirm-identity="Add key">                 asks before the form is submitted again
@@ -18,7 +18,7 @@
   var html =
     '<dialog id="cz-identity-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="cz-identity-dialog-title">' +
     '<form method="dialog" data-validate novalidate>' +
-    '<div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="cz-identity-dialog-title" class="text-base font-semibold leading-tight"><span data-identity-open>Confirm it\'s you</span><span data-identity-lockout hidden>Confirming is locked</span></h2><p class="text-[13px] text-muted-foreground leading-snug"><span id="cz-identity-needs" data-identity-open></span><span data-identity-lockout hidden>Wait until it opens again, or sign out or reset your password if you can\'t confirm.</span></p></div>' +
+    '<div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="cz-identity-dialog-title" class="text-base font-semibold leading-tight"><span data-identity-open>Confirm it\'s you</span><span data-identity-lockout hidden>Too many attempts</span></h2><p class="text-[13px] text-muted-foreground leading-snug"><span id="cz-identity-needs" data-identity-open></span><span data-identity-lockout hidden>Confirming your identity is locked for this account. If you can\'t wait, sign out or reset your password.</span></p></div>' +
     '<div class="p-5 text-sm"><div class="flex flex-col gap-3"><div data-identity-locked class="empty:hidden"></div><div data-identity-open class="flex flex-wrap items-end gap-3">' +
     '<div data-field class="min-w-0 basis-full"><label for="cz-identity-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password' + STAR + '</label>' +
     '<div class="relative"><input type="password" autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" id="cz-identity-password" name="password" required />' +
@@ -103,7 +103,7 @@
   if (/[?&]identity_locked=1(&|$)/.test(location.search)) {
     var form1 = document.querySelector('form[data-confirm-identity]');
     open(form1 ? form1.getAttribute('data-confirm-identity') : 'Confirm', null, null);
-    dlg.querySelector('[data-identity-locked]').innerHTML = '<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked>Too many incorrect passwords. Try again at <time datetime="2026-11-07T07:42:00Z">07:42 UTC</time>.</div>';
+    dlg.querySelector('[data-identity-locked]').innerHTML = '<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked>Too many incorrect passwords. Try again <time datetime="2026-11-07T07:42:00Z">in 12 minutes</time>, at <time datetime="2026-11-07T07:42:00Z">Nov 7, 2026 07:42 UTC</time>.</div>';
     box.querySelectorAll('input, [data-password-reveal]').forEach(function (el) { el.disabled = true; });
     okBtn.disabled = true;
     dlg.querySelectorAll('[data-identity-open]').forEach(function (el) { el.hidden = true; });

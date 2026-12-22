@@ -17,6 +17,15 @@ func TestRename_SaysWhatHappensToOldURLsAndRemotes(t *testing.T) {
 	}
 }
 
+func TestRename_ShowsTheCurrentPathBesideTheNewOne(t *testing.T) {
+	org := renderToString(t, pages.OrgSettings(view.OrgSettingsData{Org: model.Organization{Name: "acme"}}))
+	repo := renderToString(t, pages.RepoSettings(view.RepoSettingsData{Repo: model.Repository{Name: "r"}, Owner: "alice", RepoName: "r", CanManage: true}))
+	for path, out := range map[string]string{"/acme": org, "/alice/r": repo} {
+		requireAll(t, path+" settings", out, ">"+path+"</dd>", `x-text="prefix + name"`,
+			`From &#39; + prefix + current + &#39;\nTo &#39; + prefix + name`)
+	}
+}
+
 func TestSSO_ShowsTheInstanceACSURLAndRequiredMarks(t *testing.T) {
 	out := renderToString(t, pages.SSOSettings(view.SSOSettingsData{SAMLCallbackURL: "https://git.example.test/auth/saml/callback"}))
 	requireAll(t, "sso settings", out,

@@ -30,11 +30,11 @@ templ adminDialogHeading(id, title, description string) {
 	</div>
 }
 
-templ adminDialogField(id, name, label, typ, placeholder, value, errMsg string, required bool) {
+templ adminDialogField(id, name, label, typ, placeholder, value, errMsg string, required bool, hint string) {
 	<div data-field>
 		<div class="space-y-1.5">
 			<label for={ id } class="block text-xs font-medium text-muted-foreground">{ label }</label>
-			@components.Input(components.Invalid(templ.Attributes{
+			@components.Input(components.Invalid(fieldHintAttrs(templ.Attributes{
 				"id":           id,
 				"name":         name,
 				"type":         typ,
@@ -42,7 +42,10 @@ templ adminDialogField(id, name, label, typ, placeholder, value, errMsg string, 
 				"value":        value,
 				"autocomplete": "off",
 				"required":     required,
-			}, id, errMsg))
+			}, id, hint), id, errMsg))
+			if hint != "" {
+				<p id={ id + "-hint" } class="text-xs text-muted-foreground">{ hint }</p>
+			}
 		</div>
 		@components.FieldError(id, errMsg)
 	</div>
@@ -60,32 +63,34 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 		<input type="hidden" name="from" value="users"/>
 		<div id="invite-dialog-error" class="empty:hidden"></div>
 		@adminDialogHeading(AdminInviteDialogID, "Create invite link", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
-		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true)
-		<div class="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-4">
-			<div data-field>
-				<div class="space-y-1.5">
-					<label for="invite-org" class="block text-xs font-medium text-muted-foreground">Organization</label>
-					@components.Select(components.Invalid(templ.Attributes{"id": "invite-org", "name": "org", "class": "h-9 text-sm"}, "invite-org", data.OrgError)) {
-						<option value="" selected?={ data.Org == "" }>No organization</option>
-						if data.Org != "" && !slices.Contains(data.OrgNames, data.Org) {
-							<option value={ data.Org } selected>{ data.Org }</option>
+		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true, "")
+		<div x-data={ "{ org: " + components.JSLiteral(data.Org) + " }" } class="flex flex-col gap-2">
+			<div class={ "grid grid-cols-1 gap-4", templ.KV("sm:grid-cols-[1fr_9rem]", data.Org != "") } x-bind:class="{ 'sm:grid-cols-[1fr_9rem]': org }">
+				<div data-field>
+					<div class="space-y-1.5">
+						<label for="invite-org" class="block text-xs font-medium text-muted-foreground">Organization</label>
+						@components.Select(components.Invalid(templ.Attributes{"id": "invite-org", "name": "org", "class": "h-9 text-sm", "x-model": "org"}, "invite-org", data.OrgError)) {
+							<option value="" selected?={ data.Org == "" }>No organization</option>
+							if data.Org != "" && !slices.Contains(data.OrgNames, data.Org) {
+								<option value={ data.Org } selected>{ data.Org }</option>
+							}
+							for _, n := range data.OrgNames {
+								<option value={ n } selected?={ n == data.Org }>{ n }</option>
+							}
 						}
-						for _, n := range data.OrgNames {
-							<option value={ n } selected?={ n == data.Org }>{ n }</option>
-						}
+					</div>
+					@components.FieldError("invite-org", data.OrgError)
+				</div>
+				<div class="space-y-1.5" hidden?={ data.Org == "" } x-bind:hidden="!org">
+					<label for="invite-org-role" class="block text-xs font-medium text-muted-foreground">Role</label>
+					@components.Select(templ.Attributes{"id": "invite-org-role", "name": "org_role", "class": "h-9 text-sm"}) {
+						<option value="member" selected?={ data.OrgRole != model.OrgRoleOwner }>Member</option>
+						<option value="owner" selected?={ data.OrgRole == model.OrgRoleOwner }>Owner</option>
 					}
 				</div>
-				@components.FieldError("invite-org", data.OrgError)
 			</div>
-			<div class="space-y-1.5">
-				<label for="invite-org-role" class="block text-xs font-medium text-muted-foreground">Role</label>
-				@components.Select(templ.Attributes{"id": "invite-org-role", "name": "org_role", "class": "h-9 text-sm"}) {
-					<option value="member" selected?={ data.OrgRole != model.OrgRoleOwner }>Member</option>
-					<option value="owner" selected?={ data.OrgRole == model.OrgRoleOwner }>Owner</option>
-				}
-			</div>
+			<p class="text-xs text-muted-foreground" hidden?={ data.Org == "" } x-bind:hidden="!org">The new account joins the organization when the link is used. Owners can also create repositories and manage settings, members, and ownership; members reach a repository through a team or a collaborator role on it.</p>
 		</div>
-		<p class="-mt-2 text-xs text-muted-foreground">The new account joins the organization when the link is used. Owners can also create repositories and manage settings, members, and ownership; members need a collaborator role on each repository they work on.</p>
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -139,9 +144,9 @@ templ AdminNewUserForm(data view.AdminNewUserFormData) {
 			}
 		</div>
 		@adminDialogHeading(AdminNewUserDialogID, "Create account", "Creates the account without a usable password and gives you a 24-hour link to set one.")
-		@adminDialogField("newuser-username", "username", "Username", "text", "alice", data.Username, data.UsernameError, true)
-		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", data.Email, data.EmailError, true)
-		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", data.Name, "", false)
+		@adminDialogField("newuser-username", "username", "Username", "text", "alice", data.Username, data.UsernameError, true, components.UsernameRules)
+		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", data.Email, data.EmailError, true, "")
+		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", data.Name, "", false, "")
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {

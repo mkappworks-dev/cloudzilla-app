@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
@@ -114,6 +115,16 @@ func auditSortState(f model.AuditFilter) (string, bool) {
 func auditAriaSort(f model.AuditFilter, key string) string {
 	cur, desc := auditSortState(f)
 	return ariaSort(cur, key, desc)
+}
+
+// auditSortLinks is every column to sort by, for phones, where the columns fold into one.
+func auditSortLinks(f model.AuditFilter) []components.SortStripLink {
+	labels := map[string]string{"time": "Time", "actor": "Actor", "action": "Action", "target": "Target"}
+	links := make([]components.SortStripLink, len(model.AuditSort))
+	for i, col := range model.AuditSort {
+		links[i] = components.SortStripLink{Label: labels[col.Key], Href: auditSortURL(f, col.Key), Dir: auditAriaSort(f, col.Key)}
+	}
+	return links
 }
 
 // auditChoices is the known values plus the filter's own when it is none of them, so a bookmarked URL keeps its

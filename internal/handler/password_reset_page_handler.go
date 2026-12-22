@@ -18,21 +18,20 @@ func (h *Handler) PageForgotPassword(w http.ResponseWriter, r *http.Request) {
 		Available: h.Services.PasswordReset.Available(),
 	}
 	if !data.Available {
-		c := h.authContact(r.Context())
-		data.Admins = h.Services.PasswordReset.AdminContacts(r.Context())
-		data.Contact, data.ContactHref = c.Contact, c.Href
+		data.Help = h.authContact(r.Context())
 	}
 	h.render(w, r, pages.ForgotPassword(data))
 }
 
-// authContact is the instance's published recovery contact. It never names administrators: the dead-link pages that
-// use it answer any token to anyone, so listing accounts there would be an open directory of superadmins.
+// authContact names whom a signed-out visitor can ask. The dead-link pages answer any token to anyone, so it lists
+// administrators only while email is off, when the public forgot-password page already names them.
 func (h *Handler) authContact(ctx context.Context) view.AuthContact {
 	contact := h.Services.SiteSetting.RecoveryContact(ctx)
-	return view.AuthContact{
-		Contact: contact,
-		Href:    service.RecoveryContactHref(contact),
+	c := view.AuthContact{Contact: contact, Href: service.RecoveryContactHref(contact)}
+	if c.Href == "" && !h.Services.PasswordReset.Available() {
+		c.Admins = h.Services.PasswordReset.AdminContacts(ctx)
 	}
+	return c
 }
 
 // PageResetPassword handles GET /auth/password/reset/{token}. It only checks

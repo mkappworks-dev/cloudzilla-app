@@ -44,7 +44,11 @@ func NotFound(base view.BasePage) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"max-w-md mx-auto mt-20 rounded-md border border-border bg-card overflow-hidden relative\"><div class=\"absolute inset-0 pointer-events-none opacity-40\" style=\"background-image: linear-gradient(hsl(var(--border)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border)) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse at top, black 30%, transparent 70%);\" aria-hidden=\"true\"></div><div class=\"relative p-10 text-center\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider\">404 · Not found</p><p class=\"mt-4 font-mono text-[7rem] font-semibold leading-none tracking-tight text-muted-foreground/70\">404</p><h1 class=\"mt-2 text-xl font-semibold tracking-tight\">Page not found</h1><p class=\"mt-2 text-[13px] text-muted-foreground max-w-xs mx-auto\">This page doesn't exist or has been moved. Check the URL or jump back to your dashboard.</p><div class=\"mt-5 flex items-center justify-center gap-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"max-w-md mx-auto mt-20 rounded-md border border-border bg-card overflow-hidden relative\"><div class=\"absolute inset-0 pointer-events-none opacity-40\" style=\"background-image: linear-gradient(hsl(var(--border)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border)) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse at top, black 30%, transparent 70%);\" aria-hidden=\"true\"></div><div class=\"relative p-10 text-center\"><p class=\"font-mono text-[7rem] font-semibold leading-none tracking-tight text-muted-foreground/70\">404</p><h1 class=\"mt-2 text-xl font-semibold tracking-tight\">Page not found</h1><p class=\"mt-2 text-[13px] text-muted-foreground max-w-xs mx-auto\">It doesn't exist, has moved, or needs access you don't have. Check the URL, or search instead.</p><form action=\"/search\" method=\"GET\" role=\"search\" class=\"mt-5 flex items-center gap-2\"><label for=\"not-found-search\" class=\"sr-only\">Search Cloudzilla</label>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.Input(templ.Attributes{"id": "not-found-search", "type": "search", "name": "q", "required": true, "autocomplete": "off", "placeholder": "Repos, issues, users…"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -60,17 +64,17 @@ func NotFound(base view.BasePage) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "Go home")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "Search")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.LinkButton("/", components.ButtonDefault, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</form><p class=\"mt-4 text-[13px]\"><a href=\"/\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">Go home</a></p></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

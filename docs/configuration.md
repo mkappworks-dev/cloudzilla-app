@@ -459,6 +459,10 @@ The superadmin's first repository is a busy one, with over 20 branches, over 10 
 lists page or cut. The superadmin also gets a fork with a pull request open upstream, on top of `--repos`, and gists
 that share a description, have none, or are private. One gist by somebody else has stars, comments and a fork.
 
+Two accounts review a pull request and reply to a discussion in that first repository and are then deleted, so the pages
+that name people also show the ghost. The audit log gets sign-ins, repository creations, renames and administrator
+actions, with IPv4 and IPv6 addresses and one entry from the command line. They all carry the time of the seed.
+
 Every repository the superadmin owns, apart from the fork, carries `.cloudzilla/workflows/ci.yml`, and the one with the
 most unmerged pull requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged
 pull request branch, with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`; with

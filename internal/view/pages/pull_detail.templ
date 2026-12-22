@@ -257,12 +257,10 @@ templ pullDetailBody(data view.PullDetailData) {
 				if len(data.Participants) > 0 {
 					<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
 						<h3 class="text-[12px] font-medium text-muted-foreground mb-2">{ strconv.Itoa(len(data.Participants)) } { participantsNoun(len(data.Participants)) }</h3>
-						<ul class="flex flex-wrap gap-1.5">
+						<ul class="flex flex-wrap gap-x-3 gap-y-2">
 							for _, p := range data.Participants {
-								<li>
-									<a href={ templ.SafeURL("/" + p) } aria-label={ p } class="block rounded-full">
-										@components.Avatar(p, components.AvatarSizeDefault, p)
-									</a>
+								<li class="min-w-0">
+									@components.AccountChip(p)
 								</li>
 							}
 						</ul>

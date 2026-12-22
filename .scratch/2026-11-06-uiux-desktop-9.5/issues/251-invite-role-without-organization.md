@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 39, 45 and 46; Claude shard 6 (22), shard 7
 (24) and shard 8 (26). States `w11-admin-invite-dialog`, `w12-admin-invite-org-role`, `w11-admin-create-dialog`,
@@ -22,5 +22,5 @@ collaborator role on each repository, though a team can grant access.
 
 ## Acceptance criteria
 
-- [ ] With no organization, the dialog shows no role
-- [ ] Mock and real match in both themes
+- [x] With no organization, the dialog shows no role
+- [x] Mock and real match in both themes

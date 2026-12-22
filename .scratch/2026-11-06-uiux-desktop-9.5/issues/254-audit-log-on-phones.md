@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex finding 86; Claude shard 3 (29). States `audit-log`,
 `w15-audit-filters-open` at 390.
@@ -18,5 +18,5 @@ Tablet rows keep actor, IP and UTC time. At 390 the IP is gone and the sortable 
 
 ## Acceptance criteria
 
-- [ ] At 390 each entry shows its IP and the list can be sorted
-- [ ] Mock and real match in both themes
+- [x] At 390 each entry shows its IP and the list can be sorted
+- [x] Mock and real match in both themes

@@ -81,8 +81,9 @@ func TestConfirmIdentityDialog_LockedDisablesConfirmAndSaysWhen(t *testing.T) {
 		t.Errorf("Confirm is live while locked: %s", ok)
 	}
 	for _, want := range []string{
-		"Too many incorrect passwords. Try again at",
-		`<time datetime="2030-01-02T07:42:00Z" data-local-time="clock">07:42 UTC</time>`,
+		"Too many incorrect passwords. Try again",
+		">in ",
+		`<time datetime="2030-01-02T07:42:00Z">Jan 2, 2030 07:42 UTC</time>`,
 		`data-identity-cancel`,
 	} {
 		if !strings.Contains(out, want) {
@@ -116,7 +117,7 @@ func TestConfirmIdentityDialog_LockedOffersAWayOut(t *testing.T) {
 	out := renderIdentityDialog(t, components.ConfirmFactors{Password: true, LockedUntil: time.Now().Add(time.Hour)})
 	for _, want := range []string{
 		`<span data-identity-open hidden>Confirm it`,
-		`<span data-identity-lockout>Confirming is locked</span>`,
+		`<span data-identity-lockout>Too many attempts</span>`,
 		`form="cz-identity-signout"`,
 		`href="/auth/password/forgot"`,
 		`<form id="cz-identity-signout" method="POST" action="/api/auth/logout" hidden>`,

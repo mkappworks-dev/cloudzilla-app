@@ -36,7 +36,8 @@
     if (!list) return false;
     var links = Array.prototype.map.call(list.children, function (li) { return li.querySelector('a[href]'); }).filter(Boolean);
     if (!links.length) return false;
-    var i = links.indexOf(document.activeElement);
+    // Focus can sit on a row's checkbox or people list, not only on its link.
+    var i = links.findIndex(function (a) { return a.closest('[data-shortcut-list] > *').contains(document.activeElement); });
     var next = i < 0 ? (delta > 0 ? 0 : links.length - 1) : Math.max(0, Math.min(links.length - 1, i + delta));
     links[next].focus();
     links[next].scrollIntoView({ block: 'nearest' });

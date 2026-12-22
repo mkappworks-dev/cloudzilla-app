@@ -77,9 +77,35 @@ func TestDeadLinks_ShowTheInstanceContact(t *testing.T) {
 			}
 		}
 	}
-	noContact := render(t, pages.Invite(view.InviteData{}))
-	if strings.Contains(noContact, "href=\"/") && strings.Contains(noContact, "outside Cloudzilla") || !strings.Contains(noContact, "hasn't published a contact address") {
-		t.Errorf("with no contact the dead end says so and names no account: %s", noContact)
+	if noContact := render(t, pages.Invite(view.InviteData{})); !strings.Contains(noContact, "hasn't published a contact address") {
+		t.Errorf("with no contact the dead end says so: %s", noContact)
+	}
+}
+
+func TestDeadLinks_NameTheContactForgotPasswordNames(t *testing.T) {
+	for name, help := range map[string]view.AuthContact{
+		"published": {Contact: "help@example.test", Href: "mailto:help@example.test"},
+		"admins":    {Admins: []string{"root", "ada"}},
+	} {
+		for page, out := range map[string]string{
+			"forgot": render(t, pages.ForgotPassword(view.ForgotPasswordData{Help: help})),
+			"reset":  render(t, pages.ResetPassword(view.ResetPasswordData{Help: help, Link: model.PasswordResetLink{State: model.PasswordResetExpired}})),
+			"verify": render(t, pages.VerifyEmail(view.VerifyEmailData{Help: help, Link: model.EmailVerificationLink{State: model.EmailVerificationExpired}})),
+			"invite": render(t, pages.Invite(view.InviteData{Help: help})),
+		} {
+			want := []string{"Tell them the"}
+			if help.Href != "" {
+				want = append(want, `href="mailto:help@example.test"`)
+			}
+			for _, admin := range help.Admins {
+				want = append(want, `href="/`+admin+`"`)
+			}
+			for _, w := range want {
+				if !strings.Contains(out, w) {
+					t.Errorf("%s contact: %s page lacks %q", name, page, w)
+				}
+			}
+		}
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -156,7 +157,7 @@ func TestAdminTables_PhoneRowsCarryTheKeyColumns(t *testing.T) {
 	audit := view.AuditLogData{
 		Entries: []model.AuditEntry{{
 			Action: "admin.user.suspend", ActorName: "root", ActorUsername: "root",
-			TargetType: "user", TargetName: "ada", CreatedAt: time.Now(),
+			TargetType: "user", TargetName: "ada", IPAddress: "203.0.113.9", CreatedAt: time.Now(),
 		}},
 		TotalCount: 1, Page: 1, PerPage: 50,
 	}
@@ -166,13 +167,20 @@ func TestAdminTables_PhoneRowsCarryTheKeyColumns(t *testing.T) {
 	out = sb.String()
 	phone := out[strings.Index(out, `<td class="sm:hidden`):]
 	phone = phone[:strings.Index(phone, "</td>")]
-	for _, want := range []string{"admin.user.suspend", "ada", `href="/root"`, "<time "} {
+	for _, want := range []string{"admin.user.suspend", "ada", `href="/root"`, "<time ", "203.0.113.9"} {
 		if !strings.Contains(phone, want) {
 			t.Errorf("phone audit row lacks %s", want)
 		}
 	}
 	if !strings.Contains(phone[:strings.Index(phone, `href="/root"`)], "admin.user.suspend") {
 		t.Error("phone audit row should lead with the action, before the actor")
+	}
+	strip := out[strings.Index(out, `<th scope="col" class="px-4 py-3 font-medium sm:hidden">`):]
+	strip = strip[:strings.Index(strip, "</th>")]
+	for _, want := range []string{"sort=time", "sort=actor", "sort=action", "sort=target", `aria-label="Time, sorted descending"`} {
+		if !strings.Contains(strip, want) {
+			t.Errorf("phone audit heading lacks %s", want)
+		}
 	}
 }
 
@@ -210,6 +218,35 @@ func TestAdminInviteForm_OrganizationIsAPicker(t *testing.T) {
 	for _, want := range []string{`<option value="acme">acme</option>`, `<option value="globex">globex</option>`, `<option value="gone" selected>gone</option>`, `aria-invalid="true"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("invite form lacks %s", want)
+		}
+	}
+}
+
+func TestAdminInviteForm_RoleOnlyWithAnOrganization(t *testing.T) {
+	render := func(org string) string {
+		var sb strings.Builder
+		if err := fragments.AdminInviteForm(view.AdminInviteFormData{Org: org, OrgNames: []string{"acme"}}).Render(context.Background(), &sb); err != nil {
+			t.Fatal(err)
+		}
+		return sb.String()
+	}
+	if n := strings.Count(render(""), `hidden x-bind:hidden="!org"`); n != 2 {
+		t.Errorf("with no organization, want the role and its help hidden, got %d hidden", n)
+	}
+	if n := strings.Count(render("acme"), `hidden x-bind:hidden="!org"`); n != 0 {
+		t.Errorf("with an organization, want the role shown, got %d hidden", n)
+	}
+}
+
+func TestAdminNewUserForm_ShowsUsernameRules(t *testing.T) {
+	var sb strings.Builder
+	if err := fragments.AdminNewUserForm(view.AdminNewUserFormData{}).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	for _, want := range []string{components.UsernameRules, `aria-describedby="newuser-username-hint"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("create form lacks %s", want)
 		}
 	}
 }

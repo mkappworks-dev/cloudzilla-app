@@ -3,6 +3,7 @@
 package timefmt
 
 import (
+	"math"
 	"strconv"
 	"time"
 )
@@ -147,4 +148,29 @@ func plural(n int, unit string) string {
 		return "1 " + unit
 	}
 	return strconv.Itoa(n) + " " + unit + "s"
+}
+
+// In is a future t relative to now: "in 6 hours".
+func In(t time.Time) string {
+	d := time.Until(t)
+	if d < time.Minute {
+		return "in a moment"
+	}
+	return "in " + Span(d)
+}
+
+// Span rounds d to the minute, then moves up a unit only when the
+// rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
+func Span(d time.Duration) string {
+	if m := round(d, time.Minute); m < 60 {
+		return plural(max(m, 1), "minute")
+	}
+	if h := round(d, time.Hour); h < 24 {
+		return plural(h, "hour")
+	}
+	return plural(round(d, 24*time.Hour), "day")
+}
+
+func round(d, unit time.Duration) int {
+	return int(math.Round(float64(d) / float64(unit)))
 }

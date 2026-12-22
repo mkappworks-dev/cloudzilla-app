@@ -67,7 +67,7 @@ templ verifyEmailNextLink(data view.VerifyEmailData) {
 			Go to email settings
 		}
 	} else if !data.CanResend && data.Link.State != model.EmailVerificationVerified {
-		@deadLinkContact(data.Help, "Ask an administrator")
+		@contactBox(data.Help, "Ask an administrator", askForVerify)
 		if data.CurrentUser != nil {
 			@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 				Go to email settings

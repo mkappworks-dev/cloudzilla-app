@@ -45,16 +45,9 @@
 </main>
 
 <div id="cz-footer"></div>
+<script src="contact-box.js"></script>
 <script>
 (function () {
-  // Mock only: the contact box (deadLinkContact); &contact=none draws it with no published contact.
-  function contactBox(title) {
-    var none = new URLSearchParams(location.search).get('contact') === 'none';
-    return '<div class="rounded-md border border-border bg-muted/40 p-4 text-sm space-y-2"><p class="font-medium">' + title + '</p>' +
-      (none ? '<p class="text-muted-foreground">This instance hasn’t published a contact address. Ask an administrator of this instance.</p>'
-            : '<p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p><a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>') +
-      '</div>';
-  }
   // Mock only: deadLink — reason and next step, then the actions, then Back to sign in unless an action already leads there.
   function deadLink(heading, why, next, actions, back) {
     return '<div class="text-center mb-6"><a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a><p class="mt-4 font-mono text-xs text-muted-foreground uppercase tracking-wider">Cloudzilla</p>' +
@@ -77,7 +70,7 @@
       actions = '<a href="admin_settings.html#email-verification" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Verify it in admin settings</a>' + settings;
     } else if (nosmtp) {
       next = 'This instance can\u2019t send email, so ask an administrator to mark your address verified.';
-      actions = contactBox('Ask an administrator') + (signedIn ? settings : '');
+      actions = czContactBox('Ask an administrator', 'Tell them the username of your account and the address to verify.') + (signedIn ? settings : '');
     } else if (signedIn) {
       next = 'Send a new link below. If that doesn\u2019t work, ask an administrator to mark your address verified.';
       actions = '<button type="button" onclick="czToast(\'Verification email sent\')" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Send a new link</button>' + settings;

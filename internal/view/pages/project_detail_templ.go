@@ -1524,7 +1524,7 @@ func kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column
 			}
 		}
 		if card.LinkKind != "" || card.DueDate != "" || card.Description != "" || len(card.Assignees) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 104, "<div class=\"mt-2 flex items-center justify-between gap-2\"><div class=\"flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 104, "<div class=\"mt-2 flex flex-wrap items-center justify-between gap-2\"><div class=\"flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1662,7 +1662,7 @@ func kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column
 				return templ_7745c5c3_Err
 			}
 			if len(card.Assignees) > 0 {
-				templ_7745c5c3_Err = components.AvatarStack(cardAssigneeNames(card), "assignee", "assignees").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.AvatarStack(cardAssigneeNames(card), "Assignee", "Assignees", false).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

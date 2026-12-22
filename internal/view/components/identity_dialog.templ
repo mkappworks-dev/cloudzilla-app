@@ -2,12 +2,13 @@ package components
 
 import "github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 
-// ReauthLocked says when confirming opens again. The identity dialog moves it out of a form's error slot and keeps
+// ReauthLocked says why confirming is locked and until when. The identity dialog moves it out of a form's error slot and keeps
 // Confirm disabled until then.
 templ ReauthLocked(f ConfirmFactors) {
 	<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked={ timefmt.ISO(f.LockedUntil) }>
-		{ "Too many incorrect " + f.Attempts() + ". Try again at " }
-		<time datetime={ timefmt.ISO(f.LockedUntil) } data-local-time="clock">{ timefmt.Clock(f.LockedUntil) }</time>.
+		{ "Too many incorrect " + f.Attempts() + ". Try again " }
+		<time datetime={ timefmt.ISO(f.LockedUntil) }>{ timefmt.In(f.LockedUntil) }</time>, at
+		<time datetime={ timefmt.ISO(f.LockedUntil) }>{ timefmt.DateTime(f.LockedUntil) }</time>.
 	</div>
 }
 
@@ -23,11 +24,11 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 			@DialogHeader() {
 				@DialogTitle("cz-identity-dialog") {
 					<span data-identity-open hidden?={ f.Locked() }>Confirm it's you</span>
-					<span data-identity-lockout hidden?={ !f.Locked() }>Confirming is locked</span>
+					<span data-identity-lockout hidden?={ !f.Locked() }>Too many attempts</span>
 				}
 				@DialogDescription() {
 					<span data-identity-open hidden?={ f.Locked() }>{ "This action needs " + f.Needs() + "." }</span>
-					<span data-identity-lockout hidden?={ !f.Locked() }>Wait until it opens again, or sign out or reset your password if you can't confirm.</span>
+					<span data-identity-lockout hidden?={ !f.Locked() }>Confirming your identity is locked for this account. If you can't wait, sign out or reset your password.</span>
 				}
 			}
 			@DialogBody() {

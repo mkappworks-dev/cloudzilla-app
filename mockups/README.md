@@ -23,6 +23,9 @@ extension: `/pr`, `/blob`, `/settings`.
 - `shell.js` also loads the app's `static/select-enhance.js` (served by `server.js` at `/assets/select-enhance.js`), so
   a `<select data-select-menu>` opens the same listbox as `components.Select` in the app. It loads `scroll-strip.js`,
   `meta-sep.js`, `copy.js` and `popover-fit.js` the same way.
+- `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
+- `avatar-stack.js` draws `components.AvatarStack`: call `czAvatarStack(names, noun, showNoun)` in a page built by
+  script, or write `<span data-avatar-stack="Reviewer" data-names="yuki,ada"></span>` in a static row.
 - `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the
   saved-replies menu in every editor toolbar, with sample replies.
 - `markdown-toolbar.js` draws the formatting tools of every editor, including the pages that write their editor inline

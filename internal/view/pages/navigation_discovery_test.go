@@ -84,7 +84,7 @@ func TestExplore_FormKeepsFiltersAcrossTabsAndPages(t *testing.T) {
 }
 
 func TestForgotPassword_WithoutEmailLinksAdministrators(t *testing.T) {
-	out := render(t, pages.ForgotPassword(view.ForgotPasswordData{Admins: []string{"root", "ada"}}))
+	out := render(t, pages.ForgotPassword(view.ForgotPasswordData{Help: view.AuthContact{Admins: []string{"root", "ada"}}}))
 	for _, want := range []string{"Ask an administrator", `href="/root"`, `href="/ada"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
@@ -97,11 +97,11 @@ func TestForgotPassword_WithoutEmailLinksAdministrators(t *testing.T) {
 }
 
 func TestForgotPassword_ContactGetsAnActionButton(t *testing.T) {
-	out := render(t, pages.ForgotPassword(view.ForgotPasswordData{Contact: "it@example.com", ContactHref: "mailto:it@example.com"}))
+	out := render(t, pages.ForgotPassword(view.ForgotPasswordData{Help: view.AuthContact{Contact: "it@example.com", Href: "mailto:it@example.com"}}))
 	if !strings.Contains(out, `href="mailto:it@example.com"`) || !strings.Contains(out, "Email the administrator") {
 		t.Errorf("contact button missing:\n%s", out)
 	}
-	none := render(t, pages.ForgotPassword(view.ForgotPasswordData{Admins: []string{"root"}}))
+	none := render(t, pages.ForgotPassword(view.ForgotPasswordData{Help: view.AuthContact{Admins: []string{"root"}}}))
 	if strings.Contains(none, "mailto:") || strings.Contains(none, "Email the administrator") {
 		t.Error("button shown without a contact")
 	}

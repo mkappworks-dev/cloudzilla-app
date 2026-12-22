@@ -93,7 +93,7 @@ templ AuditLog(data view.AuditLogData) {
 					<table class="w-full text-sm">
 						<thead>
 							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
-								<th scope="col" class="sm:hidden px-4 py-3 font-medium">Entry</th>
+								@components.SortStrip("sm:hidden", auditSortLinks(data.Filter))
 								@components.SortHeaderClass("Time (UTC)", auditSortURL(data.Filter, "time"), auditAriaSort(data.Filter, "time"), "max-sm:hidden")
 								@components.SortHeaderClass("Actor", auditSortURL(data.Filter, "actor"), auditAriaSort(data.Filter, "actor"), "max-lg:hidden")
 								@components.SortHeaderClass("Action", auditSortURL(data.Filter, "action"), auditAriaSort(data.Filter, "action"), "max-sm:hidden")
@@ -120,6 +120,10 @@ templ AuditLog(data view.AuditLogData) {
 											</span>
 											{ " · " }
 											@auditTime(e)
+											if e.IPAddress != "" {
+												{ " · " }
+												<span class="whitespace-nowrap font-mono">{ e.IPAddress }</span>
+											}
 										</p>
 										if details := auditDetails(e.Metadata); len(details) > 0 {
 											<div class="text-xs">

@@ -138,16 +138,13 @@
         </div>
         <div class="p-5">
           <form id="rename-form" class="space-y-1.5" onsubmit="return false">
-            <label for="org-slug" class="block text-[12px] font-medium text-muted-foreground">Organization name</label>
+            <label for="org-slug" class="block text-sm font-medium">Organization name</label>
             <div id="org-rename-form-error" class="empty:hidden"></div>
             <div class="flex flex-wrap items-end gap-3">
-              <div class="flex min-w-0 flex-1 items-center gap-2">
-                <span class="text-[13px] text-muted-foreground font-mono">/</span>
-                <input id="org-slug" type="text" name="name" value="acme-corp" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
-              </div>
+              <div class="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full"><span class="max-w-1/2 truncate font-mono text-[13px] text-muted-foreground" title="/">/</span><input id="org-slug" type="text" name="name" value="acme-corp" required autocomplete="off" spellcheck="false" aria-describedby="org-slug-paths" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" /></div>
               <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
             </div>
-            <p id="rename-hint" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
+            <dl id="org-slug-paths" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 py-1 text-[12px]"><dt class="text-muted-foreground">Now</dt><dd id="rename-now" class="min-w-0 wrap-anywhere font-mono text-foreground">/acme-corp</dd><dt class="text-muted-foreground">New</dt><dd class="min-w-0"><span id="rename-hint" class="text-muted-foreground">Change the name to enable Rename.</span><span id="rename-new" hidden class="wrap-anywhere font-mono text-foreground"></span></dd></dl>
             <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
           </form>
         </div>
@@ -160,7 +157,7 @@
           <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
             <div class="min-w-0">
               <h2 class="text-base font-semibold tracking-tight">Members</h2>
-              <p class="mt-1.5 text-[12px] text-muted-foreground"><span id="member-count">47</span> people. Owners create repositories and manage the org; members need a collaborator role on each repository they work on.</p>
+              <p class="mt-1.5 text-[12px] text-muted-foreground"><span id="member-count">47</span> people. Owners create repositories and manage the org; members reach a repository through a team or a collaborator role on it.</p>
             </div>
             <button type="button" onclick="document.getElementById('invite-member-dialog').showModal()" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shrink-0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> Add member</button>
           </div>
@@ -602,7 +599,7 @@
             <option value="member" selected>Member</option>
             <option value="owner">Owner</option>
           </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-          <p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
+          <p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members reach a repository through a team or a collaborator role on it.</p>
         </div>
         <div>
           <label for="invite-team" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Team <span class="font-normal">(optional)</span></label>
@@ -760,7 +757,7 @@
 <dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
-    <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>
+    <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5 whitespace-pre-line wrap-anywhere"></p>
     <div class="flex justify-end gap-2">
       <button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" id="cz-confirm-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Confirm</button>
@@ -828,14 +825,20 @@
     if (TAKEN.indexOf(n.toLowerCase()) !== -1) return 'name already taken';
     return '';
   }
-  renameInput.addEventListener('input', function () {
-    renameBtn.disabled = renameInput.value === orgName;
-    document.getElementById('rename-hint').hidden = !renameBtn.disabled;
-  });
+  var renamePrefix = '/';
+  function renamePaths() {
+    var same = renameInput.value === orgName;
+    renameBtn.disabled = same;
+    document.getElementById('rename-now').textContent = renamePrefix + orgName;
+    document.getElementById('rename-hint').hidden = !same;
+    document.getElementById('rename-new').hidden = same;
+    document.getElementById('rename-new').textContent = renamePrefix + renameInput.value;
+  }
+  renameInput.addEventListener('input', renamePaths);
   renameBtn.addEventListener('click', function (e) {
     e.preventDefault();
     renameBtn.dataset.confirmTitle = 'Rename this organization?';
-    renameBtn.dataset.confirm = 'It will move to /' + renameInput.value + '. Old links and git remotes keep redirecting until another user or organization takes the old name.';
+    renameBtn.dataset.confirm = 'From ' + renamePrefix + orgName + '\nTo ' + renamePrefix + renameInput.value + '\n\nOld links and git remotes keep redirecting until another user or organization takes the old name.';
     renameBtn.dataset.confirmLabel = 'Rename';
     renameBtn.setAttribute('data-confirm-danger', 'true');
     czConfirm(renameBtn, function () {
@@ -844,14 +847,14 @@
       renameError(msg);
       if (msg) return;
       orgName = renameInput.value;
-      renameBtn.disabled = true;
+      renamePaths();
       czToast('Organization renamed');
     });
   });
   // Mock-only: ?rename=error shows a refused rename.
   if (/[?&]rename=error\b/.test(location.search)) {
     renameInput.value = 'paper-planes';
-    renameBtn.disabled = false;
+    renamePaths();
     renameError(renameRefusal(renameInput.value));
   }
 

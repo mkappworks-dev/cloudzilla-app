@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -22,7 +21,6 @@ func TestPageLoginSubmit_WrongPassword_KeepsEmailAndMarksPassword(t *testing.T) 
 	rr := httptest.NewRecorder()
 	h := newAuthHandler(db)
 	h.Services.SSO = service.NewSSOService(store.NewSSOStore(db), store.NewUserStore(db), h.Cfg.Auth, h.Services.SiteSetting)
-	h.Services.PasswordReset = service.NewPasswordResetService(store.NewPasswordResetStore(db), store.NewUserStore(db), h.Services.Reauth, service.NewEmailService(config.SMTPConfig{}), "")
 
 	h.PageLoginSubmit(rr, req)
 

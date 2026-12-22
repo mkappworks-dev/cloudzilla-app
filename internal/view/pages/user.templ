@@ -245,13 +245,13 @@ templ User(data view.UserData) {
 							if len(data.Orgs) > 0 {
 								<section aria-labelledby="orgs-heading">
 									<h2 id="orgs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Organizations</h2>
-									<div class="flex flex-wrap gap-1.5">
+									<ul class="flex flex-wrap gap-x-3 gap-y-2">
 										for _, m := range data.Orgs {
-											<a href={ templ.SafeURL("/" + m.Org.Name) } title={ m.Org.Name } class="hover:opacity-80">
-												@components.Avatar(m.Org.Name, components.AvatarSizeDefault, m.Org.Name)
-											</a>
+											<li class="min-w-0">
+												@components.AccountChip(m.Org.Name)
+											</li>
 										}
-									</div>
+									</ul>
 								</section>
 							}
 							if len(data.TopLangs) > 0 {

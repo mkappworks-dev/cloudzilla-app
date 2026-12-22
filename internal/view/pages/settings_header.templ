@@ -1,6 +1,10 @@
 package pages
 
-import "github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+import (
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
 
 type settingsCrumb struct {
 	Label string
@@ -35,4 +39,52 @@ templ renameCard(title, desc string) {
 			{ children... }
 		}
 	}
+}
+
+// renameFormProps is a rename form. Kind is "Repository" or "Organization"; Prefix is the path before the name; Rival
+// is what can take the old name and end its redirects.
+type renameFormProps struct {
+	InputID, ErrorID, Kind, Action, Prefix, Name, Rival string
+}
+
+// renameForm keeps the current path beside the new one, since typing replaces the name in the field.
+templ renameForm(p renameFormProps) {
+	<form
+		hx-post={ p.Action }
+		hx-swap="none"
+		data-toast={ p.Kind + " renamed" }
+		data-confirm-identity="Rename"
+		x-data={ templ.JSONString(map[string]string{"prefix": p.Prefix, "current": p.Name, "name": p.Name}) }
+		class="space-y-1.5"
+	>
+		<label for={ p.InputID } class="block text-sm font-medium">{ p.Kind + " name" }</label>
+		<div id={ p.ErrorID } class="empty:hidden"></div>
+		<div class="flex flex-wrap items-end gap-3">
+			<div class="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full">
+				<span class="max-w-1/2 truncate font-mono text-[13px] text-muted-foreground" title={ p.Prefix }>{ p.Prefix }</span>
+				<input id={ p.InputID } type="text" name="name" x-model="name" value={ p.Name } required autocomplete="off" spellcheck="false" aria-describedby={ p.InputID + "-paths" } class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+			</div>
+			@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+				"type":                "submit",
+				"x-bind:disabled":     "name === current",
+				"data-confirm-action": "true",
+				"data-confirm-title":  "Rename this " + strings.ToLower(p.Kind) + "?",
+				":data-confirm-msg":   "'From ' + prefix + current + '\\nTo ' + prefix + name + '\\n\\nOld links and git remotes keep redirecting until another " + p.Rival + " takes the old name.'",
+				"data-confirm-label":  "Rename",
+				"data-confirm-danger": "true",
+			}) {
+				Rename
+			}
+		</div>
+		<dl id={ p.InputID + "-paths" } class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 py-1 text-[12px]">
+			<dt class="text-muted-foreground">Now</dt>
+			<dd class="min-w-0 wrap-anywhere font-mono text-foreground">{ p.Prefix + p.Name }</dd>
+			<dt class="text-muted-foreground">New</dt>
+			<dd class="min-w-0">
+				<span x-show="name === current" class="text-muted-foreground">Change the name to enable Rename.</span>
+				<span x-show="name !== current" x-cloak x-text="prefix + name" class="wrap-anywhere font-mono text-foreground"></span>
+			</dd>
+		</dl>
+		<p class="text-[12px] text-muted-foreground">{ "Old links and git remotes keep redirecting to the new name until another " + p.Rival + " takes the old one. Update your remotes with " }<span class="font-mono">git remote set-url</span> when convenient.</p>
+	</form>
 }

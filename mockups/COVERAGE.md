@@ -10,7 +10,6 @@ in December 2026; update it when a mock is added.
 | `setup.templ`           | `/setup`                                 | First-run setup |
 | `oauth_authorize.templ` | `/oauth/authorize`                       |                 |
 | `device_login.templ`    | `/login/device`, `/login/device/confirm` |                 |
-| `not_found.templ`       | any 404                                  |                 |
 
 ## CI mocks
 
@@ -183,7 +182,8 @@ Mocks show the happy path. These real states are not drawn:
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind
   `?admin_hint=1`. The identity dialog that "Enter admin mode" opens is drawn with its password factor only (type
   `wrong` for the inline refusal, or open `?identity_error=1`); `?identity_locked=1` opens it locked (titled for the
-  lock, offering Sign out and Reset password) after too many wrong attempts, with Confirm disabled and the unlock time.
+  lock, offering Sign out and Reset password) after too many wrong attempts, with Confirm disabled and the wait and
+  unlock time.
 - **Without JavaScript.** Any mock with `?nojs=1` applies the app's no-script stylesheet: controls marked `js-only`
   (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the hint about images, Copy buttons, Go to
   file) hide, and the header shows its Search link and labelled Sign out. The page's own scripts still run.
@@ -230,6 +230,7 @@ Some controls and forms have no behaviour. In particular:
 - **List row markers.** `pulls.html` draws "Conflicts" on #338 and "N unresolved" on #341 and #338; `my_pulls.html`
   draws "2 unresolved" on #341 and Conflicts with "1 unresolved" on #319 (Review requests tab). `search.html` uses the
   same row. The status cluster wraps under the meta line at 390px.
+- **Mock-only state:** `organizations.html?state=empty` draws the page for someone in no organization.
 - **Mock-only state:** `pulls.html?empty=open` empties the Open tab of a repository whose pull requests are in other
   states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
@@ -257,12 +258,13 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
   Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to, and `&empty=1` draws them empty.
 - **Mock-only state:** `invite.html?state=invalid` draws the dead invitation with the recovery contact box
-  (`&contact=none` draws the box with no published contact). `reset_password.html`, `verify_email.html` and
-  `signup_complete.html` draw the shared dead-link layout with `?state=invalid` (and `?state=expired` for the first
-  two); `&nosmtp=1` draws each for an instance that can't send email, with the "Ask an administrator" contact box (or,
-  on sign-up, Create account), and `verify_email.html` adds `&signed_in=1` for the version that offers Send a new link,
-  and `&signed_in=1&admin=1` with `&nosmtp=1` for a superadmin's, who verifies from the admin settings.
-  `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
+  (`contact-box.js`, shared by the pages below and `forgot_password.html`; `&contact=none` draws it with no published
+  contact). `reset_password.html`, `verify_email.html` and `signup_complete.html` draw the shared dead-link layout with
+  `?state=invalid` (and `?state=expired` for the first two); `&nosmtp=1` draws each for an instance that can't send
+  email, with the "Ask an administrator" contact box (or, on sign-up, Create account), and `verify_email.html` adds
+  `&signed_in=1` for the version that offers Send a new link, and `&signed_in=1&admin=1` with `&nosmtp=1` for a
+  superadmin's, who verifies from the admin settings. `forgot_password.html?nosmtp=1&contact=none` draws the no-contact
+  box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body. Switching template after an edit asks with the browser's prompt, where the app uses its confirm dialog.

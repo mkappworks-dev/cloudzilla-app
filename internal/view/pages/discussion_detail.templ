@@ -166,10 +166,10 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 							<h2 id="dd-participants-heading" class="text-[12px] font-medium text-muted-foreground mb-2">
 								{ components.Count(len(data.Participants), "participant", "participants") }
 							</h2>
-							<ul class="flex flex-wrap gap-1.5">
+							<ul class="flex flex-wrap gap-x-3 gap-y-2">
 								for _, p := range data.Participants {
-									<li>
-										@components.Avatar(p, components.AvatarSizeDefault, p)
+									<li class="min-w-0">
+										@components.AccountChip(p)
 									</li>
 								}
 							</ul>

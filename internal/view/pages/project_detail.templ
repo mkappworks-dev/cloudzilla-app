@@ -479,7 +479,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			</div>
 		}
 		if card.LinkKind != "" || card.DueDate != "" || card.Description != "" || len(card.Assignees) > 0 {
-			<div class="mt-2 flex items-center justify-between gap-2">
+			<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
 				<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
 					if card.LinkKind != "" {
 						<span class="inline-flex items-center gap-1.5" data-card-link>
@@ -514,7 +514,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					}
 				</div>
 				if len(card.Assignees) > 0 {
-					@components.AvatarStack(cardAssigneeNames(card), "assignee", "assignees")
+					@components.AvatarStack(cardAssigneeNames(card), "Assignee", "Assignees", false)
 				}
 			</div>
 		}

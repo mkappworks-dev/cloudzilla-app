@@ -219,33 +219,11 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 						if data.CanManage {
 							@renameCard("Repository name", "Renaming moves the repository to a new URL.") {
-								<form
-									hx-post={ "/" + data.Owner + "/" + data.RepoName + "/settings/rename" }
-									hx-swap="none"
-									data-toast="Repository renamed"
-									data-confirm-identity="Rename"
-									x-data={ templ.JSONString(map[string]string{"owner": data.Owner, "current": data.RepoName, "name": data.RepoName}) }
-									class="space-y-1.5"
-								>
-									<label for="repo-name" class="block text-sm font-medium">Repository name</label>
-									<div id="repo-rename-form-error" class="empty:hidden"></div>
-									<div class="flex flex-wrap items-end gap-3">
-										<input id="repo-name" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-											"type":                "submit",
-											"x-bind:disabled":     "name === current",
-											"data-confirm-action": "true",
-											"data-confirm-title":  "Rename this repository?",
-											":data-confirm-msg":   "'It will move to /' + owner + '/' + name + '. Old links and git remotes keep redirecting until another repository takes the old name.'",
-											"data-confirm-label":  "Rename",
-											"data-confirm-danger": "true",
-										}) {
-											Rename
-										}
-									</div>
-									<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
-									<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
-								</form>
+								@renameForm(renameFormProps{
+									InputID: "repo-name", ErrorID: "repo-rename-form-error", Kind: "Repository",
+									Action: "/" + data.Owner + "/" + data.RepoName + "/settings/rename",
+									Prefix: "/" + data.Owner + "/", Name: data.RepoName, Rival: "repository",
+								})
 							}
 						}
 					</section>

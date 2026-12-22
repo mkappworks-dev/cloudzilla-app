@@ -217,10 +217,11 @@ of the window with `429` (`reauth_throttled`). This stops a stolen session from 
 on the user row (`reauth_failures`, `reauth_window_start`, migration 094), so every instance shares them. Each attempt
 is claimed with one conditional `UPDATE` before the password is checked, so concurrent guesses can't get past the limit,
 and a success gives its attempt back. The window runs from its first failure and doesn't slide. While the window is
-spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says when it opens again
-(`components.ReauthLocked`, from `ReauthService.LockedUntil`): a refused dialog request gets that notice in its error
-slot, and a page rendered during the lockout draws the dialog locked: titled "Confirming is locked", with Sign out and
-Reset password in place of the fields and Confirm. The dialog re-enables itself at that time.
+spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says what is locked, why, and until
+when (`components.ReauthLocked`: "in 12 minutes" beside the date and time, from `ReauthService.LockedUntil`): a refused
+dialog request gets that notice in its error slot, and a page rendered during the lockout draws the dialog locked:
+titled "Too many attempts", with Sign out and Reset password in place of the fields and Confirm. The dialog re-enables
+itself at that time.
 
 ### Device login
 
@@ -743,19 +744,22 @@ Superadmin generates token link → shares manually. No SMTP required.
 There are two entry points. The Invitations card on `/admin/settings#invitations` lists every invitation and gets the
 list back. **Create invite link** on `/admin/users` opens a dialog that posts `from=users` and gets back the full
 `<base_url>/invite/{token}` link with a Copy button in place of its form (the dialog also has the Organization picker,
-listing every organization, and Role fields; the card has the address alone, and lists each invitation's org and role),
-plus the page's "N pending invitations" line (invitations whose link still works, linking to the Settings card; hidden
-at zero). Both sit behind the [identity confirmation](#confirming-sensitive-actions). A refused address comes back as
-the dialog's form with an inline error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
+listing every organization, and a Role field shown only once an organization is chosen; the card has the address alone,
+and lists each invitation's org and role), plus the page's "N pending invitations" line (invitations whose link still
+works, linking to the Settings card; hidden at zero). Both sit behind the
+[identity confirmation](#confirming-sensitive-actions). A refused address comes back as the dialog's form with an inline
+error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
 
 `is_invited` users always bypass `allow_registration` and `allow_login` checks.
 
 An invite is usable only while unaccepted, unexpired, and no account has its email (case-insensitive). Every other
 token, unknown ones included, gets the same generic "no longer valid" page without the invitation, because accepted
 invitations stay in the table and their email now belongs to a registered account. That page, and the dead self-service
-sign-up link's, show the same recovery contact box as the forgot-password page (the published contact, else "ask the
-person who runs it"; never a list of administrators, since any token reaches the page), because a signed-out visitor has
-no other way to ask for a new link.
+sign-up link's, show the same recovery contact box as the forgot-password page (`contactBox` in `password_reset.templ`),
+because a signed-out visitor has no other way to ask for a new link. It names the published contact, else the
+administrators, else just says to ask whoever invited them, and ends with what to tell them. Any token reaches these
+pages, so `authContact` lists administrators only while email is off, when `/auth/password/forgot` already names them to
+everyone.
 
 A dead reset, verification or sign-up link shares one layout (`deadLink` in `password_reset.templ`): the reason, the
 next step, and that step as the primary button. With email configured the step is a new link; without it, the reset and
@@ -1027,9 +1031,10 @@ ignoring case (`%`, `_` and `\` are literal; the leading wildcard means a scan o
 `role` (`superadmin`, `user`), `status` (`active`, `suspended`) and `twofactor` (`on`, `off`) filter it, and an unknown
 value matches everything. Sorting and paging keep every filter. `sort` (`created`, `username`, `email`) and `dir`
 (`asc`, `desc`) order it; an unknown value falls back to newest first. `/admin/audit-log` takes the same two parameters
-over `time`, `actor`, `action` and `target`, and filters by `actor` (a case-insensitive name prefix), `action`,
-`target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an unparsable date is ignored). Action and
-target type are selects of the values in `model.AuditActions` and `model.AuditTargetTypes`, each with a readable label
+over `time`, `actor`, `action` and `target` (below `sm`, where the columns fold into one, `components.SortStrip` puts
+all four links in its heading), and filters by `actor` (a case-insensitive name prefix), `action`, `target_type` and
+`from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an unparsable date is ignored). Action and target type are selects
+of the values in `model.AuditActions` and `model.AuditTargetTypes`, each with a readable label
 (`TestAuditChoices_CoverEveryConstant` fails when a new `AuditAction*` or `AuditTarget*` constant has none); a value
 outside the list, from an old bookmark, stays selected. A filtered empty result names the filters in force and offers
 **Clear filters**. It shows each entry's metadata in a Details column, where a value that is an RFC 3339 time renders as
@@ -1065,10 +1070,11 @@ re-count in the same transaction (`keepActiveSuperadmin`), so of two admins remo
 
 ### Creating an account
 
-**Create account** on `/admin/users` opens a dialog (username, email, optional name) that posts to
-`POST /api/admin/users`, behind the admin's [confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin`
-validates the username (`ValidateOwnerName`) and the address, and refuses a taken one (any case) with `ErrUsernameTaken`
-or `ErrEmailTaken`, which the dialog shows inline on the field. The account:
+**Create account** on `/admin/users` opens a dialog (username with registration's hint, `components.UsernameRules`;
+email; optional name) that posts to `POST /api/admin/users`, behind the admin's
+[confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin` validates the username (`ValidateOwnerName`)
+and the address, and refuses a taken one (any case) with `ErrUsernameTaken` or `ErrEmailTaken`, which the dialog shows
+inline on the field. The account:
 
 - gets a bcrypt hash of 32 random bytes nobody sees, not an empty hash: an empty one marks a single sign-on account,
   which `IssueLink` refuses and the forgot-password mail treats as having no password. No password signs it in until the

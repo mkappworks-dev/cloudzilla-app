@@ -67,7 +67,9 @@ LDAP superadmin.
 ### Periodic sync
 
 With `sync_bind_dn`, a sync password and `sync_interval_minutes` (0 or blank is off, otherwise 5 to 10080), roles follow
-the Directory without a sign-in. Without a sync account, roles change at sign-in only.
+the Directory without a sign-in. Without a sync account, roles change at sign-in only. The page says what 0 means beside
+the field, and every LDAP example sits under its field (`ssoExample`) rather than in a placeholder, so it stays while
+you type.
 
 - The sync password is sealed by `secretbox` (purpose `ldap-sync-password`) and stored base64 in the `sso_configs` JSONB
   as `sync_password`; saving one needs `security.secret_key`. The page never renders it: the field stays empty, its

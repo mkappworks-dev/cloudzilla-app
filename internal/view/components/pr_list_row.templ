@@ -36,22 +36,22 @@ type LabelChipData struct {
 }
 
 templ PRListRow(d PRListRowData) {
-	<li class={ "border-b border-border last:border-0", templ.KV(SelectableRowHover+" flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
+	<li class={ "border-b border-border last:border-0", SelectableRowHover, templ.KV("flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
 		if d.SelectID != 0 {
 			@BulkRowCheckbox(d.SelectID, fmt.Sprintf("Select pull request #%d %s", d.Number, d.Title), d.Bulk)
 		}
-		<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) }
-			class={ "group relative block px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", templ.KV(rowHoverLink, d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
+		// The title's link covers the row instead of wrapping it, so the reviewers can be a control of their own.
+		<div class={ "group relative px-4 py-3", templ.KV("transition-[padding] group-hover/row:pl-[18px]", d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
 			<div class="flex items-start gap-3 mb-1.5">
 				@PRStateIcon(d.State)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@Highlight(d.Title, d.Query)</p>
+					<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) } class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">@Highlight(d.Title, d.Query)</a>
 					if !d.HideState {
 						@PRStateBadge(d.State)
 					}
 				</div>
 			</div>
-			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
 				<div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
 					if d.ShowRepo {
 						<span>{ d.OwnerName }/{ d.RepoName }</span>
@@ -64,11 +64,12 @@ templ PRListRow(d PRListRowData) {
 					<span>{ d.OpenedAt }</span>
 					if d.HeadBranch != "" && d.BaseBranch != "" {
 						<span class="opacity-50" aria-hidden="true">·</span>
-						<span class="inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title={ d.HeadBranch + " into " + d.BaseBranch }>
+						// Above the title's link so its tooltip shows the full names, and a link itself so a click still opens the row.
+						<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) } tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title={ d.HeadBranch + " into " + d.BaseBranch }>
 							<span class="truncate">{ d.HeadBranch }</span>
 							<svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
 							<span>{ d.BaseBranch }</span>
-						</span>
+						</a>
 					}
 					if len(d.LabelChips) > 0 {
 						<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
@@ -77,8 +78,8 @@ templ PRListRow(d PRListRowData) {
 						}
 					}
 				</div>
-				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
-					@AvatarStack(d.Reviewers, "reviewer", "reviewers")
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
+					@AvatarStack(d.Reviewers, "Reviewer", "Reviewers", true)
 					if d.Conflicts {
 						<span class="text-destructive inline-flex items-center gap-1" title="Conflicts with the base branch" aria-label="Conflicts with the base branch" data-row-marker="conflicts">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
@@ -101,7 +102,7 @@ templ PRListRow(d PRListRowData) {
 					}
 				</div>
 			</div>
-		</a>
+		</div>
 	</li>
 }
 

@@ -1,6 +1,7 @@
 package components
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -127,22 +128,79 @@ templ Initials(name string, size AvatarSize, alt string) {
 
 const avatarStackShown = 2
 
-// AvatarStack shows the first two people and a "+N" chip for the rest; noun is the singular for the group's label.
-templ AvatarStack(names []string, noun, nounPlural string) {
-	if len(names) > 0 {
-		<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label={ Count(len(names), noun, nounPlural) + ": " + strings.Join(names, ", ") }>
-			for i, name := range names {
-				if i < avatarStackShown {
-					<span class="rounded-full ring-2 ring-card" title={ name }>
-						@Avatar(name, AvatarSizeSM, "")
-					</span>
-				}
-			}
-			if len(names) > avatarStackShown {
-				<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground" title={ strings.Join(names[avatarStackShown:], ", ") }>
-					{ "+" + strconv.Itoa(len(names)-avatarStackShown) }
-				</span>
-			}
+// AvatarStack says who holds a role on a row or card. One person shows a handle; more show initials that open a list of
+// names, because initials repeat and touch has no hover. The list opens in the flow: rows and columns clip a popover.
+// showNoun writes the role beside the avatars; without it only screen readers get the word.
+templ AvatarStack(people []string, noun, nounPlural string, showNoun bool) {
+	{{ names := uniqueNames(people) }}
+	if len(names) == 1 {
+		<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+			<span class={ templ.KV("sr-only", !showNoun) }>{ noun }</span>
+			@Avatar(names[0], AvatarSizeSM, "")
+			<span class="truncate">{ names[0] }</span>
 		</span>
+	} else if len(names) > 1 {
+		<details class="relative z-10 min-w-0 text-xs text-muted-foreground">
+			<summary
+				class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+				aria-label={ nounPlural + ": " + strings.Join(names, ", ") }
+			>
+				if showNoun {
+					<span>{ nounPlural }</span>
+				}
+				<span class="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
+					for i, name := range names {
+						if i < avatarStackShown {
+							<span class="rounded-full ring-2 ring-card">
+								@Avatar(name, AvatarSizeSM, "")
+							</span>
+						}
+					}
+					if len(names) > avatarStackShown {
+						<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground">
+							{ "+" + strconv.Itoa(len(names)-avatarStackShown) }
+						</span>
+					}
+				</span>
+				<svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			</summary>
+			<ul class="mt-2 space-y-1.5">
+				for _, name := range names {
+					<li>
+						@AccountChip(name)
+					</li>
+				}
+			</ul>
+		</details>
 	}
+}
+
+// AccountChip links a user or an organization by avatar and handle: both live at /{name}.
+templ AccountChip(name string) {
+	if name == ghostUsername {
+		<span class="inline-flex max-w-full items-center gap-1.5 text-xs text-foreground">
+			@Avatar(name, AvatarSizeSM, "")
+			<span class="truncate">{ name }</span>
+		</span>
+	} else {
+		<a href={ templ.SafeURL("/" + name) } class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+			@Avatar(name, AvatarSizeSM, "")
+			<span class="truncate">{ name }</span>
+		</a>
+	}
+}
+
+// ghostUsername is the user deleted accounts' content passes to. It has no profile, and the name is reserved.
+// Where an account already had that name the ghost is ghost<n>, which this misses.
+const ghostUsername = "ghost"
+
+// uniqueNames drops repeats: every deleted reviewer is the ghost.
+func uniqueNames(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }

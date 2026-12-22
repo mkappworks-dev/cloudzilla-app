@@ -36,10 +36,13 @@ type SetupData struct {
 	AskContact bool
 }
 
-// AuthContact is the recovery contact a signed-out visitor can reach when a link has died.
+// AuthContact is whom a signed-out visitor can ask when they can't get in or a link has died.
 type AuthContact struct {
+	// Contact and Href are the instance's published recovery contact.
 	Contact string
 	Href    string
+	// Admins names who to ask when nothing is published. Set only while the instance can't send email.
+	Admins []string
 }
 
 // InviteData holds template data for the invitation acceptance page. Help is drawn only when Invitation is nil.
@@ -98,14 +101,11 @@ type RegisterCompleteData struct {
 type ForgotPasswordData struct {
 	BasePage
 	Available bool
-	// Admins names who can issue a link when Available is false.
-	Admins []string
-	// Contact and ContactHref are the instance's recovery contact, which a signed-out user can reach.
-	Contact     string
-	ContactHref string
-	Sent        bool
-	Email       string
-	Error       string
+	// Help is drawn only when Available is false.
+	Help  AuthContact
+	Sent  bool
+	Email string
+	Error string
 }
 
 // ResetPasswordData holds template data for choosing a new password from a reset link.

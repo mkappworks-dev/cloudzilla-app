@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page not found — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<div class="max-w-md mx-auto mt-20 rounded-md border border-border bg-card overflow-hidden relative">
+  <div class="absolute inset-0 pointer-events-none opacity-40" style="background-image: linear-gradient(hsl(var(--border)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border)) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse at top, black 30%, transparent 70%);" aria-hidden="true"></div>
+  <div class="relative p-10 text-center">
+    <p class="font-mono text-[7rem] font-semibold leading-none tracking-tight text-muted-foreground/70">404</p>
+    <h1 class="mt-2 text-xl font-semibold tracking-tight">Page not found</h1>
+    <p class="mt-2 text-[13px] text-muted-foreground max-w-xs mx-auto">It doesn't exist, has moved, or needs access you don't have. Check the URL, or search instead.</p>
+    <form action="search.html" method="GET" role="search" class="mt-5 flex items-center gap-2">
+      <label for="not-found-search" class="sr-only">Search Cloudzilla</label>
+      <input id="not-found-search" type="search" name="q" required autocomplete="off" placeholder="Repos, issues, users…" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" />
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Search</button>
+    </form>
+    <p class="mt-4 text-[13px]"><a href="home.html" class="text-foreground underline underline-offset-2 hover:no-underline">Go home</a></p>
+  </div>
+</div>
+</main>
+
+<div id="cz-footer"></div>
+<script src="shell.js"></script>
+</body>
+</html>

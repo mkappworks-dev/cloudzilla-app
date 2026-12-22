@@ -133,45 +133,12 @@ templ OrgSettings(data view.OrgSettingsData) {
 					</section>
 
 					<section id="rename" class="scroll-mt-16 lg:scroll-mt-6">
-						@components.Card(nil) {
-							@components.CardHeader() {
-								<h2 class="text-base font-semibold tracking-tight">Organization name</h2>
-								@components.CardDescription() {
-									Renaming moves the organization and its repositories to a new URL.
-								}
-							}
-							@components.CardContent() {
-								<form
-									hx-post={ "/api/orgs/" + data.Org.Name + "/rename" }
-									hx-swap="none"
-									data-toast="Organization renamed"
-									data-confirm-identity="Rename"
-									x-data={ templ.JSONString(map[string]string{"current": data.Org.Name, "name": data.Org.Name}) }
-									class="space-y-1.5"
-								>
-									<label class="block text-[12px] font-medium text-muted-foreground" for="org-slug">Organization name</label>
-									<div id="org-rename-form-error" class="empty:hidden"></div>
-									<div class="flex flex-wrap items-end gap-3">
-										<div class="flex min-w-0 flex-1 items-center gap-2">
-											<span class="text-[13px] text-muted-foreground font-mono">/</span>
-											<input id="org-slug" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-										</div>
-										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-											"type":                "submit",
-											"x-bind:disabled":     "name === current",
-											"data-confirm-action": "true",
-											"data-confirm-title":  "Rename this organization?",
-											":data-confirm-msg":   "'It will move to /' + name + '. Old links and git remotes keep redirecting until another user or organization takes the old name.'",
-											"data-confirm-label":  "Rename",
-											"data-confirm-danger": "true",
-										}) {
-											Rename
-										}
-									</div>
-									<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
-									<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
-								</form>
-							}
+						@renameCard("Organization name", "Renaming moves the organization and its repositories to a new URL.") {
+							@renameForm(renameFormProps{
+								InputID: "org-slug", ErrorID: "org-rename-form-error", Kind: "Organization",
+								Action: "/api/orgs/" + data.Org.Name + "/rename",
+								Prefix: "/", Name: data.Org.Name, Rival: "user or organization",
+							})
 						}
 					</section>
 
@@ -188,7 +155,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 											} else {
 												people.
 											}
-											Owners create repositories and manage the org; members need a collaborator role on each repository they work on.
+											Owners create repositories and manage the org; members reach a repository through a team or a collaborator role on it.
 										</p>
 									</div>
 									<button
