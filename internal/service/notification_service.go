@@ -38,7 +38,7 @@ func (s *NotificationService) WithThreadSubscriptions(t *ThreadSubscriptionServi
 // checked here, not when the user watched or authored the subject: a watch or
 // an authorship outlives a revoked collaborator role or org ownership.
 func (s *NotificationService) create(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
-	if !s.repos.CanRead(ctx, repo, &n.UserID) {
+	if !s.canSeeSubject(ctx, repo, n.UserID, n.SubjectKind, n.SubjectID) {
 		return false
 	}
 	if err := s.notifs.Create(ctx, n); err != nil {
@@ -46,6 +46,22 @@ func (s *NotificationService) create(ctx context.Context, repo *model.Repository
 		return false
 	}
 	return true
+}
+
+// canSeeSubject is read access to the repo plus, for an issue, the private-issue rule: a row carries the issue's title.
+func (s *NotificationService) canSeeSubject(ctx context.Context, repo *model.Repository, userID int64, kind string, number int64) bool {
+	if !s.repos.CanRead(ctx, repo, &userID) {
+		return false
+	}
+	if kind != model.ThreadKindIssue {
+		return true
+	}
+	hidden, err := s.notifs.IssueHiddenFrom(ctx, repo.ID, number, userID)
+	if err != nil {
+		slog.Error("failed to check issue visibility", "user_id", userID, "repo_id", repo.ID, "number", number, "error", err)
+		return false
+	}
+	return !hidden
 }
 
 // notifyThread sends n to everyone following one thread: its author, its
@@ -360,21 +376,22 @@ func (s *NotificationService) NotifyPRReview(ctx context.Context, repo model.Rep
 // NotifyMention fires a mention notification for mentionedUserID and
 // subscribes them to the thread. It ignores a mute: a mention is addressed to
 // the user. Silent if actorID == mentionedUserID.
-func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repository, actorID int64, actorName string, mentionedUserID int64, kind string, subjectNumber int, subjectURL string) {
+func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repository, actorID int64, actorName string, mentionedUserID int64, kind string, subjectNumber int, subjectURL, subjectTitle string) {
 	if actorID == mentionedUserID {
 		return
 	}
 	n := &model.Notification{
-		UserID:      mentionedUserID,
-		ActorID:     actorID,
-		ActorName:   actorName,
-		Type:        model.NotifMention,
-		RepoID:      repo.ID,
-		RepoName:    repo.Name,
-		OwnerName:   repo.OwnerName,
-		SubjectID:   int64(subjectNumber),
-		SubjectURL:  subjectURL,
-		SubjectKind: kind,
+		UserID:       mentionedUserID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifMention,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(subjectNumber),
+		SubjectURL:   subjectURL,
+		SubjectTitle: subjectTitle,
+		SubjectKind:  kind,
 	}
 	if !s.create(ctx, &repo, n) {
 		return

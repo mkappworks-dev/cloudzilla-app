@@ -37,26 +37,26 @@
           <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
           <input id="history-q" type="search" name="q" placeholder="Search, e.g. author:daisy since:2026-05-01" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
         </form>
-        <details class="sm:relative" data-pop>
-          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Author <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
-          <form data-key="author" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3 space-y-2">
+        <details class="group/menu sm:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Author <span data-active hidden class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground"></span><svg class="text-muted-foreground group-open/menu:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form data-key="author" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-input bg-popover text-popover-foreground shadow-lg p-3 space-y-2">
             <label for="history-author" class="block text-[12px] font-medium text-muted-foreground">Author name or email</label>
             <input id="history-author" type="text" autocomplete="off" placeholder="daisy" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
             <button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
           </form>
         </details>
-        <details class="sm:relative" data-pop>
-          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Date <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
-          <form data-key="date" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3 space-y-2">
+        <details class="group/menu sm:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Date <span data-active hidden class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground"></span><svg class="text-muted-foreground group-open/menu:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form data-key="date" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-input bg-popover text-popover-foreground shadow-lg p-3 space-y-2">
             <div><label for="history-since" class="block text-[12px] font-medium text-muted-foreground mb-1">From</label><input id="history-since" type="date" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" /></div>
             <div><label for="history-until" class="block text-[12px] font-medium text-muted-foreground mb-1">To (inclusive)</label><input id="history-until" type="date" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" /></div>
-            <p class="text-[11px] text-muted-foreground">Author dates, in UTC.</p>
+            <p class="text-[11px] text-muted-foreground">Days in UTC, like the dates and times in the list.</p>
             <button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
           </form>
         </details>
-        <details class="sm:relative" data-pop>
-          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Merges <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
-          <form data-key="merges" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+        <details class="group/menu sm:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Merges <span data-active hidden class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground"></span><svg class="text-muted-foreground group-open/menu:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form data-key="merges" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-input bg-popover text-popover-foreground shadow-lg">
             <fieldset class="m-0 min-w-0 border-0 p-1">
               <legend class="sr-only">Filter by merges</legend>
               <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="merges" value="" checked class="h-4 w-4" />All commits</label>
@@ -283,6 +283,10 @@
     list.querySelectorAll('section').forEach(function (sec) { sec.hidden = !sec.querySelector('li:not([hidden])'); });
     var keys = ['author', 'since', 'until', 'merges'].filter(function (k) { return o[k]; });
     var filtered = keys.length || o.text;
+    [o.author ? 1 : 0, (o.since ? 1 : 0) + (o.until ? 1 : 0), o.merges ? 1 : 0].forEach(function (n, i) {
+      var b = document.querySelectorAll('#history-filter [data-active]')[i];
+      b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', n + (n === 1 ? ' filter' : ' filters') + ' set');
+    });
     var html = keys.map(function (k) { return '<a href="#" data-drop="' + k + '" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + esc(k + ':' + o[k]) + '">' + esc(k + ':' + o[k]) + ' ' + X + '</a>'; });
     if (o.text) html.push('<a href="#" data-drop="text" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + esc(o.text) + '">&ldquo;' + esc(o.text) + '&rdquo; ' + X + '</a>');
     var forced = /state=empty/.test(location.hash);

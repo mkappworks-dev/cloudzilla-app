@@ -23,20 +23,22 @@
       <p class="mt-1 text-[13px] text-muted-foreground">Issues that involve you across every repository.</p>
     </section>
 
+    <div class="flex items-center max-sm:gap-2">
+      <details id="scope-picker" class="sm:hidden relative shrink-0"></details>
+      <div class="max-sm:hidden min-w-0 flex-1">
     <nav data-scroll-strip aria-label="Issue filter" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="tabs">
       <a href="#assignee" data-scope="assignee" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Assigned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
       <a href="#author" data-scope="author" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Created by you <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="9 items">9</span></a>
       <a href="#mentions" data-scope="mentions" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Mentioned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="2 items">2</span></a>
-      <span class="ml-auto max-sm:hidden inline-flex items-center">
-        <a href="#open" data-state="open" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Open <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
-        <a href="#closed" data-state="closed" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Closed <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="21 items">21</span></a>
-      </span>
+      <a href="#all" data-scope="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="14 items">14</span></a>
     </nav>
-    <div class="sm:hidden mt-2">
+      </div>
+      <div class="min-w-0 max-sm:flex-1 sm:shrink-0">
       <nav id="state-tabs" data-scroll-strip aria-label="State" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <a href="#open" data-state="open" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Open <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
         <a href="#closed" data-state="closed" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Closed <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="21 items">21</span></a>
       </nav>
+      </div>
     </div>
 
     <div id="bar"></div>
@@ -88,7 +90,7 @@
     var pri = i.pri ? '<span class="inline-flex items-center text-xs px-1.5 py-0.5 rounded-full border whitespace-nowrap ' + PRI[i.pri] + '">' + i.pri + '</span>' : '';
     var c = i.c ? '<span class="inline-flex items-center gap-1" title="' + i.c + (i.c === 1 ? ' comment' : ' comments') + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>' + i.c + '</span>' : '';
     return '<li><a href="issue_detail.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">' +
-      '<div class="flex items-start gap-3 mb-1.5">' + ICON[i.state] + '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><span class="font-mono text-[12px] text-muted-foreground">' + i.repo + '</span><span class="opacity-50" aria-hidden="true">·</span>' + (i.priv ? '<span class="inline-flex items-center text-warning" title="Private" role="img" aria-label="Private"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>' : '') + '<p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + i.t +
+      '<div class="flex items-start gap-3 mb-1.5">' + ICON[i.state] + '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><span class="font-mono text-[12px] text-muted-foreground">' + i.repo + '</span><span class="opacity-50" aria-hidden="true">·</span>' + '<p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + (i.priv ? '<span class="inline-flex align-[-2px] mr-1.5 text-warning" title="Private" role="img" aria-label="Private"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>' : '') + '' + i.t +
       '</p>' + (i.state === st.state ? '' : '<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ' + BADGE[i.state][0] + '">' + BADGE[i.state][1] + '</span>') + '</div></div>' +
       '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap"><span class="font-mono">#' + i.n + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
       '<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">' + i.by[0].toUpperCase() + '</span><span>' + i.by + '</span><span class="opacity-50" aria-hidden="true">·</span><time>updated ' + i.when + '</time>' + labels +
@@ -163,16 +165,25 @@
       ? '<p class="text-muted-foreground">No ' + st.state + ' issues match these filters.</p><a href="#" data-clear class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>'
       : '<p class="text-muted-foreground">No ' + st.state + ' issues.</p>';
     document.querySelectorAll('#tabs a, #state-tabs a').forEach(function (a) {
-      var on = a.dataset.scope ? a.dataset.scope === st.scope : a.dataset.state === st.state;
+      var on = a.dataset.scope ? a.dataset.scope === (st.scope || 'all') : a.dataset.state === (st.state === 'ready' || st.state === 'draft' ? 'open' : st.state);
       a.className = on ? ON : OFF;
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    renderPicker();
     renderBar(rows.length);
   }
-  ['tabs', 'state-tabs'].forEach(function (id) {
+  // Below sm the scope tabs become this picker, beside Open and Closed.
+  function renderPicker() {
+    var tabs = [].slice.call(document.querySelectorAll('#tabs [data-scope]')), on = tabs.filter(function (a) { return a.hasAttribute('aria-current'); })[0];
+    document.getElementById('scope-picker').innerHTML = '<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden"><span class="sr-only">Show: </span>' + on.firstChild.textContent.trim() + CARET + '</summary>' +
+      '<ul class="absolute left-0 top-full z-50 mt-1.5 w-56 rounded-md border border-input bg-popover p-1 text-popover-foreground shadow-lg">' + tabs.map(function (a) {
+        return '<li><a href="#" data-scope="' + a.dataset.scope + '" class="flex h-9 items-center justify-between rounded-md px-2 text-[13px] hover:bg-accent' + (a === on ? ' bg-accent font-medium" aria-current="page' : '') + '">' + a.innerHTML + '</a></li>';
+      }).join('') + '</ul>';
+  }
+  ['tabs', 'state-tabs', 'scope-picker'].forEach(function (id) {
     document.getElementById(id).addEventListener('click', function (e) {
       var a = e.target.closest('a'); if (!a) return; e.preventDefault();
-      if (a.dataset.scope) st.scope = a.dataset.scope; else st.state = a.dataset.state;
+      if (a.dataset.scope) { st.scope = a.dataset.scope === 'all' ? '' : a.dataset.scope; document.getElementById('scope-picker').open = false; } else st.state = a.dataset.state;
       render();
     });
   });
@@ -191,7 +202,7 @@
     var input = document.getElementById('list-filter-search'); st.text = ''; apply(input.value); render();
   });
   document.addEventListener('click', function (e) {
-    document.querySelectorAll('#bar details[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+    document.querySelectorAll('#bar details[open], #scope-picker[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
   });
   render();
 })();

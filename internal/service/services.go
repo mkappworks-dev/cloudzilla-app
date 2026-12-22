@@ -245,7 +245,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Repo:               repoSvc,
 		Issue:              issueSvc,
 		Pull:               pullSvc,
-		Comment:            NewCommentService(stores.Comment, stores.Mention, userSvc, notifSvc, repoSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc),
+		Comment:            NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc),
 		SSHKey:             NewSSHKeyService(stores.SSHKey, stores.User, stores.DeployKey),
 		SigningKey:         NewSigningKeyService(stores.GPGKey, stores.SSHSigningKey),
 		Code:               code,

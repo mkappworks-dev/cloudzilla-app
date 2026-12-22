@@ -188,7 +188,7 @@ func TestNotification_Mention_BreaksThroughMuteAndResubscribes(t *testing.T) {
 	repo := env.publicRepo(t, ownerID)
 	env.mute(t, mutedID, repo.ID, model.ThreadKindPull, 4)
 
-	env.svc.NotifyMention(ctx, repo, env.actorID, "actor", mutedID, model.ThreadKindPull, 4, "/o/r/pulls/4")
+	env.svc.NotifyMention(ctx, repo, env.actorID, "actor", mutedID, model.ThreadKindPull, 4, "/o/r/pulls/4", "")
 
 	if got := env.count(t, mutedID); got != 1 {
 		t.Errorf("muted user got %d mention notifications, want 1", got)
@@ -209,7 +209,7 @@ func TestNotification_Mention_WithoutReadAccess_DoesNotSubscribe(t *testing.T) {
 	outsiderID := env.seedUser(t, "outsider")
 	repo := env.privateRepo(t, ownerID)
 
-	env.svc.NotifyMention(ctx, repo, env.actorID, "actor", outsiderID, model.ThreadKindIssue, 1, "/o/r/issues/1")
+	env.svc.NotifyMention(ctx, repo, env.actorID, "actor", outsiderID, model.ThreadKindIssue, 1, "/o/r/issues/1", "")
 
 	st, err := env.threads.Status(ctx, outsiderID, repo.ID, model.ThreadKindIssue, 1)
 	if err != nil {
@@ -259,7 +259,7 @@ func TestNotification_SetsSubjectKind(t *testing.T) {
 	env.svc.NotifyIssueComment(ctx, repo, model.Issue{Number: 1, AuthorID: ownerID}, env.actorID, "actor")
 	env.svc.NotifyPRReview(ctx, repo, model.PullRequest{Number: 2, AuthorID: ownerID}, env.actorID, "actor")
 	env.svc.NotifyDiscussionReply(ctx, repo, model.Discussion{Number: 3, AuthorID: ownerID}, env.actorID, "actor")
-	env.svc.NotifyMention(ctx, repo, env.actorID, "actor", mentionedID, model.ThreadKindPull, 2, "/o/r/pulls/2")
+	env.svc.NotifyMention(ctx, repo, env.actorID, "actor", mentionedID, model.ThreadKindPull, 2, "/o/r/pulls/2", "")
 	env.svc.NotifyRepoTransfer(ctx, model.RepoTransfer{ID: 9, RecipientID: mentionedID, RequesterID: env.actorID, RequesterName: "actor", RepoID: repo.ID, RepoName: repo.Name, OwnerName: repo.OwnerName})
 
 	got := env.subjectKinds(t, ownerID)

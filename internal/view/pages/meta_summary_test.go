@@ -21,7 +21,7 @@ func TestIssueDetail_PhoneOrderIsBodyThenSummaryThenTimeline(t *testing.T) {
 	if body < 0 || details < body || timeline < details {
 		t.Fatalf("want body card, then the metadata disclosure, then the timeline: %d %d %d", body, details, timeline)
 	}
-	if !strings.Contains(out, "ada, bo +1 · bug · P1 · No milestone") {
+	if !strings.Contains(out, ">ada, bo +1 · bug · P1 · No milestone<") {
 		t.Errorf("summary line missing or wrong:\n%s", out[details:timeline])
 	}
 	if !strings.Contains(out[details:timeline], `aria-label="Issue metadata"`) {
@@ -35,7 +35,7 @@ func TestIssueNew_TitleComesBeforeTheMetadataSummary(t *testing.T) {
 	if title < 0 || details < title || body < details {
 		t.Fatalf("want Title, then the summary, then Description: %d %d %d", title, details, body)
 	}
-	if !strings.Contains(out, "No assignees · No labels · No priority · No milestone") {
+	if !strings.Contains(out, ">None set<") {
 		t.Error("the no-JavaScript summary line is missing")
 	}
 }

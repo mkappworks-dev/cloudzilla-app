@@ -185,7 +185,7 @@ Mocks show the happy path. These real states are not drawn:
   `wrong` for the inline refusal, or open `?identity_error=1`); `?identity_locked=1` opens it locked (titled for the
   lock, offering Sign out and Reset password) after too many wrong attempts, with Confirm disabled and the unlock time.
 - **Without JavaScript.** Any mock with `?nojs=1` applies the app's no-script stylesheet: controls marked `js-only`
-  (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the drop-files hint, Copy buttons, Go to
+  (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the hint about images, Copy buttons, Go to
   file) hide, and the header shows its Search link and labelled Sign out. The page's own scripts still run.
 - **Confirming in the identity dialog.** `settings.html`, `org_settings.html`, `account_settings.html` and
   `admin_user.html` load `identity-dialog.js`, which draws the same dialog for every form marked `data-confirm-identity`
@@ -215,6 +215,7 @@ Some controls and forms have no behaviour. In particular:
   webhook, Save changes, member Role selects, and Save profile): these do not persist changes; several forms suppress
   submission without feedback.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
+- **Mock-only state:** `?repo=private` on any repository page shows the header of a private repository.
 - **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
   HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
   account with no repositories.
@@ -272,6 +273,7 @@ Some controls and forms have no behaviour. In particular:
   description editors, where the list's Edit action lands.
 - **Mock-only state:** `issue_detail_closed.html?reason=not_planned` draws an issue closed by hand as not planned (the
   Closed · not planned badge and the timeline event); `issues_closed.html` shows one row closed as not planned.
+  `?visibility=private` on `issue_detail.html` and `issue_detail_closed.html` draws the Private badge.
 - **Mock-only state:** `discussions.html?q=tracing+sort:comments` draws a search with its chip and result count, and
   `?q=zzz` the no-match state. `discussion_detail.html` draws replies as threads, with the inline Reply form;
   `?reply_to=2` opens the form for that reply, as the page does without Alpine.

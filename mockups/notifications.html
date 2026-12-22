@@ -17,7 +17,10 @@
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
-  <h1 class="mb-5 text-2xl font-semibold tracking-tight">Notifications</h1>
+  <div class="mb-5 flex items-center justify-between gap-3">
+    <h1 class="text-2xl font-semibold tracking-tight">Notifications</h1>
+    <a href="account_settings.html#notifications" class="md:hidden shrink-0 h-8 px-3 inline-flex items-center border border-input rounded-md bg-card text-[13px] hover:bg-accent" aria-label="Notification settings">Settings</a>
+  </div>
 
   <div id="notifications-view" class="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[210px_1fr]">
     <aside class="sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent" aria-label="Notification filters">
@@ -34,35 +37,35 @@
       <form id="notifications-form" onsubmit="return false" class="border border-border rounded-md bg-card overflow-hidden" aria-label="Notifications">
         <div id="bar-idle" class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[12px] text-muted-foreground">
           <input type="checkbox" id="select-all-idle" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all notifications on this page"/>
-          <span id="view-count"></span>
+          <span id="view-count" class="whitespace-nowrap"></span>
           <span class="flex-1"></span>
-          <button type="button" id="mark-all" class="h-7 px-2.5 text-[12px] text-foreground border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
+          <button type="button" id="mark-all" class="shrink-0 h-7 px-2.5 text-[12px] text-foreground whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-            Mark all as read
+            <span class="sm:hidden">Mark all read</span><span class="max-sm:hidden">Mark all as read</span>
           </button>
         </div>
-        <div id="bar-selected" hidden class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[13px]">
+        <div id="bar-selected" hidden class="flex max-sm:flex-wrap items-center gap-3 max-sm:gap-y-1.5 max-sm:py-2 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[13px]">
           <input type="checkbox" id="select-all-sel" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all notifications on this page"/>
-          <span class="font-semibold" id="sel-some"><span id="sel-count">0</span> selected</span>
-          <span class="font-semibold" id="sel-everything" hidden>All <span id="sel-total">0</span> threads selected</span>
-          <button type="button" id="select-pages" hidden class="text-[12px] font-medium text-primary underline underline-offset-2">Select all 0 threads</button>
-          <button type="button" id="clear-pages" hidden class="text-[12px] font-medium text-primary underline underline-offset-2">Clear selection</button>
+          <span class="font-semibold whitespace-nowrap" id="sel-some"><span id="sel-count">0</span> selected</span>
+          <span class="font-semibold whitespace-nowrap" id="sel-everything" hidden>All <span id="sel-total">0</span> threads selected</span>
+          <button type="button" id="select-pages" hidden class="text-[12px] font-medium whitespace-nowrap text-primary underline underline-offset-2">Select all 0 threads</button>
+          <button type="button" id="clear-pages" hidden class="text-[12px] font-medium whitespace-nowrap text-primary underline underline-offset-2">Clear selection</button>
           <span class="flex-1"></span>
-          <button type="button" id="bulk-done" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
+          <button type="button" id="bulk-done" title="Mark as read" class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-            Mark as read
+            <span class="max-lg:sr-only">Mark as read</span>
           </button>
-          <button type="button" id="bulk-unread" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
+          <button type="button" id="bulk-unread" title="Mark as unread" class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
-            Mark as unread
+            <span class="max-lg:sr-only">Mark as unread</span>
           </button>
-          <button type="button" id="bulk-save" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5" title="Keep the selected threads past the read-notification cleanup">
+          <button type="button" id="bulk-save" class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5" title="Keep the selected threads past the read-notification cleanup">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>
-            <span id="bulk-save-label">Save</span>
+            <span id="bulk-save-label" class="max-lg:sr-only">Save</span>
           </button>
-          <button type="button" id="bulk-mute" title="Mute the selected threads" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
+          <button type="button" id="bulk-mute" title="Mute the selected threads" class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M13.7 21a2 2 0 01-3.4 0M18.6 13A17 17 0 0118 8M6.3 6.3A6 6 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.3-5M1 1l22 22"/></svg>
-            Unsubscribe
+            <span class="max-lg:sr-only">Unsubscribe</span>
           </button>
         </div>
         <div id="groups"></div>
@@ -123,13 +126,14 @@
     { id: 1, kind: 'pull', num: 341, saved: true, repo: 'mkappworks/cloudzilla', type: 'review', title: 'Add OAuth scopes to access tokens', text: '@daisy reviewed PR #341', by: 'daisy', when: '12 minutes ago', read: false, thread: true },
     { id: 9, kind: 'pull', num: 344, repo: 'mkappworks/cloudzilla', type: 'review', title: 'Retry webhook deliveries with jitter', text: '@yumi requested your review on PR #344', by: 'yumi', when: '30 minutes ago', read: false, thread: true },
     { id: 10, repo: 'mkappworks/cloudzilla', type: 'run', title: 'CI on main', text: 'Run #512 failed', by: 'c', when: '45 minutes ago', read: false, thread: false },
-    { id: 2, kind: 'issue', num: 356, repo: 'mkappworks/cloudzilla', type: 'mention', title: 'Flaky test on push', text: '@yumi mentioned you', by: 'yumi', when: '1 hour ago', read: false, thread: true },
+    { id: 2, kind: 'issue', num: 356, repo: 'mkappworks/cloudzilla', type: 'mention', title: 'Flaky test on push', text: '@yumi mentioned you in issue #356', by: 'yumi', when: '1 hour ago', read: false, thread: true },
     { id: 13, kind: 'pull', num: 346, repo: 'mkappworks/cloudzilla', type: 'automerge', title: 'Stream release notes to the changelog', text: '@daisy turned off auto-merge on PR #346', by: 'daisy', when: '2 hours ago', read: false, thread: true },
     { id: 3, kind: 'pull', num: 338, repo: 'mkappworks/cloudzilla', type: 'merged', title: 'Cache avatar lookups per request', text: '@daisy merged PR #338', by: 'daisy', when: '3 hours ago', read: true, thread: true },
     { id: 14, repo: '', type: 'followed', title: '', text: '@tomas-berg started following you', by: 'tomas-berg', when: '5 hours ago', read: false, thread: false },
     { id: 4, kind: 'issue', num: 298, saved: true, repo: 'mkappworks/ingest-pipeline', type: 'comment', title: 'Replay window UI', text: '@kiyo commented on issue #298', by: 'kiyo', when: 'yesterday', read: false, thread: true },
     { id: 11, kind: 'issue', num: 301, repo: 'mkappworks/ingest-pipeline', type: 'assigned', title: 'Backfill drops late events', text: '@kiyo assigned you to issue #301', by: 'kiyo', when: 'yesterday', read: false, thread: true },
     { id: 5, kind: 'pull', num: 319, repo: 'acme-corp/api', type: 'review', title: 'Rate-limit middleware', text: '@kiyo reviewed PR #319', by: 'kiyo', when: 'yesterday', read: true, thread: true },
+    { id: 16, kind: 'pull', repo: 'acme-corp/api', type: 'mention', title: 'Pull request #312', text: '@kiyo mentioned you', by: 'kiyo', when: 'Nov 4, 2026', read: true, thread: true },
     { id: 15, kind: 'pull', num: 317, repo: 'acme-corp/api', type: 'prclosed', title: 'Drop the legacy session header', text: '@kiyo closed PR #317', by: 'kiyo', when: 'Nov 4, 2026', read: false, thread: true },
     { id: 6, repo: 'acme-corp/api', type: 'transfer', title: '', text: '@daisy wants to transfer a repository to you', by: 'daisy', when: 'Nov 3, 2026', read: false, thread: false },
     { id: 12, repo: 'acme-corp/api', type: 'mirror', title: 'The source repository was not found, or the stored credentials were rejected.', text: 'Mirror sync is failing', by: 'c', when: 'Nov 3, 2026', read: true, thread: false },
@@ -162,7 +166,7 @@
 
   function row(n) {
     var title = n.title
-      ? '<span class="text-[13.5px] max-lg:flex max-lg:min-w-0 ' + (n.read ? 'text-muted-foreground' : 'font-semibold') + '"><span class="max-lg:truncate">' + n.title + '</span>' + (n.num ? '<span class="lg:hidden shrink-0 ml-1 font-mono font-normal text-muted-foreground">#' + n.num + '</span>' : '') + '</span><span class="text-[12px] text-muted-foreground ml-2 max-lg:ml-0 max-lg:block max-lg:truncate">' + n.text + '</span>'
+      ? '<span class="text-[13.5px] max-lg:flex max-lg:min-w-0 ' + (n.read ? 'text-muted-foreground' : 'font-semibold') + '"><span class="max-lg:line-clamp-2">' + n.title + '</span>' + (n.num ? '<span class="lg:hidden shrink-0 ml-1 font-mono font-normal text-muted-foreground">#' + n.num + '</span>' : '') + '</span><span class="text-[12px] text-muted-foreground ml-2 max-lg:ml-0 max-lg:line-clamp-2">' + n.text + '</span>'
       : '<span class="text-[13.5px] ' + (n.read ? 'text-muted-foreground' : 'font-semibold') + '">' + n.text + '</span>';
     var ic = shape(n);
     var box = '<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border ' + (n.read ? 'opacity-65' : ICON[n.type][0]) + '"><svg width="14" height="14" viewBox="0 0 ' + (ic[1] ? '16 16' : '24 24') + '" ' + (ic[1] ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.75"') + ' aria-hidden="true">' + ic[0] + '</svg></span>';
@@ -182,7 +186,7 @@
       (n.read ? '<span class="shrink-0 w-[7px] h-[7px]" aria-hidden="true"></span>' : '<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" role="img" aria-label="Unread"></span>') +
       '<input type="checkbox" name="ids" value="' + n.id + '" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select notification"' + (selected[n.id] ? ' checked' : '') + '/>' + box +
       '<a href="' + (n.kind === 'pull' ? 'pr.html' : n.type === 'run' ? 'actions_run.html' : n.type === 'mirror' ? 'settings.html#mirror' : n.type === 'followed' ? 'profile.html' : 'issue_detail.html') + '" class="min-w-0 flex-1 truncate max-lg:whitespace-normal">' + title + '</a>' +
-      (n.count > 1 ? '<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + mark + '<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3"><span class="max-sm:hidden inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
+      (n.count > 1 ? '<span class="max-sm:hidden max-lg:touch:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + mark + '<div class="group/right relative shrink-0 sm:w-[150px] touch:w-auto! h-7 flex items-center justify-end gap-3"><span class="max-sm:hidden max-lg:touch:hidden inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
       '<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible"><span class="max-sm:hidden">' + n.when + '</span><span class="sm:hidden">' + shortWhen(n.when) + '</span></time>' +
       '<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:static touch:opacity-100">' + done + save + mute + '</div></div></div></li>';
   }
@@ -246,7 +250,7 @@
     document.getElementById('filters').innerHTML = [['Inbox', 'inbox'], ['Unread', 'unread'], ['Read', 'read'], ['Saved', 'saved']].map(function (f) {
       var on = f[1] === filter;
       return '<a href="#" data-filter="' + f[1] + '" class="' + NAV + (on ? ' bg-accent font-semibold' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + f[0] + '</span>' + (reason || repo || text
-        ? '<span class="text-[12px] text-muted-foreground whitespace-nowrap" title="' + count(f[1]) + ' of ' + countAll(f[1]) + ' match the filters"><span class="font-mono text-foreground">' + count(f[1]) + '</span> of <span class="font-mono">' + countAll(f[1]) + '</span></span>'
+        ? '<span class="text-[12px] text-muted-foreground whitespace-nowrap" title="' + count(f[1]) + ' of ' + countAll(f[1]) + ' match the filters"><span class="font-mono text-foreground">' + count(f[1]) + '</span>' + (on ? ' of <span class="font-mono">' + countAll(f[1]) + '</span>' : '') + '</span>'
         : f[1] === 'inbox' && count('inbox') === count('unread') ? '' : '<span class="font-mono text-[12px] text-muted-foreground">' + count(f[1]) + '</span>') + '</a>';
     }).join('');
     syncBar();

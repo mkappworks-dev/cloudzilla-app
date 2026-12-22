@@ -2663,7 +2663,7 @@ func issueNewSidebarState(data view.IssueNewData) string {
 	return "{ open: null, assignees: " + components.JSLiteral(assignees) + ", labels: " + components.JSLiteral(labels) +
 		", priority: '', milestone: '', linkedPulls: [], toggle(a, v) { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) }" +
 		", labelNames: " + components.JSLiteral(labelNames) + ", milestoneNames: " + components.JSLiteral(milestoneNames) +
-		", summary() { const n = " + components.MetaNamesJS + "; return [n(this.assignees, 'No assignees'), n(this.labels.map(id => this.labelNames[id] || id), 'No labels'), this.priority || 'No priority', this.milestoneNames[this.milestone] || 'No milestone'].join(' · ') } }"
+		", summary() { const n = " + components.MetaNamesJS + ", s = " + components.MetaSummaryJS + "; return s([[n(this.assignees), 'No assignees'], [n(this.labels.map(id => this.labelNames[id] || id)), 'No labels'], [this.priority, 'No priority'], [this.milestoneNames[this.milestone], 'No milestone']]) } }"
 }
 
 // issueNewMetaSummary is the summary line before Alpine takes it over: the template's preset assignees and labels.
@@ -2675,10 +2675,10 @@ func issueNewMetaSummary(data view.IssueNewData) string {
 		}
 	}
 	return components.MetaSummary(
-		components.MetaNames(data.PresetAssignees, "No assignees"),
-		components.MetaNames(labels, "No labels"),
-		"No priority",
-		"No milestone",
+		components.MetaGroup{Value: components.MetaNames(data.PresetAssignees), Empty: "No assignees"},
+		components.MetaGroup{Value: components.MetaNames(labels), Empty: "No labels"},
+		components.MetaGroup{Empty: "No priority"},
+		components.MetaGroup{Empty: "No milestone"},
 	)
 }
 

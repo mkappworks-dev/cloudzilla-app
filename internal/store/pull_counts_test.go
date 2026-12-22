@@ -82,6 +82,7 @@ func TestPullStore_CountsForUser(t *testing.T) {
 		"assigned:open": 1, "assigned:closed": 1,
 		"review_requested:open": 1, "review_requested:closed": 1,
 		"mentioned:open": 1, "mentioned:closed": 1,
+		"all:open": 4, "all:closed": 4,
 	}
 	for k, v := range want {
 		if got[k] != v {

@@ -26,6 +26,12 @@
     var menu = root.querySelector('[data-saved-replies-menu]');
     menu.hidden = !open;
     menu.innerHTML = open ? pickerHTML() : '';
+    if (open) {
+      var r = root.querySelector('[data-saved-replies-toggle]').getBoundingClientRect();
+      menu.style.cssText = 'position:fixed;z-index:50;width:0;height:0;top:' + r.bottom + 'px;left:' + r.right + 'px';
+      var over = menu.firstElementChild.getBoundingClientRect().bottom + 8 - window.innerHeight;
+      if (over > 0) menu.style.top = r.bottom - over + 'px';
+    }
     root.querySelector('[data-saved-replies-toggle]').setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   function insert(root, body) {
@@ -45,6 +51,9 @@
       setPicker(root, opening);
       if (opening) root.querySelector('[data-saved-reply-body]').focus();
     }
+  });
+  window.addEventListener('scroll', function () {
+    document.querySelectorAll('[data-saved-replies]').forEach(function (r) { setPicker(r, false); });
   });
   document.addEventListener('keydown', function (e) {
     var root = e.target.closest && e.target.closest('[data-saved-replies]');

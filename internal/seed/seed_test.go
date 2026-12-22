@@ -89,6 +89,10 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 		t.Errorf("%d merged events have no commit count", n)
 	}
 
+	if n := count(t, db, `SELECT count(*) FROM users u WHERE u.username <> 'ghost' AND NOT EXISTS (SELECT 1 FROM saved_replies s WHERE s.user_id = u.id)`); n != 0 {
+		t.Errorf("%d people have no saved replies", n)
+	}
+
 	if _, _, err := svcs.User.Authenticate(ctx, seed.AdminEmail, seed.DefaultPassword); err != nil {
 		t.Errorf("admin cannot sign in with the default password: %v", err)
 	}
@@ -117,6 +121,7 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 	for _, c := range []struct{ name, query string }{
 		{"issue open", `SELECT count(*) FROM issues WHERE state = 'open'`},
 		{"issue closed", `SELECT count(*) FROM issues WHERE state = 'closed'`},
+		{"private repository the superadmin owns", `SELECT count(*) FROM repositories r JOIN users u ON u.username = r.owner_name WHERE r.private AND u.is_superadmin`},
 		{"pull open", `SELECT count(*) FROM pull_requests WHERE state = 'open' AND NOT is_draft`},
 		{"pull draft", `SELECT count(*) FROM pull_requests WHERE state = 'open' AND is_draft`},
 		{"pull merged", `SELECT count(*) FROM pull_requests WHERE state = 'merged'`},
@@ -176,6 +181,7 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 			AND EXISTS (SELECT 1 FROM issue_labels l WHERE l.issue_id = i.id) AND EXISTS (SELECT 1 FROM issue_assignees a WHERE a.issue_id = i.id)
 			AND EXISTS (SELECT 1 FROM comments c WHERE c.issue_id = i.id))`},
 		{"locked issue", `EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = r.id AND i.is_locked)`},
+		{"private issue with an assignee", `EXISTS (SELECT 1 FROM issues i JOIN issue_assignees a ON a.issue_id = i.id WHERE i.repo_id = r.id AND i.visibility = 'private')`},
 		{"issue closed as not planned", `EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = r.id AND i.close_reason = 'not_planned')`},
 		{"open pull request with a review and line comments", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'open' AND NOT p.is_draft
 			AND EXISTS (SELECT 1 FROM pull_reviews v WHERE v.pull_id = p.id) AND EXISTS (SELECT 1 FROM pull_line_comments l WHERE l.pull_id = p.id))`},

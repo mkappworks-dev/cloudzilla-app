@@ -24,6 +24,8 @@ const DIFF_WRAP_ROUTE = "/assets/diff-wrap.js";
 const DIFF_WRAP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "diff-wrap.js");
 const POPOVER_ROUTE = "/assets/popover-fit.js";
 const POPOVER_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "popover-fit.js");
+const TOOLBAR_ROUTE = "/assets/markdown-toolbar.js";
+const TOOLBAR_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "markdown-toolbar.js");
 const CACHE_DIR = path.join(ROOT, ".cache");
 const CSS_OUT = path.join(CACHE_DIR, "tailwind.css");
 
@@ -106,6 +108,8 @@ http
         file = DIFF_WRAP_FILE;
       } else if (pathname === POPOVER_ROUTE) {
         file = POPOVER_FILE;
+      } else if (pathname === TOOLBAR_ROUTE) {
+        file = TOOLBAR_FILE;
       } else {
         file = resolveFile(pathname);
       }

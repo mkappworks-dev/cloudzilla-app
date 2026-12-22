@@ -32,7 +32,7 @@ templ MarkdownEditorCompact(id, name, content, placeholder string, rows int, tex
 templ markdownEditor(o mdEditorOpts) {
 	{{ paneHeight := mdPaneHeight(o) }}
 	<div class={ "md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans has-[textarea[aria-invalid=true]]:border-destructive", o.compact) } data-md-editor data-md-plain?={ o.plain }>
-		<div class={ "js-only flex items-center gap-2 border-b border-border group-data-[md-plain]/md:hidden", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
+		<div class={ "js-only flex items-center gap-2 @container/md-bar border-b border-border group-data-[md-plain]/md:hidden", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
 			<div role="tablist" aria-label="Editor mode" class="flex">
 				<button type="button" role="tab" id={ o.id + "-tab-write" } aria-controls={ o.id + "-pane-write" } tabindex="0" data-md-tab="write" aria-selected="true" class={ mdTabClass(o.compact), "border-foreground text-foreground font-medium" }>Write</button>
 				<button
@@ -50,42 +50,34 @@ templ markdownEditor(o mdEditorOpts) {
 					class={ mdTabClass(o.compact), "border-transparent text-muted-foreground hover:text-foreground" }
 				>Preview</button>
 			</div>
-			<div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting">
-				@mdToolbarButton("bold", "Bold", o.compact) {
-					<path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path>
+			<div class="ml-auto flex items-center gap-0.5 text-muted-foreground" role="group" aria-label="Formatting">
+				for _, t := range mdTools {
+					@mdToolbarButton(t, o.compact)
 				}
-				@mdToolbarButton("italic", "Italic", o.compact) {
-					<line x1="19" y1="4" x2="10" y2="4"></line>
-					<line x1="14" y1="20" x2="5" y2="20"></line>
-					<line x1="15" y1="4" x2="9" y2="20"></line>
-				}
-				@mdToolbarButton("code", "Code", o.compact) {
-					<polyline points="16 18 22 12 16 6"></polyline>
-					<polyline points="8 6 2 12 8 18"></polyline>
-				}
-				@mdToolbarButton("link", "Insert link", o.compact) {
-					<path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path>
-					<path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path>
-				}
-				@mdToolbarButton("quote", "Quote", o.compact) {
-					<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"></path>
-					<path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path>
-				}
-				@mdToolbarButton("list", "Bulleted list", o.compact) {
-					<line x1="9" y1="6" x2="20" y2="6"></line>
-					<line x1="9" y1="12" x2="20" y2="12"></line>
-					<line x1="9" y1="18" x2="20" y2="18"></line>
-					<circle cx="4.5" cy="6" r="1"></circle>
-					<circle cx="4.5" cy="12" r="1"></circle>
-					<circle cx="4.5" cy="18" r="1"></circle>
-				}
-				@mdToolbarButton("task", "Task list", o.compact) {
-					<rect x="3" y="5" width="6" height="6" rx="1"></rect>
-					<path d="M3 17l2 2 4-4"></path>
-					<line x1="13" y1="8" x2="21" y2="8"></line>
-					<line x1="13" y1="17" x2="21" y2="17"></line>
-				}
+				<button type="button" data-md-attach aria-label="Attach images" title="Attach images" class={ mdToolbarButtonClass(o.compact), "hidden in-data-attachments-url:grid" }>
+					@mdIcon("attach")
+				</button>
 				@mdSavedReplies(o.compact)
+				<button type="button" popovertarget={ o.id + "-more" } aria-label="More formatting" title="More formatting" class={ mdToolbarButtonClass(o.compact), "grid @md/md-bar:hidden" }>
+					@mdIcon("more")
+				</button>
+				<div id={ o.id + "-more" } popover data-md-more role="group" aria-label="More formatting" class="fixed inset-auto m-0 w-52 rounded-md border border-border bg-popover text-popover-foreground shadow-lg p-1 text-[13px]">
+					for _, t := range mdTools {
+						if t.tier != mdToolAlways {
+							<button type="button" data-md-action={ t.action } class={ mdMenuItemClass, templ.KV("@min-[19.7rem]/md-bar:hidden", t.tier == mdToolMedium) }>
+								@mdIcon(t.action)
+								{ t.label }
+							</button>
+						}
+					}
+					<div class="relative" data-saved-replies>
+						<button type="button" data-saved-replies-toggle aria-haspopup="true" aria-expanded="false" class={ mdMenuItemClass }>
+							@mdIcon("reply")
+							Insert a saved reply
+						</button>
+						<div data-saved-replies-menu hidden></div>
+					</div>
+				</div>
 			</div>
 		</div>
 		<div id={ o.id + "-pane-write" } role="tabpanel" aria-labelledby={ o.id + "-tab-write" } data-md-pane="write">
@@ -109,22 +101,87 @@ templ markdownEditor(o mdEditorOpts) {
 	</div>
 }
 
-templ mdToolbarButton(action, label string, compact bool) {
-	<button type="button" data-md-action={ action } aria-label={ label } title={ label } class={ "shrink-0 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground", templ.KV("h-7 w-7", !compact), templ.KV("h-6 w-6", compact) }>
-		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-			{ children... }
-		</svg>
+type mdToolTier int
+
+// The narrowest toolbar a tool still shows in; in a narrower one it moves to the More menu.
+const (
+	mdToolAlways mdToolTier = iota
+	mdToolMedium
+	mdToolWide
+)
+
+type mdTool struct {
+	action, label string
+	tier          mdToolTier
+}
+
+var mdTools = []mdTool{
+	{"bold", "Bold", mdToolAlways},
+	{"italic", "Italic", mdToolAlways},
+	{"code", "Code", mdToolMedium},
+	{"link", "Insert link", mdToolMedium},
+	{"quote", "Quote", mdToolWide},
+	{"list", "Bulleted list", mdToolWide},
+	{"task", "Task list", mdToolWide},
+}
+
+const mdMenuItemClass = "flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground touch:py-2.5 [&_svg]:text-muted-foreground"
+
+func mdToolbarButtonClass(compact bool) string {
+	base := "shrink-0 place-items-center rounded-sm hover:bg-accent hover:text-foreground"
+	if compact {
+		return base + " h-6 w-6"
+	}
+	return base + " h-7 w-7"
+}
+
+templ mdToolbarButton(t mdTool, compact bool) {
+	<button
+		type="button"
+		data-md-action={ t.action }
+		aria-label={ t.label }
+		title={ t.label }
+		class={ mdToolbarButtonClass(compact),
+			templ.KV("grid", t.tier == mdToolAlways),
+			templ.KV("hidden @min-[19.7rem]/md-bar:grid", t.tier == mdToolMedium),
+			templ.KV("hidden @md/md-bar:grid", t.tier == mdToolWide) }
+	>
+		@mdIcon(t.action)
 	</button>
+}
+
+templ mdIcon(name string) {
+	<svg width="13" height="13" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+		switch name {
+			case "bold":
+				<path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path>
+			case "italic":
+				<line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line>
+			case "code":
+				<polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline>
+			case "link":
+				<path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path>
+			case "quote":
+				<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path>
+			case "list":
+				<line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle>
+			case "task":
+				<rect x="3" y="5" width="6" height="6" rx="1"></rect><path d="M3 17l2 2 4-4"></path><line x1="13" y1="8" x2="21" y2="8"></line><line x1="13" y1="17" x2="21" y2="17"></line>
+			case "attach":
+				<path d="M21.4 11.6l-8.5 8.5a5.5 5.5 0 01-7.8-7.8l8.5-8.5a3.7 3.7 0 015.2 5.2l-8.5 8.5a1.8 1.8 0 01-2.6-2.6l7.8-7.8"></path>
+			case "reply":
+				<polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path>
+			case "more":
+				<circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle>
+		}
+	</svg>
 }
 
 // mdSavedReplies opens the viewer's saved replies; saved-replies.js fetches the picker into the menu slot.
 templ mdSavedReplies(compact bool) {
-	<div class="relative" data-saved-replies>
-		<button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class={ "shrink-0 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground", templ.KV("h-7 w-7", !compact), templ.KV("h-6 w-6", compact) }>
-			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-				<polyline points="9 14 4 9 9 4"></polyline>
-				<path d="M20 20v-7a4 4 0 00-4-4H4"></path>
-			</svg>
+	<div class="relative hidden @md/md-bar:block" data-saved-replies>
+		<button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class={ mdToolbarButtonClass(compact), "grid" }>
+			@mdIcon("reply")
 		</button>
 		<div data-saved-replies-menu hidden></div>
 	</div>

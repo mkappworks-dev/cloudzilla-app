@@ -68,6 +68,13 @@ func reasonClause(reason string) string {
 	return ""
 }
 
+// subjectVisible is a predicate on alias n for the user ID in placeholder u: false for a private issue issueVisibleTo
+// keeps from them. Create-time checks are not enough, since a role can be lost and an issue made private later.
+func subjectVisible(n, u string) string {
+	return `NOT EXISTS (SELECT 1 FROM issues si WHERE ` + n + `.subject_kind = 'issue' AND si.repo_id = ` + n + `.repo_id
+		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)`
+}
+
 // NotificationStore provides database operations for in-app notifications.
 type NotificationStore struct{ db *sql.DB }
 
@@ -89,7 +96,7 @@ func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) e
 func (s *NotificationStore) ListByUser(ctx context.Context, userID int64) ([]model.Notification, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+notificationCols+`
-		 FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`,
+		 FROM notifications n WHERE user_id = $1 AND `+subjectVisible("n", "$1")+` ORDER BY created_at DESC LIMIT 50`,
 		userID,
 	)
 	if err != nil {
@@ -122,14 +129,14 @@ func (s *NotificationStore) MarkRead(ctx context.Context, id, userID int64) erro
 }
 
 // ListUnreadReadable returns userID's unread notifications on repos the user
-// can still read, and those that name no repo; access may have been revoked
+// can still read, private issues they cannot see left out, and those that name no repo; access may have been revoked
 // since a notification was created. A repository transfer still offered to
 // the user counts as readable, since its repo isn't until they accept.
 func (s *NotificationStore) ListUnreadReadable(ctx context.Context, userID int64) ([]model.Notification, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT n.id, n.user_id, n.actor_id, n.actor_name, n.type, COALESCE(n.repo_id, 0), n.repo_name, n.owner_name, n.subject_id, n.subject_url, n.subject_title, COALESCE(n.subject_kind, ''), n.read, n.created_at
 		 FROM notifications n LEFT JOIN repositories r ON r.id = n.repo_id
-		 WHERE n.user_id = $1 AND n.read = FALSE AND (n.repo_id IS NULL OR `+readableBy("r", "$1")+`
+		 WHERE n.user_id = $1 AND n.read = FALSE AND `+subjectVisible("n", "$1")+` AND (n.repo_id IS NULL OR `+readableBy("r", "$1")+`
 		    OR n.type = 'repo_transfer' AND EXISTS (SELECT 1 FROM repo_transfers t
 		       WHERE t.id = n.subject_id AND t.recipient_id = n.user_id AND t.expires_at > NOW()))
 		 ORDER BY n.created_at DESC`,
@@ -344,7 +351,7 @@ type NotifFilter struct {
 func threadRows(f NotifFilter, userID int64) (string, []any) {
 	args := []any{userID}
 	q := `SELECT n.*, CASE WHEN n.subject_kind IS NULL THEN n.id END AS solo
-		FROM notifications n WHERE n.user_id = $1` + filterClause(f.State) + reasonClause(f.Reason)
+		FROM notifications n WHERE n.user_id = $1 AND ` + subjectVisible("n", "$1") + filterClause(f.State) + reasonClause(f.Reason)
 	if f.Repo != "" {
 		args = append(args, f.Repo)
 		q += ` AND LOWER(n.owner_name || '/' || n.repo_name) = LOWER($` + strconv.Itoa(len(args)) + `)`
@@ -449,4 +456,14 @@ func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) 
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// IssueHiddenFrom reports whether the repo's issue number is a private issue that issueVisibleTo keeps from the user.
+func (s *NotificationStore) IssueHiddenFrom(ctx context.Context, repoID, number, userID int64) (bool, error) {
+	var hidden bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $1 AND i.number = $2 AND NOT `+issueVisibleTo("i", "$3")+`)`,
+		repoID, number, userID,
+	).Scan(&hidden)
+	return hidden, err
 }

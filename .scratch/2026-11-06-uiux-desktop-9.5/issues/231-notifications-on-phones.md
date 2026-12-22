@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 54–56; Claude shard 1 (22), shard 5 (35 and
 36), shard 6 (29) and shard 8 (4). States `notifications`, `w11-notifications-saved`, `w11-notifications-search`,
@@ -23,5 +23,10 @@ shortcuts, in the desktop sidebar, are missing.
 
 ## Acceptance criteria
 
-- [ ] At 390 no label wraps inside a button and Saved is visible with a filter on
-- [ ] Mock and real match in both themes
+- [x] At 390 no label wraps inside a button and Saved is visible with a filter on
+- [x] Mock and real match in both themes
+
+## Comments
+
+Also fixed on the way: the bulk bar broke its labels at 390 (icons below `lg`), and on touch at 820 the row actions
+covered the "N updates" pill and the avatar, both now hidden there. The settings link was already in the sidebar at 820.

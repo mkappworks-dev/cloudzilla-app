@@ -547,6 +547,7 @@ func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string
 		assigned        = `EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = p.id AND pa.user_id = $1)`
 		reviewRequested = `EXISTS (SELECT 1 FROM pull_reviews prv WHERE prv.pull_id = p.id AND prv.author_id = $1 AND prv.state = 'requested')`
 		mentioned       = `EXISTS (SELECT 1 FROM mentions m JOIN comments c ON c.id = m.comment_id WHERE c.pull_id = p.id AND m.user_id = $1)`
+		all             = `(` + created + ` OR ` + assigned + ` OR ` + reviewRequested + ` OR ` + mentioned + `)`
 	)
 	sub := func(state, cond string) string {
 		return `(SELECT COUNT(*) FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
@@ -556,9 +557,10 @@ func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string
 		sub("open", created) + `, ` + sub("closed", created) + `, ` +
 		sub("open", assigned) + `, ` + sub("closed", assigned) + `, ` +
 		sub("open", reviewRequested) + `, ` + sub("closed", reviewRequested) + `, ` +
-		sub("open", mentioned) + `, ` + sub("closed", mentioned)
-	var co, cc, ao, ac, ro, rc, mo, mc int
-	if err := s.db.QueryRowContext(ctx, q, userID).Scan(&co, &cc, &ao, &ac, &ro, &rc, &mo, &mc); err != nil {
+		sub("open", mentioned) + `, ` + sub("closed", mentioned) + `, ` +
+		sub("open", all) + `, ` + sub("closed", all)
+	var co, cc, ao, ac, ro, rc, mo, mc, allOpen, allClosed int
+	if err := s.db.QueryRowContext(ctx, q, userID).Scan(&co, &cc, &ao, &ac, &ro, &rc, &mo, &mc, &allOpen, &allClosed); err != nil {
 		return nil, fmt.Errorf("pull counts for user: %w", err)
 	}
 	return map[string]int{
@@ -566,6 +568,7 @@ func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string
 		"assigned:open": ao, "assigned:closed": ac,
 		"review_requested:open": ro, "review_requested:closed": rc,
 		"mentioned:open": mo, "mentioned:closed": mc,
+		"all:open": allOpen, "all:closed": allClosed,
 	}, nil
 }
 

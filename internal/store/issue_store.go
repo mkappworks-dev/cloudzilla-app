@@ -596,7 +596,7 @@ func (s *IssueStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int
 		 JOIN repositories r ON r.id = i.repo_id
 		 JOIN issue_assignees a ON a.issue_id = i.id
 		 WHERE i.state = 'open' AND r.deleted_at IS NULL AND a.user_id = $1
-		   AND `+readableBy("r", "$1"),
+		   AND `+readableBy("r", "$1")+` AND `+issueVisibleTo("i", "$1"),
 		userID,
 	).Scan(&n)
 	return n, err
@@ -613,7 +613,7 @@ func (s *IssueStore) CountDueThisWeekAssignedTo(ctx context.Context, userID int6
 		 JOIN issue_assignees a ON a.issue_id = i.id
 		 JOIN milestones m ON m.id = i.milestone_id
 		 WHERE i.state = 'open' AND r.deleted_at IS NULL AND a.user_id = $1
-		   AND `+readableBy("r", "$1")+`
+		   AND `+readableBy("r", "$1")+` AND `+issueVisibleTo("i", "$1")+`
 		   AND m.due_date IS NOT NULL
 		   AND m.due_date >= NOW() AND m.due_date < NOW() + INTERVAL '7 days'`,
 		userID,
@@ -673,7 +673,7 @@ func (s *IssueStore) ListOpenAssignedToUser(ctx context.Context, userID int64) (
 		JOIN issue_assignees a ON a.issue_id = i.id
 		JOIN repositories r    ON r.id = i.repo_id
 		WHERE a.user_id = $1 AND i.state = 'open' AND r.deleted_at IS NULL
-		  AND ` + readableBy("r", "$1") + `
+		  AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 		ORDER BY i.updated_at DESC
 		LIMIT 50
 	`
@@ -711,7 +711,7 @@ func (s *IssueStore) ListForUser(ctx context.Context, userID int64, mode, state 
 	      JOIN users au       ON au.id = i.author_id
 	      ` + join + `
 	      WHERE r.deleted_at IS NULL AND i.state = $2 AND ` + cond + `
-	        AND ` + readableBy("r", "$1") + `
+	        AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 	      ORDER BY i.updated_at DESC LIMIT 100`
 	return s.scanIssueListItems(ctx, q, userID, state)
 }
@@ -735,7 +735,7 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 	      JOIN users au       ON au.id = i.author_id
 	      WHERE r.deleted_at IS NULL AND i.state = $2
 	        AND i.id IN (` + strings.Join(placeholders, ",") + `)
-	        AND ` + readableBy("r", "$1") + `
+	        AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 	      ORDER BY i.updated_at DESC LIMIT 100`
 	return s.scanIssueListItems(ctx, q, args...)
 }
@@ -744,12 +744,13 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 // round-trip, keyed "<filter>:<state>". The query is composed only from in-code
 // fragments — never caller input — so the concatenation is injection-safe.
 func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
-	vis := readableBy("r", "$1")
+	vis := readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1")
 	const (
 		assigned  = `EXISTS (SELECT 1 FROM issue_assignees ia WHERE ia.issue_id = i.id AND ia.user_id = $1)`
 		created   = `i.author_id = $1`
 		mentioned = `EXISTS (SELECT 1 FROM mentions m JOIN comments c ON c.id = m.comment_id WHERE c.issue_id = i.id AND m.user_id = $1)`
 	)
+	all := `(` + assigned + ` OR ` + created + ` OR ` + mentioned + `)`
 	sub := func(state, cond string) string {
 		return `(SELECT COUNT(*) FROM issues i JOIN repositories r ON r.id = i.repo_id
 		         WHERE r.deleted_at IS NULL AND i.state = '` + state + `' AND ` + cond + ` AND ` + vis + `)`
@@ -757,15 +758,17 @@ func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[strin
 	q := `SELECT ` +
 		sub("open", assigned) + `, ` + sub("closed", assigned) + `, ` +
 		sub("open", created) + `, ` + sub("closed", created) + `, ` +
-		sub("open", mentioned) + `, ` + sub("closed", mentioned)
-	var ao, ac, co, cc, mo, mc int
-	if err := s.db.QueryRowContext(ctx, q, userID).Scan(&ao, &ac, &co, &cc, &mo, &mc); err != nil {
+		sub("open", mentioned) + `, ` + sub("closed", mentioned) + `, ` +
+		sub("open", all) + `, ` + sub("closed", all)
+	var ao, ac, co, cc, mo, mc, allOpen, allClosed int
+	if err := s.db.QueryRowContext(ctx, q, userID).Scan(&ao, &ac, &co, &cc, &mo, &mc, &allOpen, &allClosed); err != nil {
 		return nil, fmt.Errorf("issue counts for user: %w", err)
 	}
 	return map[string]int{
 		"assigned:open": ao, "assigned:closed": ac,
 		"created:open": co, "created:closed": cc,
 		"mentioned:open": mo, "mentioned:closed": mc,
+		"all:open": allOpen, "all:closed": allClosed,
 	}, nil
 }
 

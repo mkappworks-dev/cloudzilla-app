@@ -255,8 +255,9 @@ type AccountListNav struct {
 	Sort      string
 	OpenURL   string
 	ClosedURL string
-	// ActiveScope is the Counts scope of the one active tab, or empty when none is, in which case the state tabs show no
-	// count.
+	// MergedURL is set only while the list shows merged pull requests, which no permanent tab names.
+	MergedURL string
+	// ActiveScope is the Counts scope of the first active tab.
 	ActiveScope string
 	Counts      map[string]int // keyed "<scope>:<state>"
 	ClearURL    string

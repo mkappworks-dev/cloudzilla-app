@@ -58,7 +58,7 @@ func MetaDisclosure(attrs templ.Attributes, summary string, summaryAttrs templ.A
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "><summary class=\"lg:hidden flex items-center gap-2 min-h-10 rounded-md border border-border bg-card px-3 py-2 text-[13px] cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring\"><svg class=\"shrink-0 text-muted-foreground\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"></path><circle cx=\"16\" cy=\"6\" r=\"2\"></circle><circle cx=\"10\" cy=\"12\" r=\"2\"></circle><circle cx=\"18\" cy=\"18\" r=\"2\"></circle></svg> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "><summary class=\"lg:hidden flex items-center gap-2 min-h-10 rounded-md border border-border bg-card px-3 py-2 text-[13px] cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring\"><svg class=\"shrink-0 text-muted-foreground\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"></path><circle cx=\"16\" cy=\"6\" r=\"2\"></circle><circle cx=\"10\" cy=\"12\" r=\"2\"></circle><circle cx=\"18\" cy=\"18\" r=\"2\"></circle></svg> <span class=\"font-medium\">Details</span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -66,7 +66,7 @@ func MetaDisclosure(attrs templ.Attributes, summary string, summaryAttrs templ.A
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span class=\"min-w-0 flex-1 truncate text-muted-foreground\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span class=\"min-w-0 flex-1 wrap-anywhere text-muted-foreground\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -91,7 +91,7 @@ func MetaDisclosure(attrs templ.Attributes, summary string, summaryAttrs templ.A
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(summary)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/meta_disclosure.templ`, Line: 16, Col: 92}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/meta_disclosure.templ`, Line: 17, Col: 97}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -122,23 +122,45 @@ func metaDisclosureAttrs(attrs templ.Attributes) templ.Attributes {
 	return out
 }
 
-// MetaNames is one group of a MetaDisclosure summary: up to two names, then "+N", or empty when there are none.
-func MetaNames(names []string, empty string) string {
-	switch {
-	case len(names) == 0:
-		return empty
-	case len(names) <= 2:
+// MetaGroup is one field of a MetaDisclosure summary: Value is empty while the field is not set, and Empty says so.
+type MetaGroup struct {
+	Value, Empty string
+}
+
+// MetaNames is the value of a field with several names: up to two of them, then "+N".
+func MetaNames(names []string) string {
+	if len(names) <= 2 {
 		return strings.Join(names, ", ")
 	}
 	return names[0] + ", " + names[1] + " +" + strconv.Itoa(len(names)-2)
 }
 
-// MetaNamesJS is MetaNames as a JavaScript arrow function, for a summary that follows a form's Alpine state.
-const MetaNamesJS = "(a, e) => a.length === 0 ? e : a.length <= 2 ? a.join(', ') : a[0] + ', ' + a[1] + ' +' + (a.length - 2)"
-
-// MetaSummary joins the groups of a MetaDisclosure summary.
-func MetaSummary(groups ...string) string {
-	return strings.Join(groups, " · ")
+// MetaSummary names the fields that are set and counts the others, so the line stays short enough for a phone.
+func MetaSummary(groups ...MetaGroup) string {
+	var set, unset []string
+	for _, g := range groups {
+		if g.Value != "" {
+			set = append(set, g.Value)
+		} else {
+			unset = append(unset, g.Empty)
+		}
+	}
+	switch {
+	case len(set) == 0:
+		return "None set"
+	case len(unset) == 1:
+		set = append(set, unset[0])
+	case len(unset) > 1:
+		set = append(set, strconv.Itoa(len(unset))+" not set")
+	}
+	return strings.Join(set, " · ")
 }
+
+// MetaNamesJS and MetaSummaryJS are MetaNames and MetaSummary as JavaScript arrow functions, for a summary that
+// follows a form's Alpine state. A group is [value, empty].
+const (
+	MetaNamesJS   = "a => a.length <= 2 ? a.join(', ') : a[0] + ', ' + a[1] + ' +' + (a.length - 2)"
+	MetaSummaryJS = "g => { const s = g.filter(x => x[0]).map(x => x[0]), u = g.filter(x => !x[0]); return !s.length ? 'None set' : s.concat(u.length > 1 ? u.length + ' not set' : u.map(x => x[1])).join(' · ') }"
+)
 
 var _ = templruntime.GeneratedTemplate

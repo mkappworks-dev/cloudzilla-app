@@ -18,16 +18,23 @@
     var menu = root.querySelector('[data-saved-replies-menu]');
     var toggle = root.querySelector('[data-saved-replies-toggle]');
     toggle.setAttribute('aria-expanded', 'true');
-    // The toolbar scrolls sideways (overflow-x-auto), which clips an absolute child, so the menu is pinned to the
-    // viewport at the toggle's corner and the picker hangs off it.
+    // The editor cards and the More menu clip an absolute child, so the menu is pinned to the viewport at the toggle's
+    // corner and the picker hangs off it.
     var r = toggle.getBoundingClientRect();
     menu.style.cssText = 'position:fixed;z-index:50;width:0;height:0;top:' + r.bottom + 'px;left:' + r.right + 'px';
     menu.hidden = false;
+    // The toolbar is a size container, which some browsers make the containing block of a fixed child.
+    var at = menu.getBoundingClientRect();
+    var top = 2 * r.bottom - at.top;
+    menu.style.top = top + 'px';
+    menu.style.left = 2 * r.right - at.left + 'px';
     fetch('/api/user/replies', { headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
       .then(function (html) {
         if (menu.hidden) return;
         menu.innerHTML = html;
+        var over = menu.firstElementChild.getBoundingClientRect().bottom + 8 - window.innerHeight;
+        if (over > 0) menu.style.top = top - over + 'px';
         var first = menu.querySelector('[data-saved-reply-body], a');
         if (first) first.focus();
       })

@@ -177,11 +177,12 @@ initials. Git commit authors use `components.Initials`, because an author name c
 
 ## Markdown image attachments
 
-Pasting or dropping an image into a markdown editor on a repo page uploads it to `POST /{owner}/{repo}/attachments`
-(multipart field `file`) and inserts `![name](/attachments/<token>.<ext>)`. The editors are wired by a script in
-`layout.templ`; `<body data-attachments-url>` turns it on, and `attachmentsURL` leaves it off when signed out, outside a
-repo, and on the wiki. Wiki pages live in git, where the sweep below can't see what they reference. The handler is in
-`internal/handler/attachment_handler.go`, the service in `internal/service/attachment_service.go`.
+Pasting or dropping an image into a markdown editor on a repo page, or picking one with its Attach images button,
+uploads it to `POST /{owner}/{repo}/attachments` (multipart field `file`) and inserts
+`![name](/attachments/<token>.<ext>)`. The editors are wired by a script in `layout.templ`;
+`<body data-attachments-url>` turns it on and shows the button, and `attachmentsURL` leaves it off when signed out,
+outside a repo, and on the wiki. Wiki pages live in git, where the sweep below can't see what they reference. The
+handler is in `internal/handler/attachment_handler.go`, the service in `internal/service/attachment_service.go`.
 
 - **Who may upload:** anyone signed in who can read the repo, which is also who may comment. An unreadable or unknown
   repo is a 404.

@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex finding 10; Claude shard 6 (6 and 7). States
 `w11-commits-filter-open`, `w11-commits-filtered`, `w11-commits-merges-only`.
@@ -19,6 +19,11 @@ range. Author, Date and Merges do not show when they are active.
 
 ## Acceptance criteria
 
-- [ ] A filtered list shows dates that agree with the range as described
-- [ ] Each active menu is marked
-- [ ] Mock and real match in both themes
+- [x] A filtered list shows dates that agree with the range as described
+- [x] Each active menu is marked
+- [x] Mock and real match in both themes
+
+## Comments
+
+The rows were the odd one out: the filter and the day headings already used UTC days, so the row times now stay in UTC
+too, as in the audit log. Filtering in the viewer's zone would make a shared address give different results per reader.

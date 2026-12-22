@@ -231,7 +231,7 @@ templ Home(data view.HomeData) {
 													<span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
 													<span class="text-muted-foreground text-[12px]">{ repo.DefaultBranch }</span>
 													if repo.Private {
-														<span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span>
+														<span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>
 													}
 													if repo.IsArchived {
 														<span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Archived</span>

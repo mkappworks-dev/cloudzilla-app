@@ -63,6 +63,16 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 	mention(mkIssue(5, bobID, "open"))   // mentioned:open
 	mention(mkIssue(6, bobID, "closed")) // mentioned:closed
 
+	// Alice only reads bob's repo, so its private issue counts nowhere.
+	bobRepo := insertRepo(t, ctx, db, bobID, "bob", "icrb_"+suffix)
+	var hidden int64
+	if err := db.QueryRowContext(ctx,
+		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility)
+		 VALUES ($1, 1, $2, 'hidden', '', 'open', 'private') RETURNING id`, bobRepo, bobID).Scan(&hidden); err != nil {
+		t.Fatalf("insert private issue: %v", err)
+	}
+	assign(hidden)
+
 	got, err := store.NewIssueStore(db).CountsForUser(ctx, aliceID)
 	if err != nil {
 		t.Fatalf("CountsForUser: %v", err)
@@ -71,10 +81,27 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 		"created:open": 1, "created:closed": 1,
 		"assigned:open": 1, "assigned:closed": 1,
 		"mentioned:open": 1, "mentioned:closed": 1,
+		"all:open": 3, "all:closed": 3,
 	}
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("CountsForUser[%q] = %d, want %d", k, got[k], v)
 		}
+	}
+
+	issues := store.NewIssueStore(db)
+	open, err := issues.ListOpenAssignedToUser(ctx, aliceID)
+	if err != nil || len(open) != 1 || open[0].ID == hidden {
+		t.Errorf("ListOpenAssignedToUser = %+v, %v; want only the issue alice can see", open, err)
+	}
+	assigned, err := issues.ListForUser(ctx, aliceID, "assigned", "open")
+	if err != nil || len(assigned) != 1 || assigned[0].ID == hidden {
+		t.Errorf("ListForUser = %+v, %v; want only the issue alice can see", assigned, err)
+	}
+	if byID, err := issues.ListByIDs(ctx, aliceID, []int64{hidden}, "open"); err != nil || len(byID) != 0 {
+		t.Errorf("ListByIDs = %+v, %v; want none", byID, err)
+	}
+	if n, err := issues.CountOpenAssignedTo(ctx, aliceID); err != nil || n != 1 {
+		t.Errorf("CountOpenAssignedTo = %d, %v; want 1", n, err)
 	}
 }

@@ -35,6 +35,7 @@ type autoSubEnv struct {
 	comments   *service.CommentService
 	reviews    *service.PullReviewService
 	assignees  *service.AssigneeService
+	notifs     *service.NotificationService
 
 	// Threads opened by author before the action under test.
 	issueN, pullN, discussionN int
@@ -67,10 +68,11 @@ func newAutoSubEnv(t *testing.T, sub autoSubscriber) *autoSubEnv {
 	userSvc := service.NewUserService(userStore, config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})
 	notifSvc := service.NewNotificationService(store.NewNotificationStore(db), watches, repoSvc, service.NewEmailService(config.SMTPConfig{}), userSvc)
 
+	e.notifs = notifSvc
 	e.issues = service.NewIssueService(store.NewIssueStore(db), repoStore, store.NewPullStore(db), repoSvc).WithThreadSubscriptions(sub)
 	e.pulls = service.NewPullService(store.NewPullStore(db), repoStore, repoSvc).WithThreadSubscriptions(sub)
 	e.discussion = service.NewDiscussionService(store.NewDiscussionStore(db), repoStore).WithThreadSubscriptions(sub)
-	e.comments = service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), userSvc, notifSvc, repoSvc).WithThreadSubscriptions(sub)
+	e.comments = service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc).WithThreadSubscriptions(sub)
 	e.reviews = service.NewPullReviewService(store.NewPullReviewStore(db), store.NewPullStore(db), repoStore, nil).WithThreadSubscriptions(sub)
 	e.assignees = service.NewAssigneeService(store.NewAssigneeStore(db), repoStore, store.NewIssueStore(db), store.NewPullStore(db), userStore).WithThreadSubscriptions(sub)
 

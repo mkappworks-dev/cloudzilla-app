@@ -252,6 +252,19 @@ func secretAlertSummary(n *model.Notification) string {
 	return "a secret (" + n.SubjectTitle + ")"
 }
 
+// mentionThreadKind names a mention's thread; a mention older than subject_kind is called a thread.
+func mentionThreadKind(kind string) string {
+	switch kind {
+	case model.ThreadKindIssue:
+		return "issue"
+	case model.ThreadKindPull:
+		return "pull request"
+	case model.ThreadKindDiscussion:
+		return "discussion"
+	}
+	return "thread"
+}
+
 // formatNotifEmail links to base+n.SubjectURL; base is empty in tests.
 func formatNotifEmail(n *model.Notification, base string) (subject, body string) {
 	m := *n
@@ -289,6 +302,16 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		subject = fmt.Sprintf("[%s/%s] New review on pull request #%d", n.OwnerName, n.RepoName, n.SubjectID)
 		body = fmt.Sprintf("<p><strong>%s</strong> reviewed pull request <a href=\"%s\">#%d</a> in %s/%s.</p>",
 			actor, n.SubjectURL, n.SubjectID, owner, repo)
+	case model.NotifMention:
+		what := mentionThreadKind(n.SubjectKind)
+		subject = fmt.Sprintf("[%s/%s] %s mentioned you in %s #%d", n.OwnerName, n.RepoName, n.ActorName, what, n.SubjectID)
+		link := fmt.Sprintf("#%d", n.SubjectID)
+		if n.SubjectTitle != "" {
+			subject += ": " + n.SubjectTitle
+			link += " " + html.EscapeString(n.SubjectTitle)
+		}
+		body = fmt.Sprintf("<p><strong>%s</strong> mentioned you in %s <a href=\"%s\">%s</a> in %s/%s.</p>",
+			actor, what, n.SubjectURL, link, owner, repo)
 	case model.NotifRepoTransfer:
 		subject = fmt.Sprintf("[%s/%s] %s wants to transfer this repository to you", n.OwnerName, n.RepoName, n.ActorName)
 		body = fmt.Sprintf("<p><strong>%s</strong> wants to transfer %s/%s to you. Nothing moves until you <a href=\"%s\">accept it</a>, and the offer expires in %d days.</p>",

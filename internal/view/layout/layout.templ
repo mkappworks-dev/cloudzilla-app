@@ -142,13 +142,11 @@ templ Base(base view.BasePage, title string) {
 									}
 								}
 							}
-							<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">
-								if base.RepoSubnav.Private {
-									Private
-								} else {
-									Public
-								}
-							</span>
+							if base.RepoSubnav.Private {
+								<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>
+							} else {
+								<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Public</span>
+							}
 						}
 					}
 
@@ -461,7 +459,7 @@ templ Base(base view.BasePage, title string) {
 			</script>
 			<script>
 				(function() {
-					// Pasting or dropping an image into a markdown editor uploads it and inserts its markdown.
+					// Pasting, dropping or attaching an image in a markdown editor uploads it and inserts its markdown.
 					var url = document.body.dataset.attachmentsUrl;
 					if (!url) return;
 					function csrf() { return (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || ''; }
@@ -513,6 +511,21 @@ templ Base(base view.BasePage, title string) {
 						e.preventDefault();
 						files.forEach(function(f) { upload(ta, f); });
 					});
+					document.addEventListener('click', function(e) {
+						var attach = e.target.closest('[data-md-attach]');
+						if (!attach) return;
+						var ta = attach.closest('[data-md-editor]').querySelector('textarea');
+						var input = document.createElement('input');
+						input.type = 'file';
+						input.multiple = true;
+						input.accept = 'image/png,image/jpeg,image/gif,image/webp';
+						input.addEventListener('change', function() {
+							ta.closest('[data-md-editor]').querySelector('[data-md-tab="write"]').click();
+							images(input).forEach(function(f) { upload(ta, f); });
+							ta.focus();
+						});
+						input.click();
+					});
 					document.addEventListener('dragover', function(e) {
 						if (editorTextarea(e) && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault();
 					});
@@ -530,6 +543,7 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/static/saved-replies.js") } defer></script>
 			<script src={ assets.URL("/static/copy.js") } defer></script>
 			<script src={ assets.URL("/static/diff-wrap.js") } defer></script>
+			<script src={ assets.URL("/static/markdown-toolbar.js") } defer></script>
 			<script src={ assets.URL("/static/local-time.js") } defer></script>
 			<script src={ assets.URL("/static/focus-restore.js") } defer></script>
 			<script src={ assets.URL("/static/scroll-strip.js") } defer></script>

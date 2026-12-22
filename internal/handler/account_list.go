@@ -34,14 +34,21 @@ var (
 	}
 )
 
-// withScope returns q showing only the scope's @me qualifier, so the tabs switch rather than stack.
-func withScope(q listquery.Query, scopes []accountScope, key string) listquery.Query {
+// accountAllScope keys the counts of everything that involves the viewer, the list with no @me qualifier.
+const accountAllScope = "all"
+
+func withoutScope(q listquery.Query, scopes []accountScope) listquery.Query {
 	for _, sc := range scopes {
 		if q.Has(sc.key, listquery.Me) {
 			q = q.Without(sc.key, "")
 		}
 	}
-	return q.With(key, listquery.Me)
+	return q
+}
+
+// withScope returns q showing only the scope's @me qualifier, so the tabs switch rather than stack.
+func withScope(q listquery.Query, scopes []accountScope, key string) listquery.Query {
+	return withoutScope(q, scopes).With(key, listquery.Me)
 }
 
 // redirectAccountList sends the old ?filter=, ?state= and ?sort= URLs, and a bare address, to the canonical ?q= one, so
@@ -107,6 +114,16 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 		if active && nav.ActiveScope == "" {
 			nav.ActiveScope = sc.legacy
 		}
+	}
+	noScope := nav.ActiveScope == ""
+	if noScope {
+		nav.ActiveScope = accountAllScope
+	}
+	nav.ScopeTabs = append(nav.ScopeTabs, view.AccountListTab{
+		Label: "All", URL: link(withoutScope(q, scopes)), Active: noScope, CountKey: accountAllScope + ":" + countState,
+	})
+	if state == "merged" {
+		nav.MergedURL = link(q)
 	}
 	if page > 1 {
 		nav.PrevURL = listURL(base, q, page-1)

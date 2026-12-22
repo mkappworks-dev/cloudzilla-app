@@ -67,7 +67,7 @@ templ repoTransferCard(t view.IncomingRepoTransfer) {
 			<h2 class="text-base font-semibold tracking-tight flex flex-wrap items-center gap-2">
 				<span class="font-mono break-all">{ t.FullName() }</span>
 				if t.Private {
-					@components.Badge(components.BadgeOutline) {
+					@components.Badge(components.BadgeWarning) {
 						Private
 					}
 				} else {

@@ -40,6 +40,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
         <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Locked</span></span>
+        <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>
         <p class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground hover:underline">yumi</a>
           opened this issue
@@ -71,40 +72,12 @@
           <form id="desc-form" hidden novalidate class="px-4 py-4">
             <div class="border border-border rounded-md bg-card overflow-hidden">
               <div class="md-editor" data-md-editor>
-        <div class="js-only flex items-center gap-2 border-b border-border px-3">
+        <div class="js-only flex items-center gap-2 @container/md-bar border-b border-border px-3">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
           </div>
-          <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting">
-          <button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg>
-          </button>
-          <button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
-          </button>
-          <button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-          </button>
-          <button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
-          </button>
-<button type="button" data-md-action="quote" aria-label="Quote" title="Quote" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
-          </button>
-<button type="button" data-md-action="list" aria-label="Bulleted list" title="Bulleted list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
-          </button>
-<button type="button" data-md-action="task" aria-label="Task list" title="Task list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="M3 17l2 2 4-4"/><line x1="13" y1="8" x2="21" y2="8"/><line x1="13" y1="17" x2="21" y2="17"/></svg>
-          </button>
-          <div class="relative" data-saved-replies>
-            <button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path></svg>
-            </button>
-            <div data-saved-replies-menu hidden></div>
-          </div>
-          </div>
+          <div data-md-toolbar></div>
         </div>
         <div data-md-pane="write">
           <label for="issue-body-textarea" class="sr-only">Issue description</label>
@@ -130,7 +103,8 @@ Two things would help:
       <details class="group/meta min-w-0 lg:details-content:[content-visibility:visible] lg:col-start-2 lg:row-start-1 lg:row-span-2">
         <summary class="lg:hidden flex items-center gap-2 min-h-10 rounded-md border border-border bg-card px-3 py-2 text-[13px] cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
-          <span class="min-w-0 flex-1 truncate text-muted-foreground">malith · bug, security · P1 · v1.0 release</span>
+          <span class="font-medium">Details</span>
+          <span class="min-w-0 flex-1 wrap-anywhere text-muted-foreground">malith · bug, security · P1 · v1.0 release</span>
           <svg class="shrink-0 text-muted-foreground transition-transform group-open/meta:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
         </summary>
         <div class="max-lg:pt-3">
@@ -465,40 +439,12 @@ Two things would help:
               <span class="text-[13px] font-medium">Add a comment</span>
             </header>
             <div class="md-editor" data-md-editor>
-        <div class="js-only flex items-center gap-2 border-b border-border px-3">
+        <div class="js-only flex items-center gap-2 @container/md-bar border-b border-border px-3">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
           </div>
-          <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting">
-          <button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg>
-          </button>
-          <button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
-          </button>
-          <button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-          </button>
-          <button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
-          </button>
-<button type="button" data-md-action="quote" aria-label="Quote" title="Quote" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
-          </button>
-<button type="button" data-md-action="list" aria-label="Bulleted list" title="Bulleted list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
-          </button>
-<button type="button" data-md-action="task" aria-label="Task list" title="Task list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="M3 17l2 2 4-4"/><line x1="13" y1="8" x2="21" y2="8"/><line x1="13" y1="17" x2="21" y2="17"/></svg>
-          </button>
-          <div class="relative" data-saved-replies>
-            <button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path></svg>
-            </button>
-            <div data-saved-replies-menu hidden></div>
-          </div>
-          </div>
+          <div data-md-toolbar></div>
         </div>
         <div data-md-pane="write">
           <label for="comment-body" class="sr-only">Add a comment…</label>
@@ -507,7 +453,7 @@ Two things would help:
         <div data-md-pane="preview" style="height:156px" class="hidden px-4 py-3 prose prose-sm dark:prose-invert max-w-none overflow-y-auto"><p class="text-muted-foreground">Nothing to preview.</p></div>
       </div>
             <div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end">
-              <p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">Markdown supported<span class="js-only"> · drop files to attach</span></p>
+              <p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">Markdown supported<span class="js-only"> · drop or attach images</span></p>
               <noscript><div class="flex items-center gap-2"><div class="relative w-36 shrink-0"><select name="reason" aria-label="Close reason" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs text-[13px]"><option value="completed">As completed</option><option value="not_planned">As not planned</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="submit" name="state" value="closed" class="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Close issue</button></div></noscript>
               <button type="button" id="close-issue-btn" class="js-only inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
@@ -551,6 +497,7 @@ Two things would help:
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script src="markdown-toolbar.js"></script>
 <script>
 document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   var m = matchMedia('(min-width: 1024px)');
@@ -713,6 +660,9 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       if (after) after(v);
     });
   }
+  // Mock only: ?visibility=private shows a private issue.
+  $('issue-private-badge').hidden = new URLSearchParams(location.search).get('visibility') !== 'private';
+
   toggle($('pin-toggle'), $('pin-label'), 'Unpin issue', 'Pin issue');
   toggle($('lock-toggle'), $('lock-label'), 'Unlock conversation', 'Lock conversation', function (v) { $('issue-locked-badge').hidden = !v; });
 

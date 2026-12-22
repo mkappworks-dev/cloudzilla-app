@@ -23,21 +23,24 @@
       <p class="mt-1 text-[13px] text-muted-foreground">Across every repository you own or collaborate on.</p>
     </section>
 
+    <div class="flex items-center max-sm:gap-2">
+      <details id="scope-picker" class="sm:hidden relative shrink-0"></details>
+      <div class="max-sm:hidden min-w-0 flex-1">
     <nav data-scroll-strip aria-label="PR filter" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="tabs">
       <a href="#author" data-scope="author" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Created by you <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="5 items">5</span></a>
       <a href="#assignee" data-scope="assignee" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Assigned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="3 items">3</span></a>
       <a href="#reviewer" data-scope="reviewer" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Review requests <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
       <a href="#mentions" data-scope="mentions" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Mentioned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="1 item">1</span></a>
-      <span class="ml-auto max-sm:hidden inline-flex items-center">
-        <a href="#open" data-state="open" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Open <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="12 items">12</span></a>
-        <a href="#closed" data-state="closed" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Closed <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="38 items">38</span></a>
-      </span>
+      <a href="#all" data-scope="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="15 items">15</span></a>
     </nav>
-    <div class="sm:hidden mt-2">
+      </div>
+      <div class="min-w-0 max-sm:flex-1 sm:shrink-0">
       <nav id="state-tabs" data-scroll-strip aria-label="State" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <a href="#open" data-state="open" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Open <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="12 items">12</span></a>
         <a href="#closed" data-state="closed" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Closed <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="38 items">38</span></a>
+        <a href="#merged" data-state="merged" hidden class="">Merged</a>
       </nav>
+      </div>
     </div>
 
     <div id="bar"></div>
@@ -209,16 +212,26 @@
     document.querySelector('[data-ready-heading]').hidden = !ready;
     document.querySelector('[data-list-heading]').hidden = ready;
     document.querySelectorAll('#tabs a, #state-tabs a').forEach(function (a) {
-      var on = a.dataset.scope ? a.dataset.scope === st.scope : a.dataset.state === st.state;
+      var on = a.dataset.scope ? a.dataset.scope === (st.scope || 'all') : a.dataset.state === (st.state === 'ready' || st.state === 'draft' ? 'open' : st.state);
       a.className = on ? ON : OFF;
+      if (a.dataset.state === 'merged') a.hidden = !on;
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    renderPicker();
     renderBar(rows.length);
   }
-  ['tabs', 'state-tabs'].forEach(function (id) {
+  // Below sm the scope tabs become this picker, beside Open and Closed.
+  function renderPicker() {
+    var tabs = [].slice.call(document.querySelectorAll('#tabs [data-scope]')), on = tabs.filter(function (a) { return a.hasAttribute('aria-current'); })[0];
+    document.getElementById('scope-picker').innerHTML = '<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden"><span class="sr-only">Show: </span>' + on.firstChild.textContent.trim() + CARET + '</summary>' +
+      '<ul class="absolute left-0 top-full z-50 mt-1.5 w-56 rounded-md border border-input bg-popover p-1 text-popover-foreground shadow-lg">' + tabs.map(function (a) {
+        return '<li><a href="#" data-scope="' + a.dataset.scope + '" class="flex h-9 items-center justify-between rounded-md px-2 text-[13px] hover:bg-accent' + (a === on ? ' bg-accent font-medium" aria-current="page' : '') + '">' + a.innerHTML + '</a></li>';
+      }).join('') + '</ul>';
+  }
+  ['tabs', 'state-tabs', 'scope-picker'].forEach(function (id) {
     document.getElementById(id).addEventListener('click', function (e) {
       var a = e.target.closest('a'); if (!a) return; e.preventDefault();
-      if (a.dataset.scope) st.scope = a.dataset.scope; else st.state = a.dataset.state;
+      if (a.dataset.scope) { st.scope = a.dataset.scope === 'all' ? '' : a.dataset.scope; document.getElementById('scope-picker').open = false; } else st.state = a.dataset.state;
       render();
     });
   });
@@ -242,7 +255,7 @@
     var input = document.getElementById('list-filter-search'); st.text = ''; apply(input.value); render();
   });
   document.addEventListener('click', function (e) {
-    document.querySelectorAll('#bar details[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+    document.querySelectorAll('#bar details[open], #scope-picker[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
   });
   // #q=... applies a search on load, e.g. #q=is:ready+ci:passing
   if (location.hash.indexOf('#q=') === 0) { st.scope = ''; apply(decodeURIComponent(location.hash.slice(3).replace(/\+/g, ' '))); }

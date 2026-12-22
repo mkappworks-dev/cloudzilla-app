@@ -13,6 +13,12 @@ type person struct {
 	author service.GitAuthor
 }
 
+var savedReplies = []topicText{
+	{"Ask for steps", "Thank you for the report. Can you add:\n\n1. The version you use\n2. The steps to repeat it\n3. What you expected to happen"},
+	{"Duplicate", "This is already reported, so I am closing this one. Please add anything new to the other issue."},
+	{"Welcome a first change", "Thank you for your first pull request! Someone will review it soon."},
+}
+
 type org struct {
 	*model.Organization
 	owners  []*person
@@ -53,6 +59,11 @@ func (s *seeder) addPerson(u *model.User, name string) error {
 		pick(s.rng, bios), pick(s.rng, companies), pick(s.rng, locations), service.Confirmation{})
 	if err != nil {
 		return fmt.Errorf("profile for %s: %w", u.Username, err)
+	}
+	for _, r := range savedReplies {
+		if _, err := s.svcs.SavedReply.Create(s.ctx, u.ID, r.title, r.body); err != nil {
+			return fmt.Errorf("saved reply for %s: %w", u.Username, err)
+		}
 	}
 	author, err := s.svcs.User.CommitAuthor(s.ctx, u.ID)
 	if err != nil {

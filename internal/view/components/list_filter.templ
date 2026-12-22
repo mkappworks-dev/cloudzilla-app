@@ -101,7 +101,7 @@ templ ListFilterBar(d ListFilterData) {
 // their values, under the active chips the open panel would otherwise cover; both copies are plain GET forms.
 templ listFilterPhoneMenus(d ListFilterData) {
 	<details
-		class="lg:hidden"
+		class="lg:hidden group/filters"
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
@@ -112,9 +112,10 @@ templ listFilterPhoneMenus(d ListFilterData) {
 			if n := activeFilterMenus(d); n > 0 {
 				<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground" aria-label={ Count(n, "filter", "filters") + " set" }>{ strconv.Itoa(n) }</span>
 			}
-			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			<svg class="text-muted-foreground group-open/filters:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-80 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		// The list's rows sit right under the panel, so in dark it is a step lighter than a popover, with the stronger edge.
+		<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-80 max-h-[70dvh] overflow-y-auto divide-y divide-border rounded-md border border-input bg-popover dark:bg-secondary text-popover-foreground shadow-xl">
 			if len(d.Chips) > 0 {
 				<div class="flex flex-wrap items-center gap-1.5 px-3 py-2.5 text-[12px]">
 					for _, c := range d.Chips {
@@ -127,6 +128,14 @@ templ listFilterPhoneMenus(d ListFilterData) {
 					@listFilterMenu(d.Action, m, true)
 				}
 			}
+			// Closing the sections first lets a changed one submit; it can't once the panel around it is hidden.
+			<div class="js-only sticky bottom-0 flex justify-end bg-popover dark:bg-secondary p-2">
+				<button
+					type="button"
+					class="h-8 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90"
+					x-on:click="$root.querySelectorAll('details[open]').forEach(d => d.open = false); $root.open = false; $root.querySelector('summary').focus()"
+				>Done</button>
+			</div>
 		</div>
 	</details>
 }
@@ -179,7 +188,7 @@ func activeFilterMenus(d ListFilterData) int {
 // listFilterMenu is a popover menu, or with inline an accordion section of the phone Filters panel.
 templ listFilterMenu(action string, m ListFilterMenu, inline bool) {
 	<details
-		class={ templ.KV("sm:relative", !inline), templ.KV("max-lg:hidden", !inline && !m.Sort), templ.KV("min-w-0", m.Sort) }
+		class={ "group/menu", templ.KV("sm:relative", !inline), templ.KV("max-lg:hidden", !inline && !m.Sort), templ.KV("min-w-0", m.Sort) }
 		x-data="{ dirty: false, q: '' }"
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
@@ -192,9 +201,9 @@ templ listFilterMenu(action string, m ListFilterMenu, inline bool) {
 			} else if m.Selected > 0 {
 				<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">{ strconv.Itoa(m.Selected) }</span>
 			}
-			<svg class={ "text-muted-foreground", templ.KV("ml-auto", inline) } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			<svg class={ "text-muted-foreground group-open/menu:rotate-180", templ.KV("ml-auto", inline) } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class={ templ.KV("absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md", !inline), templ.KV("border-t border-border bg-background/40", inline) }>
+		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class={ templ.KV("absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-input bg-popover text-popover-foreground shadow-lg", !inline), templ.KV("border-t border-border bg-background/20", inline) }>
 			<input type="hidden" name="f" value={ m.Base }/>
 			<fieldset class="m-0 min-w-0 border-0 p-0">
 				<legend class="sr-only">Filter by { m.Title }</legend>

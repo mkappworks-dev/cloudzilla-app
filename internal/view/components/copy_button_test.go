@@ -46,7 +46,7 @@ func TestCopyControlsHideWithoutScripts(t *testing.T) {
 
 func TestScriptOnlyEditorPartsHideWithoutScripts(t *testing.T) {
 	assertHas(t, render(t, MarkdownEditor("body", "body", "", "Leave a comment", 6)), `class="js-only flex items-center`)
-	assertHas(t, render(t, CommentEditorActions()), `Markdown supported<span class="js-only"> · drop files to attach</span>`)
+	assertHas(t, render(t, CommentEditorActions()), `Markdown supported<span class="js-only"> · drop or attach images</span>`)
 }
 
 func TestBrowseAtCommit(t *testing.T) {

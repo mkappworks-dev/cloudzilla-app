@@ -143,3 +143,20 @@ func TestHeaderValue_KeepsOneLine(t *testing.T) {
 		t.Errorf("headerValue left a line break: %q", got)
 	}
 }
+
+func TestFormatNotifEmail_MentionNamesTheThread(t *testing.T) {
+	n := &model.Notification{Type: model.NotifMention, ActorName: "bob", OwnerName: "o", RepoName: "r", SubjectKind: model.ThreadKindPull,
+		SubjectID: 4, SubjectURL: "/o/r/pulls/4", SubjectTitle: "Fix <retries>"}
+	subject, body := formatNotifEmail(n, "")
+	if subject != "[o/r] bob mentioned you in pull request #4: Fix <retries>" {
+		t.Errorf("subject = %q", subject)
+	}
+	if !strings.Contains(body, `<a href="/o/r/pulls/4">#4 Fix &lt;retries&gt;</a>`) {
+		t.Errorf("body = %s", body)
+	}
+
+	n.SubjectTitle = ""
+	if subject, _ := formatNotifEmail(n, ""); subject != "[o/r] bob mentioned you in pull request #4" {
+		t.Errorf("untitled subject = %q", subject)
+	}
+}

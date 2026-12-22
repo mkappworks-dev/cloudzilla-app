@@ -110,6 +110,7 @@ func TestNotifications_TitlesForDeliveredTypes(t *testing.T) {
 	}{
 		{model.NotifPRReview, "@bob reviewed PR #7"},
 		{model.NotifMention, "@bob mentioned you"},
+		{model.NotifMention, "Pull request #7"},
 		{model.NotifDiscussionReply, "@bob replied in a discussion"},
 		{model.NotifReviewRequested, "@bob requested your review on PR #7"},
 		{model.NotifAssigned, "@bob assigned you to PR #7"},
@@ -239,5 +240,21 @@ func TestNotifications_FilteredSearchWithNoHits(t *testing.T) {
 
 	if out := render(""); strings.Contains(out, "match the filters") || strings.Contains(out, ">Clear filters<") {
 		t.Error("an unfiltered inbox shows filtered counts or a Clear filters link")
+	}
+}
+
+func TestNotifications_TitledMentionNamesTheThread(t *testing.T) {
+	var sb strings.Builder
+	data := view.NotificationsData{Groups: []model.NotificationGroup{{Notification: model.Notification{
+		ID: 1, ActorName: "bob", Type: model.NotifMention, OwnerName: "alice", RepoName: "demo", SubjectKind: model.ThreadKindIssue,
+		SubjectID: 4, SubjectURL: "/alice/demo/issues/4", SubjectTitle: "Flaky test on push", CreatedAt: time.Now(),
+	}, Count: 1, Unread: 1}}}
+	if err := pages.Notifications(data).Render(context.Background(), &sb); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	for _, want := range []string{"Flaky test on push", "@bob mentioned you in issue #4"} {
+		if !strings.Contains(sb.String(), want) {
+			t.Errorf("output missing %q", want)
+		}
 	}
 }

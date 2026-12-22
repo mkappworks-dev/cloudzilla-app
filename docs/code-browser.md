@@ -167,7 +167,8 @@ free text: one more word that must appear, so `since:march lockfile` finds messa
 the chips (`Query.Invalid`). The Author, Date and Merges popovers are GET forms that send the rest of the query as `q`
 plus their own fields (`author`, `since`, `until`, `merges`); `PageCommits` folds those into `q` and redirects (303) to
 the canonical `?q=`, so the page works without JavaScript and every view has one address. A blank field clears its
-qualifier.
+qualifier. Days are UTC throughout the page: the filter, the day headings and the row times, which carry
+`data-local-time="fixed"` so `static/local-time.js` leaves them alone.
 
 With no `q` the page keeps `GetCommits`. With one it calls `FilterCommits`, which walks in committer-time order from the
 tip like `GetCommits` and applies, per commit: `until` (skip newer), `since`, `merges`, author, then message. Paging
