@@ -32,9 +32,9 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	return nil
 }
 
-// Both restrict results to repositories the user can read, so the personalised feed never surfaces private-repo
-// activity, including raw comment-body snippets, to users without access. ListForFeed and FeedCounts share these
-// fragments so their predicates cannot drift apart.
+// issueInvolvementEvents and pullInvolvementEvents restrict results to repositories the user can read, so the
+// personalised feed never surfaces private-repo activity, including raw comment-body snippets, to users without access.
+// ListForFeed and FeedCounts share these fragments so their predicates cannot drift apart.
 var issueInvolvementEvents = `
     SELECT ie.id FROM events ie
     JOIN issues i ON i.repo_id = ie.repo_id AND i.number = (ie.payload->>'number')::int

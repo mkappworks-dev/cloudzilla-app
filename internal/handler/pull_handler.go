@@ -42,7 +42,7 @@ type updatePRRequest struct {
 	MergeTitle        string  `json:"merge_title"`
 	MergeMessage      string  `json:"merge_message"`
 	IsDraft           *bool   `json:"is_draft"`
-	AutoMerge         string  `json:"auto_merge"`
+	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
 }
 
