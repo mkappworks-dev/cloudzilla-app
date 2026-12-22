@@ -65,6 +65,8 @@ type BulkResult struct {
 type BulkActor struct {
 	UserID   int64
 	Username string
+	// MayPush is whether the actor may write the repository's branches with the credential used.
+	MayPush bool
 }
 
 // BulkService applies one action to many issues or pull requests of a repository by calling the same service methods
@@ -219,7 +221,7 @@ func (s *BulkService) applyPull(ctx context.Context, repo *model.Repository, act
 			out.Err = err
 			return out
 		}
-		s.effects.PullStateChanged(ctx, repo, actor.UserID, actor.Username, updated)
+		s.effects.PullStateChanged(ctx, repo, actor.UserID, actor.Username, actor.MayPush, updated)
 	case BulkAddLabel:
 		if out.Err = s.labels.AddToPull(ctx, owner, name, n, req.LabelID); out.Err == nil {
 			s.effects.RecordPullEvent(ctx, pr, actor.UserID, actor.Username, model.PullEventLabeled, labelName)

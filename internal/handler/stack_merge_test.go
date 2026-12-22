@@ -267,6 +267,24 @@ func TestMergeStack_RefusesAndMovesNothing(t *testing.T) {
 	})
 }
 
+// b still holds the commit a dropped. It is no member's own, so nothing would check it on its way into main.
+func TestMergeStack_RefusesCommitsTheParentDropped(t *testing.T) {
+	for _, strategy := range []string{"ff", "merge", "rebase", "squash"} {
+		f := newStackFixture(t)
+		before := branchHash(t, f.git, "main")
+		if err := f.git.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName("a"), before)); err != nil {
+			t.Fatal(err)
+		}
+		code, body := f.patch(2, `{"state":"merged","merge_strategy":"`+strategy+`"}`)
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "restack it first") {
+			t.Errorf("%s: got %d %s, want 422 asking for a restack", strategy, code, body)
+		}
+		if branchHash(t, f.git, "main") != before {
+			t.Errorf("%s: main moved", strategy)
+		}
+	}
+}
+
 func (f *stackFixture) status(t *testing.T, branch string) {
 	t.Helper()
 	rr := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/statuses/"+branchHash(t, f.git, branch).String(),
@@ -478,6 +496,32 @@ func TestCloseStackMember(t *testing.T) {
 	})
 }
 
+// Closing takes pulls:write or triage; rewriting the branch above it takes more.
+func TestCloseStackMember_WithoutPushRightsRewritesNothing(t *testing.T) {
+	f := newStackFixture(t)
+	ctx := context.Background()
+	c := branchHash(t, f.git, "c")
+	repo, err := f.svc.Repo.Get(ctx, f.owner.name, f.name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, err := f.svc.Pull.SetState(ctx, f.owner.name, f.name, 2, model.PRStateClosed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.svc.StateEffects.PullStateChanged(ctx, repo, f.owner.id, f.owner.name, false, closed)
+	if branchHash(t, f.git, "c") != c {
+		t.Error("c was rewritten")
+	}
+	if pr := f.pull(t, 3); !pr.NeedsRestack || pr.BaseBranch != "a" {
+		t.Errorf("c: needs restack %v, base %s; want true, a", pr.NeedsRestack, pr.BaseBranch)
+	}
+	if code, body := f.restack(3); code != http.StatusOK {
+		t.Fatalf("restack by a writer: %d %s", code, body)
+	}
+	assertStrings(t, "c's files", f.files(t, "a", "c"), "c.txt")
+}
+
 func TestAutoMerge_OnTheTopFiresWhenTheBottomGoesGreen(t *testing.T) {
 	f := newStackFixture(t)
 	f.protect(t, "main", `require_status_checks = '{ci}'`)
@@ -600,7 +644,7 @@ func TestStackEvents_DispatchWebhooks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.svc.StateEffects.PullStateChanged(ctx, repo, f.owner.id, f.owner.name, closed)
+	f.svc.StateEffects.PullStateChanged(ctx, repo, f.owner.id, f.owner.name, true, closed)
 
 	find := func(action string, number int) map[string]any {
 		for _, p := range c.payloads("pull_request") {

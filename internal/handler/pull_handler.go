@@ -383,7 +383,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Services.StateEffects.PullStateChanged(r.Context(), repo, claims.UserID, claims.Username, pr)
+	h.Services.StateEffects.PullStateChanged(r.Context(), repo, claims.UserID, claims.Username, middleware.AllowsRepoWrite(claims), pr)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

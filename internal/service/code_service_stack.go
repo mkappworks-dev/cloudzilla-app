@@ -64,7 +64,7 @@ func (s *CodeService) buildMerge(ctx context.Context, repo *gogit.Repository, ti
 		if len(commits) == 0 {
 			return plumbing.ZeroHash, errors.New("cannot rebase: there is nothing to merge")
 		}
-		return s.replay(ctx, repo, tip, commits)
+		return s.replay(ctx, repo, tip, commits, func(*object.Commit) bool { return true })
 	case "merge", "squash":
 	default:
 		if !fastForward {
@@ -102,8 +102,8 @@ func (s *CodeService) buildMerge(ctx context.Context, repo *gogit.Repository, ti
 }
 
 // replay copies commits, newest first as commitRange returns them, onto tip and returns the last copy. Authors and
-// messages are kept; the committer is the instance, which signs each one.
-func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *object.Commit, commits []*object.Commit) (plumbing.Hash, error) {
+// messages are kept; the committer is the instance, which signs the copy of each commit that signs accepts.
+func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *object.Commit, commits []*object.Commit, signs func(*object.Commit) bool) (plumbing.Hash, error) {
 	for _, c := range commits {
 		if len(c.ParentHashes) > 1 {
 			return plumbing.ZeroHash, ErrRebaseMergeCommit
@@ -121,7 +121,11 @@ func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *o
 		if err != nil {
 			return plumbing.ZeroHash, err
 		}
-		h, err := s.commits.store(ctx, repo.Storer, &object.Commit{
+		store := s.commits.store
+		if !signs(c) {
+			store = s.commits.storeUnsigned
+		}
+		h, err := store(ctx, repo.Storer, &object.Commit{
 			Author:       c.Author,
 			Message:      c.Message,
 			TreeHash:     tree,
@@ -248,7 +252,11 @@ func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch
 		return out, err
 	}
 	out.Commits = len(commits)
-	next, err := s.replay(ctx, repo, tipCommit, commits)
+	signatures := s.verifySignatures(ctx, commits)
+	// Signing the copy of an unverified commit would carry it past a rule that requires signed commits.
+	next, err := s.replay(ctx, repo, tipCommit, commits, func(c *object.Commit) bool {
+		return signatures[c.Hash].Status == SignatureVerified
+	})
 	if err != nil {
 		return out, err
 	}
@@ -322,7 +330,12 @@ type StackMergeError struct {
 func (e *StackMergeError) Error() string { return e.Err.Error() }
 func (e *StackMergeError) Unwrap() error { return e.Err }
 
-// StackBases returns, for each member, the commit its own changes start from, as MergeStack will use it.
+// ErrParentRewritten refuses to merge a Child that holds commits its Parent dropped: they are no member's own, so no
+// merge rule would check them.
+var ErrParentRewritten = errors.New("the branch below it was rewritten: restack it first")
+
+// StackBases returns, for each member, the commit its own changes start from, as MergeStack will use it. A member whose
+// Parent dropped that commit is a *StackMergeError with ErrParentRewritten.
 func (s *CodeService) StackBases(ctx context.Context, owner, repoName string, baseTip plumbing.Hash, members []StackMergeMember) ([]plumbing.Hash, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -342,6 +355,13 @@ func (s *CodeService) StackBases(ctx context.Context, owner, repoName string, ba
 		b, err := stackBoundary(repo, members[i].Recorded, parent, child)
 		if err != nil {
 			return nil, &StackMergeError{Index: i, Err: err}
+		}
+		kept, err := isAncestor(repo, b, parent)
+		if err != nil {
+			return nil, err
+		}
+		if !kept {
+			return nil, &StackMergeError{Index: i, Err: ErrParentRewritten}
 		}
 		out[i] = b.Hash
 	}

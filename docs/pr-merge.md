@@ -104,9 +104,10 @@ A Stack is a chain of pull requests, each based on the branch of the one below
 nothing. Each member is checked as if it targeted the branch the Stack lands on, with its own reviews, checks and
 changes (`PullRequest.OwnBase` says where those start); a refusal names the member. A draft, or a member that needs a
 restack, blocks everything above it. `CodeService.MergeStack` builds each member on the result of the one below and
-moves the base once. The base branch, commit range and merge commit are recorded per member, so its tabs show only its
-own changes, and `finishMerge` runs the side effects per member; push workflows and push mirrors run once. A custom
-message goes to the pull request being merged, the others get their default. The response adds `merged_pulls`.
+moves the base once. It refuses a member that holds commits the one below has dropped since: they are no member's own,
+so no rule would check them. The base branch, commit range and merge commit are recorded per member, so its tabs show
+only its own changes, and `finishMerge` runs the side effects per member; push workflows and push mirrors run once. A
+custom message goes to the pull request being merged, the others get their default. The response adds `merged_pulls`.
 
 **After a merge.** The next member's base moves to the branch the Stack landed on, and the chain above is restacked.
 Only then does delete-on-merge remove the merged branches. Deleting a branch that a stacked pull request is based on
@@ -115,7 +116,8 @@ answers `422`, there and on the Branches page.
 **Restack.** `StackService` replays a member's own commits onto the new tip of the branch below it, then does the same
 for each member above, stopping at the first that can't be. Its own commits start at `stack_base_sha`, the commit it was
 last built on, or at the merge base with its Parent when that is nearer, so a force-pushed Parent's old commits aren't
-replayed. Commits keep their author and message; the instance commits and signs them. The branch moves by
+replayed. Commits keep their author and message, and the instance commits them. It signs only the copies of verified
+commits, so a restack can't carry an unverified one past a rule that requires signatures. The branch moves by
 compare-and-swap, and the push side effects run as for Update branch.
 
 Nothing moves, and the pull request is marked **Needs restack** with the reason, on a conflict, a merge commit in the
@@ -131,8 +133,9 @@ way: it has Update branch, which every other member refuses.
 before and after), the reviews given on the old head move to the new one, so `ignore_stale_approvals` still counts them.
 Checks belong to a commit and must pass again.
 
-**Closing.** Closing a member takes it out. The one above moves to its base and is restacked without its commits. A
-Stack left with one member is dissolved. Reopening doesn't rejoin.
+**Closing.** Closing a member takes it out. The one above moves to its base and is restacked without its commits.
+Closing takes only triage or a `pulls:write` token; without write access as well, nothing is rewritten and the one above
+is marked Needs restack. A Stack left with one member is dissolved. Reopening doesn't rejoin.
 
 **Auto-merge.** Armed on a member, it merges everything up to it once all of them can merge. A check or review on any
 member tries every armed one above it (`autoMergeAfter`, `mergesHead`). A draft below blocks it without disarming it.

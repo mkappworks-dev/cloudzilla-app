@@ -175,15 +175,28 @@ func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID, us
 
 // RewriteRefusal is why the server must not rewrite branch for userID, empty when it may. Admin bypass doesn't apply:
 // a rewrite is a side effect of merging or closing another pull request, which nobody chose for this branch.
-func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repoID, userID int64, branch string) (string, error) {
-	rule, err := s.protections.MatchForBranch(ctx, repoID, branch)
+func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repo *model.Repository, userID int64, branch, from, head string) (string, error) {
+	rule, err := s.protections.MatchForBranch(ctx, repo.ID, branch)
 	if err != nil || rule == nil {
 		return "", err
 	}
 	if rule.BlockForcePush {
 		return fmt.Sprintf("the branch protection rule %q blocks force pushes", rule.Pattern), nil
 	}
-	refusal, err := s.pushRefusal(ctx, rule, userID, func() bool { return true }, s.serverSigns("restacked commits"))
+	signed := func(ctx context.Context) error {
+		if err := s.serverSigns("restacked commits")(ctx); err != nil {
+			return err
+		}
+		commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, from, head)
+		if err != nil {
+			return fmt.Errorf("read restacked commits: %w", err)
+		}
+		if bad := s.unverified(ctx, commits); len(bad) > 0 {
+			return fmt.Errorf("%w: commit %s is not verified", ErrUnsignedCommit, bad[0].Hash)
+		}
+		return nil
+	}
+	refusal, err := s.pushRefusal(ctx, rule, userID, func() bool { return true }, signed)
 	if err != nil || refusal == nil {
 		return "", err
 	}

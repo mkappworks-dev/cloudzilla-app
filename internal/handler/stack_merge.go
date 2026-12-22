@@ -73,6 +73,10 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		members[i] = stackMember{pr: m, head: headCommit.Hash}
 	}
 	bases, err := h.Services.Code.StackBases(ctx, owner, repoName, baseTip, plan)
+	var failed *service.StackMergeError
+	if errors.As(err, &failed) {
+		return nil, refuse(failed.Index, failed.Error())
+	}
 	if err != nil {
 		return nil, fmt.Errorf("read stack: %w", err)
 	}
@@ -125,7 +129,6 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 	}
 
 	landed, err := h.Services.Code.MergeStack(ctx, owner, repoName, base, baseTip, strategy, *author, plan)
-	var failed *service.StackMergeError
 	switch {
 	case errors.Is(err, service.ErrRefMoved):
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
