@@ -30,7 +30,7 @@
       </p>
       <h1 id="newfile-title" class="text-2xl font-semibold tracking-tight">Add a file</h1>
       <p class="text-[13px] text-muted-foreground mt-1">
-        Committing to
+        Based on
         <span class="font-mono text-foreground">main</span>
       </p>
     </section>
@@ -101,8 +101,9 @@
       </div>
 
       <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" id="nf-submit">Commit new file</button>
+        <p class="text-[13px] text-muted-foreground min-w-0 break-words">to <span id="nf-note-new" class="hidden">a new branch from </span><span class="font-mono text-foreground">main</span></p>
         <a href="repo.html" class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
       </div>
     </form>
@@ -144,6 +145,7 @@ document.querySelectorAll('input[name="target"]').forEach(function (r) {
   r.addEventListener('change', function () {
     var branch = document.querySelector('input[name="target"]:checked').value === 'branch';
     document.getElementById('nf-branch-field').classList.toggle('hidden', !branch);
+    document.getElementById('nf-note-new').classList.toggle('hidden', !branch);
     document.getElementById('nf-submit').textContent = branch ? 'Propose new file' : 'Commit new file';
   });
 });

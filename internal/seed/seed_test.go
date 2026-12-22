@@ -73,8 +73,8 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 			t.Errorf("%s = %d, report says %d", c.query, got, c.want)
 		}
 	}
-	if rep.Users != 7 || rep.Orgs != 2 || rep.Repos != 5 {
-		t.Errorf("report = %+v, want 7 users (admin included), 2 orgs, 5 repos", rep)
+	if rep.Users != 7 || rep.Orgs != 2 || rep.Repos != 6 {
+		t.Errorf("report = %+v, want 7 users (admin included), 2 orgs, 5 repos and a fork", rep)
 	}
 	if rep.Pulls == 0 || count(t, db, `SELECT count(*) FROM pull_requests WHERE state = 'merged'`) == 0 {
 		t.Errorf("want merged pull requests, report %+v", rep)
@@ -113,7 +113,7 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 	svcs, db, root := newInstance(t)
 	// Milestones scale with repo popularity, which is skewed low, so five repos rarely carry every shape.
-	rep, err := seed.Run(context.Background(), svcs, root, seed.Options{Users: 8, Orgs: 2, Repos: 14, Seed: 7, Now: testNow})
+	rep, err := seed.Run(context.Background(), svcs, root, seed.Options{Users: 14, Orgs: 2, Repos: 14, Seed: 7, Now: testNow})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -144,11 +144,25 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 		{"plain issue card", `SELECT count(*) FROM project_cards WHERE title = '' AND issue_id IS NOT NULL`},
 		{"plain pull card", `SELECT count(*) FROM project_cards WHERE title = '' AND pull_id IS NOT NULL`},
 		{"overdue card", `SELECT count(*) FROM project_cards WHERE due_date < '2026-10-01'`},
+		{"repository with more contributors than the sidebar lists", `SELECT count(*) FROM (SELECT repo_id FROM contributor_week_stats GROUP BY repo_id HAVING count(DISTINCT user_id) > 10) b`},
+		{"open pull request from the superadmin's fork", `SELECT count(*) FROM pull_requests p JOIN repositories f ON f.id = p.head_repo_id WHERE p.state = 'open' AND f.owner_name = 'siteadmin' AND f.fork_of_id = p.repo_id`},
+		{"gists sharing a description", `SELECT count(*) FROM gists a JOIN gists b ON a.owner_id = b.owner_id AND a.description = b.description AND a.id < b.id`},
+		{"gist without a description", `SELECT count(*) FROM gists WHERE description = ''`},
+		{"private gist of the superadmin", `SELECT count(*) FROM gists WHERE NOT public AND owner_name = 'siteadmin'`},
+		{"gist with a star, a comment and a fork", `SELECT count(*) FROM gists g WHERE EXISTS (SELECT 1 FROM gist_stars s WHERE s.gist_id = g.id) AND EXISTS (SELECT 1 FROM gist_comments c WHERE c.gist_id = g.id) AND EXISTS (SELECT 1 FROM gists f WHERE f.forked_from_id = g.id)`},
 		{"card referencing a seeded issue", `SELECT count(*) FROM project_cards c JOIN project_columns pc ON pc.id = c.column_id JOIN projects p ON p.id = pc.project_id JOIN issues i ON i.repo_id = p.repo_id AND c.note LIKE '%#' || i.number || '%'`},
 	} {
 		if got := count(t, db, c.query); got == 0 {
 			t.Errorf("no %s", c.name)
 		}
+	}
+
+	var owner, name string
+	if err := db.QueryRow(`SELECT owner_name, name FROM repositories ORDER BY id LIMIT 1`).Scan(&owner, &name); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := svcs.Code.ListBranchPage(context.Background(), owner, name, "main", "", "", 2, 20); err != nil || len(p.Rows) == 0 {
+		t.Errorf("%s/%s has no second page of branches (err %v)", owner, name, err)
 	}
 
 	if got := count(t, db, `SELECT count(*) FROM projects`); got != rep.Projects {
@@ -197,12 +211,12 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 		{"release with files", `EXISTS (SELECT 1 FROM release_assets a WHERE a.repo_id = r.id)`},
 		{"draft release", `EXISTS (SELECT 1 FROM releases e WHERE e.repo_id = r.id AND e.is_draft)`},
 	} {
-		if n := count(t, db, `SELECT count(*) FROM repositories r WHERE NOT (`+c.exists+`)`); n != 0 {
+		if n := count(t, db, `SELECT count(*) FROM repositories r WHERE r.fork_of_id IS NULL AND NOT (`+c.exists+`)`); n != 0 {
 			t.Errorf("%d of %d repositories have no %s", n, rep.Repos, c.name)
 		}
 	}
 
-	rows, err := db.Query(`SELECT owner_name, name FROM repositories`)
+	rows, err := db.Query(`SELECT owner_name, name FROM repositories WHERE fork_of_id IS NULL`)
 	if err != nil {
 		t.Fatal(err)
 	}

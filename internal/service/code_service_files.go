@@ -366,6 +366,36 @@ func branchCollisions(repo *gogit.Repository, base *object.Tree, paths []string)
 	return problems, nil
 }
 
+// ReplacedFiles returns the given paths that hold a file on branch, so a commit of them would replace it. A path a
+// commit would refuse is left out: the submit names those with a reason.
+func (s *CodeService) ReplacedFiles(ctx context.Context, owner, repoName, branch string, paths []string) ([]string, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return nil, err
+	}
+	_, tree, err := branchBase(repo, branch)
+	if err != nil || tree == nil {
+		return nil, err
+	}
+	var replaced []string
+	for _, p := range paths {
+		clean, err := CleanFilePath(p)
+		if err != nil {
+			continue
+		}
+		entry, err := tree.FindEntry(clean)
+		switch {
+		// go-git answers ErrObjectNotFound for a path under a file, whose hash it reads as a tree.
+		case errors.Is(err, object.ErrEntryNotFound), errors.Is(err, object.ErrDirectoryNotFound), errors.Is(err, plumbing.ErrObjectNotFound):
+		case err != nil:
+			return nil, fmt.Errorf("read %s: %w", clean, err)
+		case entry.Mode == filemode.Regular, entry.Mode == filemode.Executable:
+			replaced = append(replaced, p)
+		}
+	}
+	return replaced, nil
+}
+
 // FilePathReason is why CleanFilePath refused a path, worded to follow the path.
 func FilePathReason(err error) string {
 	var pathErr *filePathError

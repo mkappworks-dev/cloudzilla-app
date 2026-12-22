@@ -75,7 +75,11 @@ templ UploadFiles(data view.UploadFilesData) {
 				</p>
 				<h1 id="upload-title" class="text-2xl font-semibold tracking-tight">Upload files</h1>
 				<p class="text-[13px] text-muted-foreground mt-1">
-					Committing to
+					if data.RefExists {
+						Based on
+					} else {
+						The first commit creates
+					}
 					<span class="font-mono text-foreground">{ data.Ref }</span>
 				</p>
 			</section>
@@ -88,6 +92,7 @@ templ UploadFiles(data view.UploadFilesData) {
 				action={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "upload", data.Ref, "")) }
 				enctype="multipart/form-data"
 				x-data={ uploadFilesState(data) }
+				data-check-url={ codeurl.Path(data.Owner, data.RepoName, "upload-check", data.Ref, "") }
 				@submit="submit($event)"
 				class="flex flex-col gap-5"
 			>
@@ -188,7 +193,10 @@ templ UploadFiles(data view.UploadFilesData) {
 							<ul class="rounded-md border border-border divide-y divide-border max-h-72 overflow-y-auto">
 								<template x-for="(f, i) in files" :key="f.key">
 									<li class="flex items-center gap-3 px-3 py-2 text-[13px]">
-										<span class="min-w-0 flex-1"><span class="block truncate font-mono text-[12px]" :title="dest(f)" x-text="dest(f)"></span></span>
+										<span class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+											<span class="block max-w-full truncate font-mono text-[12px]" :title="dest(f)" x-text="dest(f)"></span>
+											<span x-show="replaces(f)" class="shrink-0 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] text-warning">Replaces existing</span>
+										</span>
 										<span class="shrink-0 font-mono text-[11px] text-muted-foreground" x-text="size(f.file.size)"></span>
 										<button type="button" @click="remove(i)" :aria-label="'Remove ' + f.rel" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
 											<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
@@ -200,7 +208,7 @@ templ UploadFiles(data view.UploadFilesData) {
 					</div>
 				</div>
 
-				<div class="order-2 flex items-center gap-2">
+				<div class="order-2 flex flex-wrap items-center gap-2">
 					<button
 						type="submit"
 						id="up-submit"
@@ -208,6 +216,7 @@ templ UploadFiles(data view.UploadFilesData) {
 						x-text="buttonText"
 						class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none font-medium"
 					>Commit files</button>
+					@commitTargetNote(data.Ref, data.CommitTarget)
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
 				</div>
 			</form>

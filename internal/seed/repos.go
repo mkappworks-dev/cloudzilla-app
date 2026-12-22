@@ -14,12 +14,20 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
+// The busy repository passes the limits its pages page or cut at: 20 branches and 10 contributors.
+const (
+	busyWriters  = 11
+	busyFeatures = 24
+	busyTags     = 12
+)
+
 type seedRepo struct {
 	*model.Repository
 	owners       []*person // the user owner, or the org's owners
 	contributors []*person // owners first, then writer collaborators
 	readers      []*person // who may read a private repo: contributors plus reader collaborators
 	weight       float64   // 0..1 popularity; scales history and activity
+	busy         bool
 	langs        []*language
 	history      historyResult
 	labels       []*model.Label
@@ -59,24 +67,27 @@ func (s *seeder) seedRepos() error {
 	for i := range s.opts.Repos {
 		adminPrivate := i >= s.opts.Repos-adminPrivateRepos(s.opts.Repos)
 		r := &seedRepo{weight: math.Pow(s.rng.Float64(), 3)}
+		if i == 0 {
+			r.busy, r.weight = true, 1
+		}
 		r.langs = []*language{pick(s.rng, languages)}
 		if chance(s.rng, 0.3) {
 			r.langs = append(r.langs, pick(s.rng, languages))
 		}
 		topic := pick(s.rng, purposeTopics)
 		desc := fmt.Sprintf(pick(s.rng, repoPurposes), pick(s.rng, repoNouns), topic)
-		private := adminPrivate || chance(s.rng, 0.2)
+		private := adminPrivate || !r.busy && chance(s.rng, 0.2)
 
 		var pool []*person
 		var err error
-		if !adminPrivate && len(s.orgs) > 0 && chance(s.rng, 0.35) {
+		if !adminPrivate && !r.busy && len(s.orgs) > 0 && chance(s.rng, 0.35) {
 			o := pick(s.rng, s.orgs)
 			name := s.repoName(o.Name, taken)
 			r.Repository, err = s.svcs.Org.CreateRepo(s.ctx, o.ID, o.owners[0].ID, name, desc, private, service.RepoInitOptions{})
 			r.owners, pool = o.owners, o.members
 		} else {
 			p := s.people[0]
-			if !adminPrivate {
+			if !adminPrivate && !r.busy {
 				p = s.person()
 			}
 			name := s.repoName(p.Username, taken)
@@ -88,7 +99,11 @@ func (s *seeder) seedRepos() error {
 		}
 
 		r.contributors = append([]*person{}, r.owners...)
-		for _, p := range s.sample(pool, 1+int(r.weight*6)+s.rng.IntN(2), r.owners...) {
+		writers := 1 + int(r.weight*6) + s.rng.IntN(2)
+		if r.busy {
+			writers = busyWriters
+		}
+		for _, p := range s.sample(pool, writers, r.owners...) {
 			if err := s.svcs.Repo.AddCollaborator(s.ctx, r.Repository, r.owners[0].ID, p.Username, string(model.RoleWriter)); err != nil {
 				return fmt.Errorf("collaborator on %s: %w", r.Name, err)
 			}
@@ -148,7 +163,11 @@ func (s *seeder) writeHistory(r *seedRepo) error {
 	if containsPerson(r.owners, s.people[0]) {
 		spec.Files = map[string]string{ciWorkflowPath: ciWorkflow}
 	}
-	for range 1 + int(r.weight*6) + s.rng.IntN(2) {
+	features := 1 + int(r.weight*6) + s.rng.IntN(2)
+	if r.busy {
+		features, spec.Tags = busyFeatures, busyTags
+	}
+	for range features {
 		spec.Features = append(spec.Features, featureSpec{
 			Author:  s.rng.IntN(len(authors)),
 			Commits: 1 + s.rng.IntN(3),
@@ -195,4 +214,35 @@ func (s *seeder) postReceive(r *seedRepo, dir string) error {
 		return err
 	}
 	return s.svcs.Dependency.ParseAndStore(s.ctx, r.Repository)
+}
+
+// seedFork gives the superadmin a fork with a pull request open upstream, so deleting its branch names a pull request in
+// another repository. It runs after every step that fills s.repos, which the fork stays out of.
+func (s *seeder) seedFork() error {
+	admin := s.people[0]
+	for _, r := range s.repos {
+		if r.Private || containsPerson(r.contributors, admin) {
+			continue
+		}
+		fork, err := s.svcs.Repo.Fork(s.ctx, r.OwnerName, r.Name, admin.ID, admin.Username, service.ForkOptions{})
+		if err != nil {
+			return fmt.Errorf("fork %s/%s: %w", r.OwnerName, r.Name, err)
+		}
+		s.report.Repos++
+		const branch, title = "docs/upgrade-notes", "docs: explain how to upgrade"
+		if _, err := s.svcs.Code.CommitFileOnNewBranch(s.ctx, fork.OwnerName, fork.Name, "main", branch, "docs/upgrade.md",
+			[]byte(notePage("Upgrade")), admin.author, title); err != nil {
+			return fmt.Errorf("branch %s: %w", branch, err)
+		}
+		s.report.Commits++
+		pr, err := s.svcs.Pull.CreateFromHead(s.ctx, r.OwnerName, r.Name, fork.OwnerName+"/"+fork.Name, admin.ID, title,
+			"Written while upgrading our own copy.", branch, "main", false, nil)
+		if err != nil {
+			return fmt.Errorf("pull request from the fork: %w", err)
+		}
+		s.report.Pulls++
+		s.event(admin, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
+		return nil
+	}
+	return nil
 }

@@ -17,8 +17,12 @@ templ Refs(data view.RefsData) {
 					Branches
 				</p>
 				<h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
+				<nav class="mt-2 flex items-center gap-4 text-[13px] text-muted-foreground" aria-label="On this page">
+					<a href="#branches" class="hover:text-foreground hover:underline">Branches</a>
+					<a href="#tags" class="hover:text-foreground hover:underline">Tags</a>
+				</nav>
 			</section>
-			<div class="rounded-md border border-border bg-card">
+			<div id="branches" class="rounded-md border border-border bg-card scroll-mt-4">
 				<div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
 					<h2 class="font-semibold text-foreground">Branches</h2>
 					if data.CanWrite {
@@ -33,7 +37,7 @@ templ Refs(data view.RefsData) {
 				</div>
 				@fragments.BranchesList(data.BranchList)
 			</div>
-			<div class="rounded-md border border-border bg-card">
+			<div id="tags" class="rounded-md border border-border bg-card scroll-mt-4">
 				<div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
 					<h2 class="font-semibold text-foreground">Tags</h2>
 					if data.CanWrite {
@@ -95,9 +99,9 @@ templ newBranchDialog(data view.RefsData) {
 									<option value={ b.Name } selected?={ b.Name == data.Repo.DefaultBranch }>{ b.Name }</option>
 								}
 							</optgroup>
-							if len(data.Tags.Tags) > 0 {
+							if len(data.NewBranchTags) > 0 {
 								<optgroup label="Tags">
-									for _, t := range data.Tags.Tags {
+									for _, t := range data.NewBranchTags {
 										<option value={ t.Name }>{ t.Name }</option>
 									}
 								</optgroup>
@@ -120,6 +124,7 @@ templ newTagDialog(data view.RefsData) {
 			hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags" }
 			hx-target="#tags-list"
 			hx-swap="outerHTML"
+			hx-vals={ tagListVals(data.Tags) }
 			data-toast="Tag created"
 			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.querySelector('[data-form-error]').replaceChildren();this.closest('dialog').close();this.reset();}"
 		>

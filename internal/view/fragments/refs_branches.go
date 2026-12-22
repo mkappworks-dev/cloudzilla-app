@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -28,6 +29,9 @@ func branchListQuery(data view.BranchesFragData, page int, extra url.Values) str
 	}
 	if data.Sort != "" {
 		v.Set("sort", data.Sort)
+	}
+	if data.TagQuery != "" {
+		v.Set("tq", data.TagQuery)
 	}
 	if page > 1 {
 		v.Set("page", strconv.Itoa(page))
@@ -74,22 +78,68 @@ func compareURL(data view.BranchesFragData, branch string) string {
 	return "/" + data.Owner + "/" + data.RepoName + "/compare/" + codeurl.Escape(data.DefaultBranch) + "..." + codeurl.Escape(branch)
 }
 
-// branchDeleteConfirm names what deleting branch does to the open pull requests that use it as their head: those in
-// this repository stay open without it, and those in other repositories are closed.
-func branchDeleteConfirm(branch string, pulls service.HeadPullCounts) string {
+// branchDeleteConfirm says what deleting branch does to the open pull requests that use it as their head: those in this
+// repository stay open without it, and those in other repositories are closed. headPullLinks names them.
+func branchDeleteConfirm(branch string, pulls service.HeadPulls) string {
 	msg := "The " + branch + " branch is removed from the repository. Commits that are on no other branch can no longer be reached from any branch."
-	if pulls.Here == 0 && pulls.Elsewhere == 0 {
+	here, elsewhere := len(pulls.Here), len(pulls.Elsewhere)+pulls.Hidden
+	if here == 0 && elsewhere == 0 {
 		return msg + " No open pull requests use it."
 	}
-	if pulls.Here > 0 {
-		msg += " " + components.Count(pulls.Here, "open pull request", "open pull requests") + " in this repository " +
-			components.Pluralize(pulls.Here, "loses its", "lose their") + " head branch and " + components.Pluralize(pulls.Here, "stays", "stay") + " open."
+	if here > 0 {
+		msg += " " + components.Count(here, "open pull request", "open pull requests") + " in this repository " +
+			components.Pluralize(here, "loses its", "lose their") + " head branch and " + components.Pluralize(here, "stays", "stay") + " open."
 	}
-	if pulls.Elsewhere > 0 {
-		msg += " " + components.Count(pulls.Elsewhere, "open pull request", "open pull requests") + " in other repositories " +
-			components.Pluralize(pulls.Elsewhere, "is", "are") + " closed."
+	if elsewhere > 0 {
+		msg += " " + components.Count(elsewhere, "open pull request", "open pull requests") + " in other repositories " +
+			components.Pluralize(elsewhere, "is", "are") + " closed."
 	}
 	return msg
+}
+
+func branchDeleteAttrs(data view.BranchesFragData, branch string) templ.Attributes {
+	return templ.Attributes{
+		"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?" + branchListQuery(data, data.Page, url.Values{"name": {branch}}),
+		"hx-target":           "#branches-list",
+		"hx-swap":             "outerHTML",
+		"hx-confirm":          branchDeleteConfirm(branch, data.HeadPulls[branch]),
+		"data-confirm-title":  "Delete branch " + branch + "?",
+		"data-confirm-label":  "Delete branch",
+		"data-confirm-danger": "true",
+		"data-toast":          "Branch deleted",
+		"title":               "Delete branch " + branch,
+		"aria-label":          "Delete branch " + branch,
+	}
+}
+
+func tagDeleteAttrs(data view.TagsFragData, tag string) templ.Attributes {
+	v := url.Values{"name": {tag}}
+	for k, s := range map[string]string{"tq": data.Query, "q": data.BranchQuery, "sort": data.BranchSort} {
+		if s != "" {
+			v.Set(k, s)
+		}
+	}
+	return templ.Attributes{
+		"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?" + v.Encode(),
+		"hx-target":           "#tags-list",
+		"hx-swap":             "outerHTML",
+		"hx-confirm":          tagDeleteConfirm(tag, data.Releases[tag]),
+		"data-confirm-title":  "Delete tag " + tag + "?",
+		"data-confirm-label":  "Delete tag",
+		"data-confirm-danger": "true",
+		"data-toast":          "Tag deleted",
+		"title":               "Delete tag " + tag,
+		"aria-label":          "Delete tag " + tag,
+	}
+}
+
+// tagListURL is the refs page with the branch list as it is and the tags unfiltered.
+func tagListURL(data view.TagsFragData) string {
+	return branchListURL(view.BranchesFragData{Owner: data.Owner, RepoName: data.RepoName, Sort: data.BranchSort}, 1, data.BranchQuery) + "#tags"
+}
+
+func headPullURL(p service.HeadPull) string {
+	return "/" + p.RepoOwner + "/" + p.RepoName + "/pulls/" + strconv.Itoa(p.Number)
 }
 
 func tagDeleteConfirm(tag, release string) string {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -46,13 +47,13 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 	if err != nil {
 		return view.BranchesFragData{}, err
 	}
-	var headPulls map[string]service.HeadPullCounts
+	var headPulls map[string]service.HeadPulls
 	if canWrite {
 		names := make([]string, len(p.Rows))
 		for i, row := range p.Rows {
 			names[i] = row.Name
 		}
-		headPulls, err = h.Services.Repo.OpenPullCountsByHead(r.Context(), repo, names)
+		headPulls, err = h.Services.Repo.OpenPullsByHead(r.Context(), repo, names, viewerOf(r))
 		if err != nil {
 			return view.BranchesFragData{}, err
 		}
@@ -67,21 +68,33 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 		PageSize:      branchPageSize,
 		Query:         q,
 		Sort:          sort,
+		TagQuery:      strings.TrimSpace(r.FormValue("tq")),
 		CanWrite:      canWrite,
 		DefaultBranch: repo.DefaultBranch,
 	}, nil
 }
 
-func (h *Handler) tagsFrag(ctx context.Context, repo *model.Repository, tags []service.TagInfo, canWrite bool) view.TagsFragData {
+// tagsFrag filters tags by the request's tq, a case-insensitive substring as in the branch search.
+func (h *Handler) tagsFrag(r *http.Request, repo *model.Repository, tags []service.TagInfo, canWrite bool) view.TagsFragData {
 	releases := map[string]string{}
-	list, err := h.Services.Release.ListByRepo(ctx, repo.OwnerName, repo.Name, false)
+	list, err := h.Services.Release.ListByRepo(r.Context(), repo.OwnerName, repo.Name, false)
 	if err != nil {
 		slog.Warn("refs: list releases failed", "repo_id", repo.ID, "error", err)
 	}
 	for _, rel := range list {
 		releases[rel.TagName] = cmp.Or(rel.Name, rel.TagName)
 	}
-	return view.TagsFragData{Owner: repo.OwnerName, RepoName: repo.Name, Tags: tags, CanWrite: canWrite, Releases: releases}
+	q := strings.TrimSpace(r.FormValue("tq"))
+	total := len(tags)
+	if q != "" {
+		tags = slices.DeleteFunc(slices.Clone(tags), func(t service.TagInfo) bool {
+			return !strings.Contains(strings.ToLower(t.Name), strings.ToLower(q))
+		})
+	}
+	return view.TagsFragData{
+		Owner: repo.OwnerName, RepoName: repo.Name, Tags: tags, Total: total, CanWrite: canWrite, Releases: releases,
+		Query: q, BranchQuery: strings.TrimSpace(r.FormValue("q")), BranchSort: r.FormValue("sort"),
+	}
 }
 
 func createRefStatus(err error) int {
@@ -245,7 +258,7 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.TagsList(h.tagsFrag(r.Context(), repo, result.Tags, true)))
+		h.render(w, r, fragments.TagsList(h.tagsFrag(r, repo, result.Tags, true)))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
@@ -287,7 +300,7 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.TagsList(h.tagsFrag(r.Context(), repo, result.Tags, true)))
+		h.render(w, r, fragments.TagsList(h.tagsFrag(r, repo, result.Tags, true)))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})

@@ -56,7 +56,7 @@ templ Gists(data view.GistsData) {
 					<ol class="divide-y divide-border">
 						@components.FilterNoMatchRow("No gists match this filter.")
 						for _, g := range data.Gists {
-							<li data-name={ g.Description + " " + g.OwnerName } x-show="!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())">
+							<li data-name={ g.Description + " " + g.FirstFile + " " + g.OwnerName } x-show="!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())">
 								<a href={ templ.SafeURL("/gists/" + g.ID) } class="relative block px-4 py-3 hover:bg-accent group transition-[padding] hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-foreground before:opacity-0 hover:before:opacity-100 before:transition-opacity before:rounded-xs">
 									<div class="flex items-start gap-3 mb-1.5">
 										if g.Public {
@@ -87,6 +87,7 @@ templ Gists(data view.GistsData) {
 									</div>
 									<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
 										<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
+											@gistFirstFile(g.FirstFile)
 											<span class="font-mono">{ g.ID[:min(12, len(g.ID))] }</span>
 											<span class="opacity-50" aria-hidden="true">·</span>
 											@components.Avatar(g.OwnerName, components.AvatarSizeXS, "")
@@ -145,6 +146,13 @@ templ Gists(data view.GistsData) {
 				@components.EmptyState("No gists yet.")
 			}
 		</div>
+	}
+}
+
+templ gistFirstFile(name string) {
+	if name != "" {
+		<span class="min-w-0 truncate font-mono text-foreground">{ name }</span>
+		<span class="opacity-50" aria-hidden="true">·</span>
 	}
 }
 

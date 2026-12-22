@@ -43,6 +43,7 @@ var gatedRepoPageCases = []repoPageCase{
 	{http.MethodPost, "/new/main"},
 	{http.MethodGet, "/upload/main"},
 	{http.MethodPost, "/upload/main"},
+	{http.MethodPost, "/upload-check/main"},
 	{http.MethodGet, "/settings"},
 	{http.MethodPost, "/settings/general"},
 	{http.MethodPost, "/settings/features"},

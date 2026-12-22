@@ -8,6 +8,8 @@ type mdEditorOpts struct {
 	compact                        bool
 	plain                          bool
 	textarea                       templ.Attributes
+	// label is shown above the textarea; without one the placeholder labels it for screen readers only.
+	label string
 }
 
 // Tab switching and the toolbar are wired by the global script in the base layout, so without scripts their strip is
@@ -20,7 +22,7 @@ templ MarkdownEditor(id, name, content, placeholder string, rows int) {
 // FileEditor is the editor for one file of a gist: it shows the Markdown tools and Preview only while filename is a
 // Markdown file, and file-editor-kind.js keeps that in step with the filename input marked data-file-kind.
 templ FileEditor(id, name, content, placeholder string, rows int, filename string) {
-	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows, plain: !IsMarkdownFilename(filename)})
+	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows, plain: !IsMarkdownFilename(filename), label: "Contents"})
 }
 
 // MarkdownEditorCompact is for line comments and dialogs: it carries its own border, and textarea takes attributes
@@ -81,7 +83,11 @@ templ markdownEditor(o mdEditorOpts) {
 			</div>
 		</div>
 		<div id={ o.id + "-pane-write" } role="tabpanel" aria-labelledby={ o.id + "-tab-write" } data-md-pane="write">
-			<label for={ o.id } class="sr-only">{ o.placeholder }</label>
+			if o.label != "" {
+				<label for={ o.id } class="block px-3 pt-2 text-[12px] font-medium text-muted-foreground">{ o.label }</label>
+			} else {
+				<label for={ o.id } class="sr-only">{ o.placeholder }</label>
+			}
 			<textarea { mdTextareaAttrs(o, paneHeight)... }>{ o.content }</textarea>
 		</div>
 		<div id={ o.id + "-preview" } role="tabpanel" aria-labelledby={ o.id + "-tab-preview" } tabindex="0" data-md-pane="preview" style={ paneHeight } class={ "hidden overflow-y-auto prose dark:prose-invert max-w-none", templ.KV("px-4 py-3 prose-sm", !o.compact), templ.KV("px-2.5 py-2 prose-xs", o.compact) }></div>

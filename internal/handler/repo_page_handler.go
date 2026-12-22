@@ -124,7 +124,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 	}
-	topContribs, contribErr := h.Services.Repo.TopContributors(r.Context(), owner, repoName, repo.DefaultBranch, 10)
+	contribs, contribErr := h.Services.Repo.TopContributors(r.Context(), owner, repoName, repo.DefaultBranch, 0)
 	if contribErr != nil {
 		slog.Warn("repo: top contributors failed", "owner", owner, "repo", repoName, "error", contribErr)
 	}
@@ -184,7 +184,8 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		Mirror:        h.mirrorBanner(r.Context(), repo, canWrite, canManage),
 		ForkSync:      h.forkSyncStrip(r, repo, viewerID, canWrite),
 		Languages:     languages,
-		TopContribs:   topContribs,
+		TopContribs:   contribs[:min(len(contribs), 10)],
+		ContribCount:  len(contribs),
 		Releases:      releases,
 		Heatmap:       heatmap,
 		Entries:       repoEntries,
@@ -502,8 +503,9 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 		Owner:            owner,
 		RepoName:         repoName,
 		NewBranchSources: result.Branches,
+		NewBranchTags:    result.Tags,
 		BranchList:       list,
-		Tags:             h.tagsFrag(r.Context(), repo, result.Tags, canWrite),
+		Tags:             h.tagsFrag(r, repo, result.Tags, canWrite),
 		CanWrite:         canWrite,
 	}))
 }

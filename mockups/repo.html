@@ -66,6 +66,33 @@
       </form>
     </div>
 
+    <nav class="lg:hidden flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground" aria-label="Repository summary">
+      <a href="release_detail.html" class="inline-flex items-center gap-1.5 min-w-0 hover:text-foreground">
+        <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+        <span class="truncate text-foreground font-medium">v0.2.0</span>
+        <span>latest</span>
+      </a>
+      <a href="#lang-heading" class="inline-flex items-center gap-3 hover:text-foreground" aria-label="Languages: Go 62%, Templ 21%, CSS 9%, JavaScript 5%, Shell 3%">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>
+          <span class="text-foreground">Go</span>
+          <span>62%</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: #66ADD0" aria-hidden="true"></span>
+          <span class="text-foreground">Templ</span>
+          <span>21%</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background-color: #563D7C" aria-hidden="true"></span>
+          <span class="text-foreground">CSS</span>
+          <span>9%</span>
+        </span>
+      </a>
+      <a href="#contrib-heading" class="hover:text-foreground">4 contributors</a>
+      <a href="#about-heading" class="hover:text-foreground">About</a>
+    </nav>
+
     <div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
       <div class="flex flex-col gap-6 min-w-0" data-finder-scope>
@@ -82,24 +109,29 @@
           <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
         </div>
         <p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
-        <a href="repo.html" role="menuitem" data-ref="main" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent bg-accent">
-          <span class="flex-1 font-mono text-[12px] truncate">main</span>
+        <a href="repo.html" role="menuitem" aria-current="true" data-ref="main" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent bg-accent">
+          <span class="w-3 shrink-0" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span>
+          <span class="flex-1 font-mono text-[12px] truncate font-semibold">main</span>
           <span class="text-xs text-muted-foreground">default</span>
         </a>
         <a href="repo.html" role="menuitem" data-ref="feat/phase-12.3-discussions" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
+          <span class="w-3 shrink-0" aria-hidden="true"></span>
           <span class="flex-1 font-mono text-[12px] truncate">feat/phase-12.3-discussions</span>
           
         </a>
         <a href="repo.html" role="menuitem" data-ref="fix/contributor-stats-sha-dedup" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
+          <span class="w-3 shrink-0" aria-hidden="true"></span>
           <span class="flex-1 font-mono text-[12px] truncate">fix/contributor-stats-sha-dedup</span>
           
         </a>
         <p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
         <a href="repo.html" role="menuitem" data-ref="v0.2.0" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
+          <span class="w-3 shrink-0" aria-hidden="true"></span>
           <span class="flex-1 font-mono text-[12px] truncate">v0.2.0</span>
           
         </a>
         <a href="repo.html" role="menuitem" data-ref="v0.1.0" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
+          <span class="w-3 shrink-0" aria-hidden="true"></span>
           <span class="flex-1 font-mono text-[12px] truncate">v0.1.0</span>
           
         </a>
@@ -110,7 +142,11 @@
           <span class="text-xs text-muted-foreground">
             <a href="refs.html" class="hover:underline">3 branches</a>
             <span aria-hidden="true">·</span>
-            <a href="refs.html#tags-list" class="hover:underline">2 tags</a>
+            <a href="refs.html#tags" class="hover:underline">2 tags</a>
+            <span class="sm:hidden">
+              <span aria-hidden="true">·</span>
+              <a href="commits.html" class="hover:underline">245 commits</a>
+            </span>
           </span>
 
           <div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
@@ -186,7 +222,7 @@ git push -u origin main</pre></div><p class="text-[12px] text-muted-foreground">
             <span class="text-muted-foreground shrink-0">
               <time datetime="2026-05-13T11:00:00Z">2 hours ago</time>
             </span>
-            <a href="commits.html" class="font-mono text-[12px] text-muted-foreground hover:underline shrink-0">245 commits</a>
+            <a href="commits.html" class="max-sm:hidden font-mono text-[12px] text-muted-foreground hover:underline shrink-0">245 commits</a>
           </div>
           <table class="w-full text-left">
             <caption class="sr-only">Repository files at main, directories first</caption>

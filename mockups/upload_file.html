@@ -24,7 +24,7 @@
       </p>
       <h1 id="newfile-title" class="text-2xl font-semibold tracking-tight">Upload files</h1>
       <p class="text-[13px] text-muted-foreground mt-1">
-        Committing to
+        Based on
         <span class="font-mono text-foreground">main</span>
       </p>
     </section>
@@ -90,8 +90,9 @@
         </fieldset>
       </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
         <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none font-medium" id="nf-submit" disabled>Commit files</button>
+        <p class="text-[13px] text-muted-foreground min-w-0 break-words">to <span id="nf-note-new" class="hidden">a new branch from </span><span class="font-mono text-foreground">main</span></p>
         <a href="repo.html" class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
       </div>
     </form>
@@ -108,6 +109,7 @@
     ['img/architecture.png', '182 KB'], ['img/request-flow.png', '96 KB'], ['img/login.png', '41 KB'],
     ['deploy.md', '3 KB'], ['backup.md', '2 KB'], ['.env.example', '1 KB']
   ];
+  var ON_BRANCH = ['docs/deploy.md', 'docs/img/architecture.png'];
   var files = [];
   var list = document.getElementById('nf-files-list');
   var X = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
@@ -118,14 +120,17 @@
     document.getElementById('nf-file-choose').textContent = n ? 'Add more files' : 'Choose files';
     document.getElementById('nf-files-count').textContent = n + (n === 1 ? ' file' : ' files') + ' · ' + (n * 0.5 + 0.2).toFixed(1) + ' MB';
     var folder = document.getElementById('nf-path').value.trim().replace(/^\/+|\/+$/g, '');
+    var replaces = files.filter(function (f) { return ON_BRANCH.indexOf((folder ? folder + '/' : '') + f[0]) >= 0; }).length;
+    if (replaces) document.getElementById('nf-files-count').textContent += ' · ' + replaces + (replaces === 1 ? ' replaces an existing file' : ' replace existing files');
     list.innerHTML = files.map(function (f, i) {
       var dest = (folder ? folder + '/' : '') + f[0];
-      return '<li class="flex items-center gap-3 px-3 py-2 text-[13px]"><span class="min-w-0 flex-1"><span class="block truncate font-mono text-[12px]" title="' + esc(dest) + '">' + esc(dest) + '</span></span><span class="shrink-0 font-mono text-[11px] text-muted-foreground">' + f[1] + '</span><button type="button" data-remove="' + i + '" aria-label="Remove ' + esc(f[0]) + '" class="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">' + X + '</button></li>';
+      return '<li class="flex items-center gap-3 px-3 py-2 text-[13px]"><span class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1"><span class="block max-w-full truncate font-mono text-[12px]" title="' + esc(dest) + '">' + esc(dest) + '</span>' + (ON_BRANCH.indexOf(dest) >= 0 ? '<span class="shrink-0 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] text-warning">Replaces existing</span>' : '') + '</span><span class="shrink-0 font-mono text-[11px] text-muted-foreground">' + f[1] + '</span><button type="button" data-remove="' + i + '" aria-label="Remove ' + esc(f[0]) + '" class="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">' + X + '</button></li>';
     }).join('');
     document.getElementById('nf-message').placeholder = n === 1 ? 'Add ' + files[0][0].split('/').pop() : 'Add ' + (n || '') + (n ? ' files' : 'files');
     var branch = document.querySelector('input[name="target"]:checked').value === 'branch';
     var submit = document.getElementById('nf-submit');
     submit.disabled = !n;
+    document.getElementById('nf-note-new').classList.toggle('hidden', !branch);
     submit.textContent = (branch ? 'Propose ' : 'Commit ') + (n ? n + (n === 1 ? ' file' : ' files') : 'files');
   }
   function add(fs, rel) {

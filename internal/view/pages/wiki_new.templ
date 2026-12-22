@@ -36,7 +36,7 @@ templ WikiNew(data view.WikiNewData) {
 							@components.Input(templ.Attributes{
 								"id":          "wiki-page-title",
 								"type":        "text",
-								"placeholder": "e.g. Deployment-checklist",
+								"placeholder": "e.g. Deployment checklist",
 								"required":    true,
 							})
 							<p class="mt-1 text-[12px] text-muted-foreground">{ wikiNamingRule }</p>
@@ -92,7 +92,7 @@ templ WikiNew(data view.WikiNewData) {
 					var title = document.getElementById('wiki-page-title').value;
 					var slug  = title.trim().replace(/\s+/g, '-');
 					if (!slugRe.test(slug)) {
-						errBox.textContent = 'The page title can use letters, numbers, hyphens and underscores only, up to 100 characters.';
+						errBox.textContent = 'The page title can use letters, numbers, spaces, hyphens and underscores only, up to 100 characters.';
 						errBox.classList.remove('hidden');
 						return;
 					}

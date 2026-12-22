@@ -7,6 +7,7 @@ import (
 	"io"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -345,5 +346,17 @@ func TestCommitFiles_MakesAnEmptyRepositorysFirstCommit(t *testing.T) {
 		if _, err := tree.File(p); err != nil {
 			t.Errorf("%s: %v", p, err)
 		}
+	}
+}
+
+func TestReplacedFiles_ListsOnlyPathsHoldingAFile(t *testing.T) {
+	r := newCollisionTestRepo(t)
+	ctx := context.Background()
+	got, err := r.svc.ReplacedFiles(ctx, r.owner, r.name, "main", []string{"/a.txt", "new.txt", "src/lib", "src/main.go", "a.txt/x", "no/such/dir.txt", "link", "../a.txt"})
+	if err != nil {
+		t.Fatalf("ReplacedFiles: %v", err)
+	}
+	if want := []string{"/a.txt", "src/main.go"}; !slices.Equal(got, want) {
+		t.Errorf("replaced = %q, want %q", got, want)
 	}
 }

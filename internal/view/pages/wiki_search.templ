@@ -56,9 +56,9 @@ templ WikiSearch(data view.WikiSearchData) {
 				<p class="mt-1 text-[13px] text-muted-foreground" role="status">{ wikiSearchStatus(data) }</p>
 			</section>
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, Query: data.Query, Pages: data.PageList, CanWrite: data.CanWrite})
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, NoSearch: true, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0 space-y-4">
-					<form role="search" action={ templ.SafeURL(wikiSearchURL(data.Owner, data.RepoName)) } method="get" class="hidden lg:flex items-center gap-2">
+					<form role="search" action={ templ.SafeURL(wikiSearchURL(data.Owner, data.RepoName)) } method="get" class="flex items-center gap-2">
 						<label for="wiki-search-main" class="sr-only">Search the wiki</label>
 						<input id="wiki-search-main" type="search" name="q" value={ data.Query } maxlength="200" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
 						<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0">Search</button>

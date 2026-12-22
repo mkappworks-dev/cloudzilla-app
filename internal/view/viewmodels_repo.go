@@ -33,6 +33,7 @@ type RepoData struct {
 	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
+	ContribCount  int // every contributor; TopContribs holds the first few
 	Releases      []model.Release
 	Heatmap       map[time.Time]int
 	Entries       []service.TreeEntryWithLastCommit
@@ -404,10 +405,12 @@ func (d WebhookDeliveriesFragData) HooksPath() string { return hooksPath(d.Owner
 // RefsData holds template data for the branches and tags page.
 type RefsData struct {
 	BasePage
-	Repo             model.Repository
-	Owner            string
-	RepoName         string
+	Repo     model.Repository
+	Owner    string
+	RepoName string
+	// NewBranchSources and NewBranchTags are every ref, whatever the two lists are filtered to.
 	NewBranchSources []service.BranchInfo
+	NewBranchTags    []service.TagInfo
 	BranchList       BranchesFragData
 	Tags             TagsFragData
 	CanWrite         bool
@@ -426,7 +429,9 @@ type BranchesFragData struct {
 	CanWrite      bool
 	DefaultBranch string
 	// HeadPulls is filled only for writers, whose delete dialog names the pull requests a delete affects.
-	HeadPulls map[string]service.HeadPullCounts
+	HeadPulls map[string]service.HeadPulls
+	// TagQuery is the tag list's filter, carried so that searching the branches keeps it.
+	TagQuery string
 }
 
 // TagsFragData holds template data for the tags list HTMX fragment.
@@ -437,6 +442,11 @@ type TagsFragData struct {
 	CanWrite bool
 	// Releases maps a tag name to its published release's title.
 	Releases map[string]string
+	// Total counts every tag; Tags holds those matching Query.
+	Total int
+	Query string
+	// BranchQuery and BranchSort are the branch list's, carried so that filtering the tags keeps them.
+	BranchQuery, BranchSort string
 }
 
 // TreeData holds template data for the repository tree browser page.

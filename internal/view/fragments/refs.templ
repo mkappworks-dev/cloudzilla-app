@@ -2,6 +2,7 @@ package fragments
 
 import (
 	"net/url"
+	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
@@ -16,6 +17,9 @@ templ BranchesList(data view.BranchesFragData) {
 			<form role="search" method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="relative min-w-56 flex-1">
 				if data.Sort != "" {
 					<input type="hidden" name="sort" value={ data.Sort }/>
+				}
+				if data.TagQuery != "" {
+					<input type="hidden" name="tq" value={ data.TagQuery }/>
 				}
 				<label for="branch-q" class="sr-only">Search branches</label>
 				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
@@ -45,12 +49,12 @@ templ BranchesList(data view.BranchesFragData) {
 								<span class="text-xs text-muted-foreground font-mono shrink-0">{ shortSHA(b.Hash) }</span>
 							</div>
 							if b.Subject != "" {
-								<p class="text-[12px] text-muted-foreground truncate">
-									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + b.Hash) } class="hover:text-foreground hover:underline">{ b.Subject }</a>
+								<p class="flex items-center gap-1 min-w-0 whitespace-nowrap text-[12px] text-muted-foreground">
+									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + b.Hash) } class="truncate min-w-0 hover:text-foreground hover:underline">{ b.Subject }</a>
 									<span aria-hidden="true">·</span>
-									{ b.AuthorName }
+									<span class="shrink-0 truncate max-w-[45%]">{ b.AuthorName }</span>
 									<span aria-hidden="true">·</span>
-									<time datetime={ timefmt.ISO(b.When) } data-local-time="ago">{ timefmt.Ago(b.When) }</time>
+									<time class="shrink-0" datetime={ timefmt.ISO(b.When) } data-local-time="ago">{ timefmt.Ago(b.When) }</time>
 								</p>
 							}
 						</div>
@@ -64,25 +68,16 @@ templ BranchesList(data view.BranchesFragData) {
 									Compare
 								}
 							}
-							@refHistoryLink(codeurl.Path(data.Owner, data.RepoName, "commits", b.Name, ""), b.Name)
+							{{ history := codeurl.Path(data.Owner, data.RepoName, "commits", b.Name, "") }}
+							<span class={ templ.KV("max-md:hidden", data.CanWrite && !b.IsDefault) }>
+								@refHistoryLink(history, b.Name)
+							</span>
 							if data.CanWrite && !b.IsDefault {
-								@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
-									"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?" + branchListQuery(data, data.Page, url.Values{"name": {b.Name}}),
-									"hx-target":           "#branches-list",
-									"hx-swap":             "outerHTML",
-									"hx-confirm":          branchDeleteConfirm(b.Name, data.HeadPulls[b.Name]),
-									"data-confirm-title":  "Delete branch " + b.Name + "?",
-									"data-confirm-label":  "Delete branch",
-									"data-confirm-danger": "true",
-									"data-toast":          "Branch deleted",
-									"type":                "button",
-									"aria-label":          "Delete branch " + b.Name,
-									"title":               "Delete branch " + b.Name,
-								}) {
-									@components.TrashIcon()
+								@refRowMenu("branch", b.Name, history, branchDeleteAttrs(data, b.Name)) {
+									@headPullLinks(data.HeadPulls[b.Name])
 								}
 							} else if data.CanWrite {
-								<span class="w-8 shrink-0" aria-hidden="true"></span>
+								<span class="max-md:hidden w-8 shrink-0" aria-hidden="true"></span>
 							}
 						</div>
 					</div>
@@ -104,11 +99,72 @@ templ BranchesList(data view.BranchesFragData) {
 	</div>
 }
 
+// refRowMenu is a Delete icon from md, and below it a labelled menu that holds History too: the row has no width for
+// both. Children are the dialog's extra lines, in a template that ConfirmDialog copies.
+templ refRowMenu(kind, name, history string, attrs templ.Attributes) {
+	<span class="max-md:hidden">
+		@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, attrs) {
+			@components.TrashIcon()
+			<template data-confirm-details>
+				{ children... }
+			</template>
+		}
+	</span>
+	<noscript>
+		<span class="md:hidden">
+			@refHistoryLink(history, name)
+		</span>
+	</noscript>
+	<div class="js-only md:hidden">
+		@components.DropdownMenu() {
+			@components.DropdownMenuTrigger(templ.Attributes{"class": "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent", "aria-label": "More actions for " + name}) {
+				More
+				<svg class="text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			}
+			@components.DropdownMenuContent(components.DropdownAlignEnd) {
+				@components.DropdownMenuLink(history, nil) {
+					@historyIcon()
+					Commit history
+				}
+				@components.DropdownMenuItem(attrs) {
+					<span class="inline-flex items-center gap-2 text-destructive">
+						@components.TrashIcon()
+						Delete { kind }
+					</span>
+					<template data-confirm-details>
+						{ children... }
+					</template>
+				}
+			}
+		}
+	</div>
+}
+
+templ headPullLinks(pulls service.HeadPulls) {
+	if len(pulls.Here) + len(pulls.Elsewhere) > 0 {
+		<ul class="mt-3 max-h-40 overflow-y-auto flex flex-col gap-1.5" aria-label="Pull requests from this branch">
+			for _, p := range pulls.Here {
+				<li><a href={ templ.SafeURL(headPullURL(p)) } class="text-foreground hover:underline"><span class="font-mono">#{ strconv.Itoa(p.Number) }</span> { p.Title }</a> · stays open</li>
+			}
+			for _, p := range pulls.Elsewhere {
+				<li><a href={ templ.SafeURL(headPullURL(p)) } class="text-foreground hover:underline"><span class="font-mono">{ p.RepoOwner }/{ p.RepoName }#{ strconv.Itoa(p.Number) }</span> { p.Title }</a> · is closed</li>
+			}
+			if pulls.Hidden > 0 {
+				<li>{ components.Count(pulls.Hidden, "more", "more") } in repositories you cannot see · { components.Pluralize(pulls.Hidden, "is", "are") } closed</li>
+			}
+		</ul>
+	}
+}
+
 templ refHistoryLink(href, name string) {
 	@refActionLink(href, "Commit history of "+name) {
-		<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+		@historyIcon()
 		History
 	}
+}
+
+templ historyIcon() {
+	<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
 }
 
 templ refActionLink(href, label string) {
@@ -148,11 +204,28 @@ templ divergenceCount(n int, capped bool, label string) {
 
 templ TagsList(data view.TagsFragData) {
 	<div id="tags-list">
+		if data.Total > 0 {
+			<div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
+				<form role="search" method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs#tags") } class="relative min-w-56 flex-1">
+					if data.BranchQuery != "" {
+						<input type="hidden" name="q" value={ data.BranchQuery }/>
+					}
+					if data.BranchSort != "" {
+						<input type="hidden" name="sort" value={ data.BranchSort }/>
+					}
+					<label for="tag-q" class="sr-only">Search tags</label>
+					<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+					<input id="tag-q" type="search" name="tq" value={ data.Query } placeholder="Search tags" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				</form>
+				if data.Query != "" {
+					<p class="text-[12px] text-muted-foreground">{ components.Count(len(data.Tags), "tag", "tags") }</p>
+				}
+			</div>
+		}
 		if len(data.Tags) > 0 {
 			for _, t := range data.Tags {
-				<div class="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-2 min-w-0">
+				<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">
+						<div class="max-md:col-span-2 flex items-center gap-2 min-w-0">
 							<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", t.Name, "")) } class="font-mono text-sm text-foreground hover:underline truncate">{ t.Name }</a>
 							if title, ok := data.Releases[t.Name]; ok {
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(t.Name)) } class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label={ "Release " + title }>
@@ -168,29 +241,22 @@ templ TagsList(data view.TagsFragData) {
 								<time datetime={ timefmt.ISO(t.When) } data-local-time="ago">{ timefmt.Ago(t.When) }</time>
 							}
 						</p>
-					</div>
-					<div class="flex items-center gap-1 shrink-0">
-						@refHistoryLink(codeurl.Path(data.Owner, data.RepoName, "commits", t.Name, ""), t.Name)
+					<div class="flex items-center gap-1 md:col-start-2 md:row-start-1 md:row-span-2">
+						{{ history := codeurl.Path(data.Owner, data.RepoName, "commits", t.Name, "") }}
+						<span class={ templ.KV("max-md:hidden", data.CanWrite) }>
+							@refHistoryLink(history, t.Name)
+						</span>
 						if data.CanWrite {
-							@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
-								"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?name=" + url.QueryEscape(t.Name),
-								"hx-target":           "#tags-list",
-								"hx-swap":             "outerHTML",
-								"hx-confirm":          tagDeleteConfirm(t.Name, data.Releases[t.Name]),
-								"data-confirm-title":  "Delete tag " + t.Name + "?",
-								"data-confirm-label":  "Delete tag",
-								"data-confirm-danger": "true",
-								"data-toast":          "Tag deleted",
-								"type":                "button",
-								"aria-label":          "Delete tag " + t.Name,
-								"title":               "Delete tag " + t.Name,
-							}) {
-								@components.TrashIcon()
-							}
+							@refRowMenu("tag", t.Name, history, tagDeleteAttrs(data, t.Name))
 						}
 					</div>
 				</div>
 			}
+		} else if data.Query != "" {
+			<div class="px-4 py-8 text-center text-muted-foreground text-sm">
+				No tags match &ldquo;{ data.Query }&rdquo;.
+				<a href={ templ.SafeURL(tagListURL(data)) } class="text-primary hover:underline">Clear search</a>
+			</div>
 		} else {
 			<div class="px-4 py-8 text-center text-muted-foreground text-sm">No tags yet.</div>
 		}

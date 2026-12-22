@@ -15,8 +15,8 @@ import (
 )
 
 // Sparkline draws values as a line. label is its text equivalent; "" hides it from assistive tech, for a chart whose
-// numbers are already on the page.
-func Sparkline(values []int, width, height int, label string) templ.Component {
+// numbers are already on the page. peak is the value at the top edge, shared by lines meant to be compared.
+func Sparkline(values []int, peak, width, height int, label string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -167,9 +167,9 @@ func Sparkline(values []int, width, height int, label string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(sparkPoints(values, sparkWInt(width), sparkHInt(height))).Resolve(ctx)
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(sparkPoints(values, peak, sparkWInt(width), sparkHInt(height))).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/sparkline.templ`, Line: 19, Col: 131}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/sparkline.templ`, Line: 19, Col: 137}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
@@ -202,12 +202,10 @@ func sparkViewBox(w, h int) string {
 	return fmt.Sprintf("0 0 %d %d", sparkWInt(w), sparkHInt(h))
 }
 
-func sparkPoints(values []int, w, h int) string {
-	max := 1
+func sparkPoints(values []int, peak, w, h int) string {
+	top := max(peak, 1)
 	for _, v := range values {
-		if v > max {
-			max = v
-		}
+		top = max(top, v)
 	}
 	n := len(values)
 	if n == 1 {
@@ -217,7 +215,7 @@ func sparkPoints(values []int, w, h int) string {
 	var b strings.Builder
 	for i, v := range values {
 		x := float64(i) * step
-		y := float64(h) - (float64(v)/float64(max))*float64(h)
+		y := float64(h) - (float64(v)/float64(top))*float64(h)
 		fmt.Fprintf(&b, "%.1f,%.1f ", x, y)
 	}
 	return strings.TrimSpace(b.String())

@@ -713,6 +713,7 @@
     else if (owner !== me) scopes = ['', owner];
     var level = scopes.length - 1;
     var active = 0;
+    var LIST_PAD = 8; // the list's p-2
 
     var dlg = parse(
       '<dialog aria-label="Command palette" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 ' +
@@ -725,7 +726,7 @@
       'autocomplete="off" spellcheck="false" aria-label="Search or jump to" class="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground" />' +
       '<kbd class="max-sm:hidden rounded-sm border border-border px-1.5 py-0.5 text-xs font-mono text-muted-foreground">ESC</kbd>' +
       '<button type="button" data-pal-close aria-label="Close" class="sm:hidden -my-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>' +
-      '<div id="pal-list" role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>' +
+      '<div id="pal-list" role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto scroll-py-2 p-2"></div>' +
       '<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[12px] text-muted-foreground">' +
       '<span><b class="font-mono">#</b> issues &amp; PRs</span><span><b class="font-mono">@</b> people</span>' +
       '<span><b class="font-mono">/</b> files</span><span><b class="font-mono">&gt;</b> pages</span>' +
@@ -771,7 +772,32 @@
       }
       return g;
     }
-    function render() {
+    // Shortens the list to end on a whole row, so the footer never cuts one in half.
+    function fitRows() {
+      list.style.maxHeight = '';
+      if (list.scrollHeight <= list.clientHeight) return;
+      list.style.maxHeight = lastRowEnd(0) + LIST_PAD + 'px';
+    }
+
+    // Where the last row that is whole at this scroll position ends, in the list's own coordinates.
+    function lastRowEnd(top) {
+      var origin = list.getBoundingClientRect().top - list.scrollTop;
+      var limit = top + list.clientHeight - LIST_PAD;
+      var end = limit;
+      options().forEach(function (o) {
+        var bottom = o.getBoundingClientRect().bottom - origin;
+        if (bottom <= limit + 1) end = bottom;
+      });
+      return end;
+    }
+
+    // Moving up aligns the list's top edge, which can leave a cut row at the bottom one.
+    function settleRows() {
+      if (active === 0) list.scrollTop = 0;
+      else list.scrollTop -= list.scrollTop + list.clientHeight - LIST_PAD - lastRowEnd(list.scrollTop);
+    }
+    // On hover the rows stay where they are, under the pointer.
+    function render(hover) {
       chipEl.textContent = scopes[level];
       chipEl.classList.toggle('hidden', !level);
       input.placeholder = ['Search or jump to…', 'Search ' + scopes[1] + '…', 'Search this repository…'][level];
@@ -794,7 +820,7 @@
       var html = '', n = 0;
       if (searchRow) {
         html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
-          'href="' + searchTarget(q)[0] + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+          'href="' + searchTarget(q)[0] + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:shadow-[inset_3px_0_0_var(--color-primary)]">' +
           '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
           '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(searchTarget(q)[1]) + '</span></a>';
         n++;
@@ -806,7 +832,7 @@
           var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
           html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
             (r[0] === 'cmd' && r[5] ? ' data-mode="' + r[5] + '"' + (r[6] ? ' data-everywhere' : '') : '') + ' ' +
-            'href="' + r[2] + '" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+            'href="' + r[2] + '" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:shadow-[inset_3px_0_0_var(--color-primary)]">' +
             svg(icon, 14, ' class="shrink-0 text-muted-foreground"') + '<span class="truncate">' + escHtml(r[1]) + '</span>' +
             '<span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(r[0] === 'cmd' ? r[3] : (r[3] || '')) + '</span></a>';
           n++;
@@ -818,9 +844,11 @@
           (input.value[0] === '/' && level !== 2 ? 'Open a repository to search its files.' : 'No results found.') + '</div>';
       }
       list.innerHTML = html;
+      if (!hover) fitRows();
       input.setAttribute('aria-activedescendant', n ? 'pal-opt-' + active : '');
       var cur = list.querySelector('[aria-selected=true]');
       if (cur) cur.scrollIntoView({ block: 'nearest' });
+      if (!hover) settleRows();
     }
     function options() { return list.querySelectorAll('[role=option]'); }
     function open(opt, newTab) {
@@ -860,7 +888,7 @@
     });
     list.addEventListener('mousemove', function (e) {
       var opt = e.target.closest('[role=option]');
-      if (opt && +opt.dataset.palI !== active) { active = +opt.dataset.palI; render(); }
+      if (opt && +opt.dataset.palI !== active) { active = +opt.dataset.palI; render(true); }
     });
     list.addEventListener('click', function (e) {
       var opt = e.target.closest('[role=option]');
@@ -880,6 +908,8 @@
       level = scopes.length - 1;
       input.value = q; active = -1; render();
       if (!dlg.open) dlg.showModal();
+      fitRows();
+      settleRows();
       input.focus();
     }
     window.czOpenPalette = openPalette;

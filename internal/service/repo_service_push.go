@@ -303,12 +303,39 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 	}
 }
 
-// OpenPullCountsByHead counts the open pull requests that use each of branches of repo as their head.
-func (s *RepoService) OpenPullCountsByHead(ctx context.Context, repo *model.Repository, branches []string) (map[string]HeadPullCounts, error) {
+// OpenPullsByHead finds the open pull requests that use each of branches of repo as their head, as viewerID may see them.
+func (s *RepoService) OpenPullsByHead(ctx context.Context, repo *model.Repository, branches []string, viewerID *int64) (map[string]HeadPulls, error) {
+	out := map[string]HeadPulls{}
 	if s.pulls == nil {
-		return map[string]HeadPullCounts{}, nil
+		return out, nil
 	}
-	return s.pulls.CountOpenByHeadBranches(ctx, repo.ID, branches)
+	byBranch, err := s.pulls.ListOpenByHeadBranches(ctx, repo.ID, branches)
+	if err != nil {
+		return nil, err
+	}
+	readable := map[int64]bool{}
+	for branch, pulls := range byBranch {
+		var h HeadPulls
+		for _, p := range pulls {
+			if p.RepoID == repo.ID {
+				h.Here = append(h.Here, p)
+				continue
+			}
+			ok, seen := readable[p.RepoID]
+			if !seen {
+				base, err := s.repos.GetByOwnerName(ctx, p.RepoOwner, p.RepoName)
+				ok = err == nil && s.CanRead(ctx, base, viewerID)
+				readable[p.RepoID] = ok
+			}
+			if ok {
+				h.Elsewhere = append(h.Elsewhere, p)
+			} else {
+				h.Hidden++
+			}
+		}
+		out[branch] = h
+	}
+	return out, nil
 }
 
 // PullAtBase is an open pull request with the repository it merges into.

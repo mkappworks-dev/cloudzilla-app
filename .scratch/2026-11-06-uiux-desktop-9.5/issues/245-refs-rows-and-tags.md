@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 13, 14, 64 and 65; Claude shard 1 (17), shard 4
 (35), shard 7 (38) and shard 8 (21). States `refs`, `w11-refs-branch-context`, `w12-refs-tags`,
@@ -23,6 +23,12 @@ branch.
 
 ## Acceptance criteria
 
-- [ ] At 390 every row shows a whole age
-- [ ] The delete dialog links each affected pull request
-- [ ] Mock and real match in both themes
+- [x] At 390 every row shows a whole age
+- [x] The delete dialog links each affected pull request
+- [x] Mock and real match in both themes
+
+## Comments
+
+Claude (2026-12-22): only the message is cut. Below `md` Delete sits in a "More" menu, with History, because the row is too narrow for both.
+The dialog links each open pull request; one in a repository the viewer cannot read is counted but not named. The page
+opens with jumps to Branches and Tags, and `tq` filters the tags without dropping the branch search.

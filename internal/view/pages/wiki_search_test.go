@@ -41,3 +41,10 @@ func TestWikiSearch_EmptyResultNamesNextSteps(t *testing.T) {
 		t.Error("a blank search shows the no-match box")
 	}
 }
+
+func TestWikiSearch_HasOneSearchBox(t *testing.T) {
+	out := renderToString(t, pages.WikiSearch(view.WikiSearchData{Owner: "a", RepoName: "r", Query: "deploy"}))
+	if n := strings.Count(out, `<input id="wiki-search`); n != 1 {
+		t.Errorf("%d search boxes, want 1", n)
+	}
+}

@@ -357,6 +357,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/{owner}/{repo}/upload/{ref}/*", h.PageUpload)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxUploadBodyBytes)).Post("/{owner}/{repo}/upload/{ref}", h.SubmitUpload)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxUploadBodyBytes)).Post("/{owner}/{repo}/upload/{ref}/*", h.SubmitUpload)
+	r.With(authMW, middleware.MaxBodySize(handler.MaxUploadCheckBytes)).Post("/{owner}/{repo}/upload-check/{ref}", h.UploadCheck)
+	r.With(authMW, middleware.MaxBodySize(handler.MaxUploadCheckBytes)).Post("/{owner}/{repo}/upload-check/{ref}/*", h.UploadCheck)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxEditFileBodyBytes)).Post("/{owner}/{repo}/new-preview/{ref}", h.NewFilePreview)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxEditFileBodyBytes)).Post("/{owner}/{repo}/new-preview/{ref}/*", h.NewFilePreview)
 	r.With(authMW).Get("/{owner}/{repo}/edit/{ref}/*", h.PageEditFile)

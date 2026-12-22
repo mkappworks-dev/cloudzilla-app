@@ -58,3 +58,18 @@ func TestRepo_DraftNeverFeaturesAsReleased(t *testing.T) {
 		t.Error("a lone draft reads as released")
 	}
 }
+
+// Green means merge and nothing else (docs/ui-overhaul-class-map.md), and "draft" marks a saved draft only.
+func TestReleases_PublishIsPrimaryAndNewIsNotADraft(t *testing.T) {
+	detail := renderToString(t, pages.ReleaseDetail(view.ReleaseDetailData{
+		Owner: "a", RepoName: "r", CanWrite: true, Release: model.Release{ID: 1, TagName: "v1", IsDraft: true},
+	}))
+	requireAll(t, "draft detail", detail, "Publish release", "bg-primary")
+	if strings.Contains(detail, "bg-success-fill") {
+		t.Error("a publish button on the draft page is green")
+	}
+	form := renderToString(t, pages.ReleaseNew(view.ReleaseNewData{Owner: "a", RepoName: "r"}))
+	if strings.Contains(form, ">draft<") || strings.Contains(form, "Draft a new release") {
+		t.Error("the new release form is labelled a draft")
+	}
+}

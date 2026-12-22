@@ -250,7 +250,7 @@
       var href = t[0] === 'code' ? 'code_search.html?q=' + encodeURIComponent(query) : 'search.html?q=' + encodeURIComponent(query) + '&type=' + t[0];
       return '<a href="' + href + '" data-type="' + t[0] + '"' + (active ? ' aria-current="page"' : '') +
         ' class="' + cls + (active ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground') + '">' + t[1] +
-        (counted ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : t[0] === 'code' ? '<span class="ml-0.5 text-xs text-muted-foreground">counted on open</span>' : '') + '</a>';
+        (counted ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : t[0] === 'code' ? '<span class="ml-0.5 text-xs text-muted-foreground">open to count</span>' : '') + '</a>';
     }).join('') + '</nav>';
   }
 

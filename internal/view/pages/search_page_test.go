@@ -113,14 +113,14 @@ func TestSearch_KnownTypeHasNoNotice(t *testing.T) {
 	}
 }
 
-func TestSearch_CodeTabSaysItIsCountedOnOpen(t *testing.T) {
+func TestSearch_CodeTabSaysOpenToCount(t *testing.T) {
 	t.Parallel()
 	out := renderPage(t, pages.Search(view.SearchData{
 		Query: "brave", Type: "all",
 		Results: &service.SearchResults{Query: "brave", Type: "all"},
 	}))
 
-	if !strings.Contains(out, "counted on open") {
+	if !strings.Contains(out, "open to count") {
 		t.Error("the Code tab has no count, so it should say why")
 	}
 }

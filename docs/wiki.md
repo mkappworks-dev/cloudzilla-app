@@ -8,7 +8,7 @@ and `CodeService` are the only writers.
 ## Pages
 
 - A page is `<slug>.md` at the root of the wiki tree. A slug matches `^[A-Za-z0-9_-]{1,100}$` (`validWikiSlug`);
-  anything else is 400.
+  anything else is 400. The forms take spaces as well and send hyphens for them (`wikiNamingRule`).
 - `/{owner}/{repo}/wiki` redirects to the `Home` page, unless it has a `q` parameter: then it is the wiki's
   [search](#search).
 - The sidebar lists pages in the order of the `.order` file (one slug per line), then any page it does not name
@@ -54,8 +54,9 @@ route still redirects to `Home`.
   history walk for all results. The title and snippet are text segments with a match flag, so the template marks matches
   without `templ.Raw`.
 - No match shows an empty box with Clear search and, for writers, Create page.
-- The new and edit pages leave search out of the top of the grid, so below `lg` it sits with the page list after the
-  form rather than reading as one of its fields.
+- Below `lg` the sidebar comes first, with the page list folded behind a Pages button. Search stays in view above it,
+  except on the new and edit pages, where it folds away too rather than reading as one of the form's fields. The search
+  page has one box, above its results, and none in the sidebar.
 - Access is the page's: `CanRead`, 404 for a private wiki the viewer cannot read and for a disabled wiki.
 
 ## Access

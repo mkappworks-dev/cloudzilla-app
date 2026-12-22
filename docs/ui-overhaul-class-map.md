@@ -32,8 +32,8 @@ translating an older mock or snippet.
 Primary action colour: green (`bg-success-fill`, `ButtonSuccess`) means merge and nothing else. Review controls (Review
 changes, Finish review, Submit review, Start a review, Apply suggestion) use the standard primary
 (`bg-primary text-primary-foreground`, `ButtonDefault`), the same as Comment and New issue. Greens outside merge and
-review that predate this rule (Unsuspend, device and OAuth approve, Re-open, publish release) move to the primary when
-their page is next touched.
+review that predate this rule (Unsuspend, device and OAuth approve, Re-open) move to the primary when their page is next
+touched.
 
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as
@@ -50,7 +50,7 @@ dark, so a field reads the same on any surface) and `border-input`, which is str
 | `b` (border container) | `border-border`                     | combine with `border` Tailwind utility                                                                                                                     |
 | `bs` (stronger border) | `border-border-strong`              | requires the `--border-strong` token                                                                                                                       |
 | `surface`              | `bg-card`                           |                                                                                                                                                            |
-| `elevated`             | `bg-accent`                         |                                                                                                                                                            |
+| `elevated`             | `bg-accent`                         | a selected row in a list also gets `shadow-[inset_3px_0_0_var(--color-primary)]`: the fill alone is too faint                                              |
 | `hover-row`            | `hover:bg-accent`                   | apply on table rows / list items                                                                                                                           |
 | `link`                 | `text-primary`                      |                                                                                                                                                            |
 | `tab-active`           | `text-foreground border-foreground` | apply to active tab anchor                                                                                                                                 |

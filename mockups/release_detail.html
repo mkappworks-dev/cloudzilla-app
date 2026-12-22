@@ -41,7 +41,7 @@
         malith
       </span>
       <span aria-hidden="true" class="text-muted-foreground/50">·</span>
-      <span>published <time datetime="2026-05-12T09:30:00Z">May 12, 2026</time></span>
+      <span id="rel-published">published <time datetime="2026-05-12T09:30:00Z">May 12, 2026</time></span>
     </div>
   </section>
 
@@ -201,6 +201,7 @@ No migrations are required. The dependency graph is computed on first view and c
       <section aria-labelledby="rel-manage-heading" class="border-t border-border pt-5">
         <h2 id="rel-manage-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
         <div class="space-y-1.5">
+          <button type="button" id="rel-publish" data-open="rel-publish-dialog" hidden class="w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] [&[hidden]]:hidden">Publish release</button>
           <button type="button" data-open="rel-demote-dialog" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-border text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
             <span>Mark as pre-release</span>
@@ -220,6 +221,17 @@ No migrations are required. The dependency graph is computed on first view and c
 </div>
 </main>
 <div id="cz-footer"></div>
+
+<dialog id="rel-publish-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="rel-publish-dialog-title">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="rel-publish-dialog-title" class="text-base font-semibold leading-tight">Publish this release?</h2>
+    <p class="text-[13px] text-muted-foreground leading-snug">Publish <strong class="text-foreground">Phase 16 perf</strong> (<code class="font-mono">v0.3.0</code>). Subscribers will be notified, the audit log will record the publish, and the release will appear in feeds. This cannot be undone — to roll back, you have to delete and recreate the release.</p>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <a href="releases.html" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Publish release</a>
+  </div>
+</dialog>
 
 <dialog id="rel-demote-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="rel-demote-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
@@ -256,6 +268,16 @@ No migrations are required. The dependency graph is computed on first view and c
 
 <script>
 (function () {
+  // Mock-only: #draft is the page of a saved draft.
+  if (location.hash === '#draft') {
+    document.getElementById('rel-publish').hidden = false;
+    document.getElementById('rel-published').textContent = 'not yet published';
+    document.getElementById('rel-title').textContent = 'Phase 16 perf';
+    document.querySelectorAll('#title-tag, [aria-labelledby="rel-title"] > p > span:last-child, aside code').forEach(function (el) { if (el.textContent.trim() === 'v0.2.0') el.textContent = 'v0.3.0'; });
+    var badge = document.getElementById('title-badge');
+    badge.textContent = 'Draft';
+    badge.className = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent';
+  }
   document.querySelectorAll('[data-open]').forEach(function (b) {
     b.addEventListener('click', function () { document.getElementById(b.dataset.open).showModal(); });
   });

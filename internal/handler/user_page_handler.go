@@ -457,6 +457,7 @@ func (h *Handler) buildGistsTabData(r *http.Request, data view.UserData, ownerID
 			Gist:          g,
 			FileCount:     len(files),
 			LanguageLabel: gistLanguage(files),
+			FirstFile:     firstFile(files),
 		})
 	}
 

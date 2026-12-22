@@ -145,7 +145,7 @@ func WikiSearch(data view.WikiSearchData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, Query: data.Query, Pages: data.PageList, CanWrite: data.CanWrite}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, NoSearch: true, Pages: data.PageList, CanWrite: data.CanWrite}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -162,7 +162,7 @@ func WikiSearch(data view.WikiSearchData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" method=\"get\" class=\"hidden lg:flex items-center gap-2\"><label for=\"wiki-search-main\" class=\"sr-only\">Search the wiki</label> <input id=\"wiki-search-main\" type=\"search\" name=\"q\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" method=\"get\" class=\"flex items-center gap-2\"><label for=\"wiki-search-main\" class=\"sr-only\">Search the wiki</label> <input id=\"wiki-search-main\" type=\"search\" name=\"q\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

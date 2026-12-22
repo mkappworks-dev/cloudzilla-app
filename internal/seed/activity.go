@@ -459,5 +459,56 @@ func (s *seeder) seedGists() error {
 		}
 		s.report.Gists++
 	}
+	return s.seedGistShapes()
+}
+
+// seedGistShapes adds what random gists rarely show: two with one description, one without any, a private one, and a
+// starred gist with comments and a fork.
+func (s *seeder) seedGistShapes() error {
+	admin, other := s.people[0], s.people[len(s.people)-1]
+	file := func(name, content string) model.GistFile { return model.GistFile{Filename: name, Content: content} }
+	var shared *model.Gist
+	for _, g := range []struct {
+		by          *person
+		description string
+		public      bool
+		files       []model.GistFile
+	}{
+		{admin, "Quick flush helper", true, []model.GistFile{file("flush_cache.sh", "#!/bin/sh\nredis-cli FLUSHDB\n")}},
+		{admin, "Quick flush helper", true, []model.GistFile{file("flush_queue.py", "def flush(queue):\n    while queue:\n        queue.pop()\n")}},
+		{admin, "", true, []model.GistFile{file("backup.sql", "SELECT pg_backup_start('nightly');\n"), file("notes.md", "# Notes\n\nRun it before the nightly job.\n")}},
+		{admin, "Release checklist draft", false, []model.GistFile{file("checklist.md", "- [x] Changelog\n- [ ] Tag\n- [ ] Announce\n")}},
+		{other, "Retry with a growing delay", true, []model.GistFile{file("retry.go", "package retry\n\nfunc delay(attempt int) int { return 100 << attempt }\n"), file("README.md", "# Retry\n\nDoubles the delay after every attempt.\n")}},
+	} {
+		created, err := s.svcs.Gist.Create(s.ctx, g.by.ID, g.by.Username, g.description, g.public, g.files)
+		if err != nil {
+			return err
+		}
+		s.report.Gists++
+		shared = created
+	}
+	for _, p := range s.sample(s.people, 5, other) {
+		if _, err := s.svcs.Gist.SetStar(s.ctx, shared.ID, p.ID, true); err != nil {
+			return err
+		}
+	}
+	for _, c := range []struct {
+		by   *person
+		body string
+	}{
+		{admin, "Should there be an upper limit? Ten attempts already wait for over a minute."},
+		{other, "Good point. I stop after **six**."},
+	} {
+		if _, err := s.svcs.Gist.Comment(s.ctx, shared.ID, c.by.ID, c.by.Username, c.body); err != nil {
+			return err
+		}
+	}
+	if other.ID == admin.ID {
+		return nil
+	}
+	if _, err := s.svcs.Gist.Fork(s.ctx, shared.ID, admin.ID, admin.Username); err != nil {
+		return err
+	}
+	s.report.Gists++
 	return nil
 }

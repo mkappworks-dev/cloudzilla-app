@@ -30,7 +30,7 @@
       </p>
       <h1 id="editfile-title" class="text-2xl font-semibold tracking-tight break-all">Editing internal/router/router.go</h1>
       <p class="text-[13px] text-muted-foreground mt-1">
-        Committing to
+        Based on
         <span class="font-mono text-foreground">main</span>
       </p>
     </section>
@@ -208,8 +208,9 @@ func New(h *handler.Handlers) http.Handler {
       </div>
 
       <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium"id="ef-submit">Commit changes</button>
+        <p class="text-[13px] text-muted-foreground min-w-0 break-words">to <span id="ef-note-new" class="hidden">a new branch from </span><span class="font-mono text-foreground">main</span></p>
         <a href="blob.html" class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
       </div>
     </form>
@@ -316,6 +317,7 @@ func New(h *handler.Handlers) http.Handler {
   function target() { return form.querySelector('input[name="target"]:checked').value; }
   function syncTarget() {
     document.getElementById('ef-branch-field').classList.toggle('hidden', target() !== 'branch');
+    document.getElementById('ef-note-new').classList.toggle('hidden', target() !== 'branch');
     document.getElementById('ef-submit').textContent = target() === 'branch' ? 'Propose changes' : 'Commit changes';
   }
   function clearBranchError() {

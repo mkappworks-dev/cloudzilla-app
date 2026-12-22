@@ -87,8 +87,9 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
 - `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit and
   `When` set (tagger date, else commit date), newest first, at two object reads per tag; for the refs page, which shows
-  both and links a tag to its published release. Its branch delete dialog counts the open pull requests that use the
-  branch as head (`RepoService.OpenPullCountsByHead`): those in the repository stay open, those in forks' bases close
+  both and links a tag to its published release. Its branch delete dialog names and links the open pull requests that
+  use the branch as head (`RepoService.OpenPullsByHead`): those in the repository stay open, those in other repositories
+  close. One in a repository the viewer cannot read is counted, never named
 - `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
   `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
 - `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
@@ -133,8 +134,9 @@ full SHA, and every URL is built from it. Only displayed text shortens it, throu
   `BlameURL`, breadcrumbs
 - `BlameResult` — `Lines []BlameLine` (`Author` is the email, `AuthorName` the name) with `ShowMeta bool` (true when
   commit run changes; that line also carries the commit's `Subject` and `Signature`, read once per commit), `BlobURL`,
-  breadcrumbs. Below `sm` the blame page hides the attribution column and opens each run with a full-width row naming
-  the author, relative date, SHA and subject
+  breadcrumbs. From `lg` the attribution column names each run's SHA, subject, author and date; between `sm` and `lg` it
+  leaves the subject to the SHA's tooltip. Below `sm` the page hides the column and its legend, and opens each run with
+  a full-width row naming the author, relative date, SHA and subject
 
 The commit and blame pages show a commit's author as the account username, linked to the profile, with the address in a
 tooltip. `UserService.ResolveCommitAuthors` maps addresses to usernames through the same lookup a push uses (noreply
@@ -241,7 +243,8 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   (`gitref.ValidateBranchName`) or one a `require_pull_request` rule matches is 422 with `FieldError` on the name field.
   The direct choice is disabled with the rule's message on a branch whose rule requires a pull request, and the new
   branch choice is preselected; a forged `direct` is still refused with 422 as under Protected branches. The submit
-  button reads "Propose changes" for the branch choice.
+  button reads "Propose changes" for the branch choice, and the line beside it (`commitTargetNote`, on New file and
+  Upload files too) says where the commit goes; the heading says only what the page is based on.
 - **Add a file** (`SubmitNewFile`) commits typed contents only, with two tabs, Create new file and Preview changes, at
   full width. It offers the same choice through the shared `commitTargetFields` (`CodeService.CommitFileOnNewBranch`);
   the button reads "Propose new file". In an empty repository the choice is hidden, since there is no branch to start
@@ -249,25 +252,28 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
 - **Upload files** (`PageUpload` / `SubmitUpload`, `GET`/`POST /{owner}/{repo}/upload/{ref}[/{dir...}]`, opened from the
   Add file menu): the path field is always a destination folder (blank or `/` for the root, the `{dir}` prefilled), and
   each file lands at `<folder>/<its relative path>`, so a chosen or dropped folder keeps its layout. A file already on
-  the branch is replaced. `static/upload-files.js` keeps the list (destination, size, Remove), then hands the files to
-  the form's `file` input with one `file_path` field each, before the files, because a multipart file name loses its
-  folders; the form posts natively, and without the script the plain `multiple` input sends bare names. The server pairs
-  the i-th `file_path` with the i-th file and refuses (400) a count that differs. Limits are 25 MB a file and 100 files
-  and 100 MB a commit (`service.MaxUpload*`); the client checks them first, and the server stops reading at the first
-  one broken (413). The route is a streamed upload (`middleware.IsStreamedUpload`): the global form cap and the CSRF
-  form parse skip it, CSRF reads only the token the layout prepends as the first part (or the header), and the route's
-  own `MaxUploadBodyBytes` caps the body. Each file is spooled to a temp file, so memory holds one at a time. It is all
-  or nothing: every path goes through `CleanFilePath` (`.git`, `..` and empty segments refused), duplicates and a
-  file/folder clash in the batch are refused (`service.CleanUploadPaths`), as is every path that is a folder on the
-  branch where the batch puts a file or a file where it puts a folder (all named, checked before any file is read), push
-  protection scans every file and lists each one holding a secret, and branch protection, quota, archived and mirror
-  checks run once, before `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders
-  the page at its status with the folder, message and target kept, one alert naming the failing paths and the chosen
-  names to pick again. Those fields, and the `file_path` list, come before the file input in the form's DOM (the commit
-  card is shown after the files with CSS `order`), so a batch refused mid-read still carries them; without JavaScript
-  the list names the files up to the refused one and adds "and any files chosen after them". The message defaults to
-  "Add <name>" or "Add N files"; one file redirects to its blob, several to the folder's tree, and the new-branch choice
-  ("Propose N files") to the pull request form.
+  the branch is replaced; the list marks it "Replaces existing" and counts them, from `UploadCheck`
+  (`POST /{owner}/{repo}/upload-check/{ref}` with `{"paths"}`, answering `{"replaced"}`), asked again when the files or
+  the folder change. A failed check says so in the count line and doesn't block the commit. `static/upload-files.js`
+  keeps the list (destination, size, Remove), then hands the files to the form's `file` input with one `file_path` field
+  each, before the files, because a multipart file name loses its folders; the form posts natively, and without the
+  script the plain `multiple` input sends bare names. The server pairs the i-th `file_path` with the i-th file and
+  refuses (400) a count that differs. Limits are 25 MB a file and 100 files and 100 MB a commit (`service.MaxUpload*`);
+  the client checks them first, and the server stops reading at the first one broken (413). The route is a streamed
+  upload (`middleware.IsStreamedUpload`): the global form cap and the CSRF form parse skip it, CSRF reads only the token
+  the layout prepends as the first part (or the header), and the route's own `MaxUploadBodyBytes` caps the body. Each
+  file is spooled to a temp file, so memory holds one at a time. It is all or nothing: every path goes through
+  `CleanFilePath` (`.git`, `..` and empty segments refused), duplicates and a file/folder clash in the batch are refused
+  (`service.CleanUploadPaths`), as is every path that is a folder on the branch where the batch puts a file or a file
+  where it puts a folder (all named, checked before any file is read), push protection scans every file and lists each
+  one holding a secret, and branch protection, quota, archived and mirror checks run once, before
+  `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders the page at its status
+  with the folder, message and target kept, one alert naming the failing paths and the chosen names to pick again. Those
+  fields, and the `file_path` list, come before the file input in the form's DOM (the commit card is shown after the
+  files with CSS `order`), so a batch refused mid-read still carries them; without JavaScript the list names the files
+  up to the refused one and adds "and any files chosen after them". The message defaults to "Add <name>" or "Add N
+  files"; one file redirects to its blob, several to the folder's tree, and the new-branch choice ("Propose N files") to
+  the pull request form.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF
@@ -442,10 +448,29 @@ HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment
   branch form, the query string on Delete), so cleaning up a filtered list keeps its place; deleting the last row of the
   last page shows the page before it.
 
+### Tags
+
+Every tag is on the page, under a jump link (`#tags`) beside the title. `tq` filters them by a case-insensitive
+substring; each list's search form carries the other's parameters, so filtering one keeps the other's search and sort
+(not its page), and creating or deleting a tag keeps the filter. Below `md` a row's History and Delete sit in a "More"
+menu.
+
 The repo home, tree, blob and blame pages share a branch/tag picker (`components.RefPicker`) that lists every ref from
-`ListRefs`. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the
+`ListRefs`, the default branch first, and checks the one being viewed. A commit URL has no row to check, so the button
+alone names it. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the
 repo home, the default branch opens the home page and other refs open their tree. The commits page's ref badge links to
 `/{owner}/{repo}/refs` (via `RefsURL` on `CommitsData`).
+
+Below `lg` the repo home's sidebar follows the whole README, so a summary row above the branch row (`repoSummaryStrip`)
+repeats the latest release, the top three languages and the contributor count, with jumps to their sections. Below `sm`
+the commit count sits beside the branch and tag counts, which leaves the latest-commit row to the author, hash and age.
+
+## Insights
+
+Pulse covers one period: the last five calendar weeks in UTC, from `service.WeekWindowStart` to now. Its totals, weekly
+charts and top contributors (`ContributorStatsService.ForRepoSince`) all count from that Monday, so a card's total is
+the sum of its chart, and each names the dates. The Contributors page covers the whole history; its sparklines share one
+scale, the busiest week of any contributor (`Sparkline`'s `peak`), so lines of equal height mean equal counts.
 
 ## Syntax highlighting
 

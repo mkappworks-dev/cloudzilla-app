@@ -3,6 +3,7 @@ package handler
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -168,6 +169,39 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Redirect(w, r, codeurl.Path(owner, repoName, "tree", ref, folder), http.StatusSeeOther)
 	}
+}
+
+// MaxUploadCheckBytes caps the UploadCheck body: MaxUploadFiles paths at their longest, escaped as JSON.
+const MaxUploadCheckBytes = 1 << 20
+
+// UploadCheck handles POST /{owner}/{repo}/upload-check/{ref}: it answers which of the listed paths already hold a
+// file on the branch, for the Upload files list to mark before the commit.
+func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	var in struct {
+		Paths []string `json:"paths"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || len(in.Paths) > service.MaxUploadFiles {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid list of paths"})
+		return
+	}
+	replaced, err := h.Services.Code.ReplacedFiles(r.Context(), owner, repoName, cmp.Or(routeRefPath(r), repo.DefaultBranch), in.Paths)
+	if err != nil {
+		slog.Error("upload check failed", "owner", owner, "repo", repoName, "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to check the branch"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string][]string{"replaced": replaced})
 }
 
 const (

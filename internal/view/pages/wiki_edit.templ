@@ -97,7 +97,7 @@ templ WikiEdit(data view.WikiEditData) {
 					var message = form.querySelector('[name=message]').value;
 					var newSlug = form.querySelector('[name=new_slug]').value.trim().replace(/\s+/g, '-');
 					if (!/^[A-Za-z0-9_-]{1,100}$/.test(newSlug)) {
-						errBox.textContent = 'The page title can use letters, numbers, hyphens and underscores only, up to 100 characters.';
+						errBox.textContent = 'The page title can use letters, numbers, spaces, hyphens and underscores only, up to 100 characters.';
 						errBox.classList.remove('hidden');
 						return;
 					}

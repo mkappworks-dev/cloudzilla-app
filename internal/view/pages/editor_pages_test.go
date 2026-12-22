@@ -49,7 +49,7 @@ func TestGistNew_DefaultsToPrivate(t *testing.T) {
 }
 
 func TestWiki_OneNamingRuleOnBothForms(t *testing.T) {
-	const rule = "Letters, numbers, hyphens and underscores, up to 100 characters. Spaces become hyphens in the page URL."
+	const rule = "Letters, numbers, spaces, hyphens and underscores, up to 100 characters. “Deployment checklist” gets the URL /wiki/Deployment-checklist."
 	newOut := renderToString(t, pages.WikiNew(view.WikiNewData{Owner: "a", RepoName: "r"}))
 	editOut := renderToString(t, pages.WikiEdit(view.WikiEditData{Owner: "a", RepoName: "r", Slug: "Home"}))
 	requireAll(t, "new wiki page", newOut, rule)

@@ -72,6 +72,10 @@ A form in a modal dialog shows its error inline instead, where a toast would sit
 validation error on a page form, next to the fields (the repo settings General form). `renderFormError` answers 200 with
 `HX-Retarget` pointing at the form's error slot, so the form tells success from error by `ctx.hx.retarget`.
 
+The shared confirmation (`components.ConfirmDialog`) shows `hx-confirm` as plain text. For links or a list, put a
+`<template data-confirm-details>` inside the trigger; the dialog copies it under the message, as the branch delete does
+for the pull requests it affects.
+
 A dialog form marked `data-confirm-identity` keeps its error slot for the confirmation: the identity dialog moves
 anything retargeted there under its own password field. Such a form answers a refusal of its own fields by rendering
 itself again with the error on the field, 200 into its `hx-target`, which closes the identity dialog. The Users page's
