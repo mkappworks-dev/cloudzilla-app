@@ -89,6 +89,7 @@ func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Opt
 		{"showcase", s.seedShowcase},
 		{"stars and watches", s.seedSocial},
 		{"gists", s.seedGists},
+		{"fork", s.seedFork},
 	}
 	for _, step := range steps {
 		start := time.Now()

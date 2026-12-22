@@ -455,10 +455,14 @@ each category (one answered, one locked), an ordered wiki, and a release with fi
 random issues keep some empty fields, so filters such as `no:milestone` still find something. Every account gets three
 saved replies. The superadmin always owns two private repositories, or fewer when the seed makes under eight.
 
-Every repository the superadmin owns carries `.cloudzilla/workflows/ci.yml`, and the one with the most unmerged pull
-requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged pull request branch,
-with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`; with `ci.enabled` off there are
-none. Logs go to the configured `storage` backend. The default size takes about a minute.
+The superadmin's first repository is a busy one, with over 20 branches, over 10 tags and up to 12 contributors, so its
+lists page or cut. The superadmin also gets a fork with a pull request open upstream, on top of `--repos`, and gists
+that share a description, have none, or are private. One gist by somebody else has stars, comments and a fork.
+
+Every repository the superadmin owns, apart from the fork, carries `.cloudzilla/workflows/ci.yml`, and the one with the
+most unmerged pull requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged
+pull request branch, with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`; with
+`ci.enabled` off there are none. Logs go to the configured `storage` backend. The default size takes about a minute.
 
 In development, seed the dev instance right after migrating it:
 
