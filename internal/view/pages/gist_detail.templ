@@ -27,7 +27,11 @@ templ GistDetail(data view.GistDetailData) {
 			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="gist-title">
 				<div class="min-w-0">
 					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
-						<a href="/gists" class="hover:underline">Gists</a>
+						if !data.IsOwner {
+							<a href={ templ.SafeURL("/" + data.Gist.OwnerName) } class="hover:underline">{ data.Gist.OwnerName }</a>
+							<span aria-hidden="true">·</span>
+						}
+						<a href={ templ.SafeURL(gistsCrumbURL(data)) } class="hover:underline">Gists</a>
 						<span aria-hidden="true">·</span>
 						<span aria-current="page" class="normal-case tracking-normal">{ gistLabel(data.Gist, data.Files) }</span>
 					</p>
@@ -71,20 +75,22 @@ templ GistDetail(data view.GistDetailData) {
 						Download all
 					}
 					if data.IsOwner {
-						@components.LinkButton("/gists/"+data.Gist.ID+"/edit", components.ButtonOutline, components.ButtonSizeSM, nil) {
-							Edit
-						}
-						<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-							"hx-delete":            "/api/gists/" + data.Gist.ID,
-							"hx-confirm":           "The gist, its files and its comments are removed. Forks of it stay.",
-							"data-confirm-title":   "Delete this gist?",
-							"data-confirm-label":   "Delete gist",
-							"data-confirm-danger":  "true",
-							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){window.location.href='/gists'}"),
-						}) {
-							Delete
-						}
+						<div class="flex items-center gap-2">
+							@components.LinkButton("/gists/"+data.Gist.ID+"/edit", components.ButtonOutline, components.ButtonSizeSM, nil) {
+								Edit
+							}
+							<span class="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
+							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+								"hx-delete":            "/api/gists/" + data.Gist.ID,
+								"hx-confirm":           "The gist, its files and its comments are removed. Forks of it stay.",
+								"data-confirm-title":   "Delete this gist?",
+								"data-confirm-label":   "Delete gist",
+								"data-confirm-danger":  "true",
+								"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){window.location.href='/gists'}"),
+							}) {
+								Delete
+							}
+						</div>
 					}
 				</div>
 			</section>
@@ -122,6 +128,14 @@ templ GistDetail(data view.GistDetailData) {
 			@gistComments(data)
 		</div>
 	}
+}
+
+// gistsCrumbURL leads to the owner's gists: the viewer's own list, or the public tab of someone else's profile.
+func gistsCrumbURL(data view.GistDetailData) string {
+	if data.IsOwner {
+		return "/gists?tab=private"
+	}
+	return "/" + data.Gist.OwnerName + "?tab=gists"
 }
 
 // gistForkControl offers Fork to anyone but the owner, who can't fork their own gist; the count is plain text, since

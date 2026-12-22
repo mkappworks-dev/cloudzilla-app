@@ -83,3 +83,10 @@ var gistLanguages = map[string]string{
 	".ts": "TypeScript", ".go": "Go", ".md": "Markdown", ".rb": "Ruby", ".rs": "Rust", ".json": "JSON",
 	".yaml": "YAML", ".yml": "YAML", ".html": "HTML", ".htm": "HTML",
 }
+
+func firstFile(filenames []string) string {
+	if len(filenames) == 0 {
+		return ""
+	}
+	return filenames[0]
+}

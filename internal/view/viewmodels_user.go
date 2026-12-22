@@ -102,6 +102,7 @@ type GistTabItem struct {
 	model.Gist
 	FileCount     int
 	LanguageLabel string
+	FirstFile     string
 }
 
 // OrgData holds template data for the organization profile page.

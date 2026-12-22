@@ -128,6 +128,8 @@ type DiscussionNewData struct {
 type GistListItem struct {
 	model.GistListRow
 	LanguageLabel string
+	// FirstFile tells apart gists with one description.
+	FirstFile string
 }
 
 type GistsData struct {

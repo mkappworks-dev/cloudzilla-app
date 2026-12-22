@@ -81,7 +81,7 @@ func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 		if tab == "private" {
 			row.FileCount = int64(len(files))
 		}
-		items = append(items, view.GistListItem{GistListRow: row, LanguageLabel: gistLanguage(files)})
+		items = append(items, view.GistListItem{GistListRow: row, LanguageLabel: gistLanguage(files), FirstFile: firstFile(files)})
 	}
 
 	data := view.GistsData{
@@ -132,6 +132,7 @@ func (h *Handler) PageGistDetail(w http.ResponseWriter, r *http.Request) {
 		Files:    files,
 		IsOwner:  signedIn && viewerID == g.OwnerID,
 	}
+	data.OwnerContext = g.OwnerName
 	var err error
 	if data.Social, err = h.Services.Gist.Social(ctx, g.ID, viewerID); err != nil {
 		slog.Error("gist: social counts failed", "gist_id", g.ID, "error", err)

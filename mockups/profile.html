@@ -436,14 +436,14 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   }).join('');
 
   var GISTS = [
-    { d: 'zsh prompt with git status', id: 'a1b2c3d4e5f6', pub: true, when: '2 days ago', lang: 'Shell', files: 1 },
-    { d: 'chi middleware for request ids', id: '9f8e7d6c5b4a', pub: true, when: 'Dec 7, 2026', lang: 'Go', files: 2 },
-    { d: '', id: '0c1d2e3f4a5b', pub: false, when: 'Nov 23, 2026', lang: '', files: 1 }
+    { d: 'zsh prompt with git status', id: 'a1b2c3d4e5f6', pub: true, when: '2 days ago', lang: 'Shell', files: 1, first: 'zshrc' },
+    { d: 'chi middleware for request ids', id: '9f8e7d6c5b4a', pub: true, when: 'Dec 7, 2026', lang: 'Go', files: 2, first: 'requestid.go' },
+    { d: '', id: '0c1d2e3f4a5b', pub: false, when: 'Nov 23, 2026', lang: '', files: 1, first: 'todo.txt' }
   ];
   document.getElementById('gist-list').innerHTML = GISTS.map(function (g) {
     return '<li><a href="gist_detail.html" class="' + ROW + '"><div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>' +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline font-mono">' + (g.d || '<span class="italic text-muted-foreground">No description</span>') + '</p><span class="' + PILL + (g.pub ? OK : WARN) + '">' + (g.pub ? 'Public' : 'Private') +
-      '</span></div></div><div class="pl-[27px] flex items-center justify-between gap-3"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap"><span class="font-mono">' + g.id + '</span><span class="opacity-50" aria-hidden="true">·</span><time>' + g.when + '</time>' +
+      '</span></div></div><div class="pl-[27px] flex items-center justify-between gap-3"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap"><span class="min-w-0 truncate font-mono text-foreground">' + g.first + '</span><span class="opacity-50" aria-hidden="true">·</span><span class="font-mono">' + g.id + '</span><span class="opacity-50" aria-hidden="true">·</span><time>' + g.when + '</time>' +
       (g.lang ? '<span class="opacity-50 mx-0.5" aria-hidden="true">·</span><span>' + g.lang + '</span>' : '') + '</div><div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0"><span class="inline-flex items-center gap-1">' + FILE_SVG + g.files + '</span></div></div></a></li>';
   }).join('');
 

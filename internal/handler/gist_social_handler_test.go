@@ -94,3 +94,34 @@ func TestGistReuseAndComments(t *testing.T) {
 		t.Errorf("social = %+v, %v", got, err)
 	}
 }
+
+func TestGistPages_NameTheFileAndTheOwner(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	h := newPageHandler(t, db)
+	r := chi.NewRouter()
+	r.Get("/gists", h.PageGists)
+	r.Get("/gists/{id}", h.PageGistDetail)
+	router := middleware.OptionalAuth(testJWTSecret, testCookieName, nil, nil)(r)
+	owner, other := seedSignedInUser(t, db), seedSignedInUser(t, db)
+	gists := service.NewGistService(store.NewGistStore(db))
+	var id string
+	for _, file := range []string{"flush.go", "flush.py"} {
+		g, err := gists.Create(context.Background(), owner.id, owner.name, "Quick flush helper", true, []model.GistFile{{Filename: file, Content: "x"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id = g.ID
+	}
+
+	list := requestAPI(router, http.MethodGet, "/gists", other.token).Body.String()
+	for _, file := range []string{">flush.go<", ">flush.py<"} {
+		if !strings.Contains(list, file) {
+			t.Errorf("gist list lacks %s", file)
+		}
+	}
+	detail := requestAPI(router, http.MethodGet, "/gists/"+id, other.token).Body.String()
+	header, _, _ := strings.Cut(detail, `id="main-content"`)
+	if !strings.Contains(header, ">"+owner.name+"<") {
+		t.Error("the header of another person's gist doesn't name its owner")
+	}
+}

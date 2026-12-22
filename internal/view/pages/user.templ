@@ -564,6 +564,7 @@ templ userGistRow(g view.GistTabItem) {
 		</div>
 		<div class="pl-[27px] flex items-center justify-between gap-3">
 			<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
+				@gistFirstFile(g.FirstFile)
 				<span class="font-mono">{ g.ID[:min(12, len(g.ID))] }</span>
 				<span class="opacity-50" aria-hidden="true">·</span>
 				<time datetime={ timefmt.ISO(g.UpdatedAt) }>{ timefmt.Relative(g.UpdatedAt) }</time>
