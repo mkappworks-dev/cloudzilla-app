@@ -127,7 +127,12 @@ doesn't apply to a restack. The author fixes it locally; the push that puts the 
 
 A member is **out of date** when its branch lacks commits of the one below. That is computed when the page renders,
 never stored. `POST …/pulls/{n}/restack` brings it and what is above it up to date. The Bottom is never restacked this
-way: it has Update branch, which every other member refuses.
+way: it has Update branch, which every other member refuses. The web conflict resolver is off above the Bottom too,
+because both would merge into a branch that is meant to be replayed; the merge box points to `cz stack sync`.
+
+**Merge box.** It lists the members that would merge, lowest first, each with its own blockers (`mergeStackRow`), and a
+conflict with the landing branch is shown on the lowest member that has it. A `409` or `422` from the Restack button
+re-renders the box with status 200, because htmx doesn't swap a 4xx.
 
 **Approvals.** When a restack leaves the change to every file identical (`diffFingerprint`: path, mode and content
 before and after), the reviews given on the old head move to the new one, so `ignore_stale_approvals` still counts them.

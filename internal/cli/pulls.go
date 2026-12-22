@@ -23,6 +23,8 @@ type Pull struct {
 	AuthorName string `json:"author_name"`
 	IsDraft    bool   `json:"is_draft"`
 	CreatedAt  string `json:"created_at"`
+	// MergedPulls is set on a merge of a stacked pull request: every number it merged, lowest first.
+	MergedPulls []int `json:"merged_pulls"`
 
 	Raw json.RawMessage `json:"-"`
 }

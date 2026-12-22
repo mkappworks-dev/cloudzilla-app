@@ -527,6 +527,32 @@ func TestMergeBlocks_ViewingAsAdminModeSuperadminRecordsNoOverride(t *testing.T)
 	}
 }
 
+func TestSignedCommits_RewriteChecksTheCommitsItBringsIn(t *testing.T) {
+	e := newRulesEnv(t)
+	main := e.commit(e.signing, "main", "a.txt", "a")
+	e.branch("parent", "main")
+	e.branch("child", "main")
+	head := e.commit(e.signing, "child", "b.txt", "b")
+	signed := e.commit(e.signing, "parent", "c.txt", "c")
+	unsigned := e.commit(e.plain, "parent", "d.txt", "d")
+	e.rule(&model.BranchProtection{Pattern: "child", RequireSignedCommits: true})
+	refusal := func(tip plumbing.Hash) string {
+		t.Helper()
+		reason, err := e.signing.BranchProtection.RewriteRefusal(e.ctx, e.repo, e.alice, "child", main.String(), head.String(), tip.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reason
+	}
+
+	if got := refusal(signed); got != "" {
+		t.Errorf("onto a verified tip = %q, want no refusal", got)
+	}
+	if got := refusal(unsigned); !strings.Contains(got, unsigned.String()) {
+		t.Errorf("onto an unverified tip = %q, want a refusal naming %s", got, unsigned)
+	}
+}
+
 func TestSignedCommits_CreateChecksTheCommitTheBranchStartsAt(t *testing.T) {
 	e := newRulesEnv(t)
 	e.commit(e.signing, "main", "a.txt", "a")

@@ -173,9 +173,9 @@ func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID, us
 	return s.bypassed(ctx, repoID, rule, userID, "web commit", branchName, refusal)
 }
 
-// RewriteRefusal is why the server must not rewrite branch for userID, empty when it may. Admin bypass doesn't apply:
+// RewriteRefusal is why the server must not replay from..head of branch onto tip for userID, empty when it may. Admin bypass doesn't apply:
 // a rewrite is a side effect of merging or closing another pull request, which nobody chose for this branch.
-func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repo *model.Repository, userID int64, branch, from, head string) (string, error) {
+func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repo *model.Repository, userID int64, branch, from, head, tip string) (string, error) {
 	rule, err := s.protections.MatchForBranch(ctx, repo.ID, branch)
 	if err != nil || rule == nil {
 		return "", err
@@ -191,7 +191,11 @@ func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repo *mode
 		if err != nil {
 			return fmt.Errorf("read restacked commits: %w", err)
 		}
-		if bad := s.unverified(ctx, commits); len(bad) > 0 {
+		incoming, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, head, tip)
+		if err != nil {
+			return fmt.Errorf("read the new base's commits: %w", err)
+		}
+		if bad := s.unverified(ctx, append(commits, incoming...)); len(bad) > 0 {
 			return fmt.Errorf("%w: commit %s is not verified", ErrUnsignedCommit, bad[0].Hash)
 		}
 		return nil

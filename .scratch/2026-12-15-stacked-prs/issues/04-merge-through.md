@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Merging)
@@ -40,7 +40,7 @@ Spec: [../spec.md](../spec.md) (Merging)
       test)
 - [x] With delete-on-merge the Child is on the new base before the Parent's branch goes; deleting a stacked base by
       hand is refused (integration tests)
-- [ ] Update branch is absent on a non-Bottom member (templ test)
+- [x] Update branch is absent on a non-Bottom member (templ test)
 
 ## Comments
 

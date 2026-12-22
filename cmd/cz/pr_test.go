@@ -262,6 +262,22 @@ func TestPRMergeStrategies(t *testing.T) {
 	}
 }
 
+func TestPRMergeListsEveryMergedPull(t *testing.T) {
+	for resp, want := range map[string]string{
+		pullJSON: "Merged #7 into main (squash)\n",
+		strings.Replace(pullJSON, `{`, `{"merged_pulls":[5,6,7],`, 1): "Merged #5, #6, #7 into main (squash)\n",
+	} {
+		h := mergeHarness(t, 200, resp)
+		h.app.stdoutTTY = true
+		if err := h.run("pr", "merge", "7", "-R", "ada/demo", "--squash"); err != nil {
+			t.Fatal(err)
+		}
+		if got := h.out.String(); got != want {
+			t.Errorf("output = %q, want %q", got, want)
+		}
+	}
+}
+
 func TestPRMergeReportsServerReason(t *testing.T) {
 	for _, tc := range []struct {
 		status int
