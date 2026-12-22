@@ -38,13 +38,16 @@ func newAuthHandler(db *sql.DB) *handler.Handler {
 		},
 	}
 	totp := service.NewTOTPService(stores.User)
+	reauth := service.NewReauthService(stores.User, totp)
 	svc := &service.Services{
 		User:        service.NewUserService(stores.User, cfg.Auth),
 		SiteSetting: service.NewSiteSettingService(stores.SiteSetting, stores.User),
 		AuditLog:    service.NewAuditService(stores.AuditLog),
 		Signup:      service.NewSignupService(store.NewSignupTokenStore(db), stores.User, service.NewEmailService(config.SMTPConfig{}), ""),
 		TOTP:        totp,
-		Reauth:      service.NewReauthService(stores.User, totp),
+		Reauth:      reauth,
+		// Dead-link pages ask it who can help.
+		PasswordReset: service.NewPasswordResetService(store.NewPasswordResetStore(db), stores.User, reauth, service.NewEmailService(config.SMTPConfig{}), ""),
 	}
 	return handler.New(svc, cfg)
 }
