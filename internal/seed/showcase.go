@@ -96,7 +96,7 @@ func (s *seeder) seedShowcase() error {
 			labels: map[string]int64{}, milestones: map[string]*model.Milestone{},
 			issues: map[string]*model.Issue{}, pulls: map[string]*model.PullRequest{},
 		}
-		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPulls, c.seedBoard, c.seedDiscussions, c.seedWiki} {
+		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPulls, c.seedConflict, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
 			if err := step(); err != nil {
 				return fmt.Errorf("%s/%s: %w", r.OwnerName, r.Name, err)
 			}
@@ -244,10 +244,14 @@ func (c *showcase) seedIssues() error {
 const (
 	noteEmptyLine = 6
 	noteLimitLine = 10
+	noteTitleLine = 1
 )
 
+// noteLongLine is wider than any diff column, to check how wrapped lines look.
+const noteLongLine = "    limits = { rows = 100, retries = 3, timeout_seconds = 30, keep_last = 5, notify_on_failure = true, notify_on_success = false, contact = \"the team that owns this page\" }"
+
 func notePage(title string) string {
-	return "# " + title + "\n\nThis page describes the change.\n\n1. Read the settings\n2. Check the input\n3. Run the job\n4. Store the result\n\nThe default limit is 100.\n"
+	return "# " + title + "\n\nThis page describes the change.\n\n1. Read the settings\n2. Check the input\n3. Run the job\n4. Store the result\n\nThe default limit is 100.\n\n" + noteLongLine + "\n"
 }
 
 type check struct {
@@ -338,16 +342,31 @@ func (c *showcase) seedPulls() error {
 func (c *showcase) review(pr *model.PullRequest, author *person, reviewers []model.User, file string) error {
 	r, first := c.r, reviewers[0]
 	for _, n := range []struct {
-		line int
-		body string
+		line        int
+		body, reply string
+		resolved    bool
 	}{
-		{noteEmptyLine, "What happens when the input is empty? Please say so here."},
-		{noteLimitLine, "This limit is too low for us.\n\n```suggestion\nThe default limit is 500.\n```"},
+		{noteTitleLine, "Please use the same title as the issue.", "Done.", true},
+		{noteEmptyLine, "What happens when the input is empty? Please say so here.",
+			fmt.Sprintf("It is skipped, as described in #%d. I will add a sentence.", c.issues["bug"].Number), false},
+		{noteLimitLine, "This limit is too low for us.\n\n```suggestion\nThe default limit is 500.\n```", "", false},
 	} {
-		if _, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, first.ID, first.Username, 0, file, "right", n.line, n.body); err != nil {
+		started, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, first.ID, first.Username, 0, file, "right", n.line, n.body)
+		if err != nil {
 			return err
 		}
 		c.report.Comments++
+		if n.reply != "" {
+			if _, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, author.ID, author.Username, started.ThreadID, file, "right", n.line, n.reply); err != nil {
+				return err
+			}
+			c.report.Comments++
+		}
+		if n.resolved {
+			if err := c.svcs.PullLineComment.Resolve(c.ctx, started.ThreadID, author.ID, author.Username); err != nil {
+				return err
+			}
+		}
 	}
 	if _, err := c.svcs.PullReview.SubmitReview(c.ctx, r.OwnerName, r.Name, pr.Number, first.ID, first.Username, "changes_requested",
 		"Good start. Please look at the two notes before we merge.", ""); err != nil {
@@ -360,10 +379,52 @@ func (c *showcase) review(pr *model.PullRequest, author *person, reviewers []mod
 		}
 	}
 	if _, err := c.svcs.Comment.CreateForPull(c.ctx, *r.Repository, pr.ID, pr.Number, author.ID, author.Username,
-		"Thanks! I will raise the limit and explain the empty case."); err != nil {
+		fmt.Sprintf("Thanks! I will raise the limit and explain the empty case. The speed problem stays in #%d.", c.issues["slow"].Number)); err != nil {
 		return err
 	}
 	c.report.Comments++
+	return nil
+}
+
+// seedConflict opens a pull request that can't merge. Its base is a release branch, because a conflict with main would
+// need a commit dated today there.
+func (c *showcase) seedConflict() error {
+	r, area := c.r, c.st.area
+	author, base, head := c.crew(1), "release/next", "fix/"+area+"-limits"
+	for _, b := range []struct {
+		branch, limit string
+		by            *person
+	}{
+		{base, "250", c.owner},
+		{head, "500", author},
+	} {
+		page := strings.Replace(notePage("Limits"), "limit is 100", "limit is "+b.limit, 1)
+		if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, "main", b.branch, "docs/notes/limits.md", []byte(page),
+			b.by.author, "docs: set the default limit to "+b.limit); err != nil {
+			return fmt.Errorf("branch %s: %w", b.branch, err)
+		}
+		c.report.Commits++
+	}
+	title := "fix(" + area + "): raise the default limit"
+	pr, err := c.svcs.Pull.Create(c.ctx, r.OwnerName, r.Name, author.ID, title,
+		fmt.Sprintf("Needed for #%d. Both branches change the same line, so this conflicts with `%s`.", c.issues["slow"].Number, base), head, base, false, nil)
+	if err != nil {
+		return err
+	}
+	c.report.Pulls++
+	c.event(author, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
+	return nil
+}
+
+// seedUnopenedBranch pushes work nobody has opened a pull request for, which the new pull request page suggests. That
+// page takes the newest branch and breaks ties by name, so this runs after the other branches and sorts before them.
+func (c *showcase) seedUnopenedBranch() error {
+	branch := "chore/" + c.st.area + "-notes"
+	if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, c.r.OwnerName, c.r.Name, "main", branch, "docs/notes/"+c.st.area+".md",
+		[]byte(notePage("Notes on "+c.st.area)), c.owner.author, "docs: collect notes on "+c.st.area); err != nil {
+		return fmt.Errorf("branch %s: %w", branch, err)
+	}
+	c.report.Commits++
 	return nil
 }
 

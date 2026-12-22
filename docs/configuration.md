@@ -449,9 +449,10 @@ reviews, project boards with cards of every kind (one board closed), discussions
 
 Besides that random activity, every repository gets one connected set of work with every field filled in: a website and
 license, dated, overdue and closed milestones, issues with a priority, assignees, labels and comments (one pinned, one
-locked), a reviewed pull request, a draft and a closed one with commit statuses, a board, a discussion in each category
-(one answered, one locked), an ordered wiki, and a release with files plus a prerelease and a draft. The random issues
-keep some empty fields, so filters such as `no:milestone` still find something.
+locked), a reviewed pull request with open and resolved threads, a draft and a closed one with commit statuses, one that
+conflicts with its base, a pushed branch without a pull request, a board, a discussion in each category (one answered,
+one locked), an ordered wiki, and a release with files plus a prerelease and a draft. The random issues keep some empty
+fields, so filters such as `no:milestone` still find something.
 
 Every repository the superadmin owns carries `.cloudzilla/workflows/ci.yml`, and the one with the most unmerged pull
 requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged pull request branch,
