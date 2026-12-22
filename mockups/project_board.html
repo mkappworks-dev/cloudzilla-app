@@ -197,7 +197,7 @@
           <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Closed</span>
         </div>
         <p id="project-desc" class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
-        <p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown by its badge.</p>
+        <p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown on the card.</p>
       </div>
       <div class="relative shrink-0" data-dropdown>
             <button type="button" aria-label="Actions for project Roadmap Q2" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
@@ -277,19 +277,16 @@
   function dueLabel(d) {
     return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
-  var BADGE = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ';
-  function stateBadge(card) {
+  function linkState(card) {
     var s = card.state;
-    var cls = s === 'open' ? 'bg-success/15 text-success border-success/30'
-      : s === 'merged' ? 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]'
-      : 'bg-destructive/15 text-destructive border-destructive/30';
-    var text = card.kind === 'pull' ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-    return '<span class="' + BADGE + cls + '">' + text + '</span>';
+    var cls = s === 'open' ? 'text-success' : s === 'merged' ? 'text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]' : 'text-destructive';
+    var text = s === 'closed' && card.kind !== 'pull' ? 'Closed · completed' : s.charAt(0).toUpperCase() + s.slice(1);
+    return '<span class="font-medium ' + cls + '">' + text + '</span>';
   }
   function kindIcon(kind) {
     return kind === 'pull'
-      ? '<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-3"></path></svg>'
-      : '<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>';
+      ? '<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-3"></path></svg>'
+      : '<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>';
   }
   function plain(md) { return esc(md).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>'); }
 
@@ -306,13 +303,8 @@
   }
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
-    var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 pr-14 shadow-xs hover:border-ring/60" data-card-id="' + card.id + '" ' + (filtering() ? '' : 'draggable="true"') + ' data-card-open>';
-    if (note) {
-      h += '<button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button>';
-    } else {
-      h += '<div class="flex items-start gap-2">' + kindIcon(card.kind) +
-        '<button type="button" data-card-open-trigger class="block min-w-0 w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button></div>';
-    }
+    var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60 data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible' + (filtering() ? '"' : ' cursor-grab" draggable="true"') + ' data-card-id="' + card.id + '" data-card-open>';
+    h += '<div class="pr-6"><button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button></div>';
     if (card.desc) h += '<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">' + esc(card.desc) + '</p>';
     if (card.labels.length) {
       h += '<div class="mt-2 flex flex-wrap gap-1">' + card.labels.map(function (id) {
@@ -320,16 +312,12 @@
         return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
       }).join('') + '</div>';
     }
-    if (card.num) {
-      h += '<div class="mt-2 flex items-center gap-2">' + (note ? kindIcon(card.kind) : '') +
-        '<span class="font-mono text-xs text-muted-foreground">#' + card.num + '</span>' + stateBadge(card) + '</div>';
-    }
-    if (card.due || card.assignees.length) {
+    if (card.num || card.due || card.assignees.length) {
       var overdue = card.due && card.due < TODAY;
-      h += '<div class="mt-2 flex items-center justify-between gap-2">';
-      h += card.due
-        ? '<span class="inline-flex items-center gap-1 text-xs ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span>· Overdue</span>' : '') + '</span>'
-        : '<span></span>';
+      h += '<div class="mt-2 flex items-center justify-between gap-2"><div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">';
+      if (card.num) h += '<span class="inline-flex items-center gap-1.5">' + kindIcon(card.kind) + '<span class="font-mono text-muted-foreground">#' + card.num + '</span>' + linkState(card) + '</span>';
+      if (card.due) h += '<span class="inline-flex items-center gap-1 ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span>· Overdue</span>' : '') + '</span>';
+      h += '</div>';
       if (card.assignees.length) {
         h += '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + card.assignees.length + (card.assignees.length === 1 ? ' assignee' : ' assignees') + ': ' + card.assignees.map(esc).join(', ') + '">' + card.assignees.slice(0, 2).map(function (a) {
           return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a, 'h-6 w-6 text-xs') + '</span>';
@@ -337,7 +325,7 @@
       }
       h += '</div>';
     }
-    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5"><span class="' + (filtering() ? 'hidden ' : '') + 'grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Card actions" class="fixed w-48 overflow-y-auto rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">' + moveItems(card) + '<div role="separator" class="my-1 h-px bg-border"></div><div role="group" aria-label="Move to column">' + MOVE_HEAD + 'Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div></div>';
+    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30"><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Card actions" class="fixed w-48 overflow-y-auto rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">' + moveItems(card) + '<div role="separator" class="my-1 h-px bg-border"></div><div role="group" aria-label="Move to column">' + MOVE_HEAD + 'Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div></div>';
     if (!note) h += '<button type="button" data-remove aria-label="Remove from board" class="absolute right-1.5 top-8 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6">✕</button>';
     return h + '</li>';
   }
@@ -614,17 +602,35 @@
 
   addEventListener('scroll', function (e) { if (!(e.target.closest && e.target.closest('[data-move-panel]'))) closeMoves(); }, true);
 
+  // As kanban.js: the card leaves its place, an outline stands where it would land, and a drag that is given up redraws.
   var dragging = null;
-  board.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('[data-card-id]'); if (li) { dragging = +li.getAttribute('data-card-id'); e.dataTransfer.effectAllowed = 'move'; } });
-  board.addEventListener('dragover', function (e) { if (dragging && e.target.closest('[data-column-id]')) e.preventDefault(); });
-  board.addEventListener('drop', function (e) {
-    var target = e.target.closest('[data-column-id]');
-    if (!dragging || !target) return;
-    e.preventDefault();
-    var f = find(dragging), dest = colOf(target);
-    f.col.cards.splice(f.idx, 1); dest.cards.push(f.card);
-    dragging = null; render();
+  board.addEventListener('dragstart', function (e) {
+    dragging = e.target.closest && e.target.closest('[data-card-id]');
+    if (!dragging) return;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(function () { if (dragging) dragging.setAttribute('data-dragging', ''); });
   });
+  board.addEventListener('dragover', function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    var target = e.target.closest('[data-column-id]');
+    if (!target) return;
+    var list = target.querySelector('ul');
+    var before = Array.prototype.filter.call(list.children, function (c) {
+      var r = c.getBoundingClientRect();
+      return c !== dragging && e.clientY < r.top + r.height / 2;
+    })[0] || null;
+    if (dragging.parentNode !== list || dragging.nextElementSibling !== before) list.insertBefore(dragging, before);
+  });
+  board.addEventListener('drop', function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    var f = find(+dragging.getAttribute('data-card-id')), dest = colOf(dragging);
+    var at = Array.prototype.indexOf.call(dragging.parentNode.children, dragging);
+    f.col.cards.splice(f.idx, 1); dest.cards.splice(at, 0, f.card);
+  });
+  // On document: a drop redraws nothing until here, since removing the dragged card would lose this event.
+  document.addEventListener('dragend', function () { if (dragging) { dragging = null; render(); } });
 
   document.querySelectorAll('[data-multi]').forEach(function (box) {
     var kind = box.getAttribute('data-multi');

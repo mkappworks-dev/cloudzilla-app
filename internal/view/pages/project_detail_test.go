@@ -587,16 +587,19 @@ func TestProjectDetail_FilterBarReadsTheCards(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(renderBoard(t, boardData(true)), "in-data-filtering:hidden") {
-		t.Error("the drag grip must hide while a filter pauses dragging")
+	if !strings.Contains(renderBoard(t, boardData(true)), "not-in-data-filtering:cursor-grab") {
+		t.Error("a card must not offer a grab while a filter pauses dragging")
+	}
+	if strings.Contains(renderBoard(t, boardData(false)), "cursor-grab") {
+		t.Error("a reader is offered a grab")
 	}
 }
 
-func TestProjectDetail_NotPlannedCardShowsTheMutedBadge(t *testing.T) {
+func TestProjectDetail_NotPlannedCardSaysSo(t *testing.T) {
 	d := boardData(false)
 	d.Columns[0].Cards[1].LinkCloseReason = "not_planned"
 	if out := renderBoard(t, d); !strings.Contains(out, "Closed · not planned") {
-		t.Error("a not planned issue's card lacks the Closed · not planned badge")
+		t.Error("a not planned issue's card does not say Closed · not planned")
 	}
 }
 

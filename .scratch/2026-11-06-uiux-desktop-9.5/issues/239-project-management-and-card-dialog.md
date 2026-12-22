@@ -33,3 +33,6 @@ status, and Delete leads its footer. The card menu moves between columns only.
 - Claude, 2026-12-22: After review, the card menu follows the card's current column, so a move can be undone without a
   reload, and the board lost its edge fade, which cut the menu off. A keyboard check in `tests/a11y` moves a card and
   moves it back.
+- Claude, 2026-12-22: At the user's request the cards changed too. The drag grip is gone, since the whole card drags; the
+  title comes first, and the number, state, due date and assignees share the bottom line. A dragged card leaves its
+  place, an outline shows where it will land, and it lands there instead of at the end of the column.

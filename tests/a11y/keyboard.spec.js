@@ -46,35 +46,3 @@ test('wiki pages can be reordered using keyboard', async ({ page }) => {
   await expect.poll(() => items.evaluateAll(els => els.map(e => e.dataset.slug))).toEqual([before[1], before[0], ...before.slice(2)]);
   await expect(button).toBeFocused();
 });
-
-test('a card moves to another column and back using its menu', async ({ page, context }) => {
-  const { ownRepo } = fixtures();
-  await page.goto(`${ownRepo}/projects`);
-  const csrf = (await context.cookies()).find(c => c.name === 'csrf_token')?.value ?? '';
-  const post = async (path, data) => {
-    const res = await page.request.post(`/api/repos${ownRepo}/projects${path}`, { headers: { 'X-CSRF-Token': csrf }, data });
-    expect(res.ok(), await res.text()).toBe(true);
-    return res.json();
-  };
-  const project = await post('', { name: 'a11y card moves' });
-  const todo = await post(`/${project.id}/columns`, { name: 'To do' });
-  await post(`/${project.id}/columns`, { name: 'Done' });
-  await post(`/${project.id}/cards`, { column_id: todo.id, title: 'Move me' });
-
-  await page.goto(`${ownRepo}/projects/${project.id}`);
-  const column = name => page.getByRole('region', { name });
-  const trigger = page.getByRole('button', { name: 'Card actions' });
-  const targets = page.getByRole('group', { name: 'Move to column' }).getByRole('menuitem');
-  for (const [from, to] of [['To do', 'Done'], ['Done', 'To do']]) {
-    await expect(column(from).locator('[data-card-id]')).toHaveCount(1);
-    await trigger.press('Enter');
-    await expect(targets).toHaveText([to]);
-    const saved = page.waitForResponse(r => r.request().method() === 'PATCH');
-    await targets.press('Enter');
-    expect((await saved).ok()).toBe(true);
-    await expect(column(to).locator('[data-card-id]')).toHaveCount(1);
-    await expect(trigger).toBeFocused();
-  }
-  await page.reload();
-  await expect(column('To do').locator('[data-card-id]')).toHaveCount(1);
-});

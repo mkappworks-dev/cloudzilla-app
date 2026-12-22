@@ -121,6 +121,8 @@ document.addEventListener('alpine:init', () => {
 
   Alpine.data('kanbanBoard', () => ({
     dragged: null,
+    // Where the dragged card came from, until it is dropped.
+    dragHome: null,
     opener: null,
     editor: blankEditor(),
     // Outlives the editor object: a request started before the dialog was reopened still counts.
@@ -652,28 +654,45 @@ document.addEventListener('alpine:init', () => {
         return;
       }
       this.dragged = t;
+      this.dragHome = { list: t.parentElement, before: t.nextElementSibling };
       if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      // The browser draws the drag preview from the card once this event ends, so it turns into the outline after that.
+      setTimeout(() => t.toggleAttribute('data-dragging', this.dragged === t));
     },
 
+    // The outline stands where the card would land. Between two columns it stays put, and a drop there counts too.
     onDragOver(e) {
-      if (!this.dragged) return;
+      if (!this.dragged || !e.target.closest('[data-board-columns]')) return;
+      e.preventDefault();
       const col = e.target.closest('[data-drop="kanban-column"]');
-      if (col) e.preventDefault();
+      if (!col) return;
+      const list = col.querySelector('[data-cards]');
+      const before =
+        Array.from(list.children).find((c) => {
+          const r = c.getBoundingClientRect();
+          return c !== this.dragged && e.clientY < r.top + r.height / 2;
+        }) || null;
+      if (this.dragged.parentElement !== list || this.dragged.nextElementSibling !== before) list.insertBefore(this.dragged, before);
     },
 
-    async onDrop(e) {
-      const col = e.target.closest('[data-drop="kanban-column"]');
-      if (!col || !this.dragged) return;
+    onDrop(e) {
+      const card = this.dragged;
+      if (!card || !e.target.closest('[data-board-columns]')) return;
       e.preventDefault();
+      const home = this.dragHome;
+      this.dragHome = null;
+      const before = card.nextElementSibling;
+      if (card.parentElement === home.list && before === home.before) return;
+      return this.placeCard(card, card.closest('[data-drop="kanban-column"]'), before);
+    },
 
-      // Capture the dragged element locally so a concurrent drag started
-      // during the awaited fetch doesn't get its state clobbered by finally.
-      const dragged = this.dragged;
-      try {
-        await this.placeCard(dragged, col);
-      } finally {
-        if (this.dragged === dragged) this.dragged = null;
-      }
+    // Runs after a drop too; without one (Escape, or a drop off the board) the card goes back.
+    onDragEnd() {
+      const card = this.dragged;
+      if (!card) return;
+      if (this.dragHome) this.dragHome.list.insertBefore(card, this.dragHome.before);
+      card.removeAttribute('data-dragging');
+      this.dragged = this.dragHome = null;
     },
 
     // The keyboard and touch twin of dragging: the card's Move menu names the target column.
