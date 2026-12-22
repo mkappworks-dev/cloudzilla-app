@@ -2,14 +2,14 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Model, Joining, Permissions and scopes)
 
 ## What to build
 
-- Migration 166 (re-check the number after merging main): `pull_stacks (id, repo_id, created_at)`; on `pull_requests`
+- Migration 176 (re-check the number after merging main): `pull_stacks (id, repo_id, created_at)`; on `pull_requests`
   `stack_id` (nullable FK, `ON DELETE SET NULL`), `stack_position`, `stack_base_sha`, `needs_restack`,
   `restack_reason`; unique index on `(stack_id, stack_position)`.
 - `model.PullRequest` fields and a `model.Stack` (id, ordered members).
@@ -27,10 +27,21 @@ Spec: [../spec.md](../spec.md) (Model, Joining, Permissions and scopes)
 
 ## Acceptance criteria
 
-- [ ] Opening a pull request on another open one's head branch creates a two-member Stack; a third on top extends it
+- [x] Opening a pull request on another open one's head branch creates a two-member Stack; a third on top extends it
       (service tests)
-- [ ] A second pull request on the same Parent, a pull request on a closed Parent and a fork pull request stay out
+- [x] A second pull request on the same Parent, a pull request on a closed Parent and a fork pull request stay out
       (service tests)
-- [ ] `POST …/stacks` creates, extends, and refuses a broken chain with `422` naming the member (handler tests)
-- [ ] `GET …/stack` returns members in order; a non-member gets `404` (handler test)
-- [ ] `pulls:write` and `repo:write` admit `POST …/stacks`; `repo:read` admits the `GET` (scope tests)
+- [x] `POST …/stacks` creates, extends, and refuses a broken chain with `422` naming the member (handler tests)
+- [x] `GET …/stack` returns members in order; a non-member gets `404` (handler test)
+- [x] `pulls:write` and `repo:write` admit `POST …/stacks`; `repo:read` admits the `GET` (scope tests)
+
+## Comments
+
+Claude, 2026-12-22: dissolving a Stack left with one member moves to 04 and 05, where members first leave one; nothing
+removes a member yet. The position index is a deferrable unique constraint, so those tickets can renumber in one
+transaction. `POST …/stacks` also answers `409` when the Stack changed while the request ran.
+
+Open question for 03 and 04: `stack_base_sha` is the Parent's head at joining, as specified. When the Child was
+branched from an older Parent commit, that head is not in the Child's history, so the Child doesn't read as out of
+date, and a merge that uses it as the merge base would undo the Parent's newer commits. Storing the merge base of the
+two branches instead fixes both.

@@ -569,6 +569,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Post("/", h.CreatePull)
 			r.Get("/{number}", h.GetPull)
 			r.With(authMW).Patch("/{number}", h.UpdatePull)
+			r.Get("/{number}/stack", h.GetPullStack)
 			r.Get("/{number}/reviews", h.ListReviews)
 			r.With(authMW).Post("/{number}/reviews", h.SubmitReview)
 			r.With(authMW).Delete("/{number}/reviews/pending", h.DiscardPendingReview)
@@ -594,6 +595,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Put("/{number}/viewed_files", h.MarkFileViewed)
 			r.With(authMW).Delete("/{number}/viewed_files", h.UnmarkFileViewed)
 		})
+
+		r.With(authMW).Post("/{owner}/{repo}/stacks", h.SubmitStack)
 
 		r.Route("/{owner}/{repo}/hooks", func(r chi.Router) {
 			r.Use(optAuthMW)

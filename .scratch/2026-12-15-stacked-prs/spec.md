@@ -89,7 +89,7 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 
 ### Model
 
-- Migration 166 (re-check after merging main): `pull_stacks (id, repo_id, created_at)` and on `pull_requests`:
+- Migration 176 (re-check after merging main): `pull_stacks (id, repo_id, created_at)` and on `pull_requests`:
   `stack_id` (nullable FK, `ON DELETE SET NULL`), `stack_position` (1 is the Bottom of the stack), `stack_base_sha`,
   `needs_restack` (boolean) and `restack_reason` (text: the conflicting path, "merge commit", or the protection rule's
   pattern). A unique index on `(stack_id, stack_position)` keeps the chain a chain.

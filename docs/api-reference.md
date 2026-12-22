@@ -627,6 +627,19 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 | PATCH  | `/api/repos/:owner/:repo/pulls/:number/comments/:commentID`        | Required | Edit a comment body (author only)                                                                                                                                                                                                                                                                                                                                                     |
 | DELETE | `/api/repos/:owner/:repo/pulls/:number/comments/:commentID`        | Required | Delete a comment (author or repo writer)                                                                                                                                                                                                                                                                                                                                              |
 
+## Stacks
+
+A Stack is a chain of open pull requests in one repository, each based on the head branch of the one below. A pull
+request opened on the head branch of an open one that has nothing above it joins that Stack by itself.
+
+| Method | Path                                          | Auth     | Description                                                                                                                                                                                                                                                                                 |
+| ------ | --------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/pulls/:number/stack` | Optional | The Stack this pull request is in; `404` when it is in none                                                                                                                                                                                                                                 |
+| POST   | `/api/repos/:owner/:repo/stacks`              | CanWrite | Create a Stack from `{"pulls": [12, 13, 14]}`, lowest first, or extend one at the top by listing its members and then the new ones. `201` when created, `200` when extended or unchanged, `422` naming the first pull request that breaks the chain, `409` when the Stack changed meanwhile |
+
+Both answer `{"id", "members"}`, lowest first. A member has `number`, `title`, `state`, `draft`, `head`, `base`,
+`needs_restack` and `restack_reason`.
+
 ## PR Reviews
 
 | Method | Path                                                              | Auth      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |

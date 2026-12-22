@@ -46,6 +46,7 @@ type Services struct {
 	PullLineComment    *PullLineCommentService
 	PullFileView       *PullFileViewService
 	PullEvent          *PullEventService
+	Stack              *StackService
 	Search             *SearchService
 	AccessToken        *AccessTokenService
 	DeviceGrant        *DeviceGrantService
@@ -172,9 +173,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc.WithExports(exportSvc)
 	orgSvc.WithAvatars(avatarSvc)
 	pullEventSvc := NewPullEventService(stores.PullEvent)
+	stackSvc := NewStackService(stores.Stack, stores.Pull)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
-	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc)
+	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
@@ -270,6 +272,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
 		PullEvent:          pullEventSvc,
+		Stack:              stackSvc,
 		Search:             NewSearchService(stores.Search),
 		AccessToken:        accessTokenSvc,
 		DeviceGrant:        NewDeviceGrantService(stores.DeviceGrant, stores.AccessToken, stores.User).WithEmail(emailSvc),

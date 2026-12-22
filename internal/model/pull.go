@@ -50,6 +50,13 @@ type PullRequest struct {
 	MergedHeadSHA string `db:"-" json:"-"`
 	// Base's tip right after the merge, empty for a PR merged before it was recorded.
 	MergedCommitSHA string `db:"-" json:"-"`
+	// The Stack fields are read by GetByID and GetByNumber only, and written by StackService only.
+	StackID       *int64 `db:"stack_id" json:"-"`
+	StackPosition int    `db:"stack_position" json:"-"`
+	// StackBaseSHA is the Parent head this member was last built on; empty on the Bottom of the stack.
+	StackBaseSHA  string `db:"stack_base_sha" json:"-"`
+	NeedsRestack  bool   `db:"needs_restack" json:"-"`
+	RestackReason string `db:"restack_reason" json:"-"`
 
 	// Set only by queries that can return another repo's pull requests.
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`
