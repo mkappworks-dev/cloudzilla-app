@@ -126,6 +126,13 @@ func (s *seeder) seedIssue(r *seedRepo) error {
 		}
 	}
 
+	if chance(s.rng, 0.75) {
+		priority := pick(s.rng, []string{"P0", "P1", "P2", "P3"})
+		if _, err := s.svcs.Issue.SetPriority(s.ctx, r.OwnerName, r.Name, issue.Number, &priority); err != nil {
+			return err
+		}
+	}
+
 	err = s.discuss(r, 1+int(r.weight*8), func(p *person, body string) (*model.Comment, error) {
 		c, err := s.svcs.Comment.CreateForIssue(s.ctx, *r.Repository, issue.ID, issue.Number, p.ID, p.Username, body)
 		if err != nil {
@@ -360,7 +367,7 @@ func (s *seeder) seedDiscussions() error {
 }
 
 func (s *seeder) seedReleases() error {
-	for n, r := range s.repos {
+	for _, r := range s.repos {
 		for i, t := range r.history.Tags {
 			notes := "## What's changed\n\n- " + strings.Join(t.Notes, "\n- ") + "\n"
 			pre := i == len(r.history.Tags)-1 && strings.HasPrefix(t.Name, "v0.") && chance(s.rng, 0.3)
@@ -370,13 +377,16 @@ func (s *seeder) seedReleases() error {
 				return fmt.Errorf("%s/%s %s: %w", r.OwnerName, r.Name, t.Name, err)
 			}
 			s.report.Releases++
+			if i == len(r.history.Tags)-1 {
+				if err := s.attachAssets(r, rel); err != nil {
+					return err
+				}
+			}
 			s.event(author, r, model.EventReleasePublished, map[string]any{"tag": rel.TagName, "name": rel.Name})
 		}
-		// Random tags rarely yield a prerelease or a draft; the first repo always has both.
-		if n == 0 {
-			if err := s.seedUpcomingReleases(r); err != nil {
-				return err
-			}
+		// Random tags rarely yield a prerelease or a draft.
+		if err := s.seedUpcomingReleases(r); err != nil {
+			return err
 		}
 	}
 	return nil

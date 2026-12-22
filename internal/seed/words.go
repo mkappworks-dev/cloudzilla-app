@@ -43,6 +43,8 @@ var orgNames = []string{
 	"copperleaf", "polar-systems", "kestrel-hq",
 }
 
+var orgLocations = []string{"Berlin, Germany", "Lagos, Nigeria", "Tokyo, Japan", "Toronto, Canada", "Lisbon, Portugal", "Colombo, Sri Lanka"}
+
 var orgTaglines = []string{
 	"Tools for teams that ship.", "Infrastructure you don't have to think about.", "Open source, built in the open.",
 	"Data, maps and the glue in between.", "Small, sharp developer tools.", "The platform team.",

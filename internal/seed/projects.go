@@ -43,6 +43,14 @@ func (s *seeder) seedProjects() error {
 	return nil
 }
 
+// cardAssignable leaves out org owners: they are not collaborators, so only a user-owned repo may assign its owner.
+func (r *seedRepo) cardAssignable() []*person {
+	if r.OrgID == 0 {
+		return r.contributors
+	}
+	return r.contributors[len(r.owners):]
+}
+
 func (s *seeder) seedBoard(r *seedRepo, name string, closed bool) error {
 	actor := r.owners[0]
 	svc := s.svcs.Project
@@ -72,13 +80,8 @@ func (s *seeder) seedBoard(r *seedRepo, name string, closed bool) error {
 		t := s.opts.Now.AddDate(0, 0, d)
 		return &t
 	}
-	// Org owners are not collaborators, so only a user-owned repo may assign its owner.
-	assignable := r.contributors[len(r.owners):]
-	if r.OrgID == 0 {
-		assignable = r.contributors
-	}
 	var assignees []int64
-	for _, a := range s.sample(assignable, 2) {
+	for _, a := range s.sample(r.cardAssignable(), 2) {
 		assignees = append(assignees, a.ID)
 	}
 	var labels []int64

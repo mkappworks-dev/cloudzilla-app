@@ -135,7 +135,7 @@ func (s *seeder) writeHistory(r *seedRepo) error {
 		Start:       end.Add(-age),
 		End:         end,
 		MainCommits: 4 + int(r.weight*36) + s.rng.IntN(5),
-		Tags:        int(r.weight*4) + s.rng.IntN(2),
+		Tags:        1 + int(r.weight*4),
 	}
 	if containsPerson(r.owners, s.people[0]) {
 		spec.Files = map[string]string{ciWorkflowPath: ciWorkflow}

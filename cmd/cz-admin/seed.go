@@ -47,10 +47,10 @@ func seedCmd() *cobra.Command {
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "\n%d users, %d orgs, %d repos (%d commits), %d issues, %d pull requests,\n"+
-				"%d projects (%d cards), %d comments, %d discussions, %d releases, %d stars, %d gists, %d workflow runs\n\n"+
+				"%d projects (%d cards), %d comments, %d discussions, %d releases, %d wiki pages, %d stars, %d gists, %d workflow runs\n\n"+
 				"Sign in as %s (username %s) with the --password value.\n",
 				rep.Users, rep.Orgs, rep.Repos, rep.Commits, rep.Issues, rep.Pulls,
-				rep.Projects, rep.Cards, rep.Comments, rep.Discussions, rep.Releases, rep.Stars, rep.Gists, rep.Runs,
+				rep.Projects, rep.Cards, rep.Comments, rep.Discussions, rep.Releases, rep.WikiPages, rep.Stars, rep.Gists, rep.Runs,
 				seed.AdminEmail, seed.AdminUsername)
 			return nil
 		},

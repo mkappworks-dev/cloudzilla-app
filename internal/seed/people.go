@@ -84,6 +84,10 @@ func (s *seeder) seedOrgs() error {
 		if err != nil {
 			return fmt.Errorf("create org %s: %w", name, err)
 		}
+		if err := s.svcs.Org.UpdateProfile(s.ctx, o.ID, creator.ID, o.DisplayName, o.Description,
+			"https://"+name+".example", pick(s.rng, orgLocations), "hello@"+name+".example"); err != nil {
+			return fmt.Errorf("profile for %s: %w", name, err)
+		}
 		so := &org{Organization: o, owners: []*person{creator}, members: []*person{creator}}
 
 		joiners := s.sample(s.people, 4+s.rng.IntN(16), creator)

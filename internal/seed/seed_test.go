@@ -25,8 +25,9 @@ func newInstance(t *testing.T) (*service.Services, *sql.DB, string) {
 	db := testutil.OpenFreshTestDB(t)
 	root := t.TempDir()
 	cfg := &config.Config{
-		Auth: config.AuthConfig{JWTSecret: "seed-test-secret-0123456789abcdef", JWTExpiry: time.Hour, CookieName: "cz_seed_test"},
-		Git:  config.GitConfig{ReposRoot: root},
+		Auth:    config.AuthConfig{JWTSecret: "seed-test-secret-0123456789abcdef", JWTExpiry: time.Hour, CookieName: "cz_seed_test"},
+		Release: config.ReleaseConfig{MaxAssetBytes: 1 << 20, MaxAssets: 5},
+		Git:     config.GitConfig{ReposRoot: root},
 	}
 	return service.New(store.New(db), cfg), db, root
 }
@@ -155,6 +156,72 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 	}
 }
 
+func TestRun_FillsEveryRepository(t *testing.T) {
+	svcs, db, root := newInstance(t)
+	backend, err := storage.NewLocal(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svcs.WithStorage(backend)
+	ctx := context.Background()
+	rep, err := seed.Run(ctx, svcs, root, smallWorld(3))
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	for _, c := range []struct{ name, exists string }{
+		{"website and license", `r.website <> '' AND r.license <> ''`},
+		{"issue with every field", `EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = r.id AND i.priority <> '' AND i.milestone_id IS NOT NULL AND i.is_pinned
+			AND EXISTS (SELECT 1 FROM issue_labels l WHERE l.issue_id = i.id) AND EXISTS (SELECT 1 FROM issue_assignees a WHERE a.issue_id = i.id)
+			AND EXISTS (SELECT 1 FROM comments c WHERE c.issue_id = i.id))`},
+		{"locked issue", `EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = r.id AND i.is_locked)`},
+		{"issue closed as not planned", `EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = r.id AND i.close_reason = 'not_planned')`},
+		{"open pull request with a review and line comments", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'open' AND NOT p.is_draft
+			AND EXISTS (SELECT 1 FROM pull_reviews v WHERE v.pull_id = p.id) AND EXISTS (SELECT 1 FROM pull_line_comments l WHERE l.pull_id = p.id))`},
+		{"draft pull request", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'open' AND p.is_draft)`},
+		{"closed pull request", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'closed')`},
+		{"commit status", `EXISTS (SELECT 1 FROM commit_statuses s WHERE s.repo_id = r.id)`},
+		{"closed milestone", `EXISTS (SELECT 1 FROM milestones m WHERE m.repo_id = r.id AND m.state = 'closed')`},
+		{"milestone without a date", `EXISTS (SELECT 1 FROM milestones m WHERE m.repo_id = r.id AND m.due_date IS NULL)`},
+		{"board", `EXISTS (SELECT 1 FROM projects p WHERE p.repo_id = r.id AND p.closed_at IS NULL)`},
+		{"answered question", `EXISTS (SELECT 1 FROM discussions d WHERE d.repo_id = r.id AND d.answer_id IS NOT NULL)`},
+		{"locked discussion", `EXISTS (SELECT 1 FROM discussions d WHERE d.repo_id = r.id AND d.is_locked)`},
+		{"release with files", `EXISTS (SELECT 1 FROM release_assets a WHERE a.repo_id = r.id)`},
+		{"draft release", `EXISTS (SELECT 1 FROM releases e WHERE e.repo_id = r.id AND e.is_draft)`},
+	} {
+		if n := count(t, db, `SELECT count(*) FROM repositories r WHERE NOT (`+c.exists+`)`); n != 0 {
+			t.Errorf("%d of %d repositories have no %s", n, rep.Repos, c.name)
+		}
+	}
+
+	rows, err := db.Query(`SELECT owner_name, name FROM repositories`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	pages := 0
+	for rows.Next() {
+		var owner, name string
+		if err := rows.Scan(&owner, &name); err != nil {
+			t.Fatal(err)
+		}
+		slugs, err := svcs.Code.WikiPageList(ctx, owner, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(slugs) == 0 || slugs[0] != "home" {
+			t.Errorf("%s/%s wiki pages = %v, want home first", owner, name, slugs)
+		}
+		pages += len(slugs)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if pages != rep.WikiPages {
+		t.Errorf("wiki pages = %d, report says %d", pages, rep.WikiPages)
+	}
+}
+
 func TestRun_RefusesAnInstanceThatAlreadyHasAccounts(t *testing.T) {
 	svcs, db, root := newInstance(t)
 	ctx := context.Background()
@@ -253,9 +320,10 @@ func TestRun_SeedsFinishedWorkflowRuns(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 	root := t.TempDir()
 	cfg := &config.Config{
-		Auth: config.AuthConfig{JWTSecret: "seed-test-secret-0123456789abcdef", JWTExpiry: time.Hour, CookieName: "cz_seed_test"},
-		Git:  config.GitConfig{ReposRoot: root},
-		CI:   config.DefaultCI(),
+		Auth:    config.AuthConfig{JWTSecret: "seed-test-secret-0123456789abcdef", JWTExpiry: time.Hour, CookieName: "cz_seed_test"},
+		Release: config.ReleaseConfig{MaxAssetBytes: 1 << 20, MaxAssets: 5},
+		Git:     config.GitConfig{ReposRoot: root},
+		CI:      config.DefaultCI(),
 	}
 	backend, err := storage.NewLocal(t.TempDir())
 	if err != nil {
