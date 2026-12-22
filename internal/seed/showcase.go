@@ -96,7 +96,7 @@ func (s *seeder) seedShowcase() error {
 			labels: map[string]int64{}, milestones: map[string]*model.Milestone{},
 			issues: map[string]*model.Issue{}, pulls: map[string]*model.PullRequest{},
 		}
-		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPulls, c.seedConflict, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
+		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
 			if err := step(); err != nil {
 				return fmt.Errorf("%s/%s: %w", r.OwnerName, r.Name, err)
 			}
@@ -239,6 +239,33 @@ func (c *showcase) seedIssues() error {
 	}
 	_, err := c.svcs.Milestone.Close(c.ctx, r.OwnerName, r.Name, c.milestones["done"].Number, nil)
 	return err
+}
+
+// seedPrivateIssue names a contributor and someone without write access: only the contributor may see it in their inbox.
+func (c *showcase) seedPrivateIssue() error {
+	r := c.r
+	issue, err := c.svcs.Issue.Create(c.ctx, r.OwnerName, r.Name, c.owner.ID, "Rotate the "+c.st.area+" access key",
+		"The old key was in a log file. Keep this private until the new key is in use.", "private")
+	if err != nil {
+		return err
+	}
+	c.report.Issues++
+	if err := c.svcs.Label.AddToIssue(c.ctx, r.OwnerName, r.Name, issue.Number, c.labels["security"]); err != nil {
+		return err
+	}
+	assignee := c.crew(1)
+	if err := c.svcs.Assignee.AddToIssue(c.ctx, r.OwnerName, r.Name, issue.Number, assignee.Username, c.owner.ID, c.owner.Username); err != nil {
+		return err
+	}
+	body := "@" + assignee.Username + " can you create the new key?"
+	for _, p := range c.sample(c.people, 1, r.contributors...) {
+		body += " @" + p.Username + " reported it."
+	}
+	if _, err := c.svcs.Comment.CreateForIssue(c.ctx, *r.Repository, issue.ID, issue.Number, c.owner.ID, c.owner.Username, body); err != nil {
+		return err
+	}
+	c.report.Comments++
+	return nil
 }
 
 const (
