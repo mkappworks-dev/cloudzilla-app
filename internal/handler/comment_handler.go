@@ -10,7 +10,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -146,7 +145,7 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	}
 	if hxRequest {
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
-			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), comment.Body))},
+			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
 		}))
 		return
 	}
@@ -230,7 +229,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	if hxRequest {
 		toast(w, "success", "Comment added")
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
-			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), comment.Body))},
+			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
 		}))
 		return
 	}
@@ -296,7 +295,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 
 	if r.Header.Get("HX-Request") == "true" {
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
-			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), comment.Body))},
+			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
 		}))
 		return
 	}
@@ -364,7 +363,8 @@ func (h *Handler) commentUnderURL(r *http.Request, c *model.Comment, viewerID in
 func (h *Handler) IssueCommentsFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
 		return
 	}
 	issueNumber, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -392,9 +392,10 @@ func (h *Handler) IssueCommentsFragment(w http.ResponseWriter, r *http.Request) 
 	if comments == nil {
 		comments = []model.Comment{}
 	}
+	render := h.bodyRenderer(r, repo, commentBodies(comments)...)
 	renderedComments := make([]RenderedComment, len(comments))
 	for i, c := range comments {
-		renderedComments[i] = RenderedComment{Comment: c, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), c.Body))}
+		renderedComments[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body)}
 	}
 	h.render(w, h.withAvatars(r, commentAuthors(renderedComments)...), fragments.Comments(view.CommentsFragData{Comments: renderedComments}))
 }

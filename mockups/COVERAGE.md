@@ -94,6 +94,9 @@ Mocks show the happy path. These real states are not drawn:
   the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Show thread, which
   expands the comments in place, and Resolve for `#viewer=reviewer|author` and none for `readonly`. Merged and closed
   show no entry. The real page lists only threads that hold a published comment the viewer can see.
+- **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
+  `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
+  real pages a number with nothing behind it stays plain text.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
   (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
   the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where

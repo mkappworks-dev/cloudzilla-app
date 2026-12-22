@@ -13,7 +13,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -193,15 +192,16 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The body renders before the comments so it is first in line for the request's highlight budget.
-	bodyHTML := h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body))
 	rawComments, _ := h.Services.Comment.ListByIssue(r.Context(), issue.ID)
 	if rawComments == nil {
 		rawComments = []model.Comment{}
 	}
+	render := h.bodyRenderer(r, repo, append([]string{issue.Body}, commentBodies(rawComments)...)...)
+	// The body renders before the comments so it is first in line for the request's highlight budget.
+	bodyHTML := render(issue.Body)
 	rendered := make([]RenderedComment, len(rawComments))
 	for i, c := range rawComments {
-		rendered[i] = RenderedComment{Comment: c, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), c.Body))}
+		rendered[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body)}
 	}
 
 	issueLabels, _ := h.Services.Label.GetForIssue(r.Context(), issue.ID)

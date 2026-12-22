@@ -159,7 +159,7 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		thread := view.DiscussionThread{Root: view.RenderedDiscussionReply{DiscussionReply: *reply}}
-		if threads := view.DiscussionThreads(h.renderDiscussionReplies(r, inThread, claims.UserID)); len(threads) > 0 {
+		if threads := view.DiscussionThreads(h.renderDiscussionReplies(r, h.bodyRenderer(r, repo, replyBodies(inThread)...), inThread, claims.UserID)); len(threads) > 0 {
 			thread = threads[0]
 		}
 		answerable := false

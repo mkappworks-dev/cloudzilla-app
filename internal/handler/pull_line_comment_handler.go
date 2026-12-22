@@ -13,7 +13,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -559,7 +558,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	}
 	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
 		PullReviewThread: *thread,
-		Comments:         h.lineCommentViews(r, owner, repoName, pr.HeadRef(), inThread),
+		Comments:         h.lineCommentViews(r, h.bodyRenderer(r, repo, lineCommentBodies(inThread)...), owner, repoName, pr.HeadRef(), inThread),
 	}, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID)).WithPending(h.pendingCount(r.Context(), pr.ID, userID))
 	frag.Expanded = opts.expanded
 	out := templ.Component(fragments.LineThread(frag))
@@ -656,13 +655,21 @@ func (h *Handler) setThreadResolved(w http.ResponseWriter, r *http.Request, reso
 	writeJSON(w, http.StatusOK, updated)
 }
 
+func lineCommentBodies(comments []model.PullLineComment) []string {
+	out := make([]string, len(comments))
+	for i, c := range comments {
+		out[i] = service.WithoutSuggestion(c.Body)
+	}
+	return out
+}
+
 // lineCommentViews renders each comment's markdown with its suggestion block taken out of the body, and for a pending
 // suggestion reads the head-branch line it would replace.
-func (h *Handler) lineCommentViews(r *http.Request, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
+func (h *Handler) lineCommentViews(r *http.Request, renderBody func(string) string, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
 	files := map[string][]string{}
 	views := make([]RenderedLineComment, 0, len(comments))
 	for _, c := range comments {
-		v := RenderedLineComment{PullLineComment: c, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), service.WithoutSuggestion(c.Body)))}
+		v := RenderedLineComment{PullLineComment: c, BodyHTML: renderBody(service.WithoutSuggestion(c.Body))}
 		if c.IsSuggestion && c.AppliedAt == nil && c.DiffSide == "right" {
 			lines, read := files[c.Path]
 			if !read {

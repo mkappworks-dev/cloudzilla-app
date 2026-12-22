@@ -61,6 +61,7 @@ func newThreadSubEnv(t *testing.T) *threadSubEnv {
 	}
 	repoSvc := service.NewRepoService(stores.Repo, stores.User, stores.Org, nil, nil, config.GitConfig{})
 	e.svc = &service.Services{
+		Project:            service.NewProjectService(store.NewProjectStore(db), repoSvc),
 		User:               service.NewUserService(stores.User, cfg.Auth),
 		Repo:               repoSvc,
 		Issue:              service.NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc),

@@ -520,6 +520,17 @@ records `applied_at`, `applied_sha` and `applied_by` on the comment (migration 1
 applies them in one commit, bottom-up per file so a replacement that changes the line count doesn't shift the next one.
 Two suggestions on one line fail the whole batch with `422`, and nothing changes.
 
+## `#N` in Descriptions and Comments
+
+Issue, pull request and discussion descriptions, their comments and replies, and line comments link `#N` to the issue or
+pull request with that number in the same repository. Handlers get their renderer from `Handler.bodyRenderer`, passing
+every body on the page, so one page makes one lookup per list of bodies (`ProjectService.RefKinds`, at most 200 distinct
+numbers) and the fragment returned after an edit links the same way as the page. A number that is both an issue and a
+pull request links to the issue, as closing keywords read it. A number with neither, or with only a private issue the
+viewer can't see, stays plain text, so the text gives nothing away. Code spans, code blocks and existing links are left
+alone. Release notes, wiki pages, milestones, gists, review summaries (plain text) and the editor's Preview tab don't
+link numbers.
+
 ## Closing Issues
 
 Closing keywords close issues when a PR merges into the default branch or when commits reach it by a push.

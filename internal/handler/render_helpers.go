@@ -1,12 +1,37 @@
 package handler
 
 import (
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
+
+// bodyRenderer returns the renderer for repo's issue, pull request, discussion and comment bodies, which links mentions
+// and #N. bodies is everything the caller will pass it, so a page looks its numbers up once; the lookup is capped, so
+// the most important body goes first.
+func (h *Handler) bodyRenderer(r *http.Request, repo *model.Repository, bodies ...string) func(string) string {
+	kinds, err := h.Services.Project.RefKinds(r.Context(), repo.ID, viewerOf(r), bodies...)
+	if err != nil {
+		slog.Warn("issue reference lookup failed; #N renders as plain text", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+	}
+	base := "/" + repo.OwnerName + "/" + repo.Name
+	return func(body string) string {
+		return h.renderMentionsHTML(r, markdown.RenderWithRefs(r.Context(), body, base, kinds))
+	}
+}
+
+func commentBodies(comments []model.Comment) []string {
+	out := make([]string, len(comments))
+	for i, c := range comments {
+		out[i] = c.Body
+	}
+	return out
+}
 
 // renderMentionsHTML links the @username and @org/team mentions in already-rendered, trusted HTML. A team links only
 // when the viewer can see it; otherwise the token renders as before teams, a user link followed by "/team".

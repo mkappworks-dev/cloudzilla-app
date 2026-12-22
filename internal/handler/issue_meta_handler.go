@@ -9,7 +9,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -171,14 +170,14 @@ func (h *Handler) IssueBodySection(w http.ResponseWriter, r *http.Request) {
 		AuthorName:  issue.AuthorName,
 		CreatedAt:   issue.CreatedAt,
 		Body:        issue.Body,
-		BodyHTML:    h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body)),
+		BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body),
 		CanWrite:    canWrite,
 		Editing:     r.URL.Query().Get("mode") == "edit",
 	}))
 }
 
 func (h *Handler) EditIssueBody(w http.ResponseWriter, r *http.Request) {
-	owner, repoName, number, _, _, ok := h.issueWriteContext(w, r)
+	owner, repoName, number, repo, _, ok := h.issueWriteContext(w, r)
 	if !ok {
 		return
 	}
@@ -199,7 +198,7 @@ func (h *Handler) EditIssueBody(w http.ResponseWriter, r *http.Request) {
 		AuthorName:  issue.AuthorName,
 		CreatedAt:   issue.CreatedAt,
 		Body:        issue.Body,
-		BodyHTML:    h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body)),
+		BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body),
 		CanWrite:    true,
 		Editing:     false,
 	}))
@@ -252,7 +251,7 @@ func (h *Handler) EditIssueTitleAndBody(w http.ResponseWriter, r *http.Request) 
 			AuthorName:  issue.AuthorName,
 			CreatedAt:   issue.CreatedAt,
 			Body:        issue.Body,
-			BodyHTML:    h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body)),
+			BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body),
 			CanWrite:    canWrite,
 		}),
 		fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, true, ""),
