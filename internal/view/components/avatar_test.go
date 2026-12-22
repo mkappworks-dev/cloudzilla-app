@@ -104,3 +104,10 @@ func TestPRListRow_ReviewersAreNotInsideTheRowsLink(t *testing.T) {
 		t.Errorf("the row's link must not wrap the control that lists the reviewers: %s", out)
 	}
 }
+
+func TestAvatarStack_GhostIsListedOnceWithoutALink(t *testing.T) {
+	out := renderString(t, context.Background(), AvatarStack([]string{"ghost", "ada", "ghost"}, "Reviewer", "Reviewers", true))
+	if !strings.Contains(out, `aria-label="Reviewers: ghost, ada"`) || strings.Contains(out, `href="/ghost"`) {
+		t.Errorf("deleted reviewers share the ghost, which has no profile: %s", out)
+	}
+}

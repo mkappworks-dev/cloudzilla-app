@@ -19,5 +19,5 @@ func RefLabel(ref string) string {
 	return ref
 }
 
-// UsernameRules is the username hint shown wherever an account is created.
-const UsernameRules = "Letters, numbers, - and _. Up to 39 characters."
+// UsernameRules says in words what service.ValidateOwnerName checks.
+const UsernameRules = "Letters, numbers, - and _, starting with a letter or number. Up to 39 characters."

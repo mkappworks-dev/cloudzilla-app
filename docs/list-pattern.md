@@ -56,12 +56,16 @@ a tooltip naming its shortcut, and is disabled with a reason when it cannot appl
 
 ## People on a row
 
-Initials repeat and touch has no hover, so a row never shows an avatar alone. `components.AvatarStack` draws whoever
-holds a role on a row or card: one person as avatar and handle, more as initials that open a list of names. List rows
-pass `showNoun`, which writes the role ("Reviewers") beside them; board cards leave it to screen readers for room. The
-list opens in the flow, because rows and board columns clip a popover. A control can't sit inside a link, so a row that
-has one stretches its title's link over the row (`after:absolute after:inset-0`) and the stack sits above it.
-`components.AccountChip` is the avatar and handle on its own, for participants and a profile's organizations.
+Initials repeat and touch has no hover, so people are never told apart by initials alone. `components.AvatarStack` draws
+a pull request's reviewers, a discussion's participants and a card's assignees: one person as avatar and handle, more as
+initials that open a list of names. List rows pass `showNoun`, which writes the role ("Reviewers") beside them; board
+cards leave it to screen readers for room. The list opens in the flow, because rows and board columns clip a popover.
+`components.AccountChip` is the avatar and handle on its own, for participants in a sidebar, an organization's people
+and a profile's organizations. The ghost has no profile, so its chip is not a link.
+
+A control can't sit inside a link, so a row with a stack stretches its title's link over the row
+(`after:absolute after:inset-0`). The stack sits above it, and so does text whose tooltip matters (`relative z-10`), as
+an untabbable link to the same page.
 
 ## Pull request rows
 

@@ -1,6 +1,7 @@
 package components
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -130,7 +131,8 @@ const avatarStackShown = 2
 // AvatarStack says who holds a role on a row or card. One person shows a handle; more show initials that open a list of
 // names, because initials repeat and touch has no hover. The list opens in the flow: rows and columns clip a popover.
 // showNoun writes the role beside the avatars; without it only screen readers get the word.
-templ AvatarStack(names []string, noun, nounPlural string, showNoun bool) {
+templ AvatarStack(people []string, noun, nounPlural string, showNoun bool) {
+	{{ names := uniqueNames(people) }}
 	if len(names) == 1 {
 		<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
 			<span class={ templ.KV("sr-only", !showNoun) }>{ noun }</span>
@@ -138,8 +140,7 @@ templ AvatarStack(names []string, noun, nounPlural string, showNoun bool) {
 			<span class="truncate">{ names[0] }</span>
 		</span>
 	} else if len(names) > 1 {
-		// The stop keeps a tap here from opening the board card behind it.
-		<details class="relative z-10 min-w-0 text-xs text-muted-foreground" x-on:click.stop>
+		<details class="relative z-10 min-w-0 text-xs text-muted-foreground">
 			<summary
 				class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
 				aria-label={ nounPlural + ": " + strings.Join(names, ", ") }
@@ -176,8 +177,30 @@ templ AvatarStack(names []string, noun, nounPlural string, showNoun bool) {
 
 // AccountChip links a user or an organization by avatar and handle: both live at /{name}.
 templ AccountChip(name string) {
-	<a href={ templ.SafeURL("/" + name) } class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-		@Avatar(name, AvatarSizeSM, "")
-		<span class="truncate">{ name }</span>
-	</a>
+	if name == ghostUsername {
+		<span class="inline-flex max-w-full items-center gap-1.5 text-xs text-foreground">
+			@Avatar(name, AvatarSizeSM, "")
+			<span class="truncate">{ name }</span>
+		</span>
+	} else {
+		<a href={ templ.SafeURL("/" + name) } class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+			@Avatar(name, AvatarSizeSM, "")
+			<span class="truncate">{ name }</span>
+		</a>
+	}
+}
+
+// ghostUsername is the user deleted accounts' content passes to. It has no profile, and the name is reserved.
+// Where an account already had that name the ghost is ghost<n>, which this misses.
+const ghostUsername = "ghost"
+
+// uniqueNames drops repeats: every deleted reviewer is the ghost.
+func uniqueNames(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }

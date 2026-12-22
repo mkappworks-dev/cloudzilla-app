@@ -182,14 +182,14 @@
   }
 
   function prRow(p, q) {
-    return '<li class="border-b border-border last:border-0"><a href="pr.html" class="' + ROW_LINK + '">' +
+    return '<li class="border-b border-border last:border-0 relative before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity group/row hover:bg-accent hover:before:opacity-100 has-[a:focus-visible]:bg-accent has-[a:focus-visible]:before:opacity-100"><div class="group relative px-4 py-3 transition-[padding] group-hover/row:pl-[18px]">' +
       '<div class="flex items-start gap-3 mb-1.5">' + PR_ICON[p.state] +
-      '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + hl(p.title, q) + '</p>' + badge(p.state) + '</div></div>' +
+      '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">' + hl(p.title, q) + '</a>' + badge(p.state) + '</div></div>' +
       '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">' +
       '<span>' + esc(p.owner + '/' + p.repo) + '</span><span class="font-mono">#' + p.n + '</span>' + SEP +
       '<span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">' + esc(initials(p.author)) + '</span>' +
       '<span>' + esc(p.author) + '</span>' + SEP + '<span>' + esc(p.time) + '</span></div>' +
-      '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0"></div></div></a></li>';
+      '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0"></div></div></div></li>';
   }
 
   function group(key, rows, res) {

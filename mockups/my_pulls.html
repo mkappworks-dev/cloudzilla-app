@@ -93,7 +93,7 @@
     closed: ['bg-destructive/15 text-destructive border-destructive/30', 'Closed']
   };
   function branch(p) {
-    return '<span class="inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="' + p.head + ' into ' + p.base + '"><span class="truncate">' + p.head + '</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>' + p.base + '</span></span>';
+    return '<a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="' + p.head + ' into ' + p.base + '"><span class="truncate">' + p.head + '</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>' + p.base + '</span></a>';
   }
   var RV = {
     approved: ['text-success', 'Approved', '<path d="M20 6L9 17l-5-5"/>'],

@@ -198,20 +198,18 @@ templ Org(data view.OrgData) {
 								}
 							</div>
 							if len(data.Members) > 0 {
-								<div class="flex flex-wrap gap-1.5">
+								<ul class="flex flex-wrap items-center gap-x-3 gap-y-2">
 									for i, m := range data.Members {
 										if i < 12 {
-											<a href={ templ.SafeURL("/" + m.Username) } title={ m.Username } class="hover:opacity-80">
-												@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
-											</a>
+											<li class="min-w-0">
+												@components.AccountChip(m.Username)
+											</li>
 										}
 									}
 									if data.MemberCount > 12 {
-										<span class="inline-grid place-items-center h-7 w-7 rounded-sm bg-accent border border-border text-xs text-muted-foreground">
-											+{ strconv.Itoa(data.MemberCount - 12) }
-										</span>
+										<li class="text-xs text-muted-foreground">+{ strconv.Itoa(data.MemberCount - 12) } more</li>
 									}
-								</div>
+								</ul>
 							} else {
 								<p class="text-[12px] text-muted-foreground">No members yet.</p>
 							}
