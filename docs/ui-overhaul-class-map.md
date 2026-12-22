@@ -32,8 +32,8 @@ translating an older mock or snippet.
 Primary action colour: green (`bg-success-fill`, `ButtonSuccess`) means merge and nothing else. Review controls (Review
 changes, Finish review, Submit review, Start a review, Apply suggestion) use the standard primary
 (`bg-primary text-primary-foreground`, `ButtonDefault`), the same as Comment and New issue. Greens outside merge and
-review that predate this rule (Unsuspend, device and OAuth approve, Re-open, publish release) move to the primary when
-their page is next touched.
+review that predate this rule (Unsuspend, device and OAuth approve, Re-open) move to the primary when their page is next
+touched.
 
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as

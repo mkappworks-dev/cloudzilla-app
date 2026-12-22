@@ -311,6 +311,7 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `upload_file.html#many|one|error` fills the list with sample files (several, or one) or shows a
   refused batch. The app reaches the list by choosing or dropping files, and the refusal only from a submit the server
   turns down; its client checks catch a duplicate or an over-limit file before sending.
+- **Mock-only state:** `release_detail.html#draft` is the page of a saved draft, with Publish release and its dialog.
 - **Mock-only state:** `commit.html#menu=open` opens the Download menu (`.patch` and `.diff`); its links go nowhere in
   the mock. `commit.html#files=many` adds 57 outline entries of every status, which brings the filter field (the app
   shows it above 20 files); the extra entries all link to the first diff. The mock marks the first entry

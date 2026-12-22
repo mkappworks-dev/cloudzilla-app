@@ -124,7 +124,7 @@ templ WikiRevision(data view.WikiRevisionData) {
 					}
 					<div class="rounded-md border border-border bg-card overflow-hidden">
 						<h2 class="px-4 py-2 border-b border-border bg-muted/40 text-[13px] font-medium">
-							Changes <span class="ml-2 font-mono text-xs"><span class="text-success">+{ strconv.Itoa(data.Diff.Added) }</span> <span class="text-destructive">−{ strconv.Itoa(data.Diff.Deleted) }</span></span>
+							Changes <span class="ml-2 font-mono text-xs">@components.DiffCounts(data.Diff.Added, data.Diff.Deleted)</span>
 							if data.Previous != nil {
 								<span class="ml-2 font-normal text-muted-foreground">compared with <a href={ templ.SafeURL(wikiRevisionURL(data.Owner, data.RepoName, data.Slug, shortSHA(data.Previous.SHA))) } class="font-mono hover:underline">{ shortSHA(data.Previous.SHA) }</a></span>
 							} else {

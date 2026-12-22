@@ -199,14 +199,13 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 							<h2 id="rel-manage-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
 							<div class="space-y-1.5">
 								if data.Release.IsDraft {
-									<button
-										type="button"
-										onclick="document.getElementById('rel-publish-dialog').showModal()"
-										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
-									>
-										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
-										<span>Publish release</span>
-									</button>
+									@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
+										"type":    "button",
+										"class":   "w-full",
+										"onclick": templ.JSUnsafeFuncCall("document.getElementById('rel-publish-dialog').showModal()"),
+									}) {
+										Publish release
+									}
 								}
 								if data.Release.IsPrerelease {
 									<button
@@ -263,14 +262,13 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 						@components.DialogClose() {
 							Cancel
 						}
-						<button
-							type="button"
-							hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/publish" }
-							hx-swap="none"
-							class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
-						>
+						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
+							"type":     "button",
+							"hx-patch": "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/publish",
+							"hx-swap":  "none",
+						}) {
 							Publish release
-						</button>
+						}
 					}
 				}
 			}
