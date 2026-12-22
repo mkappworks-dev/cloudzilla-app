@@ -453,7 +453,7 @@ locked, one private with an assignee), a reviewed pull request with open and res
 with commit statuses, one that conflicts with its base, a pushed branch without a pull request, a board, a discussion in
 each category (one answered, one locked), an ordered wiki, and a release with files plus a prerelease and a draft. The
 random issues keep some empty fields, so filters such as `no:milestone` still find something. Every account gets three
-saved replies.
+saved replies. The superadmin always owns two private repositories, or fewer when the seed makes under eight.
 
 Every repository the superadmin owns carries `.cloudzilla/workflows/ci.yml`, and the one with the most unmerged pull
 requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged pull request branch,

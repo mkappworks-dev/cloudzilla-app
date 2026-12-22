@@ -121,6 +121,7 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 	for _, c := range []struct{ name, query string }{
 		{"issue open", `SELECT count(*) FROM issues WHERE state = 'open'`},
 		{"issue closed", `SELECT count(*) FROM issues WHERE state = 'closed'`},
+		{"private repository the superadmin owns", `SELECT count(*) FROM repositories r JOIN users u ON u.username = r.owner_name WHERE r.private AND u.is_superadmin`},
 		{"pull open", `SELECT count(*) FROM pull_requests WHERE state = 'open' AND NOT is_draft`},
 		{"pull draft", `SELECT count(*) FROM pull_requests WHERE state = 'open' AND is_draft`},
 		{"pull merged", `SELECT count(*) FROM pull_requests WHERE state = 'merged'`},

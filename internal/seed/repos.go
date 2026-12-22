@@ -50,9 +50,14 @@ func (s *seeder) repoName(owner string, taken map[string]bool) string {
 	}
 }
 
+// adminPrivateRepos is how many of the last repositories are private and the superadmin's: chance alone can leave the
+// account people sign in with first without any.
+func adminPrivateRepos(total int) int { return min(2, total/4) }
+
 func (s *seeder) seedRepos() error {
 	taken := map[string]bool{}
-	for range s.opts.Repos {
+	for i := range s.opts.Repos {
+		adminPrivate := i >= s.opts.Repos-adminPrivateRepos(s.opts.Repos)
 		r := &seedRepo{weight: math.Pow(s.rng.Float64(), 3)}
 		r.langs = []*language{pick(s.rng, languages)}
 		if chance(s.rng, 0.3) {
@@ -60,17 +65,20 @@ func (s *seeder) seedRepos() error {
 		}
 		topic := pick(s.rng, purposeTopics)
 		desc := fmt.Sprintf(pick(s.rng, repoPurposes), pick(s.rng, repoNouns), topic)
-		private := chance(s.rng, 0.2)
+		private := adminPrivate || chance(s.rng, 0.2)
 
 		var pool []*person
 		var err error
-		if len(s.orgs) > 0 && chance(s.rng, 0.35) {
+		if !adminPrivate && len(s.orgs) > 0 && chance(s.rng, 0.35) {
 			o := pick(s.rng, s.orgs)
 			name := s.repoName(o.Name, taken)
 			r.Repository, err = s.svcs.Org.CreateRepo(s.ctx, o.ID, o.owners[0].ID, name, desc, private, service.RepoInitOptions{})
 			r.owners, pool = o.owners, o.members
 		} else {
-			p := s.person()
+			p := s.people[0]
+			if !adminPrivate {
+				p = s.person()
+			}
 			name := s.repoName(p.Username, taken)
 			r.Repository, err = s.svcs.Repo.Create(s.ctx, p.ID, p.Username, name, desc, private, service.RepoInitOptions{})
 			r.owners, pool = []*person{p}, s.people
