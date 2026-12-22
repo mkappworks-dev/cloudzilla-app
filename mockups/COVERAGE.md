@@ -59,6 +59,8 @@ Mocks show the happy path. These real states are not drawn:
 - **List notices.** Lines under a list's search field (`ListFilterBar`'s `Notices`): a token such as
   `sort:comments-desc` was searched as text; an unknown key such as `bogus:value` was searched as text, shown only when
   nothing matched; a page past the end (`?page=2` on a one-page list) shows the last page and says so.
+- **Sign-in without Google.** `login.html` and `register.html` draw "Continue with Google" and its divider. An instance
+  without Google OAuth configured shows neither.
 - **Read-only and signed-out views.** No Edit, Delete or Manage controls; "Sign in to reply."; a locked issue the viewer
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.
