@@ -450,10 +450,12 @@ reviews, project boards with cards of every kind (one board closed), discussions
 Besides that random activity, every repository gets one connected set of work with every field filled in: a website and
 license, dated, overdue and closed milestones, issues with a priority, assignees, labels and comments (one pinned, one
 locked, one private with an assignee), a reviewed pull request with open and resolved threads, a draft and a closed one
-with commit statuses, one that conflicts with its base, a pushed branch without a pull request, a board, a discussion in
-each category (one answered, one locked), an ordered wiki, and a release with files plus a prerelease and a draft. The
-random issues keep some empty fields, so filters such as `no:milestone` still find something. Every account gets three
-saved replies. The superadmin always owns two private repositories, or fewer when the seed makes under eight.
+with commit statuses, one that conflicts with its base, two [Stacks](./stacked-prs.md) (one of three that is ready to
+merge up to its out-of-date draft, one of two whose upper pull request needs a restack), a pushed branch without a pull
+request, a board, a discussion in each category (one answered, one locked), an ordered wiki, and a release with files
+plus a prerelease and a draft. The random issues keep some empty fields, so filters such as `no:milestone` still find
+something. Every account gets three saved replies. The superadmin always owns two private repositories, or fewer when
+the seed makes under eight.
 
 The superadmin's first repository is a busy one, with over 20 branches, over 10 tags and up to 12 contributors, so its
 lists page or cut. The superadmin also gets a fork with a pull request open upstream, on top of `--repos`, and gists

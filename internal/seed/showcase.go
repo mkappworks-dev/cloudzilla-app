@@ -94,7 +94,7 @@ func (s *seeder) seedShowcase() error {
 			labels: map[string]int64{}, milestones: map[string]*model.Milestone{},
 			issues: map[string]*model.Issue{}, pulls: map[string]*model.PullRequest{},
 		}
-		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
+		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedStacks, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
 			if err := step(); err != nil {
 				return fmt.Errorf("%s/%s: %w", r.OwnerName, r.Name, err)
 			}
@@ -437,6 +437,65 @@ func (c *showcase) seedConflict() error {
 	}
 	c.report.Pulls++
 	c.event(author, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
+	return nil
+}
+
+// One Stack that can merge up to its draft, which is out of date, and one whose upper pull request needs a restack. The
+// owner opens them: a pull request joins a Stack only when its author can write to the repository.
+func (c *showcase) seedStacks() error {
+	r, prefix, scope := c.r, "stack/"+c.st.area+"-", "("+c.st.area+"): "
+	stacked := []struct {
+		key, base, title, body string
+		draft                  bool
+	}{
+		{"model", "main", "feat" + scope + "add the data model", "Part 1 of 3.", false},
+		{"api", prefix + "model", "feat" + scope + "serve it over the API", "Part 2 of 3.", false},
+		{"page", prefix + "api", "feat" + scope + "add the page", "Part 3 of 3. The empty state is missing, so this is a draft.", true},
+		{"reader", "main", "refactor" + scope + "split the reader", "Moves the parsing out, with no change for users.", false},
+		{"cleanup", prefix + "reader", "refactor" + scope + "drop the old reader", "Nothing uses it after the split.", false},
+	}
+	heads := map[string]string{}
+	for _, p := range stacked {
+		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, p.base, prefix+p.key, "docs/notes/"+p.key+".md", []byte(notePage(p.title)), c.owner.author, p.title)
+		if err != nil {
+			return fmt.Errorf("branch %s: %w", prefix+p.key, err)
+		}
+		heads[p.key] = ref.New.String()
+		c.report.Commits++
+	}
+	// These land after the branch above was cut: the first leaves it out of date, the second also conflicts with it.
+	for _, late := range []struct{ key, file, title string }{
+		{"api", "errors", "feat" + scope + "describe the errors"},
+		{"reader", "cleanup", "refactor" + scope + "plan the cleanup"},
+	} {
+		ref, err := c.svcs.Code.CommitFile(c.ctx, r.OwnerName, r.Name, prefix+late.key, "docs/notes/"+late.file+".md", []byte(notePage(late.title)), c.owner.author, late.title)
+		if err != nil {
+			return fmt.Errorf("branch %s: %w", prefix+late.key, err)
+		}
+		heads[late.key] = ref.New.String()
+		c.report.Commits++
+	}
+
+	for _, p := range stacked {
+		pr, err := c.svcs.Pull.Create(c.ctx, r.OwnerName, r.Name, c.owner.ID, p.title, p.body, prefix+p.key, p.base, p.draft, nil)
+		if err != nil {
+			return err
+		}
+		c.pulls[p.key] = pr
+		c.report.Pulls++
+		c.event(c.owner, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
+		if err := c.svcs.CommitStatus.Upsert(c.ctx, r.OwnerName, r.Name, heads[p.key], &model.CommitStatus{
+			State: model.CommitStatusSuccess, Context: "tests", Description: "128 tests passed",
+			TargetURL: "https://ci.example/" + r.Name + "/tests", CreatorID: c.owner.ID,
+		}); err != nil {
+			return err
+		}
+	}
+	err := c.svcs.Stack.Restack(c.ctx, r.Repository, service.CloseActor{UserID: c.owner.ID, Username: c.owner.Username}, c.pulls["cleanup"].Number)
+	var refused *service.RestackRefusedError
+	if !errors.As(err, &refused) {
+		return fmt.Errorf("restack of the conflicting pull request = %v, want a refusal", err)
+	}
 	return nil
 }
 
