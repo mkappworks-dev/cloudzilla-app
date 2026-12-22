@@ -16,7 +16,7 @@ templ DiffWholeTable(hunks []service.DiffHunk) {
 				for _, hunk := range hunks {
 					<tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
 					for _, line := range hunk.Lines {
-						<tr class={ templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
+						<tr class={ templ.KV("bg-diff-add", line.Type == "add"), templ.KV("bg-diff-del", line.Type == "del") }>
 							<td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">{ strconv.Itoa(DiffLineNum(line)) }</td>
 							<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@DiffCode(line.Type, line.Content, line.HTML)</td>
 						</tr>
@@ -38,7 +38,7 @@ templ SplitCell(c DiffSplitCell, right bool) {
 				{ strconv.Itoa(c.Num) }
 			}
 		</td>
-		<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("bg-success/6 dark:bg-success/10", c.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", c.Type == "del"), templ.KV("text-success", c.Type == "add" && c.HTML == ""), templ.KV("text-destructive", c.Type == "del" && c.HTML == ""), templ.KV("text-foreground/85", c.Type == "ctx" && c.HTML == "") }>@DiffCode(c.Type, c.Content, c.HTML)</td>
+		<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("bg-diff-add", c.Type == "add"), templ.KV("bg-diff-del", c.Type == "del"), templ.KV("text-success", c.Type == "add" && c.HTML == ""), templ.KV("text-destructive", c.Type == "del" && c.HTML == ""), templ.KV("text-foreground/85", c.Type == "ctx" && c.HTML == "") }>@DiffCode(c.Type, c.Content, c.HTML)</td>
 	}
 }
 

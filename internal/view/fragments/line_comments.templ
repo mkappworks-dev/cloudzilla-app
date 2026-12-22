@@ -305,10 +305,10 @@ templ suggestionDiff(c view.RenderedLineComment) {
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
 				if c.HasOriginal {
-					<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">@components.DiffCode("del", c.Original, "")</td></tr>
+					<tr class="bg-diff-del"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">@components.DiffCode("del", c.Original, "")</td></tr>
 				}
 				for _, l := range strings.Split(c.SuggestionBody, "\n") {
-					<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">@components.DiffCode("add", l, "")</td></tr>
+					<tr class="bg-diff-add"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">@components.DiffCode("add", l, "")</td></tr>
 				}
 			</tbody>
 		</table>

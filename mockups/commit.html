@@ -166,31 +166,31 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	}</td>
 </tr>
-<tr class="bg-destructive/6 dark:bg-destructive/10">
+<tr class="bg-diff-del">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">22</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-destructive">-</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">22</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">if</span> repo.IsPrivate &amp;&amp; !s.canRead(ctx, repo) {</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">23</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, ErrNotFound</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">24</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	}</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">25</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
@@ -236,19 +236,19 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-c1">-- 0042_repo_visibility.sql</span></td>
 </tr>
-<tr class="bg-destructive/6 dark:bg-destructive/10">
+<tr class="bg-diff-del">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">2</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-destructive">-</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> visibility <span class="hl-kt">TEXT</span>;</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> is_private <span class="hl-kt">BOOLEAN</span> <span class="hl-k">NOT NULL</span> <span class="hl-k">DEFAULT</span> <span class="hl-kc">FALSE</span>;</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
@@ -288,13 +288,13 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">Private repositories require authentication on both transports.</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">43</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
 <td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10">
+<tr class="bg-diff-add">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">44</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
@@ -315,18 +315,18 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <tr>
 <td colspan="4" class="bg-primary/10 text-foreground px-4 py-1 select-none">@@ -1,24 +1,1180 @@</td>
 </tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">1</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-1": { "version": "1.1.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-2": { "version": "1.2.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-3": { "version": "1.3.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">4</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-4": { "version": "1.4.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">5</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-5": { "version": "1.5.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">6</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-6": { "version": "1.6.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">7</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-7": { "version": "1.7.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">8</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-8": { "version": "1.8.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">9</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-9": { "version": "1.9.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">10</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-10": { "version": "1.10.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">11</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-11": { "version": "1.11.0" },</td></tr>
-<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">12</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-12": { "version": "1.12.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">1</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-1": { "version": "1.1.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-2": { "version": "1.2.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-3": { "version": "1.3.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">4</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-4": { "version": "1.4.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">5</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-5": { "version": "1.5.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">6</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-6": { "version": "1.6.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">7</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-7": { "version": "1.7.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">8</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-8": { "version": "1.8.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">9</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-9": { "version": "1.9.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">10</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-10": { "version": "1.10.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">11</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-11": { "version": "1.11.0" },</td></tr>
+<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">12</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-12": { "version": "1.12.0" },</td></tr>
 </tbody>
 </table>
 </div>
@@ -390,7 +390,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
   var NUM = 'w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top';
   function cell(c, right) {
     if (!c) return '<td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30' + (right ? ' border-l border-border' : '') + '"></td>';
-    var tint = c.type === 'add' ? ' bg-success/6 dark:bg-success/10' : c.type === 'del' ? ' bg-destructive/6 dark:bg-destructive/10' : '';
+    var tint = c.type === 'add' ? ' bg-diff-add' : c.type === 'del' ? ' bg-diff-del' : '';
     // As components.DiffCode: a +/- marker, and the line's own colour only when it has no highlighting.
     var plain = c.html.indexOf('<span') < 0;
     var color = !plain ? '' : c.type === 'add' ? ' text-success' : c.type === 'del' ? ' text-destructive' : ' text-foreground/85';

@@ -450,8 +450,8 @@ func TestPRFileDiff_PlainLinesKeepTheWholeLineColor(t *testing.T) {
 func TestPRFileSplitDiff_HighlightsBothSides(t *testing.T) {
 	out := renderHTML(t, prFileSplitDiff(filesData(nil), highlightedModifiedFile()))
 	requireContains(t, out,
-		`bg-destructive/10"><span class="text-destructive">-</span>`+hlDel+`</td>`,
-		`bg-success/10"><span class="text-success">+</span>`+hlAdd+`</td>`,
+		`bg-diff-del"><span class="text-destructive">-</span>`+hlDel+`</td>`,
+		`bg-diff-add"><span class="text-success">+</span>`+hlAdd+`</td>`,
 	)
 	if got := strings.Count(out, hlCtx); got != 2 {
 		t.Errorf("context line highlighted %d times, want once per side", got)
@@ -461,8 +461,8 @@ func TestPRFileSplitDiff_HighlightsBothSides(t *testing.T) {
 func TestPRFileSplitDiff_PlainCellsKeepTheWholeLineColor(t *testing.T) {
 	out := renderHTML(t, prFileSplitDiff(filesData(nil), modifiedFile("app.go")))
 	requireContains(t, out,
-		`bg-destructive/10 text-destructive">-var x = 1</td>`,
-		`bg-success/10 text-success">+var x = 2</td>`,
+		`bg-diff-del text-destructive">-var x = 1</td>`,
+		`bg-diff-add text-success">+var x = 2</td>`,
 	)
 }
 
