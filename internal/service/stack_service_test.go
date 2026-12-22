@@ -142,6 +142,16 @@ func TestPullCreate_StaysOutOfAStack(t *testing.T) {
 		e.assertUnstacked(t, pr.Number)
 		e.assertUnstacked(t, a.Number)
 	})
+	t.Run("author without write access", func(t *testing.T) {
+		e := newStackEnv(t)
+		a := e.open(t, "a", "main")
+		pr, err := e.pulls.Create(context.Background(), e.upOwner, e.upRepo, e.forkerID, "b", "", "b", "a", false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.assertUnstacked(t, pr.Number)
+		e.assertUnstacked(t, a.Number)
+	})
 	t.Run("loop", func(t *testing.T) {
 		e := newStackEnv(t)
 		a := e.open(t, "a", "main")

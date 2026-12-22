@@ -630,7 +630,8 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 ## Stacks
 
 A Stack is a chain of open pull requests in one repository, each based on the head branch of the one below. A pull
-request opened on the head branch of an open one that has nothing above it joins that Stack by itself.
+request opened by someone with write access on the head branch of an open one that has nothing above it joins that Stack
+by itself.
 
 | Method | Path                                          | Auth     | Description                                                                                                                                                                                                                                                                                 |
 | ------ | --------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

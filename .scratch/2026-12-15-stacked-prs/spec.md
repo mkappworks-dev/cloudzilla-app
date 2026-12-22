@@ -105,7 +105,8 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 
 - `PullService.Create`: when the new pull request's base is the head branch of an open, same-repository pull request P
   that has no Child, it joins P's Stack, or a new Stack is made of P and it. `stack_base_sha` is P's current head. If P
-  already has a Child, or P is closed, the new pull request stays out (chains only).
+  already has a Child, or P is closed, the new pull request stays out (chains only). So does one whose author can't
+  write to the repository, since opening a pull request needs only read access.
 - `POST /api/repos/:owner/:repo/stacks` with an ordered list of pull request numbers creates a Stack or extends one at
   the top; refused with `422` naming the first member that breaks the invariant. `cz stack submit` uses it.
 - A reopened pull request doesn't rejoin.
