@@ -33,3 +33,20 @@ func TestCancelledNote_OmitsTheDurationOfARunThatNeverStarted(t *testing.T) {
 		t.Errorf("cancelledNote = %q, want no empty duration", got)
 	}
 }
+
+func TestRerunFailedLabel_NamesEveryStatusItReruns(t *testing.T) {
+	job := func(s model.CIStatus) model.WorkflowJob { return model.WorkflowJob{Status: s} }
+	for _, tc := range []struct {
+		jobs []model.WorkflowJob
+		want string
+	}{
+		{[]model.WorkflowJob{job(model.CIStatusSuccess)}, ""},
+		{[]model.WorkflowJob{job(model.CIStatusSuccess), job(model.CIStatusFailure)}, "Re-run failed jobs"},
+		{[]model.WorkflowJob{job(model.CIStatusCancelled), job(model.CIStatusSkipped)}, "Re-run cancelled jobs"},
+		{[]model.WorkflowJob{job(model.CIStatusFailure), job(model.CIStatusCancelled)}, "Re-run failed and cancelled jobs"},
+	} {
+		if got := rerunFailedLabel(tc.jobs); got != tc.want {
+			t.Errorf("rerunFailedLabel(%v) = %q, want %q", tc.jobs, got, tc.want)
+		}
+	}
+}

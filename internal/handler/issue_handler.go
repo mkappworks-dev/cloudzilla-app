@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -214,7 +213,7 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("HX-Request") == "true" {
 		h.render(w, r, fragments.IssueDetail(view.IssueDetailFragData{
 			Issue: *issue, Owner: owner, Repo: repoName,
-			BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body)),
+			BodyHTML: h.bodyRenderer(r, repo, issue.Body)(issue.Body),
 		}))
 		return
 	}

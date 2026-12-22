@@ -2,6 +2,8 @@ package service
 
 import (
 	"container/heap"
+	"context"
+	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -239,6 +241,19 @@ func (w *paintWalk) hasLive(f uint8) bool {
 		}
 	}
 	return false
+}
+
+// downTo steps until every queued commit is older than when.
+func (w *paintWalk) downTo(ctx context.Context, when time.Time) error {
+	for len(w.queue) > 0 && !w.queue[0].commit.Committer.When.Before(when) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := w.step(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // paintQueue pops the newest commit first, and commits from the same second in

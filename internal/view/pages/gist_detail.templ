@@ -105,7 +105,7 @@ templ GistDetail(data view.GistDetailData) {
 									"type":       "button",
 									"class":      "js-only",
 									"aria-label": "Copy " + f.Filename,
-									"@click":     "navigator.clipboard.writeText($refs.source.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+									"@click":     "czCopy($refs.source.textContent, $refs.source).then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })",
 								}) {
 									<span x-text="copied ? 'Copied' : 'Copy'" aria-live="polite">Copy</span>
 								}

@@ -36,6 +36,7 @@ func newPullHandler(db *sql.DB) *handler.Handler {
 	emailSvc := service.NewEmailService(config.SMTPConfig{})
 	notifSvc := service.NewNotificationService(store.NewNotificationStore(db), store.NewWatchStore(db), repoSvc, emailSvc, userSvc)
 	svc := &service.Services{
+		Project:      service.NewProjectService(store.NewProjectStore(db), repoSvc),
 		User:         userSvc,
 		Repo:         repoSvc,
 		Pull:         service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc),

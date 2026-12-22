@@ -226,9 +226,12 @@
     }
     var c = e.target.closest('#reset-link-copy');
     if (c) {
-      try { navigator.clipboard.writeText(document.getElementById('reset-link-code').textContent); } catch (err) {}
-      c.firstChild.textContent = 'Copied';
-      setTimeout(function () { if (c.firstChild) c.firstChild.textContent = 'Copy'; }, 2000);
+      var code = document.getElementById('reset-link-code');
+      czCopy(code.textContent, code).then(function (ok) {
+        if (!ok) return;
+        c.firstChild.textContent = 'Copied';
+        setTimeout(function () { if (c.firstChild) c.firstChild.textContent = 'Copy'; }, 2000);
+      });
     }
   });
   root.addEventListener('submit', function (e) {

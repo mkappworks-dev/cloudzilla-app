@@ -91,7 +91,7 @@ func TestUnresolvedThreads(t *testing.T) {
 		{ThreadID: 13, AuthorName: "dee", Body: "outdated"},
 	}
 
-	got := UnresolvedThreads(threads, comments, ThreadResolvers{ViewerID: 7, PullAuthorID: 99})
+	got := UnresolvedThreads(threads, comments, plainViews, ThreadResolvers{ViewerID: 7, PullAuthorID: 99})
 	if len(got) != 2 || got[0].ID != 10 || got[1].ID != 13 {
 		t.Fatalf("got %+v, want threads 10 and 13: resolved and pending-only threads are not listed", got)
 	}
@@ -106,11 +106,19 @@ func TestUnresolvedThreads(t *testing.T) {
 		"pull author": {ViewerID: 99, PullAuthorID: 99},
 		"writer":      {ViewerID: 5, PullAuthorID: 99, CanWrite: true},
 	} {
-		if got := UnresolvedThreads(threads, comments, r); !got[1].CanResolve {
+		if got := UnresolvedThreads(threads, comments, plainViews, r); !got[1].CanResolve {
 			t.Errorf("%s can't resolve thread 13", name)
 		}
 	}
-	if got := UnresolvedThreads(threads, comments, ThreadResolvers{}); got[0].CanResolve || got[1].CanResolve {
+	if got := UnresolvedThreads(threads, comments, plainViews, ThreadResolvers{}); got[0].CanResolve || got[1].CanResolve {
 		t.Error("an anonymous viewer can resolve a thread")
 	}
+}
+
+func plainViews(cs []model.PullLineComment) []RenderedLineComment {
+	out := make([]RenderedLineComment, len(cs))
+	for i, c := range cs {
+		out[i] = RenderedLineComment{PullLineComment: c}
+	}
+	return out
 }

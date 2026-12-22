@@ -108,7 +108,7 @@ func TestPageNewPullSubmit_ListingFailureRetriesInsteadOfClaimingMissing(t *test
 		t.Fatal("a pull request was opened without checking its branches")
 	}
 	body := rr.Body.String()
-	assertContains(t, body, "The branches couldn&#39;t be loaded.")
+	assertContains(t, body, "The branches couldn&#39;t be loaded")
 	if strings.Contains(body, "There's no branch") || strings.Contains(body, "Pick a base and head branch") {
 		t.Error("a listing failure is reported as a missing branch")
 	}

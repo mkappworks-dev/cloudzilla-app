@@ -1,0 +1,18 @@
+package components
+
+import (
+	"html"
+	"strconv"
+	"strings"
+)
+
+// PathLine is a file path and line number read in full: it wraps between path segments, and inside one only when the
+// segment alone is wider than the line.
+templ PathLine(path string, line int) {
+	<span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere">@pathSegments(path + ":" + strconv.Itoa(line))</span>
+}
+
+// A templ loop would put a space between the segments, hence the string.
+func pathSegments(path string) templ.Component {
+	return templ.Raw("<span>" + strings.ReplaceAll(html.EscapeString(path), "/", "/</span><span>") + "</span>")
+}

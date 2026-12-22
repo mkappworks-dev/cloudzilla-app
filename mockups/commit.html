@@ -146,73 +146,73 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">18</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">18</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	repo, err := s.stores.Repos.GetByOwnerAndName(ctx, owner, name)</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	repo, err := s.stores.Repos.GetByOwnerAndName(ctx, owner, name)</td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">19</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">19</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	<span class="hl-k">if</span> err != <span class="hl-kc">nil</span> {</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">if</span> err != <span class="hl-kc">nil</span> {</td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">20</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">20</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, err</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, err</td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">21</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">21</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	}</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	}</td>
 </tr>
 <tr class="bg-destructive/6 dark:bg-destructive/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">22</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-destructive">-</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">22</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	<span class="hl-k">if</span> repo.IsPrivate &amp;&amp; !s.canRead(ctx, repo) {</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">if</span> repo.IsPrivate &amp;&amp; !s.canRead(ctx, repo) {</td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">23</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, ErrNotFound</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, ErrNotFound</td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">24</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	}</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	}</td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">25</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">23</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">26</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">}</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">}</td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">24</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">27</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">25</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">28</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"><span class="hl-k">func</span> (s *RepoService) List(ctx context.Context, owner string) ([]model.Repository, error) {</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">func</span> (s *RepoService) List(ctx context.Context, owner string) ([]model.Repository, error) {</td>
 </tr>
 </tbody>
 </table>
@@ -234,31 +234,31 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">1</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">1</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"><span class="hl-c1">-- 0042_repo_visibility.sql</span></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-c1">-- 0042_repo_visibility.sql</span></td>
 </tr>
 <tr class="bg-destructive/6 dark:bg-destructive/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">2</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-destructive">-</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> visibility <span class="hl-kt">TEXT</span>;</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> visibility <span class="hl-kt">TEXT</span>;</td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> is_private <span class="hl-kt">BOOLEAN</span> <span class="hl-k">NOT NULL</span> <span class="hl-k">DEFAULT</span> <span class="hl-kc">FALSE</span>;</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> is_private <span class="hl-kt">BOOLEAN</span> <span class="hl-k">NOT NULL</span> <span class="hl-k">DEFAULT</span> <span class="hl-kc">FALSE</span>;</td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"><span class="hl-k">CREATE INDEX</span> idx_repositories_is_private <span class="hl-k">ON</span> repositories (is_private);</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">CREATE INDEX</span> idx_repositories_is_private <span class="hl-k">ON</span> repositories (is_private);</td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">3</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">4</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
 </tr>
 </tbody>
 </table>
@@ -280,25 +280,25 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">41</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">41</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
 </tr>
 <tr>
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">42</td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">42</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">Private repositories require authentication on both transports.</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">Private repositories require authentication on both transports.</td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">43</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top"></td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
 </tr>
 <tr class="bg-success/6 dark:bg-success/10">
 <td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
 <td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">44</td>
 <td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="pl-2 pr-4 py-0.5 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">Anonymous requests to a private repository return `404`, not `403`.</td>
+<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">Anonymous requests to a private repository return `404`, not `403`.</td>
 </tr>
 </tbody>
 </table>

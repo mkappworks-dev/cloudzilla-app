@@ -360,7 +360,7 @@ if (new URLSearchParams(location.search).get('state') === 'nocontact') {
     var c = e.target.closest('dialog [data-dialog-close]');
     if (c) { c.closest('dialog').close(); return; }
     var copy = e.target.closest('dialog [data-copy] span');
-    if (copy) { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1500); return; }
+    if (copy) { var link = copy.closest('dialog').querySelector('[data-link]'); czCopy(link.textContent, link).then(function (ok) { copy.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(function () { copy.textContent = 'Copy'; }, ok ? 1500 : 8000); }); return; }
     var b = e.target.closest('[data-admin-dialog]');
     if (!b) return;
     var d = document.getElementById(b.getAttribute('data-admin-dialog'));

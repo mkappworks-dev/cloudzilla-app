@@ -46,9 +46,6 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 				<h1 id="pull-title" class="text-2xl tracking-tight font-medium min-w-0">
 					<span id="pr-title-text">{ data.Pull.Title }</span>
 					<span class="text-muted-foreground font-normal" aria-label={ "Pull request number " + strconv.Itoa(data.Pull.Number) }>#{ strconv.Itoa(data.Pull.Number) }</span>
-					if data.HeadCI.State != "" {
-						<span class="inline-flex align-middle ml-1">@components.CommitCIBadge(data.HeadCI, 20)</span>
-					}
 				</h1>
 				<div class="flex items-center gap-1.5 shrink-0">
 					if data.CanWrite {
@@ -79,6 +76,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 			</div>
 			<div class="flex flex-wrap items-center gap-3">
 				@components.PullStateBadge(data.Pull.State, data.Pull.IsDraft)
+				@components.CIBadgeLabelled(data.HeadCI)
 				<p class="text-[13px] text-muted-foreground">
 					<a href={ templ.SafeURL("/" + chromeActor(data)) } class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ "@" + chromeActor(data) }</a>
 					{ " " + chromeMergeVerb(data.Pull.State) + " " }

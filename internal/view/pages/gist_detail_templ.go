@@ -400,7 +400,7 @@ func GistDetail(data view.GistDetailData) templ.Component {
 					"type":       "button",
 					"class":      "js-only",
 					"aria-label": "Copy " + f.Filename,
-					"@click":     "navigator.clipboard.writeText($refs.source.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+					"@click":     "czCopy($refs.source.textContent, $refs.source).then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })",
 				}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

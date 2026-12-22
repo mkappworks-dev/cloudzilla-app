@@ -16,8 +16,8 @@ in December 2026; update it when a mock is added.
 
 `actions_status_icons.html` has no page of its own: it collects the CI status icon shown in a commit-list row, the PR
 header and the file tree. `commits.html`, `tree.html` and `pr.html` carry the icon: a mix of states on the commit list,
-success on the tree's last-commit row, `pr.html#ci=` on the title. `pr_checks.html` draws one Run card per Run with its
-Jobs, then an "Other statuses" card for external CI.
+success on the tree's last-commit row, `pr.html#ci=` under the title, in words ("CI passed"). `pr_checks.html` draws one
+Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 
 ## Pages covered by a differently named mock
 
@@ -65,20 +65,20 @@ Mocks show the happy path. These real states are not drawn:
   Close.
 - **PR states.** `pr.html` opens in other states through hashes: `#pr=open|draft|merged|closed`,
   `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto`, `#viewer=reviewer|author|readonly`,
-  `#ci=success|failure|running|none` (the title's CI status icon), `#branch=delete|restore` (on a merged pull request,
-  the state card that offers Delete branch or, once it is deleted, Restore branch with its timeline entry; every merged
-  card links the merge commit, readers and fork heads see the text and link only, and `#pr=closed` ends with a card that
-  offers Reopen to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a blocking request for
-  changes), `#head=fork|hidden` (a pull request from another repository's branch, named `owner/name:branch` or, for a
-  private fork the viewer can't read, "a fork"; it drops the check-out menu and swaps Update branch for a note; join
-  with `&`). `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and `#pr=draft&merge=conflicts`
-  keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond reviews and checks (open
-  conversations, an unverified commit, a missing code owner approval), each its own row and strip entry. The `conflicts`
-  box carries the command-line steps in three numbered steps: merge, fix, then a `git add` naming every conflicting
-  file, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A
-  dismissed review's timeline entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a
-  merged PR whose diff was never recorded ("Diff unavailable after merge."); the Commits tab says the same for its
-  commits and has no mock.
+  `#ci=success|failure|running|none` (the CI label under the title, and the merge box's row of checks that are not
+  required; `none` says no checks are configured), `#branch=delete|restore` (on a merged pull request, the state card
+  that offers Delete branch or, once it is deleted, Restore branch with its timeline entry; every merged card links the
+  merge commit, readers and fork heads see the text and link only, and `#pr=closed` ends with a card that offers Reopen
+  to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a blocking request for changes),
+  `#head=fork|hidden` (a pull request from another repository's branch, named `owner/name:branch` or, for a private fork
+  the viewer can't read, "a fork"; it drops the check-out menu and swaps Update branch for a note; join with `&`).
+  `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and `#pr=draft&merge=conflicts` keeps the same
+  resolve steps. `rules` is a merge held by branch protection rules beyond reviews and checks (open conversations, an
+  unverified commit, a missing code owner approval), each its own row and strip entry. The `conflicts` box carries the
+  command-line steps in three numbered steps: merge, fix, then a `git add` naming every conflicting file, `ready` offers
+  Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline
+  entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never
+  recorded ("Diff unavailable after merge."); the Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
   thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
@@ -91,13 +91,17 @@ Mocks show the happy path. These real states are not drawn:
   published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
   link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
 - **Unresolved conversations.** `pr.html#pr=open` (and `#pr=draft`) ends the timeline with "2 unresolved conversations":
-  the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Resolve for
-  `#viewer=reviewer|author` and none for `readonly`. Merged and closed show no entry. The real page lists only threads
-  that hold a published comment the viewer can see.
+  the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Show thread, which
+  expands the comments in place, and Resolve for `#viewer=reviewer|author` and none for `readonly`. Merged and closed
+  show no entry. The real page lists only threads that hold a published comment the viewer can see.
+- **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
+  `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
+  real pages a number with nothing behind it stays plain text.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
   (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
-  the divergence to its row beside Update branch, and the subtitle calls the update optional. Below `sm` Update branch
-  and Dismiss review sit under their row's text; a Ready box with nothing to note stays green and has no mock.
+  the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where
+  it says that resolving updates the branch. Below `sm` Update branch and Dismiss review sit under their row's text; a
+  Ready box with nothing to note stays green and has no mock.
 - **Blocker strip.** All four PR mocks carry the "Blocked" row under the "wants to merge" line, one link per blocker.
   `pr.html` follows its box: `#merge=conflicts|changes|failing|needs|checks-pending` each list what that box marks
   failing (`changes` adds "0 of 1 approvals"), `#pr=draft` shows only "Draft", and `ready`, `auto` and `#pr=merged` show
@@ -133,9 +137,14 @@ Mocks show the happy path. These real states are not drawn:
 - **Files on phones.** Below `sm` `pr_files.html` shows one gutter, the new line numbers (a deleted line's is blank, its
   − and tint carry it), the file list's folded box gives way to a Files button in the toolbar, and Hide whitespace, Wrap
   lines and Single file sit in a View menu as checkboxes kept in step with the wider screens' buttons. Thread cards span
-  the diff at every width, and below `sm` Resolve conversation takes its own row under Reply.
-- **New pull request.** Below `sm` the pickers in `pull_new.html` and `compare.html` stack full width and the first of
-  each side reads "Into …" or "From …" in place of the ←. `pull_new.html#empty` is the head that adds nothing to the
+  the diff at every width, and below `sm` they and the suggestion in them lose their borders and side padding, the date
+  sits under the author, and Resolve conversation takes its own row under Reply. Wrapped diff lines here and in
+  `commit.html` hang under their code, never under the sign, and break after punctuation before splitting a word; Wrap
+  lines off scrolls sideways. `pr_files.html#thread-1` is a linked thread, which opens and names its file and line.
+- **New pull request.** In `pull_new.html` the base side (repository, branch) and the head side sit in two columns from
+  `xl` and stack in one below it; the repositories show only where there is a fork to choose, and long names wrap in the
+  pickers. In `compare.html` the pickers stack full width below `sm`. The page opens on the newest branch with commits
+  the base lacks; `#nohead` is the page when there is none. `pull_new.html#empty` is the head that adds nothing to the
   base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
   have: the select lists it as "chore/apply-session (missing)" and is marked invalid, the error under it names the
   branch ("There's no branch … in daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as
@@ -144,7 +153,9 @@ Mocks show the happy path. These real states are not drawn:
   Retry clears the failure), which takes focus, and the same two buttons are off, rather than claiming a branch is
   missing. Each message appears once: the buttons carry only the action that fixes it ("Choose another base branch",
   "Retry loading the branches"), and the "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a
-  repository with no branches: a card with a "See push instructions" link in place of the form.
+  repository with no branches: a card with a "See push instructions" link in place of the form. `#loadfail` is the same
+  card with "Try again", for a listing that failed before the form was drawn. The introduction asks for two branches
+  only when there are branches to choose.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,

@@ -7,7 +7,7 @@ templ ToastContainer() {
 		id="toast-root"
 		aria-live="polite"
 		aria-atomic="true"
-		class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2"
+		class="pointer-events-none fixed top-5 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 z-[100] flex flex-col items-center gap-2"
 	></div>
 	<template id="toast-template">
 		<div
@@ -19,7 +19,10 @@ templ ToastContainer() {
 				<svg data-icon="error" class="text-destructive" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
 				<svg data-icon="warning" class="text-warning" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
 			</span>
-			<span data-toast-title></span>
+			<span class="min-w-0">
+				<span data-toast-title></span>
+				<code data-toast-text hidden class="block font-mono text-[12px] select-all [overflow-wrap:anywhere]"></code>
+			</span>
 			<button type="button" data-toast-close aria-label="Dismiss notification" title="Dismiss notification" class="-mr-1 ml-1 shrink-0 inline-grid h-6 w-6 place-items-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring">
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
 			</button>
@@ -39,6 +42,8 @@ templ ToastContainer() {
 					if (svg.getAttribute('data-icon') !== want) svg.remove();
 				});
 				node.querySelector('[data-toast-title]').textContent = detail.message;
+				var text = node.querySelector('[data-toast-text]');
+				if (detail.text) { text.textContent = detail.text; text.hidden = false; } else text.remove();
 				root.appendChild(node);
 				node.querySelector('[data-toast-close]').addEventListener('click', function(){ node.remove(); });
 				// Errors need time to read and act on; successes confirm and go.

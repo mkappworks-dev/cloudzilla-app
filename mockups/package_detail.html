@@ -354,13 +354,15 @@
     document.querySelectorAll('[data-copy]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var input = document.getElementById(btn.dataset.copy);
-        if (navigator.clipboard) navigator.clipboard.writeText(input.value);
-        btn.querySelector('[data-icon-copy]').hidden = true;
-        btn.querySelector('[data-icon-done]').hidden = false;
-        setTimeout(function () {
-          btn.querySelector('[data-icon-copy]').hidden = false;
-          btn.querySelector('[data-icon-done]').hidden = true;
-        }, 1500);
+        czCopy(input.value, input).then(function (ok) {
+          if (!ok) return;
+          btn.querySelector('[data-icon-copy]').toggleAttribute('hidden', true);
+          btn.querySelector('[data-icon-done]').toggleAttribute('hidden', false);
+          setTimeout(function () {
+            btn.querySelector('[data-icon-copy]').toggleAttribute('hidden', false);
+            btn.querySelector('[data-icon-done]').toggleAttribute('hidden', true);
+          }, 1500);
+        });
       });
     });
 

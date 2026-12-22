@@ -426,14 +426,16 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	}
-	d.RerunFailed = slices.ContainsFunc(jobs, func(j model.WorkflowJob) bool {
-		return j.Status == model.CIStatusFailure || j.Status == model.CIStatusCancelled
-	})
+	d.RerunFailedLabel = rerunFailedLabel(jobs)
+	d.RerunFailed = d.RerunFailedLabel != ""
 	d.On = ""
 	selected := selectJob(jobs, r.URL.Query().Get("job"))
 	d.Stages = jobGraph(jobs, runURL, selected)
 	if selected != nil {
 		d.Selected, d.Runner = h.jobDetail(ctx, repo, run, selected, jobs, runURL)
+		if d.CanRerun && !d.ParseError {
+			nameRerunButton(d.Selected, selected.Status, d.RerunFailedLabel)
+		}
 	}
 	if arts, err := h.Services.WorkflowLog.ListArtifacts(ctx, run.ID); err == nil {
 		jobNames := map[int64]string{}
@@ -680,6 +682,37 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 	}
 	if jd.Live && page.NextOffset >= page.TotalLines {
 		jd.TailURL = tailURL(runURL, job.ID, page.NextOffset)
+	}
+}
+
+// rerunFailedLabel names the default re-run button after the Job statuses it re-runs, or is empty when no Job failed
+// or was cancelled.
+func rerunFailedLabel(jobs []model.WorkflowJob) string {
+	failed := slices.ContainsFunc(jobs, func(j model.WorkflowJob) bool { return j.Status == model.CIStatusFailure })
+	cancelled := slices.ContainsFunc(jobs, func(j model.WorkflowJob) bool { return j.Status == model.CIStatusCancelled })
+	switch {
+	case failed && cancelled:
+		return "Re-run failed and cancelled jobs"
+	case failed:
+		return "Re-run failed jobs"
+	case cancelled:
+		return "Re-run cancelled jobs"
+	}
+	return ""
+}
+
+// nameRerunButton points the job panel's no-log advice at the button that re-runs this Job.
+func nameRerunButton(jd *view.JobDetail, status model.CIStatus, failedLabel string) {
+	button := "Re-run all jobs"
+	if failedLabel != "" && (status == model.CIStatusFailure || status == model.CIStatusCancelled) {
+		button = failedLabel
+	}
+	hint := "Use “" + button + "” to capture its log, or check that a runner is online."
+	if jd.PlaceholderDetail == noLogHint {
+		jd.PlaceholderDetail = hint
+	}
+	if jd.NoLogNote == noLogText+" "+noLogHint {
+		jd.NoLogNote = noLogText + " " + hint
 	}
 }
 

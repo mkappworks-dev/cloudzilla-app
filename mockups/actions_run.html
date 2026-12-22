@@ -335,9 +335,9 @@
         var s = j[name], on = name === job;
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-          icon(s[0]) + '<span class="font-mono min-w-0 truncate" title="' + name + '">' + name + '</span>' +
+          icon(s[0]) + '<span class="font-mono min-w-0 break-all sm:truncate" title="' + name + '">' + name + '</span>' +
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
-          (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+          (s[1] ? '<span class="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
       var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 self-center text-muted-foreground"><svg class="size-3 sm:size-4 max-lg:rotate-90" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
       return col + arrow;
@@ -370,8 +370,9 @@
     var noRunner = state === 'no-runner' && s[0] === 'queued' && job === 'test';
     var sub = s[0] === 'waiting' ? 'Waiting for approval of the run' : noRunner ? 'No runner with label <span class="font-mono">gpu</span>' : s[0] === 'queued' ? 'Waiting for a runner' : s[0] === 'running' ? 'Running for <span data-job-elapsed class="font-mono">' + s[1] + '</span> on runner-01' :
       s[0] === 'skipped' ? 'Skipped: a job it needs didn\'t succeed' : (ICON[s[0]][1] + ' after ' + s[1] + ' on ' + (state === 'runner-lost' ? 'runner-02 · runner lost: no heartbeat for 60 s' : 'runner-01'));
-    var header = '<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">' + icon(s[0], 16) +
-      '<div class="min-w-0"><h2 id="job-title" class="text-[13.5px] font-medium font-mono">' + job + '</h2><p class="text-[12px] text-muted-foreground mt-0.5">' + sub + '</p></div>' +
+    var header = '<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">' +
+      '<div class="flex min-w-0 flex-1 basis-56 items-start gap-3"><span class="mt-0.5 flex shrink-0">' + icon(s[0], 16) + '</span>' +
+      '<div class="min-w-0"><h2 id="job-title" class="text-[13.5px] font-medium font-mono break-all">' + job + '</h2><p class="text-[12px] text-muted-foreground mt-0.5">' + sub + '</p></div></div>' +
       (s[0] === 'running' ? '<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>' : '') +
       '<div class="ml-auto flex items-center gap-1.5">%%DL%%</div></header>';
     var BTN = 'h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5';
@@ -411,7 +412,7 @@
     } else if (s[0] === 'queued' || s[0] === 'skipped') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">integration-with-a-rather-long-job-name-for-truncation</span>.</p></div>';
     } else if (state === 'no-log' && s[0] === 'failure') {
-      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run the job to capture its log, or check that a runner is online.</p></div>';
+      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Use “Re-run failed jobs” to capture its log, or check that a runner is online.</p></div>';
     } else {
       hasLog = true;
       var lineOffset = 0;
@@ -548,7 +549,9 @@
     document.querySelector('[data-f=wfname]').textContent = wf;
     document.querySelector('[data-f=wfpath]').textContent = '.cloudzilla/workflows/' + (deploy ? 'deploy' : s === 'no-runner' ? 'gpu' : 'ci') + '.yml';
     document.querySelector('[data-f=runner]').textContent = r.runner || 'docker · runner-01';
-    document.querySelector('[data-f=rerun-label]').textContent = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? 'Re-run failed jobs' : 'Re-run all jobs';
+    var failedLabel = s === 'cancelled' ? 'Re-run cancelled jobs' : 'Re-run failed jobs';
+    document.querySelector('[data-f=rerun-label]').textContent = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? failedLabel : 'Re-run all jobs';
+    document.querySelector('[role=menuitem][data-rerun=failed]').textContent = failedLabel;
     document.querySelector('[data-f=rerun-main]').dataset.rerun = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? 'failed' : 'all';
     document.querySelectorAll('[data-when]').forEach(function (el) {
       el.toggleAttribute('hidden', el.dataset.when.split(' ').indexOf(s) < 0);

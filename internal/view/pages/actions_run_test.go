@@ -38,17 +38,17 @@ func TestActionsRun_FinishedJobWithoutStepsSaysNoOutputWasStored(t *testing.T) {
 	}
 }
 
-func TestActionsRun_JobsTruncateToOneLineAndNameTheFullJob(t *testing.T) {
+func TestActionsRun_JobsNameTheFullJobAndKeepDurationsOnPhones(t *testing.T) {
 	jobs := []view.JobView{{Name: "integration-with-a-long-name", Status: "cancelled", Duration: "1m 00s", URL: "#j"}}
 	out := render(t, pages.ActionsRun(view.ActionsRunData{
 		Owner: "o", RepoName: "r", Number: 1, Status: "failure",
 		Stages: [][]view.JobView{jobs},
 	}))
-	if !strings.Contains(out, `<span class="font-mono min-w-0 truncate" title="integration-with-a-long-name">integration-with-a-long-name</span>`) {
-		t.Errorf("a job name must truncate to one line and keep the full name in its title and text")
+	if !strings.Contains(out, `<span class="font-mono min-w-0 break-all sm:truncate" title="integration-with-a-long-name">integration-with-a-long-name</span>`) {
+		t.Errorf("a job name must wrap below sm, truncate from sm and keep the full name in its title and text")
 	}
-	if got := strings.Count(out, "whitespace-nowrap font-mono text-xs"); got != 1 {
-		t.Errorf("nowrap duration %d times, want 1", got)
+	if !strings.Contains(out, `<span class="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">1m 00s</span>`) {
+		t.Errorf("the duration must stay on one line and show at every width")
 	}
 }
 

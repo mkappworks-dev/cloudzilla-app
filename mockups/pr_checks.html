@@ -42,6 +42,8 @@
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
+        <a data-when="failing" href="actions_run.html?state=failed" class="sm:order-last inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run"><span aria-hidden="true" data-status="failure" data-size="15"></span>CI failed</a>
+        <a data-when="running waiting" href="actions_run.html?state=running" class="sm:order-last inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Running — latest run"><span aria-hidden="true" data-status="running" data-size="15"></span>CI running</a>
         <p class="text-[13px] text-muted-foreground">
           <a href="#" class="text-primary hover:underline">@daisy</a>
           wants to merge
@@ -88,27 +90,33 @@
     </nav>
 
     <section class="mb-6" data-when="failing">
-      <div class="flex items-center gap-2 border rounded-md px-4 py-3 border-destructive/40 bg-destructive/10">
-        <span data-status="failure" data-size="16"></span>
-        <p class="text-[13px] font-medium">Some checks were not successful</p>
-        <p class="text-[12.5px] text-muted-foreground">· 1 failing, 4 successful</p>
-        <p class="ml-auto text-[12.5px] text-muted-foreground font-mono">on commit 0cfa3e4</p>
+      <div class="flex items-start sm:items-center gap-2 border rounded-md px-4 py-3 border-destructive/40 bg-destructive/10">
+        <span class="flex shrink-0 max-sm:mt-0.5"><span data-status="failure" data-size="16"></span></span>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+          <p class="text-[13px] font-medium">Some checks were not successful</p>
+          <p class="text-[12.5px] text-muted-foreground"><span aria-hidden="true" class="max-sm:hidden">· </span>1 failing, 4 successful</p>
+          <p class="sm:ml-auto text-[12.5px] text-muted-foreground font-mono">on commit 0cfa3e4</p>
+        </div>
       </div>
     </section>
     <section class="mb-6" data-when="running">
-      <div class="flex items-center gap-2 border rounded-md px-4 py-3 border-warning/40 bg-warning/10">
-        <span data-status="running" data-size="16"></span>
-        <p class="text-[13px] font-medium">Checks are still running</p>
-        <p class="text-[12.5px] text-muted-foreground">· 3 successful checks</p>
-        <p class="ml-auto text-[12.5px] text-muted-foreground font-mono">on commit 0cfa3e4</p>
+      <div class="flex items-start sm:items-center gap-2 border rounded-md px-4 py-3 border-warning/40 bg-warning/10">
+        <span class="flex shrink-0 max-sm:mt-0.5"><span data-status="running" data-size="16"></span></span>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+          <p class="text-[13px] font-medium">Checks are still running</p>
+          <p class="text-[12.5px] text-muted-foreground"><span aria-hidden="true" class="max-sm:hidden">· </span>3 successful checks</p>
+          <p class="sm:ml-auto text-[12.5px] text-muted-foreground font-mono">on commit 0cfa3e4</p>
+        </div>
       </div>
     </section>
     <section class="mb-6" data-when="waiting">
-      <div class="flex items-center gap-2 border rounded-md px-4 py-3 border-warning/40 bg-warning/10">
-        <span data-status="waiting" data-size="16"></span>
-        <p class="text-[13px] font-medium">Approval required</p>
-        <p class="text-[12.5px] text-muted-foreground">· 1 run is waiting for a writer to approve it</p>
-        <p class="ml-auto text-[12.5px] text-muted-foreground font-mono">on commit 0cfa3e4</p>
+      <div class="flex items-start sm:items-center gap-2 border rounded-md px-4 py-3 border-warning/40 bg-warning/10">
+        <span class="flex shrink-0 max-sm:mt-0.5"><span data-status="waiting" data-size="16"></span></span>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+          <p class="text-[13px] font-medium">Approval required</p>
+          <p class="text-[12.5px] text-muted-foreground"><span aria-hidden="true" class="max-sm:hidden">· </span>1 run is waiting for a writer to approve it</p>
+          <p class="sm:ml-auto text-[12.5px] text-muted-foreground font-mono">on commit 0cfa3e4</p>
+        </div>
       </div>
     </section>
 

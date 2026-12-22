@@ -801,13 +801,15 @@ clone.querySelectorAll('[data-proto]').forEach(function (tab) {
 });
 clone.querySelector('[data-copy-url]').addEventListener('click', function () {
   var btn = this;
-  if (navigator.clipboard) navigator.clipboard.writeText(urlInput.value);
-  btn.querySelector('[data-icon-copy]').hidden = true;
-  btn.querySelector('[data-icon-done]').hidden = false;
-  setTimeout(function () {
-    btn.querySelector('[data-icon-copy]').hidden = false;
-    btn.querySelector('[data-icon-done]').hidden = true;
-  }, 1500);
+  czCopy(urlInput.value, urlInput).then(function (ok) {
+    if (!ok) return;
+    btn.querySelector('[data-icon-copy]').toggleAttribute('hidden', true);
+    btn.querySelector('[data-icon-done]').toggleAttribute('hidden', false);
+    setTimeout(function () {
+      btn.querySelector('[data-icon-copy]').toggleAttribute('hidden', false);
+      btn.querySelector('[data-icon-done]').toggleAttribute('hidden', true);
+    }, 1500);
+  });
 });
 
 var scope = document.querySelector('[data-finder-scope]');

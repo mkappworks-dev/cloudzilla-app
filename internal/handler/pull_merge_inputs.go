@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -103,6 +104,24 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		}
 	}
 	return box
+}
+
+// otherChecks tallies the statuses whose context the base branch doesn't require.
+func otherChecks(statuses []model.CommitStatus, required []string) components.CheckTally {
+	var t components.CheckTally
+	for _, s := range statuses {
+		if slices.Contains(required, s.Context) {
+			continue
+		}
+		t.Total++
+		switch s.State {
+		case model.CommitStatusSuccess:
+			t.Passed++
+		case model.CommitStatusFailure, model.CommitStatusError:
+			t.Failed++
+		}
+	}
+	return t
 }
 
 // ruleBlocks lists the branch protection rules, beyond reviews and checks, that hold the merge back. A lookup that

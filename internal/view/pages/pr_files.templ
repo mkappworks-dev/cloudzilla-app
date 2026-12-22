@@ -406,6 +406,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				var wrapBtn = document.getElementById('diff-wrap-toggle');
 				function setWrap(on) {
 					root.classList.toggle('wrap-lines', on);
+					window.czDiffWrap?.();
 					wrapBtn.setAttribute('aria-pressed', on);
 				}
 				if (wrapBtn) {

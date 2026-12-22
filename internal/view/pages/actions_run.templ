@@ -130,10 +130,10 @@ templ ActionsRun(d view.ActionsRunData) {
 											for _, j := range stage {
 												<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobGraphClass(j.Selected) }>
 													@components.RunStatusIcon(j.Status)
-													<span class="font-mono min-w-0 truncate" title={ j.Name }>{ j.Name }</span>
+													<span class="font-mono min-w-0 break-all sm:truncate" title={ j.Name }>{ j.Name }</span>
 													@components.RunStatusWord(j.Status)
 													if j.Duration != "" {
-														<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
+														<span class="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
 													}
 												</a>
 											}
@@ -178,7 +178,7 @@ templ ActionsRun(d view.ActionsRunData) {
 	}
 }
 
-// Stages share the card's width and chips stretch to fill it, scrolling only when they can't fit; durations hide below sm.
+// Stages share the card's width and chips stretch to fill it, scrolling only when they can't fit.
 func jobGraphClass(on bool) string {
 	base := "flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
 	if on {
@@ -205,7 +205,7 @@ templ runControls(d view.ActionsRunData) {
 					<button type="submit" class={ "inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path></svg>
 						if d.RerunFailed {
-							Re-run failed jobs
+							{ d.RerunFailedLabel }
 						} else {
 							Re-run all jobs
 						}
@@ -220,7 +220,7 @@ templ runControls(d view.ActionsRunData) {
 							<form method="post" action={ templ.SafeURL(d.RerunURL) }>
 								@components.CSRFField()
 								<input type="hidden" name="failed" value="1"/>
-								<button type="submit" role="menuitem" class={ runMenuItem }>Re-run failed jobs</button>
+								<button type="submit" role="menuitem" class={ runMenuItem }>{ d.RerunFailedLabel }</button>
 							</form>
 						}
 						<form method="post" action={ templ.SafeURL(d.RerunURL) }>
@@ -238,10 +238,14 @@ templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
 	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title">
 		<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">
-			@components.RunStatusIconSized(j.Status, 16)
-			<div class="min-w-0">
-				<h2 id="job-title" class="text-[13.5px] font-medium font-mono">{ j.Name }</h2>
-				<p class="text-[12px] text-muted-foreground mt-0.5">{ j.Subtitle }</p>
+			<div class="flex min-w-0 flex-1 basis-56 items-start gap-3">
+				<span class="mt-0.5 flex shrink-0">
+					@components.RunStatusIconSized(j.Status, 16)
+				</span>
+				<div class="min-w-0">
+					<h2 id="job-title" class="text-[13.5px] font-medium font-mono break-all">{ j.Name }</h2>
+					<p class="text-[12px] text-muted-foreground mt-0.5">{ j.Subtitle }</p>
+				</div>
 			</div>
 			if j.Live {
 				<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>

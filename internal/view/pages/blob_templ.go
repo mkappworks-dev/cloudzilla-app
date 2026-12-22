@@ -1037,7 +1037,7 @@ func blobState(data view.BlobData) string {
 	if data.MarkdownHTML != "" && !data.Plain {
 		view = "preview"
 	}
-	return "{ view: '" + view + "', copy() { navigator.clipboard.writeText(this.$refs.code.innerText) }, " +
+	return "{ view: '" + view + "', copy() { czCopy(this.$refs.code.innerText, this.$refs.code).then(ok => { if (!ok) this.view = 'code' }) }, " +
 		"init() { if (/^#L\\d/.test(location.hash)) this.view = 'code' } }"
 }
 

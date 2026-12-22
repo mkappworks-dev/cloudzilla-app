@@ -50,6 +50,7 @@ func newIssueHandler(db *sql.DB) *handler.Handler {
 	repoSvc := service.NewRepoService(stores.Repo, stores.User, stores.Org, nil, nil, config.GitConfig{})
 	emailSvc := service.NewEmailService(config.SMTPConfig{})
 	svc := &service.Services{
+		Project:      service.NewProjectService(store.NewProjectStore(db), repoSvc),
 		User:         userSvc,
 		Repo:         repoSvc,
 		Issue:        service.NewIssueService(stores.Issue, stores.Repo, store.NewPullStore(db), repoSvc).WithEventStore(store.NewIssueEventStore(db)),

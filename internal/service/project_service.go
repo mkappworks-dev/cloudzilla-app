@@ -518,7 +518,7 @@ func (s *ProjectService) UpdateCardFields(ctx context.Context, projectID, cardID
 	view.Assignees = append(view.Assignees, assignees[cardID]...)
 	view.Labels = append(view.Labels, labels[cardID]...)
 	if card.Note != "" {
-		kinds, err := s.projects.RefKinds(ctx, repo.ID, refNumbers([]string{card.Note}), &userID)
+		kinds, err := s.RefKinds(ctx, repo.ID, &userID, card.Note)
 		if err != nil {
 			return nil, err
 		}
@@ -605,11 +605,17 @@ type KanbanCardView struct {
 	ColumnID        int64
 }
 
-// maxBoardRefs bounds the #N lookup so a huge description can't exceed the
+// maxRefs bounds the #N lookup so a huge description can't exceed the
 // query's parameter limit; refs past it render as plain text.
-const maxBoardRefs = 200
+const maxRefs = 200
 
-// refNumbers is the distinct #N references across notes, at most maxBoardRefs of them.
+// RefKinds maps each #N in bodies to "issues" or "pulls", for markdown.RenderWithRefs. A number viewerID can't see an
+// issue or pull request for is absent.
+func (s *ProjectService) RefKinds(ctx context.Context, repoID int64, viewerID *int64, bodies ...string) (map[int]string, error) {
+	return s.projects.RefKinds(ctx, repoID, refNumbers(bodies), viewerID)
+}
+
+// refNumbers is the distinct #N references across notes, at most maxRefs of them.
 func refNumbers(notes []string) []int {
 	var nums []int
 	seen := map[int]bool{}
@@ -618,7 +624,7 @@ func refNumbers(notes []string) []int {
 			if seen[n] {
 				continue
 			}
-			if len(nums) == maxBoardRefs {
+			if len(nums) == maxRefs {
 				return nums
 			}
 			seen[n] = true
@@ -711,7 +717,7 @@ func (s *ProjectService) ListColumnsWithCardsExpanded(ctx context.Context, proje
 			notes = append(notes, c.Note)
 		}
 	}
-	kinds, err := s.projects.RefKinds(ctx, repo.ID, refNumbers(notes), viewerID)
+	kinds, err := s.RefKinds(ctx, repo.ID, viewerID, notes...)
 	if err != nil {
 		return nil, err
 	}

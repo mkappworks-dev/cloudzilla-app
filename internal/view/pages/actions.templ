@@ -221,6 +221,12 @@ templ actionsRunRow(row view.RunRow) {
 				<span aria-hidden="true">·</span>
 				<span class={ actionsBranchPill }>{ row.Ref }</span>
 				<a href={ templ.SafeURL(row.SHAURL) } class="relative z-10 hover:text-foreground hover:underline font-mono">{ row.SHA }</a>
+				<span aria-hidden="true" class="sm:hidden">·</span>
+				if row.Duration != "—" {
+					<span class="sm:hidden font-mono">{ row.Duration }</span>
+					<span aria-hidden="true" class="sm:hidden">·</span>
+				}
+				<span class="sm:hidden">{ row.When }</span>
 			</p>
 		</div>
 		if row.CanApprove {

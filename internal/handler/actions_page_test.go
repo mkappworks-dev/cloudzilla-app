@@ -256,6 +256,19 @@ func TestActionsRun_RerunFailedRunsOnlyTheFailedJob(t *testing.T) {
 	}
 }
 
+func TestActionsRun_CancelledJobNamesTheButtonThatRerunsIt(t *testing.T) {
+	e := newActionsEnv(t)
+	tok := e.registerRunner(t, nil)
+	e.claim(t, tok)
+	if rr := e.req(http.MethodPost, e.base()+"/runs/1/cancel", e.writer.token, nil); rr.Code != http.StatusSeeOther {
+		t.Fatalf("cancel = %d", rr.Code)
+	}
+
+	page := e.get(t, e.base()+"/runs/1", e.writer.token, http.StatusOK)
+	mustContain(t, page, "Re-run cancelled jobs", `name="failed" value="1"`, "Use “Re-run cancelled jobs” to capture its log")
+	mustNotContain(t, page, "Re-run failed jobs", "Re-run the job to capture its log")
+}
+
 func TestActionsDispatch_WriterPicksAWorkflowAndRef(t *testing.T) {
 	e := newCIPushEnv(t)
 	a := &actionsEnv{runnerEnv: &runnerEnv{ciPushEnv: e}}

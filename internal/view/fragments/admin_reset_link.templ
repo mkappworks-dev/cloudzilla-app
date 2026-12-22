@@ -19,7 +19,7 @@ templ AdminResetLink(data view.AdminResetLinkFragData) {
 				<code x-ref="link" class="min-w-0 flex-1 bg-background border border-success/40 rounded-sm px-3 py-2 text-[12.5px] font-mono break-all select-all text-foreground">{ data.Link }</code>
 				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 					"type":   "button",
-					"@click": "navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+					"@click": "czCopy($refs.link.textContent, $refs.link).then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })",
 				}) {
 					<span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
 				}

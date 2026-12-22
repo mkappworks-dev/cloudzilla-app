@@ -203,19 +203,21 @@ type PullNewData struct {
 	RepoName     string
 	TemplateBody string
 	Branches     []service.BranchInfo
-	Base         string
-	Head         string
-	CanWrite     bool
-	AllLabels    []model.Label
-	Reviewer     components.ReviewerPickerData
-	Error        string
+	// BranchesFailed tells a listing that failed from a repository without branches; Branches is empty for both.
+	BranchesFailed bool
+	Base           string
+	Head           string
+	CanWrite       bool
+	AllLabels      []model.Label
+	Reviewer       components.ReviewerPickerData
+	Error          string
 
 	// HeadRepo is the "owner/name" the head branch is taken from, empty for the repository itself. HeadRepoChoices
 	// are the other repositories of the fork network the viewer can write to; HeadBranches are HeadRepo's branches.
 	HeadRepo        string
 	HeadRepoChoices []string
 	HeadBranches    []service.BranchInfo
-	// Preview is nil until a head branch is chosen.
+	// Preview is nil only when there is no base branch to compare with.
 	Preview *PullCompareData
 }
 
@@ -375,10 +377,14 @@ func PullHeadLabel(p *model.PullRequest) string {
 
 // PullCompareData is the comparison a new pull request would open with.
 type PullCompareData struct {
-	Owner     string
-	RepoName  string
-	Base      string
+	Owner    string
+	RepoName string
+	Base     string
+	// BaseLabel and HeadLabel name the branches for display, each with its repository when the head is a fork's.
+	BaseLabel string
 	HeadLabel string
+	// NoHead means no head branch is picked yet.
+	NoHead bool
 	// ListFailed means a repository's branches couldn't be listed, so no branch is claimed missing and no comparison is
 	// attempted.
 	ListFailed bool
@@ -406,7 +412,8 @@ type ReviewThreadItem struct {
 	Outdated bool
 }
 
-const reviewExcerptRunes = 90
+// reviewExcerptRunes fills the two lines a phone shows; the row clamps it to fit.
+const reviewExcerptRunes = 160
 
 // ReviewThreadsByReview groups threads under each review that published a comment in them. Both inputs must already be
 // filtered for the viewer; pending comments are skipped so a reply count never includes unpublished ones.
@@ -443,6 +450,8 @@ type UnresolvedThreadItem struct {
 	ReviewThreadItem
 	Author     string
 	CanResolve bool
+	// Comments is the whole thread, read in place before it is resolved.
+	Comments []RenderedLineComment
 }
 
 // ThreadResolvers says who is viewing, against the rule the resolve endpoint applies: the thread's starter, the pull
@@ -458,8 +467,9 @@ func (r ThreadResolvers) canResolve(t model.PullReviewThread) bool {
 }
 
 // UnresolvedThreads lists the open threads that hold a published comment, in the order given, which is the count
-// CountUnresolved makes. Both inputs must already be filtered for the viewer.
-func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLineComment, who ThreadResolvers) []UnresolvedThreadItem {
+// CountUnresolved makes. Both inputs must already be filtered for the viewer. render turns the listed threads' comments
+// into their views.
+func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLineComment, render func([]model.PullLineComment) []RenderedLineComment, who ThreadResolvers) []UnresolvedThreadItem {
 	byThread := map[int64][]model.PullLineComment{}
 	for _, c := range comments {
 		if !c.IsPending() {
@@ -467,6 +477,7 @@ func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLi
 		}
 	}
 	var out []UnresolvedThreadItem
+	var listed []model.PullLineComment
 	for _, t := range threads {
 		cs := byThread[t.ID]
 		if t.Resolved() || len(cs) == 0 {
@@ -480,6 +491,14 @@ func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLi
 			Author:     cs[0].AuthorName,
 			CanResolve: who.canResolve(t),
 		})
+		listed = append(listed, cs...)
+	}
+	rendered := map[int64][]RenderedLineComment{}
+	for _, c := range render(listed) {
+		rendered[c.ThreadID] = append(rendered[c.ThreadID], c)
+	}
+	for i := range out {
+		out[i].Comments = rendered[out[i].ID]
 	}
 	return out
 }

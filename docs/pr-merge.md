@@ -249,6 +249,12 @@ with unresolved threads no rule blocks on, it names what remains: "Ready to merg
 keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read
 as fine print under a success colour.
 
+**Check rows.** Required checks get one row ("4 of 6 required checks passed"). Checks that ran on the head commit
+without being required get their own, linked to the Checks tab and ending "Not required to merge"
+(`MergeabilityBoxData.OtherChecks`), so a box is never silent about CI that ran. With neither, the box says no checks
+are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
+it.
+
 **Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
 line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge
 box" link at the row's end. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
@@ -287,6 +293,11 @@ the page can express also sees **Resolve conflicts** above the steps (`Mergeabil
 JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
 summary with no commits disables Create pull request and Save as draft and focuses the head selector; picking another
 branch re-enables them and keeps the typed text.
+
+**Head preselected on a new pull request:** without `?head=`, `CodeService.NewestBranchAhead` picks the branch with the
+newest tip commit that base does not contain, looking at the 20 newest tips. Git keeps no push time per branch, so the
+commit time stands in for it. A branch with no history in common with the base, such as an orphan `gh-pages`, is
+skipped. When none is ahead the picker starts on "Choose a branch" and submitting is off.
 
 **Update branch:** a writer sees it beside Merge whenever head is behind base without conflicts
 (`MergeabilityBoxData.CanUpdateBranch`). `POST …/pulls/{n}/update-branch` calls `CodeService.UpdatePullBranch`, which
@@ -393,6 +404,15 @@ the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` 
 through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the push
 side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`).
 
+## Wrapped diff lines
+
+Wrap lines is on by default below `sm`, where the read-only tables (commits, wiki history, the edit preview) always
+wrap. The rows after a line's first hang past where its code starts, so only signs sit in the sign column. `.diff-code`
+cells hold the sign and the code, `.diff-text` cells the code alone; the rules are in `tailwind/input.css`.
+`static/diff-wrap.js` adds what CSS can't: it holds a sign and the indentation to the first token, and offers breaks
+after the punctuation inside long tokens before any word is split. Call `window.czDiffWrap()` after making cells wrap;
+htmx swaps are covered.
+
 ## Review threads
 
 A line comment belongs to a review thread (`pull_review_threads`), and the thread owns the position: `path`, `diff_side`
@@ -418,7 +438,11 @@ an excerpt of its first comment, who wrote it and the reply count, with an Outda
 links to `#thread-<id>` on the Files tab, and a viewer who may resolve the thread (starter, author, writer) gets
 **Resolve**, which posts the endpoint above and reloads. `view.UnresolvedThreads` builds the list from the same threads
 and comments as each review's thread list, so both follow the Files tab's visibility. Merged and closed pull requests
-show no entry.
+show no entry. The excerpt takes two lines below `sm`, and **Show thread** expands every comment in place, with Applied
+on a suggestion already committed, so a thread can be read in full before it is resolved.
+
+Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
+the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
 
 A thread follows its line across pushes. `anchor_blob` is the blob its line number refers to: the head's file for a
 right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the
@@ -495,6 +519,17 @@ records `applied_at`, `applied_sha` and `applied_by` on the comment (migration 1
 "Add to batch" is client-side state. "Commit suggestions" posts the ids to `POST …/pulls/{n}/suggestions/apply`, which
 applies them in one commit, bottom-up per file so a replacement that changes the line count doesn't shift the next one.
 Two suggestions on one line fail the whole batch with `422`, and nothing changes.
+
+## `#N` in Descriptions and Comments
+
+Issue, pull request and discussion descriptions, their comments and replies, and line comments link `#N` to the issue or
+pull request with that number in the same repository. Handlers get their renderer from `Handler.bodyRenderer`, passing
+every body on the page, so one page makes one lookup per list of bodies (`ProjectService.RefKinds`, at most 200 distinct
+numbers) and the fragment returned after an edit links the same way as the page. A number that is both an issue and a
+pull request links to the issue, as closing keywords read it. A number with neither, or with only a private issue the
+viewer can't see, stays plain text, so the text gives nothing away. Code spans, code blocks and existing links are left
+alone. Release notes, wiki pages, milestones, gists, review summaries (plain text) and the editor's Preview tab don't
+link numbers.
 
 ## Closing Issues
 

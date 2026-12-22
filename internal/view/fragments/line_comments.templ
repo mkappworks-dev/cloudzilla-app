@@ -13,16 +13,17 @@ templ LineThread(data view.ThreadFragData) {
 	{{ t := data.Thread }}
 	{{ id := strconv.FormatInt(t.ID, 10) }}
 	{{ anchor := "'#" + view.ThreadDOMID(t.ID) + "'" }}
-	{{ reveal := "if (location.hash === " + anchor + ") { open = true; $nextTick(() => $el.scrollIntoView({ block: 'center' })) }" }}
+	// A thread taller than the screen starts at its top, where its file and line are named.
+	{{ reveal := "linked = location.hash === " + anchor + "; if (linked) { open = true; $nextTick(() => $el.scrollIntoView({ block: $el.offsetHeight > innerHeight ? 'start' : 'center' })) }" }}
 	<tr
 		id={ view.ThreadDOMID(t.ID) }
-		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false }" }
+		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false, linked: false }" }
 		x-init={ reveal }
 		x-on:hashchange.window={ reveal }
 	>
-		<td colspan="3" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+		<td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
-				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
 					if t.Resolved() {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
@@ -30,7 +31,9 @@ templ LineThread(data view.ThreadFragData) {
 						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 					}
 					if t.Detached {
-						<span class="font-mono text-xs text-muted-foreground truncate min-w-0 [direction:rtl]"><bdi>{ t.Path }:{ strconv.Itoa(t.Line) }</bdi></span>
+						<span class="text-xs text-muted-foreground min-w-0 max-sm:basis-full">
+							@components.PathLine(t.Path, t.Line)
+						</span>
 					}
 					<span class="text-muted-foreground">
 						if t.Resolved() {
@@ -43,7 +46,17 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" class="sticky left-0 w-[calc(100cqw-1.625rem)] rounded-md border border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+			<div x-show="open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+				<p
+					if !t.Detached {
+						x-show="linked"
+						x-cloak
+					}
+					class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"
+					data-thread-place
+				>
+					@components.PathLine(t.Path, t.Line)
+				</p>
 				if t.Resolved() {
 					<p class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success" data-thread-state="resolved">
 						<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
@@ -56,15 +69,17 @@ templ LineThread(data view.ThreadFragData) {
 							@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
 						</span>
 						<div class="flex-1 min-w-0">
-							<div class="flex items-center gap-2 text-xs">
-								<a href={ templ.SafeURL("/" + c.AuthorName) } class="font-semibold hover:underline">{ c.AuthorName }</a>
-								if c.AuthorID == data.PullAuthorID {
-									<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span>
-								}
+							<div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs">
+								<span class="flex items-center gap-2 min-w-0">
+									<a href={ templ.SafeURL("/" + c.AuthorName) } class="min-w-0 wrap-anywhere font-semibold hover:underline">{ c.AuthorName }</a>
+									if c.AuthorID == data.PullAuthorID {
+										<span class="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span>
+									}
+									if c.IsPending() {
+										<span class="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>
+									}
+								</span>
 								<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
-								if c.IsPending() {
-									<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>
-								}
 							</div>
 							if c.AuthorID == data.ViewerID {
 								<form
@@ -198,7 +213,7 @@ templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
 }
 
 func copyLinkScript(threadID int64) string {
-	return "navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(() => document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })))"
+	return "czCopy(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(ok => { if (ok) document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })) })"
 }
 
 // LineCommentSlot is the empty row a "+" opens its new-thread form in.
@@ -259,33 +274,63 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 	</form>
 }
 
+// ThreadCommentText is one comment of a thread read on the Conversation tab, where it can't be replied to or edited.
+templ ThreadCommentText(c view.RenderedLineComment) {
+	<li class="min-w-0">
+		<p class="flex flex-wrap items-center gap-x-2 text-xs">
+			<a href={ templ.SafeURL("/" + c.AuthorName) } class="font-semibold text-foreground hover:underline">{ c.AuthorName }</a>
+			<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
+		</p>
+		if c.BodyHTML != "" {
+			<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
+		}
+		if c.IsSuggestion {
+			<p class="mt-1.5 mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+				Suggested change
+				if c.AppliedAt != nil {
+					@suggestionApplied()
+				}
+			</p>
+			@suggestionDiff(c)
+		}
+	</li>
+}
+
+templ suggestionApplied() {
+	<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
+}
+
+templ suggestionDiff(c view.RenderedLineComment) {
+	<div class="overflow-x-auto">
+		<table class="w-full border-collapse text-xs font-mono">
+			<tbody>
+				if c.HasOriginal {
+					<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">@components.DiffCode("del", c.Original, "")</td></tr>
+				}
+				for _, l := range strings.Split(c.SuggestionBody, "\n") {
+					<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">@components.DiffCode("add", l, "")</td></tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
 templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
-	<div x-data={ "{ id: " + strconv.FormatInt(c.ID, 10) + " }" } class="mt-2 mb-1 rounded-md border border-border bg-card overflow-hidden font-sans">
-		<div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-xs text-muted-foreground">
+	<div x-data={ "{ id: " + strconv.FormatInt(c.ID, 10) + " }" } class="mt-2 mb-1 rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card overflow-hidden font-sans">
+		<div class="px-3 py-1.5 max-sm:px-0 border-b max-sm:border-b-0 border-border bg-muted/40 max-sm:bg-transparent flex items-center gap-2 text-xs text-muted-foreground">
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 			Suggested change
 			if c.AppliedAt != nil {
-				<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
+				@suggestionApplied()
 			}
 			if c.AppliedAt == nil && canApplySuggestion(data, c) {
 				<span x-cloak x-show="$store.suggestionBatch.has(id)" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
 			}
 			<span class="ml-auto font-mono">line { strconv.Itoa(c.Line) }</span>
 		</div>
-		<div class="overflow-x-auto">
-			<table class="w-full border-collapse text-xs font-mono">
-				<tbody>
-					if c.HasOriginal {
-						<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
-					}
-					for _, l := range strings.Split(c.SuggestionBody, "\n") {
-						<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
-					}
-				</tbody>
-			</table>
-		</div>
+		@suggestionDiff(c)
 		if c.AppliedAt != nil {
-			<div class="px-3 py-2 border-t border-border">
+			<div class="px-3 py-2 max-sm:px-0 border-t max-sm:border-t-0 border-border">
 				<p class="text-[12px] text-muted-foreground">
 					<span class="text-foreground">{ c.AppliedBy }</span> applied this in
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.AppliedSHA) } class="font-mono text-foreground hover:underline">{ shortSHA(c.AppliedSHA) }</a>
@@ -293,7 +338,7 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 				</p>
 			</div>
 		} else if canApplySuggestion(data, c) {
-			<div x-show="!$store.suggestionBatch.has(id)" class="px-3 py-2 border-t border-border flex flex-wrap items-center gap-2">
+			<div x-show="!$store.suggestionBatch.has(id)" class="px-3 py-2 max-sm:px-0 border-t max-sm:border-t-0 border-border flex flex-wrap items-center gap-2">
 				<button
 					type="button"
 					hx-post={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) + "/apply" }
@@ -305,7 +350,7 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 				</button>
 				<button type="button" x-on:click="$store.suggestionBatch.add(id)" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add to batch</button>
 			</div>
-			<div x-cloak x-show="$store.suggestionBatch.has(id)" class="px-3 py-2 border-t border-border flex flex-wrap items-center gap-2">
+			<div x-cloak x-show="$store.suggestionBatch.has(id)" class="px-3 py-2 max-sm:px-0 border-t max-sm:border-t-0 border-border flex flex-wrap items-center gap-2">
 				<button type="button" x-on:click="$store.suggestionBatch.remove(id)" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove from batch</button>
 				<p class="text-[12px] text-muted-foreground">Committed together with the other batched suggestions.</p>
 			</div>

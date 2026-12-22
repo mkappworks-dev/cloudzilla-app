@@ -278,7 +278,8 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	commentsByThread := map[int64][]RenderedLineComment{}
-	for _, v := range h.lineCommentViews(r, owner, repoName, pull.HeadRef(), rawLineComments) {
+	renderBody := h.bodyRenderer(r, repo, lineCommentBodies(rawLineComments)...)
+	for _, v := range h.lineCommentViews(r, renderBody, owner, repoName, pull.HeadRef(), rawLineComments) {
 		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
 	}
 	rendered := make([]view.RenderedThread, 0, len(threads))

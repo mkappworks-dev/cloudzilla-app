@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 78 and 79; Claude shard 2 (1), shard 3 (1, 2
 and 4), shard 4 (36), shard 5 (34) and shard 8 (9). States `actions`, `actions-filters`, `actions-run`,
@@ -22,5 +22,5 @@ job name is cut in the picker, and the selected job puts its status icon on a li
 
 ## Acceptance criteria
 
-- [ ] At 390 every finished run shows duration and age, and every finished job its duration
-- [ ] Mock and real match in both themes
+- [x] At 390 every finished run shows duration and age, and every finished job its duration
+- [x] Mock and real match in both themes

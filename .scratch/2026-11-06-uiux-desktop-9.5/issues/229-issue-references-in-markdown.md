@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Claude shard 3 (9). States `pull-unresolved-threads-2`,
 `new-issue`.
@@ -22,6 +22,14 @@ confirmed in the code.
 
 ## Acceptance criteria
 
-- [ ] "Closes #2" links to issue 2 in the page and in the fragment returned after an edit
-- [ ] A number with no issue or pull request stays plain text
-- [ ] Mock and real match in both themes
+- [x] "Closes #2" links to issue 2 in the page and in the fragment returned after an edit
+- [x] A number with no issue or pull request stays plain text
+- [x] Mock and real match in both themes
+
+## Notes
+
+- Line comments and discussion replies link too, on the page and in the fragments returned after a write.
+- A number that belongs only to a private issue the viewer cannot see stays plain text.
+- Left out: release notes, gists, wiki pages and milestones, whose editors do not promise links; review summaries, which
+  render as plain text; and the editor's Preview tab, which does not know its repository and does not link mentions
+  either.

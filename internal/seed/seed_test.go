@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -178,6 +179,7 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 		{"issue closed as not planned", `EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = r.id AND i.close_reason = 'not_planned')`},
 		{"open pull request with a review and line comments", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'open' AND NOT p.is_draft
 			AND EXISTS (SELECT 1 FROM pull_reviews v WHERE v.pull_id = p.id) AND EXISTS (SELECT 1 FROM pull_line_comments l WHERE l.pull_id = p.id))`},
+		{"resolved review thread", `EXISTS (SELECT 1 FROM pull_requests p JOIN pull_review_threads t ON t.pull_id = p.id WHERE p.repo_id = r.id AND t.resolved_at IS NOT NULL)`},
 		{"draft pull request", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'open' AND p.is_draft)`},
 		{"closed pull request", `EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = r.id AND p.state = 'closed')`},
 		{"commit status", `EXISTS (SELECT 1 FROM commit_statuses s WHERE s.repo_id = r.id)`},
@@ -213,6 +215,18 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 			t.Errorf("%s/%s wiki pages = %v, want home first", owner, name, slugs)
 		}
 		pages += len(slugs)
+
+		var base, head string
+		if err := db.QueryRow(`SELECT base_branch, head_branch FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
+			WHERE r.owner_name = $1 AND r.name = $2 AND p.base_branch <> 'main'`, owner, name).Scan(&base, &head); err != nil {
+			t.Fatalf("%s/%s pull request into a release branch: %v", owner, name, err)
+		}
+		if m, err := svcs.Code.Mergeability(ctx, owner, name, base, head); err != nil || !m.HasConflicts {
+			t.Errorf("%s/%s %s into %s = %+v (err %v), want a conflict", owner, name, head, base, m, err)
+		}
+		if ahead, err := svcs.Code.NewestBranchAhead(ctx, owner, name, "", "", "main"); err != nil || !strings.HasPrefix(ahead, "chore/") {
+			t.Errorf("%s/%s newest branch ahead = %q (err %v), want the one without a pull request", owner, name, ahead, err)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)

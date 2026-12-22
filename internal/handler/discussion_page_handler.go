@@ -9,7 +9,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -314,8 +313,6 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The body renders before the replies so it is first in line for the request's highlight budget.
-	bodyHTML := h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), discussion.Body))
 	rawReplies, repliesErr := h.Services.Discussion.ListReplies(r.Context(), discussion.ID)
 	if repliesErr != nil {
 		slog.Warn("discussion detail: reply fetch failed", "owner", owner, "repo", repoName, "discussion", discussion.ID, "error", repliesErr)
@@ -323,11 +320,14 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	if rawReplies == nil {
 		rawReplies = []model.DiscussionReply{}
 	}
+	render := h.bodyRenderer(r, repo, append([]string{discussion.Body}, replyBodies(rawReplies)...)...)
+	// The body renders before the replies so it is first in line for the request's highlight budget.
+	bodyHTML := render(discussion.Body)
 	var callerID int64
 	if userID != nil {
 		callerID = *userID
 	}
-	replies := h.renderDiscussionReplies(r, rawReplies, callerID)
+	replies := h.renderDiscussionReplies(r, render, rawReplies, callerID)
 	opReactions, opRxnErr := h.Services.Reaction.ListByDiscussion(r.Context(), discussion.ID, callerID)
 	if opRxnErr != nil {
 		slog.Warn("discussion detail: OP reactions failed", "discussion", discussion.ID, "error", opRxnErr)
@@ -403,8 +403,16 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
+func replyBodies(replies []model.DiscussionReply) []string {
+	out := make([]string, len(replies))
+	for i, rr := range replies {
+		out[i] = rr.Body
+	}
+	return out
+}
+
 // renderDiscussionReplies renders each reply's Markdown and loads its reactions as callerID sees them.
-func (h *Handler) renderDiscussionReplies(r *http.Request, raw []model.DiscussionReply, callerID int64) []view.RenderedDiscussionReply {
+func (h *Handler) renderDiscussionReplies(r *http.Request, render func(string) string, raw []model.DiscussionReply, callerID int64) []view.RenderedDiscussionReply {
 	out := make([]view.RenderedDiscussionReply, len(raw))
 	for i, rr := range raw {
 		rxn, err := h.Services.Reaction.ListByReply(r.Context(), rr.ID, callerID)
@@ -413,7 +421,7 @@ func (h *Handler) renderDiscussionReplies(r *http.Request, raw []model.Discussio
 		}
 		out[i] = view.RenderedDiscussionReply{
 			DiscussionReply: rr,
-			BodyHTML:        h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), rr.Body)),
+			BodyHTML:        render(rr.Body),
 			Reactions:       rxn,
 		}
 	}

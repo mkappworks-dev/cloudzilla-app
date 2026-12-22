@@ -10,7 +10,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -92,23 +91,24 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		reviews = []model.PullReview{}
 	}
 
-	// The body renders before the comments so it is first in line for the request's highlight budget.
-	bodyHTML := h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), pull.Body))
 	rawComments, err := h.Services.Comment.ListByPull(r.Context(), pull.ID)
 	if err != nil {
 		slog.Warn("pull detail: comment list failed; rendering without conversation",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
+	render := h.bodyRenderer(r, repo, append([]string{pull.Body}, commentBodies(rawComments)...)...)
+	// The body renders before the comments so it is first in line for the request's highlight budget.
+	bodyHTML := render(pull.Body)
 	comments := make([]view.RenderedComment, 0, len(rawComments))
 	for _, c := range rawComments {
 		comments = append(comments, view.RenderedComment{
 			Comment:  c,
-			BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), c.Body)),
+			BodyHTML: render(c.Body),
 		})
 	}
 
 	viewer := viewerIDOf(r)
-	reviewThreads, unresolvedThreads, err := h.reviewThreadItems(r.Context(), pull, owner, repoName, viewer, canWrite2)
+	reviewThreads, unresolvedThreads, err := h.reviewThreadItems(r, repo, pull, owner, repoName, viewer, canWrite2)
 	if err != nil {
 		slog.Warn("pull detail: review threads failed; reviews render without their thread lists, the timeline without open threads",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -116,6 +116,12 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 
 	mergeabilityBox := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, canWrite2, canManage2)
 	mergeabilityBox.NoChecks = len(headStatuses) == 0 && mergeabilityBox.RequiredChecks == 0
+	if required, err := h.Services.CommitStatus.RequiredContexts(r.Context(), repo.ID, pull.BaseBranch); err != nil {
+		slog.Warn("pull detail: required checks lookup failed; the merge box won't state the other checks",
+			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
+	} else {
+		mergeabilityBox.OtherChecks = otherChecks(headStatuses, required)
+	}
 	if pull.AutoMergeEnabled && pull.AutoMergeBy != nil {
 		if armer, err := h.Services.User.GetByID(r.Context(), *pull.AutoMergeBy); err == nil {
 			mergeabilityBox.AutoMergeByName = armer.Username
@@ -242,18 +248,22 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 
 // reviewThreadItems reads the threads once for both lists: each review's threads, and the open ones the timeline ends
 // with on an open pull request.
-func (h *Handler) reviewThreadItems(ctx context.Context, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
-	threads, err := h.Services.PullLineComment.ListThreads(ctx, pull.ID, viewer)
+func (h *Handler) reviewThreadItems(r *http.Request, repo *model.Repository, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
+	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	if err != nil {
 		return nil, nil, err
 	}
-	comments, err := h.Services.PullLineComment.ListByPull(ctx, owner, repoName, pull.Number, viewer)
+	comments, err := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, pull.Number, viewer)
 	if err != nil {
 		return nil, nil, err
 	}
 	var unresolved []view.UnresolvedThreadItem
 	if pull.State == model.PRStateOpen {
-		unresolved = view.UnresolvedThreads(threads, comments, view.ThreadResolvers{ViewerID: viewer, PullAuthorID: pull.AuthorID, CanWrite: canWrite})
+		renderBody := h.bodyRenderer(r, repo, lineCommentBodies(comments)...)
+		render := func(cs []model.PullLineComment) []view.RenderedLineComment {
+			return h.lineCommentViews(r, renderBody, owner, repoName, pull.HeadRef(), cs)
+		}
+		unresolved = view.UnresolvedThreads(threads, comments, render, view.ThreadResolvers{ViewerID: viewer, PullAuthorID: pull.AuthorID, CanWrite: canWrite})
 	}
 	return view.ReviewThreadsByReview(threads, comments), unresolved, nil
 }

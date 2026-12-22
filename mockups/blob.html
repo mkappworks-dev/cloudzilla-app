@@ -788,7 +788,7 @@ document.querySelectorAll('[data-open-dialog]').forEach(function (b) {
 });
 var copyBtn = document.querySelector('[data-copy]');
 if (copyBtn) copyBtn.addEventListener('click', function () {
-  navigator.clipboard.writeText(document.querySelector('[data-code]').innerText);
+  czCopy(document.querySelector('[data-code]').innerText, document.querySelector('[data-code]'));
 });
 </script>
 </body>

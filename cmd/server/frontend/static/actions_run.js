@@ -116,16 +116,7 @@
       if (status) status.textContent = 'Link copied';
       setTimeout(function () { if (label.isConnected) label.textContent = text; if (status) status.textContent = ''; }, 1500);
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(location.href).then(done, function () { /* clipboard refused: the address bar holds the link */ });
-      return;
-    }
-    var ta = document.createElement('textarea');
-    ta.value = location.href;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); done(); } catch (err) { /* the address bar holds the link */ }
-    ta.remove();
+    window.czCopy(location.href).then(function (ok) { if (ok) done(); });
   });
 
   function openAnchor() {

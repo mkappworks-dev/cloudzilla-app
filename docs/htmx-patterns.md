@@ -118,6 +118,16 @@ handler through `templ.Attributes{…}...` instead, as `repo_transfers.templ` do
   `<form method="POST" data-toast="…">` is stashed on submit, before the server answers, so a failed save still shows it
   on the next page: give a form whose handler can fail `hx-post` instead.
 
+## Copy Controls
+
+Every copy control calls `czCopy(text, source)` from `static/copy.js` and confirms only when it resolves to true.
+`components.CopyButton`, `CopyText` and `CommandCard` do this for you; `TestCopyControlsGoThroughCzCopy` fails a
+template that writes to the clipboard itself. When the browser refuses, `czCopy` tries the older `execCommand` (plain
+HTTP has no `navigator.clipboard`), then selects `source` and shows an error toast, "Copy failed. Text selected, copy it
+by hand." With no `source`, as for a full commit hash, the toast holds the text, selected, until dismissed. A dialog's
+button says "Copy failed" itself, because a toast sits behind the backdrop. Below `md` the tick is the only
+confirmation: the "Copied" pill would cover the text beside it.
+
 ## Bulk Selection on Lists
 
 The repo issue and pull request lists tick rows for bulk actions, for a viewer with write access (`CanWrite`, the same

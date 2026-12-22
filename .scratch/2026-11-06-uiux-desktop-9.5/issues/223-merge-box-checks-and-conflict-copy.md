@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 22 and 23; Claude shard 3 (5), shard 7 (33) and
 shard 8 (5 and 6). States `pull-conflicts`, `pull-draft-conflicts`, `w15-pull-with-run`, `w15-pull-checks-run`.
@@ -23,6 +23,6 @@ visible scope, and "Draft" shows three times. At 390 the Checks banner splits in
 
 ## Acceptance criteria
 
-- [ ] No conflicting pull request says the update is optional
-- [ ] A pull request with passing, non-required checks shows a checks row
-- [ ] Mock and real match in both themes
+- [x] No conflicting pull request says the update is optional
+- [x] A pull request with passing, non-required checks shows a checks row
+- [x] Mock and real match in both themes
