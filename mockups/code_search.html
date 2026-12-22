@@ -40,9 +40,9 @@
       </div>
     </div>
 
-    <nav id="code-tabs" aria-label="Section navigation" class="flex items-center gap-1 border-b border-border text-sm" hidden></nav>
+    <nav id="code-tabs" aria-label="Section navigation" data-scroll-strip class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" hidden></nav>
     <div id="code-results" class="space-y-6"></div>
-    <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
+    <nav id="code-pager" class="mt-6 flex items-center justify-center gap-4 text-[12px] [&[hidden]]:hidden" aria-label="Pagination" hidden>
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
       <span class="font-mono text-muted-foreground">Page 1 of 3</span>
       <a href="#" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
@@ -99,12 +99,13 @@
   function tabs(q, total) {
     var nav = document.getElementById('code-tabs');
     nav.hidden = !q;
+    document.getElementById('code-pager').hidden = !total;
     nav.innerHTML = TABS.map(function (t) {
       var code = t[0] === 'code';
       var href = code ? 'code_search.html?q=' + encodeURIComponent(q) : 'search.html?q=' + encodeURIComponent(q) + '&type=' + t[0];
       return '<a href="' + href + '"' + (code ? ' aria-current="page"' : '') + ' class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5 ' +
         (code ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground') + '">' + t[1] +
-        (code && total ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + total + (total === 1 ? ' item' : ' items') + '">' + total + '</span>' : '') + '</a>';
+        (code ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + total + (total === 1 ? ' item' : ' items') + '">' + total + '</span>' : '') + '</a>';
     }).join('');
   }
 

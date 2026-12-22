@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 42, 43 and 44; Claude shard 2 (35), shard 3
 (37), shard 4 (13), shard 5 (26), shard 6 (14), shard 7 (27) and shard 8 (23). States `w15-code-search-empty`,
@@ -23,6 +23,12 @@ near the bottom.
 
 ## Acceptance criteria
 
-- [ ] An open Code tab with no results shows 0
-- [ ] The selected row is clear in both themes without relying on the fill
-- [ ] Mock and real match in both themes
+- [x] An open Code tab with no results shows 0
+- [x] The selected row is clear in both themes without relying on the fill
+- [x] Mock and real match in both themes
+
+## Comments
+
+Claude (2026-12-22): the tab reads "open to count" until it is opened, then shows its number, 0 included. The file tree's open file gets the
+same bar as the palette's active row, since audit finding 29 names it too. The palette ends on a whole row when it opens
+and on every arrow key; a wheel or finger scroll still stops where the reader leaves it.

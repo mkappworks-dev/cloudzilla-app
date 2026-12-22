@@ -28,6 +28,9 @@ func TestSearchTabs_CodeIsAPeer(t *testing.T) {
 	if !strings.Contains(code, "Code") || !strings.Contains(code, `aria-current="page"`) {
 		t.Error("Code must be the current tab on the code search page")
 	}
+	if !strings.Contains(code, `aria-label="0 items">0<`) || strings.Contains(code, "open to count") {
+		t.Error("an open Code tab with no results must show 0")
+	}
 }
 
 func TestRepoSettings_DefaultBranchIsAPickerOfExistingBranches(t *testing.T) {

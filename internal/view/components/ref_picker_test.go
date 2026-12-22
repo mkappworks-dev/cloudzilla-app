@@ -35,9 +35,9 @@ func TestRefPicker_ListsEveryBranchAndTagAndMarksCurrent(t *testing.T) {
 	err := RefPicker(RefPickerProps{
 		Current: "feature-x",
 		Branches: []service.BranchInfo{
-			{Name: "main", IsDefault: true},
 			{Name: "feature-x"},
 			{Name: "fix/Login"},
+			{Name: "main", IsDefault: true},
 		},
 		Tags:    []service.TagInfo{{Name: "v1.0"}},
 		Href:    func(ref string) templ.SafeURL { return templ.SafeURL("/o/r/blob/" + ref + "/a.go") },
@@ -63,6 +63,15 @@ func TestRefPicker_ListsEveryBranchAndTagAndMarksCurrent(t *testing.T) {
 	}
 	if a := refAnchor(t, out, "main"); highlighted(a) {
 		t.Errorf("non-current default branch highlighted: %s", a)
+	}
+	if a := refAnchor(t, out, "feature-x"); !strings.Contains(a, `aria-current="true"`) {
+		t.Errorf("current ref not marked for assistive tech: %s", a)
+	}
+	if n := strings.Count(out, "M20 6L9 17l-5-5"); n != 1 {
+		t.Errorf("check marks = %d, want 1 on the current ref", n)
+	}
+	if strings.Index(out, `data-ref="main"`) > strings.Index(out, `data-ref="feature-x"`) {
+		t.Error("the default branch must come first")
 	}
 	if !strings.Contains(out, `aria-label="Switch branch or tag, current: feature-x"`) {
 		t.Errorf("trigger does not name the current ref: %s", out)

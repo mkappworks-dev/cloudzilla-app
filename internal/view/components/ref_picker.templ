@@ -1,6 +1,7 @@
 package components
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -43,37 +44,49 @@ templ RefPicker(p RefPickerProps) {
 			</div>
 			if len(p.Branches) > 0 {
 				<p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
-				for _, b := range p.Branches {
-					<a
-						href={ p.Href(b.Name) }
-						role="menuitem"
-						data-ref={ strings.ToLower(b.Name) }
-						x-show="!bq || $el.dataset.ref.includes(bq.toLowerCase())"
-						class={ "flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent", templ.KV("bg-accent", b.Name == p.Current) }
-					>
-						<span class="flex-1 font-mono text-[12px] truncate">{ b.Name }</span>
-						if b.IsDefault {
-							<span class="text-xs text-muted-foreground">default</span>
-						}
-					</a>
+				for _, b := range defaultFirst(p.Branches) {
+					@refPickerItem(p, b.Name, b.IsDefault)
 				}
 			}
 			if len(p.Tags) > 0 {
 				<p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
 				for _, t := range p.Tags {
-					<a
-						href={ p.Href(t.Name) }
-						role="menuitem"
-						data-ref={ strings.ToLower(t.Name) }
-						x-show="!bq || $el.dataset.ref.includes(bq.toLowerCase())"
-						class={ "flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent", templ.KV("bg-accent", t.Name == p.Current) }
-					>
-						<span class="flex-1 font-mono text-[12px] truncate">{ t.Name }</span>
-					</a>
+					@refPickerItem(p, t.Name, false)
 				}
 			}
 			<div role="separator" class="my-1 h-px bg-border"></div>
 			<a href={ templ.SafeURL(p.RefsURL) } role="menuitem" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs text-[13px] hover:bg-accent">View all branches</a>
 		</div>
 	</div>
+}
+
+templ refPickerItem(p RefPickerProps, name string, isDefault bool) {
+	<a
+		href={ p.Href(name) }
+		role="menuitem"
+		if name == p.Current {
+			aria-current="true"
+		}
+		data-ref={ strings.ToLower(name) }
+		x-show="!bq || $el.dataset.ref.includes(bq.toLowerCase())"
+		class={ "flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent", templ.KV("bg-accent", name == p.Current) }
+	>
+		<span class="w-3 shrink-0" aria-hidden="true">
+			if name == p.Current {
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
+			}
+		</span>
+		<span class={ "flex-1 font-mono text-[12px] truncate", templ.KV("font-semibold", name == p.Current) }>{ name }</span>
+		if isDefault {
+			<span class="text-xs text-muted-foreground">default</span>
+		}
+	</a>
+}
+
+func defaultFirst(branches []service.BranchInfo) []service.BranchInfo {
+	i := slices.IndexFunc(branches, func(b service.BranchInfo) bool { return b.IsDefault })
+	if i <= 0 {
+		return branches
+	}
+	return slices.Concat(branches[i:i+1], branches[:i], branches[i+1:])
 }

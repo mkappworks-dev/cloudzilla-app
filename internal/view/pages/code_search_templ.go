@@ -497,9 +497,7 @@ func codeSearchHitURL(res model.CodeSearchResult) string {
 
 func codeSearchTabs(data view.CodeSearchData) []components.Tab {
 	tabs := searchTabs(view.SearchData{Query: data.Query, Type: "code"})
-	if data.Total > 0 {
-		tabs[len(tabs)-1].Count = data.Total
-	}
+	tabs[len(tabs)-1].Count = data.Total
 	return tabs
 }
 

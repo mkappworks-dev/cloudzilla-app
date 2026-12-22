@@ -43,6 +43,9 @@ the router and the token-target policy, and `/releases/tag/{tagName}` relies on 
 release links `url.PathEscape` the whole tag, and `PageReleaseDetail` decodes it the same way. The refs page's delete
 buttons `url.QueryEscape` the name they send.
 
+The ref picker (`components.RefPicker`) lists the default branch first and the rest by name, and puts a check and
+`aria-current` on the ref being viewed. A commit URL has no row to check, so the button alone names it.
+
 A tree URL whose path is a file redirects (302) to its blob URL. Tree and blob pages share the file tree sidebar
 (`components.FileTreeSidebar`), built by `buildSidebarTree` from the requested ref and path. Folders the viewer opens
 stay open: `static/file_tree.js` keeps them in the per-repo session cookie `cz_tree_open`, which the server reads to

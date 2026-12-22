@@ -9,6 +9,7 @@
     return dlg.querySelector('template[data-palette-' + name + ']').content.firstElementChild;
   };
   var MAX_RECENTS = 8;
+  var LIST_PAD = 8; // the list's p-2
   var PAGES_PREVIEW = 6;
   var PREFIXES = '>#@/';
   var RECENT_ICON = { repo: 'code', issue: 'issues', pull: 'pull_requests' };
@@ -373,7 +374,34 @@
       frag.appendChild(e);
     }
     list.replaceChildren(frag);
+    fitRows();
     sync();
+    settleRows();
+  }
+
+  // Shortens the list to end on a whole row, so the footer never cuts one in half.
+  function fitRows() {
+    list.style.maxHeight = '';
+    if (list.scrollHeight <= list.clientHeight) return;
+    list.style.maxHeight = lastRowEnd(0) + LIST_PAD + 'px';
+  }
+
+  // Where the last row that is whole at this scroll position ends, in the list's own coordinates.
+  function lastRowEnd(top) {
+    var origin = list.getBoundingClientRect().top - list.scrollTop;
+    var limit = top + list.clientHeight - LIST_PAD;
+    var end = limit;
+    options().forEach(function (o) {
+      var bottom = o.getBoundingClientRect().bottom - origin;
+      if (bottom <= limit + 1) end = bottom;
+    });
+    return end;
+  }
+
+  // Moving up aligns the list's top edge, which can leave a cut row at the bottom one.
+  function settleRows() {
+    if (active === 0) list.scrollTop = 0;
+    else list.scrollTop -= list.scrollTop + list.clientHeight - LIST_PAD - lastRowEnd(list.scrollTop);
   }
 
   function repoScopeActive() {
@@ -442,6 +470,9 @@
     fileLists = {};
     refresh();
     if (!dlg.open) dlg.showModal();
+    // The rows above were laid out while the dialog was closed and had no height.
+    fitRows();
+    settleRows();
     input.focus();
   }
 
@@ -451,6 +482,7 @@
     auto = false;
     active = (active + delta + n) % n;
     sync();
+    settleRows();
   }
 
   function narrow(opt) {
