@@ -44,6 +44,8 @@
   --color-success-foreground: hsl(var(--success-foreground));
   --color-success-fill: hsl(var(--success-fill));
   --color-success-fill-foreground: hsl(var(--success-fill-foreground));
+  --color-diff-add: hsl(var(--diff-add));
+  --color-diff-del: hsl(var(--diff-del));
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-muted: hsl(var(--muted));
@@ -162,6 +164,11 @@
     --success-foreground: 0 0% 98%;
     --success-fill: 142 71% 26%;
     --success-fill-foreground: 0 0% 98%;
+    /* Changed rows in diffs. Brighter than --success, which turns grey when this thin on white. Translucent, so the code
+     * theme's background shows through. internal/highlight/contrast.go holds the same values: change both, then run
+     * make generate-code-themes. */
+    --diff-add: 142 76% 45% / 0.12;
+    --diff-del: 0 90% 60% / 0.09;
 
     /* The muted fill is invisible on the card; this reaches about 1.6:1 against it. */
     --heat-0: 240 5.9% 80%;
@@ -220,6 +227,8 @@
       --success-foreground: 0 0% 0%;
       --success-fill: 142 71% 26%;
       --success-fill-foreground: 0 0% 98%;
+      --diff-add: 142 71% 56% / 0.1;
+      --diff-del: 0 89% 73% / 0.1;
 
       /* Level 1 reaches 3:1 against an empty (muted) cell. */
       --heat-0: var(--muted);

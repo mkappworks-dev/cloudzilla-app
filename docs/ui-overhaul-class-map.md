@@ -25,6 +25,7 @@ translating an older mock or snippet.
 | `--warn`          | `--warning`                             | `text-warning`                                                                                         |
 | `--danger`        | `--destructive`                         | `text-destructive`                                                                                     |
 | (solid button)    | `--success-fill`, `--destructive-fill`  | `bg-success-fill text-success-fill-foreground`, `bg-destructive-fill text-destructive-fill-foreground` |
+| (diff row)        | `--diff-add`, `--diff-del`              | `bg-diff-add`, `bg-diff-del`                                                                           |
 | (field border)    | `--input`                               | `border-input`                                                                                         |
 | (field surface)   | `--field`                               | `bg-field`                                                                                             |
 

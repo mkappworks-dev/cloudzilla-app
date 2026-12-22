@@ -10,13 +10,13 @@ import (
 // Light's keywords are 3:1), so the stylesheet lifts those colours to it.
 const minContrast = 4.5
 
-// diffTints are the add and delete row backgrounds the diff tables lay over a theme's background: bg-success/6 and
-// bg-destructive/6 in light, /10 in dark. They must follow --success and --destructive in tailwind/input.css.
+// diffTints are the add and delete row backgrounds the diff tables lay over a theme's background. They must follow
+// --diff-add and --diff-del in tailwind/input.css.
 var diffTints = map[bool][]struct {
 	colour chroma.Colour
 	alpha  float64
 }{
-	false: {{hsl(142, 0.71, 0.26), 0.06}, {hsl(0, 0.70, 0.41), 0.06}},
+	false: {{hsl(142, 0.76, 0.45), 0.12}, {hsl(0, 0.90, 0.60), 0.09}},
 	true:  {{hsl(142, 0.71, 0.56), 0.10}, {hsl(0, 0.89, 0.73), 0.10}},
 }
 

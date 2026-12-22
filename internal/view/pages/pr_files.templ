@@ -529,7 +529,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 						if line.Type == "del" {
 							{{ gutterKey = left }}
 						}
-						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
+						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-diff-add", line.Type == "add"), templ.KV("bg-diff-del", line.Type == "del") }>
 							<td
 								class={ "relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none", fragments.OldGutterPhone }
 								if commentable {
