@@ -677,3 +677,45 @@ func TestNotificationStore_ANotificationWithNoRepo(t *testing.T) {
 		t.Errorf("SaveThreads on a row with no thread: %v", err)
 	}
 }
+
+func TestNotificationStore_ReadsHideAnIssueTheUserCanNoLongerSee(t *testing.T) {
+	ns, ownerID, readerID, repoID, owner, repo := seedNotifDeps(t)
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx,
+		`INSERT INTO issues (repo_id, number, author_id, title, body, state) VALUES ($1, 1, $2, 'secret', '', 'open')`,
+		repoID, ownerID); err != nil {
+		t.Fatalf("insert issue: %v", err)
+	}
+	for _, id := range []int64{ownerID, readerID} {
+		n := makeNotif(id, ownerID, repoID, owner, repo)
+		n.SubjectKind = model.ThreadKindIssue
+		if err := ns.Create(ctx, n); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+	check := func(who string, id int64, want int) {
+		t.Helper()
+		list, err := ns.ListByUser(ctx, id)
+		if err != nil || len(list) != want {
+			t.Errorf("%s: ListByUser = %d rows, %v; want %d", who, len(list), err, want)
+		}
+		digest, err := ns.ListUnreadReadable(ctx, id)
+		if err != nil || len(digest) != want {
+			t.Errorf("%s: ListUnreadReadable = %d rows, %v; want %d", who, len(digest), err, want)
+		}
+		page, err := ns.ListThreadPage(ctx, id, store.NotifFilter{}, 10, 0)
+		if err != nil || len(page) != want {
+			t.Errorf("%s: ListThreadPage = %d rows, %v; want %d", who, len(page), err, want)
+		}
+		if n, err := ns.CountUnread(ctx, id); err != nil || n != want {
+			t.Errorf("%s: CountUnread = %d, %v; want %d", who, n, err, want)
+		}
+	}
+	check("reader of a public issue", readerID, 1)
+	if _, err := db.ExecContext(ctx, `UPDATE issues SET visibility = 'private' WHERE repo_id = $1`, repoID); err != nil {
+		t.Fatalf("make private: %v", err)
+	}
+	check("reader of a private issue", readerID, 0)
+	check("owner", ownerID, 1)
+}

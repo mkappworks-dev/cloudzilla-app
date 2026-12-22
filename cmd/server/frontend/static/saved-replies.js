@@ -23,13 +23,18 @@
     var r = toggle.getBoundingClientRect();
     menu.style.cssText = 'position:fixed;z-index:50;width:0;height:0;top:' + r.bottom + 'px;left:' + r.right + 'px';
     menu.hidden = false;
+    // The toolbar is a size container, which some browsers make the containing block of a fixed child.
+    var at = menu.getBoundingClientRect();
+    var top = 2 * r.bottom - at.top;
+    menu.style.top = top + 'px';
+    menu.style.left = 2 * r.right - at.left + 'px';
     fetch('/api/user/replies', { headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
       .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
       .then(function (html) {
         if (menu.hidden) return;
         menu.innerHTML = html;
         var over = menu.firstElementChild.getBoundingClientRect().bottom + 8 - window.innerHeight;
-        if (over > 0) menu.style.top = r.bottom - over + 'px';
+        if (over > 0) menu.style.top = top - over + 'px';
         var first = menu.querySelector('[data-saved-reply-body], a');
         if (first) first.focus();
       })

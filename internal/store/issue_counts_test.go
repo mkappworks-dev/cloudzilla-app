@@ -63,6 +63,16 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 	mention(mkIssue(5, bobID, "open"))   // mentioned:open
 	mention(mkIssue(6, bobID, "closed")) // mentioned:closed
 
+	// Alice only reads bob's repo, so its private issue counts nowhere.
+	bobRepo := insertRepo(t, ctx, db, bobID, "bob", "icrb_"+suffix)
+	var hidden int64
+	if err := db.QueryRowContext(ctx,
+		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility)
+		 VALUES ($1, 1, $2, 'hidden', '', 'open', 'private') RETURNING id`, bobRepo, bobID).Scan(&hidden); err != nil {
+		t.Fatalf("insert private issue: %v", err)
+	}
+	assign(hidden)
+
 	got, err := store.NewIssueStore(db).CountsForUser(ctx, aliceID)
 	if err != nil {
 		t.Fatalf("CountsForUser: %v", err)

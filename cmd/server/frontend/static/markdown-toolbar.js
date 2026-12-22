@@ -6,11 +6,14 @@
     var button = document.querySelector('[popovertarget="' + menu.id + '"]');
     var r = button.getBoundingClientRect();
     if (!r.width) { menu.hidePopover(); return; }
-    var above = r.top > window.innerHeight - r.bottom;
+    // The visual viewport stops at a phone's keyboard; the window does not.
+    var view = window.visualViewport;
+    var room = (view ? view.offsetTop + view.height : window.innerHeight) - r.bottom;
+    var above = r.top > room;
     menu.style.top = above ? 'auto' : r.bottom + GAP + 'px';
     menu.style.bottom = above ? window.innerHeight - r.top + GAP + 'px' : 'auto';
     menu.style.right = document.documentElement.clientWidth - r.right + 'px';
-    menu.style.maxHeight = (above ? r.top : window.innerHeight - r.bottom) - 2 * GAP + 'px';
+    menu.style.maxHeight = (above ? r.top : room) - 2 * GAP + 'px';
   }
   function placeOpen() {
     document.querySelectorAll('[data-md-more]:popover-open').forEach(place);

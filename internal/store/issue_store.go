@@ -744,13 +744,13 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 // round-trip, keyed "<filter>:<state>". The query is composed only from in-code
 // fragments — never caller input — so the concatenation is injection-safe.
 func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
-	vis := readableBy("r", "$1")
+	vis := readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1")
 	const (
 		assigned  = `EXISTS (SELECT 1 FROM issue_assignees ia WHERE ia.issue_id = i.id AND ia.user_id = $1)`
 		created   = `i.author_id = $1`
 		mentioned = `EXISTS (SELECT 1 FROM mentions m JOIN comments c ON c.id = m.comment_id WHERE c.issue_id = i.id AND m.user_id = $1)`
 	)
-	all := `(` + assigned + ` OR ` + created + ` OR ` + mentioned + `) AND ` + issueVisibleTo("i", "$1")
+	all := `(` + assigned + ` OR ` + created + ` OR ` + mentioned + `)`
 	sub := func(state, cond string) string {
 		return `(SELECT COUNT(*) FROM issues i JOIN repositories r ON r.id = i.repo_id
 		         WHERE r.deleted_at IS NULL AND i.state = '` + state + `' AND ` + cond + ` AND ` + vis + `)`

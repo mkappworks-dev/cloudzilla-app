@@ -87,9 +87,13 @@
       panel.appendChild(accordion(d));
     });
     var foot = document.createElement('div');
-    foot.className = 'sticky bottom-0 flex justify-end bg-popover dark:bg-secondary p-2';
+    foot.className = 'js-only sticky bottom-0 flex justify-end bg-popover dark:bg-secondary p-2';
     foot.innerHTML = '<button type="button" class="h-8 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">Done</button>';
-    foot.firstChild.addEventListener('click', function () { phone.open = false; phone.querySelector('summary').focus(); });
+    foot.firstChild.addEventListener('click', function () {
+      panel.querySelectorAll('details[open]').forEach(function (d) { d.open = false; });
+      phone.open = false;
+      phone.querySelector('summary').focus();
+    });
     panel.appendChild(foot);
     menus.forEach(raise);
     row.insertBefore(phone, sort);

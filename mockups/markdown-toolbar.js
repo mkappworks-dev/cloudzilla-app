@@ -55,6 +55,7 @@
     input.multiple = true;
     input.accept = 'image/png,image/jpeg,image/gif,image/webp';
     input.addEventListener('change', function () {
+      ta.closest('[data-md-editor]').querySelector('[data-md-tab="write"]').click();
       [].forEach.call(input.files, function (f) {
         ta.setRangeText('![' + f.name + '](/attachments/sample.png)\n', ta.selectionStart, ta.selectionEnd, 'end');
       });

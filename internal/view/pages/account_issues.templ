@@ -120,15 +120,11 @@ templ accountStateTabs(nav view.AccountListNav) {
 	// Ready for review and draft narrow the open list, so Open stays the selected state.
 	@components.TabLink(nav.OpenURL, nav.StateFilter == "open" || nav.StateFilter == "ready" || nav.StateFilter == "draft") {
 		Open
-		if nav.ActiveScope != "" {
-			@tabCountBadge(nav.Counts, nav.ActiveScope+":open")
-		}
+		@tabCountBadge(nav.Counts, nav.ActiveScope+":open")
 	}
 	@components.TabLink(nav.ClosedURL, nav.StateFilter == "closed") {
 		Closed
-		if nav.ActiveScope != "" {
-			@tabCountBadge(nav.Counts, nav.ActiveScope+":closed")
-		}
+		@tabCountBadge(nav.Counts, nav.ActiveScope+":closed")
 	}
 	if nav.MergedURL != "" {
 		@components.TabLink(nav.MergedURL, true) {

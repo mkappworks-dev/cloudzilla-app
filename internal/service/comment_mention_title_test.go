@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func TestCommentService_MentionStoresThreadTitle(t *testing.T) {
@@ -49,6 +50,10 @@ func TestCommentService_PrivateIssueNotifiesOnlyWhoCanSeeIt(t *testing.T) {
 	}
 	e.notifs.NotifyIssueComment(ctx, e.repo(), *issue, e.other, e.otherName)
 
+	// Reads hide a private issue's rows too, so only a public issue shows that none was created.
+	if _, err := testutil.OpenTestDB(t).ExecContext(ctx, `UPDATE issues SET visibility = 'public' WHERE id = $1`, issue.ID); err != nil {
+		t.Fatalf("publish issue: %v", err)
+	}
 	if got, err := e.notifs.List(ctx, e.third); err != nil || len(got) != 0 {
 		t.Errorf("reader notifications = %+v (err %v), want none", got, err)
 	}
