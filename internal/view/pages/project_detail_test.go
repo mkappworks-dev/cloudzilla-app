@@ -671,10 +671,29 @@ func TestProjectDetail_CardDialogFooterSaysWhatIsSavedAndEndsWithDelete(t *testi
 	}
 }
 
-func TestProjectDetail_CardPreviewIsPlainText(t *testing.T) {
+func TestProjectDetail_CardMarksItsDescriptionWithoutShowingIt(t *testing.T) {
 	d := boardData(false)
-	d.Columns[0].Cards[0].Description = "Waiting on a **design decision**\n\n- [x] Asked"
-	if out := renderBoard(t, d); !strings.Contains(out, ">Waiting on a design decision Asked</p>") {
-		t.Error("the card preview shows Markdown syntax")
+	d.Columns[0].Cards = d.Columns[0].Cards[:1]
+	out := renderBoard(t, d)
+	if !strings.Contains(out, "data-card-has-description") {
+		t.Error("a card with a description does not say so")
+	}
+	if strings.Contains(out, ">"+d.Columns[0].Cards[0].Description+"<") {
+		t.Error("the card prints its description")
+	}
+	d.Columns[0].Cards[0].Description = ""
+	if strings.Contains(renderBoard(t, d), "data-card-has-description") {
+		t.Error("a card without a description claims one")
+	}
+}
+
+// line-clamp needs its own display value, so the clamp sits on a span: "block" on the same element switches it off.
+func TestProjectDetail_CardTitleStopsAtTwoLines(t *testing.T) {
+	d := boardData(false)
+	out := renderBoard(t, d)
+	for _, c := range d.Columns[0].Cards {
+		if !strings.Contains(out, `<span class="line-clamp-2 break-words">`+c.Title+`</span>`) || !strings.Contains(out, `title="`+c.Title+`"`) {
+			t.Errorf("card %q is not clamped with its full title on hover", c.Title)
+		}
 	}
 }

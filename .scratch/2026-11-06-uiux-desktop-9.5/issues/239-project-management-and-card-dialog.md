@@ -38,3 +38,7 @@ status, and Delete leads its footer. The card menu moves between columns only.
   place, an outline shows where it will land, and it lands there instead of at the end of the column.
 - Claude, 2026-12-22: Card and milestone previews now show the description as plain text (`markdown.Excerpt`). They
   printed the Markdown source, such as `**bold**` and `- [x]`.
+- Claude, 2026-12-22: At the user's request the board cards no longer print the description. An icon on the bottom line
+  says there is one; the card dialog shows it, and the board search still matches it.
+- Claude, 2026-12-22: Card titles stop at two lines, with the whole title on hover and in the dialog. The three-line limit
+  they had never applied, because `block` overrode it.

@@ -304,19 +304,21 @@
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
     var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60 data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible' + (filtering() ? '"' : ' cursor-grab" draggable="true"') + ' data-card-id="' + card.id + '" data-card-open>';
-    h += '<div class="pr-6"><button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button></div>';
-    if (card.desc) h += '<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">' + esc(card.desc.replace(/[*`]/g, '')) + '</p>';
+    h += '<div class="pr-6"><button type="button" data-card-open-trigger title="' + esc(card.title) + '" class="block w-full text-left text-[13px] font-medium rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span><span class="line-clamp-2 break-words">' + esc(card.title) + '</span></button></div>';
     if (card.labels.length) {
       h += '<div class="mt-2 flex flex-wrap gap-1">' + card.labels.map(function (id) {
         var l = label(id);
         return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
       }).join('') + '</div>';
     }
-    if (card.num || card.due || card.assignees.length) {
+    if (card.num || card.due || card.desc || card.assignees.length) {
       var overdue = card.due && card.due < TODAY;
       h += '<div class="mt-2 flex items-center justify-between gap-2"><div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">';
       if (card.num) h += '<span class="inline-flex items-center gap-1.5">' + kindIcon(card.kind) + '<span class="font-mono text-muted-foreground">#' + card.num + '</span>' + linkState(card) + '</span>';
+      if (card.due || card.desc) h += '<span class="inline-flex items-center gap-3">';
       if (card.due) h += '<span class="inline-flex items-center gap-1 ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span>· Overdue</span>' : '') + '</span>';
+      if (card.desc) h += '<span class="inline-flex text-muted-foreground" title="Has a description"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"></path></svg><span class="sr-only">Has a description</span></span>';
+      if (card.due || card.desc) h += '</span>';
       h += '</div>';
       if (card.assignees.length) {
         h += '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + card.assignees.length + (card.assignees.length === 1 ? ' assignee' : ' assignees') + ': ' + card.assignees.map(esc).join(', ') + '">' + card.assignees.slice(0, 2).map(function (a) {
