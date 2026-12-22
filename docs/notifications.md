@@ -41,10 +41,9 @@ review a PR's author may leave on their own PR; the author cannot approve or req
 Every notification, watchers' copies included, is created only if its recipient can read the repo at that moment
 (`RepoService.CanRead`), so watching a repo or having opened the issue, PR or discussion stops counting once the user is
 removed as a collaborator, removed from the org or demoted from org owner. An issue's notifications also skip anyone who
-can't see the issue when it is private (`NotificationStore.IssueHiddenFrom`), since a row carries its title. The inbox,
-its counts and the digest apply the rule again when they read (`subjectVisible`), so a lost role or an issue made
-private later hides the older rows. `CommentService` records an @-mention under the same two rules. The exception is
-`repo_transfer`: its recipient can't read a private repo until they accept it.
+can't see the issue when it is private (`NotificationStore.IssueHiddenFrom`), since a row carries its title.
+`CommentService` records an @-mention under the same two rules. The exception is `repo_transfer`: its recipient can't
+read a private repo until they accept it. See [below](#rows-hidden-after-access-is-lost) for access lost later.
 
 `review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
 `PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with
@@ -69,6 +68,26 @@ skips the actor, though a self-follow is refused before that. It is the one type
 `CanRead` check, the inbox groups it under a "People" heading, the Repository menu leaves it out and the digest always
 includes it. It names no thread either, so it can't be saved or unsubscribed from, and its email offers the all-email
 unsubscribe link.
+
+### Rows hidden after access is lost
+
+Both rules apply again on every read, so losing access to a private repo, or an issue made private later, hides the
+older rows. Hiding deletes nothing: the rows come back as they were if the access does, unless the retention sweep took
+old read ones first. In `notification_store.go`, `subjectVisible` is the private-issue rule, `repoVisible` the
+repository rule (`readableBy`), and `inboxVisible` joins them. The inbox list, its counts, the header badge, the
+Repository menu and "Select all" use `inboxVisible`, and the mark-read, save and unsubscribe actions skip hidden rows,
+so "Mark all as read" leaves them unread. Any new query that reads a user's notifications needs it too.
+
+These rows stay without read access:
+
+- a row that names no repo (`followed`);
+- a `repo_transfer` while its transfer is still offered to the user. Once it is declined, withdrawn or expired, the row
+  follows the repository rule;
+- a `token_revoked`, in the inbox only: the token is the user's own, and they need to know it stopped working. The
+  digest leaves it out.
+
+A superadmin's inbox follows their ordinary access, in admin mode too, like the other SQL list filters
+([admin mode](./access-control.md#admin-mode)).
 
 ## Who is notified
 
@@ -153,8 +172,8 @@ Immediate email goes to the notification's direct recipient (the subject's autho
 with a `subscribed` row on the thread. Watchers without a row get in-app copies of issue/PR notifications; those are
 never emailed immediately, but digests draw from all unread notifications, so daily/weekly users also get watched-repo
 activity, and `notify_pr_review` filters watched-repo reviews there too. The digest re-checks read access
-(`NotificationStore.ListUnreadReadable`, with `readableBy`) and leaves out notifications on repos the user can no longer
-read, keeping a `repo_transfer` notification while its transfer is still offered to the user.
+(`NotificationStore.ListUnreadReadable`) and leaves out the rows described in
+[Rows hidden after access is lost](#rows-hidden-after-access-is-lost).
 
 ### Headers, footer and unsubscribe
 

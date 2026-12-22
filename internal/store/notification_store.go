@@ -75,6 +75,23 @@ func subjectVisible(n, u string) string {
 		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)`
 }
 
+// repoVisible is a predicate on alias n for the user ID in placeholder u: true for a notification that names no
+// repository, one whose repository readableBy lets them read, and a transfer still offered to them, whose repository
+// they can't read until they accept.
+func repoVisible(n, u string) string {
+	return `(` + n + `.repo_id IS NULL
+		OR EXISTS (SELECT 1 FROM repositories nr WHERE nr.id = ` + n + `.repo_id AND ` + readableBy("nr", u) + `)
+		OR ` + n + `.type = 'repo_transfer' AND EXISTS (SELECT 1 FROM repo_transfers nt
+			WHERE nt.id = ` + n + `.subject_id AND nt.recipient_id = ` + u + ` AND nt.expires_at > NOW()))`
+}
+
+// inboxVisible is the rule every inbox read, count and action shares, so they agree. A hidden row is kept as it was
+// and comes back with the access. A revoked token is the user's own, so losing the repository it leaked in must not
+// hide that it stopped working.
+func inboxVisible(n, u string) string {
+	return `(` + subjectVisible(n, u) + ` AND (` + n + `.type = 'token_revoked' OR ` + repoVisible(n, u) + `))`
+}
+
 // NotificationStore provides database operations for in-app notifications.
 type NotificationStore struct{ db *sql.DB }
 
@@ -96,7 +113,7 @@ func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) e
 func (s *NotificationStore) ListByUser(ctx context.Context, userID int64) ([]model.Notification, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+notificationCols+`
-		 FROM notifications n WHERE user_id = $1 AND `+subjectVisible("n", "$1")+` ORDER BY created_at DESC LIMIT 50`,
+		 FROM notifications n WHERE user_id = $1 AND `+inboxVisible("n", "$1")+` ORDER BY created_at DESC LIMIT 50`,
 		userID,
 	)
 	if err != nil {
@@ -122,23 +139,19 @@ func (s *NotificationStore) CountUnread(ctx context.Context, userID int64) (int,
 
 func (s *NotificationStore) MarkRead(ctx context.Context, id, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
-		`UPDATE notifications SET read = TRUE WHERE id = $1 AND user_id = $2`,
+		`UPDATE notifications n SET read = TRUE WHERE id = $1 AND user_id = $2 AND `+inboxVisible("n", "$2"),
 		id, userID,
 	)
 	return err
 }
 
-// ListUnreadReadable returns userID's unread notifications on repos the user
-// can still read, private issues they cannot see left out, and those that name no repo; access may have been revoked
-// since a notification was created. A repository transfer still offered to
-// the user counts as readable, since its repo isn't until they accept.
+// ListUnreadReadable returns userID's unread notifications for the digest. Unlike the inbox, it leaves out a revoked
+// token whose repository the user can no longer read.
 func (s *NotificationStore) ListUnreadReadable(ctx context.Context, userID int64) ([]model.Notification, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT n.id, n.user_id, n.actor_id, n.actor_name, n.type, COALESCE(n.repo_id, 0), n.repo_name, n.owner_name, n.subject_id, n.subject_url, n.subject_title, COALESCE(n.subject_kind, ''), n.read, n.created_at
-		 FROM notifications n LEFT JOIN repositories r ON r.id = n.repo_id
-		 WHERE n.user_id = $1 AND n.read = FALSE AND `+subjectVisible("n", "$1")+` AND (n.repo_id IS NULL OR `+readableBy("r", "$1")+`
-		    OR n.type = 'repo_transfer' AND EXISTS (SELECT 1 FROM repo_transfers t
-		       WHERE t.id = n.subject_id AND t.recipient_id = n.user_id AND t.expires_at > NOW()))
+		 FROM notifications n
+		 WHERE n.user_id = $1 AND n.read = FALSE AND `+subjectVisible("n", "$1")+` AND `+repoVisible("n", "$1")+`
 		 ORDER BY n.created_at DESC`,
 		userID,
 	)
@@ -159,7 +172,7 @@ func (s *NotificationStore) ListUnreadReadable(ctx context.Context, userID int64
 
 func (s *NotificationStore) MarkAllRead(ctx context.Context, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
-		`UPDATE notifications SET read = TRUE WHERE user_id = $1 AND read = FALSE`,
+		`UPDATE notifications n SET read = TRUE WHERE user_id = $1 AND read = FALSE AND `+inboxVisible("n", "$1"),
 		userID,
 	)
 	return err
@@ -186,7 +199,7 @@ func (s *NotificationStore) MarkDone(ctx context.Context, userID int64, ids []in
 	ph, args := inPlaceholders(2, ids)
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE notifications n SET read = TRUE
-		 WHERE n.user_id = $1 AND n.read = FALSE AND EXISTS (
+		 WHERE n.user_id = $1 AND n.read = FALSE AND `+inboxVisible("n", "$1")+` AND EXISTS (
 		   SELECT 1 FROM notifications sel
 		   WHERE sel.user_id = $1 AND sel.id IN (`+ph+`) AND (sel.id = n.id
 		     OR sel.subject_kind IS NOT NULL AND (n.created_at, n.id) < (sel.created_at, sel.id)
@@ -206,7 +219,7 @@ func (s *NotificationStore) MarkUnread(ctx context.Context, userID int64, ids []
 	}
 	ph, args := inPlaceholders(2, ids)
 	_, err := s.db.ExecContext(ctx,
-		`UPDATE notifications SET read = FALSE WHERE user_id = $1 AND id IN (`+ph+`)`,
+		`UPDATE notifications n SET read = FALSE WHERE user_id = $1 AND id IN (`+ph+`) AND `+inboxVisible("n", "$1"),
 		append([]any{userID}, args...)...,
 	)
 	if err != nil {
@@ -258,8 +271,8 @@ func (s *NotificationStore) ThreadsOf(ctx context.Context, userID int64, ids []i
 	}
 	ph, args := inPlaceholders(2, ids)
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT repo_id, subject_kind, subject_id FROM notifications
-		 WHERE user_id = $1 AND subject_kind IS NOT NULL AND id IN (`+ph+`)
+		`SELECT DISTINCT repo_id, subject_kind, subject_id FROM notifications n
+		 WHERE user_id = $1 AND subject_kind IS NOT NULL AND id IN (`+ph+`) AND `+inboxVisible("n", "$1")+`
 		 ORDER BY repo_id, subject_kind, subject_id`,
 		append([]any{userID}, args...)...,
 	)
@@ -287,7 +300,7 @@ func (s *NotificationStore) MarkThreadsRead(ctx context.Context, userID int64, i
 	ph, args := inPlaceholders(2, ids)
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE notifications n SET read = TRUE
-		 WHERE n.user_id = $1 AND n.read = FALSE AND EXISTS (
+		 WHERE n.user_id = $1 AND n.read = FALSE AND `+inboxVisible("n", "$1")+` AND EXISTS (
 		   SELECT 1 FROM notifications sel
 		   WHERE sel.user_id = $1 AND sel.id IN (`+ph+`) AND sel.subject_kind IS NOT NULL
 		     AND sel.repo_id = n.repo_id AND sel.subject_kind = n.subject_kind AND sel.subject_id = n.subject_id)`,
@@ -314,8 +327,8 @@ func (s *NotificationStore) SaveThreads(ctx context.Context, userID int64, ids [
 	ph, args := inPlaceholders(2, ids)
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO saved_threads (user_id, repo_id, kind, number)
-		 SELECT DISTINCT user_id, repo_id, subject_kind, subject_id FROM notifications
-		 WHERE user_id = $1 AND subject_kind IS NOT NULL AND id IN (`+ph+`)
+		 SELECT DISTINCT user_id, repo_id, subject_kind, subject_id FROM notifications n
+		 WHERE user_id = $1 AND subject_kind IS NOT NULL AND id IN (`+ph+`) AND `+inboxVisible("n", "$1")+`
 		 ON CONFLICT DO NOTHING`,
 		append([]any{userID}, args...)...)
 	if err != nil {
@@ -332,7 +345,7 @@ func (s *NotificationStore) UnsaveThreads(ctx context.Context, userID int64, ids
 	_, err := s.db.ExecContext(ctx,
 		`DELETE FROM saved_threads st USING notifications n
 		 WHERE n.user_id = $1 AND n.id IN (`+ph+`) AND st.user_id = n.user_id AND st.repo_id = n.repo_id
-		   AND st.kind = n.subject_kind AND st.number = n.subject_id`,
+		   AND st.kind = n.subject_kind AND st.number = n.subject_id AND `+inboxVisible("n", "$1"),
 		append([]any{userID}, args...)...)
 	if err != nil {
 		return fmt.Errorf("notification unsave threads: %w", err)
@@ -351,7 +364,7 @@ type NotifFilter struct {
 func threadRows(f NotifFilter, userID int64) (string, []any) {
 	args := []any{userID}
 	q := `SELECT n.*, CASE WHEN n.subject_kind IS NULL THEN n.id END AS solo
-		FROM notifications n WHERE n.user_id = $1 AND ` + subjectVisible("n", "$1") + filterClause(f.State) + reasonClause(f.Reason)
+		FROM notifications n WHERE n.user_id = $1 AND ` + inboxVisible("n", "$1") + filterClause(f.State) + reasonClause(f.Reason)
 	if f.Repo != "" {
 		args = append(args, f.Repo)
 		q += ` AND LOWER(n.owner_name || '/' || n.repo_name) = LOWER($` + strconv.Itoa(len(args)) + `)`
@@ -441,7 +454,7 @@ func (s *NotificationStore) DeleteReadBefore(ctx context.Context, cutoff time.Ti
 
 func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT owner_name || '/' || repo_name FROM notifications WHERE user_id = $1 AND repo_id IS NOT NULL
+		`SELECT owner_name || '/' || repo_name FROM notifications n WHERE user_id = $1 AND repo_id IS NOT NULL AND `+inboxVisible("n", "$1")+`
 		 GROUP BY owner_name, repo_name ORDER BY MAX(created_at) DESC, 1 LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("notification repos: %w", err)
