@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (CLI)
@@ -22,10 +22,10 @@ Spec: [../spec.md](../spec.md) (CLI)
 
 ## Acceptance criteria
 
-- [ ] create → submit opens a linked three-PR Stack (e2e against a real server with real git)
-- [ ] After a squash merge of the Bottom and the server's cascade, sync drops the merged branch and resets the rest
+- [x] create → submit opens a linked three-PR Stack (e2e against a real server with real git)
+- [x] After a squash merge of the Bottom and the server's cascade, sync drops the merged branch and resets the rest
       without duplicating commits (e2e)
-- [ ] After a Parent gets new commits, sync rebases the Child onto it (e2e)
-- [ ] sync refuses with unpushed local commits (e2e)
-- [ ] sync stops on a conflict and resumes after `git rebase --continue` (e2e)
-- [ ] view prints the chain and states (unit test on the formatter)
+- [x] After a Parent gets new commits, sync rebases the Child onto it (e2e)
+- [x] sync refuses with unpushed local commits (e2e)
+- [x] sync stops on a conflict and resumes after `git rebase --continue` (e2e)
+- [x] view prints the chain and states (unit test on the formatter)
