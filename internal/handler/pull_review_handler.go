@@ -93,7 +93,7 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if repo != nil && pr != nil {
-		go h.tryAutoMerge(owner, repoName, pr.ID)
+		go h.autoMergeAfter(owner, repoName, pr.ID)
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
@@ -185,7 +185,7 @@ func (h *Handler) DismissReview(w http.ResponseWriter, r *http.Request) {
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionPullReviewDismiss,
 		model.AuditTargetPull, review.PullID, owner+"/"+repoName+"#"+strconv.Itoa(number),
 		map[string]any{"review_id": review.ID, "reviewer": review.AuthorName, "reason": review.DismissedReason})
-	go h.tryAutoMerge(owner, repoName, review.PullID)
+	go h.autoMergeAfter(owner, repoName, review.PullID)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

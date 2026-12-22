@@ -31,13 +31,18 @@ Spec: [../spec.md](../spec.md) (Merging)
 
 ## Acceptance criteria
 
-- [ ] Merging the top of a three-member Stack merges all three in order, each strategy, and each member's Commits and
+- [x] Merging the top of a three-member Stack merges all three in order, each strategy, and each member's Commits and
       Files tabs show only its own changes (integration tests)
-- [ ] Merging the middle merges two, retargets the third and restacks it (integration test)
-- [ ] A failing check or draft on member 1, or a disallowed strategy, refuses with nothing moved (integration tests)
-- [ ] Protection is read from the Bottom's base branch (service test)
-- [ ] "Closes #N" in a member above the Bottom closes the issue when the Stack lands on the default branch (service
+- [x] Merging the middle merges two, retargets the third and restacks it (integration test)
+- [x] A failing check or draft on member 1, or a disallowed strategy, refuses with nothing moved (integration tests)
+- [x] Protection is read from the Bottom's base branch (service test)
+- [x] "Closes #N" in a member above the Bottom closes the issue when the Stack lands on the default branch (service
       test)
-- [ ] With delete-on-merge the Child is on the new base before the Parent's branch goes; deleting a stacked base by
+- [x] With delete-on-merge the Child is on the new base before the Parent's branch goes; deleting a stacked base by
       hand is refused (integration tests)
 - [ ] Update branch is absent on a non-Bottom member (templ test)
+
+## Comments
+
+Claude, 2026-12-22: the merge is `Handler.mergeStack` over `CodeService.MergeStack`, not `StackService.MergeThrough`:
+its checks and side effects are the handler's `mergePull` ones, and `finishMerge` now holds the shared tail.

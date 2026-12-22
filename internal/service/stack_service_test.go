@@ -20,7 +20,9 @@ import (
 type stackEnv struct {
 	*forkPullEnv
 	stacks *service.StackService
+	repo   *model.Repository
 	repoID int64
+	actor  service.CloseActor
 	shas   map[string]string
 }
 
@@ -35,7 +37,8 @@ func newStackEnv(t *testing.T) *stackEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.repoID = repo.ID
+	e.repo, e.repoID = repo, repo.ID
+	e.actor = service.CloseActor{UserID: e.upOwnerID, Username: e.upOwner}
 	git, err := gogit.PlainOpen(filepath.Join(e.root, e.upOwner, e.upRepo+".git"))
 	if err != nil {
 		t.Fatal(err)
@@ -167,11 +170,11 @@ func TestStackSubmit_CreatesAndExtends(t *testing.T) {
 	ctx := context.Background()
 	a, b, c := e.openUnstacked(t, "a", "main"), e.openUnstacked(t, "b", "a"), e.openUnstacked(t, "c", "b")
 
-	st, created, err := e.stacks.Submit(ctx, e.repoID, []int{a.Number, b.Number})
+	st, created, err := e.stacks.Submit(ctx, e.repo, e.actor, []int{a.Number, b.Number})
 	if err != nil || !created {
 		t.Fatalf("create: created = %v, err = %v", created, err)
 	}
-	extended, created, err := e.stacks.Submit(ctx, e.repoID, []int{a.Number, b.Number, c.Number})
+	extended, created, err := e.stacks.Submit(ctx, e.repo, e.actor, []int{a.Number, b.Number, c.Number})
 	if err != nil || created || extended.ID != st.ID {
 		t.Fatalf("extend: stack = %+v, created = %v, err = %v", extended, created, err)
 	}
@@ -179,7 +182,7 @@ func TestStackSubmit_CreatesAndExtends(t *testing.T) {
 	if got.Members[2].StackBaseSHA != e.shas["b"] {
 		t.Errorf("c's stack_base_sha = %q, want b's head", got.Members[2].StackBaseSHA)
 	}
-	if _, created, err := e.stacks.Submit(ctx, e.repoID, []int{a.Number, b.Number, c.Number}); err != nil || created {
+	if _, created, err := e.stacks.Submit(ctx, e.repo, e.actor, []int{a.Number, b.Number, c.Number}); err != nil || created {
 		t.Errorf("the same list again: created = %v, err = %v", created, err)
 	}
 }
@@ -201,7 +204,7 @@ func TestStackSubmit_NamesTheMemberThatBreaksTheChain(t *testing.T) {
 		"replaces a member":    {[]int{a.Number, b2.Number}, b2.Number},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, _, err := e.stacks.Submit(context.Background(), e.repoID, tc.numbers)
+			_, _, err := e.stacks.Submit(context.Background(), e.repo, e.actor, tc.numbers)
 			var broken *service.StackChainError
 			if !errors.As(err, &broken) || broken.Number != tc.want {
 				t.Errorf("err = %v, want a StackChainError naming #%d", err, tc.want)
@@ -209,7 +212,7 @@ func TestStackSubmit_NamesTheMemberThatBreaksTheChain(t *testing.T) {
 		})
 	}
 	e.assertStack(t, a.Number, a.Number, b.Number, c.Number)
-	if _, _, err := e.stacks.Submit(context.Background(), e.repoID, []int{a.Number}); !errors.Is(err, service.ErrStackTooFew) {
+	if _, _, err := e.stacks.Submit(context.Background(), e.repo, e.actor, []int{a.Number}); !errors.Is(err, service.ErrStackTooFew) {
 		t.Errorf("one pull request: err = %v, want ErrStackTooFew", err)
 	}
 }

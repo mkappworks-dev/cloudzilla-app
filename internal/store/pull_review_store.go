@@ -354,3 +354,9 @@ WHERE id = $1 AND pull_id = $2 AND state = 'changes_requested'`, reviewID, pullI
 	n, err := res.RowsAffected()
 	return n == 1, err
 }
+
+// MoveCommit makes the reviews of pullID that were given on commit from count as given on to.
+func (s *PullReviewStore) MoveCommit(ctx context.Context, pullID int64, from, to string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE pull_reviews SET commit_sha = $3 WHERE pull_id = $1 AND commit_sha = $2`, pullID, from, to)
+	return err
+}

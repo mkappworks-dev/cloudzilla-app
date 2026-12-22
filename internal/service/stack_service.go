@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
+	"maps"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -28,12 +31,47 @@ func (e *StackChainError) Error() string {
 
 // StackService is the only writer of the stack columns on pull_requests.
 type StackService struct {
-	stacks *store.StackStore
-	pulls  *store.PullStore
+	stacks      *store.StackStore
+	pulls       *store.PullStore
+	users       *store.UserStore
+	reviews     *store.PullReviewStore
+	code        *CodeService
+	protections *BranchProtectionService
+	push        *PushService
+	events      *PullEventService
+	webhooks    *WebhookService
 }
 
 func NewStackService(stacks *store.StackStore, pulls *store.PullStore) *StackService {
 	return &StackService{stacks: stacks, pulls: pulls}
+}
+
+// WithTimeline makes each change to a Stack append to the pull request's timeline and dispatch its webhook.
+func (s *StackService) WithTimeline(events *PullEventService, webhooks *WebhookService, users *store.UserStore) *StackService {
+	s.events, s.webhooks, s.users = events, webhooks, users
+	return s
+}
+
+// WithRestack gives the service what rewriting a branch needs. Without it no Child is restacked.
+func (s *StackService) WithRestack(code *CodeService, protections *BranchProtectionService, reviews *store.PullReviewStore, push *PushService) *StackService {
+	s.code, s.protections, s.reviews, s.push = code, protections, reviews, push
+	return s
+}
+
+// record appends one Stack event to pr's timeline and dispatches the pull_request webhook action of the same name,
+// with extra added to the payload.
+func (s *StackService) record(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, event string, detail model.StackEventDetail, extra map[string]any) {
+	if s.events == nil {
+		return
+	}
+	s.events.RecordBestEffort(ctx, pr, actor.UserID, actor.Username, event, detail.Encode())
+	payload := s.webhooks.PullPayload(event, *repo, *pr)
+	maps.Copy(payload, extra)
+	concurrency.Go("webhook.dispatch.stack", func() { s.webhooks.Dispatch(repo.ID, "pull_request", payload) })
+}
+
+func (s *StackService) recordStacked(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, parent int) {
+	s.record(ctx, repo, pr, actor, model.PullEventStacked, model.StackEventDetail{Parent: parent}, map[string]any{"stacked_on": parent})
 }
 
 // ForPull returns the Stack that pull request number is in, or ErrNotStacked.
@@ -50,7 +88,7 @@ func (s *StackService) ForPull(ctx context.Context, repoID int64, number int) (*
 
 // Join puts a new pull request on top of the open one whose head branch it targets. It stays out, without an error,
 // when there is no such pull request, when more than one shares that head branch, or when it already has a Child.
-func (s *StackService) Join(ctx context.Context, pr *model.PullRequest) error {
+func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorID int64, pr *model.PullRequest) error {
 	if pr.CrossRepo || pr.State != model.PRStateOpen {
 		return nil
 	}
@@ -81,7 +119,7 @@ func (s *StackService) Join(ctx context.Context, pr *model.PullRequest) error {
 		return nil
 	}
 
-	child := store.StackAppend{PullID: pr.ID, BaseSHA: parent.HeadSHA}
+	child := store.StackAppend{PullID: pr.ID, BaseSHA: s.boundary(ctx, repo, parent, pr)}
 	if parent.StackID != nil {
 		err = s.stacks.Append(ctx, *parent.StackID, parent.ID, []store.StackAppend{child})
 	} else {
@@ -90,12 +128,37 @@ func (s *StackService) Join(ctx context.Context, pr *model.PullRequest) error {
 	if errors.Is(err, ErrStackChanged) {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	actor := CloseActor{UserID: authorID}
+	if s.users != nil {
+		if names, err := s.users.UsernamesByIDs(ctx, []int64{authorID}); err == nil {
+			actor.Username = names[authorID]
+		}
+	}
+	s.recordStacked(ctx, repo, pr, actor, parent.Number)
+	return nil
+}
+
+// boundary is the Parent commit child is built on. A Child branched from an older Parent commit gets that commit, not
+// the Parent's head: its own changes start there, and it reads as out of date.
+func (s *StackService) boundary(ctx context.Context, repo *model.Repository, parent, child *model.PullRequest) string {
+	if s.code == nil {
+		return parent.HeadSHA
+	}
+	h, err := s.code.StackBoundary(ctx, repo.OwnerName, repo.Name, child.StackBaseSHA, parent.HeadBranch, child.HeadBranch)
+	if err != nil {
+		slog.Warn("stack: reading where a branch starts failed; using its parent's recorded head",
+			"pull_id", child.ID, "parent_id", parent.ID, "error", err)
+		return parent.HeadSHA
+	}
+	return h.String()
 }
 
 // Submit makes a Stack of the pull requests in numbers, Bottom first, or extends the one they start with. created
 // reports whether the Stack is new. A chain that breaks the invariant is a *StackChainError.
-func (s *StackService) Submit(ctx context.Context, repoID int64, numbers []int) (st *model.Stack, created bool, err error) {
+func (s *StackService) Submit(ctx context.Context, repo *model.Repository, actor CloseActor, numbers []int) (st *model.Stack, created bool, err error) {
 	if len(numbers) < 2 {
 		return nil, false, ErrStackTooFew
 	}
@@ -106,7 +169,7 @@ func (s *StackService) Submit(ctx context.Context, repoID int64, numbers []int) 
 			return nil, false, &StackChainError{n, "is listed twice"}
 		}
 		seen[n] = true
-		pr, err := s.pulls.GetByNumber(ctx, repoID, n)
+		pr, err := s.pulls.GetByNumber(ctx, repo.ID, n)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, false, &StackChainError{n, "was not found"}
 		}
@@ -142,16 +205,17 @@ func (s *StackService) Submit(ctx context.Context, repoID int64, numbers []int) 
 		}
 		a := store.StackAppend{PullID: chain[i].ID}
 		if i > 0 {
-			a.BaseSHA = chain[i-1].HeadSHA
+			a.BaseSHA = s.boundary(ctx, repo, &chain[i-1], &chain[i])
 		}
 		added = append(added, a)
 	}
 
 	if stacked == 0 {
-		id, err := s.stacks.Create(ctx, repoID, added)
+		id, err := s.stacks.Create(ctx, repo.ID, added)
 		if err != nil {
 			return nil, false, err
 		}
+		s.recordAdded(ctx, repo, actor, chain, 0)
 		st, err = s.stacks.Get(ctx, id)
 		return st, true, err
 	}
@@ -160,9 +224,16 @@ func (s *StackService) Submit(ctx context.Context, repoID int64, numbers []int) 
 		if err := s.stacks.Append(ctx, id, chain[stacked-1].ID, added); err != nil {
 			return nil, false, err
 		}
+		s.recordAdded(ctx, repo, actor, chain, stacked)
 	}
 	st, err = s.stacks.Get(ctx, id)
 	return st, false, err
+}
+
+func (s *StackService) recordAdded(ctx context.Context, repo *model.Repository, actor CloseActor, chain []model.PullRequest, from int) {
+	for i := max(from, 1); i < len(chain); i++ {
+		s.recordStacked(ctx, repo, &chain[i], actor, chain[i-1].Number)
+	}
 }
 
 // checkChain reports the first of prs, Bottom first, that breaks the invariant: every member is open and from this

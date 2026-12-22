@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (Closing and branches, Auto-merge)
@@ -22,9 +22,14 @@ Spec: [../spec.md](../spec.md) (Closing and branches, Auto-merge)
 
 ## Acceptance criteria
 
-- [ ] Closing the middle member retargets its Child and removes the closed member's commits from it (integration test)
-- [ ] Closing the Bottom makes the next member the Bottom (service test)
-- [ ] A push to the Parent makes the Child out of date; a Restack clears it; the Bottom is never out of date (service
+- [x] Closing the middle member retargets its Child and removes the closed member's commits from it (integration test)
+- [x] Closing the Bottom makes the next member the Bottom (service test)
+- [x] A push to the Parent makes the Child out of date; a Restack clears it; the Bottom is never out of date (service
       tests)
-- [ ] Auto-merge armed on the top fires when member 1's check goes green, merging all members (service test)
-- [ ] Auto-merge stays armed after a member below closes, and a draft below blocks it (service tests)
+- [x] Auto-merge armed on the top fires when member 1's check goes green, merging all members (service test)
+- [x] Auto-merge stays armed after a member below closes, and a draft below blocks it (service tests)
+
+## Comments
+
+Claude, 2026-12-22: out of date is "the branch lacks commits of the one below", read from git, rather than
+`stack_base_sha` differing from the Parent's head, which a Child rebased by its author would wrongly fail.

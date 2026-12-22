@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (Timeline and webhooks, UI U5)
@@ -19,6 +19,11 @@ Spec: [../spec.md](../spec.md) (Timeline and webhooks, UI U5)
 
 ## Acceptance criteria
 
-- [ ] Joining records `stacked`; dissolving records `unstacked`; each dispatches its webhook (service tests)
-- [ ] Each of the five events renders as mocked (templ test)
-- [ ] `base_changed` payload has `before` and `after` (service test)
+- [x] Joining records `stacked`; dissolving records `unstacked`; each dispatches its webhook (service tests)
+- [x] Each of the five events renders as mocked (templ test)
+- [x] `base_changed` payload has `before` and `after` (service test)
+
+## Comments
+
+Claude, 2026-12-22: the details of the five events are one JSON object, `model.StackEventDetail`, because a base change alone carries four
+values.

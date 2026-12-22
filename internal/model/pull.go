@@ -54,9 +54,15 @@ type PullRequest struct {
 	StackID       *int64 `db:"stack_id" json:"-"`
 	StackPosition int    `db:"stack_position" json:"-"`
 	// StackBaseSHA is the Parent head this member was last built on; empty on the Bottom of the stack.
-	StackBaseSHA  string `db:"stack_base_sha" json:"-"`
+	StackBaseSHA string `db:"stack_base_sha" json:"-"`
+	// NeedsRestack outlives the Stack: a pull request whose Stack dissolved before it could be restacked keeps it.
 	NeedsRestack  bool   `db:"needs_restack" json:"-"`
 	RestackReason string `db:"restack_reason" json:"-"`
+	// OwnBase is where this pull request's own changes start when BaseBranch isn't the branch below it, set on the
+	// copy of a Stack member that is checked against the Bottom's base. The merge rules read its commits from there.
+	OwnBase string `db:"-" json:"-"`
+	// MergedPulls are the numbers a merge of a Stack member merged, Bottom first; set on that merge's result only.
+	MergedPulls []int `db:"-" json:"merged_pulls,omitempty"`
 
 	// Set only by queries that can return another repo's pull requests.
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`

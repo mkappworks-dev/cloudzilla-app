@@ -205,7 +205,8 @@ func moveBase(repo *gogit.Repository, base string, old, new plumbing.Hash) (plum
 	return new, nil
 }
 
-func (s *CodeService) MergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
+// mergeInto merges head, at headHash, into base and returns the commit base now points at.
+func (s *CodeService) mergeInto(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, m mergeSpec) (plumbing.Hash, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return plumbing.ZeroHash, err
@@ -214,16 +215,19 @@ func (s *CodeService) MergePullRequest(ctx context.Context, owner, repoName, bas
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	headCommit, err := resolveHead(repo, head, headHash)
+	if m.head, err = resolveHead(repo, head, headHash); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	h, err := s.buildMerge(ctx, repo, baseCommit, m)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
+	return moveBase(repo, base, baseCommit.Hash, h)
+}
 
-	if !checkFastForward(repo, baseCommit, headCommit) {
-		return plumbing.ZeroHash, errors.New("cannot merge: branches have diverged (fast-forward not possible)")
-	}
-
-	return moveBase(repo, base, baseCommit.Hash, headCommit.Hash)
+// MergePullRequest fast-forwards base to head, at headHash, and returns the commit base now points at.
+func (s *CodeService) MergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
+	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{strategy: "ff"})
 }
 
 // Not tree.Files(): it skips submodules, which buildTree would then drop.
@@ -427,48 +431,9 @@ func DefaultSquashMessage(title string, number int, commits []CommitSummary) str
 
 // Returns head's tip, with no merge commit, when base fast-forwards. An empty message gets the default one.
 func (s *CodeService) ThreeWayMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	baseCommit, _, err := resolveRef(repo, base)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	headCommit, err := resolveHead(repo, head, headHash)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-
-	if checkFastForward(repo, baseCommit, headCommit) {
-		return moveBase(repo, base, baseCommit.Hash, headCommit.Hash)
-	}
-
-	mb, err := findMergeBase(repo, baseCommit, headCommit)
-	if err != nil {
-		return plumbing.ZeroHash, fmt.Errorf("cannot find merge base: %w", err)
-	}
-	mergedTreeHash, ok, err := mergeTreesNoConflict(repo, mb, baseCommit, headCommit)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	if !ok {
-		return plumbing.ZeroHash, errors.New("cannot merge: conflicting changes in both branches")
-	}
-
-	now := time.Now()
-	sig := author.signature(now)
-	commit := &object.Commit{
-		Author:       sig,
-		Message:      cmp.Or(strings.TrimSpace(message), DefaultMergeMessage(head, base)),
-		TreeHash:     mergedTreeHash,
-		ParentHashes: []plumbing.Hash{baseCommit.Hash, headCommit.Hash},
-	}
-	h, err := s.commits.store(ctx, repo.Storer, commit)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	return moveBase(repo, base, baseCommit.Hash, h)
+	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{
+		strategy: "merge", author: author, message: cmp.Or(strings.TrimSpace(message), DefaultMergeMessage(head, base)),
+	})
 }
 
 var ErrBranchUpToDate = errors.New("this branch already has everything on the base branch")
@@ -542,50 +507,9 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, owner, repoName, bas
 }
 
 func (s *CodeService) SquashMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	baseCommit, _, err := resolveRef(repo, base)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	headCommit, err := resolveHead(repo, head, headHash)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-
-	var treeHash plumbing.Hash
-	if checkFastForward(repo, baseCommit, headCommit) {
-		treeHash = headCommit.TreeHash
-	} else {
-		mb, err := findMergeBase(repo, baseCommit, headCommit)
-		if err != nil {
-			return plumbing.ZeroHash, fmt.Errorf("cannot find merge base: %w", err)
-		}
-		mergedTreeHash, ok, err := mergeTreesNoConflict(repo, mb, baseCommit, headCommit)
-		if err != nil {
-			return plumbing.ZeroHash, err
-		}
-		if !ok {
-			return plumbing.ZeroHash, errors.New("cannot merge: conflicting changes in both branches")
-		}
-		treeHash = mergedTreeHash
-	}
-
-	now := time.Now()
-	sig := author.signature(now)
-	commit := &object.Commit{
-		Author:       sig,
-		Message:      cmp.Or(strings.TrimSpace(message), "Squash merge branch '"+head+"' into '"+base+"'"),
-		TreeHash:     treeHash,
-		ParentHashes: []plumbing.Hash{baseCommit.Hash},
-	}
-	h, err := s.commits.store(ctx, repo.Storer, commit)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	return moveBase(repo, base, baseCommit.Hash, h)
+	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{
+		strategy: "squash", author: author, message: cmp.Or(strings.TrimSpace(message), "Squash merge branch '"+head+"' into '"+base+"'"),
+	})
 }
 
 // Line is 1-based.

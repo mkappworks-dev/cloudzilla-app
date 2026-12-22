@@ -41,7 +41,5 @@ Claude, 2026-12-22: dissolving a Stack left with one member moves to 04 and 05, 
 removes a member yet. The position index is a deferrable unique constraint, so those tickets can renumber in one
 transaction. `POST …/stacks` also answers `409` when the Stack changed while the request ran.
 
-Open question for 03 and 04: `stack_base_sha` is the Parent's head at joining, as specified. When the Child was
-branched from an older Parent commit, that head is not in the Child's history, so the Child doesn't read as out of
-date, and a merge that uses it as the merge base would undo the Parent's newer commits. Storing the merge base of the
-two branches instead fixes both.
+Settled for 03 and 04: `stack_base_sha` is the merge base of the two branches at joining, not the Parent's head. A Child
+branched from an older Parent commit then reads as out of date, and merging both keeps the Parent's newer commits.

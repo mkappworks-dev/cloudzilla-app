@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 const (
 	PullEventRenamed    = "renamed"
@@ -19,7 +22,42 @@ const (
 	PullEventHeadRestored = "head_restored"
 	// The detail of PullEventAutoMergeDisabled is one of the AutoMergeOff* reasons.
 	PullEventAutoMergeDisabled = "auto_merge_disabled"
+	// The Stack events are also pull_request webhook actions. Their detail is a StackEventDetail as JSON.
+	PullEventStacked      = "stacked"
+	PullEventUnstacked    = "unstacked"
+	PullEventBaseChanged  = "base_changed"
+	PullEventRestacked    = "restacked"
+	PullEventNeedsRestack = "needs_restack"
 )
+
+// StackEventDetail holds what a Stack event's timeline entry says; each event sets only the fields it needs.
+type StackEventDetail struct {
+	// Parent is the pull request this one was stacked on, or the one whose merge or close changed its base.
+	Parent int `json:"parent,omitempty"`
+	// ParentMerged tells a base change after a merge from one after a close.
+	ParentMerged  bool   `json:"parent_merged,omitempty"`
+	From          string `json:"from,omitempty"`
+	To            string `json:"to,omitempty"`
+	Onto          string `json:"onto,omitempty"`
+	Commits       int    `json:"commits,omitempty"`
+	ApprovalsKept bool   `json:"approvals_kept,omitempty"`
+	Reason        string `json:"reason,omitempty"`
+}
+
+func (d StackEventDetail) Encode() string {
+	b, err := json.Marshal(d)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+// StackDetail reads a Stack event's detail; an unreadable one is empty.
+func (e PullEvent) StackDetail() StackEventDetail {
+	var d StackEventDetail
+	_ = json.Unmarshal([]byte(e.Detail), &d)
+	return d
+}
 
 const (
 	AutoMergeOffUser             = "user"

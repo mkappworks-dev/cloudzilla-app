@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -125,4 +127,89 @@ func appendMembers(ctx context.Context, tx *sql.Tx, stackID int64, position int,
 		}
 	}
 	return nil
+}
+
+// Leave removes the pull requests in ids from the Stack and closes the gap they leave. A non-zero childID is moved to
+// newBase in the same step, so no reader sees it based on a branch that left. A Stack left with one member is
+// dissolved.
+func (s *StackStore) Leave(ctx context.Context, stackID int64, ids []int64, childID int64, newBase string) (dissolved bool, err error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var locked int64
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM pull_stacks WHERE id = $1 FOR UPDATE`, stackID).Scan(&locked); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, ErrStackChanged
+		}
+		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	args := []any{stackID}
+	params := make([]string, len(ids))
+	for i, id := range ids {
+		args = append(args, id)
+		params[i] = "$" + strconv.Itoa(i+2)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE pull_requests
+		 SET stack_id = NULL, stack_position = NULL, stack_base_sha = '', needs_restack = FALSE, restack_reason = ''
+		 WHERE stack_id = $1 AND id IN (`+strings.Join(params, ",")+`)`, args...); err != nil {
+		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	if childID != 0 {
+		if _, err := tx.ExecContext(ctx, `UPDATE pull_requests SET base_branch = $2 WHERE id = $1`, childID, newBase); err != nil {
+			return false, fmt.Errorf("stack retarget: %w", err)
+		}
+	}
+	var left int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests WHERE stack_id = $1`, stackID).Scan(&left); err != nil {
+		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	if left < 2 {
+		if _, err := tx.ExecContext(ctx, `UPDATE pull_requests SET stack_id = NULL, stack_position = NULL WHERE stack_id = $1`, stackID); err != nil {
+			return false, fmt.Errorf("stack dissolve: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM pull_stacks WHERE id = $1`, stackID); err != nil {
+			return false, fmt.Errorf("stack dissolve: %w", err)
+		}
+	} else if _, err := tx.ExecContext(ctx,
+		`UPDATE pull_requests p SET stack_position = r.n
+		 FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY stack_position) AS n FROM pull_requests WHERE stack_id = $1) r
+		 WHERE p.id = r.id`, stackID); err != nil {
+		return false, fmt.Errorf("stack renumber: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	return left == 1, nil
+}
+
+// SetBase records the branch a member landed on, which for one above the Bottom was never its own base.
+func (s *StackStore) SetBase(ctx context.Context, pullID int64, base string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE pull_requests SET base_branch = $2 WHERE id = $1`, pullID, base)
+	return err
+}
+
+// SetRestacked records that a pull request sits on baseSHA, empty for one with no Parent.
+func (s *StackStore) SetRestacked(ctx context.Context, pullID int64, baseSHA string) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE pull_requests SET stack_base_sha = $2, needs_restack = FALSE, restack_reason = '' WHERE id = $1`, pullID, baseSHA)
+	return err
+}
+
+// SetNeedsRestack records why a pull request couldn't be restacked, and baseSHA, where its own commits start.
+func (s *StackStore) SetNeedsRestack(ctx context.Context, pullID int64, baseSHA, reason string) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE pull_requests SET stack_base_sha = $2, needs_restack = TRUE, restack_reason = $3 WHERE id = $1`, pullID, baseSHA, reason)
+	return err
+}
+
+// HasMemberOn reports whether an open pull request in a Stack is based on branch.
+func (s *StackStore) HasMemberOn(ctx context.Context, repoID int64, branch string) (bool, error) {
+	var ok bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM pull_requests
+		 WHERE repo_id = $1 AND base_branch = $2 AND state = 'open' AND stack_id IS NOT NULL)`, repoID, branch).Scan(&ok)
+	return ok, err
 }

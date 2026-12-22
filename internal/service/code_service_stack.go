@@ -1,0 +1,394 @@
+package service
+
+import (
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
+)
+
+// ConflictError is a merge or replay two sides of which change the same Paths.
+type ConflictError struct {
+	Paths []string
+}
+
+func (e *ConflictError) Error() string {
+	return "cannot merge: conflicting changes in both branches"
+}
+
+// mergeTrees is mergeTreesNoConflict answering a conflict with a *ConflictError.
+func mergeTrees(repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, error) {
+	merged, conflicts, err := mergeFilesDetailed(mergeBase, base, head)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	if len(conflicts) > 0 {
+		return plumbing.ZeroHash, &ConflictError{Paths: conflicts}
+	}
+	return buildTree(repo, merged)
+}
+
+// mergeSpec is one merge to build on a tip without moving a ref.
+type mergeSpec struct {
+	strategy string
+	// from is where head's own commits start; nil means its merge base with the tip.
+	from    *object.Commit
+	head    *object.Commit
+	author  GitAuthor
+	message string
+}
+
+// buildMerge returns the commit tip would move to if m were merged into it.
+func (s *CodeService) buildMerge(ctx context.Context, repo *gogit.Repository, tip *object.Commit, m mergeSpec) (plumbing.Hash, error) {
+	fastForward := checkFastForward(repo, tip, m.head)
+	switch m.strategy {
+	case "rebase":
+		from := m.from
+		if from == nil {
+			from = tip
+		}
+		commits, err := commitRange(repo, from.Hash, m.head.Hash)
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+		if len(commits) == 0 {
+			return plumbing.ZeroHash, errors.New("cannot rebase: there is nothing to merge")
+		}
+		return s.replay(ctx, repo, tip, commits)
+	case "merge", "squash":
+	default:
+		if !fastForward {
+			return plumbing.ZeroHash, errors.New("cannot merge: branches have diverged (fast-forward not possible)")
+		}
+		return m.head.Hash, nil
+	}
+
+	if fastForward && m.strategy == "merge" {
+		return m.head.Hash, nil
+	}
+	tree := m.head.TreeHash
+	if !fastForward {
+		from := m.from
+		var err error
+		if from == nil {
+			if from, err = findMergeBase(repo, tip, m.head); err != nil {
+				return plumbing.ZeroHash, fmt.Errorf("cannot find merge base: %w", err)
+			}
+		}
+		if tree, err = mergeTrees(repo, from, tip, m.head); err != nil {
+			return plumbing.ZeroHash, err
+		}
+	}
+	parents := []plumbing.Hash{tip.Hash}
+	if m.strategy == "merge" {
+		parents = append(parents, m.head.Hash)
+	}
+	return s.commits.store(ctx, repo.Storer, &object.Commit{
+		Author:       m.author.signature(time.Now()),
+		Message:      m.message,
+		TreeHash:     tree,
+		ParentHashes: parents,
+	})
+}
+
+// replay copies commits, newest first as commitRange returns them, onto tip and returns the last copy. Authors and
+// messages are kept; the committer is the instance, which signs each one.
+func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *object.Commit, commits []*object.Commit) (plumbing.Hash, error) {
+	for _, c := range commits {
+		if len(c.ParentHashes) > 1 {
+			return plumbing.ZeroHash, ErrRebaseMergeCommit
+		}
+	}
+	for _, c := range slices.Backward(commits) {
+		if len(c.ParentHashes) == 0 {
+			return plumbing.ZeroHash, errors.New("cannot rebase: the pull request has a root commit")
+		}
+		parent, err := repo.CommitObject(c.ParentHashes[0])
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+		tree, err := mergeTrees(repo, parent, tip, c)
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+		h, err := s.commits.store(ctx, repo.Storer, &object.Commit{
+			Author:       c.Author,
+			Message:      c.Message,
+			TreeHash:     tree,
+			ParentHashes: []plumbing.Hash{tip.Hash},
+		})
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+		if tip, err = repo.CommitObject(h); err != nil {
+			return plumbing.ZeroHash, fmt.Errorf("read rebased commit: %w", err)
+		}
+	}
+	return tip.Hash, nil
+}
+
+// stackBoundary is the commit a Child's own commits start after: recorded, the Parent head it was last built on, or its
+// merge base with parent when that is nearer. A force-pushed Parent leaves recorded nearer; a Child its author rebased
+// leaves the merge base nearer. The result is always an ancestor of child.
+func stackBoundary(repo *gogit.Repository, recorded plumbing.Hash, parent, child *object.Commit) (*object.Commit, error) {
+	base, err := findMergeBase(repo, parent, child)
+	if err != nil {
+		return nil, err
+	}
+	if recorded.IsZero() || recorded == base.Hash {
+		return base, nil
+	}
+	rec, err := repo.CommitObject(recorded)
+	if err != nil {
+		return base, nil
+	}
+	inChild, err := isAncestor(repo, rec, child)
+	if err != nil {
+		return nil, err
+	}
+	aboveBase, err := isAncestor(repo, base, rec)
+	if err != nil {
+		return nil, err
+	}
+	if inChild && aboveBase {
+		return rec, nil
+	}
+	return base, nil
+}
+
+// StackBoundary is stackBoundary for branches, resolving parent and child as refs or hashes.
+func (s *CodeService) StackBoundary(ctx context.Context, owner, repoName, recorded, parent, child string) (plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	p, _, err := resolveRef(repo, parent)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	c, _, err := resolveRef(repo, child)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	b, err := stackBoundary(repo, plumbing.NewHash(recorded), p, c)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return b.Hash, nil
+}
+
+// Contains reports whether branch descends from other; both are refs or hashes.
+func (s *CodeService) Contains(ctx context.Context, owner, repoName, branch, other string) (bool, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return false, err
+	}
+	b, _, err := resolveRef(repo, branch)
+	if err != nil {
+		return false, err
+	}
+	o, _, err := resolveRef(repo, other)
+	if err != nil {
+		return false, err
+	}
+	return isAncestor(repo, o, b)
+}
+
+// Restack is what RestackBranch did to a branch.
+type Restack struct {
+	RefUpdate
+	Commits int
+	// Boundary is the commit the branch's own commits started after.
+	Boundary plumbing.Hash
+	// SameDiff reports that the branch changes exactly what it changed before.
+	SameDiff bool
+}
+
+// RestackBranch replays branch's own commits, up to pinned, onto tip and moves the branch, in repository owner/repoName.
+// Its own commits are those above stackBoundary(recorded, parent). Old equals New when it already sits on tip. A
+// conflict is a *ConflictError, a merge commit ErrRebaseMergeCommit, and a branch that left pinned ErrRefMoved; none of
+// them moves the branch. Boundary is set with those errors too.
+func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch string, recorded, parent, tip, pinned plumbing.Hash) (Restack, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return Restack{}, err
+	}
+	head, err := repo.CommitObject(pinned)
+	if err != nil {
+		return Restack{}, err
+	}
+	parentCommit, err := repo.CommitObject(parent)
+	if err != nil {
+		return Restack{}, err
+	}
+	tipCommit, err := repo.CommitObject(tip)
+	if err != nil {
+		return Restack{}, err
+	}
+	from, err := stackBoundary(repo, recorded, parentCommit, head)
+	if err != nil {
+		return Restack{}, err
+	}
+	out := Restack{RefUpdate: RefUpdate{Branch: branch, Old: pinned, New: pinned}, Boundary: from.Hash, SameDiff: true}
+	if from.Hash == tip {
+		return out, nil
+	}
+	commits, err := commitRange(repo, from.Hash, pinned)
+	if err != nil {
+		return out, err
+	}
+	out.Commits = len(commits)
+	next, err := s.replay(ctx, repo, tipCommit, commits)
+	if err != nil {
+		return out, err
+	}
+	nextCommit, err := repo.CommitObject(next)
+	if err != nil {
+		return out, err
+	}
+	before, err := diffFingerprint(from, head)
+	if err != nil {
+		return out, err
+	}
+	after, err := diffFingerprint(tipCommit, nextCommit)
+	if err != nil {
+		return out, err
+	}
+	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(branch), pinned, next); err != nil {
+		return out, err
+	}
+	out.New, out.SameDiff = next, before == after
+	return out, nil
+}
+
+// diffFingerprint identifies the change between two commits by the path, mode and content each touched file had before
+// and after. It is stricter than a patch ID: a file that also changed elsewhere counts as a different change.
+func diffFingerprint(from, to *object.Commit) ([sha256.Size]byte, error) {
+	var none [sha256.Size]byte
+	files := func(c *object.Commit) (map[string]mergeFile, error) {
+		tree, err := c.Tree()
+		if err != nil {
+			return nil, err
+		}
+		return flattenTree(tree)
+	}
+	old, err := files(from)
+	if err != nil {
+		return none, err
+	}
+	cur, err := files(to)
+	if err != nil {
+		return none, err
+	}
+	var lines []string
+	for p := range changedPaths(old, cur) {
+		a, b := old[p], cur[p]
+		lines = append(lines, fmt.Sprintf("%q %s %s %s %s", p, a.mode, a.hash, b.mode, b.hash))
+	}
+	slices.Sort(lines)
+	return sha256.Sum256([]byte(strings.Join(lines, "\n"))), nil
+}
+
+// StackMergeMember is one pull request of a Stack to merge, its head pinned.
+type StackMergeMember struct {
+	Branch string
+	Head   plumbing.Hash
+	// Recorded is the Parent head the member was last built on; unused for the first.
+	Recorded plumbing.Hash
+	Message  string
+}
+
+// StackMerged is where one member landed: its own commits are Base..Head, and Result is the base's commit after it.
+type StackMerged struct {
+	Base, Head, Result plumbing.Hash
+}
+
+// StackMergeError names the member that couldn't merge.
+type StackMergeError struct {
+	Index int
+	Err   error
+}
+
+func (e *StackMergeError) Error() string { return e.Err.Error() }
+func (e *StackMergeError) Unwrap() error { return e.Err }
+
+// StackBases returns, for each member, the commit its own changes start from, as MergeStack will use it.
+func (s *CodeService) StackBases(ctx context.Context, owner, repoName string, baseTip plumbing.Hash, members []StackMergeMember) ([]plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]plumbing.Hash, len(members))
+	out[0] = baseTip
+	for i := 1; i < len(members); i++ {
+		parent, err := repo.CommitObject(members[i-1].Head)
+		if err != nil {
+			return nil, err
+		}
+		child, err := repo.CommitObject(members[i].Head)
+		if err != nil {
+			return nil, err
+		}
+		b, err := stackBoundary(repo, members[i].Recorded, parent, child)
+		if err != nil {
+			return nil, &StackMergeError{Index: i, Err: err}
+		}
+		out[i] = b.Hash
+	}
+	return out, nil
+}
+
+// MergeStack merges members, Bottom first, into base, each on the result of the one below, and then moves base once
+// from baseTip. Nothing moves when any of them can't merge, or when base or a member's branch moved.
+func (s *CodeService) MergeStack(ctx context.Context, owner, repoName, base string, baseTip plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) ([]StackMerged, error) {
+	bases, err := s.StackBases(ctx, owner, repoName, baseTip, members)
+	if err != nil {
+		return nil, err
+	}
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return nil, err
+	}
+	tip, err := repo.CommitObject(baseTip)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]StackMerged, len(members))
+	for i, m := range members {
+		spec := mergeSpec{strategy: strategy, author: author}
+		if spec.head, err = resolveHead(repo, m.Branch, m.Head); err != nil {
+			return nil, &StackMergeError{Index: i, Err: err}
+		}
+		if i > 0 {
+			if spec.from, err = repo.CommitObject(bases[i]); err != nil {
+				return nil, err
+			}
+		}
+		spec.message = strings.TrimSpace(m.Message)
+		if strategy == "merge" {
+			spec.message = cmp.Or(spec.message, DefaultMergeMessage(m.Branch, base))
+		}
+		result, err := s.buildMerge(ctx, repo, tip, spec)
+		if err != nil {
+			return nil, &StackMergeError{Index: i, Err: err}
+		}
+		if tip, err = repo.CommitObject(result); err != nil {
+			return nil, err
+		}
+		out[i] = StackMerged{Base: bases[i], Head: m.Head, Result: result}
+	}
+	if _, err := moveBase(repo, base, baseTip, tip.Hash); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

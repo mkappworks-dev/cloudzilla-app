@@ -29,6 +29,13 @@ type PushService struct {
 	secrets *PushScanService
 	runs    *WorkflowRunService
 	pushes  *PushMirrorService
+	stacks  *StackService
+}
+
+// WithStacks makes a push to a stacked pull request's branch update its Stack record.
+func (s *PushService) WithStacks(st *StackService) *PushService {
+	s.stacks = st
+	return s
 }
 
 func (s *PushService) WithWorkflowRuns(r *WorkflowRunService) *PushService {
@@ -96,6 +103,7 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 			slog.Error("post-receive: commit stats ingest failed",
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
+		s.syncStacks(ctx, repo, commands)
 		// After OnPostReceive, so a fork PR's base already holds the new head when its hooks hear of it.
 		s.dispatchSynchronize(ctx, repo, commands)
 	})
@@ -117,6 +125,20 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
 	})
+}
+
+func (s *PushService) syncStacks(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
+	if s.stacks == nil {
+		return
+	}
+	for _, cmd := range commands {
+		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
+			continue
+		}
+		if err := s.stacks.HeadPushed(ctx, repo, cmd.Name.Short()); err != nil {
+			slog.Warn("push: updating the stack record failed", "repo_id", repo.ID, "branch", cmd.Name.Short(), "error", err)
+		}
+	}
 }
 
 func (s *PushService) AfterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate) {

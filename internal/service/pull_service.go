@@ -460,7 +460,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	}
 	// Reading the repository is enough to open a pull request, but joining changes someone else's Stack.
 	if s.stacks != nil && s.repoSvc.CanWrite(ctx, repo, authorID) {
-		if err := s.stacks.Join(ctx, pr); err != nil {
+		if err := s.stacks.Join(ctx, repo, authorID, pr); err != nil {
 			slog.Warn("pr create: join stack failed; left unstacked", "pull_id", pr.ID, "error", err)
 		}
 	}

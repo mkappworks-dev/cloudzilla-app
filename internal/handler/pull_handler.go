@@ -422,6 +422,10 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
 		return
 	}
+	if pr.StackPosition > 1 {
+		writeError(w, http.StatusUnprocessableEntity, "this pull request is stacked on another one: restack it instead")
+		return
+	}
 	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pr.HeadBranch)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "the head branch no longer exists")
@@ -488,6 +492,12 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	owner, repoName := repo.OwnerName, repo.Name
 	if pr.State != model.PRStateOpen {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "only an open pull request can be merged"}
+	}
+	if pr.StackID != nil {
+		return h.mergeStack(ctx, repo, pr, strategy, message, actor, author)
+	}
+	if pr.NeedsRestack {
+		return nil, &mergeRefusal{http.StatusUnprocessableEntity, needsRestackMessage(pr)}
 	}
 	if pr.IsDraft {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "cannot merge a draft pull request"}
@@ -584,27 +594,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 			"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 	}
 
-	merged, err := h.Services.Pull.SetState(ctx, owner, repoName, pr.Number, model.PRStateMerged)
-	if err != nil {
-		return nil, fmt.Errorf("set merged state: %w", err)
-	}
-	if baseSHA != "" && headSHA != "" {
-		if err := h.Services.Pull.RecordMergedRange(ctx, merged.ID, baseSHA, headSHA); err != nil {
-			slog.Warn("merge pull: recording the merged range failed; its commits and diff will be unavailable",
-				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
-		}
-	}
-	if err := h.Services.Pull.RecordMergedCommit(ctx, merged.ID, mergedHash.String()); err != nil {
-		slog.Warn("merge pull: recording the merge commit failed; the state card won't link it",
-			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
-	}
-	h.recordPullEvent(ctx, owner, repoName, merged, actor.UserID, actor.Username, model.PullEventMerged, mergedCommits)
-	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
 	bg := context.WithoutCancel(ctx)
-	go h.Services.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
-	repoID := repo.ID
-	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number})
-	h.Services.IssueCloser.CloseForPull(bg, actor, repo, merged, commitRefs)
+	merged, err := h.finishMerge(ctx, repo, actor, landing{
+		number: pr.Number, base: baseSHA, head: headSHA, result: mergedHash.String(), commits: mergedCommits, refs: commitRefs,
+	})
+	if err != nil {
+		return nil, err
+	}
 	h.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
 	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
@@ -613,6 +609,42 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 				"owner", owner, "repo", repoName, "pull_number", pr.Number, "branch", pr.HeadBranch, "reason", err)
 		}
 	}
+	return merged, nil
+}
+
+// landing is a pull request whose commits a merge has put on the base branch: its own are base..head, and result is
+// the base's commit after it.
+type landing struct {
+	number             int
+	base, head, result string
+	commits            string
+	refs               []service.ClosingRef
+}
+
+// finishMerge does everything a merge entails for one pull request once the base branch holds its commits.
+func (h *Handler) finishMerge(ctx context.Context, repo *model.Repository, actor service.CloseActor, l landing) (*model.PullRequest, error) {
+	owner, repoName := repo.OwnerName, repo.Name
+	merged, err := h.Services.Pull.SetState(ctx, owner, repoName, l.number, model.PRStateMerged)
+	if err != nil {
+		return nil, fmt.Errorf("set merged state: %w", err)
+	}
+	if l.base != "" && l.head != "" {
+		if err := h.Services.Pull.RecordMergedRange(ctx, merged.ID, l.base, l.head); err != nil {
+			slog.Warn("merge pull: recording the merged range failed; its commits and diff will be unavailable",
+				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
+		}
+	}
+	if err := h.Services.Pull.RecordMergedCommit(ctx, merged.ID, l.result); err != nil {
+		slog.Warn("merge pull: recording the merge commit failed; the state card won't link it",
+			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
+	}
+	h.recordPullEvent(ctx, owner, repoName, merged, actor.UserID, actor.Username, model.PullEventMerged, l.commits)
+	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
+	bg := context.WithoutCancel(ctx)
+	go h.Services.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
+	repoID := repo.ID
+	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number})
+	h.Services.IssueCloser.CloseForPull(bg, actor, repo, merged, l.refs)
 	return merged, nil
 }
 

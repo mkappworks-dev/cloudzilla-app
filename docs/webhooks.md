@@ -11,7 +11,8 @@ them for every repository the organization owns.
   commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo. A closed issue's `issue` has
   `close_reason`, `completed` or `not_planned`
 - `pull_request` — fired on PR create, close, merge, `synchronize` when a push moves its head branch (see
-  [below](#pull_request-synchronize)), and `review_requested` or `review_request_removed` (see
+  [below](#pull_request-synchronize)), the stack actions (see [below](#pull_request-stack-actions)), and
+  `review_requested` or `review_request_removed` (see
   [below](#pull_request-review_requested-and-review_request_removed)). The payload's `pull_request` has `head_branch`,
   `base_branch` and `head_sha`, and `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another
   repository. A fork pull request fires the base repository's hooks only; a push to the fork fires the fork's own `push`
@@ -92,6 +93,28 @@ the new head reaches the base, and adds `before` and `after`:
   "before": "9c2e1d0…",
   "after": "0cfa3e4…",
   "pull_request": { "number": 3, "head_branch": "cache", "base_branch": "main", "head_sha": "0cfa3e4…", "…": "…" },
+  "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
+}
+```
+
+## pull_request stack actions
+
+Sent when a pull request's place in a Stack changes ([pr-merge](./pr-merge.md#stacks)):
+
+| `action`        | Sent when                                        | Adds                                                      |
+| --------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| `stacked`       | It joined a Stack                                | `stacked_on`, the number of the pull request below        |
+| `unstacked`     | It was closed, or its Stack dissolved            |                                                           |
+| `base_changed`  | The one below merged or closed                   | `before` and `after`, base branch names                   |
+| `restacked`     | The server rewrote its branch onto the one below | `before` and `after`, head commits; `synchronize` follows |
+| `needs_restack` | The server couldn't, so its author must          | `reason`                                                  |
+
+```json
+{
+  "action": "base_changed",
+  "before": "scopes-table",
+  "after": "main",
+  "pull_request": { "number": 341, "head_branch": "scopes-api", "base_branch": "main", "…": "…" },
   "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
 }
 ```

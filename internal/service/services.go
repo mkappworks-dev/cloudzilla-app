@@ -237,6 +237,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	assigneeSvc := NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc)
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
 	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
+	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc)
+	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
+	stateEffects.WithStacks(stackSvc)
 	return &Services{
 		User:               userSvc,
 		AdminUser:          NewAdminUserService(stores.User, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
@@ -327,7 +330,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		RegistryGC:         NewRegistryGCService(stores.Registry, cfg.Registry),
 		LFSGC:              NewLFSGCService(stores.LFS, cfg.LFS).WithRepos(stores.Repo, cfg.Git.ReposRoot),
 		LFS:                lfsSvc,
-		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc),
+		Push:               pushSvc,
 		InstanceSigner:     instanceSigner,
 		Secrets:            secrets,
 	}

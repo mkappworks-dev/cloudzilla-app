@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -206,7 +207,7 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 		return append(blocks, unknownHead(MergeBlockSigned)), nil
 	}
 	// The pinned commit, not the live ref: a push after this check must not bring commits that were never checked.
-	commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
+	commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: read pull request commits: %w", err)
 	}
@@ -318,7 +319,7 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 	if headSHA == "" {
 		return []MergeBlock{unknownHead(MergeBlockCodeOwners)}, nil
 	}
-	diff, err := s.rules.code.GetPullDiff(ctx, repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
+	diff, err := s.rules.code.GetPullDiff(ctx, repo.OwnerName, repo.Name, cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: diff pull request: %w", err)
 	}

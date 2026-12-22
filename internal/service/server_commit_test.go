@@ -71,6 +71,14 @@ var serverCommitSites = []serverCommitSite{
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
+	{"restack", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
+		main := branchTip(t, r.repo, "main")
+		res, err := r.svc.RestackBranch(context.Background(), r.owner, r.name, "feature", plumbing.ZeroHash, main, main, r.featureTip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.gitDir, res.New
+	}},
 	{"apply suggestions", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
 		upd, err := r.svc.ApplySuggestions(context.Background(), r.owner, r.name, "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor, nil)
 		if err != nil {

@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Restack engine, Approvals, Permissions and scopes)
@@ -30,13 +30,22 @@ Spec: [../spec.md](../spec.md) (Restack engine, Approvals, Permissions and scope
 
 ## Acceptance criteria
 
-- [ ] Restack after a Parent gained commits replays only the Child's commits (integration test)
-- [ ] Restack after the Parent was force-pushed still replays only the Child's commits (integration test)
-- [ ] A conflict, a merge commit in range and a `block_force_push` head branch each set Needs restack with the reason
+- [x] Restack after a Parent gained commits replays only the Child's commits (integration test)
+- [x] Restack after the Parent was force-pushed still replays only the Child's commits (integration test)
+- [x] A conflict, a merge commit in range and a `block_force_push` head branch each set Needs restack with the reason
       and move no ref (integration tests)
-- [ ] A Child pushed mid-restack is left alone (integration test)
-- [ ] The cascade restacks three members and stops at a conflict, leaving the one above out of date (integration test)
-- [ ] Approvals move when the diff is unchanged and go stale when it changed, under `ignore_stale_approvals`
+- [x] A Child pushed mid-restack is left alone (integration test)
+- [x] The cascade restacks three members and stops at a conflict, leaving the one above out of date (integration test)
+- [x] Approvals move when the diff is unchanged and go stale when it changed, under `ignore_stale_approvals`
       (service tests)
-- [ ] Restacked commits are instance-signed under `require_signed_commits` (integration test)
-- [ ] Endpoint status codes; `pulls:write` is refused and `repo:write` admitted (handler and scope tests)
+- [x] Restacked commits are instance-signed under `require_signed_commits` (integration test)
+- [x] Endpoint status codes; `pulls:write` is refused and `repo:write` admitted (handler and scope tests)
+
+## Comments
+
+Claude, 2026-12-22: differs from the ticket in three places.
+
+- The approval fingerprint compares path, mode and content of every changed file before and after, not patch IDs. It is
+  stricter, and the replay is file-level, so a clean one always matches.
+- A push rule that refuses the acting user also marks Needs restack, and admin bypass doesn't apply.
+- A push that puts a branch back on its base clears Needs restack (`HeadPushed`); no ticket said what did.

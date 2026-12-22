@@ -53,6 +53,13 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	if len(others) > 0 {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "another open pull request uses this branch as its head"}
 	}
+	stacked, err := h.Services.Stack.IsMemberBase(ctx, repo.ID, name)
+	if err != nil {
+		return fmt.Errorf("check stacks on branch: %w", err)
+	}
+	if stacked {
+		return &mergeRefusal{http.StatusUnprocessableEntity, stackedBaseMessage}
+	}
 	if err := h.Services.Code.DeleteBranchAt(ctx, repo.OwnerName, repo.Name, name, at); err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			return &mergeRefusal{http.StatusConflict, branchMovedMsg}

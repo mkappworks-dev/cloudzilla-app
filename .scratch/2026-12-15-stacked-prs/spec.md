@@ -93,7 +93,7 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
   `stack_id` (nullable FK, `ON DELETE SET NULL`), `stack_position` (1 is the Bottom of the stack), `stack_base_sha`,
   `needs_restack` (boolean) and `restack_reason` (text: the conflicting path, "merge commit", or the protection rule's
   pattern). A unique index on `(stack_id, stack_position)` keeps the chain a chain.
-- `stack_base_sha` is the Parent head commit a member was last built on. The Bottom has none (empty).
+- `stack_base_sha` is the Parent commit a member was last built on: at joining, the merge base of the two branches. The Bottom has none (empty).
 - A Stack has two or more members. When a merge or close leaves one, the Stack is dissolved (`stack_id` cleared) and an
   `unstacked` event recorded.
 - Members are open, same-repository pull requests only: `!pr.CrossRepo`, not a `head_repo_id` test, which misreads
@@ -104,7 +104,7 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 ### Joining
 
 - `PullService.Create`: when the new pull request's base is the head branch of an open, same-repository pull request P
-  that has no Child, it joins P's Stack, or a new Stack is made of P and it. `stack_base_sha` is P's current head. If P
+  that has no Child, it joins P's Stack, or a new Stack is made of P and it. `stack_base_sha` is its merge base with P. If P
   already has a Child, or P is closed, the new pull request stays out (chains only). So does one whose author can't
   write to the repository, since opening a pull request needs only read access.
 - `POST /api/repos/:owner/:repo/stacks` with an ordered list of pull request numbers creates a Stack or extends one at
@@ -134,14 +134,14 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 
 ### Approvals
 
-- Before a Restack the Child's diff against its base is fingerprinted (the sorted per-file patch IDs). When the
+- Before a Restack the Child's diff against its base is fingerprinted (each changed file's path, mode and content, before and after). When the
   fingerprint after matches, every review whose `commit_sha` was the old head moves to the new head, so
   `ignore_stale_approvals` still counts it. Otherwise reviews are left alone and go stale as after a push.
 
 ### Merging
 
-- The multi-PR merge goes into `StackService.MergeThrough(pr, strategy, actor)`. The `mergePull` handler calls it for a
-  stacked pull request; a pull request outside a Stack merges exactly as today.
+- The multi-PR merge is `mergeStack`, which the `mergePull` handler calls for a stacked pull request, over
+  `CodeService.MergeStack`; a pull request outside a Stack merges exactly as today.
 - Merging member N merges members 1..N in order. Each member's head is resolved and pinned once, as `mergePull` does
   for one. Each is checked as a copy whose `BaseBranch` is the Bottom's base, so `CheckMerge` and `mergeBlocks`
   (signed commits, linear history) read the Bottom's base branch protection, with its own reviews and checks. The
@@ -176,8 +176,8 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 
 - Closing member N removes it from the Stack. Its Child's base moves to N's base, and the cascade restacks it with
   `oldBase` = N's head, so N's commits leave the Child. A conflict marks it Needs restack.
-- A push to a Parent's branch changes nothing stored. A Child is "out of date" when its Parent's head isn't its
-  `stack_base_sha`, computed when the page renders. The Bottom is never out of date.
+- A push to a Parent's branch changes nothing stored. A Child is "out of date" when its branch lacks
+  commits of its Parent's, computed when the page renders. The Bottom is never out of date.
 - `CodeService.DeleteBranch` callers (the Branches page and API) refuse a branch that is an open stacked pull request's
   base, as for delete-on-merge.
 
@@ -236,7 +236,7 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 - Integration tests for `RestackBranch` after a Parent merged by each of the four strategies, after a force-pushed
   Parent, on a conflict, on a merge commit in range, on a protected head branch, and on a Child pushed meanwhile; the
   cascade over three members, stopping at a conflict.
-- `MergeThrough`: three members merged from the top and the middle, each strategy, with each member's recorded range
+- `mergeStack`: three members merged from the top and the middle, each strategy, with each member's recorded range
   holding only its own commits; a failing check or draft on member 1 refuses with nothing moved; protection taken from
   the Bottom's base; a disallowed strategy refused; closing keywords in a member above the Bottom close their issue.
 - Approvals: kept when the diff is unchanged, stale when it changed.
@@ -261,8 +261,8 @@ conflict, a merge commit in range, a protected branch) marks that member **Needs
 
 ## Further Notes
 
-- `mergePull` currently lives in `internal/handler/pull_handler.go`; the multi-merge goes into the service layer
-  instead of growing it there.
+- `mergePull` currently lives in `internal/handler/pull_handler.go`, and the multi-merge
+  beside it: both use the same checks and side effects.
 - GitHub ships the same model (server record, chains only, cascading restack), generally available since 2026-10-06.
 
 ## Tickets

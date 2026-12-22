@@ -88,7 +88,7 @@ func (h *Handler) SubmitStack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	st, created, err := h.Services.Stack.Submit(r.Context(), repo.ID, req.Pulls)
+	st, created, err := h.Services.Stack.Submit(r.Context(), repo, webCommitActor(claims), req.Pulls)
 	var broken *service.StackChainError
 	switch {
 	case errors.As(err, &broken), errors.Is(err, service.ErrStackTooFew):
@@ -102,5 +102,47 @@ func (h *Handler) SubmitStack(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusCreated, newStackResponse(st))
 	default:
 		writeJSON(w, http.StatusOK, newStackResponse(st))
+	}
+}
+
+// RestackPull replays a pull request's own commits onto the tip of the one below it, then does the same for each above.
+func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull request number")
+		return
+	}
+	repo, ok := h.contentWritableRepoJSON(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), claims.UserID)
+	if !ok {
+		return
+	}
+	err = h.Services.Stack.Restack(r.Context(), repo, webCommitActor(claims), number)
+	var refused *service.RestackRefusedError
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		writeError(w, http.StatusNotFound, "pull request not found")
+	case errors.As(err, &refused):
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+	case errors.Is(err, service.ErrRefMoved):
+		writeError(w, http.StatusConflict, branchMovedMsg)
+	case errors.Is(err, service.ErrStackUpToDate), errors.Is(err, service.ErrStackBottom), errors.Is(err, service.ErrNotStacked):
+		writeError(w, http.StatusConflict, err.Error())
+	case err != nil:
+		slog.Error("restack failed", "repo_id", repo.ID, "number", number, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+	case r.Header.Get("HX-Request") == "true":
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"head_sha": pr.HeadSHA})
 	}
 }
