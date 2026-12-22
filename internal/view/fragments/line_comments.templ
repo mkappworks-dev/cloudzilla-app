@@ -137,7 +137,7 @@ templ LineThread(data view.ThreadFragData) {
 				if (data.CanReply && data.PullOpen) || data.CanResolve {
 					<div x-show="!replying" class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30">
 						if data.CanReply && data.PullOpen {
-							<button type="button" x-on:click="replying = true; $nextTick(() => $el.closest('td').querySelector('textarea[name=body]').focus())" class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+							<button type="button" x-on:click={ "replying = true; $nextTick(() => document.getElementById('lc-reply-" + id + "').focus())" } class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
 						} else {
 							<span class="flex-1 max-sm:hidden"></span>
 						}

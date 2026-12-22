@@ -60,6 +60,27 @@ func TestGoogleOAuthRoutes_BeginNeedsConfiguration(t *testing.T) {
 	}
 }
 
+func TestGoogleOAuthRoutes_SignInPagesOfferGoogleOnlyWhenConfigured(t *testing.T) {
+	for _, clientID := range []string{"", "client-123"} {
+		h, _, _ := newGoogleRouter(t, clientID)
+		pages := map[string]*httptest.ResponseRecorder{
+			"login":           serve(h, httptest.NewRequest(http.MethodGet, "/login", nil)),
+			"register":        serve(h, httptest.NewRequest(http.MethodGet, "/register", nil)),
+			"failed login":    postForm(h, "/login", url.Values{"email": {"nobody@example.test"}, "password": {"wrong-password"}}),
+			"failed register": postForm(h, "/register", url.Values{"username": {"x"}, "password": {"short"}}),
+		}
+		for name, rr := range pages {
+			body := rr.Body.String()
+			if !strings.Contains(body, `name="password"`) {
+				t.Errorf("%s = %d without its form", name, rr.Code)
+			}
+			if got := strings.Contains(body, `href="/auth/google`); got != (clientID != "") {
+				t.Errorf("%s with client id %q: link shown=%v", name, clientID, got)
+			}
+		}
+	}
+}
+
 func TestGoogleOAuthRoutes_BeginRedirectsWithMatchingState(t *testing.T) {
 	h, _, _ := newGoogleRouter(t, "client-123")
 	rr := serve(h, httptest.NewRequest(http.MethodGet, "/auth/google?next="+url.QueryEscape("/org/repo?tab=x&y=1"), nil))

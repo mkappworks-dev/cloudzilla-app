@@ -752,9 +752,9 @@ func lineNoun(n int) string {
 func gutterWidth(layout string, buttons int) string {
 	switch {
 	case layout == "split" && buttons > 1:
-		return "w-6"
+		return "w-7"
 	case layout == "split":
-		return "w-12"
+		return "w-14"
 	case buttons > 1:
 		return "w-12 max-sm:w-6"
 	default:

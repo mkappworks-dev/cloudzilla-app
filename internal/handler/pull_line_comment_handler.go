@@ -220,8 +220,9 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 
 	if r.Header.Get("HX-Request") == "true" {
 		if threadDeleted {
-			// A body holding nothing but partials leaves the row's own swap empty, which removes it.
 			if existing.IsPending() {
+				// htmx skips the row's own swap when the body holds only partials.
+				w.Header().Set("HX-Reswap", "delete")
 				h.render(w, r, h.reviewControlsOOB(r, repo, owner, repoName, number, claims.UserID))
 				return
 			}

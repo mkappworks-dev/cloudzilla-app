@@ -6,6 +6,11 @@
   // Below this width input.css shows the unified diff whatever the toggle says.
   var wide = matchMedia('(width >= 48rem)');
 
+  // Crossing the breakpoint hides the old table, and so blurs the field being typed in, before the change event runs.
+  var field = null;
+  root.addEventListener('focusin', function (e) { field = e.target; });
+  root.addEventListener('focusout', function (e) { if (e.target.checkVisibility()) field = null; });
+
   function move(from, to) {
     var rows = from.querySelectorAll('tr[data-line]');
     if (!rows.length) return;
@@ -37,7 +42,10 @@
   }
 
   new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['data-view'] });
-  wide.addEventListener('change', place);
+  wide.addEventListener('change', function () {
+    place();
+    if (field && document.activeElement === document.body) field.focus({ preventScroll: true });
+  });
   document.addEventListener('htmx:after:swap', place);
   place();
 })();

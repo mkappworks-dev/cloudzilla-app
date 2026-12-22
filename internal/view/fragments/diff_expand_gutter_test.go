@@ -11,8 +11,8 @@ func TestGutterWidth_FitsTheGutterAtEveryWidth(t *testing.T) {
 	}{
 		{"unified", 1, "w-24 max-sm:w-12"},
 		{"unified", 2, "w-12 max-sm:w-6"},
-		{"split", 1, "w-12"},
-		{"split", 2, "w-6"},
+		{"split", 1, "w-14"},
+		{"split", 2, "w-7"},
 	} {
 		if got := gutterWidth(tc.layout, tc.buttons); got != tc.want {
 			t.Errorf("gutterWidth(%q, %d) = %q, want %q", tc.layout, tc.buttons, got, tc.want)

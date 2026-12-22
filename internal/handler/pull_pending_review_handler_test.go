@@ -181,4 +181,7 @@ func TestPendingComment_HTMXRerendersTheReviewControlsButAPublishedOneDoesNot(t 
 	if !strings.Contains(del.Body.String(), partialButton) {
 		t.Errorf("pending delete = %d; want the review controls re-rendered:\n%s", del.Code, del.Body.String())
 	}
+	if got := del.Header().Get("HX-Reswap"); got != "delete" {
+		t.Errorf("pending delete HX-Reswap = %q; want delete, or the thread stays on the page", got)
+	}
 }
