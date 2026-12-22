@@ -553,13 +553,13 @@ func TestDiscussions_ThreadedReplies(t *testing.T) {
 
 	page := e.page(t, e.pagePath("/discussions/%d", n), e.owner.token, false).Body.String()
 	for _, want := range []string{"Hide 3 replies", fmt.Sprintf(`replied to <a href="#reply-%d"`, root),
-		fmt.Sprintf(`replied to <a href="#reply-%d" class="text-foreground hover:underline">%s</a>`, nested, e.writer.name), "4 replies", "Answered", `aria-label="Unmark as answer"`, `name="parent_id"`} {
+		fmt.Sprintf(`replied to <a href="#reply-%d" class="text-foreground hover:underline">%s</a>`, nested, e.writer.name), "4 replies", "Answered", "Unmark answer", `name="parent_id"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("detail page lacks %q", want)
 		}
 	}
-	if strings.Contains(page, "Mark as answer") {
-		t.Error("a nested reply offers Mark as answer while the root is the answer")
+	if strings.Contains(page, "Mark as answer") || strings.Contains(page, "Replace answer") {
+		t.Error("a nested reply can be marked as the answer")
 	}
 	if anon := e.page(t, e.pagePath("/discussions/%d", n), "", false).Body.String(); strings.Contains(anon, "data-who=") || strings.Contains(anon, `name="parent_id"`) {
 		t.Error("a signed-out viewer gets Reply buttons")

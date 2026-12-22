@@ -36,9 +36,34 @@ func TestMilestones_RowMenuHoldsEditAndClose(t *testing.T) {
 		OpenMilestones:   []model.Milestone{{Number: 1, Title: "v1", State: "open", ClosedCount: 2}},
 		ClosedMilestones: []model.Milestone{{Number: 2, Title: "v0", State: "closed"}},
 	}))
-	for _, want := range []string{`href="/o/r/milestones/1?edit=1"`, "Close milestone", "Reopen milestone", `name="return" value="list"`, "Ready to close"} {
+	for _, want := range []string{`href="/o/r/milestones/1?edit=1"`, "Close milestone", "Reopen milestone", `name="return" value="list"`, "Ready to close", "relative z-10 has-[[aria-expanded=true]]:z-30"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("milestone list is missing %q", want)
 		}
+	}
+}
+
+func TestMilestones_ClosedCardDimsOnlyItsTitle(t *testing.T) {
+	out := render(t, pages.Milestones(view.MilestonesData{
+		Owner: "o", RepoName: "r",
+		ClosedMilestones: []model.Milestone{{Number: 2, Title: "v0", State: "closed", OpenCount: 3, ClosedCount: 1}},
+	}))
+	if strings.Contains(out, "opacity-70") {
+		t.Error("a closed card fades its open count along with its title")
+	}
+	for _, want := range []string{"line-through text-muted-foreground", `<span class="whitespace-nowrap">3 open</span>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("closed milestone card is missing %q", want)
+		}
+	}
+}
+
+func TestMilestones_CardDescriptionIsPlainText(t *testing.T) {
+	out := render(t, pages.Milestones(view.MilestonesData{
+		Owner: "o", RepoName: "r",
+		OpenMilestones: []model.Milestone{{Number: 1, Title: "v1", State: "open", Description: "**Past its date**, see [the plan](/x)"}},
+	}))
+	if !strings.Contains(out, ">Past its date, see the plan</p>") {
+		t.Error("the milestone card shows Markdown syntax")
 	}
 }

@@ -244,7 +244,7 @@
                   </div>
                 </div>
             <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/10 text-destructive border-destructive/30">P0</span>
-            <span data-entry="P1" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-500 border-blue-500/30">P1</span>
+            <span data-entry="P1" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-700 border-blue-500/30">P1</span>
             <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30">P2</span>
             <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-muted text-muted-foreground border-border">P3</span>
                 <span data-empty class="text-xs text-muted-foreground">No priority</span>
@@ -569,6 +569,20 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     T.labels.concat(T.assignees).forEach(function (key) {
       var item = document.querySelector('[data-menu-panel] [role=menuitemcheckbox][data-key="' + key + '"]');
       if (item) item.click();
+    });
+  })();
+</script>
+<script>
+  // The app's issue-new.js asks in the confirm dialog; here the browser's own prompt stands in.
+  (function () {
+    var form = document.getElementById('issue-new-form');
+    var title = document.getElementById('title'), body = form.querySelector('textarea');
+    var start = [title.value, body.value, form.querySelectorAll('[data-entry]:not([hidden])').length].join('|');
+    document.querySelectorAll('[data-template-chips] a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if ([title.value, body.value, form.querySelectorAll('[data-entry]:not([hidden])').length].join('|') === start) return;
+        if (!confirm((a.getAttribute('aria-current') ? 'Start again from ' : 'Switch to ') + a.textContent.trim() + '?\n\nThis replaces the title, description and other choices on this form.')) e.preventDefault();
+      });
     });
   })();
 </script>

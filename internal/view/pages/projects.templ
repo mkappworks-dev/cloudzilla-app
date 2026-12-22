@@ -3,7 +3,7 @@ package pages
 import (
 	"strconv"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -178,8 +178,8 @@ templ Projects(data view.ProjectsData) {
 										</div>
 									}
 									if data.CanWrite {
-										<div class="relative z-10 -my-1 shrink-0">
-											@projectRowMenu(data.Owner, data.RepoName, p)
+										<div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0">
+											@projectMenu(data.Owner, data.RepoName, p.Project, "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "window.location.reload()")
 										</div>
 									}
 								</li>
@@ -192,13 +192,14 @@ templ Projects(data view.ProjectsData) {
 	}
 }
 
-// projectRowMenu keeps the permanent Delete one step away from the row on every width, after the everyday actions.
-templ projectRowMenu(owner, repo string, p service.ProjectListView) {
+// projectMenu is the menu of a project row and of the board itself. It keeps the permanent Delete one step away on every
+// width, after the everyday actions. afterDelete is a script: a list reloads, a board has no page left and goes to one.
+templ projectMenu(owner, repo string, p model.Project, triggerClass, afterDelete string) {
 	{{ id, name := p.ID, p.Name }}
 	@components.DropdownMenu() {
 		@components.DropdownMenuTrigger(templ.Attributes{
 			"aria-label": "Actions for project " + name,
-			"class":      "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+			"class":      triggerClass,
 		}) {
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
 		}
@@ -217,10 +218,10 @@ templ projectRowMenu(owner, repo string, p service.ProjectListView) {
 				type="button"
 				role="menuitem"
 				x-on:click="open = false"
-				onclick={ setProjectClosedJS(owner, repo, id, !p.IsClosed()) }
+				onclick={ setProjectClosedJS(owner, repo, id, p.ClosedAt == nil) }
 				class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"
 			>
-				if p.IsClosed() {
+				if p.ClosedAt != nil {
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
 					Reopen project
 				} else {
@@ -236,7 +237,7 @@ templ projectRowMenu(owner, repo string, p service.ProjectListView) {
 				"data-confirm-title":   "Delete " + name + "?",
 				"data-confirm-label":   "Delete project",
 				"data-confirm-danger":  "true",
-				"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400)window.location.reload()"),
+				"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){" + afterDelete + "}"),
 			}) {
 				@components.TrashIcon()
 				Delete project…
@@ -245,7 +246,7 @@ templ projectRowMenu(owner, repo string, p service.ProjectListView) {
 	}
 }
 
-// editProjectDialog is shared by every row: a row's Edit item fills it through the edit-project event.
+// editProjectDialog is shared by every projectMenu on the page: a menu's Edit item fills it through the edit-project event.
 templ editProjectDialog(owner, repoName string) {
 	@components.Dialog("edit-project-dialog") {
 		<form

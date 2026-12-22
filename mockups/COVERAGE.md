@@ -253,8 +253,9 @@ Some controls and forms have no behaviour. In particular:
   `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
-  body. `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues
-  off and lists contact links.
+  body. Switching template after an edit asks with the browser's prompt, where the app uses its confirm dialog.
+  `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues off and
+  lists contact links.
 - **Mock-only state:** `milestone_detail.html?complete=1` draws an open milestone whose issues and pull requests are all
   closed: the All done callout with Close milestone, and each tab opens on Closed. `?edit=1` opens the title and
   description editors, where the list's Edit action lands.
@@ -334,7 +335,8 @@ Some controls and forms have no behaviour. In particular:
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.
 - **Project board cards.** Every card opens the card dialog, with the linked issue or PR shown as a link inside it. In
-  the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item.
+  the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item. Its project
+  menu edits, closes and deletes in the page only, and the card dialog's footer never shows "Saving…" or a failed save.
 - **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
   state" bar (or `?state=` and `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The
   real pages derive both from the data and the session, and have no such bar.

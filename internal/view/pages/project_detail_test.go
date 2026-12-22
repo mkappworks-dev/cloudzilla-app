@@ -109,8 +109,11 @@ func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
 			t.Errorf("board missing %q", want)
 		}
 	}
-	if strings.Contains(out, "moveCard($el, 2)") {
-		t.Error("the Move menu offers the card's own column")
+	// Every column is a target and the menu hides the card's own, which changes without a reload.
+	for _, id := range []string{"2", "3"} {
+		if !strings.Contains(out, `x-show="columnID !== &#39;`+id+`&#39;"`) || !strings.Contains(out, "moveCard($el, "+id+")") {
+			t.Errorf("column %s is not a target the menu can hide", id)
+		}
 	}
 	if strings.Contains(out, "break-all") {
 		t.Error("card text breaks inside words")
@@ -584,16 +587,19 @@ func TestProjectDetail_FilterBarReadsTheCards(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(renderBoard(t, boardData(true)), "in-data-filtering:hidden") {
-		t.Error("the drag grip must hide while a filter pauses dragging")
+	if !strings.Contains(renderBoard(t, boardData(true)), "not-in-data-filtering:cursor-grab") {
+		t.Error("a card must not offer a grab while a filter pauses dragging")
+	}
+	if strings.Contains(renderBoard(t, boardData(false)), "cursor-grab") {
+		t.Error("a reader is offered a grab")
 	}
 }
 
-func TestProjectDetail_NotPlannedCardShowsTheMutedBadge(t *testing.T) {
+func TestProjectDetail_NotPlannedCardSaysSo(t *testing.T) {
 	d := boardData(false)
 	d.Columns[0].Cards[1].LinkCloseReason = "not_planned"
 	if out := renderBoard(t, d); !strings.Contains(out, "Closed · not planned") {
-		t.Error("a not planned issue's card lacks the Closed · not planned badge")
+		t.Error("a not planned issue's card does not say Closed · not planned")
 	}
 }
 
@@ -612,14 +618,82 @@ func TestProjectDetail_StagePickerNamesEveryColumnWithItsCount(t *testing.T) {
 		`<span data-stage-count="3" class="`,
 		`x-bind:data-stage-off="stage !== &#39;3&#39;"`,
 		"max-sm:group-data-staged/board:data-stage-off:hidden",
+		// The stages wrap so no count is cut, and the scroll cues take a row above the column headers.
+		`role="group" aria-label="Stages" class="flex flex-wrap gap-1"`,
+		"Earlier columns",
+		"More columns",
+		// Menus open below the summary row, and below sm push the stage strip down instead of covering it.
+		`class="flex min-h-6 flex-wrap`,
+		"max-sm:has-[[open]]:basis-full",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("board missing %q", want)
+		}
+	}
+	for _, gone := range []string{"data-stage-none:opacity-50", "absolute right-0 top-2 z-10"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("board still has %q", gone)
 		}
 	}
 
 	data.Columns = nil
 	if strings.Contains(renderBoard(t, data), "data-stage=") {
 		t.Error("a board without columns has no stage picker")
+	}
+}
+
+func TestProjectDetail_ProjectMenuEditsClosesAndDeletes(t *testing.T) {
+	out := renderBoard(t, boardData(true))
+	for _, want := range []string{"Edit…", "Close project", "Delete project…", `id="edit-project-dialog"`, "Project deleted"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("board missing %q", want)
+		}
+	}
+	if strings.Contains(renderBoard(t, boardData(false)), "Actions for project") {
+		t.Error("a reader sees the project menu")
+	}
+}
+
+func TestProjectDetail_CardMenuReordersInItsColumn(t *testing.T) {
+	out := renderBoard(t, boardData(true))
+	for _, where := range []string{"top", "up", "down", "bottom"} {
+		if !strings.Contains(out, "reorderCard($el, &#39;"+where+"&#39;)") {
+			t.Errorf("the card menu cannot move a card %s", where)
+		}
+	}
+}
+
+func TestProjectDetail_CardDialogFooterSaysWhatIsSavedAndEndsWithDelete(t *testing.T) {
+	out := renderBoard(t, boardData(true))
+	summary, convert, del := strings.Index(out, `x-text="saveSummary"`), strings.Index(out, `x-ref="convertButton"`), strings.Index(out, `x-ref="deleteButton"`)
+	if summary < 0 || summary > convert || convert > del {
+		t.Errorf("want the save summary, Convert, then Delete (at %d, %d, %d)", summary, convert, del)
+	}
+}
+
+func TestProjectDetail_CardMarksItsDescriptionWithoutShowingIt(t *testing.T) {
+	d := boardData(false)
+	d.Columns[0].Cards = d.Columns[0].Cards[:1]
+	out := renderBoard(t, d)
+	if !strings.Contains(out, "data-card-has-description") {
+		t.Error("a card with a description does not say so")
+	}
+	if strings.Contains(out, ">"+d.Columns[0].Cards[0].Description+"<") {
+		t.Error("the card prints its description")
+	}
+	d.Columns[0].Cards[0].Description = ""
+	if strings.Contains(renderBoard(t, d), "data-card-has-description") {
+		t.Error("a card without a description claims one")
+	}
+}
+
+// line-clamp needs its own display value, so the clamp sits on a span: "block" on the same element switches it off.
+func TestProjectDetail_CardTitleStopsAtTwoLines(t *testing.T) {
+	d := boardData(false)
+	out := renderBoard(t, d)
+	for _, c := range d.Columns[0].Cards {
+		if !strings.Contains(out, `<span class="line-clamp-2 break-words">`+c.Title+`</span>`) || !strings.Contains(out, `title="`+c.Title+`"`) {
+			t.Errorf("card %q is not clamped with its full title on hover", c.Title)
+		}
 	}
 }

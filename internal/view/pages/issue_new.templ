@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -44,19 +45,19 @@ templ IssueNew(data view.IssueNewData) {
 					<div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="issue-template-label">
 						<span id="issue-template-label" class="text-[12px] font-medium text-muted-foreground mr-1">Template</span>
 						for _, t := range data.Templates {
-							@issueNewTemplateChip("?template="+t.Slug, t.About, t.Slug == data.SelectedTemplate) {
+							@issueNewTemplateChip("?template="+t.Slug, t.Name, t.About, t.Slug == data.SelectedTemplate) {
 								{ t.Name }
 							}
 						}
 						if data.TemplateConfig.BlankIssuesEnabled {
-							@issueNewTemplateChip("?blank=1", "Start from an empty body", data.SelectedTemplate == "") {
+							@issueNewTemplateChip("?blank=1", "Blank issue", "Start from an empty body", data.SelectedTemplate == "") {
 								Blank issue
 							}
 						}
 					</div>
 				}
 
-				<form id="issue-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues/new") } data-validate aria-labelledby="composer" class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+				<form id="issue-new-form" data-edited?={ data.Error != "" || data.TitleError != "" } method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues/new") } data-validate aria-labelledby="composer" class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
 					@components.CSRFField()
 					if data.SelectedTemplate != "" {
 						<input type="hidden" name="template" value={ data.SelectedTemplate }/>
@@ -141,6 +142,7 @@ templ IssueNew(data view.IssueNewData) {
 						</div>
 					</div>
 				</form>
+				<script src={ assets.URL("/static/issue-new.js") } defer></script>
 			} else {
 				<section aria-labelledby="templates">
 					<h2 id="templates" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Templates</h2>
@@ -173,8 +175,20 @@ templ IssueNew(data view.IssueNewData) {
 	}
 }
 
-templ issueNewTemplateChip(href, about string, selected bool) {
+// issueNewTemplateChip switches the form to a template by loading the page again, which drops what was typed.
+// issue-new.js asks first, with the data-confirm-* text, once something was.
+templ issueNewTemplateChip(href, name, about string, selected bool) {
 	<a
+		data-template-chip
+		if selected {
+			data-confirm-title={ "Start again from " + name + "?" }
+			data-confirm-label="Start again"
+		} else {
+			data-confirm-title={ "Switch to " + name + "?" }
+			data-confirm-label="Switch template"
+		}
+		data-confirm-msg="This replaces the title, description and other choices on this form."
+		data-confirm-danger
 		href={ templ.SafeURL(href) }
 		if about != "" {
 			title={ about }
@@ -368,7 +382,7 @@ templ issueNewPriority() {
 		}
 		<div>
 			@issueNewPriorityBadge("P0", "bg-destructive/10 text-destructive border-destructive/30")
-			@issueNewPriorityBadge("P1", "bg-blue-500/10 text-blue-500 border-blue-500/30")
+			@issueNewPriorityBadge("P1", "bg-blue-500/10 text-blue-700 border-blue-500/30")
 			@issueNewPriorityBadge("P2", "bg-warning/10 text-warning border-warning/30")
 			@issueNewPriorityBadge("P3", "bg-muted text-muted-foreground border-border")
 			<span x-show="priority === ''" class="text-xs text-muted-foreground">No priority</span>

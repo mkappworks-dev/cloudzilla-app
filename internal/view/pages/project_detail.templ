@@ -123,13 +123,16 @@ templ ProjectDetail(data view.ProjectDetailData) {
 			@dragstart="onDragStart($event)"
 			@dragover="onDragOver($event)"
 			@drop="onDrop($event)"
+			@dragend="onDragEnd()"
 			@click="onCardClick($event)"
 		>
 			@cardDialog(data)
 			if data.CanWrite {
 				@addColumnDialog()
+				@editProjectDialog(data.Owner, data.RepoName)
 			}
-			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="project-title">
+			<p class="sr-only" role="status" aria-live="polite" x-text="moved"></p>
+			<section class="flex items-start justify-between gap-4" aria-labelledby="project-title">
 				<div class="min-w-0">
 					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
@@ -149,20 +152,12 @@ templ ProjectDetail(data view.ProjectDetailData) {
 					if data.Project.Description != "" {
 						<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">{ data.Project.Description }</p>
 					}
-					<p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown by its badge.</p>
+					<p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown on the card.</p>
 				</div>
 				if data.CanWrite {
-					<button
-						type="button"
-						class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm"
-						onclick={ setProjectClosedJS(data.Owner, data.RepoName, data.Project.ID, data.Project.ClosedAt == nil) }
-					>
-						if data.Project.ClosedAt != nil {
-							Reopen
-						} else {
-							Close project
-						}
-					</button>
+					<div class="shrink-0">
+						@projectMenu(data.Owner, data.RepoName, data.Project, "inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Project deleted'}));location.href="+components.JSLiteral("/"+data.Owner+"/"+data.RepoName+"/projects")+";")
+					</div>
 				}
 			</section>
 			@boardFilterBar(data.Columns)
@@ -171,7 +166,8 @@ templ ProjectDetail(data view.ProjectDetailData) {
 					@boardStagePicker(data.Columns)
 				}
 				@boardScrollCue()
-				<div data-scroll-strip data-board-columns x-ref="columns" class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
+				// No edge fade: a mask also cuts a card's fixed menu at the board's edge, and the cue above says there is more.
+				<div data-scroll-strip data-board-columns x-ref="columns" class="mask-none! flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
 					for _, col := range data.Columns {
 						<section
 							class="flex-none w-72 rounded-md border border-border-strong bg-muted/50 max-sm:group-data-staged/board:w-full max-sm:group-data-staged/board:data-stage-off:hidden"
@@ -236,7 +232,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 							</header>
 							<ul class="space-y-2 px-2 pb-2 min-h-2" data-cards>
 								for _, card := range col.Cards {
-									@kanbanCard(data, card, col.ID, col.Name)
+									@kanbanCard(data, card, col.Name)
 								}
 							</ul>
 							<p data-filter-empty hidden class="px-3 pb-2 text-[12px] text-muted-foreground">No matching cards</p>
@@ -271,25 +267,36 @@ templ ProjectDetail(data view.ProjectDetailData) {
 	}
 }
 
-// boardScrollCue names the columns past the board's right edge (the edge fade alone read as a cut column at 820) and
-// scrolls to them. scroll-strip.js marks the board data-scroll-more, so the cue shows only while there is more.
+// boardScrollCue names the columns past the board's edges (the edge fade alone read as a cut column at 820) and scrolls
+// to them. It is a row of its own above the columns, not floated over them, so no header or count sits under it. The
+// row shows while the board overflows at all, which only a resize changes, so scrolling never moves the columns.
 templ boardScrollCue() {
-	<button
-		type="button"
-		x-on:click="$refs.columns.scrollBy({ left: $refs.columns.clientWidth - 64, behavior: 'smooth' })"
-		aria-label="Scroll to more columns"
-		class="absolute right-0 top-2 z-10 hidden h-8 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-sm hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex"
-	>
-		More columns
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
-	</button>
+	<div class="mb-2 hidden items-center justify-end gap-2 group-has-[[data-board-columns][data-scroll-more]]/board:flex">
+		<button
+			type="button"
+			x-on:click="$refs.columns.scrollBy({ left: -($refs.columns.clientWidth - 64), behavior: 'smooth' })"
+			class="hidden h-7 items-center gap-1 rounded-full border border-border bg-card pl-2 pr-3 text-[12px] font-medium text-foreground shadow-xs hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=start]]/board:inline-flex"
+		>
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"></path></svg>
+			Earlier columns
+		</button>
+		<button
+			type="button"
+			x-on:click="$refs.columns.scrollBy({ left: $refs.columns.clientWidth - 64, behavior: 'smooth' })"
+			class="hidden h-7 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-xs hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex"
+		>
+			More columns
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+		</button>
+	</div>
 }
 
 // boardStagePicker shows one column at a time below sm, once kanbanBoard has picked a stage; without JavaScript it stays
-// hidden and the columns scroll sideways. boardFilter keeps each data-stage-count equal to its column's count.
+// hidden and the columns scroll sideways. The stages wrap rather than scroll, so every name and count is in view.
+// boardFilter keeps each data-stage-count equal to its column's count; a stage with no match says so by its "0 of N".
 templ boardStagePicker(cols []service.KanbanColumnView) {
 	<div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
-		<div data-scroll-strip x-ref="stages" role="group" aria-label="Stages" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+		<div role="group" aria-label="Stages" class="flex flex-wrap gap-1">
 			for i, col := range cols {
 				<button
 					type="button"
@@ -297,7 +304,7 @@ templ boardStagePicker(cols []service.KanbanColumnView) {
 					aria-pressed={ strconv.FormatBool(i == 0) }
 					x-bind:aria-pressed={ "String(stage === '" + strconv.FormatInt(col.ID, 10) + "')" }
 					@click={ "pickStage('" + strconv.FormatInt(col.ID, 10) + "')" }
-					class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border data-stage-none:opacity-50"
+					class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border"
 				>
 					<span class="max-w-48 truncate">{ col.Name }</span>
 					<span data-stage-count={ strconv.FormatInt(col.ID, 10) } class="rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
@@ -318,27 +325,13 @@ func columnDeletePrompt(cards int) string {
 }
 
 // boardFilterBar filters the board's cards in the browser (boardFilter in kanban.js), over what the page already holds:
-// the search field and the Assignee, Label and Type menus. The state is kept in the URL hash. Below sm the summary row
-// comes first: a menu opens over what is beneath the toolbar, and Clear filters must stay reachable.
+// the search field and the Assignee, Label and Type menus. The state is kept in the URL hash. The summary row comes
+// first: a menu opens over what is beneath the toolbar, and Clear filters and the paused-drag note must stay in view.
+// It also shows with no filter set, so the first tick in a menu does not push that menu down.
+// Below sm an open menu takes a row of its own in the flow, so it pushes the stage strip down instead of covering it.
 templ boardFilterBar(cols []service.KanbanColumnView) {
 	<div x-data="boardFilter" data-options={ boardFilterOptionsJSON(cols) } class="flex flex-col gap-2" @click.outside="menu = ''" @keydown.escape="menu = ''">
-		<div class="relative flex flex-wrap items-center gap-2">
-			<form role="search" @submit.prevent="submitSearch()" class="relative min-w-56 flex-1 sm:max-w-sm">
-				<label for="board-search" class="sr-only">Search or filter cards</label>
-				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-				<input id="board-search" type="search" x-model="draft" placeholder="Search, e.g. assignee:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"/>
-			</form>
-			<div class="sm:relative">
-				@boardFilterMenu("Assignee", "assignee", "assignee.length")
-			</div>
-			<div class="sm:relative" x-show="options.labels.length || label.length" x-cloak>
-				@boardFilterMenu("Label", "label", "label.length")
-			</div>
-			<div class="sm:relative">
-				@boardFilterMenu("Type", "kind", "kind ? 1 : 0")
-			</div>
-		</div>
-		<div x-show="filtering" x-cloak class="flex flex-wrap items-center gap-1.5 text-[12px] max-sm:order-first">
+		<div class="flex min-h-6 flex-wrap items-center gap-1.5 text-[12px]">
 			<template x-for="c in chips" x-bind:key="c.key + c.value">
 				<button type="button" @click="remove(c)" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" x-bind:aria-label="'Remove filter ' + c.text">
 					<span x-text="c.text"></span>
@@ -346,11 +339,29 @@ templ boardFilterBar(cols []service.KanbanColumnView) {
 				</button>
 			</template>
 			<span class="text-muted-foreground">
-				<span x-text="shown + ' of ' + total + ' cards'"></span>
-				<span aria-hidden="true">·</span>
-				<button type="button" @click="clear()" class="text-primary hover:underline">Clear filters</button>
-				<span class="ml-2">Dragging is paused while filtered; use a card's Move menu.</span>
+				<span x-text="(filtering ? shown + ' of ' : '') + total + (total === 1 ? ' card' : ' cards')"></span>
+				<span x-show="filtering" x-cloak>
+					<span aria-hidden="true">·</span>
+					<button type="button" @click="clear()" class="text-primary hover:underline">Clear filters</button>
+					<span class="ml-2">Dragging is paused while filtered; use a card's actions menu.</span>
+				</span>
 			</span>
+		</div>
+		<div class="relative flex flex-wrap items-center gap-2">
+			<form role="search" @submit.prevent="submitSearch()" class="relative min-w-56 flex-1 sm:max-w-sm">
+				<label for="board-search" class="sr-only">Search or filter cards</label>
+				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+				<input id="board-search" type="search" x-model="draft" placeholder="Search, e.g. assignee:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"/>
+			</form>
+			<div class="sm:relative max-sm:has-[[open]]:basis-full">
+				@boardFilterMenu("Assignee", "assignee", "assignee.length")
+			</div>
+			<div class="sm:relative max-sm:has-[[open]]:basis-full" x-show="options.labels.length || label.length" x-cloak>
+				@boardFilterMenu("Label", "label", "label.length")
+			</div>
+			<div class="sm:relative max-sm:has-[[open]]:basis-full">
+				@boardFilterMenu("Type", "kind", "kind ? 1 : 0")
+			</div>
 		</div>
 		<p class="sr-only" role="status" aria-live="polite" x-text="announce"></p>
 	</div>
@@ -364,7 +375,7 @@ templ boardFilterMenu(title, key, count string) {
 			<span x-show={ count } x-cloak class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground" x-text={ count }></span>
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		<div class="absolute inset-x-0 top-full z-50 mt-1.5 max-sm:static sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
 			<ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
 				<template x-for="o in menuOptions(key)" x-bind:key="o.value">
 					<li>
@@ -423,9 +434,15 @@ templ addColumnDialog() {
 	}
 }
 
-templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, columnID int64, column string) {
+const cardClass = "group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60"
+
+// cardDragClass: while a card is dragged, kanban.js marks it data-dragging and it stands as a dashed outline where it
+// would land.
+const cardDragClass = "not-in-data-filtering:cursor-grab data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible"
+
+templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column string) {
 	<li
-		class={ "group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60", templ.KV("pr-14", data.CanWrite) }
+		class={ cardClass, templ.KV(cardDragClass, data.CanWrite) }
 		data-card-id={ strconv.FormatInt(card.ID, 10) }
 		data-card-kind={ card.Kind }
 		data-filter={ cardFilterJSON(card) }
@@ -438,24 +455,22 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			data-card-json={ cardEditorJSON(card, column) }
 		}
 	>
-		if opensEditor(card) {
-			<button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>{ card.Title }</button>
-		} else if card.Kind == "hidden" {
-			<p class="text-[13px] italic text-muted-foreground">Private issue</p>
-			<p class="mt-1.5 font-mono text-xs text-muted-foreground">Hidden</p>
-		} else {
-			<div class="flex items-start gap-2">
-				@linkKindIcon(card.LinkKind)
+		<div class={ templ.KV("pr-6", data.CanWrite) }>
+			if opensEditor(card) {
+				<button type="button" data-card-open-trigger title={ card.Title } class="block w-full text-left text-[13px] font-medium rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span><span class="line-clamp-2 break-words">{ card.Title }</span></button>
+			} else if card.Kind == "hidden" {
+				<p class="text-[13px] italic text-muted-foreground">Private issue</p>
+				<p class="mt-1.5 font-mono text-xs text-muted-foreground">Hidden</p>
+			} else {
+				// The link covers the card, so it carries the card's grab cursor.
 				<a
 					href={ templ.SafeURL(linkedItemURL(data, card)) }
 					draggable="false"
-					class="min-w-0 break-words text-[13px] font-medium after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring"
-				>{ card.Title }</a>
-			</div>
-		}
-		if card.Description != "" {
-			<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">{ card.Description }</p>
-		}
+					title={ card.Title }
+					class={ "block text-[13px] font-medium after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring", templ.KV("not-in-data-filtering:after:cursor-grab", data.CanWrite) }
+				><span class="line-clamp-2 break-words">{ card.Title }</span></a>
+			}
+		</div>
 		if len(card.Labels) > 0 {
 			<div class="mt-2 flex flex-wrap gap-1">
 				for _, l := range card.Labels {
@@ -463,35 +478,41 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 				}
 			</div>
 		}
-		if card.LinkKind != "" {
-			<div class="mt-2 flex items-center gap-2" data-card-link>
-				if opensEditor(card) {
-					@linkKindIcon(card.LinkKind)
-				}
-				<span class="font-mono text-xs text-muted-foreground">#{ strconv.Itoa(card.LinkNumber) }</span>
-				if card.LinkKind == "pull" {
-					@components.PullStateBadge(model.PRState(card.LinkState), false)
-				} else {
-					@components.IssueStateBadge(card.LinkState, card.LinkCloseReason)
-				}
-			</div>
-		}
-		if card.DueDate != "" || len(card.Assignees) > 0 {
+		if card.LinkKind != "" || card.DueDate != "" || card.Description != "" || len(card.Assignees) > 0 {
 			<div class="mt-2 flex items-center justify-between gap-2">
-				if card.DueDate != "" {
-					<span class={ "inline-flex items-center gap-1 text-xs", templ.KV("text-destructive font-medium", card.Overdue), templ.KV("text-muted-foreground", !card.Overdue) } data-card-due>
-						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-							<rect x="3" y="5" width="18" height="16" rx="2"></rect>
-							<path d="M3 10h18M8 3v4M16 3v4"></path>
-						</svg>
-						<time datetime={ card.DueDate }>{ cardDueLabel(card.DueDate) }</time>
-						if card.Overdue {
-							<span>· Overdue</span>
-						}
-					</span>
-				} else {
-					<span></span>
-				}
+				<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+					if card.LinkKind != "" {
+						<span class="inline-flex items-center gap-1.5" data-card-link>
+							@linkKindIcon(card.LinkKind)
+							<span class="font-mono text-muted-foreground">#{ strconv.Itoa(card.LinkNumber) }</span>
+							@cardLinkState(card)
+						</span>
+					}
+					// One unit, so a full line never wraps the description icon alone.
+					if card.DueDate != "" || card.Description != "" {
+						<span class="inline-flex items-center gap-3">
+							if card.DueDate != "" {
+								<span class={ "inline-flex items-center gap-1", templ.KV("text-destructive font-medium", card.Overdue), templ.KV("text-muted-foreground", !card.Overdue) } data-card-due>
+									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+										<rect x="3" y="5" width="18" height="16" rx="2"></rect>
+										<path d="M3 10h18M8 3v4M16 3v4"></path>
+									</svg>
+									<time datetime={ card.DueDate }>{ cardDueLabel(card.DueDate) }</time>
+									if card.Overdue {
+										<span>· Overdue</span>
+									}
+								</span>
+							}
+							// The text is in the card dialog; the board's search matches it, so a match may show only this.
+							if card.Description != "" {
+								<span class="inline-flex text-muted-foreground" title="Has a description" data-card-has-description>
+									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+									<span class="sr-only">Has a description</span>
+								</span>
+							}
+						</span>
+					}
+				</div>
 				if len(card.Assignees) > 0 {
 					@components.AvatarStack(cardAssigneeNames(card), "assignee", "assignees")
 				}
@@ -499,38 +520,51 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 		}
 		if data.CanWrite {
 			// An open menu lifts its card's controls over the next card's, which come later and share z-10.
-			<div class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5" x-data="{ moveOpen: false }" x-bind:data-open="moveOpen">
-				<span class="in-data-filtering:hidden grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true">
-					<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
-				</span>
+			<div class="absolute right-1.5 top-1.5 z-10 data-open:z-30" x-data="cardMenu" x-bind:data-open="moveOpen">
 				<div
 					class="relative"
 					@click.stop
 					@click.outside="moveOpen = false"
 					@keydown.escape="moveOpen = false"
+					@scroll.window.capture="onScroll($event)"
+					@resize.window="moveOpen = false"
 				>
 					<button
 						type="button"
+						x-ref="trigger"
+						data-card-menu-trigger
 						aria-label="Card actions"
 						title="Card actions"
 						aria-haspopup="menu"
 						x-bind:aria-expanded="moveOpen.toString()"
-						@click="moveOpen = !moveOpen"
+						@click="toggle()"
 						class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
 					</button>
-					<div x-show="moveOpen" x-cloak role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">
-						<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>
-						for _, target := range data.Columns {
-							if target.ID != columnID {
-								<button
-									type="button"
-									role="menuitem"
-									@click={ "moveOpen = false; moveCard($el, " + strconv.FormatInt(target.ID, 10) + ")" }
-									class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted"
-								>{ target.Name }</button>
-							}
+					// Fixed, placed by cardMenu: the columns scroll sideways, and that box would clip a menu taller than them.
+					<div x-show="moveOpen" x-cloak x-bind:style="menuStyle" x-ref="menu" role="menu" aria-label="Card actions" class="w-48 overflow-y-auto rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">
+						<div role="group" aria-label="Move in column">
+							<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-hidden="true">Move in column</p>
+							@cardMoveItem("Move to top", "top")
+							@cardMoveItem("Move up", "up")
+							@cardMoveItem("Move down", "down")
+							@cardMoveItem("Move to bottom", "bottom")
+						</div>
+						if len(data.Columns) > 1 {
+							<div role="separator" class="my-1 h-px bg-border"></div>
+							<div role="group" aria-label="Move to column">
+								<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-hidden="true">Move to column</p>
+								for _, target := range data.Columns {
+									<button
+										type="button"
+										role="menuitem"
+										x-show={ "columnID !== '" + strconv.FormatInt(target.ID, 10) + "'" }
+										@click={ "moveOpen = false; moveCard($el, " + strconv.FormatInt(target.ID, 10) + ")" }
+										class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted"
+									>{ target.Name }</button>
+								}
+							</div>
 						}
 					</div>
 				</div>
@@ -548,6 +582,32 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 	</li>
 }
 
+// cardLinkState is the linked item's state as coloured words: a badge would compete with the card's labels.
+templ cardLinkState(card service.KanbanCardView) {
+	if card.LinkKind == "pull" && card.LinkState == string(model.PRStateMerged) {
+		<span class="font-medium text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]">Merged</span>
+	} else if card.LinkState == "open" {
+		<span class="font-medium text-success">Open</span>
+	} else if card.LinkKind == "pull" {
+		<span class="font-medium text-destructive">Closed</span>
+	} else if card.LinkCloseReason == "not_planned" {
+		<span class="font-medium text-muted-foreground">Closed · not planned</span>
+	} else {
+		<span class="font-medium text-destructive">Closed · completed</span>
+	}
+}
+
+// cardMoveItem reorders the card in its column; cardMenu disables the moves that would change nothing.
+templ cardMoveItem(label, where string) {
+	<button
+		type="button"
+		role="menuitem"
+		x-bind:disabled={ "stuck." + where }
+		@click={ "moveOpen = false; reorderCard($el, '" + where + "')" }
+		class="block w-full rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-60"
+	>{ label }</button>
+}
+
 func linkedItemURL(data view.ProjectDetailData, card service.KanbanCardView) string {
 	kind := "issues"
 	if card.LinkKind == "pull" {
@@ -558,14 +618,14 @@ func linkedItemURL(data view.ProjectDetailData, card service.KanbanCardView) str
 
 templ linkKindIcon(kind string) {
 	if kind == "pull" {
-		<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+		<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 			<circle cx="6" cy="6" r="2.5"></circle>
 			<circle cx="6" cy="18" r="2.5"></circle>
 			<circle cx="18" cy="18" r="2.5"></circle>
 			<path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-3"></path>
 		</svg>
 	} else {
-		<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+		<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 			<circle cx="12" cy="12" r="9"></circle>
 			<circle cx="12" cy="12" r="1" fill="currentColor"></circle>
 		</svg>
@@ -899,15 +959,8 @@ templ cardDialog(data view.ProjectDetailData) {
 			<div class="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4">
 				if data.CanWrite {
 					<div x-show="!editor.confirm" class="flex w-full flex-wrap items-center gap-2">
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{
-							"type":            "button",
-							"x-ref":           "deleteButton",
-							"x-show":          "editor.mode === 'edit'",
-							"x-bind:disabled": "editor.busy || anySaving",
-							"@click":          "ask('delete')",
-						}) {
-							Delete
-						}
+						// Not a live region: each field already announces its own save.
+						<p x-show="editor.mode === 'edit'" x-text="saveSummary" class="mr-auto min-w-0 text-xs text-muted-foreground max-sm:basis-full" data-card-save-summary></p>
 						if data.Repo.AllowIssues {
 							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 								"type":            "button",
@@ -918,6 +971,16 @@ templ cardDialog(data view.ProjectDetailData) {
 							}) {
 								Convert to issue
 							}
+						}
+						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{
+							"type":            "button",
+							"class":           "max-sm:ml-auto",
+							"x-ref":           "deleteButton",
+							"x-show":          "editor.mode === 'edit'",
+							"x-bind:disabled": "editor.busy || anySaving",
+							"@click":          "ask('delete')",
+						}) {
+							Delete
 						}
 						<div x-show="editor.mode === 'create'" class="ml-auto flex items-center gap-2">
 							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-bind:disabled": "editor.busy", "@click": "close()"}) {

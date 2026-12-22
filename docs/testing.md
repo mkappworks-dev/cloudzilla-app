@@ -50,9 +50,9 @@ Run the backup and seed packages before changing `internal/backup`, `internal/se
 ## Local desktop accessibility checks
 
 The local Playwright harness uses pinned Chromium and axe versions. It scans the desktop route list in light and dark at
-1440px, and exercises the repository selectors, milestone tabs and wiki reorder by keyboard. These checks are not part
-of CI. Serious and critical findings fail unless their exact route, rule and target are documented in
-`tests/a11y/allowlist.js`.
+1440px, and exercises the repository selectors, milestone tabs and wiki reorder by keyboard, and project card moves by
+menu and by dragging. These checks are not part of CI. Serious and critical findings fail unless their exact route, rule
+and target are documented in `tests/a11y/allowlist.js`.
 
 To run the browser checks locally, start a disposable server using the spec's unique ports, cookie name and storage
 paths. Migrate it and seed with `cz-admin seed --users 12 --orgs 2 --repos 10`, then:

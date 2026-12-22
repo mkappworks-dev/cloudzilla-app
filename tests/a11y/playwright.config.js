@@ -18,6 +18,6 @@ export default defineConfig({
   },
   projects: [
     { name: 'light', use: { ...desktop, colorScheme: 'light' } },
-    { name: 'dark', use: { ...desktop, colorScheme: 'dark' }, testIgnore: /keyboard/ },
+    { name: 'dark', use: { ...desktop, colorScheme: 'dark' }, testIgnore: /(keyboard|board)\.spec/ },
   ],
 });

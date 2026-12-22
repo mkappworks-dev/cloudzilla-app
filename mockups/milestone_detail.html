@@ -123,14 +123,16 @@ Exit criteria:
         </section>
 
         <section class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issues and pull requests in this milestone">
-          <nav class="flex items-center gap-1 border-b border-border px-2 text-sm" aria-label="Milestone items">
-            <a href="#" data-tab="issues" class="px-3 py-2.5 -mb-px border-b-2 border-foreground font-medium text-foreground">
-              Issues <span class="font-mono text-xs text-muted-foreground ml-0.5">11</span>
-            </a>
-            <a href="#" data-tab="pulls" class="px-3 py-2.5 -mb-px border-b-2 border-transparent text-muted-foreground hover:text-foreground">
-              Pull requests <span class="font-mono text-xs text-muted-foreground ml-0.5">5</span>
-            </a>
-            <div class="ml-auto flex items-center py-1.5">
+          <nav class="flex flex-wrap items-center border-b border-border text-sm whitespace-nowrap" aria-label="Milestone items">
+            <div class="flex gap-1 px-2 max-sm:w-full max-sm:border-b border-border">
+              <a href="#" data-tab="issues" class="px-3 py-2.5 -mb-px border-b-2 border-foreground font-medium text-foreground">
+                Issues <span class="font-mono text-xs text-muted-foreground ml-0.5">11</span>
+              </a>
+              <a href="#" data-tab="pulls" class="px-3 py-2.5 -mb-px border-b-2 border-transparent text-muted-foreground hover:text-foreground">
+                Pull requests <span class="font-mono text-xs text-muted-foreground ml-0.5">5</span>
+              </a>
+            </div>
+            <div class="flex items-center px-2 py-1.5 sm:ml-auto">
               <div class="inline-flex border border-border rounded-md overflow-hidden text-[12px]" role="group" aria-label="Filter by state">
                 <a href="#" data-state="open" class="px-2.5 py-1 bg-muted text-foreground">
                   Open <span class="font-mono text-muted-foreground" data-count="open">6</span>

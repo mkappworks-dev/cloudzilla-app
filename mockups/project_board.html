@@ -121,8 +121,9 @@
         <p id="card-error" hidden class="px-5 pb-3 text-[12px] text-destructive" role="alert"></p>
         <div class="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4">
           <div id="card-actions" class="flex w-full flex-wrap items-center gap-2">
-            <button type="button" id="card-delete" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete</button>
+            <p id="card-save-summary" class="mr-auto min-w-0 text-xs text-muted-foreground max-sm:basis-full"></p>
             <button type="button" id="card-convert" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Convert to issue</button>
+            <button type="button" id="card-delete" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete</button>
             <div id="create-actions" class="ml-auto flex items-center gap-2">
               <button type="button" id="create-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
               <button type="submit" id="create-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground">Create card</button>
@@ -158,7 +159,31 @@
       </form>
     </dialog>
 
-    <section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="project-title">
+    <dialog id="edit-project-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="edit-project-dialog-title">
+      <form id="edit-project-form">
+        <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+          <h2 id="edit-project-dialog-title" class="text-base font-semibold leading-tight">Edit project</h2>
+        </div>
+        <div class="p-5 text-sm">
+          <div class="space-y-3">
+            <div>
+              <label for="edit-project-name" class="block text-[12px] font-medium text-foreground mb-1">Name</label>
+              <input id="edit-project-name" type="text" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
+            </div>
+            <div>
+              <label for="edit-project-description" class="block text-[12px] font-medium text-foreground mb-1">Description (optional)</label>
+              <input id="edit-project-description" type="text" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
+            </div>
+          </div>
+        </div>
+        <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+          <button type="button" id="edit-project-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <section class="flex items-start justify-between gap-4" aria-labelledby="project-title">
       <div class="min-w-0">
         <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
           <a href="repo.html" class="hover:underline">cloudzilla</a>
@@ -171,23 +196,32 @@
           <h1 id="project-title" class="text-2xl font-semibold tracking-tight">Roadmap Q2</h1>
           <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Closed</span>
         </div>
-        <p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
-        <p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown by its badge.</p>
+        <p id="project-desc" class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
+        <p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown on the card.</p>
       </div>
-      <button type="button" id="toggle-closed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Close project</button>
+      <div class="relative shrink-0" data-dropdown>
+            <button type="button" aria-label="Actions for project Roadmap Q2" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" id="project-edit" data-name="Roadmap Q2" data-desc="Phase 16–17 work — performance, search, and the new SSO settings UI." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" id="toggle-closed" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Close project</span></button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" id="project-delete" data-name="Roadmap Q2" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
+          </div>
     </section>
 
     <div id="board-filter"></div>
 
     <div class="group/board relative" data-staged>
       <div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
-        <div id="stages" data-scroll-strip role="group" aria-label="Stages" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
+        <div id="stages" role="group" aria-label="Stages" class="flex flex-wrap gap-1"></div>
       </div>
-      <button type="button" onclick="document.getElementById('board').scrollBy({ left: document.getElementById('board').clientWidth - 64, behavior: 'smooth' })" aria-label="Scroll to more columns" class="absolute right-0 top-2 z-10 hidden h-8 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-sm hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex">
-        More columns
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
-      </button>
-      <div id="board" data-scroll-strip data-board-columns class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
+      <div class="mb-2 hidden items-center justify-end gap-2 group-has-[[data-board-columns][data-scroll-more]]/board:flex">
+        <button type="button" onclick="document.getElementById('board').scrollBy({ left: -(document.getElementById('board').clientWidth - 64), behavior: 'smooth' })" class="hidden h-7 items-center gap-1 rounded-full border border-border bg-card pl-2 pr-3 text-[12px] font-medium text-foreground shadow-xs hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=start]]/board:inline-flex">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"></path></svg>
+          Earlier columns
+        </button>
+        <button type="button" onclick="document.getElementById('board').scrollBy({ left: document.getElementById('board').clientWidth - 64, behavior: 'smooth' })" class="hidden h-7 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-xs hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex">
+          More columns
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+        </button>
+      </div>
+      <div id="board" data-scroll-strip data-board-columns class="mask-none! flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
     </div>
   </div>
 </main>
@@ -243,48 +277,49 @@
   function dueLabel(d) {
     return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
-  var BADGE = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ';
-  function stateBadge(card) {
+  function linkState(card) {
     var s = card.state;
-    var cls = s === 'open' ? 'bg-success/15 text-success border-success/30'
-      : s === 'merged' ? 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]'
-      : 'bg-destructive/15 text-destructive border-destructive/30';
-    var text = card.kind === 'pull' ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-    return '<span class="' + BADGE + cls + '">' + text + '</span>';
+    var cls = s === 'open' ? 'text-success' : s === 'merged' ? 'text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]' : 'text-destructive';
+    var text = s === 'closed' && card.kind !== 'pull' ? 'Closed · completed' : s.charAt(0).toUpperCase() + s.slice(1);
+    return '<span class="font-medium ' + cls + '">' + text + '</span>';
   }
   function kindIcon(kind) {
     return kind === 'pull'
-      ? '<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-3"></path></svg>'
-      : '<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>';
+      ? '<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-3"></path></svg>'
+      : '<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>';
   }
   function plain(md) { return esc(md).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>'); }
 
+  var MOVE_HEAD = '<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-hidden="true">';
+  function moveItems(card) {
+    var all = cols.filter(function (c) { return c.cards.indexOf(card) >= 0; })[0].cards;
+    var list = all.filter(function (c) { return !filtering() || matches(c); });
+    var stuck = [all[0], list[0], list[list.length - 1], all[all.length - 1]];
+    return '<div role="group" aria-label="Move in column">' + MOVE_HEAD + 'Move in column</p>' +
+      [['top', 'Move to top'], ['up', 'Move up'], ['down', 'Move down'], ['bottom', 'Move to bottom']].map(function (m, i) {
+        var off = card === stuck[i];
+        return '<button type="button" role="menuitem" data-reorder="' + m[0] + '"' + (off ? ' disabled' : '') + ' class="block w-full rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-60">' + m[1] + '</button>';
+      }).join('') + '</div>';
+  }
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
-    var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 pr-14 shadow-xs hover:border-ring/60" data-card-id="' + card.id + '" ' + (filtering() ? '' : 'draggable="true"') + ' data-card-open>';
-    if (note) {
-      h += '<button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button>';
-    } else {
-      h += '<div class="flex items-start gap-2">' + kindIcon(card.kind) +
-        '<button type="button" data-card-open-trigger class="block min-w-0 w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button></div>';
-    }
-    if (card.desc) h += '<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">' + esc(card.desc) + '</p>';
+    var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60 data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible' + (filtering() ? '"' : ' cursor-grab" draggable="true"') + ' data-card-id="' + card.id + '" data-card-open>';
+    h += '<div class="pr-6"><button type="button" data-card-open-trigger title="' + esc(card.title) + '" class="block w-full text-left text-[13px] font-medium rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span><span class="line-clamp-2 break-words">' + esc(card.title) + '</span></button></div>';
     if (card.labels.length) {
       h += '<div class="mt-2 flex flex-wrap gap-1">' + card.labels.map(function (id) {
         var l = label(id);
         return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
       }).join('') + '</div>';
     }
-    if (card.num) {
-      h += '<div class="mt-2 flex items-center gap-2">' + (note ? kindIcon(card.kind) : '') +
-        '<span class="font-mono text-xs text-muted-foreground">#' + card.num + '</span>' + stateBadge(card) + '</div>';
-    }
-    if (card.due || card.assignees.length) {
+    if (card.num || card.due || card.desc || card.assignees.length) {
       var overdue = card.due && card.due < TODAY;
-      h += '<div class="mt-2 flex items-center justify-between gap-2">';
-      h += card.due
-        ? '<span class="inline-flex items-center gap-1 text-xs ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span>· Overdue</span>' : '') + '</span>'
-        : '<span></span>';
+      h += '<div class="mt-2 flex items-center justify-between gap-2"><div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">';
+      if (card.num) h += '<span class="inline-flex items-center gap-1.5">' + kindIcon(card.kind) + '<span class="font-mono text-muted-foreground">#' + card.num + '</span>' + linkState(card) + '</span>';
+      if (card.due || card.desc) h += '<span class="inline-flex items-center gap-3">';
+      if (card.due) h += '<span class="inline-flex items-center gap-1 ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span>· Overdue</span>' : '') + '</span>';
+      if (card.desc) h += '<span class="inline-flex text-muted-foreground" title="Has a description"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"></path></svg><span class="sr-only">Has a description</span></span>';
+      if (card.due || card.desc) h += '</span>';
+      h += '</div>';
       if (card.assignees.length) {
         h += '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + card.assignees.length + (card.assignees.length === 1 ? ' assignee' : ' assignees') + ': ' + card.assignees.map(esc).join(', ') + '">' + card.assignees.slice(0, 2).map(function (a) {
           return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a, 'h-6 w-6 text-xs') + '</span>';
@@ -292,7 +327,7 @@
       }
       h += '</div>';
     }
-    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5"><span class="' + (filtering() ? 'hidden ' : '') + 'grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg"><p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div>';
+    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30"><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Card actions" class="fixed w-48 overflow-y-auto rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">' + moveItems(card) + '<div role="separator" class="my-1 h-px bg-border"></div><div role="group" aria-label="Move to column">' + MOVE_HEAD + 'Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div></div>';
     if (!note) h += '<button type="button" data-remove aria-label="Remove from board" class="absolute right-1.5 top-8 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6">✕</button>';
     return h + '</li>';
   }
@@ -318,7 +353,7 @@
   function stageEmpty(col) { return filtering() && !col.cards.some(matches); }
   function stagesHTML() {
     return cols.map(function (col) {
-      return '<button type="button" data-stage="' + col.id + '" aria-pressed="' + (col.id === stage) + '"' + (stageEmpty(col) ? ' data-stage-none' : '') + ' class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border data-stage-none:opacity-50">' +
+      return '<button type="button" data-stage="' + col.id + '" aria-pressed="' + (col.id === stage) + '"' + (stageEmpty(col) ? ' data-stage-none' : '') + ' class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border">' +
         '<span class="max-w-48 truncate">' + esc(col.name) + '</span><span class="rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">' + colCount(col) + '</span></button>';
     }).join('');
   }
@@ -327,7 +362,6 @@
     if (!b) return;
     stage = +b.getAttribute('data-stage');
     render();
-    if (window.czScrollStripCenter) window.czScrollStripCenter($('stages'));
   });
   function delPrompt(n) {
     return n === 0 ? 'Delete this column?' : n === 1 ? 'Delete this column and its 1 card?' : 'Delete this column and its ' + n + ' cards?';
@@ -357,9 +391,9 @@
         (o[2] ? '<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background-color:' + o[2] + '" aria-hidden="true"></span>' : '') + '<span class="min-w-0 flex-1 truncate">' + esc(o[1]) + '</span></label></li>';
     }).join('');
     var n = multi ? sel.length : (sel ? 1 : 0);
-    return '<details class="sm:relative"' + (openMenu === key ? ' open' : '') + ' data-fmenu="' + key + '"><summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">' + title +
+    return '<details class="sm:relative max-sm:open:basis-full"' + (openMenu === key ? ' open' : '') + ' data-fmenu="' + key + '"><summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">' + title +
       (n ? ' <span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">' + n + '</span>' : '') + ' ' + CARET + '</summary>' +
-      '<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">' + items + '</ul></fieldset></div></details>';
+      '<div class="absolute inset-x-0 top-full z-50 mt-1.5 max-sm:static sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">' + items + '</ul></fieldset></div></details>';
   }
   // An active value no card carries is listed first, ticked, so it can be unticked.
   function missing(known, sel) {
@@ -375,15 +409,16 @@
     if (flt.kind) chips.push(fchip('type:' + flt.kind, 'kind', flt.kind));
     var people = [['-', 'Unassigned']].concat(PEOPLE.map(function (p) { return [p, p]; }));
     var labels = LABELS.map(function (l) { return [l.id, l.name, l.color]; });
-    $('board-filter').innerHTML = '<div class="flex flex-col gap-2"><div class="relative flex flex-wrap items-center gap-2">' +
+    $('board-filter').innerHTML = '<div class="flex flex-col gap-2">' +
+      '<div class="flex min-h-6 flex-wrap items-center gap-1.5 text-[12px]">' + chips.join('') + '<span class="text-muted-foreground">' + (filtering() ? shown + ' of ' : '') + total + ' cards' +
+      (filtering() ? ' <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a><span class="ml-2">Dragging is paused while filtered; use a card’s actions menu.</span>' : '') + '</span></div>' +
+      '<div class="relative flex flex-wrap items-center gap-2">' +
       '<form id="fsearch" role="search" onsubmit="return false" class="relative min-w-56 flex-1 sm:max-w-sm"><label for="board-search" class="sr-only">Search or filter cards</label>' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
       '<input id="board-search" type="search" value="' + esc(flt.text) + '" placeholder="Search, e.g. assignee:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"></form>' +
       fmenu('Assignee', 'assignee', missing(people, flt.assignee).concat(people), flt.assignee, true) +
       fmenu('Label', 'label', missing(labels, flt.label).concat(labels), flt.label, true) +
-      fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div>' +
-      (filtering() ? '<div class="flex flex-wrap items-center gap-1.5 text-[12px] max-sm:order-first">' + chips.join('') + '<span class="text-muted-foreground">' + shown + ' of ' + total + ' cards <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a>' +
-      '<span class="ml-2">Dragging is paused while filtered; use a card’s Move menu.</span></span></div>' : '') + '</div>';
+      fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div></div>';
   }
   function applyFilter(raw) {
     var rest = [];
@@ -460,7 +495,15 @@
     $('desc-preview').hidden = !draft.desc;
     $('desc-add').hidden = !!draft.desc;
   }
+  var saved = false, editingField = {};
+  function saveSummary() {
+    $('card-save-summary').hidden = mode !== 'edit';
+    $('card-save-summary').textContent = editingField.title || editingField.desc ? 'Not saved until you press Save.'
+      : saved ? 'All changes saved.' : 'Each change is saved as you make it.';
+  }
   function setEditing(field, on) {
+    editingField[field] = on;
+    saveSummary();
     if (field === 'title') { $('title-view').hidden = on; $('title-editor').hidden = !on; if (on) { $('card-title-edit').value = draft.title; $('card-title-edit').focus(); } }
     if (field === 'desc') { $('desc-view').hidden = on; $('desc-editor').hidden = !on; $('desc-edit-btn').hidden = on; if (on) descTa().value = draft.desc || ''; }
   }
@@ -472,7 +515,7 @@
     $('confirm-ok').setAttribute('data-kind', kind);
   }
   function openCard(col, card) {
-    cur = { col: col, card: card };
+    cur = { col: col, card: card }; saved = false;
     mode = card ? 'edit' : 'create';
     draft = card ? JSON.parse(JSON.stringify(card)) : { kind: 'note', title: '', desc: '', labels: [], assignees: [] };
     $('card-column').hidden = mode !== 'edit';
@@ -499,6 +542,7 @@
   function commit() {
     if (mode !== 'edit') return;
     Object.keys(draft).forEach(function (k) { cur.card[k] = draft[k]; });
+    saved = true; saveSummary();
     render();
   }
 
@@ -513,7 +557,19 @@
       closeMoves();
       mp.hidden = mwas; mv.setAttribute('aria-expanded', String(!mwas));
       mv.closest('[data-move-wrap]').toggleAttribute('data-open', !mwas);
+      // Fixed like the app's cardMenu, so the board's sideways scroll box does not clip it.
+      var r = mv.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 12, up = below < 288 && above > below;
+      mp.style.cssText = 'right:' + (document.documentElement.clientWidth - r.right) + 'px;max-height:' + (up ? above : below) + 'px;' + (up ? 'bottom:' + (innerHeight - r.top + 4) : 'top:' + (r.bottom + 4)) + 'px';
       return;
+    }
+    var ro = t.closest('[data-reorder]');
+    if (ro) {
+      var rf = find(+ro.closest('[data-card-id]').getAttribute('data-card-id')), list = rf.col.cards;
+      var vis = list.filter(function (c) { return !filtering() || matches(c); }), vi = vis.indexOf(rf.card), how = ro.getAttribute('data-reorder');
+      var near = how === 'up' ? vis[vi - 1] : vis[vi + 1];
+      list.splice(rf.idx, 1);
+      list.splice(how === 'top' ? 0 : how === 'bottom' ? list.length : list.indexOf(near) + (how === 'down' ? 1 : 0), 0, rf.card);
+      render(); return;
     }
     var mt = t.closest('[data-move-to]');
     if (mt) {
@@ -546,17 +602,37 @@
     if (!e.target.closest('[data-multi]')) dlg.querySelectorAll('[data-multi-list]').forEach(function (x) { x.hidden = true; });
   });
 
+  addEventListener('scroll', function (e) { if (!(e.target.closest && e.target.closest('[data-move-panel]'))) closeMoves(); }, true);
+
+  // As kanban.js: the card leaves its place, an outline stands where it would land, and a drag that is given up redraws.
   var dragging = null;
-  board.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('[data-card-id]'); if (li) { dragging = +li.getAttribute('data-card-id'); e.dataTransfer.effectAllowed = 'move'; } });
-  board.addEventListener('dragover', function (e) { if (dragging && e.target.closest('[data-column-id]')) e.preventDefault(); });
-  board.addEventListener('drop', function (e) {
-    var target = e.target.closest('[data-column-id]');
-    if (!dragging || !target) return;
-    e.preventDefault();
-    var f = find(dragging), dest = colOf(target);
-    f.col.cards.splice(f.idx, 1); dest.cards.push(f.card);
-    dragging = null; render();
+  board.addEventListener('dragstart', function (e) {
+    dragging = e.target.closest && e.target.closest('[data-card-id]');
+    if (!dragging) return;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(function () { if (dragging) dragging.setAttribute('data-dragging', ''); });
   });
+  board.addEventListener('dragover', function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    var target = e.target.closest('[data-column-id]');
+    if (!target) return;
+    var list = target.querySelector('ul');
+    var before = Array.prototype.filter.call(list.children, function (c) {
+      var r = c.getBoundingClientRect();
+      return c !== dragging && e.clientY < r.top + r.height / 2;
+    })[0] || null;
+    if (dragging.parentNode !== list || dragging.nextElementSibling !== before) list.insertBefore(dragging, before);
+  });
+  board.addEventListener('drop', function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    var f = find(+dragging.getAttribute('data-card-id')), dest = colOf(dragging);
+    var at = Array.prototype.indexOf.call(dragging.parentNode.children, dragging);
+    f.col.cards.splice(f.idx, 1); dest.cards.splice(at, 0, f.card);
+  });
+  // On document: a drop redraws nothing until here, since removing the dragged card would lose this event.
+  document.addEventListener('dragend', function () { if (dragging) { dragging = null; render(); } });
 
   document.querySelectorAll('[data-multi]').forEach(function (box) {
     var kind = box.getAttribute('data-multi');
@@ -641,7 +717,23 @@
   $('toggle-closed').addEventListener('click', function () {
     closed = !closed;
     $('closed-badge').hidden = !closed;
-    this.textContent = closed ? 'Reopen' : 'Close project';
+    this.querySelector('span').textContent = closed ? 'Reopen project' : 'Close project';
+  });
+  var editDlg = $('edit-project-dialog'), projTitle = $('project-title'), projDesc = $('project-desc');
+  $('project-edit').addEventListener('click', function () {
+    $('edit-project-name').value = projTitle.textContent;
+    $('edit-project-description').value = projDesc.textContent;
+    editDlg.showModal();
+  });
+  $('edit-project-cancel').addEventListener('click', function () { editDlg.close(); });
+  $('edit-project-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    projTitle.textContent = $('edit-project-name').value;
+    projDesc.textContent = $('edit-project-description').value;
+    editDlg.close();
+  });
+  $('project-delete').addEventListener('click', function () {
+    if (confirm('The board ' + projTitle.textContent + ' and all its columns and cards will be deleted. This cannot be undone.')) location.href = 'project.html';
   });
 
   document.addEventListener('click', function (e) {

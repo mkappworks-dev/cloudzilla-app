@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -72,7 +73,7 @@ templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 	{{ closed := m.State == "closed" }}
 	{{ total := m.OpenCount + m.ClosedCount }}
 	{{ ready := !closed && m.OpenCount == 0 && m.ClosedCount > 0 }}
-	<div class={ "relative rounded-md border border-border bg-card p-4 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px]", templ.KV("opacity-70", closed) }>
+	<div class={ "relative rounded-md border border-border bg-card p-4 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px]" }>
 		<div class="flex items-start gap-3">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class={ "shrink-0 mt-0.5", templ.KV("text-success", !closed), templ.KV("text-muted-foreground", closed) } aria-hidden="true">
 				<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
@@ -80,7 +81,7 @@ templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 			</svg>
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through", closed) }>{ m.Title }</a>
+					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through text-muted-foreground", closed) }>{ m.Title }</a>
 					if ready {
 						<span class="inline-flex items-center h-5 px-2 rounded-full border border-success/30 bg-success/10 text-[11px] font-medium text-success">Ready to close</span>
 					}
@@ -97,22 +98,26 @@ templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 						No due date
 					}
 				</p>
-				if m.Description != "" {
-					<p class="text-sm text-muted-foreground mt-1.5">{ m.Description }</p>
+				if excerpt := markdown.Excerpt(m.Description); excerpt != "" {
+					<p class="text-sm text-muted-foreground mt-1.5">{ excerpt }</p>
 				}
 				if total > 0 {
 					<div class="mt-2.5">
 						@components.ProgressBarBare(m.ClosedCount, total)
 					</div>
 					<p class="text-xs text-muted-foreground mt-1.5 font-mono">
-						{ strconv.Itoa(m.ClosedCount * 100 / total) }% complete · { strconv.Itoa(m.ClosedCount) } closed · { strconv.Itoa(m.OpenCount) } open
+						<span class="whitespace-nowrap">{ strconv.Itoa(m.ClosedCount * 100 / total) }% complete</span>
+						<span aria-hidden="true">·</span>
+						<span class="whitespace-nowrap">{ strconv.Itoa(m.ClosedCount) } closed</span>
+						<span aria-hidden="true">·</span>
+						<span class="whitespace-nowrap">{ strconv.Itoa(m.OpenCount) } open</span>
 					</p>
 				} else {
 					<p class="text-xs text-muted-foreground mt-1.5 font-mono">No issues or pull requests assigned</p>
 				}
 			</div>
 			if canWrite {
-				<div class="relative z-10 -my-1 shrink-0">
+				<div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0">
 					@milestoneRowMenu(owner, repoName, m)
 				</div>
 			}

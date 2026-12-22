@@ -201,18 +201,26 @@ func TestRender_Blocks(t *testing.T) {
 				"1. [x] first\n" +
 				"2. [ ] second",
 			want: "<ul>\n" +
-				"<li><input disabled=\"\" type=\"checkbox\"> todo</li>\n" +
-				"<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\n" +
-				"<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> upper\n" +
+				"<li><input aria-label=\"Incomplete task\" disabled=\"\" type=\"checkbox\"> todo</li>\n" +
+				"<li><input aria-label=\"Completed task\" checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\n" +
+				"<li><input aria-label=\"Completed task\" checked=\"\" disabled=\"\" type=\"checkbox\"> upper\n" +
 				"<ul>\n" +
-				"<li><input disabled=\"\" type=\"checkbox\"> nested</li>\n" +
+				"<li><input aria-label=\"Incomplete task\" disabled=\"\" type=\"checkbox\"> nested</li>\n" +
 				"</ul>\n" +
 				"</li>\n" +
 				"</ul>\n" +
 				"<ol>\n" +
-				"<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> first</li>\n" +
-				"<li><input disabled=\"\" type=\"checkbox\"> second</li>\n" +
+				"<li><input aria-label=\"Completed task\" checked=\"\" disabled=\"\" type=\"checkbox\"> first</li>\n" +
+				"<li><input aria-label=\"Incomplete task\" disabled=\"\" type=\"checkbox\"> second</li>\n" +
 				"</ol>\n",
+		},
+		{
+			name: "task lists with paragraphs",
+			src:  "- [ ] one\n\n  more\n\n- [x] two",
+			want: "<ul>\n" +
+				"<li>\n<p><input aria-label=\"Incomplete task\" disabled=\"\" type=\"checkbox\"> one</p>\n<p>more</p>\n</li>\n" +
+				"<li>\n<p><input aria-label=\"Completed task\" checked=\"\" disabled=\"\" type=\"checkbox\"> two</p>\n</li>\n" +
+				"</ul>\n",
 		},
 		{
 			name: "task syntax outside a list",

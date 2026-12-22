@@ -299,8 +299,9 @@ leading `/` from the repository root, and neither climbs above the root.
 `CodeService` reads these from the default branch, every name matched in any case:
 
 - `GetIssueTemplates`: each `.github/ISSUE_TEMPLATE/*.md`, else `.github/ISSUE_TEMPLATE.md`. Front matter `name`,
-  `about`, `title`, `labels` and `assignees` presets `/issues/new`; with templates, that page opens on a chooser. YAML
-  issue forms (`*.yml` other than `config.yml`) are not read.
+  `about`, `title`, `labels` and `assignees` presets `/issues/new`; with templates, that page opens on a chooser.
+  Switching template on the form reloads it, so `issue-new.js` asks first once the form was edited. YAML issue forms
+  (`*.yml` other than `config.yml`) are not read.
 - `GetIssueTemplateConfig`: `.github/ISSUE_TEMPLATE/config.yml`. `blank_issues_enabled: false` drops Blank issue from
   the chooser and sends `?blank=1` back to it, but only while templates exist, and `POST /issues/new` and the JSON API
   still take a blank issue. Each `contact_links` entry (`name`, `url`, `about`) is a card under "Other ways to get help"

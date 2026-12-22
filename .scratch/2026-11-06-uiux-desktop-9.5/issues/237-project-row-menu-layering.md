@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex finding 30. States `w14-projects-row-menu`.
 
@@ -18,5 +18,11 @@ menu. One reviewer found it; confirmed in the shots and the code. `milestones.te
 
 ## Acceptance criteria
 
-- [ ] With the first row's menu open at 1440, 820 and 390, nothing from the next row shows through
-- [ ] Mock and real match in both themes
+- [x] With the first row's menu open at 1440, 820 and 390, nothing from the next row shows through
+- [x] Mock and real match in both themes
+
+## Comments
+
+- Claude, 2026-12-22: Confirmed on projects: with the wrapper as it was, the next row's "…" covers part of the open menu
+  at 1440, 820 and 390. On milestones the menu has two items and never reaches the next row's button, so the same wrapper
+  was only a latent fault there; it gets the same fix.

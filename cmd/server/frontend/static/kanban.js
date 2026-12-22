@@ -121,16 +121,26 @@ document.addEventListener('alpine:init', () => {
 
   Alpine.data('kanbanBoard', () => ({
     dragged: null,
+    // Where the dragged card came from, until it is dropped.
+    dragHome: null,
     opener: null,
     editor: blankEditor(),
     // Outlives the editor object: a request started before the dialog was reopened still counts.
     inflight: false,
     // The card was changed server-side while the dialog stayed open, so the board behind it is stale.
     changed: false,
+    // Says where a card landed, for the board's live region.
+    moved: '',
+    // Position writes run one after another: each is absolute, so two sent at once could land in the wrong order.
+    moves: Promise.resolve(),
     // The column a phone shows (boardStagePicker); every column shows from sm up.
     stage: '',
 
+    // The board element for methods a nested component calls: there $root is that component's own root.
+    boardEl: null,
+
     init() {
+      this.boardEl = this.$root;
       const ids = Array.from(this.$root.querySelectorAll('[data-stage]'), (b) => b.dataset.stage);
       if (!ids.length) return;
       let saved = null;
@@ -142,7 +152,7 @@ document.addEventListener('alpine:init', () => {
 
     // Per tab, so the stage survives the reload that follows a card or column change.
     get stageKey() {
-      return 'cz-board-stage-' + this.$root.dataset.projectId;
+      return 'cz-board-stage-' + this.boardEl.dataset.projectId;
     },
 
     pickStage(id) {
@@ -152,7 +162,6 @@ document.addEventListener('alpine:init', () => {
       } catch (_) {}
       this.$nextTick(() => {
         if (!window.czScrollStripCenter) return;
-        window.czScrollStripCenter(this.$refs.stages);
         // Staging stacks the columns below sm, so the board's edge fade is marked again once it has.
         window.czScrollStripCenter(this.$refs.columns);
       });
@@ -216,6 +225,22 @@ document.addEventListener('alpine:init', () => {
       if (f.status === 'saving') return 'Saving…';
       if (f.status === 'saved') return 'Saved';
       return '';
+    },
+
+    // Assignees and labels save when their dropdown closes, the due date and the link when picked; the title and
+    // description wait for their Save.
+    get saveSummary() {
+      const fields = this.editor.fields;
+      if (this.anySaving) return 'Saving…';
+      if (FIELDS.some((f) => fields[f].error)) return 'A change was not saved.';
+      if (fields.title.editing || fields.description.editing) return 'Not saved until you press Save.';
+      if (this.pendingChoice) return 'Saved when you close the list.';
+      return this.changed ? 'All changes saved.' : 'Each change is saved as you make it.';
+    },
+
+    get pendingChoice() {
+      const e = this.editor;
+      return ['assignees', 'labels'].some((f) => !sameSet(e[f].map(Number), e.saved[f].map((v) => v.id)));
     },
 
     dueLabel(iso) {
@@ -629,50 +654,134 @@ document.addEventListener('alpine:init', () => {
         return;
       }
       this.dragged = t;
+      this.dragHome = { list: t.parentElement, before: t.nextElementSibling };
       if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      // The browser draws the drag preview from the card once this event ends, so it turns into the outline after that.
+      setTimeout(() => t.toggleAttribute('data-dragging', this.dragged === t));
     },
 
+    // The outline stands where the card would land. Between two columns it stays put, and a drop there counts too.
     onDragOver(e) {
-      if (!this.dragged) return;
+      if (!this.dragged || !e.target.closest('[data-board-columns]')) return;
+      e.preventDefault();
       const col = e.target.closest('[data-drop="kanban-column"]');
-      if (col) e.preventDefault();
+      if (!col) return;
+      const list = col.querySelector('[data-cards]');
+      const before =
+        Array.from(list.children).find((c) => {
+          const r = c.getBoundingClientRect();
+          return c !== this.dragged && e.clientY < r.top + r.height / 2;
+        }) || null;
+      if (this.dragged.parentElement !== list || this.dragged.nextElementSibling !== before) list.insertBefore(this.dragged, before);
     },
 
-    async onDrop(e) {
-      const col = e.target.closest('[data-drop="kanban-column"]');
-      if (!col || !this.dragged) return;
+    onDrop(e) {
+      const card = this.dragged;
+      if (!card || !e.target.closest('[data-board-columns]')) return;
       e.preventDefault();
+      const home = this.dragHome;
+      this.dragHome = null;
+      const before = card.nextElementSibling;
+      if (card.parentElement === home.list && before === home.before) return;
+      return this.placeCard(card, card.closest('[data-drop="kanban-column"]'), before);
+    },
 
-      // Capture the dragged element locally so a concurrent drag started
-      // during the awaited fetch doesn't get its state clobbered by finally.
-      const dragged = this.dragged;
-      try {
-        await this.placeCard(dragged, col);
-      } finally {
-        if (this.dragged === dragged) this.dragged = null;
-      }
+    // Runs after a drop too; without one (Escape, or a drop off the board) the card goes back.
+    onDragEnd() {
+      const card = this.dragged;
+      if (!card) return;
+      if (this.dragHome) this.dragHome.list.insertBefore(card, this.dragHome.before);
+      card.removeAttribute('data-dragging');
+      this.dragged = this.dragHome = null;
     },
 
     // The keyboard and touch twin of dragging: the card's Move menu names the target column.
     moveCard(item, columnID) {
-      const col = this.$root.querySelector(`[data-drop="kanban-column"][data-column-id="${columnID}"]`);
+      const col = this.boardEl.querySelector(`[data-drop="kanban-column"][data-column-id="${columnID}"]`);
       const card = item.closest('[data-drag="kanban-card"]');
       if (!col || !card || card.closest('[data-drop="kanban-column"]') === col) return;
-      return this.placeCard(card, col);
+      const placed = this.placeCard(card, col);
+      this.refocus(card);
+      return placed;
     },
 
-    async placeCard(card, col) {
+    // Moving the node drops focus, and the next move starts from the same button. On a phone the card may have gone to
+    // a stage that is not shown; focus then goes to the stage picker, which leads there. A drop with the mouse skips
+    // this: focusing the card could scroll the page.
+    refocus(card) {
+      const trigger = card.querySelector('[data-card-menu-trigger]');
+      const target = trigger.getClientRects().length ? trigger : this.boardEl.querySelector(`[data-stage="${this.stage}"]`);
+      if (target) target.focus();
+    },
+
+    // Up and down step over the cards a filter hides, so every step shows.
+    reorderCard(item, where) {
+      const card = item.closest('[data-drag="kanban-card"]');
+      const cards = Array.from(card.parentElement.children);
+      const shown = cards.filter((c) => !c.hidden);
+      const i = shown.indexOf(card);
+      let before = null;
+      if (where === 'top') before = cards[0];
+      else if (where === 'up') before = shown[i - 1];
+      else if (where === 'down') before = shown[i + 1].nextElementSibling;
+      const placed = this.placeCard(card, card.closest('[data-drop="kanban-column"]'), before);
+      this.refocus(card);
+      return placed;
+    },
+
+    // placeCard puts the card before another one, or last in the column.
+    async placeCard(card, col, before = null) {
       const list = col.querySelector('[data-cards]') || col;
-      list.appendChild(card);
-      this.$root.dispatchEvent(new CustomEvent('board-changed'));
-      const position = Array.from(list.querySelectorAll('[data-drag="kanban-card"]')).indexOf(card);
+      list.insertBefore(card, before);
+      this.boardEl.dispatchEvent(new CustomEvent('board-changed'));
+      const cards = Array.from(list.querySelectorAll('[data-drag="kanban-card"]'));
+      const position = cards.indexOf(card);
+      const column = col.querySelector('h2 span').textContent;
+      this.moved = `Card moved to position ${position + 1} of ${cards.length} in ${column}`;
+      // The card dialog reads its column from here.
+      if (card.dataset.cardJson) card.dataset.cardJson = JSON.stringify({ ...JSON.parse(card.dataset.cardJson), column });
+      const url = projectURL(this.boardEl, `/cards/${card.dataset.cardId}`);
+      const move = this.moves.then(() => send('PATCH', url, { column_id: Number(col.dataset.columnId), position }));
+      this.moves = move.catch(() => {});
       try {
-        await send('PATCH', projectURL(this.$root, `/cards/${card.dataset.cardId}`), { column_id: Number(col.dataset.columnId), position });
+        await move;
       } catch (err) {
         console.error('kanban move failed:', err);
         window.alert('Could not move card (' + err.message + '). Reloading.');
         window.location.reload();
       }
+    },
+  }));
+
+  // A card's actions menu. It sits inside kanbanBoard, whose moveCard and reorderCard its items call.
+  Alpine.data('cardMenu', () => ({
+    moveOpen: false,
+    // The moves that would change nothing. Top and bottom are the column's own; up and down count shown cards only.
+    stuck: {},
+    // The card's column when the menu opened: a move does not reload the page, so the server's answer goes stale.
+    columnID: '',
+    menuStyle: '',
+
+    toggle() {
+      this.moveOpen = !this.moveOpen;
+      if (!this.moveOpen) return;
+      const card = this.$root.closest('[data-drag="kanban-card"]');
+      this.columnID = card.closest('[data-drop="kanban-column"]').dataset.columnId;
+      const cards = Array.from(card.parentElement.children);
+      const shown = cards.filter((c) => !c.hidden);
+      this.stuck = { top: cards[0] === card, up: shown[0] === card, down: shown.at(-1) === card, bottom: cards.at(-1) === card };
+      const r = this.$refs.trigger.getBoundingClientRect();
+      const below = window.innerHeight - r.bottom - LIST_EDGE;
+      const above = r.top - LIST_EDGE;
+      const up = below < LIST_MAX_HEIGHT && above > below;
+      this.menuStyle =
+        `position:fixed;right:${document.documentElement.clientWidth - r.right}px;max-height:${up ? above : below}px;` +
+        (up ? `bottom:${window.innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`);
+    },
+
+    // The menu is fixed, so a scroll would leave it behind its card; its own scroll keeps it open.
+    onScroll(e) {
+      if (this.moveOpen && !this.$refs.menu.contains(e.target)) this.moveOpen = false;
     },
   }));
 
@@ -864,7 +973,8 @@ document.addEventListener('alpine:init', () => {
           const current = this.board.querySelector('[data-stage][aria-pressed="true"]');
           if (!current || !current.hasAttribute('data-stage-none')) return;
           const first = this.board.querySelector('[data-stage]:not([data-stage-none])');
-          if (first) first.click();
+          // Not a click on it: an open filter menu would take that for one outside itself, and close.
+          if (first) this.pickStage(first.dataset.stage);
         });
       }
       this.announce = on ? shown + ' of ' + total + ' cards match' : '';

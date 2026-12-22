@@ -2,7 +2,7 @@
 
 Created: 2026-12-22
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 15 re-score (audit.md, "Wave 15 re-score"): Codex findings 80 and 81; Claude shard 2 (17), shard 4 (2),
 shard 6 (1 and 2), shard 7 (29 and 30) and shard 8 (13 and 14). States `project-board`, `project-detail-board`,
@@ -22,5 +22,13 @@ paused while filtered".
 
 ## Acceptance criteria
 
-- [ ] At 820 every column header and count is readable or reachable from the picker
-- [ ] Mock and real match in both themes
+- [x] At 820 every column header and count is readable or reachable from the picker
+- [x] Mock and real match in both themes
+
+## Comments
+
+- Claude, 2026-12-22: The cue left the column headers clear rather than the stage picker serving 820, where a single
+  full-width column would waste the space. It is now a row above the columns, with "Earlier columns" beside it. The
+  filter summary sits above the menus at every width, and on phones an open menu pushes the stages down.
+- Claude, 2026-12-22: After review, the summary row shows the card count when no filter is set, so the first tick does
+  not push the open menu down. A tick that emptied the shown stage also closed the menu, on `main` too; that is fixed.

@@ -445,12 +445,18 @@ skipped. A run holds a Postgres advisory lock, so concurrent runs (another `cz-a
 
 Fill a fresh instance with test data for manual testing: a superadmin (`siteadmin`, `admin@example.test`), 100 users, 10
 organizations and 150 repositories with a year of backdated git history, plus issues, milestones, pull requests,
-reviews, project boards with cards of every kind (one board closed), discussions, releases (including a prerelease and a
-draft), stars and gists. Every repository the superadmin owns carries `.cloudzilla/workflows/ci.yml`, and the one with
-the most unmerged pull requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each
-unmerged pull request branch, with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`;
-with `ci.enabled` off there are none. Logs go to the configured `storage` backend. The default size takes under a
-minute.
+reviews, project boards with cards of every kind (one board closed), discussions, releases, stars and gists.
+
+Besides that random activity, every repository gets one connected set of work with every field filled in: a website and
+license, dated, overdue and closed milestones, issues with a priority, assignees, labels and comments (one pinned, one
+locked), a reviewed pull request, a draft and a closed one with commit statuses, a board, a discussion in each category
+(one answered, one locked), an ordered wiki, and a release with files plus a prerelease and a draft. The random issues
+keep some empty fields, so filters such as `no:milestone` still find something.
+
+Every repository the superadmin owns carries `.cloudzilla/workflows/ci.yml`, and the one with the most unmerged pull
+requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged pull request branch,
+with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`; with `ci.enabled` off there are
+none. Logs go to the configured `storage` backend. The default size takes about a minute.
 
 In development, seed the dev instance right after migrating it:
 

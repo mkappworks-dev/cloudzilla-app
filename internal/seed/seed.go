@@ -36,7 +36,7 @@ type Options struct {
 }
 
 type Report struct {
-	Users, Orgs, Repos, Commits, Issues, Pulls, Comments, Discussions, Releases, Stars, Gists, Projects, Cards, Runs int
+	Users, Orgs, Repos, Commits, Issues, Pulls, Comments, Discussions, Releases, Stars, Gists, Projects, Cards, Runs, WikiPages int
 }
 
 type seeder struct {
@@ -86,6 +86,7 @@ func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Opt
 		{"projects", s.seedProjects},
 		{"discussions", s.seedDiscussions},
 		{"releases", s.seedReleases},
+		{"showcase", s.seedShowcase},
 		{"stars and watches", s.seedSocial},
 		{"gists", s.seedGists},
 	}
