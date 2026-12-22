@@ -33,6 +33,7 @@ type RepoData struct {
 	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
+	ContribCount  int // every contributor; TopContribs holds the first few
 	Releases      []model.Release
 	Heatmap       map[time.Time]int
 	Entries       []service.TreeEntryWithLastCommit

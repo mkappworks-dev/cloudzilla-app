@@ -96,6 +96,15 @@ templ CodeSearch(data view.CodeSearchData) {
 						{{ csNext = "/search/code?q=" + url.QueryEscape(data.Query) + "&repo=" + url.QueryEscape(data.RepoFilter) + "&lang=" + url.QueryEscape(data.Lang) + "&page=" + strconv.Itoa(data.Page+1) }}
 					}
 					@components.Pager(data.Page, csPages, csPrev, csNext)
+				} else if data.Failed {
+					@components.Alert(components.AlertDestructive) {
+						@components.AlertTitle() {
+							Code search couldn't be completed
+						}
+						@components.AlertDescription() {
+							Search ran into an error. Try again in a moment.
+						}
+					}
 				} else {
 					@components.EmptyStateActions("No code results found for “"+data.Query+"”.", "Code search matches whole words in each repository's default branch, indexed after each push.") {
 						@components.LinkButton("/search?q="+url.QueryEscape(data.Query), components.ButtonOutline, components.ButtonSizeSM, nil) {
@@ -136,7 +145,11 @@ func codeSearchHitURL(res model.CodeSearchResult) string {
 
 func codeSearchTabs(data view.CodeSearchData) []components.Tab {
 	tabs := searchTabs(view.SearchData{Query: data.Query, Type: "code"})
-	tabs[len(tabs)-1].Count = data.Total
+	code := &tabs[len(tabs)-1]
+	code.CountNote = ""
+	if !data.Failed {
+		code.Count = data.Total
+	}
 	return tabs
 }
 

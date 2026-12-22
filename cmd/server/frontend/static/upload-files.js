@@ -80,12 +80,14 @@
       // findReplaced asks which listed paths are files on the branch already; only the latest answer counts.
       findReplaced() {
         const lookup = ++this.lookup;
+        // Read now: called from a row's Remove button, $root is gone once that row leaves the page.
+        const url = this.$root.dataset.checkUrl;
         clearTimeout(this.lookupTimer);
         this.lookupTimer = setTimeout(async () => {
           if (!this.files.length || this.files.length > MAX_FILES) return;
           let replaced = null;
           try {
-            const res = await fetch(this.$root.dataset.checkUrl, {
+            const res = await fetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
               body: JSON.stringify({ paths: this.files.map((f) => this.dest(f)) }),
@@ -140,6 +142,7 @@
       remove(i) {
         this.files.splice(i, 1);
         this.check();
+        this.findReplaced();
       },
       clear() {
         this.files = [];

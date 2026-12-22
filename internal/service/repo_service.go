@@ -60,7 +60,6 @@ func ValidateName(name string) error {
 	return nil
 }
 
-// RepoService manages repository creation, access control, and git directory lifecycle.
 type HeadPull = store.HeadPull
 
 // HeadPulls are the open pull requests that use one branch as their head. Hidden counts those in repositories the viewer
@@ -70,6 +69,7 @@ type HeadPulls struct {
 	Hidden          int
 }
 
+// RepoService manages repository creation, access control, and git directory lifecycle.
 type RepoService struct {
 	lfs              *store.LFSStore
 	repos            *store.RepoStore

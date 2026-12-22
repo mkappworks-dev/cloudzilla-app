@@ -451,7 +451,7 @@ func commitTargetNote(ref string, t view.CommitTarget) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<p class=\"text-[13px] text-muted-foreground min-w-0 break-words\"><span x-show=\"target !== 'branch'\" style=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<p class=\"js-only text-[13px] text-muted-foreground min-w-0 break-words\"><span x-show=\"target !== 'branch'\" style=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

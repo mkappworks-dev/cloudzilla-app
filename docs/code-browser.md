@@ -43,9 +43,6 @@ the router and the token-target policy, and `/releases/tag/{tagName}` relies on 
 release links `url.PathEscape` the whole tag, and `PageReleaseDetail` decodes it the same way. The refs page's delete
 buttons `url.QueryEscape` the name they send.
 
-The ref picker (`components.RefPicker`) lists the default branch first and the rest by name, and puts a check and
-`aria-current` on the ref being viewed. A commit URL has no row to check, so the button alone names it.
-
 A tree URL whose path is a file redirects (302) to its blob URL. Tree and blob pages share the file tree sidebar
 (`components.FileTreeSidebar`), built by `buildSidebarTree` from the requested ref and path. Folders the viewer opens
 stay open: `static/file_tree.js` keeps them in the per-repo session cookie `cz_tree_open`, which the server reads to
@@ -454,11 +451,13 @@ HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment
 ### Tags
 
 Every tag is on the page, under a jump link (`#tags`) beside the title. `tq` filters them by a case-insensitive
-substring; each list's search form carries the other's parameters, so filtering one keeps the other, and creating or
-deleting a tag keeps the filter. Below `md` a row's History and Delete sit in a "More" menu.
+substring; each list's search form carries the other's parameters, so filtering one keeps the other's search and sort
+(not its page), and creating or deleting a tag keeps the filter. Below `md` a row's History and Delete sit in a "More"
+menu.
 
 The repo home, tree, blob and blame pages share a branch/tag picker (`components.RefPicker`) that lists every ref from
-`ListRefs`. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the
+`ListRefs`, the default branch first, and checks the one being viewed. A commit URL has no row to check, so the button
+alone names it. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the
 repo home, the default branch opens the home page and other refs open their tree. The commits page's ref badge links to
 `/{owner}/{repo}/refs` (via `RefsURL` on `CommitsData`).
 

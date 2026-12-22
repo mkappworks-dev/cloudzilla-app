@@ -240,26 +240,28 @@ templ User(data view.UserData) {
 
 					</div>
 
-					<aside class="max-lg:order-first flex flex-col gap-6 md:max-lg:grid md:max-lg:grid-cols-2 text-[12.5px]">
-						if len(data.Orgs) > 0 {
-							<section aria-labelledby="orgs-heading">
-								<h2 id="orgs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Organizations</h2>
-								<div class="flex flex-wrap gap-1.5">
-									for _, m := range data.Orgs {
-										<a href={ templ.SafeURL("/" + m.Org.Name) } title={ m.Org.Name } class="hover:opacity-80">
-											@components.Avatar(m.Org.Name, components.AvatarSizeDefault, m.Org.Name)
-										</a>
-									}
-								</div>
-							</section>
-						}
-						if len(data.TopLangs) > 0 {
-							<section aria-labelledby="langs-heading">
-								<h2 id="langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
-								@components.LanguagesBar(data.TopLangs)
-							</section>
-						}
-					</aside>
+					if len(data.Orgs) + len(data.TopLangs) > 0 {
+						<aside class="max-lg:order-first flex flex-col gap-6 md:max-lg:grid md:max-lg:grid-cols-2 text-[12.5px]">
+							if len(data.Orgs) > 0 {
+								<section aria-labelledby="orgs-heading">
+									<h2 id="orgs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Organizations</h2>
+									<div class="flex flex-wrap gap-1.5">
+										for _, m := range data.Orgs {
+											<a href={ templ.SafeURL("/" + m.Org.Name) } title={ m.Org.Name } class="hover:opacity-80">
+												@components.Avatar(m.Org.Name, components.AvatarSizeDefault, m.Org.Name)
+											</a>
+										}
+									</div>
+								</section>
+							}
+							if len(data.TopLangs) > 0 {
+								<section aria-labelledby="langs-heading">
+									<h2 id="langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
+									@components.LanguagesBar(data.TopLangs)
+								</section>
+							}
+						</aside>
+					}
 				</div>
 			}
 

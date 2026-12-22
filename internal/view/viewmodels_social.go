@@ -214,6 +214,8 @@ type CodeSearchData struct {
 	Results    []model.CodeSearchResult
 	Total      int
 	Page       int
+	// Failed means the query errored, so nothing is known about the results; the cause is logged, not shown.
+	Failed bool
 }
 
 type ExploreData struct {

@@ -110,7 +110,12 @@ templ refRowMenu(kind, name, history string, attrs templ.Attributes) {
 			</template>
 		}
 	</span>
-	<div class="md:hidden">
+	<noscript>
+		<span class="md:hidden">
+			@refHistoryLink(history, name)
+		</span>
+	</noscript>
+	<div class="js-only md:hidden">
 		@components.DropdownMenu() {
 			@components.DropdownMenuTrigger(templ.Attributes{"class": "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent", "aria-label": "More actions for " + name}) {
 				More

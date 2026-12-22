@@ -51,10 +51,11 @@ type wikiSidebarProps struct {
 // Below lg the sidebar comes before the page with its list folded behind a Pages button.
 templ wikiSidebar(p wikiSidebarProps) {
 	<aside aria-label="Wiki pages" x-data="{ open: false }" class="min-w-0">
+		<noscript><style>#wiki-pages { display: block; }</style></noscript>
 		if !p.NoSearch && !p.OnForm {
 			@wikiSearchForm(p.Owner, p.RepoName, p.Query)
 		}
-		<button type="button" @click="open = !open" aria-expanded="false" :aria-expanded="open" aria-controls="wiki-pages" class="flex h-9 w-full items-center gap-2 rounded-md border border-input px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
+		<button type="button" @click="open = !open" aria-expanded="false" :aria-expanded="open" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
 			Pages
 			<span class="font-mono text-[12px] font-normal text-muted-foreground">{ strconv.Itoa(len(p.Pages)) }</span>
 			<span class="ml-auto text-muted-foreground" :class="open && 'rotate-180'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></span>

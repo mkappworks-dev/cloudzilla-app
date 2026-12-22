@@ -31,6 +31,10 @@ func TestSearchTabs_CodeIsAPeer(t *testing.T) {
 	if !strings.Contains(code, `aria-label="0 items">0<`) || strings.Contains(code, "open to count") {
 		t.Error("an open Code tab with no results must show 0")
 	}
+	failed := render(t, pages.CodeSearch(view.CodeSearchData{Query: "needle", Page: 1, Failed: true}))
+	if strings.Contains(failed, `aria-label="0 items"`) || strings.Contains(failed, "No code results found") {
+		t.Error("a failed code search must not claim there are no results")
+	}
 }
 
 func TestRepoSettings_DefaultBranchIsAPickerOfExistingBranches(t *testing.T) {
