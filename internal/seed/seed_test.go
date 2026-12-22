@@ -237,8 +237,8 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(slugs) == 0 || slugs[0] != "home" {
-			t.Errorf("%s/%s wiki pages = %v, want home first", owner, name, slugs)
+		if len(slugs) == 0 || slugs[0] != "Home" {
+			t.Errorf("%s/%s wiki pages = %v, want Home first", owner, name, slugs)
 		}
 		pages += len(slugs)
 

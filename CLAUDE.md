@@ -67,8 +67,13 @@ with `strings.Join` over numbered `$N` params.
 
 ## Comments
 
-Write a comment only for the _why_ the code can't show: a hidden constraint, an invariant, a workaround, a surprise. One
-line by default. Task, PR, and history context goes in the commit message. When editing, delete stale comments.
+The default is no comment, in tests, `.templ`, JS and CSS too. Write one only for the _why_ the code can't show: a
+hidden constraint, an invariant, a workaround, a surprise. One line by default.
+
+- No doc comment that paraphrases a name or signature. Nothing here requires one on an exported identifier.
+- No section banners, no restating a test's name, and no "requires `TEST_DATABASE_DSN`" headers on test files.
+- Task, ticket, PR and history context goes in the commit message.
+- When a change makes a comment wrong or moves the code it describes, fix or delete the comment in the same change.
 
 ## Subsystem docs
 

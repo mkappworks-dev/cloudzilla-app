@@ -23,10 +23,10 @@ func (h *Handler) PageRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Services.Signup.Enabled() {
-		h.render(w, r, pages.RegisterEmail(view.RegisterEmailData{BasePage: basePage(r, h.Services)}))
+		h.render(w, r, pages.RegisterEmail(view.RegisterEmailData{BasePage: basePage(r, h.Services), GoogleConfigured: h.googleConfigured()}))
 		return
 	}
-	h.render(w, r, pages.Register(view.RegisterData{BasePage: basePage(r, h.Services)}))
+	h.render(w, r, pages.Register(view.RegisterData{BasePage: basePage(r, h.Services), GoogleConfigured: h.googleConfigured()}))
 }
 
 func (h *Handler) PageRegisterSubmit(w http.ResponseWriter, r *http.Request) {
@@ -45,10 +45,11 @@ func (h *Handler) PageRegisterSubmit(w http.ResponseWriter, r *http.Request) {
 
 	renderErrors := func(errs map[string]string) {
 		h.render(w, r, pages.Register(view.RegisterData{
-			BasePage:    basePage(r, h.Services),
-			Username:    username,
-			Email:       email,
-			FieldErrors: errs,
+			BasePage:         basePage(r, h.Services),
+			GoogleConfigured: h.googleConfigured(),
+			Username:         username,
+			Email:            email,
+			FieldErrors:      errs,
 		}))
 	}
 

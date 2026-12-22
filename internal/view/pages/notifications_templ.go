@@ -710,7 +710,7 @@ func notifRow(g model.NotificationGroup, nq notifQuery, page int) templ.Componen
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var14 = []any{components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] transition-colors has-[:checked]:bg-ring/10"}
+			var templ_7745c5c3_Var14 = []any{components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] max-sm:touch:flex-wrap max-sm:touch:gap-y-1 transition-colors has-[:checked]:bg-ring/10"}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var14...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1001,7 +1001,7 @@ func notifRow(g model.NotificationGroup, nq notifQuery, page int) templ.Componen
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "<div class=\"group/right relative shrink-0 sm:w-[150px] touch:w-auto! h-7 flex items-center justify-end gap-3\"><span class=\"max-sm:hidden max-lg:touch:hidden inline-flex\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "<div class=\"group/right relative shrink-0 sm:w-[150px] touch:w-auto! max-sm:touch:basis-full h-7 flex items-center justify-end gap-3\"><span class=\"max-sm:hidden max-lg:touch:hidden inline-flex\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1009,14 +1009,14 @@ func notifRow(g model.NotificationGroup, nq notifQuery, page int) templ.Componen
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 73, "</span> <time class=\"sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible\" datetime=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 73, "</span> <time class=\"sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible\" datetime=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var29 string
 		templ_7745c5c3_Var29, templ_7745c5c3_Err = templruntime.NewAttributeExpression(timefmt.ISO(g.CreatedAt)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/notifications.templ`, Line: 419, Col: 213}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/notifications.templ`, Line: 419, Col: 193}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var29)
 		if templ_7745c5c3_Err != nil {
@@ -1029,7 +1029,7 @@ func notifRow(g model.NotificationGroup, nq notifQuery, page int) templ.Componen
 		var templ_7745c5c3_Var30 string
 		templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(timefmt.DateTime(g.CreatedAt)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/notifications.templ`, Line: 419, Col: 253}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/notifications.templ`, Line: 419, Col: 233}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
 		if templ_7745c5c3_Err != nil {

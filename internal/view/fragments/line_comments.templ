@@ -17,6 +17,7 @@ templ LineThread(data view.ThreadFragData) {
 	{{ reveal := "linked = location.hash === " + anchor + "; if (linked) { open = true; $nextTick(() => $el.scrollIntoView({ block: $el.offsetHeight > innerHeight ? 'start' : 'center' })) }" }}
 	<tr
 		id={ view.ThreadDOMID(t.ID) }
+		data-line={ view.LineCommentKey{Side: t.DiffSide, Line: t.Line}.DiffLine() }
 		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false, linked: false }" }
 		x-init={ reveal }
 		x-on:hashchange.window={ reveal }
@@ -216,7 +217,7 @@ func copyLinkScript(threadID int64) string {
 }
 
 templ LineCommentSlot(key view.LineCommentKey) {
-	<tr id={ view.LineCommentID(key) }>
+	<tr id={ view.LineCommentID(key) } data-line={ key.DiffLine() }>
 		<td colspan="3" class="p-0"><div id={ view.LineCommentFormID(key) }></div></td>
 	</tr>
 }

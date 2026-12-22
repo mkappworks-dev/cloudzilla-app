@@ -7,6 +7,7 @@ type LoginData struct {
 	Error             string
 	LDAPEnabled       bool
 	SAMLEnabled       bool
+	GoogleConfigured  bool
 	AllowRegistration bool
 	Notice            string
 	// Email is the address typed on the failed attempt.
@@ -20,8 +21,9 @@ type LoginData struct {
 
 type RegisterData struct {
 	BasePage
-	Username string
-	Email    string
+	GoogleConfigured bool
+	Username         string
+	Email            string
 	// FieldErrors maps a field name (username, email, password) to its message.
 	FieldErrors map[string]string
 }
@@ -68,8 +70,9 @@ type VerifyEmailData struct {
 
 type RegisterEmailData struct {
 	BasePage
-	Email string
-	Error string
+	GoogleConfigured bool
+	Email            string
+	Error            string
 }
 
 type RegisterCheckInboxData struct {

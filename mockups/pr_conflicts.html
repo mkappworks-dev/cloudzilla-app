@@ -112,7 +112,7 @@
   }
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function mono(lines, cls) {
-    return lines.map(function (l) { return '<div class="px-3 whitespace-pre ' + (cls || '') + '">' + (esc(l) || ' ') + '</div>'; }).join('');
+    return lines.map(function (l) { return '<div class="px-3 whitespace-pre-wrap wrap-anywhere ' + (cls || '') + '">' + (esc(l) || ' ') + '</div>'; }).join('');
   }
   var btn = 'h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent';
 

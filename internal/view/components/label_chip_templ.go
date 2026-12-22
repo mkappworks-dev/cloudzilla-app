@@ -104,13 +104,13 @@ var (
 	labelBlack    = rgb{0, 0, 0}
 )
 
-// labelLightSurface is the darkest surface a chip sits on in light mode (--muted, 240 4.8% 95.9%, in
-// tailwind/input.css): the worst case for dark text.
-var labelLightSurface = rgb{0xf4, 0xf4, 0xf5}
+// labelLightSurface is the darkest surface a chip sits on in light mode, a selected list row (--ring at 10% over --card
+// in tailwind/input.css): the worst case for dark text.
+var labelLightSurface = rgb{0xe3, 0xe3, 0xe4}
 
-// labelDarkSurface is the lightest surface a chip sits on in dark mode (--accent, 0 0% 15%, in
-// tailwind/input.css): the worst case for light text.
-var labelDarkSurface = rgb{0x26, 0x26, 0x26}
+// labelDarkSurface is the lightest surface a chip sits on in dark mode, also a selected list row: the worst case for light
+// text.
+var labelDarkSurface = rgb{0x29, 0x29, 0x29}
 
 type rgb struct{ r, g, b uint8 }
 

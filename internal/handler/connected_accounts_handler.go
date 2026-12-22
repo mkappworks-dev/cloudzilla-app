@@ -19,7 +19,7 @@ func (h *Handler) ConnectGoogle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	if h.Cfg.OAuth.GoogleClientID == "" {
+	if !h.googleConfigured() {
 		redirectConnectedAccountsError(w, r, "google_not_configured")
 		return
 	}

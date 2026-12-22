@@ -568,7 +568,6 @@ Suggested change
           <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success" checked/> Viewed</label>
           </header>
           <div class="diff-file-body hidden">
-            <div class="diff-unified">
 <div class="hl overflow-x-auto">
 <table class="w-full border-collapse text-xs font-mono">
 <tbody>
@@ -636,28 +635,6 @@ Suggested change
 </tbody>
 </table>
 </div>
-            </div>
-            <div class="diff-split">
-<div class="hl overflow-x-auto">
-<table class="w-full border-collapse text-xs font-mono">
-<tbody>
-<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -0,0 +1,12 @@</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">1</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+CREATE TABLE access_token_scopes (</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">2</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    id              BIGSERIAL PRIMARY KEY,</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">3</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    access_token_id BIGINT NOT NULL REFERENCES access_tokens (id) ON DELETE CASCADE,</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">4</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    scope           TEXT   NOT NULL,</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">5</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    UNIQUE (access_token_id, scope)</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">6</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+);</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">7</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">8</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+INSERT INTO access_token_scopes (access_token_id, scope)</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">9</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+SELECT id, &#x27;*&#x27; FROM access_tokens;</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">10</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">11</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+CREATE INDEX idx_access_token_scopes_token ON access_token_scopes (access_token_id);</td></tr>
-<tr class="bg-diff-add"><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">12</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td></tr>
-</tbody>
-</table>
-</div>
-            </div>
           </div>
         </section>
         <section id="diff-2" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state="unmarked">
@@ -1034,6 +1011,41 @@ Suggested change
 <script src="markdown-toolbar.js"></script>
 <script src="markdown-editor.js"></script>
 <script>
+  // The server names each row's lines and puts a comment button in both layouts; the static rows get theirs here.
+  (function () {
+    function num(td) { return td ? td.textContent.replace('+', '').trim() : ''; }
+    document.querySelectorAll('.diff-file').forEach(function (file) {
+      var button = file.querySelector('.diff-unified [data-comment]');
+      if (!button) return;
+      file.querySelectorAll('.diff-unified tr.diff-line').forEach(function (tr) {
+        var old = num(tr.cells[0]), head = num(tr.cells[1]), keys = [];
+        if (old) keys.push('left-' + old);
+        if (head) keys.push('right-' + head);
+        tr.dataset.lines = keys.join(' ');
+        var next = tr.nextElementSibling;
+        if (next && next.hasAttribute('data-thread')) next.dataset.line = keys[keys.length - 1];
+      });
+      file.querySelectorAll('.diff-split tr').forEach(function (tr) {
+        if (tr.cells.length !== 4) return;
+        var keys = [], left = num(tr.cells[0]), right = num(tr.cells[2]);
+        function offer(td, label) {
+          var b = button.cloneNode(true);
+          b.setAttribute('aria-label', label);
+          td.classList.add('relative');
+          td.prepend(b);
+        }
+        if (left) keys.push('left-' + left);
+        if (right) keys.push('right-' + right);
+        if (left && tr.cells[1].classList.contains('bg-diff-del')) offer(tr.cells[0], 'Comment on deleted line ' + left);
+        if (right) offer(tr.cells[2], 'Comment on line ' + right);
+        tr.dataset.lines = keys.join(' ');
+        tr.classList.add('group');
+      });
+    });
+  })();
+</script>
+<script src="/assets/diff-threads.js" defer></script>
+<script>
   (function () {
     var btn = document.getElementById('edit-pr-btn');
     var txt = document.getElementById('pr-title-text');
@@ -1339,10 +1351,13 @@ Suggested change
         var tr = b.closest('tr');
         var next = tr.nextElementSibling;
         if (next && next.hasAttribute('data-cform')) return;
+        var keys = (tr.dataset.lines || '').split(' ');
         var row = document.createElement('tr');
         row.setAttribute('data-cform', '');
+        row.dataset.line = /deleted/.test(b.getAttribute('aria-label')) ? keys[0] : keys[keys.length - 1];
         row.innerHTML = FORM;
         tr.after(row);
+        document.dispatchEvent(new Event('htmx:after:swap'));
         if (window.renderMock) window.renderMock();
         var form = row.querySelector('form');
         row.querySelector('textarea').focus();
@@ -1356,6 +1371,7 @@ Suggested change
           row.setAttribute('data-thread', '');
           row.dataset.resolved = 'false';
           row.innerHTML = THREAD;
+          document.dispatchEvent(new Event('htmx:after:swap'));
           var first = commentRow(true, held);
           first.querySelector('[data-body]').textContent = text;
           row.querySelector('[data-card]').prepend(first);

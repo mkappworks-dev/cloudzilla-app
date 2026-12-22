@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"html"
+	"maps"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -465,14 +466,45 @@ func TestPRFileSplitDiff_PlainCellsKeepTheWholeLineColor(t *testing.T) {
 	)
 }
 
-func TestPRFileSplitDiff_NewFileRendersHighlightedLines(t *testing.T) {
+func TestPullFiles_NewFileRendersOneTableForBothViews(t *testing.T) {
 	f := highlightedModifiedFile()
 	f.IsNew = true
-	out := renderHTML(t, prFileSplitDiff(filesData(nil), f))
-	requireContains(t, out,
-		`<span class="text-success">+</span>`+hlAdd+`</td>`,
-		`whitespace-pre text-foreground/85"> func main() {}</td>`,
-	)
+	data := filesData(nil)
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{f}}
+	out := renderHTML(t, pullFilesBody(data))
+	if strings.Contains(out, `class="diff-split"`) || strings.Contains(out, `class="diff-unified"`) {
+		t.Errorf("a new file must not depend on the view toggle: %s", out)
+	}
+	if n := strings.Count(out, hlAdd); n != 1 {
+		t.Errorf("added line rendered %d times, want 1", n)
+	}
+}
+
+// static/diff-threads.js moves a thread to the split row that names its line, so every commentable line needs one.
+func TestPRFileDiff_BothViewsNameTheSameLinesAndOfferComments(t *testing.T) {
+	unified := renderHTML(t, prFileDiff(filesData(nil), modifiedFile("app.go")))
+	split := renderHTML(t, prFileSplitDiff(filesData(nil), modifiedFile("app.go")))
+	names := func(out, attr string) map[string]bool {
+		set := map[string]bool{}
+		for _, m := range regexp.MustCompile(attr+`="([^"]*)"`).FindAllStringSubmatch(out, -1) {
+			for _, k := range strings.Fields(m[1]) {
+				set[k] = true
+			}
+		}
+		return set
+	}
+	lines := names(unified, "data-lines")
+	if len(lines) == 0 || !maps.Equal(lines, names(split, "data-lines")) {
+		t.Errorf("unified rows name %v, split rows name %v", lines, names(split, "data-lines"))
+	}
+	for k := range names(unified, "data-line") {
+		if !lines[k] {
+			t.Errorf("comment slot %s has no row to sit under", k)
+		}
+	}
+	if u, s := names(unified, "hx-target"), names(split, "hx-target"); len(u) == 0 || !maps.Equal(u, s) {
+		t.Errorf("comment buttons target %v in unified and %v in split", u, s)
+	}
 }
 
 func TestPullFiles_ShowsUnresolvedCountsInTheFileListAndSummary(t *testing.T) {

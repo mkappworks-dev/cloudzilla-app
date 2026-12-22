@@ -95,7 +95,7 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 		TOTPEnabled:         enabled,
 		NewToken:            h.takeSettingsFlash(w, r, newTokenCookieName),
 		NoreplyEmail:        h.Services.User.NoreplyEmail(ctx, user),
-		GoogleConfigured:    h.Cfg.OAuth.GoogleClientID != "",
+		GoogleConfigured:    h.googleConfigured(),
 		GoogleConnected:     user.OAuthProvider == googleProvider,
 		HasPassword:         user.PasswordHash != "",
 		Confirm:             h.confirmFactors(r, claims.UserID),

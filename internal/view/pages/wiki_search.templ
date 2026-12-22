@@ -76,7 +76,7 @@ templ WikiSearch(data view.WikiSearchData) {
 										if len(hit.Snippet) > 0 {
 											<p class="mt-1 text-[13px] text-muted-foreground">@wikiMarked(hit.Snippet)</p>
 										}
-										<p class="mt-1 text-[12px] text-muted-foreground/80">
+										<p class="mt-1 text-[12px] text-muted-foreground">
 											if hit.LastEdit != nil {
 												Last edited by { wikiRevisionAuthor(*hit.LastEdit) } on <time datetime={ timefmt.ISO(hit.LastEdit.AuthorTime) } title={ timefmt.DateTime(hit.LastEdit.AuthorTime) }>{ timefmt.Date(hit.LastEdit.AuthorTime) }</time> ·{ " " }
 											}

@@ -22,7 +22,7 @@ import (
 func (h *Handler) requestSignup(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
 	if !validEmail(email) {
-		h.render(w, r, pages.RegisterEmail(view.RegisterEmailData{BasePage: basePage(r, h.Services), Email: email, Error: "Enter a valid email address"}))
+		h.render(w, r, pages.RegisterEmail(view.RegisterEmailData{BasePage: basePage(r, h.Services), GoogleConfigured: h.googleConfigured(), Email: email, Error: "Enter a valid email address"}))
 		return
 	}
 	concurrency.Go("signup.request", func() {

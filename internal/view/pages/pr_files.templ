@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -216,6 +217,9 @@ templ pullFilesBody(data view.PullFilesData) {
 							}
 							if f.IsBinary {
 								<p class="px-4 py-3 text-sm text-muted-foreground">Binary file not shown.</p>
+							} else if f.IsNew || f.IsDelete {
+								// One-sided, so the split view shows the same table.
+								@prFileDiff(data, f)
 							} else {
 								<div class="diff-unified">
 									@prFileDiff(data, f)
@@ -479,6 +483,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				if (singleBtn && load('single') === 'on') setSingle(true);
 			})();
 		</script>
+		<script src={ assets.URL("/static/diff-threads.js") } defer></script>
 	}
 }
 
@@ -519,14 +524,13 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 					}
 					{{ wsLines := prWSOnlyLines(hunk.Lines) }}
 					for li, line := range hunk.Lines {
-						{{ lineNum := components.DiffLineNum(line) }}
 						{{ right := view.LineCommentKey{Side: "right", Path: filePath, Line: line.NewNum} }}
 						{{ left := view.LineCommentKey{Side: "left", Path: filePath, Line: line.OldNum} }}
 						{{ gutterKey := right }}
 						if line.Type == "del" {
 							{{ gutterKey = left }}
 						}
-						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-diff-add", line.Type == "add"), templ.KV("bg-diff-del", line.Type == "del") }>
+						<tr data-lines={ prUnifiedLines(line) } class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-diff-add", line.Type == "add"), templ.KV("bg-diff-del", line.Type == "del") }>
 							<td
 								class={ "relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none", fragments.OldGutterPhone }
 								if commentable {
@@ -534,7 +538,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 								}
 							>
 								if commentable {
-									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label={ prGutterLabel(line, lineNum) } title="Add a comment">+</button>
+									@prCommentButton(data, gutterKey, line.Type)
 								}
 								if line.OldNum != 0 {
 									<span class="max-sm:hidden">{ strconv.Itoa(line.OldNum) }</span>
@@ -685,38 +689,72 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 
 // A wholly-new or wholly-deleted file has nothing to compare against, so it renders full-width.
 templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
-	if f.IsNew || f.IsDelete {
-		@components.DiffWholeTable(f.Hunks)
-	} else {
-		<div class="hl overflow-x-auto">
-			<table class="w-full table-fixed border-collapse text-xs font-mono">
-				<colgroup>
-					<col class="w-10"/>
-					<col/>
-					<col class="w-10"/>
-					<col/>
-				</colgroup>
-				<tbody>
-					for hi, hunk := range f.Hunks {
-						if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
-							@fragments.DiffExpanderRow(prExpander(data, f, "split", hunk.Header, gap))
-						} else {
-							<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
-						}
-						for _, row := range components.DiffSplitRows(hunk.Lines) {
-							<tr class={ templ.KV("ws-only", row.WSOnly) }>
-								@components.SplitCell(row.Left, false)
-								@components.SplitCell(row.Right, true)
-							</tr>
-						}
+	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
+	<div class="hl overflow-x-auto">
+		<table class="w-full table-fixed border-collapse text-xs font-mono">
+			<colgroup>
+				<col class="w-10"/>
+				<col/>
+				<col class="w-10"/>
+				<col/>
+			</colgroup>
+			<tbody>
+				for hi, hunk := range f.Hunks {
+					if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
+						@fragments.DiffExpanderRow(prExpander(data, f, "split", hunk.Header, gap))
+					} else {
+						<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
 					}
-					if gap := view.GapAfterHunks(f); gap.Len() > 0 {
-						@fragments.DiffExpanderRow(prExpander(data, f, "split", "", gap))
+					for _, row := range components.DiffSplitRows(hunk.Lines) {
+						{{ left := view.LineCommentKey{Side: "left", Path: f.DisplayPath(), Line: row.Left.Num} }}
+						{{ right := view.LineCommentKey{Side: "right", Path: f.DisplayPath(), Line: row.Right.Num} }}
+						<tr data-lines={ prSplitLines(row) } class={ "group", templ.KV("ws-only", row.WSOnly) }>
+							@components.SplitCell(row.Left, false) {
+								if commentable && row.Left.Type == "del" {
+									@prCommentButton(data, left, "del")
+								}
+							}
+							@components.SplitCell(row.Right, true) {
+								if commentable {
+									@prCommentButton(data, right, row.Right.Type)
+								}
+							}
+						</tr>
 					}
-				</tbody>
-			</table>
-		</div>
+				}
+				if gap := view.GapAfterHunks(f); gap.Len() > 0 {
+					@fragments.DiffExpanderRow(prExpander(data, f, "split", "", gap))
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ prCommentButton(data view.PullFilesData, key view.LineCommentKey, lineType string) {
+	<button type="button" hx-get={ prLineCommentFormURL(data, key.Path, key.Line, key.Side) } hx-target={ "#" + view.LineCommentFormID(key) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label={ prGutterLabel(lineType, key.Line) } title="Add a comment">+</button>
+}
+
+func prUnifiedLines(line service.DiffLine) string {
+	old := view.LineCommentKey{Side: "left", Line: line.OldNum}.DiffLine()
+	head := view.LineCommentKey{Side: "right", Line: line.NewNum}.DiffLine()
+	switch line.Type {
+	case "del":
+		return old
+	case "add":
+		return head
 	}
+	return old + " " + head
+}
+
+func prSplitLines(row components.DiffSplitRow) string {
+	var keys []string
+	if row.Left.Present {
+		keys = append(keys, view.LineCommentKey{Side: "left", Line: row.Left.Num}.DiffLine())
+	}
+	if row.Right.Present {
+		keys = append(keys, view.LineCommentKey{Side: "right", Line: row.Right.Num}.DiffLine())
+	}
+	return strings.Join(keys, " ")
 }
 
 
@@ -768,8 +806,8 @@ func prLineCommentFormURL(data view.PullFilesData, path string, line int, side s
 		strconv.Itoa(data.Pull.Number) + "/line_comments/form?path=" + url.QueryEscape(path) + "&line=" + strconv.Itoa(line) + "&side=" + side
 }
 
-func prGutterLabel(line service.DiffLine, num int) string {
-	if line.Type == "del" {
+func prGutterLabel(lineType string, num int) string {
+	if lineType == "del" {
 		return "Comment on deleted line " + strconv.Itoa(num)
 	}
 	return "Comment on line " + strconv.Itoa(num)

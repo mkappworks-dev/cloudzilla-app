@@ -241,6 +241,11 @@ type LineCommentKey struct {
 	Line int
 }
 
+// DiffLine names the line within its file; static/diff-threads.js matches a thread's row to its diff row by it.
+func (k LineCommentKey) DiffLine() string {
+	return k.Side + "-" + strconv.Itoa(k.Line)
+}
+
 func ThreadKeyOf(t model.PullReviewThread) LineCommentKey {
 	return LineCommentKey{Side: t.DiffSide, Path: t.Path, Line: t.Line}
 }

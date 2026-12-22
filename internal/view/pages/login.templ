@@ -19,13 +19,13 @@ templ authCardHero(eyebrow, heading, sub string) {
 	</div>
 }
 
-templ authGoogleOption() {
+templ authGoogleOption(next string) {
 	<div class="my-5 flex items-center gap-3 text-[12px] text-muted-foreground">
 		<span class="flex-1 h-px border-t border-border"></span>
 		<span>or</span>
 		<span class="flex-1 h-px border-t border-border"></span>
 	</div>
-	@components.LinkButton("/auth/google", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full gap-3"}) {
+	@components.LinkButton(view.WithNext("/auth/google", next), components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full gap-3"}) {
 		@components.GoogleLogo("h-5 w-5")
 		Continue with Google
 	}
@@ -90,15 +90,8 @@ templ Login(data view.LoginData) {
 				}
 			</form>
 
-			<div class="my-5 flex items-center gap-3 text-[12px] text-muted-foreground">
-				<span class="flex-1 h-px border-t border-border"></span>
-				<span>or</span>
-				<span class="flex-1 h-px border-t border-border"></span>
-			</div>
-
-			@components.LinkButton(view.WithNext("/auth/google", data.Next), components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full gap-3"}) {
-				@components.GoogleLogo("h-5 w-5")
-				Continue with Google
+			if data.GoogleConfigured {
+				@authGoogleOption(data.Next)
 			}
 
 			if data.LDAPEnabled || data.SAMLEnabled {

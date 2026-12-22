@@ -601,18 +601,18 @@ func (c *showcase) seedWiki() error {
 	r, st := c.r, c.st
 	links := fmt.Sprintf("- [Getting started](%s): install and run it\n- [Architecture](%s): how the parts fit together\n- [Runbook](%s): releases and incidents\n- [Questions and answers](%s)\n",
 		c.path("/wiki/getting-started"), c.path("/wiki/architecture"), c.path("/wiki/runbook"), c.path("/wiki/faq"))
-	order := []string{"home", "getting-started", "architecture", "runbook", "faq"}
+	order := []string{"Home", "getting-started", "architecture", "runbook", "faq"}
 	for _, p := range []struct {
 		slug, content, message string
 		by                     *person
 	}{
-		{"home", "# " + r.Name + "\n\n" + r.Description + "\n\n## Start here\n\n" + links, "Create the home page", c.owner},
+		{"Home", "# " + r.Name + "\n\n" + r.Description + "\n\n## Start here\n\n" + links, "Create the home page", c.owner},
 		{"getting-started", "# Getting started\n\n1. Clone the repository\n2. Copy the example settings\n3. Start it\n\n```sh\ngit clone <repository URL>\ncd " + r.Name + "\ncp config.example.yml config.yml\n```\n\n| Setting | Default | Meaning |\n| --- | --- | --- |\n| `port` | 8080 | Where it listens |\n| `log_level` | info | How much it writes |\n| `workers` | 4 | Jobs at the same time |\n", "Add setup steps", c.owner},
 		{"architecture", "# Architecture\n\nThe code has three parts:\n\n1. **Input** checks what comes in\n2. **Core** does the work for " + st.area + "\n3. **Output** stores and shows the result\n\n> The core never talks to the network. This keeps the tests fast.\n\n## Open decision\n\n" + st.choice.title + " " + st.choice.body + "\n", "Describe the main parts", c.crew(1)},
 		{"runbook", "# Runbook\n\n## Before a release\n\n- [x] All checks pass\n- [x] Release notes written\n- [ ] Backup tested this month\n\n## When something breaks\n\n1. Read the last 100 log lines\n2. Compare with the latest release\n3. Roll back if " + st.area + " is affected\n", "Add release and incident steps", c.crew(2)},
 		{"faq", "# Questions and answers\n\n### " + st.choice.title + "\n\n" + st.choice.body + " Still being discussed.\n\n### Where do I report a bug?\n\nOpen an [issue](" + c.path("/issues") + ") and include the version.\n", "Collect common questions", c.crew(1)},
 		// A second revision, so the history page has something to compare.
-		{"home", "# " + r.Name + "\n\n" + r.Description + "\n\n**Maintainers:** @" + c.owner.Username + ", @" + c.crew(1).Username + "\n\n## Start here\n\n" + links, "Name the maintainers", c.crew(1)},
+		{"Home", "# " + r.Name + "\n\n" + r.Description + "\n\n**Maintainers:** @" + c.owner.Username + ", @" + c.crew(1).Username + "\n\n## Start here\n\n" + links, "Name the maintainers", c.crew(1)},
 	} {
 		if err := c.svcs.Code.WikiPageSave(c.ctx, r.OwnerName, r.Name, p.slug, p.content, p.by.author, p.message); err != nil {
 			return fmt.Errorf("wiki page %s: %w", p.slug, err)

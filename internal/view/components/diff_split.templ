@@ -26,12 +26,14 @@ templ DiffWholeTable(hunks []service.DiffHunk) {
 	</div>
 }
 
+// Its children go in the line-number gutter.
 templ SplitCell(c DiffSplitCell, right bool) {
 	if !c.Present {
 		<td class="w-12 bg-muted/30 border-r border-border"></td>
 		<td class={ "px-3 py-0.5 bg-muted/30", templ.KV("border-l border-border", right) }></td>
 	} else {
-		<td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
+		<td class="relative w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
+			{ children... }
 			if c.Num > 0 {
 				{ strconv.Itoa(c.Num) }
 			}

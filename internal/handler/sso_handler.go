@@ -206,10 +206,11 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 
 	if username == "" || password == "" {
 		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:    basePage(r, h.Services),
-			LDAPEnabled: true,
-			Error:       "Username and password are required.",
-			Next:        next,
+			BasePage:         basePage(r, h.Services),
+			LDAPEnabled:      true,
+			GoogleConfigured: h.googleConfigured(),
+			Error:            "Username and password are required.",
+			Next:             next,
 		}))
 		return
 	}
@@ -217,11 +218,12 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 	renderLoginError := func(msg string) {
 		ldapEnabled, samlEnabled := h.ssoEnabled(r)
 		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:    basePage(r, h.Services),
-			LDAPEnabled: ldapEnabled,
-			SAMLEnabled: samlEnabled,
-			Error:       msg,
-			Next:        next,
+			BasePage:         basePage(r, h.Services),
+			LDAPEnabled:      ldapEnabled,
+			GoogleConfigured: h.googleConfigured(),
+			SAMLEnabled:      samlEnabled,
+			Error:            msg,
+			Next:             next,
 		}))
 	}
 
@@ -273,11 +275,12 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 		}
 		ldapEnabled, samlEnabled := h.ssoEnabled(r)
 		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:    basePage(r, h.Services),
-			LDAPEnabled: ldapEnabled,
-			SAMLEnabled: samlEnabled,
-			Error:       msg,
-			Next:        r.FormValue("RelayState"),
+			BasePage:         basePage(r, h.Services),
+			LDAPEnabled:      ldapEnabled,
+			GoogleConfigured: h.googleConfigured(),
+			SAMLEnabled:      samlEnabled,
+			Error:            msg,
+			Next:             r.FormValue("RelayState"),
 		}))
 		return
 	}

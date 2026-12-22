@@ -55,5 +55,5 @@ func LineCommentFormID(k LineCommentKey) string {
 
 func (k LineCommentKey) idSuffix() string {
 	sum := sha256.Sum256([]byte(k.Path))
-	return hex.EncodeToString(sum[:8]) + "-" + k.Side + "-" + strconv.Itoa(k.Line)
+	return hex.EncodeToString(sum[:8]) + "-" + k.DiffLine()
 }

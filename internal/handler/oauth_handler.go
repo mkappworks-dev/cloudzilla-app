@@ -43,8 +43,12 @@ func (h *Handler) googleOAuthConfig() *oauth2.Config {
 	}
 }
 
+func (h *Handler) googleConfigured() bool {
+	return h.Cfg.OAuth.GoogleClientID != ""
+}
+
 func (h *Handler) GoogleOAuthBegin(w http.ResponseWriter, r *http.Request) {
-	if h.Cfg.OAuth.GoogleClientID == "" {
+	if !h.googleConfigured() {
 		http.Error(w, "Google OAuth not configured", http.StatusNotImplemented)
 		return
 	}
@@ -121,6 +125,7 @@ func (h *Handler) GoogleOAuthCallback(w http.ResponseWriter, r *http.Request) {
 				BasePage:          basePage(r, h.Services),
 				LDAPEnabled:       ldapEnabled,
 				SAMLEnabled:       samlEnabled,
+				GoogleConfigured:  h.googleConfigured(),
 				AllowRegistration: allowReg,
 				Error:             msg,
 			}))

@@ -371,7 +371,7 @@ func notifRowIDs(g model.NotificationGroup) string {
 templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 	{{ read := g.Unread == 0 }}
 	<li class="group border-b border-border last:border-b-0" data-notif-row>
-		<div class={ components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] transition-colors has-[:checked]:bg-ring/10" }>
+		<div class={ components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] max-sm:touch:flex-wrap max-sm:touch:gap-y-1 transition-colors has-[:checked]:bg-ring/10" }>
 			if !read {
 				<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" role="img" aria-label="Unread"></span>
 			} else {
@@ -412,11 +412,11 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>
 				</span>
 			}
-			<div class="group/right relative shrink-0 sm:w-[150px] touch:w-auto! h-7 flex items-center justify-end gap-3">
+			<div class="group/right relative shrink-0 sm:w-[150px] touch:w-auto! max-sm:touch:basis-full h-7 flex items-center justify-end gap-3">
 				<span class="max-sm:hidden max-lg:touch:hidden inline-flex">
 					@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
 				</span>
-				<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) } title={ timefmt.DateTime(g.CreatedAt) }>
+				<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) } title={ timefmt.DateTime(g.CreatedAt) }>
 					<span class="max-sm:hidden">{ timefmt.Relative(g.CreatedAt) }</span>
 					<span class="sm:hidden">{ timefmt.Short(g.CreatedAt) }</span>
 				</time>

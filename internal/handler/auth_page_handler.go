@@ -25,6 +25,7 @@ func (h *Handler) PageLogin(w http.ResponseWriter, r *http.Request) {
 		BasePage:          basePage(r, h.Services),
 		LDAPEnabled:       ldapEnabled,
 		SAMLEnabled:       samlEnabled,
+		GoogleConfigured:  h.googleConfigured(),
 		AllowRegistration: h.Services.SiteSetting.AllowRegistration(r.Context()),
 		Next:              next,
 	}
@@ -45,6 +46,7 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		data.BasePage = basePage(r, h.Services)
 		data.LDAPEnabled = ldapEnabled
 		data.SAMLEnabled = samlEnabled
+		data.GoogleConfigured = h.googleConfigured()
 		data.AllowRegistration = allowReg
 		data.Email = email
 		data.Next = next

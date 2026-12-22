@@ -89,7 +89,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 											<div>
 												<template x-if="row.type === 'ctx'">
 													<div class="text-muted-foreground">
-														<template x-for="(l, li) in row.lines" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template>
+														<template x-for="(l, li) in row.lines" x-bind:key="li"><div class="px-3 whitespace-pre-wrap wrap-anywhere" x-text="show(l)"></div></template>
 													</div>
 												</template>
 												<template x-if="row.type === 'skip'">
@@ -117,17 +117,17 @@ templ PullResolveConflicts(data view.PullResolveData) {
 															</template>
 														</div>
 														<template x-if="row.res">
-															<div class="bg-success/8"><template x-for="(l, li) in row.picked" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template></div>
+															<div class="bg-success/8"><template x-for="(l, li) in row.picked" x-bind:key="li"><div class="px-3 whitespace-pre-wrap wrap-anywhere" x-text="show(l)"></div></template></div>
 														</template>
 														<template x-if="!row.res">
 															<div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
 																<div class="bg-success/8 py-1">
 																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-success">Head · <span class="font-mono" x-text="headBranch"></span></p>
-																	<template x-for="(l, li) in row.head" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template>
+																	<template x-for="(l, li) in row.head" x-bind:key="li"><div class="px-3 whitespace-pre-wrap wrap-anywhere" x-text="show(l)"></div></template>
 																</div>
 																<div class="bg-warning/10 py-1">
 																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-warning">Base · <span class="font-mono" x-text="baseBranch"></span></p>
-																	<template x-for="(l, li) in row.base" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template>
+																	<template x-for="(l, li) in row.base" x-bind:key="li"><div class="px-3 whitespace-pre-wrap wrap-anywhere" x-text="show(l)"></div></template>
 																</div>
 															</div>
 														</template>

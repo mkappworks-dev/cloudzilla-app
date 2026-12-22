@@ -22,6 +22,8 @@ const COPY_ROUTE = "/assets/copy.js";
 const COPY_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "copy.js");
 const DIFF_WRAP_ROUTE = "/assets/diff-wrap.js";
 const DIFF_WRAP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "diff-wrap.js");
+const DIFF_THREADS_ROUTE = "/assets/diff-threads.js";
+const DIFF_THREADS_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "diff-threads.js");
 const POPOVER_ROUTE = "/assets/popover-fit.js";
 const POPOVER_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "popover-fit.js");
 const TOOLBAR_ROUTE = "/assets/markdown-toolbar.js";
@@ -106,6 +108,8 @@ http
         file = COPY_FILE;
       } else if (pathname === DIFF_WRAP_ROUTE) {
         file = DIFF_WRAP_FILE;
+      } else if (pathname === DIFF_THREADS_ROUTE) {
+        file = DIFF_THREADS_FILE;
       } else if (pathname === POPOVER_ROUTE) {
         file = POPOVER_FILE;
       } else if (pathname === TOOLBAR_ROUTE) {

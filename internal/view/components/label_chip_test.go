@@ -111,8 +111,17 @@ func TestLabelChip_DarkSurfacesMatchTheme(t *testing.T) {
 	}
 }
 
-// A selected list row is --muted (hover is --accent); the page is --background. The teal chips must read on all three.
-func TestLabelChip_ReadableOnPageAndSelectedRow(t *testing.T) {
+// A selected list row is --ring at 10% over --card; the shades above must cover it in both themes.
+func TestLabelChip_SurfacesCoverTheSelectedRow(t *testing.T) {
+	if got := mix(rgb{0xfa, 0xfa, 0xfa}, rgb{0x18, 0x18, 0x1b}, 0.1); got.r < labelLightSurface.r {
+		t.Errorf("selected light row %s is darker than labelLightSurface %s", got, labelLightSurface)
+	}
+	if got := mix(rgb{0x12, 0x12, 0x12}, rgb{0xfa, 0xfa, 0xfa}, 0.1); got.r > labelDarkSurface.r {
+		t.Errorf("selected dark row %s is lighter than labelDarkSurface %s", got, labelDarkSurface)
+	}
+}
+
+func TestLabelChip_ReadableOnPageAndHighlightedRow(t *testing.T) {
 	page, selected := darkSurfaces[0], rgb{0x1f, 0x1f, 0x1f}
 	for _, hex := range []string{"#008672", "#0e8a16", "#006b75", "#bfdadc", "#a2eeef", "#cfd3d7"} {
 		c, _ := parseLabelHex(hex)
