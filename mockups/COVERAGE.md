@@ -272,6 +272,7 @@ Some controls and forms have no behaviour. In particular:
   description editors, where the list's Edit action lands.
 - **Mock-only state:** `issue_detail_closed.html?reason=not_planned` draws an issue closed by hand as not planned (the
   Closed · not planned badge and the timeline event); `issues_closed.html` shows one row closed as not planned.
+  `?visibility=private` on `issue_detail.html` and `issue_detail_closed.html` draws the Private badge.
 - **Mock-only state:** `discussions.html?q=tracing+sort:comments` draws a search with its chip and result count, and
   `?q=zzz` the no-match state. `discussion_detail.html` draws replies as threads, with the inline Reply form;
   `?reply_to=2` opens the form for that reply, as the page does without Alpine.

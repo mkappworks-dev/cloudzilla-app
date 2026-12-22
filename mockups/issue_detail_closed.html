@@ -41,6 +41,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <span id="closed-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
         <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Locked</span></span>
+        <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>
         <p class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground hover:underline">yumi</a>
           opened this issue
@@ -617,6 +618,9 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       if (after) after(v);
     });
   }
+  // Mock only: ?visibility=private shows a private issue.
+  $('issue-private-badge').hidden = new URLSearchParams(location.search).get('visibility') !== 'private';
+
   toggle($('pin-toggle'), $('pin-label'), 'Unpin issue', 'Pin issue');
   toggle($('lock-toggle'), $('lock-label'), 'Unlock conversation', 'Lock conversation', function (v) { $('issue-locked-badge').hidden = !v; });
 

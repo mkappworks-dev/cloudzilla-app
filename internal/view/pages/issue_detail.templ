@@ -30,7 +30,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					@components.IssueStateBadge(string(data.Issue.State), data.Issue.CloseReason)
 					@issueLockedBadge(data.Issue.IsLocked, false)
 					if data.Issue.Visibility == "private" {
-						@components.Badge(components.BadgeDestructive) {
+						@components.Badge(components.BadgeWarning) {
 							Private
 						}
 					}
