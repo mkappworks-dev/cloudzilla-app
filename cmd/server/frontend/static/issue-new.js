@@ -16,7 +16,10 @@
       .join('&');
   }
   var preset = null;
-  window.addEventListener('load', function () { preset = choices(); });
+  // Not at load: that waits for images, and a label picked meanwhile would count as preset.
+  document.addEventListener('alpine:initialized', function () {
+    Alpine.nextTick(function () { preset = choices(); });
+  });
 
   // The text is compared with what the server sent, so a draft that markdown-drafts.js restored counts as an edit. After
   // a failed submit the server sends the typed text back, and data-edited says so.

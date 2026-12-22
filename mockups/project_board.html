@@ -221,7 +221,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
         </button>
       </div>
-      <div id="board" data-scroll-strip data-board-columns class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
+      <div id="board" data-scroll-strip data-board-columns class="mask-none! flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
     </div>
   </div>
 </main>
@@ -419,15 +419,16 @@
     if (flt.kind) chips.push(fchip('type:' + flt.kind, 'kind', flt.kind));
     var people = [['-', 'Unassigned']].concat(PEOPLE.map(function (p) { return [p, p]; }));
     var labels = LABELS.map(function (l) { return [l.id, l.name, l.color]; });
-    $('board-filter').innerHTML = '<div class="flex flex-col gap-2"><div class="relative flex flex-wrap items-center gap-2">' +
+    $('board-filter').innerHTML = '<div class="flex flex-col gap-2">' +
+      '<div class="flex min-h-6 flex-wrap items-center gap-1.5 text-[12px]">' + chips.join('') + '<span class="text-muted-foreground">' + (filtering() ? shown + ' of ' : '') + total + ' cards' +
+      (filtering() ? ' <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a><span class="ml-2">Dragging is paused while filtered; use a card’s actions menu.</span>' : '') + '</span></div>' +
+      '<div class="relative flex flex-wrap items-center gap-2">' +
       '<form id="fsearch" role="search" onsubmit="return false" class="relative min-w-56 flex-1 sm:max-w-sm"><label for="board-search" class="sr-only">Search or filter cards</label>' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
       '<input id="board-search" type="search" value="' + esc(flt.text) + '" placeholder="Search, e.g. assignee:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"></form>' +
       fmenu('Assignee', 'assignee', missing(people, flt.assignee).concat(people), flt.assignee, true) +
       fmenu('Label', 'label', missing(labels, flt.label).concat(labels), flt.label, true) +
-      fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div>' +
-      (filtering() ? '<div class="order-first flex flex-wrap items-center gap-1.5 text-[12px]">' + chips.join('') + '<span class="text-muted-foreground">' + shown + ' of ' + total + ' cards <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a>' +
-      '<span class="ml-2">Dragging is paused while filtered; use a card’s Move menu.</span></span></div>' : '') + '</div>';
+      fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div></div>';
   }
   function applyFilter(raw) {
     var rest = [];

@@ -109,8 +109,11 @@ func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
 			t.Errorf("board missing %q", want)
 		}
 	}
-	if strings.Contains(out, "moveCard($el, 2)") {
-		t.Error("the Move menu offers the card's own column")
+	// Every column is a target and the menu hides the card's own, which changes without a reload.
+	for _, id := range []string{"2", "3"} {
+		if !strings.Contains(out, `x-show="columnID !== &#39;`+id+`&#39;"`) || !strings.Contains(out, "moveCard($el, "+id+")") {
+			t.Errorf("column %s is not a target the menu can hide", id)
+		}
 	}
 	if strings.Contains(out, "break-all") {
 		t.Error("card text breaks inside words")
@@ -617,7 +620,7 @@ func TestProjectDetail_StagePickerNamesEveryColumnWithItsCount(t *testing.T) {
 		"Earlier columns",
 		"More columns",
 		// Menus open below the summary row, and below sm push the stage strip down instead of covering it.
-		`class="order-first flex flex-wrap`,
+		`class="flex min-h-6 flex-wrap`,
 		"max-sm:has-[[open]]:basis-full",
 	} {
 		if !strings.Contains(out, want) {

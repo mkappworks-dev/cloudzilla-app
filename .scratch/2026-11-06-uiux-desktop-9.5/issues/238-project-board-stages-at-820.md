@@ -30,3 +30,5 @@ paused while filtered".
 - Claude, 2026-12-22: The cue left the column headers clear rather than the stage picker serving 820, where a single
   full-width column would waste the space. It is now a row above the columns, with "Earlier columns" beside it. The
   filter summary sits above the menus at every width, and on phones an open menu pushes the stages down.
+- Claude, 2026-12-22: After review, the summary row shows the card count when no filter is set, so the first tick does
+  not push the open menu down. A tick that emptied the shown stage also closed the menu, on `main` too; that is fixed.

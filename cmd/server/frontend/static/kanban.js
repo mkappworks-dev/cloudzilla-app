@@ -150,7 +150,7 @@ document.addEventListener('alpine:init', () => {
 
     // Per tab, so the stage survives the reload that follows a card or column change.
     get stageKey() {
-      return 'cz-board-stage-' + this.$root.dataset.projectId;
+      return 'cz-board-stage-' + this.boardEl.dataset.projectId;
     },
 
     pickStage(id) {
@@ -225,13 +225,20 @@ document.addEventListener('alpine:init', () => {
       return '';
     },
 
-    // Assignees, labels, the due date and the link save when picked; the title and description wait for their Save.
+    // Assignees and labels save when their dropdown closes, the due date and the link when picked; the title and
+    // description wait for their Save.
     get saveSummary() {
       const fields = this.editor.fields;
       if (this.anySaving) return 'Saving…';
-      if (FIELDS.some((f) => fields[f].error)) return 'The last change was not saved.';
+      if (FIELDS.some((f) => fields[f].error)) return 'A change was not saved.';
       if (fields.title.editing || fields.description.editing) return 'Not saved until you press Save.';
+      if (this.pendingChoice) return 'Saved when you close the list.';
       return this.changed ? 'All changes saved.' : 'Each change is saved as you make it.';
+    },
+
+    get pendingChoice() {
+      const e = this.editor;
+      return ['assignees', 'labels'].some((f) => !sameSet(e[f].map(Number), e.saved[f].map((v) => v.id)));
     },
 
     dueLabel(iso) {
@@ -674,7 +681,18 @@ document.addEventListener('alpine:init', () => {
       const col = this.boardEl.querySelector(`[data-drop="kanban-column"][data-column-id="${columnID}"]`);
       const card = item.closest('[data-drag="kanban-card"]');
       if (!col || !card || card.closest('[data-drop="kanban-column"]') === col) return;
-      return this.placeCard(card, col);
+      const placed = this.placeCard(card, col);
+      this.refocus(card);
+      return placed;
+    },
+
+    // Moving the node drops focus, and the next move starts from the same button. On a phone the card may have gone to
+    // a stage that is not shown; focus then goes to the stage picker, which leads there. A drop with the mouse skips
+    // this: focusing the card could scroll the page.
+    refocus(card) {
+      const trigger = card.querySelector('[data-card-menu-trigger]');
+      const target = trigger.getClientRects().length ? trigger : this.boardEl.querySelector(`[data-stage="${this.stage}"]`);
+      if (target) target.focus();
     },
 
     // Up and down step over the cards a filter hides, so every step shows.
@@ -687,7 +705,9 @@ document.addEventListener('alpine:init', () => {
       if (where === 'top') before = cards[0];
       else if (where === 'up') before = shown[i - 1];
       else if (where === 'down') before = shown[i + 1].nextElementSibling;
-      return this.placeCard(card, card.closest('[data-drop="kanban-column"]'), before);
+      const placed = this.placeCard(card, card.closest('[data-drop="kanban-column"]'), before);
+      this.refocus(card);
+      return placed;
     },
 
     // placeCard puts the card before another one, or last in the column.
@@ -697,10 +717,10 @@ document.addEventListener('alpine:init', () => {
       this.boardEl.dispatchEvent(new CustomEvent('board-changed'));
       const cards = Array.from(list.querySelectorAll('[data-drag="kanban-card"]'));
       const position = cards.indexOf(card);
-      this.moved = `Card moved to position ${position + 1} of ${cards.length} in ${col.querySelector('h2 span').textContent}`;
-      // Moving the node drops focus, and the next move starts from the same button.
-      const trigger = card.querySelector('[data-card-menu-trigger]');
-      if (trigger) trigger.focus();
+      const column = col.querySelector('h2 span').textContent;
+      this.moved = `Card moved to position ${position + 1} of ${cards.length} in ${column}`;
+      // The card dialog reads its column from here.
+      if (card.dataset.cardJson) card.dataset.cardJson = JSON.stringify({ ...JSON.parse(card.dataset.cardJson), column });
       const url = projectURL(this.boardEl, `/cards/${card.dataset.cardId}`);
       const move = this.moves.then(() => send('PATCH', url, { column_id: Number(col.dataset.columnId), position }));
       this.moves = move.catch(() => {});
@@ -719,12 +739,15 @@ document.addEventListener('alpine:init', () => {
     moveOpen: false,
     // The moves that would change nothing. Top and bottom are the column's own; up and down count shown cards only.
     stuck: {},
+    // The card's column when the menu opened: a move does not reload the page, so the server's answer goes stale.
+    columnID: '',
     menuStyle: '',
 
     toggle() {
       this.moveOpen = !this.moveOpen;
       if (!this.moveOpen) return;
       const card = this.$root.closest('[data-drag="kanban-card"]');
+      this.columnID = card.closest('[data-drop="kanban-column"]').dataset.columnId;
       const cards = Array.from(card.parentElement.children);
       const shown = cards.filter((c) => !c.hidden);
       this.stuck = { top: cards[0] === card, up: shown[0] === card, down: shown.at(-1) === card, bottom: cards.at(-1) === card };
@@ -931,7 +954,8 @@ document.addEventListener('alpine:init', () => {
           const current = this.board.querySelector('[data-stage][aria-pressed="true"]');
           if (!current || !current.hasAttribute('data-stage-none')) return;
           const first = this.board.querySelector('[data-stage]:not([data-stage-none])');
-          if (first) first.click();
+          // Not a click on it: an open filter menu would take that for one outside itself, and close.
+          if (first) this.pickStage(first.dataset.stage);
         });
       }
       this.announce = on ? shown + ' of ' + total + ' cards match' : '';

@@ -30,3 +30,6 @@ status, and Delete leads its footer. The card menu moves between columns only.
   for two seconds; what it lacked was a lasting statement, so the footer now has one. And "Move to column" in the card
   menu did nothing at all on `main`: it looked for the target column inside the menu's own component. That is fixed here,
   since moving without dragging depends on it.
+- Claude, 2026-12-22: After review, the card menu follows the card's current column, so a move can be undone without a
+  reload, and the board lost its edge fade, which cut the menu off. A keyboard check in `tests/a11y` moves a card and
+  moves it back.

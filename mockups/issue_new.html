@@ -581,7 +581,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     document.querySelectorAll('[data-template-chips] a').forEach(function (a) {
       a.addEventListener('click', function (e) {
         if ([title.value, body.value, form.querySelectorAll('[data-entry]:not([hidden])').length].join('|') === start) return;
-        if (!confirm('Switch to ' + a.textContent.trim() + '?\n\nThis replaces the title, description and other choices on this form.')) e.preventDefault();
+        if (!confirm((a.getAttribute('aria-current') ? 'Start again from ' : 'Switch to ') + a.textContent.trim() + '?\n\nThis replaces the title, description and other choices on this form.')) e.preventDefault();
       });
     });
   })();

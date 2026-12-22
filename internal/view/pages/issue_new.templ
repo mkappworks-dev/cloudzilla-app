@@ -180,9 +180,14 @@ templ IssueNew(data view.IssueNewData) {
 templ issueNewTemplateChip(href, name, about string, selected bool) {
 	<a
 		data-template-chip
-		data-confirm-title={ "Switch to " + name + "?" }
+		if selected {
+			data-confirm-title={ "Start again from " + name + "?" }
+			data-confirm-label="Start again"
+		} else {
+			data-confirm-title={ "Switch to " + name + "?" }
+			data-confirm-label="Switch template"
+		}
 		data-confirm-msg="This replaces the title, description and other choices on this form."
-		data-confirm-label="Switch template"
 		data-confirm-danger
 		href={ templ.SafeURL(href) }
 		if about != "" {
