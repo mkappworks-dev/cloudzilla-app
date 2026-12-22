@@ -15,7 +15,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-const stackedBaseMessage = "a stacked pull request is based on this branch"
+const (
+	stackedBaseMessage   = "a stacked pull request is based on this branch"
+	stackedUpdateMessage = "this pull request is stacked on another one: restack it instead"
+)
 
 func needsRestackMessage(pr *model.PullRequest) string {
 	return "needs a restack before it can merge: " + pr.RestackReason

@@ -423,7 +423,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if pr.StackPosition > 1 {
-		writeError(w, http.StatusUnprocessableEntity, "this pull request is stacked on another one: restack it instead")
+		writeError(w, http.StatusUnprocessableEntity, stackedUpdateMessage)
 		return
 	}
 	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pr.HeadBranch)

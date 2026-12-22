@@ -86,6 +86,11 @@ func (s *StackService) ForPull(ctx context.Context, repoID int64, number int) (*
 	return s.stacks.Get(ctx, *pr.StackID)
 }
 
+// Places returns the place of each pull request in ids that is in a Stack.
+func (s *StackService) Places(ctx context.Context, ids []int64) (map[int64]model.StackPlace, error) {
+	return s.stacks.Places(ctx, ids)
+}
+
 // Join puts a new pull request on top of the open one whose head branch it targets. It stays out, without an error,
 // when there is no such pull request, when more than one shares that head branch, or when it already has a Child.
 func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorID int64, pr *model.PullRequest) error {

@@ -13,6 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 type submitStackRequest struct {
@@ -123,9 +124,14 @@ func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
 	}
 	err = h.Services.Stack.Restack(r.Context(), repo, webCommitActor(claims), number)
 	var refused *service.RestackRefusedError
+	htmx := r.Header.Get("HX-Request") == "true"
+	stale := errors.Is(err, service.ErrRefMoved) || errors.Is(err, service.ErrStackUpToDate) ||
+		errors.Is(err, service.ErrStackBottom) || errors.Is(err, service.ErrNotStacked)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		writeError(w, http.StatusNotFound, "pull request not found")
+	case htmx && (stale || errors.As(err, &refused)):
+		h.renderMergeBox(w, r, repo, number, claims.UserID, err)
 	case errors.As(err, &refused):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, service.ErrRefMoved):
@@ -135,7 +141,7 @@ func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		slog.Error("restack failed", "repo_id", repo.ID, "number", number, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
-	case r.Header.Get("HX-Request") == "true":
+	case htmx:
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number)
@@ -145,4 +151,24 @@ func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"head_sha": pr.HeadSHA})
 	}
+}
+
+// renderMergeBox answers a restack the page asked for and the server didn't do with the box as it now is, 200 because
+// the layout's htmx config skips swaps on 4xx.
+func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *model.Repository, number int, userID int64, cause error) {
+	ctx := r.Context()
+	pull, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number)
+	if err != nil {
+		slog.Error("restack: reload failed", "repo_id", repo.ID, "number", number, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	msg := cause.Error()
+	if errors.Is(cause, service.ErrRefMoved) {
+		msg = branchMovedMsg
+	}
+	toast(w, "error", msg)
+	box := h.mergeBox(ctx, repo, pull, h.pullStack(ctx, pull), h.headStatuses(ctx, repo.OwnerName, repo.Name, pull),
+		h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
+	h.render(w, r, components.MergeabilityBox(box))
 }

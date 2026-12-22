@@ -36,6 +36,7 @@ templ PullDetail(data view.PullDetailData) {
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
 			Blockers:      data.Blockers,
+			Stack:         data.Stack,
 		}, pullDetailBody(data))
 	}
 }
@@ -105,6 +106,7 @@ templ pullDetailBody(data view.PullDetailData) {
 		</div>
 
 		@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1 lg:row-span-2"}, pullMetaSummary(data), nil) {
+			@components.StackSection(data.Stack)
 			<aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
 				<section aria-labelledby="reviewers-heading">
 					<div class="flex items-center justify-between mb-2">

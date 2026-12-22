@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math"
@@ -171,7 +172,7 @@ func (s *CommitStatusService) CIByPullIDs(ctx context.Context, pullIDs []int64) 
 }
 
 func (s *CommitStatusService) Counts(ctx context.Context, pullID int64) (required int, passing int, err error) {
-	required, passing, _, err = s.RequiredCheckCounts(ctx, pullID)
+	required, passing, _, err = s.RequiredCheckCounts(ctx, pullID, "")
 	return required, passing, err
 }
 
@@ -186,7 +187,8 @@ func (s *CommitStatusService) RequiredContexts(ctx context.Context, repoID int64
 	return rule.RequireStatusChecks, nil
 }
 
-func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID int64) (required, passing, failing int, err error) {
+// The checks are those base requires, the branch a stacked pull request lands on; empty is the pull request's own base.
+func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID int64, base string) (required, passing, failing int, err error) {
 	if s.pulls == nil || s.protections == nil || s.code == nil {
 		return 0, 0, 0, nil
 	}
@@ -198,7 +200,7 @@ func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID in
 	if err != nil || repo == nil {
 		return 0, 0, 0, err
 	}
-	requiredContexts, err := s.RequiredContexts(ctx, pr.RepoID, pr.BaseBranch)
+	requiredContexts, err := s.RequiredContexts(ctx, pr.RepoID, cmp.Or(base, pr.BaseBranch))
 	if err != nil || len(requiredContexts) == 0 {
 		return 0, 0, 0, err
 	}

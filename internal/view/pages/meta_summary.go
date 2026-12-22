@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"slices"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -51,12 +53,16 @@ func pullMetaSummary(data view.PullDetailData) string {
 	for _, t := range data.TeamRequests {
 		reviewers = append(reviewers, data.Owner+"/"+t.Slug)
 	}
-	return components.MetaSummary(
-		components.MetaGroup{Value: components.MetaNames(reviewers), Empty: "No reviewers"},
-		components.MetaGroup{Value: components.MetaNames(userNames(data.Assignees)), Empty: "No assignees"},
-		components.MetaGroup{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"},
+	groups := []components.MetaGroup{
+		{Value: components.MetaNames(reviewers), Empty: "No reviewers"},
+		{Value: components.MetaNames(userNames(data.Assignees)), Empty: "No assignees"},
+		{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"},
 		milestoneSummary(data.Milestone),
-	)
+	}
+	if data.Stack != nil {
+		groups = slices.Insert(groups, 0, components.MetaGroup{Value: data.Stack.Summary()})
+	}
+	return components.MetaSummary(groups...)
 }
 
 func discussionMetaSummary(data view.DiscussionDetailData) string {

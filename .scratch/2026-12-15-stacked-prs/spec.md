@@ -4,8 +4,7 @@ Created: 2026-12-15
 Category: enhancement
 Status: ready-for-agent
 
-Design input: [mockups/pr_stack_options.html](../../mockups/pr_stack_options.html), sections U1–U5, choices settled
-under [UI](#ui-u1u5). Decision record:
+Design: the choices are under [UI](#ui-u1u5) and drawn in the standing mocks (`mockups/pr.html#merge=stack`). Decision record:
 [ADR 0012](../../docs/adr/0012-stacks-are-stored-and-restacked-by-the-server.md). Docs to read first:
 [pr-merge](../../docs/pr-merge.md), [access-control](../../docs/access-control.md), [cli](../../docs/cli.md),
 [webhooks](../../docs/webhooks.md), [signed-commits](../../docs/signed-commits.md). Vocabulary: Stack, Bottom of the

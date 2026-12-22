@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (UI U1–U5)
@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md) (UI U1–U5)
 
 ## Acceptance criteria
 
-- [ ] Each element renders for a stacked pull request and is absent for an unstacked one (templ tests)
-- [ ] Restack button: success, `409` and `422` each swap the merge box correctly (handler tests with HX-Request)
-- [ ] Router page checks for all four tabs with a stacked pull request
-- [ ] Mock and real pages checked at 1440, light and dark
+- [x] Each element renders for a stacked pull request and is absent for an unstacked one (templ tests)
+- [x] Restack button: success, `409` and `422` each swap the merge box correctly (handler tests with HX-Request)
+- [x] Router page checks for all four tabs with a stacked pull request
+- [x] Mock and real pages checked at 1440, light and dark

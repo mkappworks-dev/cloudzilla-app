@@ -68,6 +68,16 @@ type MergeabilityBoxData struct {
 	OtherChecks    CheckTally
 	UpdateFromFork bool
 
+	Stack MergeStack
+	// ConflictsWith is the branch the conflicts are with when that isn't BaseBranch.
+	ConflictsWith string
+	// NeedsRestack is a restack onto RestackOnto that the server couldn't do. It can outlast the Stack.
+	NeedsRestack  bool
+	RestackReason string
+	RestackOnto   string
+	// CanRestack is whether the viewer may have the server restack the branch.
+	CanRestack bool
+
 	AutoMergeEnabled  bool
 	AutoMergeStrategy string
 	AutoMergeByName   string
@@ -106,6 +116,8 @@ const (
 	mergeRuleBlocked
 	mergeDraft
 	mergeWaitingMaintainer
+	mergeNeedsRestack
+	mergeBlockedBelow
 )
 
 func mergeStateOf(d MergeabilityBoxData) mergeState {
@@ -114,6 +126,8 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 		return mergeUnavailable
 	case d.Draft:
 		return mergeDraft
+	case d.NeedsRestack || d.Stack.rewritten():
+		return mergeNeedsRestack
 	case d.HasConflicts:
 		return mergeConflicts
 	case d.UpToDate:
@@ -128,6 +142,8 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 		return mergeChecksPending
 	case len(d.RuleBlocks) > 0 && d.Mergeable:
 		return mergeRuleBlocked
+	case d.Mergeable && d.Stack.BlockedBelow != 0:
+		return mergeBlockedBelow
 	case d.Mergeable && !d.CanWrite:
 		return mergeWaitingMaintainer
 	case d.Mergeable:
@@ -150,7 +166,13 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 			</div>
 		</header>
 		if !d.Unavailable {
+			@mergeStackRows(d.Stack)
 			<ul class="divide-y divide-border text-[13px]">
+				if d.NeedsRestack {
+					@needsRestackRow(d)
+				} else if d.Stack.Behind != nil {
+					@stackBehindRow(d, *d.Stack.Behind)
+				} else {
 				<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
 					if d.Behind == 0 {
 						@mergeRowIcon(true)
@@ -176,6 +198,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						}
 					}
 				</li>
+				}
 				if d.NoChecks {
 					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="no-checks">
 						@mergeNoteIcon()
@@ -237,19 +260,27 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						}
 					</li>
 				}
-				<li class="px-5 py-3 flex items-center gap-3">
-					if d.HasConflicts {
-						@mergeBlockIcon()
-						<span class="flex-1">This branch has conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
-					} else {
-						@mergeRowIcon(true)
-						<span class="flex-1">This branch has no conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
-					}
-				</li>
+				if !d.NeedsRestack {
+					<li class="px-5 py-3 flex items-center gap-3">
+						if d.HasConflicts {
+							@mergeBlockIcon()
+							<span class="flex-1">This branch has conflicts with <span class="font-mono">{ conflictBase(d) }</span></span>
+						} else {
+							@mergeRowIcon(true)
+							<span class="flex-1">This branch has no conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
+						}
+					</li>
+				}
 			</ul>
 		}
 		if st == mergeConflicts || st == mergeDraft && d.HasConflicts {
-			@conflictGuidance(d)
+			if d.Stack.aboveBottom() {
+				<div class="px-5 py-4 border-t border-border">
+					@stackSyncCommand("Rebase the stack on your machine; it stops at each conflict for you to resolve:")
+				</div>
+			} else {
+				@conflictGuidance(d)
+			}
 		}
 		if d.CanWrite {
 			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
@@ -287,6 +318,21 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						@mergeSplitButton(d, false)
 					case st == mergeRuleBlocked && d.notOnMergeList():
 						<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md bg-muted text-muted-foreground cursor-not-allowed">Merge</button>
+					case st == mergeBlockedBelow:
+						{{ key, label := defaultMergeStrategy(d) }}
+						if key != "" {
+							<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md border border-dashed border-border-strong bg-muted text-muted-foreground cursor-not-allowed">{ label + mergeLabelSuffix(d) }</button>
+							<button
+								type="button"
+								hx-patch={ d.PatchURL }
+								hx-vals={ autoMergeVals(key) }
+								hx-swap="none"
+								hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, true)) }
+								class="h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent"
+							>
+								Enable auto-merge
+							</button>
+						}
 					case st == mergeNeedsReview || st == mergeChecksPending || st == mergeRuleBlocked:
 						if !d.HasConflicts {
 							@mergeSplitButton(d, true)
@@ -534,7 +580,7 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel, rou
 			hx-vals={ autoMergeVals(defKey) }
 			:hx-vals={ autoMergeValsExpr }
 			hx-swap="none"
-			hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(auto)) }
+			hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, auto)) }
 		} else {
 			x-on:click="begin()"
 		}
@@ -544,7 +590,7 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel, rou
 		if auto {
 			<span>Enable auto-merge · </span>
 		}
-		<span x-text="label">{ defLabel }</span>
+		<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
 	</button>
 }
 
@@ -559,6 +605,12 @@ templ mergeConfirmDialog(d MergeabilityBoxData) {
 			}
 		}
 		@DialogBody() {
+			if d.Stack.aboveBottom() {
+				<p class="mb-3 text-[13px] text-muted-foreground">
+					Merges { Count(d.Stack.count(), "pull request", "pull requests") }, the bottom of the stack first.
+					<span x-show="strategy === 'merge' || strategy === 'squash'">The message below is for this one; the others get their default message.</span>
+				</p>
+			}
 			<div x-show="strategy === 'merge' || strategy === 'squash'" class="grid gap-3">
 				<div class="grid gap-1.5">
 					<label for="merge-title" class="text-[12px] font-medium">Commit title</label>
@@ -586,7 +638,7 @@ templ mergeConfirmDialog(d MergeabilityBoxData) {
 				hx-vals={ `{"state":"merged"}` }
 				:hx-vals="JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message })"
 				hx-swap="none"
-				hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(false)) }
+				hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, false)) }
 				class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium h-9 px-4 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
 			>
 				Confirm merge
@@ -667,7 +719,7 @@ templ mergeStateIcon(st mergeState) {
 		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
 	case mergeReady:
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-	case mergeConflicts:
+	case mergeConflicts, mergeBlockedBelow:
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
 	default:
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
@@ -695,6 +747,21 @@ func unresolvedThreadsHref(d MergeabilityBoxData) string {
 		return d.FilesURL
 	}
 	return d.FilesURL + "#thread-" + strconv.FormatInt(d.FirstUnresolvedThreadID, 10)
+}
+
+// mergeLabelSuffix counts the pull requests a merge button lands when there is more than one.
+func mergeLabelSuffix(d MergeabilityBoxData) string {
+	if !d.Stack.aboveBottom() {
+		return ""
+	}
+	return " " + strconv.Itoa(d.Stack.count())
+}
+
+func conflictBase(d MergeabilityBoxData) string {
+	if d.ConflictsWith != "" {
+		return d.ConflictsWith
+	}
+	return mergeBase(d)
 }
 
 func mergeBase(d MergeabilityBoxData) string {
@@ -726,7 +793,7 @@ func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
 		return "bg-success/10"
-	case mergeConflicts, mergeChangesRequested, mergeChecksFailing:
+	case mergeConflicts, mergeChangesRequested, mergeChecksFailing, mergeNeedsRestack, mergeBlockedBelow:
 		return "bg-destructive/10"
 	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
 		return "bg-warning/10"
@@ -739,7 +806,7 @@ func mergeIconClass(st mergeState) string {
 	switch st {
 	case mergeReady:
 		return "bg-success-fill text-success-fill-foreground"
-	case mergeConflicts, mergeChangesRequested, mergeChecksFailing:
+	case mergeConflicts, mergeChangesRequested, mergeChecksFailing, mergeNeedsRestack, mergeBlockedBelow:
 		return "bg-destructive-fill text-destructive-fill-foreground"
 	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
 		return "bg-warning text-warning-foreground"
@@ -762,7 +829,7 @@ func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
 		return "text-success"
-	case mergeConflicts, mergeChangesRequested, mergeChecksFailing:
+	case mergeConflicts, mergeChangesRequested, mergeChecksFailing, mergeNeedsRestack, mergeBlockedBelow:
 		return "text-destructive"
 	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
 		return "text-warning"
@@ -783,10 +850,18 @@ func readyRemainder(d MergeabilityBoxData) string {
 func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
-		if rest := readyRemainder(d); rest != "" {
-			return "Ready to merge, " + rest
+		title := "Ready to merge"
+		if d.Stack.aboveBottom() {
+			title += " " + Count(d.Stack.count(), "pull request", "pull requests")
 		}
-		return "Ready to merge"
+		if rest := readyRemainder(d); rest != "" {
+			title += ", " + rest
+		}
+		return title
+	case mergeNeedsRestack:
+		return "Needs restack"
+	case mergeBlockedBelow:
+		return "A pull request below this one can't merge"
 	case mergeConflicts:
 		return "Merge conflicts"
 	case mergeUpToDate:
@@ -818,7 +893,14 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
+		if below := d.Stack.count() - 1; below > 0 {
+			return "Merging this also merges the " + Pluralize(below, "pull request", strconv.Itoa(below)+" pull requests") + " below it, in order, into " + mergeBase(d) + "."
+		}
 		return "Nothing blocks this pull request."
+	case mergeNeedsRestack:
+		return "Merging is blocked until this branch is replayed onto the one it is based on."
+	case mergeBlockedBelow:
+		return "This pull request is ready, but it merges together with #" + strconv.Itoa(d.Stack.BlockedBelow) + "."
 	case mergeConflicts:
 		return "Merging is blocked until they are resolved."
 	case mergeUpToDate:
@@ -923,8 +1005,11 @@ func strategyName(key string) string {
 }
 
 // The page reloads after the request so the merge box, badge and timeline are rendered fresh.
-func mergeAfter(auto bool) string {
+func mergeAfter(d MergeabilityBoxData, auto bool) string {
 	msg := "Pull request merged"
+	if n := d.Stack.count(); n > 1 {
+		msg = strconv.Itoa(n) + " pull requests merged"
+	}
 	if auto {
 		msg = "Auto-merge enabled"
 	}
@@ -936,6 +1021,7 @@ func mergeScope(d MergeabilityBoxData, defKey, defLabel string) string {
 	scope, _ := json.Marshal(map[string]any{
 		"strategy": defKey,
 		"label":    defLabel,
+		"suffix":   mergeLabelSuffix(d),
 		"base":     mergeBase(d),
 		"defaults": map[string]string{
 			"merge":  service.DefaultMergeMessage(d.HeadLabel, d.BaseBranch),

@@ -12,7 +12,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -71,10 +70,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		callerID = &id
 	}
 
-	var headStatuses []model.CommitStatus
-	if headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pull.HeadRef()); err == nil {
-		headStatuses, _ = h.Services.CommitStatus.List(r.Context(), owner, repoName, headCommit.Hash.String())
-	}
+	headStatuses := h.headStatuses(r.Context(), owner, repoName, pull)
 	if headStatuses == nil {
 		headStatuses = []model.CommitStatus{}
 	}
@@ -113,27 +109,8 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
 
-	mergeabilityBox := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, canWrite2, canManage2)
-	mergeabilityBox.NoChecks = len(headStatuses) == 0 && mergeabilityBox.RequiredChecks == 0
-	if required, err := h.Services.CommitStatus.RequiredContexts(r.Context(), repo.ID, pull.BaseBranch); err != nil {
-		slog.Warn("pull detail: required checks lookup failed; the merge box won't state the other checks",
-			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
-	} else {
-		mergeabilityBox.OtherChecks = otherChecks(headStatuses, required)
-	}
-	if pull.AutoMergeEnabled && pull.AutoMergeBy != nil {
-		if armer, err := h.Services.User.GetByID(r.Context(), *pull.AutoMergeBy); err == nil {
-			mergeabilityBox.AutoMergeByName = armer.Username
-		}
-	}
-	if canWrite2 && pull.State == model.PRStateOpen {
-		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), owner, repoName, pull.BaseBranch, pull.HeadRef())
-		if err != nil {
-			slog.Warn("pull detail: commit list failed; the squash message won't list them",
-				"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
-		}
-		mergeabilityBox.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
-	}
+	st := h.pullStack(r.Context(), pull)
+	mergeabilityBox := h.mergeBox(r.Context(), repo, pull, st, headStatuses, canWrite2, canManage2)
 
 	var authorUsername string
 	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
@@ -206,6 +183,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	chromeCounts.ConvCount = len(rawComments) + submittedReviewCount(reviews)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
 
 	r = h.withAvatars(r, slices.Concat(participants, collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	h.render(w, r, pages.PullDetail(view.PullDetailData{

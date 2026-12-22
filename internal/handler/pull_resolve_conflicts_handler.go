@@ -73,6 +73,11 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
 		return
 	}
+	// A merge commit in the branch would stop every later restack of it.
+	if pr.StackPosition > 1 {
+		writeError(w, http.StatusUnprocessableEntity, stackedUpdateMessage)
+		return
+	}
 	author, err := h.Services.User.CommitAuthor(r.Context(), claims.UserID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load user")

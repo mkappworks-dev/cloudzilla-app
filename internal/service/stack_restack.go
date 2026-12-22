@@ -117,7 +117,7 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 	if err := CheckContentWritable(repo); err != nil {
 		return Restack{}, s.refuse(ctx, repo, actor, pr, boundary.String(), "the repository is read-only")
 	}
-	reason, err := s.protections.RewriteRefusal(ctx, repo, actor.UserID, pr.HeadBranch, boundary.String(), head.String())
+	reason, err := s.protections.RewriteRefusal(ctx, repo, actor.UserID, pr.HeadBranch, boundary.String(), head.String(), tip.String())
 	if err != nil {
 		return Restack{}, err
 	}

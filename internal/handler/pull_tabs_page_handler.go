@@ -76,7 +76,9 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, commitsBadge)
-	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
+	st := h.pullStack(r.Context(), pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.CommitsCount = len(commits)
 
 	h.render(w, r, pages.PullCommits(view.PullCommitsData{
@@ -158,7 +160,9 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, checksBadge)
-	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
+	st := h.pullStack(r.Context(), pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(statuses)
 
 	h.render(w, r, pages.PullChecks(view.PullChecksData{
@@ -252,10 +256,11 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
+	st := h.pullStack(r.Context(), pull)
 	var blockers []components.Blocker
 	conflicts := map[string]bool{}
 	if pull.State == model.PRStateOpen {
-		inputs := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
+		inputs := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
 		blockers = blockerStrip(inputs, owner, repoName, pull)
 		for _, p := range inputs.ConflictPaths {
 			conflicts[p] = true
@@ -298,6 +303,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, filesBadge)
 	chromeCounts.Blockers = blockers
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
 	chromeCounts.FilesCount = len(diff.Files)
 	chromeCounts.Added = diff.TotalAdded
 	chromeCounts.Deleted = diff.TotalDeleted

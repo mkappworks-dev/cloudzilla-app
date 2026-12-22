@@ -5,21 +5,163 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 // The Conversation tab renders the box from these inputs and every tab derives its blocker strip from them, so the two
-// can't disagree.
-func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite, canManage bool) components.MergeabilityBoxData {
+// can't disagree. st is pull's Stack, or nil.
+func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, st *model.Stack, canWrite, canManage bool) components.MergeabilityBoxData {
+	if st == nil {
+		return h.memberMergeInputs(ctx, repo, owner, repoName, pull, nil, false, canWrite, canManage)
+	}
+	repoPath := "/" + owner + "/" + repoName
+	n := st.Index(pull.ID)
+	stack := components.MergeStack{RepoPath: repoPath}
+	baseConflicts, fastForward := false, true
+	for i := range st.Members[:n] {
+		m := &st.Members[i]
+		below := h.memberMergeInputs(ctx, repo, owner, repoName, m, st, baseConflicts, false, false)
+		row := mergeStackRow(below, repoPath, m)
+		if row.Blocker != nil && stack.BlockedBelow == 0 {
+			stack.BlockedBelow = m.Number
+		}
+		stack.Rows = append(stack.Rows, row)
+		baseConflicts = baseConflicts || below.HasConflicts && below.ConflictsWith == ""
+		fastForward = fastForward && below.CanFastForward
+	}
+	box := h.memberMergeInputs(ctx, repo, owner, repoName, pull, st, baseConflicts, canWrite, canManage)
+	box.CanFastForward = box.CanFastForward && fastForward
+	stack.Behind = box.Stack.Behind
+	stack.Rows = append(stack.Rows, mergeStackRow(box, repoPath, pull))
+	for _, m := range st.Members[n+1:] {
+		stack.Above = append(stack.Above, m.Number)
+	}
+	box.Stack = stack
+	return box
+}
+
+func mergeStackRow(box components.MergeabilityBoxData, repoPath string, pull *model.PullRequest) components.MergeStackRow {
+	row := components.MergeStackRow{Number: pull.Number, Title: pull.Title}
+	url := fmt.Sprintf("%s/pulls/%d", repoPath, pull.Number)
+	switch blockers := components.MergeBlockers(box, url); {
+	case len(blockers) > 0:
+		row.Blocker = &blockers[0]
+	case box.Unavailable:
+		row.Blocker = &components.Blocker{Label: "Merge status unavailable", Href: url}
+	case box.UpToDate:
+		row.Blocker = &components.Blocker{Label: "Nothing to merge", Href: url}
+	}
+	var notes []string
+	if box.RequiredReviews > 0 {
+		notes = append(notes, components.Count(box.ApprovedReviews, "approval", "approvals"))
+	}
+	if box.RequiredChecks > 0 {
+		notes = append(notes, fmt.Sprintf("%d/%d checks", box.PassingChecks, box.RequiredChecks))
+	}
+	row.Note = strings.Join(notes, " · ")
+	return row
+}
+
+// pullStack is the Stack pull is in, or nil. A lookup that fails renders the page as if there were none.
+func (h *Handler) pullStack(ctx context.Context, pull *model.PullRequest) *model.Stack {
+	if pull.StackID == nil {
+		return nil
+	}
+	st, err := h.Services.Stack.ForPull(ctx, pull.RepoID, pull.Number)
+	if err != nil || st.Index(pull.ID) < 0 {
+		slog.Warn("pull stack lookup failed; rendering without it", "pull_id", pull.ID, "error", err)
+		return nil
+	}
+	return st
+}
+
+func stackChain(owner, repoName string, st *model.Stack, pull *model.PullRequest) *components.StackChain {
+	if st == nil {
+		return nil
+	}
+	c := &components.StackChain{RepoPath: "/" + owner + "/" + repoName, Base: st.Members[0].BaseBranch, Current: pull.Number}
+	for _, m := range st.Members {
+		c.Members = append(c.Members, components.StackChainMember{Number: m.Number, Title: m.Title, Draft: m.IsDraft})
+	}
+	return c
+}
+
+func (h *Handler) stackPlaces(ctx context.Context, ids []int64) map[int64]components.StackPlace {
+	places, err := h.Services.Stack.Places(ctx, ids)
+	if err != nil {
+		slog.Warn("stack places lookup failed; the list won't mark stacked pull requests", "error", err)
+	}
+	out := make(map[int64]components.StackPlace, len(places))
+	for id, p := range places {
+		out[id] = components.StackPlace{Position: p.Position, Numbers: p.Numbers}
+	}
+	return out
+}
+
+// ownBase is where the changes of st's member pull start: its base branch, or for one stacked on another the commit
+// its own commits follow.
+func (h *Handler) ownBase(ctx context.Context, owner, repoName string, st *model.Stack, pull *model.PullRequest) (string, error) {
+	if st == nil || st.Index(pull.ID) == 0 {
+		return pull.BaseBranch, nil
+	}
+	parent := st.Members[st.Index(pull.ID)-1]
+	from, err := h.Services.Code.StackBoundary(ctx, owner, repoName, pull.StackBaseSHA, parent.HeadBranch, pull.HeadBranch)
+	return from.String(), err
+}
+
+// addParentInputs fills in what the box of a pull request stacked on parent takes from the two branches, and returns
+// where its own changes start.
+func (h *Handler) addParentInputs(ctx context.Context, box *components.MergeabilityBoxData, owner, repoName string, st *model.Stack, pull, parent *model.PullRequest) (string, error) {
+	mg, err := h.Services.Code.Mergeability(ctx, owner, repoName, parent.HeadBranch, pull.HeadBranch)
+	if err != nil {
+		return "", err
+	}
+	from, err := h.ownBase(ctx, owner, repoName, st, pull)
+	if err != nil {
+		return "", err
+	}
+	kept, err := h.Services.Code.Contains(ctx, owner, repoName, parent.HeadBranch, from)
+	if err != nil {
+		return "", err
+	}
+	box.Ahead, box.Behind = mg.Ahead, mg.Behind
+	if mg.Behind > 0 || !kept {
+		commits, err := h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, from, pull.HeadBranch)
+		if err != nil {
+			return "", err
+		}
+		box.Stack.Behind = &components.StackBehind{
+			Parent: parent.Number, ParentBranch: parent.HeadBranch,
+			NewCommits: mg.Behind, OwnCommits: len(commits), Rewritten: !kept,
+		}
+	}
+	if mg.HasConflicts && !box.HasConflicts {
+		box.HasConflicts, box.ConflictPaths, box.ConflictsWith = true, mg.ConflictPaths, parent.HeadBranch
+	}
+	return from, nil
+}
+
+// memberMergeInputs is loadMergeInputs for one pull request, as the merge of its Stack st, or nil, checks it: under the
+// rules of the branch the Stack lands on. baseConflicts means one below it already conflicts with that branch, so a
+// conflict with it isn't this one's own.
+func (h *Handler) memberMergeInputs(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, st *model.Stack, baseConflicts, canWrite, canManage bool) components.MergeabilityBoxData {
 	warn := func(msg string, err error) {
 		slog.Warn("merge inputs: "+msg, "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
 	}
+	position := 0
+	landing := *pull
+	if st != nil {
+		position = st.Index(pull.ID)
+		landing.BaseBranch = st.Members[0].BaseBranch
+	}
 	box := components.MergeabilityBoxData{
 		PatchURL:   fmt.Sprintf("/api/repos/%s/%s/pulls/%d", owner, repoName, pull.Number),
-		BaseBranch: pull.BaseBranch,
+		BaseBranch: landing.BaseBranch,
 		HeadBranch: pull.HeadBranch,
 		HeadLabel:  view.PullHeadLabel(pull),
 		ChecksURL:  fmt.Sprintf("/%s/%s/pulls/%d/checks", owner, repoName, pull.Number),
@@ -30,6 +172,11 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 
 		AutoMergeEnabled:  pull.AutoMergeEnabled,
 		AutoMergeStrategy: pull.AutoMergeStrategy,
+
+		NeedsRestack:  pull.NeedsRestack,
+		RestackReason: pull.RestackReason,
+		RestackOnto:   pull.BaseBranch,
+		CanRestack:    canWrite && !repo.ContentReadOnly(),
 	}
 
 	canMerge, _, _ := h.Services.PullReview.CanMerge(ctx, pull.ID)
@@ -44,25 +191,34 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		}
 	}
 
-	mg, err := h.Services.Code.Mergeability(ctx, owner, repoName, pull.BaseBranch, pull.HeadRef())
+	mg, err := h.Services.Code.Mergeability(ctx, owner, repoName, landing.BaseBranch, pull.HeadRef())
+	if err == nil {
+		box.Ahead = mg.Ahead
+		box.Behind = mg.Behind
+		if !baseConflicts {
+			box.HasConflicts = mg.HasConflicts
+			box.ConflictPaths = mg.ConflictPaths
+		}
+		if position > 0 {
+			landing.OwnBase, err = h.addParentInputs(ctx, &box, owner, repoName, st, pull, &st.Members[position-1])
+		}
+	}
 	if err != nil {
 		warn("mergeability failed; rendering as unavailable", err)
 		box.Unavailable = true
 	} else {
-		box.Ahead = mg.Ahead
-		box.Behind = mg.Behind
-		box.HasConflicts = mg.HasConflicts
-		box.ConflictPaths = mg.ConflictPaths
-		box.UpToDate = !mg.HasConflicts && mg.Ahead == 0
-		box.Mergeable = !mg.HasConflicts && mg.Ahead > 0
-		box.CanFastForward = !mg.HasConflicts && mg.Ahead > 0 && mg.Behind == 0
-		box.CanThreeWayMerge = !mg.HasConflicts && mg.Ahead > 0
-		box.CanSquash = !mg.HasConflicts && mg.Ahead > 0
-		box.CanRebase = !mg.HasConflicts && mg.Ahead > 0
+		box.UpToDate = !box.HasConflicts && box.Ahead == 0
+		box.Mergeable = !box.HasConflicts && box.Ahead > 0
+		box.CanFastForward = box.Mergeable && mg.Behind == 0 && box.Behind == 0
+		box.CanThreeWayMerge = box.Mergeable
+		box.CanSquash = box.Mergeable
+		box.CanRebase = box.Mergeable
 	}
-	h.resolveConflictsOffer(ctx, &box, repo, owner, repoName, pull, canWrite, warn)
+	if position == 0 {
+		h.resolveConflictsOffer(ctx, &box, repo, owner, repoName, pull, canWrite, warn)
+	}
 	box.UpdateFromFork = pull.CrossRepo && !box.Unavailable && box.Behind > 0
-	box.CanUpdateBranch = canWrite && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
+	box.CanUpdateBranch = position == 0 && !pull.NeedsRestack && canWrite && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
 		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0
 	if repo.ContentReadOnly() {
 		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash, box.CanRebase = false, false, false, false
@@ -78,17 +234,17 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		box.NoMethodFits = fits && !box.CanFastForward && !box.CanThreeWayMerge && !box.CanSquash && !box.CanRebase
 	}
 
-	if required, passing, failing, err := h.Services.CommitStatus.RequiredCheckCounts(ctx, pull.ID); err != nil {
+	if required, passing, failing, err := h.Services.CommitStatus.RequiredCheckCounts(ctx, pull.ID, landing.BaseBranch); err != nil {
 		warn("commit status counts failed; hiding checks signal", err)
 	} else {
 		box.RequiredChecks, box.PassingChecks, box.FailingChecks = required, passing, failing
 	}
-	if required, approved, stale, err := h.Services.PullReview.Counts(ctx, pull.ID); err != nil {
+	if required, approved, stale, err := h.Services.PullReview.Counts(ctx, pull.ID, landing.BaseBranch); err != nil {
 		warn("review counts failed; hiding reviews signal", err)
 	} else {
 		box.RequiredReviews, box.ApprovedReviews, box.StaleApprovals = required, approved, stale
 	}
-	box.RuleBlocks = h.ruleBlocks(ctx, repo, pull, box, warn)
+	box.RuleBlocks = h.ruleBlocks(ctx, repo, &landing, box, warn)
 	if pull.State == model.PRStateOpen {
 		if n, err := h.Services.PullLineComment.CountUnresolved(ctx, pull.ID); err != nil {
 			warn("unresolved thread count failed; the merge box won't note them", err)
@@ -104,6 +260,47 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		}
 	}
 	return box
+}
+
+// mergeBox is the Conversation tab's merge box: the merge inputs and what only the box itself shows.
+func (h *Handler) mergeBox(ctx context.Context, repo *model.Repository, pull *model.PullRequest, st *model.Stack, headStatuses []model.CommitStatus, canWrite, canManage bool) components.MergeabilityBoxData {
+	owner, repoName := repo.OwnerName, repo.Name
+	warn := func(msg string, err error) {
+		slog.Warn("merge box: "+msg, "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
+	}
+	box := h.loadMergeInputs(ctx, repo, owner, repoName, pull, st, canWrite, canManage)
+	box.NoChecks = len(headStatuses) == 0 && box.RequiredChecks == 0
+	if required, err := h.Services.CommitStatus.RequiredContexts(ctx, repo.ID, box.BaseBranch); err != nil {
+		warn("required checks lookup failed; it won't state the other checks", err)
+	} else {
+		box.OtherChecks = otherChecks(headStatuses, required)
+	}
+	if pull.AutoMergeEnabled && pull.AutoMergeBy != nil {
+		if armer, err := h.Services.User.GetByID(ctx, *pull.AutoMergeBy); err == nil {
+			box.AutoMergeByName = armer.Username
+		}
+	}
+	if canWrite && pull.State == model.PRStateOpen {
+		var commits []service.CommitSummary
+		from, err := h.ownBase(ctx, owner, repoName, st, pull)
+		if err == nil {
+			commits, err = h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, from, pull.HeadRef())
+		}
+		if err != nil {
+			warn("commit list failed; the squash message won't list them", err)
+		}
+		box.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
+	}
+	return box
+}
+
+func (h *Handler) headStatuses(ctx context.Context, owner, repoName string, pull *model.PullRequest) []model.CommitStatus {
+	head, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pull.HeadRef())
+	if err != nil {
+		return nil
+	}
+	statuses, _ := h.Services.CommitStatus.List(ctx, owner, repoName, head.Hash.String())
+	return statuses
 }
 
 func otherChecks(statuses []model.CommitStatus, required []string) components.CheckTally {
@@ -155,11 +352,11 @@ func blockerStrip(box components.MergeabilityBoxData, owner, repoName string, pu
 	return components.MergeBlockers(box, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number))
 }
 
-func (h *Handler) pullBlockers(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite, canManage bool) []components.Blocker {
+func (h *Handler) pullBlockers(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, st *model.Stack, canWrite, canManage bool) []components.Blocker {
 	if pull.State != model.PRStateOpen {
 		return nil
 	}
-	return blockerStrip(h.loadMergeInputs(ctx, repo, owner, repoName, pull, canWrite, canManage), owner, repoName, pull)
+	return blockerStrip(h.loadMergeInputs(ctx, repo, owner, repoName, pull, st, canWrite, canManage), owner, repoName, pull)
 }
 
 const crossRepoResolveNote = "The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here."

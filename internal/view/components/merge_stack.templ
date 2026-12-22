@@ -1,0 +1,139 @@
+package components
+
+import "strconv"
+
+// MergeStack is the merge box's view of the Stack its pull request is in; the zero value is no Stack.
+type MergeStack struct {
+	RepoPath string
+	// Rows are the pull requests the merge lands, the Bottom first and the box's own last.
+	Rows []MergeStackRow
+	// Above are the numbers of those that stay open.
+	Above []int
+	// BlockedBelow is the lowest one under this that can't merge, or zero.
+	BlockedBelow int
+	// Behind is set when the branch lacks commits of the one below.
+	Behind *StackBehind
+}
+
+type MergeStackRow struct {
+	Number int
+	Title  string
+	// Blocker is what holds this one back, or nil.
+	Blocker *Blocker
+	// Note sums up the approvals and checks it needed.
+	Note string
+}
+
+// StackBehind is an out-of-date branch.
+type StackBehind struct {
+	Parent       int
+	ParentBranch string
+	NewCommits   int
+	OwnCommits   int
+	// Rewritten means the branch holds commits the one below has dropped, which blocks the merge.
+	Rewritten bool
+}
+
+func (s MergeStack) count() int { return max(len(s.Rows), 1) }
+
+// aboveBottom reports whether the box's pull request is stacked on another one.
+func (s MergeStack) aboveBottom() bool { return len(s.Rows) > 1 }
+
+func (s MergeStack) rewritten() bool { return s.Behind != nil && s.Behind.Rewritten }
+
+templ mergeStackRows(s MergeStack) {
+	if s.aboveBottom() || len(s.Above) > 0 {
+		<ol class="divide-y divide-border border-b border-border text-[13px]" aria-label="Stack merge order">
+			if s.aboveBottom() {
+				for i, r := range s.Rows {
+					<li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+						<span class="w-4 font-mono text-xs text-muted-foreground" aria-hidden="true">{ strconv.Itoa(i + 1) }</span>
+						if r.Blocker != nil {
+							@mergeBlockIcon()
+						} else {
+							@mergeRowIcon(true)
+						}
+						<span class="min-w-0 flex-1 truncate">
+							if i == len(s.Rows)-1 {
+								<span class="font-mono">#{ strconv.Itoa(r.Number) }</span> { r.Title } · this pull request
+							} else {
+								<a href={ pullPath(s.RepoPath, r.Number) } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
+							}
+						</span>
+						if r.Blocker != nil {
+							<a href={ templ.SafeURL(r.Blocker.Href) } class="text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
+						} else if r.Note != "" {
+							<span class="text-xs text-muted-foreground">{ r.Note }</span>
+						}
+					</li>
+				}
+			}
+			if len(s.Above) > 0 {
+				<li class="px-5 py-3 flex items-center gap-3 text-muted-foreground" data-merge-note="stack-above">
+					@mergeNoteIcon()
+					<span class="flex-1">
+						for i, n := range s.Above {
+							if i > 0 {
+								{ ", " }
+							}
+							<a href={ pullPath(s.RepoPath, n) } class="font-mono hover:underline">#{ strconv.Itoa(n) }</a>
+						}
+						{ " " + Pluralize(len(s.Above), "stays", "stay") + " open and " + Pluralize(len(s.Above), "is", "are") + " restacked after the merge." }
+					</span>
+				</li>
+			}
+		</ol>
+	}
+}
+
+templ restackButton(d MergeabilityBoxData, label string) {
+	if d.CanRestack {
+		<button
+			type="button"
+			hx-post={ d.PatchURL + "/restack" }
+			hx-target="#merge-box"
+			hx-swap="outerHTML"
+			hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status===204){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restacked'}));location.reload();}"
+			class={ "h-7 px-2.5 text-[12px] rounded-md border border-input bg-background hover:bg-accent shrink-0", mergeRowAction }
+		>
+			{ label }
+		</button>
+	}
+}
+
+templ stackBehindRow(d MergeabilityBoxData, b StackBehind) {
+	<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction } data-merge-note="out-of-date">
+		@mergeRowIcon(false)
+		<span class={ "flex-1", mergeRowTextWithAction }>
+			<a href={ pullPath(d.Stack.RepoPath, b.Parent) } class="font-mono hover:underline">#{ strconv.Itoa(b.Parent) }</a>
+			if b.Rewritten {
+				was rewritten, and this branch still has its old commits
+			} else {
+				{ " has " + Count(b.NewCommits, "new commit", "new commits") + " this branch doesn't have" }
+			}
+			<span class="block text-[12px] text-muted-foreground mt-0.5">
+				Restack replays this pull request's { Count(b.OwnCommits, "commit", "commits") } onto <span class="font-mono">{ b.ParentBranch }</span>.
+			</span>
+		</span>
+		@restackButton(d, "Restack")
+	</li>
+}
+
+templ needsRestackRow(d MergeabilityBoxData) {
+	<li class={ "px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2 bg-destructive/5", mergeRowWithAction } data-merge-note="needs-restack">
+		<svg class="text-destructive shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+		<div class={ "min-w-0 flex-1", mergeRowTextWithAction }>
+			<p class="wrap-anywhere">
+				<span class="font-medium">Needs restack</span>
+				· This branch couldn't be replayed onto <span class="font-mono">{ d.RestackOnto }</span>: { d.RestackReason }.
+			</p>
+			@stackSyncCommand("Resolve it locally:")
+		</div>
+		@restackButton(d, "Try again")
+	</li>
+}
+
+templ stackSyncCommand(lead string) {
+	<p class="mt-1 text-[12px] text-muted-foreground">{ lead }</p>
+	<pre class="mt-1.5 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto">cz stack sync</pre>
+}

@@ -38,7 +38,7 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	pullURL := fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, number)
-	if pull.State != model.PRStateOpen || pull.CrossRepo || repo.ContentReadOnly() || !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+	if pull.State != model.PRStateOpen || pull.CrossRepo || pull.StackPosition > 1 || repo.ContentReadOnly() || !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
 		http.Redirect(w, r, pullURL, http.StatusSeeOther)
 		return
 	}

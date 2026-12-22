@@ -8,6 +8,12 @@ type Stack struct {
 	Members []PullRequest
 }
 
+// StackPlace is a pull request's position in its Stack, 1 being the Bottom, and the numbers of all its members.
+type StackPlace struct {
+	Position int
+	Numbers  []int
+}
+
 // Top is the member with no Child.
 func (s *Stack) Top() *PullRequest {
 	return &s.Members[len(s.Members)-1]

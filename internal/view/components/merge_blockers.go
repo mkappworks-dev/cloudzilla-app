@@ -18,6 +18,8 @@ const (
 	BlockerSignedCommits    BlockerKind = "signed_commits"
 	BlockerCodeOwners       BlockerKind = "code_owner_review"
 	BlockerMergeList        BlockerKind = "merge_list"
+	BlockerNeedsRestack     BlockerKind = "needs_restack"
+	BlockerBelow            BlockerKind = "blocked_below"
 )
 
 type RuleBlock struct {
@@ -39,13 +41,17 @@ func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {
 	if d.Draft {
 		out = append(out, Blocker{BlockerDraft, "Draft", box})
 	}
+	restack := d.NeedsRestack || d.Stack.rewritten()
+	if restack {
+		out = append(out, Blocker{BlockerNeedsRestack, "Needs restack", box})
+	}
 	if d.UpToDate {
 		return out
 	}
-	if d.HasConflicts {
+	if d.HasConflicts && !restack {
 		label := "Conflicts"
 		if d.BaseBranch != "" {
-			label = "Conflicts with " + d.BaseBranch
+			label = "Conflicts with " + conflictBase(d)
 		}
 		out = append(out, Blocker{BlockerConflicts, label, box})
 	}
@@ -64,6 +70,9 @@ func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {
 	}
 	for _, b := range d.RuleBlocks {
 		out = append(out, Blocker{b.Kind, b.Label, box})
+	}
+	if n := d.Stack.BlockedBelow; n != 0 {
+		out = append(out, Blocker{BlockerBelow, "#" + strconv.Itoa(n) + " below can't merge", box})
 	}
 	return out
 }

@@ -65,21 +65,22 @@ Mocks show the happy path. These real states are not drawn:
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.
 - **PR states.** `pr.html` opens in other states through hashes: `#pr=open|draft|merged|closed`,
-  `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto`, `#viewer=reviewer|author|readonly`,
-  `#ci=success|failure|running|none` (the CI label under the title, and the merge box's row of checks that are not
-  required; `none` says no checks are configured), `#branch=delete|restore` (on a merged pull request, the state card
-  that offers Delete branch or, once it is deleted, Restore branch with its timeline entry; every merged card links the
-  merge commit, readers and fork heads see the text and link only, and `#pr=closed` ends with a card that offers Reopen
-  to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a blocking request for changes),
-  `#head=fork|hidden` (a pull request from another repository's branch, named `owner/name:branch` or, for a private fork
-  the viewer can't read, "a fork"; it drops the check-out menu and swaps Update branch for a note; join with `&`).
-  `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and `#pr=draft&merge=conflicts` keeps the same
-  resolve steps. `rules` is a merge held by branch protection rules beyond reviews and checks (open conversations, an
-  unverified commit, a missing code owner approval), each its own row and strip entry. The `conflicts` box carries the
-  command-line steps in three numbered steps: merge, fix, then a `git add` naming every conflicting file, `ready` offers
-  Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline
-  entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never
-  recorded ("Diff unavailable after merge."); the Commits tab says the same for its commits and has no mock.
+  `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto|stack|stack-blocked|stack-behind|stack-restack`,
+  `#viewer=reviewer|author|readonly`, `#ci=success|failure|running|none` (the CI label under the title, and the merge
+  box's row of checks that are not required; `none` says no checks are configured), `#branch=delete|restore` (on a
+  merged pull request, the state card that offers Delete branch or, once it is deleted, Restore branch with its timeline
+  entry; every merged card links the merge commit, readers and fork heads see the text and link only, and `#pr=closed`
+  ends with a card that offers Reopen to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a
+  blocking request for changes), `#head=fork|hidden` (a pull request from another repository's branch, named
+  `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it drops the check-out menu and swaps
+  Update branch for a note; join with `&`). `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and
+  `#pr=draft&merge=conflicts` keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond
+  reviews and checks (open conversations, an unverified commit, a missing code owner approval), each its own row and
+  strip entry. The `conflicts` box carries the command-line steps in three numbered steps: merge, fix, then a `git add`
+  naming every conflicting file, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting
+  for a maintainer". A dismissed review's timeline entry ("Dismissed by …: reason") has no mock.
+  `pr_files.html#merged=unavailable` is a merged PR whose diff was never recorded ("Diff unavailable after merge."); the
+  Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
   thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
@@ -99,6 +100,12 @@ Mocks show the happy path. These real states are not drawn:
 - **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
   `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
   real pages a number with nothing behind it stays plain text.
+- **Stacks.** `pr.html#merge=stack` is the middle of a three-member Stack: the Stack section first in the sidebar, the
+  numbered pull requests the merge lands, "Squash and merge 2", and the timeline entries. `stack-blocked` has a failing
+  check on the one below, `stack-behind` is out of date with a Restack button, and `stack-restack` is a restack the
+  server couldn't do, on a pull request whose Stack was dissolved. The Files, Commits and Checks mocks always draw the
+  chain strip, and `pulls.html` draws the "2/3" chip on #341. Leaving a Stack, a rewritten branch below, and a member
+  above the Bottom that conflicts with the base have no mock.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
   (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
   the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where
