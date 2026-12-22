@@ -596,7 +596,7 @@ func (s *IssueStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int
 		 JOIN repositories r ON r.id = i.repo_id
 		 JOIN issue_assignees a ON a.issue_id = i.id
 		 WHERE i.state = 'open' AND r.deleted_at IS NULL AND a.user_id = $1
-		   AND `+readableBy("r", "$1"),
+		   AND `+readableBy("r", "$1")+` AND `+issueVisibleTo("i", "$1"),
 		userID,
 	).Scan(&n)
 	return n, err
@@ -613,7 +613,7 @@ func (s *IssueStore) CountDueThisWeekAssignedTo(ctx context.Context, userID int6
 		 JOIN issue_assignees a ON a.issue_id = i.id
 		 JOIN milestones m ON m.id = i.milestone_id
 		 WHERE i.state = 'open' AND r.deleted_at IS NULL AND a.user_id = $1
-		   AND `+readableBy("r", "$1")+`
+		   AND `+readableBy("r", "$1")+` AND `+issueVisibleTo("i", "$1")+`
 		   AND m.due_date IS NOT NULL
 		   AND m.due_date >= NOW() AND m.due_date < NOW() + INTERVAL '7 days'`,
 		userID,
@@ -673,7 +673,7 @@ func (s *IssueStore) ListOpenAssignedToUser(ctx context.Context, userID int64) (
 		JOIN issue_assignees a ON a.issue_id = i.id
 		JOIN repositories r    ON r.id = i.repo_id
 		WHERE a.user_id = $1 AND i.state = 'open' AND r.deleted_at IS NULL
-		  AND ` + readableBy("r", "$1") + `
+		  AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 		ORDER BY i.updated_at DESC
 		LIMIT 50
 	`
@@ -711,7 +711,7 @@ func (s *IssueStore) ListForUser(ctx context.Context, userID int64, mode, state 
 	      JOIN users au       ON au.id = i.author_id
 	      ` + join + `
 	      WHERE r.deleted_at IS NULL AND i.state = $2 AND ` + cond + `
-	        AND ` + readableBy("r", "$1") + `
+	        AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 	      ORDER BY i.updated_at DESC LIMIT 100`
 	return s.scanIssueListItems(ctx, q, userID, state)
 }
@@ -735,7 +735,7 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 	      JOIN users au       ON au.id = i.author_id
 	      WHERE r.deleted_at IS NULL AND i.state = $2
 	        AND i.id IN (` + strings.Join(placeholders, ",") + `)
-	        AND ` + readableBy("r", "$1") + `
+	        AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 	      ORDER BY i.updated_at DESC LIMIT 100`
 	return s.scanIssueListItems(ctx, q, args...)
 }

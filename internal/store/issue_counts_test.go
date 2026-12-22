@@ -88,4 +88,20 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 			t.Errorf("CountsForUser[%q] = %d, want %d", k, got[k], v)
 		}
 	}
+
+	issues := store.NewIssueStore(db)
+	open, err := issues.ListOpenAssignedToUser(ctx, aliceID)
+	if err != nil || len(open) != 1 || open[0].ID == hidden {
+		t.Errorf("ListOpenAssignedToUser = %+v, %v; want only the issue alice can see", open, err)
+	}
+	assigned, err := issues.ListForUser(ctx, aliceID, "assigned", "open")
+	if err != nil || len(assigned) != 1 || assigned[0].ID == hidden {
+		t.Errorf("ListForUser = %+v, %v; want only the issue alice can see", assigned, err)
+	}
+	if byID, err := issues.ListByIDs(ctx, aliceID, []int64{hidden}, "open"); err != nil || len(byID) != 0 {
+		t.Errorf("ListByIDs = %+v, %v; want none", byID, err)
+	}
+	if n, err := issues.CountOpenAssignedTo(ctx, aliceID); err != nil || n != 1 {
+		t.Errorf("CountOpenAssignedTo = %d, %v; want 1", n, err)
+	}
 }
