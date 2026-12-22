@@ -91,6 +91,7 @@ Read the matching doc before working in an area:
 - [deployment](./docs/deployment.md) — Docker, bootstrap, backup and restore
 - [code-browser](./docs/code-browser.md) — `CodeService`, ref resolution, `ErrEmptyRepo` → 404
 - [pr-merge](./docs/pr-merge.md) — `ff`/`merge`/`squash`, conflict detection
+- [stacked-prs](./docs/stacked-prs.md) — Stacks: joining, restack engine, merging through a member, `cz stack`
 - [repo-import](./docs/repo-import.md) — background clone jobs, SSRF guard, `import.*`
 - [repo-mirrors](./docs/repo-mirrors.md) — pull mirrors: sync, scheduler, read-only guard, `mirror.*`
 - [repo-rename](./docs/repo-rename.md) — rename rules, `repo_aliases` and redirects

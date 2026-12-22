@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06, 07
 
 Spec: [../spec.md](../spec.md) (Mocks and docs)
@@ -17,6 +17,6 @@ Spec: [../spec.md](../spec.md) (Mocks and docs)
 
 ## Acceptance criteria
 
-- [ ] The doc matches the shipped behaviour of tickets 01–07
-- [ ] `CLAUDE.md` links it
-- [ ] `npm run fmt:check` passes
+- [x] The doc matches the shipped behaviour of tickets 01–07
+- [x] `CLAUDE.md` links it
+- [x] `npm run fmt:check` passes

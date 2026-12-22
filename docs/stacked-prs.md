@@ -1,0 +1,116 @@
+# Stacked pull requests
+
+A Stack is a chain of open pull requests in one repository, each based on the head branch of the one below. The server
+stores it and keeps the branches rebased on each other
+([ADR 0012](./adr/0012-stacks-are-stored-and-restacked-by-the-server.md)). The terms (Bottom of the stack, Parent,
+Child, Restack, Needs restack) are in the [glossary](../GLOSSARY.md).
+
+## Model
+
+`pull_stacks` holds the Stack; its members are the `pull_requests` rows with its `stack_id`, ordered by `stack_position`
+(1 is the Bottom). `StackService` is the only writer of those columns, and keeps this true on every write:
+
+- a member's base branch is the head branch of the member below, and the Bottom's base is no member's head;
+- every member is open and its head branch is in the same repository, never in a fork;
+- there are two or more members. A Stack left with one is dissolved.
+
+`stack_base_sha` is the Parent commit a member was last built on, so its own commits start after it. `needs_restack` and
+`restack_reason` say that the server couldn't restack it. The mark can outlast a dissolved Stack, and blocks the merge
+there too.
+
+## Joining
+
+A new pull request whose base is the head branch of another open one joins that one's Stack (`StackService.Join`, called
+from `PullService.Create`). It stays out, without an error, when:
+
+- its author can't write to the repository, because opening a pull request needs only read access;
+- the one below already has a Child: a Stack is a chain, not a tree;
+- either head is in a fork;
+- its base is the default branch or a protected one. Otherwise a feature opened on `main` would stack on an open `main`
+  → `production` pull request, and merging the feature would merge that too.
+
+`POST …/stacks` links existing pull requests, or adds to a Stack at the top
+([api-reference](./api-reference.md#stacks)). Nothing in the web UI does, and a reopened pull request doesn't rejoin.
+
+## Merging
+
+`mergePull` hands a stacked pull request to `mergeStack`, which merges it and every member below it, or nothing. Each
+member is checked as if it targeted the branch the Stack lands on, with its own reviews, checks and changes
+(`PullRequest.OwnBase` says where those start); a refusal names the member. A draft, or a member that needs a restack,
+blocks everything above it. `CodeService.MergeStack` builds each member on the result of the one below and moves the
+base once. It refuses a member that holds commits the one below has dropped since: they are no member's own, so no rule
+would check them. The base branch, commit range and merge commit are recorded per member, so its tabs show only its own
+changes, and `finishMerge` runs the side effects per member; push workflows and push mirrors run once. A custom message
+goes to the pull request being merged, the others get their default. The response adds `merged_pulls`.
+
+### After a merge
+
+The next member's base moves to the branch the Stack landed on, and the chain above is restacked. Only then does
+delete-on-merge remove the merged branches. Deleting a branch that a stacked pull request is based on answers `422`,
+there and on the Branches page.
+
+## Restack
+
+`StackService` replays a member's own commits onto the new tip of the branch below it, then does the same for each
+member above, stopping at the first that can't be. Its own commits start at `stack_base_sha`, the commit it was last
+built on, or at the merge base with its Parent when that is nearer, so a force-pushed Parent's old commits aren't
+replayed. Commits keep their author and message, and the instance commits them. It signs only the copies of verified
+commits, so a restack can't carry an unverified one past a rule that requires signatures. The branch moves by
+compare-and-swap, and the push side effects run as for Update branch.
+
+Nothing moves, and the pull request is marked **Needs restack** with the reason, on a conflict, a merge commit in the
+range, a read-only repository, or a protection rule that blocks force pushes or the acting user's push. Admin bypass
+doesn't apply to a restack. The author fixes it locally; the push that puts the branch back on its base clears the mark
+(`StackService.HeadPushed`).
+
+A member is **out of date** when its branch lacks commits of the one below. That is computed when the page renders,
+never stored. `POST …/pulls/{n}/restack` brings it and what is above it up to date. The Bottom is never restacked this
+way: it has Update branch, which every other member refuses. The web conflict resolver is off above the Bottom too,
+because both would merge into a branch that is meant to be replayed; the merge box points to `cz stack sync`.
+
+## Merge box
+
+It lists the members that would merge, lowest first, each with its own blockers (`mergeStackRow`), and a conflict with
+the landing branch is shown on the lowest member that has it. A `409` or `422` from the Restack button re-renders the
+box with status 200, because htmx doesn't swap a 4xx.
+
+## Approvals
+
+When a restack leaves the change to every file identical (`diffFingerprint`: path, mode and content before and after),
+the reviews given on the old head move to the new one, so `ignore_stale_approvals` still counts them. Checks belong to a
+commit and must pass again.
+
+## Closing
+
+Closing a member takes it out. The one above moves to its base and is restacked without its commits. Closing takes only
+triage or a `pulls:write` token; without write access as well, nothing is rewritten and the one above is marked Needs
+restack. A Stack left with one member is dissolved. Reopening doesn't rejoin.
+
+## Auto-merge
+
+Armed on a member, it merges everything up to it once all of them can merge. A check or review on any member tries every
+armed one above it (`autoMergeAfter`, `mergesHead`). A draft below blocks it without disarming it.
+
+## Permissions
+
+| Action                               | Who                                    | Token scope          |
+| ------------------------------------ | -------------------------------------- | -------------------- |
+| See a Stack                          | anyone who can read the repository     | `repo:read`          |
+| Join by opening a pull request, link | write access                           | `repo:write` to link |
+| Restack, merge                       | write access; branch rules still apply | `repo:write`         |
+| Close                                | triage, or the author                  | `pulls:write`        |
+
+## Events
+
+`stacked`, `unstacked`, `base_changed`, `restacked` and `needs_restack` are timeline events (`model.StackEventDetail`)
+and [webhook actions](./webhooks.md#pull_request-stack-actions).
+
+## Pages
+
+The Conversation tab has a Stack section at the top of the sidebar, the other tabs a strip under the title, and the
+lists a "2/3" chip (`internal/view/components/stack.templ`, `merge_stack.templ`). All of it is absent outside a Stack.
+
+## `cz stack`
+
+`cz stack create`, `submit`, `sync` and `view` manage the local branches: see [cli](./cli.md#stacks). `sync` is how an
+author fixes a pull request that needs a restack.

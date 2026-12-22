@@ -99,7 +99,7 @@ the new head reaches the base, and adds `before` and `after`:
 
 ## pull_request stack actions
 
-Sent when a pull request's place in a Stack changes ([pr-merge](./pr-merge.md#stacks)):
+Sent when a pull request's place in a Stack changes ([stacked-prs](./stacked-prs.md)):
 
 | `action`        | Sent when                                        | Adds                                                      |
 | --------------- | ------------------------------------------------ | --------------------------------------------------------- |
