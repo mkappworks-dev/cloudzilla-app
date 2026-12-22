@@ -29,8 +29,7 @@ func ParsePgVersion(out string) (major int, full string, err error) {
 // versionNum is SHOW server_version_num: 180006 is major 18.
 func ServerMajor(versionNum int) int { return versionNum / 10000 }
 
-// pg_dump refuses an older client against a newer server, and pg_restore can't read a newer archive. against names what
-// needMajor came from ("the server", "the backup").
+// pg_dump refuses an older client against a newer server, and pg_restore can't read a newer archive.
 func CheckClient(ctx context.Context, tool string, needMajor int, against string) (full string, err error) {
 	bin, err := exec.LookPath(tool)
 	if err != nil {

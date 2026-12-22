@@ -23,8 +23,7 @@ type historyRepo struct {
 	lockfile, rheaFirst plumbing.Hash
 }
 
-// seedHistoryRepo writes main: a root by Rhea, Daisy's "add lockfile", a side branch merged in by Daisy, then 31 commits
-// by Rhea, so author:rhea fills more than one page.
+// The 31 commits by Rhea at the tip make author:rhea fill more than one page.
 func seedHistoryRepo(t *testing.T, private bool) historyRepo {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -102,8 +101,6 @@ func TestCommitsPage_Filters(t *testing.T) {
 	}
 }
 
-// Each popover is a GET form that sends the other filters as q plus its own fields; the page answers with the
-// canonical address.
 func TestCommitsPage_FormsRedirectToOneQuery(t *testing.T) {
 	r := seedHistoryRepo(t, false)
 	base := r.path + "/commits/main"
@@ -145,7 +142,6 @@ func TestCommitsPage_MergeMarkers(t *testing.T) {
 				t.Errorf("%s: page lacks %q", query, want)
 			}
 		}
-		// The merge's second parent is linked once, from the merge's meta line.
 		if n := strings.Count(body, r.path+`/commit/`+r.side.String()+`" class="font-mono hover`); n != 1 {
 			t.Errorf("%s: second parent linked %d times from meta lines", query, n)
 		}

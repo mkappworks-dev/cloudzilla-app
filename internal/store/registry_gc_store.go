@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-// A link no manifest of the package names is unreferenced.
 func (s *RegistryStore) DeleteUnreferencedLinks(ctx context.Context, cutoff time.Time, limit int) (int, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_blobs WHERE (package_id, digest) IN (
 		SELECT pb.package_id, pb.digest FROM package_blobs pb
@@ -23,7 +22,7 @@ func (s *RegistryStore) DeleteUnreferencedLinks(ctx context.Context, cutoff time
 	return int(n), nil
 }
 
-// Rows go by cascade. Returns the spool files of the packages' upload sessions for the caller to delete.
+// Returns the spool files of the packages' upload sessions for the caller to delete.
 func (s *RegistryStore) DeleteExpiredPendingPackages(ctx context.Context, now time.Time, limit int) ([]string, int, error) {
 	return s.spoolPaths(ctx, `
 		WITH gone AS (
@@ -76,7 +75,6 @@ func (s *RegistryStore) MarkUnlinkedBlobs(ctx context.Context, now time.Time, li
 	return int(n), nil
 }
 
-// Lists up to limit digests above after whose last link went before cutoff.
 func (s *RegistryStore) UnlinkedBlobsAfter(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT digest FROM registry_blobs
 		WHERE unlinked_at IS NOT NULL AND unlinked_at <= $1 AND digest > $2 ORDER BY digest LIMIT $3`, cutoff, after, limit)
@@ -95,9 +93,8 @@ func (s *RegistryStore) UnlinkedBlobsAfter(ctx context.Context, cutoff time.Time
 	return out, rows.Err()
 }
 
-// deleteObject and the row delete run in one transaction holding the row lock, so a concurrent link (FOR SHARE)
-// waits and then finds no row. A blob someone locked, or linked again since it was stamped, is left alone and
-// reported as not reaped. A failed deleteObject rolls the row back.
+// deleteObject and the row delete run in one transaction holding the row lock, so a concurrent link (FOR SHARE) waits and
+// then finds no row. A failed deleteObject rolls the row back.
 func (s *RegistryStore) ReapBlob(ctx context.Context, digest string, cutoff time.Time, deleteObject func(context.Context) error) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -138,7 +135,6 @@ type TagPulls struct {
 	Count     int64
 }
 
-// A tag that moved or went away since the pull is skipped by the UPDATE matching nothing.
 func (s *RegistryStore) AddPullCounts(ctx context.Context, manifests map[int64]int64, tags []TagPulls) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

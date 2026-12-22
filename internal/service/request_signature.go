@@ -41,7 +41,6 @@ const noTouchRequired = "no-touch-required"
 // skUserPresent is the FIDO flag a hardware key sets when it was touched.
 const skUserPresent = 0x01
 
-// Returns the key in authorized_keys form, keeping a no-touch-required option.
 func parseSigningKey(key string) (string, error) {
 	pub, _, options, _, err := ssh.ParseAuthorizedKey([]byte(strings.TrimSpace(key)))
 	if err != nil {
@@ -115,8 +114,7 @@ func validNonce(n string) bool {
 // sshsigMagic starts both an SSHSIG blob and the data it signs; see OpenSSH's PROTOCOL.sshsig.
 var sshsigMagic = []byte("SSHSIG")
 
-// blob is an SSHSIG signature as ssh-keygen -Y sign makes. With touch, a hardware key's signature must say the key was
-// touched.
+// With touch, a hardware key's signature must say the key was touched.
 func verifySSHSig(pub ssh.PublicKey, namespace string, message, blob []byte, touch bool) error {
 	if !bytes.HasPrefix(blob, sshsigMagic) {
 		return errors.New("sshsig: missing magic")

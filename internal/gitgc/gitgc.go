@@ -24,9 +24,9 @@ type Options struct {
 type Result struct {
 	Repo      string
 	Scanned   int
-	Pruned    int   // unreferenced past-grace objects removed
-	Kept      int   // unreferenced objects still within grace
-	Reclaimed int64 // bytes freed
+	Pruned    int
+	Kept      int
+	Reclaimed int64
 	// Set when the repo has no ref roots: every loose object would look unreachable, so Prune refuses rather than risk
 	// emptying the object database of a repo whose refs were lost.
 	Skipped bool
@@ -140,8 +140,7 @@ func refRoots(repo *gogit.Repository) ([]plumbing.Hash, error) {
 	return roots, err
 }
 
-// Returns "" if there is none. A symlinked git dir or objects dir is rejected: the GC deletes files and must not be
-// redirected outside the repository.
+// A symlinked git dir or objects dir is rejected: the GC deletes files and must not be redirected outside the repository.
 func locateObjectsDir(repoPath string) (string, error) {
 	gitDir := repoPath
 	if fi, err := os.Lstat(filepath.Join(repoPath, ".git")); err == nil {

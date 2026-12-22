@@ -239,7 +239,7 @@ func etagMatches(header, etag string) bool {
 	return false
 }
 
-// One query for the named users and orgs plus the viewer; components.Avatar reads the result from the request context.
+// components.Avatar reads the result from the returned request's context.
 func (h *Handler) withAvatars(r *http.Request, names ...string) *http.Request {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		names = append(names, claims.Username)

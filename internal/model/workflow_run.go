@@ -103,7 +103,7 @@ type WorkflowStep struct {
 	LastLine   int               `db:"log_last_line"`
 }
 
-// Empty fields match everything; Event "manual" is a workflow_dispatch Run.
+// Event "manual" is a workflow_dispatch Run.
 type RunFilter struct {
 	WorkflowPath string
 	Branch       string
@@ -111,7 +111,6 @@ type RunFilter struct {
 	Event        string
 }
 
-// The values the repo's Runs actually used.
 type RunFacets struct {
 	Workflows []RunWorkflow
 	Branches  []string

@@ -152,8 +152,7 @@ func samlAssertionElement(t *testing.T, s samlSpec) *etree.Element {
 	return doc.Root()
 }
 
-// el must declare its own namespaces. tweak adjusts the signing context, for example to pick SHA-1 or another ID
-// attribute.
+// el must declare its own namespaces.
 func signSAMLElement(t *testing.T, signer *samlSigner, el *etree.Element, tweak func(*dsig.SigningContext)) *etree.Element {
 	t.Helper()
 	ctx := dsig.NewDefaultSigningContext(signer)
@@ -376,7 +375,6 @@ func TestHandleSAMLCallback_RejectsMalformedInput(t *testing.T) {
 	}
 }
 
-// The response is attacker-supplied; a short one must fail verification, not crash it.
 func TestHandleSAMLCallback_TinySignedLookingResponseDoesNotPanic(t *testing.T) {
 	svc, _ := newSSOTestService(t)
 	saveSAML(t, svc, idpSigner(), true)
@@ -590,7 +588,6 @@ func TestSAMLAuthnRequestURL(t *testing.T) {
 	}
 }
 
-// The HTTP-Redirect binding caps RelayState at 80 bytes.
 func TestSAMLAuthnRequestURL_RelayStateLimit(t *testing.T) {
 	svc, _ := newSSOTestService(t)
 	saveSAML(t, svc, idpSigner(), true)
@@ -762,7 +759,6 @@ func TestHandleSAMLCallback_IdPInitiated(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	// No request, so nothing to bind to the browser.
 	resp := unsolicited("_idp1")
 	asked := false
 	u, token, err := svc.HandleSAMLCallback(ctx, resp, SAMLCallback{StartedHere: func(string) bool { asked = true; return false }})

@@ -11,7 +11,6 @@ const (
 	ExportFailed    AccountExportStatus = "failed"
 )
 
-// StorageKey is set only when Status is ready.
 type AccountExport struct {
 	ID          int64
 	UserID      int64

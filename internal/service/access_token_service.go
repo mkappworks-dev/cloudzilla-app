@@ -34,7 +34,6 @@ const MaxAdminTokenLifetime = 90 * 24 * time.Hour
 
 var ErrAdminTokenNoExpiry = errors.New("a repo:admin token must expire within 90 days")
 
-// Callers run it before asking for the password, so a typo doesn't spend a confirmation attempt.
 func CheckNewToken(scopes []string, expiresAt *time.Time, signingKey string) ([]string, string, error) {
 	scopes, err := validateTokenScopes(scopes)
 	if err != nil {
@@ -60,8 +59,7 @@ func CheckNewToken(scopes []string, expiresAt *time.Time, signingKey string) ([]
 	return scopes, key, nil
 }
 
-// validateTokenScopes is validateScopes for a personal access token, which can
-// also hold repo:admin.
+// Unlike validateScopes, this accepts repo:admin, which only a personal access token may hold.
 func validateTokenScopes(requested []string) ([]string, error) {
 	var scopes []string
 	for _, sc := range requested {
@@ -75,12 +73,10 @@ func validateTokenScopes(requested []string) ([]string, error) {
 	return scopes, nil
 }
 
-// Only the SHA-256 hash is stored, so the raw token is returned once.
 func (s *AccessTokenService) Generate(ctx context.Context, userID int64, name string, scopes []string, expiresAt *time.Time) (string, *model.AccessToken, error) {
 	return s.GenerateWithKey(ctx, userID, name, scopes, expiresAt, "")
 }
 
-// Every request with a token bound to signingKey, an SSH public key, must be signed (see VerifySignedRequest).
 func (s *AccessTokenService) GenerateWithKey(ctx context.Context, userID int64, name string, scopes []string, expiresAt *time.Time, signingKey string) (string, *model.AccessToken, error) {
 	return s.Create(ctx, userID, NewToken{Name: name, Scopes: scopes, ExpiresAt: expiresAt, SigningKey: signingKey})
 }
@@ -97,8 +93,6 @@ type NewToken struct {
 	TargetIDs []int64
 }
 
-// WithAdminTargets lets repo:admin tokens be created; without it there's no
-// way to check the repositories and organizations they name.
 func (s *AccessTokenService) WithAdminTargets(repos *RepoService, orgs *OrgService) *AccessTokenService {
 	s.targets = &adminTargets{repos: repos, orgs: orgs}
 	return s

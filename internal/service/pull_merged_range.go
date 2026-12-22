@@ -19,8 +19,7 @@ func (s *PullService) RecordMergedCommit(ctx context.Context, pullID int64, sha 
 	return s.pulls.SetMergedCommit(ctx, pullID, sha)
 }
 
-// BackfillMergedRanges rebuilds the range of PRs merged before it was recorded. One that can't be rebuilt is stored
-// empty, so it isn't retried on every start and its pages say the diff is unavailable.
+// One that can't be rebuilt is stored empty, so it isn't retried on every start.
 func (s *PullService) BackfillMergedRanges(ctx context.Context, events *PullEventService) {
 	pulls, err := s.pulls.MergedWithoutRange(ctx)
 	if err != nil {

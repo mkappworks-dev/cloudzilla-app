@@ -25,7 +25,6 @@ func scanInstanceKey(row interface{ Scan(...any) error }) (*model.InstanceSignin
 	return &k, nil
 }
 
-// Nil when no key has been generated.
 func (s *InstanceSigningKeyStore) Active(ctx context.Context) (*model.InstanceSigningKey, error) {
 	k, err := scanInstanceKey(s.db.QueryRowContext(ctx,
 		`SELECT `+instanceKeyColumns+` FROM instance_signing_keys WHERE retired_at IS NULL`))
@@ -38,7 +37,6 @@ func (s *InstanceSigningKeyStore) Active(ctx context.Context) (*model.InstanceSi
 	return k, nil
 }
 
-// False means another caller got there first.
 func (s *InstanceSigningKeyStore) CreateIfNoActive(ctx context.Context, key *model.InstanceSigningKey) (bool, error) {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO instance_signing_keys (public_key, fingerprint, sealed_private)

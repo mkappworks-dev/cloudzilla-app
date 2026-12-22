@@ -2,8 +2,7 @@ package components
 
 import "strconv"
 
-// The repository, account and profile subnavs all render through it, as mockups/shell.js's tab() does, so a styling fix
-// lands on every bar at once. A count of 0 or less is omitted.
+// Keep mockups/shell.js's tab() in step.
 templ SubnavTab(href, label string, active bool, count int, extra string) {
 	if active {
 		<a href={ templ.SafeURL(href) } aria-current="page" class={ "shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5", extra }>

@@ -54,7 +54,6 @@ func (s *RegistryService) CountPull(m *Manifest) {
 	s.pulls.add(map[int64]int64{m.ID: 1}, tags)
 }
 
-// A failed write puts the batch back for the next flush.
 func (s *RegistryService) FlushPulls(ctx context.Context) error {
 	manifests, tags := s.pulls.take()
 	if len(manifests) == 0 {

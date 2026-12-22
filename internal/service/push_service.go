@@ -45,14 +45,13 @@ func NewPushService(repos *RepoService, code *CodeService, webhook *WebhookServi
 	return &PushService{repos: repos, code: code, webhook: webhook, events: events, closer: closer, index: index, deps: deps}
 }
 
-// Also covers AfterWebCommit.
 func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 	s.secrets = scan
 	return s
 }
 
 // commands must be only the refs that applied. An actor with no Username (a deploy key) records no activity and closes
-// no issues. scan is nil when there is none to finish.
+// no issues.
 func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan) {
 	if scan != nil {
 		concurrency.Go("secret_scan.post_receive", func() {
@@ -202,7 +201,6 @@ func PushRefOf(gitRepo *gogit.Repository, cmd *packp.Command) PushRef {
 	return ref
 }
 
-// The base repository may be this one or another one it is a fork of.
 func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
 	for _, cmd := range commands {
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {

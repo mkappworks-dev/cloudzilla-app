@@ -20,10 +20,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrPackageQuota matches every *PackageQuotaError.
 var ErrPackageQuota = errors.New("package quota reached")
 
-// PackageQuotaError names usage and quota; the registry answers it as DENIED with this message.
 type PackageQuotaError struct {
 	Used  int64
 	Limit int64
@@ -53,7 +51,6 @@ func (s *PackageService) Usage(ctx context.Context, o QuotaOwner) (int64, error)
 	return s.packages.OwnerUsage(ctx, o.UserID, o.OrgID)
 }
 
-// limit is 0, meaning off, for a superadmin's personal account, as for the git storage quota.
 func (s *PackageService) limit(ctx context.Context, o QuotaOwner) (int64, error) {
 	if o.OrgID != 0 {
 		return s.quota.Org.PackageBytes, nil
@@ -92,7 +89,6 @@ func (s *PackageService) WithLimits(c config.PackagesConfig) *PackageService {
 	return s
 }
 
-// WithBackend must be called before the service handles a generic file.
 func (s *PackageService) WithBackend(b storage.Backend) *PackageService {
 	s.backend = b
 	return s
@@ -115,9 +111,8 @@ func ValidGenericSegment(s string) bool {
 	return genericSegment.MatchString(s) && s != "." && s != ".."
 }
 
-// UploadGenericFile spools body to a temp file while hashing it, because S3 needs the length before the first byte.
-// The size cap and the quota are enforced as bytes arrive, the object is put before the row, and a refused upload
-// leaves neither. The caller has checked that uploaderID may write repo.
+// Spools body to a temp file because S3 needs the length before the first byte. The object is put before the row, so a
+// row never names a missing object. The caller has checked that uploaderID may write repo.
 func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repository, uploaderID int64, name, version, filename string, body io.Reader) (*model.PackageFile, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -210,7 +205,6 @@ func (s *PackageService) GenericFile(ctx context.Context, repoID int64, name, ve
 	return f, err
 }
 
-// OpenFile returns storage.ErrNotFound when the row outlived its object.
 func (s *PackageService) OpenFile(ctx context.Context, f *model.PackageFile) (io.ReadCloser, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -289,8 +283,7 @@ func (s *PackageService) GenericKeysOfOwner(ctx context.Context, o QuotaOwner) (
 	return s.packages.GenericKeysOfOwner(ctx, o.UserID, o.OrgID)
 }
 
-// DeleteObjects runs after the database change commits. A failed delete is logged and the object stays as an orphan,
-// which is safe to remove by hand.
+// Call after the database change commits. A failed delete leaves an orphan object, which is safe to remove by hand.
 func (s *PackageService) DeleteObjects(ctx context.Context, keys []string) {
 	if s.backend == nil {
 		return

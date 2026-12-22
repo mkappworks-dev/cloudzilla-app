@@ -36,7 +36,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// commit_day_counts and repositories cascade from users, so one DELETE tears it all down.
 	t.Cleanup(func() {
 		testutil.Exec(t, db, `DELETE FROM users WHERE id = $1`, userID)
 	})
@@ -52,7 +51,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 	if err := s.UpsertCount(ctx, repoID, userID, yesterday, 5); err != nil {
 		t.Fatalf("upsert yesterday=5: %v", err)
 	}
-	// Must replace, not add to, the existing row.
 	if err := s.UpsertCount(ctx, repoID, userID, today, 4); err != nil {
 		t.Fatalf("upsert today=4 (replace): %v", err)
 	}
@@ -82,7 +80,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 	}
 }
 
-// Successive pushes on a single day must accumulate, not overwrite one another.
 func TestCommitStatsStore_AddCount_Additive(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 

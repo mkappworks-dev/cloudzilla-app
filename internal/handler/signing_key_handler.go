@@ -28,7 +28,6 @@ type signingKeyRequest struct {
 	EmailCode string `json:"email_code"`
 }
 
-// Returns false when the response is already written.
 func (h *Handler) readSigningKeyRequest(w http.ResponseWriter, r *http.Request, claims middleware.Claims, needTitle bool) (signingKeyRequest, bool) {
 	var req signingKeyRequest
 	if isFormEncoded(r) {
@@ -256,7 +255,6 @@ func (h *Handler) signingKeyAction(w http.ResponseWriter, r *http.Request, actio
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// For a request that carries no key; false means the response is written.
 func (h *Handler) readSigningKeyStepUp(w http.ResponseWriter, r *http.Request, claims middleware.Claims) bool {
 	var req signingKeyRequest
 	if isFormEncoded(r) {

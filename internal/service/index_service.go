@@ -52,7 +52,7 @@ func (s *IndexService) IndexRepo(ctx context.Context, repo *model.Repository) er
 		}
 		contents, err := f.Contents()
 		if err != nil {
-			return nil // skip unreadable files
+			return nil
 		}
 		if isBinaryContent([]byte(contents)) {
 			return nil

@@ -161,8 +161,7 @@ func (s *OrgService) UpdateProfile(ctx context.Context, orgID, requestingUserID 
 	return s.orgs.UpdateProfile(ctx, orgID, displayName, description, website, location, contactEmail)
 }
 
-// normalizeWebsite prefixes a bare host with https:// and rejects every other
-// scheme: the value renders as a link on the public org page.
+// The value renders as a link on the public org page, so every scheme but http and https is rejected.
 func normalizeWebsite(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -233,7 +232,6 @@ func (s *OrgService) CountMembers(ctx context.Context, orgID int64) (int, error)
 	return s.orgs.CountMembers(ctx, orgID)
 }
 
-// IsOwner is true for an org's owners, and for a superadmin in admin mode, for themselves only.
 func (s *OrgService) IsOwner(ctx context.Context, orgID, userID int64) bool {
 	return s.isOwnerOrdinarily(ctx, orgID, userID) || adminmode.Override(ctx, userID)
 }
@@ -259,8 +257,7 @@ func (s *OrgService) AddMember(ctx context.Context, orgID, requestingUserID, tar
 	return s.orgs.AddMember(ctx, orgID, targetUserID, role)
 }
 
-// For a superadmin the caller has already checked and confirmed. A suspended owner couldn't manage the org, so
-// ErrUserSuspended; unknown names return sql.ErrNoRows.
+// For a superadmin the caller has already checked and confirmed.
 func (s *OrgService) AdminAddOwner(ctx context.Context, orgName, username string) (*model.Organization, *model.User, error) {
 	org, err := s.orgs.GetByName(ctx, orgName)
 	if err != nil {
@@ -279,7 +276,6 @@ func (s *OrgService) AdminAddOwner(ctx context.Context, orgName, username string
 	return org, u, nil
 }
 
-// Refuses to demote the last owner: an org with no owner cannot be managed or deleted.
 func (s *OrgService) UpdateMemberRole(ctx context.Context, orgID, requestingUserID, targetUserID int64, role model.OrgRole) error {
 	if !s.IsOwner(ctx, orgID, requestingUserID) {
 		return fmt.Errorf("only org owners can change member roles")
@@ -306,7 +302,6 @@ func (s *OrgService) UpdateMemberRole(ctx context.Context, orgID, requestingUser
 }
 
 func (s *OrgService) RemoveMember(ctx context.Context, orgID, requestingUserID, targetUserID int64) error {
-	// A member may always remove themselves ("leave"); otherwise only owners may remove members.
 	if requestingUserID != targetUserID && !s.IsOwner(ctx, orgID, requestingUserID) {
 		return fmt.Errorf("only org owners can remove members")
 	}
@@ -387,7 +382,6 @@ func (s *OrgService) ListRepos(ctx context.Context, orgID int64) ([]model.Reposi
 	return s.repos.GetByOrgID(ctx, orgID)
 }
 
-// A nil viewerID is an anonymous viewer.
 func (s *OrgService) ListReposVisibleTo(ctx context.Context, orgID int64, viewerID *int64) ([]model.Repository, error) {
 	repos, err := s.repos.GetByOrgID(ctx, orgID)
 	if err != nil {
@@ -418,10 +412,8 @@ type OrgRepoHighlights struct {
 	Recent   []model.RepositoryWithStats
 }
 
-// RepoHighlights ranks the repos the caller already filtered for the viewer.
-// Orgs have no pin storage, so Featured stands in with the most-starred public
-// repos until an org equivalent of users.pinned_repo_ids exists. Recent is
-// newest-updated first and skips anything already featured.
+// repos must already be filtered for the viewer. Orgs have no pin storage, so Featured stands in with the most-starred
+// public ones until an org equivalent of users.pinned_repo_ids exists.
 func (s *OrgService) RepoHighlights(ctx context.Context, repos []model.Repository, featuredLimit, recentLimit int) (*OrgRepoHighlights, error) {
 	ids := make([]int64, len(repos))
 	for i, r := range repos {
@@ -469,7 +461,6 @@ func (s *OrgService) RepoHighlights(ctx context.Context, repos []model.Repositor
 	return &OrgRepoHighlights{Featured: featured, Recent: recent}, nil
 }
 
-// The requesting owner is demoted to member.
 func (s *OrgService) TransferOrg(ctx context.Context, orgID, requestingUserID int64, newOwnerUsername string) error {
 	if !s.IsOwner(ctx, orgID, requestingUserID) {
 		return fmt.Errorf("only org owners can transfer ownership")

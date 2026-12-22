@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// An empty string means no error.
 func pinLimitGuard(pinnedCount int) string {
 	if pinnedCount >= 3 {
 		return "repositories may not have more than 3 pinned issues"
@@ -98,7 +97,6 @@ func (s *IssueService) List(ctx context.Context, owner, repoName string, visible
 	return s.issues.ListByRepo(ctx, repo.ID, nil, visibleToUserID, 1, 500)
 }
 
-// An empty state means both open and closed.
 func (s *IssueService) ListPage(ctx context.Context, owner, repoName string, visibleToUserID *int64, state string, limit, offset int) ([]model.Issue, int, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -123,7 +121,6 @@ func (s *IssueService) CountByState(ctx context.Context, owner, repoName string,
 	return s.issues.CountByState(ctx, repo.ID, visibleToUserID)
 }
 
-// Participants returns the usernames that authored or were assigned an item in the repo.
 func (s *IssueService) Participants(ctx context.Context, owner, repoName string, visibleToUserID *int64) ([]string, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -158,7 +155,6 @@ func (s *IssueService) SetState(ctx context.Context, owner, repoName string, num
 	return s.SetStateWithReason(ctx, owner, repoName, number, state, "", actorID, actorName)
 }
 
-// reason is one of the model.IssueClose* values, or "" for none; it is dropped when the issue is opened.
 func (s *IssueService) SetStateWithReason(ctx context.Context, owner, repoName string, number int, state model.IssueState, reason string, actorID int64, actorName string) (*model.Issue, error) {
 	issue, _, err := s.SetStateWithEvent(ctx, owner, repoName, number, state, reason, actorID, actorName)
 	return issue, err
@@ -194,7 +190,6 @@ func (s *IssueService) SetStateWithEvent(ctx context.Context, owner, repoName st
 	return issue, ev.ID, err
 }
 
-// SetPriority clears the priority when priority is nil.
 func (s *IssueService) SetPriority(ctx context.Context, owner, repoName string, number int, priority *string) (*model.Issue, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -349,7 +344,6 @@ func (s *IssueService) CountOpen(ctx context.Context, repoID int64, visibleToUse
 	return s.issues.CountOpen(ctx, repoID, visibleToUserID)
 }
 
-// mode is "assigned", "created", or "mentioned"; state is "open" or "closed".
 func (s *IssueService) ListForUser(ctx context.Context, userID int64, mode, state string) ([]store.IssueListItem, error) {
 	if state != "closed" {
 		state = "open"

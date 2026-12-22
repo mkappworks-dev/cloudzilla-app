@@ -25,7 +25,6 @@ func Percent(part, total int) int {
 	return part * 100 / total
 }
 
-// The sign-in flow returns to next once the user is authenticated.
 func WithNext(path, next string) string {
 	if next == "" {
 		return path

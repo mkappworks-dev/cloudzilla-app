@@ -27,10 +27,8 @@ type AdvisoryMatch struct {
 	OSVID    string
 	Summary  string
 	Severity string
-	// Affected is the matched range for display ("≥ 1.0.0, < 1.5.0"), or the listed version.
 	Affected string
-	// Fixed is the release that ends the matched range; empty when the advisory names none.
-	Fixed string
+	Fixed    string
 }
 
 // cleanPin drops the "=" and spaces some manifests keep on an exact pin (Cargo's "=1.2.3", pip's "===1.2.3"), and a
@@ -43,8 +41,6 @@ func cleanPin(mgr, version string) string {
 	return version
 }
 
-// One match per advisory, in OSV id order. ok is false when the manager has no order or version does not parse under
-// it.
 func matchAdvisories(mgr, version string, rows []model.AffectedAdvisory) (matches []AdvisoryMatch, ok bool) {
 	scheme, known := versionSchemeFor(mgr)
 	if !known {
@@ -104,7 +100,6 @@ func (e rangeEvent) version() string {
 	return e.Limit
 }
 
-// An event whose version does not parse is dropped.
 func sortedEvents(scheme versionScheme, r model.AdvisoryRange) []rangeEvent {
 	events := make([]rangeEvent, 0, len(r.Events))
 	for _, ev := range r.Events {
@@ -184,7 +179,6 @@ func closingEvent(events []rangeEvent) *rangeEvent {
 	return nil
 }
 
-// nextFix is the lowest fixed event above v in any range, for a version matched through the versions list.
 func nextFix(mgr string, scheme versionScheme, v parsedVersion, ranges []model.AdvisoryRange) string {
 	var best rangeEvent
 	found := false
@@ -212,7 +206,6 @@ func displayVersion(mgr, v string) string {
 	return v
 }
 
-// fixVersion is the lowest release at or above every match's fixed version, or "" when one match has no fix.
 func fixVersion(mgr string, matches []AdvisoryMatch) string {
 	scheme, ok := versionSchemeFor(mgr)
 	if !ok || len(matches) == 0 {

@@ -114,7 +114,6 @@ func (s *IPAllowlistStore) Create(ctx context.Context, r *model.IPAllowlistRule,
 	})
 }
 
-// SetEnabled returns sql.ErrNoRows when no rule has id.
 func (s *IPAllowlistStore) SetEnabled(ctx context.Context, id int64, enabled bool, check IPAllowlistCheck) (*model.IPAllowlistRule, error) {
 	var r model.IPAllowlistRule
 	err := s.mutate(ctx, check, func(tx *sql.Tx) error {
@@ -127,7 +126,6 @@ func (s *IPAllowlistStore) SetEnabled(ctx context.Context, id int64, enabled boo
 	return &r, nil
 }
 
-// Delete returns sql.ErrNoRows when no rule has id.
 func (s *IPAllowlistStore) Delete(ctx context.Context, id int64, check IPAllowlistCheck) (*model.IPAllowlistRule, error) {
 	var r model.IPAllowlistRule
 	err := s.mutate(ctx, check, func(tx *sql.Tx) error {

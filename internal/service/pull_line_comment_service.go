@@ -25,7 +25,6 @@ type repoWriteChecker interface {
 	CanWrite(ctx context.Context, repo *model.Repository, userID int64) bool
 }
 
-// Starting a pending review takes the write access the Review changes button asks.
 func (s *PullLineCommentService) WithWriteAccess(a repoWriteChecker) *PullLineCommentService {
 	s.access = a
 	return s
@@ -51,7 +50,6 @@ var ErrPendingNotAllowed = errors.New("you need write access to start a review")
 
 var ErrPullIsDraft = errors.New("a draft pull request cannot be reviewed")
 
-// Also returned for a thread on another pull request, or one that holds only another user's pending comments.
 var ErrThreadNotFound = errors.New("thread not found")
 
 var ErrThreadPending = errors.New("a thread of pending comments cannot be resolved")
@@ -63,7 +61,6 @@ func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName str
 	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, line, body, false)
 }
 
-// Only the author can see the comment until the review is submitted.
 func (s *PullLineCommentService) CreatePending(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, line int, body string) (*model.PullLineComment, error) {
 	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, line, body, true)
 }
@@ -164,7 +161,6 @@ func (s *PullLineCommentService) MarkApplied(ctx context.Context, id int64, sha 
 	return s.comments.MarkApplied(ctx, id, sha, byID, by)
 }
 
-// viewerID is zero for an anonymous viewer.
 func (s *PullLineCommentService) ListByPull(ctx context.Context, owner, repoName string, pullNumber int, viewerID int64) ([]model.PullLineComment, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -177,8 +173,7 @@ func (s *PullLineCommentService) ListByPull(ctx context.Context, owner, repoName
 	return s.comments.ListByPull(ctx, pr.ID, viewerID)
 }
 
-// The replies stay; the thread goes with its last comment, which threadDeleted reports. The caller is responsible for
-// verifying the user is either the comment author or has write access to the repo.
+// The caller must verify that the user is the comment's author or can write to the repo.
 func (s *PullLineCommentService) Delete(ctx context.Context, owner, repoName string, id, viewerID int64) (threadDeleted bool, err error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -195,17 +190,15 @@ func (s *PullLineCommentService) ListThreads(ctx context.Context, pullID, viewer
 	return s.threads.ListByPull(ctx, pullID, viewerID)
 }
 
-// Counts only threads that hold a published comment.
 func (s *PullLineCommentService) CountUnresolved(ctx context.Context, pullID int64) (int, error) {
 	return s.threads.CountUnresolved(ctx, pullID)
 }
 
-// Returns the oldest thread CountUnresolved counts, or 0 when there is none.
 func (s *PullLineCommentService) FirstUnresolvedThread(ctx context.Context, pullID int64) (int64, error) {
 	return s.threads.FirstUnresolved(ctx, pullID)
 }
 
-// Refuses a thread that holds only pending comments. The caller verifies the user may see and resolve it.
+// The caller verifies the user may see and resolve it.
 func (s *PullLineCommentService) Resolve(ctx context.Context, threadID, byID int64, byName string) error {
 	if ok, err := s.threads.HasPublishedComment(ctx, threadID); err != nil {
 		return err

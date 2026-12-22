@@ -12,7 +12,7 @@ var repoTemplateFS embed.FS
 
 type License struct {
 	Key  string // embed file basename, e.g. "mit"
-	Name string // display name, e.g. "MIT License"
+	Name string
 }
 
 var gitignoreTemplates = []string{"Go", "Node", "Python", "Rust", "Java", "C++", "Ruby"}

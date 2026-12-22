@@ -21,14 +21,12 @@ var (
 	ErrNoSuchAdditionalEmail = errors.New("no such additional email address")
 )
 
-// reauth confirms adding and removing an address.
 func (s *EmailVerificationService) WithAdditionalEmails(e *store.UserEmailStore, reauth *ReauthService) *EmailVerificationService {
 	s.extra = e
 	s.reauth = reauth
 	return s
 }
 
-// Without SMTP nothing is stored, since no link could be sent.
 func (s *EmailVerificationService) AddAddress(ctx context.Context, userID int64, email string, confirm Confirmation) error {
 	if !s.Available() {
 		return ErrEmailVerificationUnavailable
@@ -63,7 +61,6 @@ func (s *EmailVerificationService) AddAddress(ctx context.Context, userID int64,
 	return nil
 }
 
-// A removed address stops crediting commits.
 func (s *EmailVerificationService) RemoveAddress(ctx context.Context, userID, id int64, confirm Confirmation) error {
 	if _, err := s.reauth.Confirm(ctx, userID, confirm); err != nil {
 		return err
@@ -82,7 +79,6 @@ func (s *EmailVerificationService) Addresses(ctx context.Context, userID int64) 
 	return s.extra.List(ctx, userID)
 }
 
-// The row is returned only when rawToken verified an additional address.
 func (s *EmailVerificationService) VerifyAddress(ctx context.Context, rawToken string) (model.EmailVerificationState, *model.UserEmail, string, error) {
 	hash, ok := hashLinkToken(rawToken)
 	if !ok {

@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// MaxBulkItems bounds one bulk request; a list page holds 25 rows.
 const MaxBulkItems = 100
 
 type BulkKind string
@@ -41,7 +40,6 @@ var (
 	errBulkNotInRepo = errors.New("not in this repository")
 )
 
-// BulkRequest names the items by database id; the action's own argument is the one field it needs.
 type BulkRequest struct {
 	Kind     BulkKind
 	Action   BulkAction
@@ -55,8 +53,7 @@ type BulkRequest struct {
 type BulkItemResult struct {
 	ID     int64
 	Number int
-	// nil when the item was updated; otherwise why it was skipped.
-	Err error
+	Err    error
 }
 
 type BulkResult struct {
@@ -93,8 +90,6 @@ func (s *BulkService) WithSideEffects(effects *StateEffects) *BulkService {
 	return s
 }
 
-// The actor needs write access to the repository. An item outside it, or one the action can't change, is skipped and
-// the rest still apply.
 func (s *BulkService) Apply(ctx context.Context, repo *model.Repository, actor BulkActor, req BulkRequest) (BulkResult, error) {
 	ids := dedupeIDs(req.IDs)
 	switch {

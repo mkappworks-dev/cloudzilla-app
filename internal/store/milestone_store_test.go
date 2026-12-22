@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Guards against a cross-repo IDOR.
 func TestMilestoneStore_SetIssue_CrossRepoRejected(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
@@ -56,7 +55,6 @@ func TestMilestoneStore_SetIssue_NonexistentMilestone(t *testing.T) {
 	}
 }
 
-// The cross-repo guard must not interfere with legitimate same-repo attaches.
 func TestMilestoneStore_SetIssue_SameRepoSucceeds(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()

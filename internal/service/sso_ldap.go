@@ -87,7 +87,6 @@ func (s *SSOService) AuthenticateLDAP(ctx context.Context, username, password st
 	return u, token, err
 }
 
-// Binds as bindDN, the identity an LDAP account signs in with.
 func (s *SSOService) CheckLDAPPassword(ctx context.Context, bindDN, password string) error {
 	if bindDN == "" || password == "" {
 		return fmt.Errorf("ldap password check: missing bind DN or password")
@@ -106,8 +105,6 @@ func (s *SSOService) CheckLDAPPassword(ctx context.Context, bindDN, password str
 	return bindLDAP(net.JoinHostPort(cfg.Config[model.LDAPKeyHost], port), bindDN, password, cfg.Config[model.LDAPKeyUseTLS] == "true")
 }
 
-// Escapes per RFC 4514: , = + < > # ; \ " get a leading backslash, control characters are hex-escaped as
-// \XX, and leading and trailing spaces are escaped.
 func escapeLDAPDN(s string) string {
 	runes := []rune(s)
 	var b strings.Builder
@@ -145,7 +142,6 @@ func bindLDAP(addr, dn, password string, useTLS bool) error {
 	return c.bind(dn, password)
 }
 
-// One LDAPv3 session: a dial, then binds and searches in turn.
 type ldapConn struct {
 	conn  net.Conn
 	msgID int
@@ -229,7 +225,7 @@ func berEncodeOctetString(s string) []byte {
 }
 
 func berEncodeContextPrimitive(tag byte, value []byte) []byte {
-	return berWrap(0x80|tag, value) // 0x80 = context-specific primitive
+	return berWrap(0x80|tag, value)
 }
 
 func berWrap(tag byte, value []byte) []byte {
@@ -248,8 +244,7 @@ func berWrap(tag byte, value []byte) []byte {
 	return result
 }
 
-// Caps one message, which a hostile server could otherwise declare as 4 GiB for us to allocate. An entry with a
-// thousand memberOf values fits in a tenth of it.
+// Caps one message, which a hostile server could otherwise declare as 4 GiB for us to allocate.
 const ldapMaxResponseBytes = 1 << 20
 
 func readLDAPResponse(conn net.Conn) ([]byte, error) {
@@ -258,7 +253,6 @@ func readLDAPResponse(conn net.Conn) ([]byte, error) {
 		return nil, fmt.Errorf("read header: %w", err)
 	}
 	length := int(header[1])
-	// The additional length bytes of long-form BER.
 	var lenBuf []byte
 	if length&0x80 != 0 {
 		numBytes := length & 0x7f

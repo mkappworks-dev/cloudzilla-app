@@ -16,8 +16,8 @@ type SSOConfig struct {
 
 const (
 	LDAPKeyHost       = "host"
-	LDAPKeyPort       = "port"         // default "389"
-	LDAPKeyBaseDN     = "base_dn"      // e.g. "dc=example,dc=com"
+	LDAPKeyPort       = "port"
+	LDAPKeyBaseDN     = "base_dn"
 	LDAPKeyBindDNTmpl = "bind_dn_tmpl" // e.g. "uid=%s,ou=people,dc=example,dc=com"
 	LDAPKeyUseTLS     = "use_tls"      // "true" / "false"
 	// One "role: group DN" per line; while it is set the Directory decides LDAP accounts' instance role.
@@ -29,7 +29,6 @@ const (
 	LDAPKeySyncPassword = "sync_password"
 )
 
-// The instance roles an LDAP group can map to.
 const (
 	LDAPRoleSuperadmin = "superadmin"
 	LDAPRoleUser       = "user"
@@ -41,9 +40,9 @@ const LDAPMinSyncInterval = 5
 const (
 	SAMLKeyEntityID    = "entity_id"
 	SAMLKeyMetadataURL = "metadata_url" // where the settings form once saved the IdP SSO URL; only shown as a fallback
-	SAMLKeySSOURL      = "sso_url"      // IdP Single Sign-On endpoint (redirect target for AuthnRequest)
-	SAMLKeyACSURL      = "acs_url"      // Assertion Consumer Service URL (our endpoint)
-	SAMLKeyCert        = "idp_cert"     // PEM-encoded IdP signing certificate (base64, no headers)
+	SAMLKeySSOURL      = "sso_url"
+	SAMLKeyACSURL      = "acs_url"
+	SAMLKeyCert        = "idp_cert" // IdP signing certificate, as PEM or bare base64 DER
 	// "true" accepts responses no request asked for.
 	SAMLKeyAllowIdPInitiated = "allow_idp_initiated"
 	SAMLKeyNameIDFormat      = "nameid_format" // one of the SAMLNameID* values; empty is unspecified
@@ -66,7 +65,6 @@ const (
 	SAMLEncryptionRequired = "required"
 )
 
-// Off when unset.
 func SAMLEncryptionMode(config map[string]string) string {
 	if m := config[SAMLKeyEncryption]; m != "" {
 		return m
@@ -74,7 +72,6 @@ func SAMLEncryptionMode(config map[string]string) string {
 	return SAMLEncryptionOff
 }
 
-// Unspecified when unset.
 func SAMLNameIDFormat(config map[string]string) string {
 	if f := config[SAMLKeyNameIDFormat]; f != "" {
 		return f
@@ -107,7 +104,6 @@ func (c *SSOConfig) Ready() bool {
 	return c != nil && SSOSettingsReady(c.Provider, c.Config)
 }
 
-// A user linked to an SSO provider, as role sync reads it.
 type SSOAccount struct {
 	UserID       int64
 	Username     string

@@ -21,54 +21,46 @@ import (
 
 const (
 	SearchPerPage = 20
-	// Few rows per group on the All tab, so a type with many matches doesn't push the others below the fold; each
-	// group's "View all" link opens the full list.
+	// Few rows per group, so a type with many matches doesn't push the others below the fold.
 	SearchPreviewPerGroup = 5
 	// Bounds the OFFSET a request can ask Postgres to skip.
 	searchMaxPage = 100
 )
 
-// Anything else is best match.
 const (
 	SearchSortBest    = store.SearchSortBest
 	SearchSortNewest  = store.SearchSortNewest
 	SearchSortUpdated = store.SearchSortUpdated
 )
 
-// Anything else, from a hand-typed or stale link, searches All.
 var searchTypes = []string{"all", "repos", "issues", "pulls", "users", "orgs"}
 
-// In tab order, for a page that names them.
 func SearchTypeNames() []string {
 	return []string{"repos", "orgs", "issues", "pulls", "users"}
 }
 
-// Page applies to a single type; the All tab shows only a preview per type.
 type SearchParams struct {
 	Query, Type, Sort string
 	Page              int
 	Viewer            *int64
 }
 
-// Counts every match of each type, not just the rows returned.
 type SearchTotals struct {
 	Repos, Issues, Pulls, Users, Orgs int
 }
 
 type SearchResults struct {
-	Repos  []model.Repository
-	Issues []model.Issue
-	Pulls  []model.PullRequest
-	Users  []model.User
-	Orgs   []model.Organization
-	Totals SearchTotals
-	Query  string
-	Type   string // "all","repos","issues","pulls","users","orgs"
-	Sort   string
-	Page   int
-	// A type the request named that doesn't exist, so All was searched instead.
-	IgnoredType string
-	// Set on an empty result whose query was only words too common to index.
+	Repos         []model.Repository
+	Issues        []model.Issue
+	Pulls         []model.PullRequest
+	Users         []model.User
+	Orgs          []model.Organization
+	Totals        SearchTotals
+	Query         string
+	Type          string
+	Sort          string
+	Page          int
+	IgnoredType   string
 	StopWordsOnly bool
 }
 
@@ -76,7 +68,6 @@ func (r *SearchResults) Empty() bool {
 	return len(r.Repos)+len(r.Issues)+len(r.Pulls)+len(r.Users)+len(r.Orgs) == 0
 }
 
-// 0 on the All tab.
 func (r *SearchResults) TotalPages() int {
 	var total int
 	switch r.Type {
@@ -104,8 +95,6 @@ func NewSearchService(search *store.SearchStore) *SearchService {
 	return &SearchService{search: search}
 }
 
-// close:completed and close:not_planned are the one qualifier the search page reads; it narrows the issues to closed
-// ones and every other kind ignores it. Any other token stays text.
 func SearchCloseQualifier(query string) (text, closeReason string) {
 	var words []string
 	for _, w := range strings.Fields(query) {
@@ -204,10 +193,9 @@ type Suggestions struct {
 	Repos []model.Repository
 	Users []model.User
 	Orgs  []model.Organization
-	Query string // trimmed and capped; what the "Search for" row links to
+	Query string
 }
 
-// Returns nothing for a query under SuggestMinQuery characters, so a single keystroke never scans the tables.
 func (s *SearchService) Suggest(ctx context.Context, query string, requestingUserID *int64) (*Suggestions, error) {
 	query = strings.TrimSpace(query)
 	if r := []rune(query); len(r) > suggestMaxQuery {
@@ -250,7 +238,6 @@ func (s *SearchService) Suggest(ctx context.Context, query string, requestingUse
 	return out, nil
 }
 
-// Matches a username prefix; under SuggestMinQuery characters it returns nothing.
 func (s *SearchService) SuggestUsernames(ctx context.Context, query string, limit int) ([]model.User, error) {
 	query = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(query), "@"))
 	if utf8.RuneCountInString(query) < SuggestMinQuery || utf8.RuneCountInString(query) > suggestMaxQuery {
@@ -269,7 +256,6 @@ const (
 	PaletteModePeople  = "people"
 )
 
-// A repository, an owner or nothing, already resolved to canonical names.
 type PaletteScope = store.PaletteScope
 
 type PaletteIssue struct {
@@ -292,8 +278,7 @@ type PaletteResults struct {
 	People []PalettePerson
 }
 
-// Scope narrows issues and pull requests only; repositories, users and organizations are always searched everywhere. An
-// empty query inside a repository lists its latest open issues and pull requests.
+// Scope narrows issues and pull requests only; repositories, users and organizations are always searched everywhere.
 func (s *SearchService) Palette(ctx context.Context, query, mode string, scope PaletteScope, requestingUserID *int64) (*PaletteResults, error) {
 	out := &PaletteResults{}
 	query = strings.TrimSpace(query)
@@ -379,7 +364,6 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 	return out, nil
 }
 
-// 0 when q is not purely digits.
 func paletteNumber(q string) int {
 	n, err := strconv.Atoi(q)
 	if err != nil || n <= 0 || n > math.MaxInt32 {

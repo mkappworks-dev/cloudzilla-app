@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
-// If the wrapped value ever satisfies PackfileWriter, go-git's UpdateObjectStorage takes its broken fast path and thin
-// packs fail.
 func TestWrapForReceive_HidesPackfileWriter(t *testing.T) {
 	underlying := filesystem.NewStorage(memfs.New(), cache.NewObjectLRUDefault())
 

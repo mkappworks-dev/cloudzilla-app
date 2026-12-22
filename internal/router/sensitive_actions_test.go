@@ -484,7 +484,6 @@ func TestTwoFactorSignIn_IsThrottled(t *testing.T) {
 	}
 }
 
-// Someone else who knows the password must be signed out by the change.
 func TestChangePassword_NeedsTheCurrentPasswordAndEndsEverySession(t *testing.T) {
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
 	ctx := context.Background()
@@ -550,9 +549,6 @@ func jsonString(s string) string {
 	return string(b)
 }
 
-// Only a token created with repo:admin administers repositories and orgs
-// without a prompt; it must expire, each use is mailed to the owner, and it
-// still can't add a way into the account itself.
 func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	h, svc, db := newVerificationRouter(t, smtp)
@@ -617,7 +613,6 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	if rr := serve(h, replay); rr.Code != http.StatusUnauthorized {
 		t.Errorf("the same signed request again: got %d, want 401", rr.Code)
 	}
-	// The token names only the first repository, though its owner manages both.
 	elsewhere := request(admin, "/api/repos/"+owner+"/"+otherRepo.Name+"/collaborators", collaborator("reader"))
 	testutil.SignHTTPRequest(t, signer, elsewhere)
 	if rr := serve(h, elsewhere); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "isn't allowed for that repository") {
@@ -647,8 +642,6 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	}
 }
 
-// An LDAP account has no password of its own here; it confirms with its
-// directory password, checked by binding as its own DN.
 func TestLDAPAccounts_ConfirmWithTheDirectoryPassword(t *testing.T) {
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
 	suffix := testutil.UniqueSuffix(t)
@@ -674,8 +667,6 @@ func TestLDAPAccounts_ConfirmWithTheDirectoryPassword(t *testing.T) {
 	}
 }
 
-// An account with no password or 2FA confirms with a code mailed to it; with
-// no outgoing email it has no way to, and is refused.
 func TestEmailCode_ConfirmsForAccountsWithoutAPasswordOr2FA(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	h, _, db := newVerificationRouter(t, smtp)

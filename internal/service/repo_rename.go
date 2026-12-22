@@ -14,7 +14,6 @@ var (
 	ErrRepoSyncing       = errors.New("a mirror sync is running; rename the repository when it finishes")
 )
 
-// Both dirs and the row move together; the old path stays reachable as an alias.
 func (s *RepoService) RenameRepo(ctx context.Context, repo *model.Repository, requesterID int64, newName string) error {
 	if !s.CanManage(ctx, repo, requesterID) {
 		return fmt.Errorf("only an admin of the repository can rename it: %w", ErrForbidden)

@@ -35,8 +35,7 @@ func WriteRegistryError(w http.ResponseWriter, status int, code, message string,
 	_ = json.NewEncoder(w).Encode(map[string]any{"errors": []map[string]any{{"code": code, "message": message, "detail": detail}}})
 }
 
-// Sets Docker-Distribution-API-Version on every /v2 response. A request the token doesn't cover gets a Bearer
-// challenge naming the scope it needs, as docker expects, rather than a 403.
+// A request the token doesn't cover gets a Bearer challenge naming the scope it needs, as docker expects, not a 403.
 func RegistryAuth(v RegistryVerifier, realm, serviceName string) func(http.Handler) http.Handler {
 	challenge := func(w http.ResponseWriter, scope, errCode string) {
 		c := `Bearer realm="` + realm + `",service="` + serviceName + `"`

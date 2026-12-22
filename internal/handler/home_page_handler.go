@@ -49,7 +49,7 @@ func applyHomeRepoSort(repos []model.Repository, by string) {
 		sort.Slice(repos, func(i, j int) bool {
 			return repos[i].CreatedAt.After(repos[j].CreatedAt)
 		})
-	default: // "updated"
+	default:
 		sort.Slice(repos, func(i, j int) bool {
 			return repos[i].UpdatedAt.After(repos[j].UpdatedAt)
 		})

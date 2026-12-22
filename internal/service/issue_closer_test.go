@@ -42,8 +42,6 @@ func newCloserFixture(t *testing.T) closerFixture {
 	return f
 }
 
-// otherRepo seeds a repo owned by the outsider, with the actor as role when
-// role isn't empty.
 func (f closerFixture) otherRepo(t *testing.T, role string) int64 {
 	t.Helper()
 	sfx := testutil.UniqueSuffix(t)
@@ -158,7 +156,6 @@ func TestIssueCloser_SideEffectsOnlyForIssuesItCloses(t *testing.T) {
 		t.Errorf("issue_closed activity events = %d, want 2", n)
 	}
 
-	// The same pull merging again must not re-close a reopened issue.
 	testutil.Exec(t, f.db, `UPDATE issues SET state = 'open', closed_at = NULL WHERE id = $1`, reported)
 	f.svcs.IssueCloser.CloseForPull(context.Background(), f.actor, f.repo, f.pull, nil)
 	if got := f.state(t, reported); got != "open" {

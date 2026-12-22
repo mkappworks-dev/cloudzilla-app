@@ -11,8 +11,7 @@ type AvatarStore struct{ db *sql.DB }
 
 func NewAvatarStore(db *sql.DB) *AvatarStore { return &AvatarStore{db: db} }
 
-// owner is a key such as "user:7". Object writes and deletes happen outside the database, so the row lock alone
-// can't order two changes to one avatar.
+// Object writes and deletes happen outside the database, so the row lock alone can't order two changes to one avatar.
 func (s *AvatarStore) WithOwnerLock(ctx context.Context, owner string, fn func() error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

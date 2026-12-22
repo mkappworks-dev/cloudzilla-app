@@ -26,10 +26,8 @@ var (
 
 const noRunnerTimeout = 24 * time.Hour
 
-// After this a claimed Job counts as lost; the runner API renews it.
 const jobLease = 60 * time.Second
 
-// The runner API claims and finishes Jobs only through ClaimJobFor and FinishJob.
 type WorkflowRunService struct {
 	runs    *store.WorkflowRunStore
 	repos   *store.RepoStore
@@ -281,7 +279,6 @@ func (s *WorkflowRunService) SetStepStatus(ctx context.Context, jobID int64, pos
 	return nil
 }
 
-// Fails every running Job whose runner stopped heartbeating, which fails its Run too.
 func (s *WorkflowRunService) SweepLostJobs(ctx context.Context, now time.Time) (int, error) {
 	lost, err := s.runs.LostRunningJobs(ctx, now)
 	if err != nil {

@@ -73,7 +73,6 @@ func (s *RegistryStore) digestSet(ctx context.Context, prefix string, packageID 
 	return found, rows.Err()
 }
 
-// An empty tag points no tag at it. A manifest already stored under the digest is kept as it is.
 func (s *RegistryStore) PutManifest(ctx context.Context, packageID int64, m ManifestRecord, tag string, pusherID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -153,7 +152,6 @@ func (s *RegistryStore) DeleteManifest(ctx context.Context, packageID int64, dig
 	return n > 0, err
 }
 
-// Leaves the tag's manifest in place.
 func (s *RegistryStore) DeleteTag(ctx context.Context, packageID int64, name string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_tags WHERE package_id = $1 AND name = $2`, packageID, name)
 	if err != nil {
@@ -182,7 +180,6 @@ func (s *RegistryStore) UnlinkBlob(ctx context.Context, packageID int64, digest 
 	return n > 0, err
 }
 
-// Names after last, in byte order; a negative limit lists them all.
 func (s *RegistryStore) TagNames(ctx context.Context, packageID int64, last string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT name FROM package_tags
 		WHERE package_id = $1 AND ($2 = '' OR name COLLATE "C" > $2 COLLATE "C")
@@ -202,10 +199,8 @@ func (s *RegistryStore) TagNames(ctx context.Context, packageID int64, last stri
 	return names, rows.Err()
 }
 
-// Another package linked the name first.
 var ErrImageNameTaken = errors.New("image name taken")
 
-// Ends the pending expiry. sql.ErrNoRows means the package is no longer pending.
 func (s *RegistryStore) LinkPackage(ctx context.Context, packageID, repoID int64) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE packages SET repo_id = $2, pending_expires_at = NULL, updated_at = NOW()
 		WHERE id = $1 AND repo_id IS NULL`, packageID, repoID)
@@ -226,11 +221,9 @@ type Referrer struct {
 	MediaType    string
 	Size         int64
 	ArtifactType string
-	// The manifest's own, which the referrers descriptor repeats.
-	Annotations map[string]string
+	Annotations  map[string]string
 }
 
-// Oldest first. An empty artifactType keeps every type.
 func (s *RegistryStore) Referrers(ctx context.Context, packageID int64, subject, artifactType string) ([]Referrer, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT digest, media_type, size, COALESCE(artifact_type, ''), content FROM package_manifests
 		WHERE package_id = $1 AND subject_digest = $2 AND ($3 = '' OR artifact_type = $3)

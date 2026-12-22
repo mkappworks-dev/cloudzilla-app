@@ -29,7 +29,6 @@ func newOrgPeopleEnv(t *testing.T) (profileEnv, *model.Organization) {
 	return e, org
 }
 
-// Leaves out the sidebar's avatars.
 func peopleList(t *testing.T, body string) string {
 	t.Helper()
 	i := strings.Index(body, `id="org-people-list"`)
@@ -58,7 +57,6 @@ func TestOrgPeople_Search(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			// Anyone who can see the org can search its members.
 			for _, token := range []string{"", e.viewer.token} {
 				rr := e.get(t, base+c.query, token)
 				wantStatus(t, rr, http.StatusOK)
@@ -130,7 +128,6 @@ func TestOrgPeople_ChangeRoleFromPeopleTab(t *testing.T) {
 		t.Fatal("a refusal changed a role")
 	}
 
-	// Promoting still needs the owner's confirmation.
 	if rr := setRole(e.owner.token, e.writer.name, "owner", peopleVals("", "member")); rr.Code != http.StatusForbidden && rr.Header().Get("HX-Retarget") == "" {
 		t.Errorf("promotion without confirmation = %d", rr.Code)
 	}

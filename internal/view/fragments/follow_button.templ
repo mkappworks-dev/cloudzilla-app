@@ -43,7 +43,6 @@ func FollowersCountID(username string) string { return "followers-count-" + user
 
 func FollowingCountID(username string) string { return "following-count-" + username }
 
-// The id lets a follow elsewhere on the page update the count.
 templ FollowCount(id string, n int, one, many string, oob bool) {
 	<span id={ id } if oob { hx-swap-oob="true" }><span class="font-semibold text-foreground">{ strconv.Itoa(n) }</span> { components.Pluralize(n, one, many) }</span>
 }

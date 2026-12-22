@@ -31,8 +31,7 @@ func NewInvitationStore(db *sql.DB) *InvitationStore {
 	return &InvitationStore{db: db}
 }
 
-// Create refuses with ErrEmailTaken an email an account already has, in any case:
-// GetUsableByToken would treat that invitation as dead from the start.
+// Refuses an email an account already has, in any case: GetUsableByToken would treat that invitation as dead from the start.
 func (s *InvitationStore) Create(ctx context.Context, inv *model.Invitation) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO invitations (token, email, invited_by_id, expires_at, created_at, org_id, org_role)

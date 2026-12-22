@@ -147,7 +147,6 @@ func commitPatchURL(data view.CommitData, ext string) string {
 	return "/" + data.Owner + "/" + data.RepoName + "/commit/" + data.Commit.FullHash + ext
 }
 
-// commitFilesChanged drops the trailing comma when no +/− counts follow, as for a pure rename or mode change.
 func commitFilesChanged(n int, withCounts bool) string {
 	noun := "files changed"
 	if n == 1 {

@@ -22,7 +22,7 @@ type WorkflowLogState struct {
 	Truncated bool
 }
 
-// A window of a Job's log by line offset. Lines is empty and NextOffset equals Offset when the reader is caught up.
+// Lines is empty and NextOffset equals Offset when the reader is caught up.
 type WorkflowLogPage struct {
 	Offset     int      `json:"offset"`
 	NextOffset int      `json:"next_offset"`
@@ -33,7 +33,6 @@ type WorkflowLogPage struct {
 	Times []time.Time `json:"times,omitempty"`
 }
 
-// StorageKey never leaves the server.
 type WorkflowArtifact struct {
 	ID         int64     `json:"id"`
 	RunID      int64     `json:"run_id"`

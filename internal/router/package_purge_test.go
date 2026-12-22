@@ -19,7 +19,6 @@ func (e *genericEnv) packagesNamed(t *testing.T, names ...string) int {
 	return n
 }
 
-// Seeds a package at ownerUserID's or ownerOrgID's path linked to repoID, with one stored object.
 func (e *genericEnv) seedGeneric(t *testing.T, ownerUserID, ownerOrgID, repoID int64, name string) {
 	t.Helper()
 	backend, err := storage.NewLocal(e.root)

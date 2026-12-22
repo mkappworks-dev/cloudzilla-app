@@ -17,9 +17,9 @@ type BlameLine struct {
 	LineNum    int
 	Text       string
 	HTML       template.HTML `json:"-"`
-	Hash       string        // short SHA (7 chars)
-	FullHash   string        // full SHA, retained for /commit/{sha} links
-	Author     string        // email, as go-git reports it
+	Hash       string
+	FullHash   string
+	Author     string // email, as go-git reports it
 	AuthorName string
 	AuthorTime time.Time
 	ShowMeta   bool
@@ -92,7 +92,6 @@ func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path s
 	}, nil
 }
 
-// attachBlameCommits reads and verifies each distinct commit once, however many hunks or lines it owns.
 func (s *CodeService) attachBlameCommits(ctx context.Context, repo *gogit.Repository, lines []BlameLine) {
 	seen := map[string]bool{}
 	subjects := map[string]string{}

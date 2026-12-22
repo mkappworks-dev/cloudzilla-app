@@ -22,8 +22,6 @@ const (
 	treeHiddenCookie   = "cz_tree_hidden"
 )
 
-// treeHidden reads the three-state cookie: "1" hides, "0" shows, anything else
-// leaves the page's own default.
 func treeHidden(r *http.Request, defaultHidden bool) bool {
 	c, err := r.Cookie(treeHiddenCookie)
 	if err != nil {
@@ -38,7 +36,6 @@ func treeHidden(r *http.Request, defaultHidden bool) bool {
 	return defaultHidden
 }
 
-// The cookie is client-written, so anything unparseable counts as none.
 func openTreeFolders(r *http.Request) map[string]bool {
 	c, err := r.Cookie(treeOpenCookie)
 	if err != nil {
@@ -157,7 +154,6 @@ func (h *Handler) expandAllLevel(ctx context.Context, owner, repoName, ref, dirP
 	return nodes
 }
 
-// With ?expand=all it renders the whole tree from that folder (the root when the path is empty).
 func (h *Handler) FileTreeChildrenFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

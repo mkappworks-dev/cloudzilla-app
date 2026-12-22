@@ -25,7 +25,7 @@ func NewCommitStatsService(stats *store.CommitStatsStore, users *store.UserStore
 	return &CommitStatsService{stats: stats, users: users}
 }
 
-// Uses AddCount (additive) so successive pushes within the same day accumulate. Commits whose author email matches no user are skipped.
+// Uses AddCount (additive) so successive pushes within the same day accumulate.
 func (s *CommitStatsService) Ingest(ctx context.Context, repoID int64, samples []CommitSample) error {
 	type key struct {
 		userID int64

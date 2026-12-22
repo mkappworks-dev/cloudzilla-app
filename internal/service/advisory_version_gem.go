@@ -12,12 +12,10 @@ var (
 	gemPlatformRe = regexp.MustCompile(`-(?:x86|x64|i386|i686|amd64|aarch64|arm|universal|java|jruby|mingw|mswin|darwin|linux|freebsd|solaris|wasm)[0-9A-Za-z_.-]*$`)
 )
 
-// stripGemPlatform drops the platform a Gemfile.lock appends to a native gem's version ("1.15.4-x86_64-linux").
 func stripGemPlatform(v string) string {
 	return gemPlatformRe.ReplaceAllString(v, "")
 }
 
-// gemSegment is a numeric segment, or str for one with letters, which sorts as a pre-release.
 type gemSegment struct {
 	num   string
 	str   string

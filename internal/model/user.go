@@ -6,8 +6,7 @@ import (
 	"time"
 )
 
-// Returned wherever a suspended account tries to sign in or use a token or key. It lives here so the middleware can
-// match it.
+// Lives here so the middleware can match it.
 var ErrAccountSuspended = errors.New("this account is suspended")
 
 type User struct {
@@ -44,7 +43,6 @@ type User struct {
 	KeyboardShortcuts  bool           `db:"keyboard_shortcuts"  json:"-"`
 }
 
-// What every page's layout needs about its viewer, read in one query.
 type LayoutPrefs struct {
 	CodeLight, CodeDark string
 	AvatarKey           string
@@ -59,8 +57,6 @@ func (u *User) Suspended() bool {
 	return u.SuspendedAt != nil
 }
 
-// Read from the user row on each session request: the version its JWT must carry, and the role, which may have changed
-// since.
 type SessionState struct {
 	Version      int
 	IsSuperadmin bool

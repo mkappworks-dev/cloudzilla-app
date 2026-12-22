@@ -54,7 +54,6 @@ type DeviceCode struct {
 	Interval   int
 }
 
-// AccessToken is shown once.
 type DeviceToken struct {
 	AccessToken string
 	Scopes      []string
@@ -62,8 +61,6 @@ type DeviceToken struct {
 	TokenName   string
 }
 
-// DeviceGrantService runs the device-code login: the CLI asks for a code, a signed-in
-// user approves it in the browser, and the CLI's next poll turns it into a personal access token.
 type DeviceGrantService struct {
 	grants *store.DeviceGrantStore
 	tokens *store.AccessTokenStore
@@ -104,7 +101,6 @@ func (s *DeviceGrantService) NotifyApproved(userID int64, deviceName, ip string,
 
 func (s *DeviceGrantService) SetClock(now func() time.Time) { s.now = now }
 
-// Scopes default to repo:write; repo:admin and unknown scopes are ErrInvalidScope.
 func (s *DeviceGrantService) Create(ctx context.Context, ip string, scopes []string, deviceName string) (*DeviceCode, error) {
 	if len(scopes) == 0 {
 		scopes = []string{model.ScopeRepoWrite}
@@ -155,7 +151,6 @@ func (s *DeviceGrantService) Create(ctx context.Context, ip string, scopes []str
 	}, nil
 }
 
-// The token is returned only on the first poll after approval.
 func (s *DeviceGrantService) Poll(ctx context.Context, deviceCode string) (*DeviceToken, error) {
 	now := s.now()
 	hash := hashDeviceCode(deviceCode)

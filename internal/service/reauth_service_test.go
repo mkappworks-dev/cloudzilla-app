@@ -79,8 +79,6 @@ func TestReauthService_ChecksTheFactorsTheAccountHas(t *testing.T) {
 	}
 }
 
-// Without a limit, a stolen session could guess the account's password through
-// any confirmed action.
 func TestReauthService_ThrottlesFailuresPerUser(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reauth, _ := newReauth(t)
@@ -101,8 +99,6 @@ func TestReauthService_ThrottlesFailuresPerUser(t *testing.T) {
 	}
 }
 
-// Each server process has its own ReauthService, so the count lives in the
-// database: spreading guesses over instances still gets five.
 func TestReauthService_FailuresCountAcrossInstances(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	first, _ := newReauth(t)
@@ -116,8 +112,6 @@ func TestReauthService_FailuresCountAcrossInstances(t *testing.T) {
 	}
 }
 
-// The claim is one conditional UPDATE, so guesses racing each other can't all
-// see four failures and all be checked.
 func TestReauthService_ConcurrentGuessesGetOnlyTheLimit(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reauth, _ := newReauth(t)
@@ -150,8 +144,6 @@ func TestReauthService_ConcurrentGuessesGetOnlyTheLimit(t *testing.T) {
 	}
 }
 
-// The window runs from its first failure, so waiting it out lifts the limit
-// while more failures inside it don't extend it.
 func TestReauthService_ThrottleLiftsWhenTheWindowEnds(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reauth, _ := newReauth(t)
@@ -174,7 +166,6 @@ func TestReauthService_ThrottleLiftsWhenTheWindowEnds(t *testing.T) {
 	}
 }
 
-// Only failures use up the window, so someone who confirms often isn't locked out.
 func TestReauthService_SuccessesDoNotCount(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reauth, _ := newReauth(t)
@@ -197,8 +188,6 @@ func TestReauthService_SuccessesDoNotCount(t *testing.T) {
 	}
 }
 
-// Past the password, the sign-in code page is where a stolen password could
-// guess the code, so it draws on the same window.
 func TestReauthService_CheckSecondFactor_IsThrottled(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reauth, _ := newReauth(t)
@@ -245,8 +234,6 @@ func TestReauthService_Factors(t *testing.T) {
 	}
 }
 
-// An account with no password or 2FA confirms with a code mailed to it, which
-// a session alone can't read.
 func TestReauthService_EmailCodes(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	svc, db := newVerificationServices(t, smtp)
@@ -303,8 +290,6 @@ func TestReauthService_EmailCodes(t *testing.T) {
 	}
 }
 
-// Without outgoing email, such an account has nothing to confirm with, so its
-// sensitive actions are refused instead of let through.
 func TestReauthService_NoWayToConfirmIsRefused(t *testing.T) {
 	svc, db := newVerificationServices(t, config.SMTPConfig{})
 	ctx := context.Background()
@@ -318,8 +303,6 @@ func TestReauthService_NoWayToConfirmIsRefused(t *testing.T) {
 	}
 }
 
-// Someone else who knows the password is signed out by the change, which needs
-// the current password so a session alone can't lock the owner out.
 func TestUserService_ChangePassword(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	svc, db := newVerificationServices(t, smtp)
@@ -372,8 +355,6 @@ func TestUserService_ChangePassword(t *testing.T) {
 	}
 }
 
-// Two changes racing on the same old password can't both succeed: the later
-// one confirmed a password the first has already replaced.
 func TestUserService_ChangePassword_RacingChangesCantBothWin(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	_, users := newReauth(t)
@@ -412,8 +393,7 @@ func TestUserService_ChangePassword_RacingChangesCantBothWin(t *testing.T) {
 	}
 }
 
-// Setting a first password would add a way in to a Google-only account, and
-// such an account has no password to confirm it with.
+// Setting a first password would add a way in to a Google-only account.
 func TestUserService_ChangePassword_RefusesPasswordlessAccounts(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	_, users := newReauth(t)
@@ -427,8 +407,6 @@ func TestUserService_ChangePassword_RefusesPasswordlessAccounts(t *testing.T) {
 	}
 }
 
-// A confirmation checks one password; if another change lands first, the hash
-// it confirmed is gone and the change must not go through.
 func TestUserStore_ChangePassword_OnlyReplacesTheConfirmedHash(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	users := store.NewUserStore(db)
@@ -554,8 +532,6 @@ func countUsersWithPassword(t *testing.T, db *sql.DB, userID int64) int {
 	return n
 }
 
-// Codes go out at most five times an hour, so a stolen session can't flood
-// the owner's inbox.
 func TestReauthService_EmailCodesAreCappedPerHour(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	svc, db := newVerificationServices(t, smtp)

@@ -181,8 +181,7 @@ func assertAuthCookieCleared(t *testing.T, rr *httptest.ResponseRecorder) {
 	t.Error("auth cookie not cleared")
 }
 
-// The Sign out menu item is a plain form POST; a 204 would leave the browser
-// on a page that still looks signed in.
+// A 204 would leave the browser on a page that still looks signed in.
 func TestLogout_BrowserFormRedirectsHome(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
@@ -223,7 +222,6 @@ func TestLogout_HTMXFormPostGetsHXRedirect(t *testing.T) {
 	assertAuthCookieCleared(t, rr)
 }
 
-// The Sign out form reaches Logout only if its script-injected csrf_token validates.
 func TestLogout_FormPostThroughCSRF(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	r := chi.NewRouter()

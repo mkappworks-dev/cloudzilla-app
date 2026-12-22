@@ -25,7 +25,6 @@ func fakeGoogle(t *testing.T, userinfo map[string]any) {
 	fakeGoogleServing(t, &userinfo)
 }
 
-// The test may change *userinfo between calls.
 func fakeGoogleServing(t *testing.T, userinfo *map[string]any) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -299,8 +298,7 @@ func pendingCookie(t *testing.T, rr *httptest.ResponseRecorder) *http.Cookie {
 	return nil
 }
 
-// A link made before the second factor would outlast a failed or abandoned
-// code, so the identity is linked only once the code checks out.
+// A link made before the second factor would outlast a failed or abandoned code.
 func TestGoogleOAuthCallback_EmailLinkWaitsForTheSecondFactor(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	userID, googleID := seedTOTPEmailMatch(t, db, testutil.UniqueSuffix(t))

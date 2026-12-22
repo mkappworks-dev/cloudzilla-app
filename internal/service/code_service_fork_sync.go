@@ -62,9 +62,6 @@ func (s *CodeService) ForkDivergence(ctx context.Context, forkOwner, forkName, f
 	return ForkDivergence{Ahead: ahead, Behind: behind}, nil
 }
 
-// SyncFork brings the parent's branch into the fork's: a fast-forward when the fork has nothing of its own, else a
-// merge commit by author. A conflict returns ErrForkSyncConflict and leaves the fork as it was. check judges the ref
-// update once its commits are in the fork's store, and its error leaves the branch where it was.
 func (s *CodeService) SyncFork(ctx context.Context, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch string, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	fork, parent, err := s.openForkPair(ctx, forkOwner, forkName, parentOwner, parentName)
 	if err != nil {
@@ -153,7 +150,6 @@ func (s *CodeService) openForkPair(ctx context.Context, forkOwner, forkName, par
 	return fork, parent, nil
 }
 
-// withFallbackObjects is a read view of repo that finds an object the repo lacks in other.
 func withFallbackObjects(repo, other *gogit.Repository) (*gogit.Repository, error) {
 	return gogit.Open(fallbackStorer{repo.Storer, other.Storer}, nil)
 }

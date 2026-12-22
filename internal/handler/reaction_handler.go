@@ -94,9 +94,7 @@ func (h *Handler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
 
 	reactions, lerr := h.Services.Reaction.List(r.Context(), commentID, claims.UserID)
 	if lerr != nil {
-		// Toggle succeeded but the re-fetch failed — render with the stale empty
-		// slice rather than dropping the response; double-toggle on the next
-		// click is preferable to leaving the user staring at nothing.
+		// The toggle succeeded, so a failed re-fetch still renders, with no reactions.
 		slog.Warn("toggle reaction: reload failed", "comment", commentID, "error", lerr)
 	}
 	h.render(w, r, fragments.Reactions(view.ReactionFragData{
@@ -181,7 +179,6 @@ func (h *Handler) ToggleDiscussionReplyReaction(w http.ResponseWriter, r *http.R
 	}
 	replies, rerr := h.Services.Discussion.ListReplies(r.Context(), discussion.ID)
 	if rerr != nil {
-		// We can't confirm reply membership; fail closed.
 		slog.Error("toggle discussion reply reaction: list replies failed", "discussion", discussion.ID, "error", rerr)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return

@@ -175,7 +175,6 @@ templ IssueNew(data view.IssueNewData) {
 	}
 }
 
-// Loading the page again drops what was typed, so issue-new.js asks first, with the data-confirm-* text, once something was.
 templ issueNewTemplateChip(href, name, about string, selected bool) {
 	<a
 		data-template-chip
@@ -216,7 +215,6 @@ templ issueNewTemplateCard(href, name, about string) {
 	</a>
 }
 
-// For reporters without write access, who cannot set metadata.
 templ issueNewMetaSection(title, emptyText string, divided bool) {
 	<section class={ "space-y-2", templ.KV("border-t border-border pt-3 lg:pt-6", divided) } aria-label={ title }>
 		<h3 class="text-[12px] font-medium text-muted-foreground">{ title }</h3>

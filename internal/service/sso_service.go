@@ -68,8 +68,6 @@ func (s *SSOService) ListConfigs(ctx context.Context) ([]*model.SSOConfig, error
 	return s.store.ListAll(ctx)
 }
 
-// Refuses to leave a provider on without a setting its sign-in needs: turning it on before they're saved, or clearing
-// one while it's on.
 var ErrSSOIncomplete = errors.New("sso provider lacks a setting sign-in needs")
 
 // Unchecked; the admin pages go through SaveSettings and SetEnabled, which keep ErrSSOIncomplete's rule.
@@ -80,8 +78,6 @@ func (s *SSOService) SetConfig(ctx context.Context, provider string, config map[
 	return s.store.Upsert(ctx, provider, config, enabled)
 }
 
-// Keeps the provider on or off as it was. For LDAP, config's sync_password is the password as typed; see
-// prepareLDAPSettings.
 func (s *SSOService) SaveSettings(ctx context.Context, provider string, config map[string]string) error {
 	if provider != "ldap" && provider != "saml" {
 		return fmt.Errorf("unknown sso provider: %s", provider)

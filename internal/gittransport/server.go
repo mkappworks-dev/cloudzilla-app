@@ -181,8 +181,6 @@ func (c *casStorer) move(name plumbing.ReferenceName, to plumbing.Hash) error {
 	}
 }
 
-// accept refuses what git's receive-pack would: a branch at anything but a
-// commit, or a value whose history the repo doesn't wholly hold.
 func (c *casStorer) accept(name plumbing.ReferenceName, to plumbing.Hash) error {
 	obj, err := c.EncodedObject(plumbing.AnyObject, to)
 	if err != nil {

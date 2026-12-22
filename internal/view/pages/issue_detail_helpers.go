@@ -38,7 +38,6 @@ func issueTimeline(comments []view.RenderedComment, events []model.IssueEvent) [
 	return out
 }
 
-// A PR in the issue's own repo is named "#N". Both results are empty for a close or reopen by hand.
 func issueEventSource(owner, repoName string, ev model.IssueEvent) (text, href string) {
 	if ev.Type != model.IssueEventClosed || ev.SourceOwner == "" {
 		return "", ""

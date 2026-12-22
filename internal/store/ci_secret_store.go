@@ -11,7 +11,6 @@ type CISecretStore struct{ db *sql.DB }
 
 func NewCISecretStore(db *sql.DB) *CISecretStore { return &CISecretStore{db: db} }
 
-// The value is still sealed.
 type SecretRow struct {
 	ID            int64
 	Name          string
@@ -79,7 +78,7 @@ func (s *CISecretStore) list(ctx context.Context, where string, id int64, withVa
 	return out, rows.Err()
 }
 
-// The org methods mirror the repo ones on org_id; precedence is applied by the service, never in SQL.
+// Precedence between repo and org secrets is applied by the service, never in SQL.
 
 func (s *CISecretStore) UpsertOrg(ctx context.Context, orgID int64, name string, sealed []byte, userID int64) error {
 	_, err := s.db.ExecContext(ctx,

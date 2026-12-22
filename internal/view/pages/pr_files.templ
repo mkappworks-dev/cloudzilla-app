@@ -336,9 +336,6 @@ templ pullFilesBody(data view.PullFilesData) {
 					sections.forEach(function (s) {
 						s.classList.toggle('hidden', on && s.id !== activeId);
 					});
-					// Single-file mode shows one file at full height with the
-					// whole page scrollable; entering it or clicking a file in
-					// the sidebar jumps the page back to the top.
 					if (on) window.scrollTo(0, 0);
 				}
 				function setActive(id) {
@@ -687,7 +684,6 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 	return view.NewThreadFragData(data.OwnerName, data.Repo.Name, data.Pull, t, viewerID, data.CanWrite).WithPending(data.PendingCount)
 }
 
-// A wholly-new or wholly-deleted file has nothing to compare against, so it renders full-width.
 templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
 	<div class="hl overflow-x-auto">
@@ -758,9 +754,7 @@ func prSplitLines(row components.DiffSplitRow) string {
 }
 
 
-// prWSOnlyLines flags unified-view rows whose del/add pair differs only in
-// whitespace, mirroring the split view's pairing so Hide-whitespace is
-// consistent across both layouts.
+// Must mirror the split view's pairing, so Hide whitespace is consistent across both layouts.
 func prWSOnlyLines(lines []service.DiffLine) map[int]bool {
 	out := map[int]bool{}
 	for i := 0; i < len(lines); {
@@ -788,8 +782,6 @@ func prWSOnlyLines(lines []service.DiffLine) map[int]bool {
 	return out
 }
 
-// Right-side comments and ApplySuggestion count lines in the head file, so
-// only deleted rows take their number from the base file.
 func prExpander(data view.PullFilesData, f service.FileDiff, layout, header string, gap view.DiffGap) view.DiffExpander {
 	return view.DiffExpander{
 		Endpoint: view.PullDiffExpandEndpoint(data.OwnerName, data.Repo.Name, data.Pull.Number),

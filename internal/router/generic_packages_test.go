@@ -124,7 +124,6 @@ func TestGenericUploadDownloadRoundTrip(t *testing.T) {
 		t.Fatalf("upload response = %+v, want sha256 %s size %d", file, want, len(body))
 	}
 
-	// The repository is public, so an anonymous download works.
 	dl := e.get(e.downloadURL("pub", "tool", "1.0.0", "tool.tar.gz"), "", false)
 	if dl.Code != http.StatusOK {
 		t.Fatalf("anonymous download = %d, want 200", dl.Code)
@@ -224,7 +223,6 @@ func TestGenericPermissions(t *testing.T) {
 	if r := e.put(e.uploadURL("priv", "tool", "1.0.0", "a.bin"), e.readerPAT, true, []byte("x")); r.Code != http.StatusForbidden {
 		t.Errorf("reader upload = %d, want 403", r.Code)
 	}
-	// A stranger can't tell a private repository from a missing one.
 	if r := e.put(e.uploadURL("priv", "tool", "1.0.0", "a.bin"), e.strangerPAT, true, []byte("x")); r.Code != http.StatusNotFound {
 		t.Errorf("stranger upload to private repo = %d, want 404", r.Code)
 	}
@@ -251,7 +249,6 @@ func TestGenericPermissions(t *testing.T) {
 		t.Errorf("missing file = %d, want 404", r.Code)
 	}
 
-	// A repository made private stops serving at once.
 	if r := e.put(e.uploadURL("pub", "tool2", "1.0.0", "a.bin"), e.ownerPAT, true, []byte("x")); r.Code != http.StatusCreated {
 		t.Fatalf("upload to pub = %d: %s", r.Code, r.Body)
 	}

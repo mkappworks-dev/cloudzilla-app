@@ -27,9 +27,7 @@ func TestSplitRefPath(t *testing.T) {
 		{"fix/render-cache/", "fix/render-cache", ""},
 		{"fix/render-cache/lib/a.go", "fix/render-cache", "lib/a.go"},
 		{"v1/rc/a.go", "v1/rc", "a.go"},
-		// A prefix only matches at a segment boundary.
 		{"fix/render-cache-old/a.go", "fix", "render-cache-old/a.go"},
-		// SHAs and unknown refs keep the first segment.
 		{r.mainTip.String() + "/a.txt", r.mainTip.String(), "a.txt"},
 		{"nope/a.go", "nope", "a.go"},
 	}
@@ -50,8 +48,6 @@ func TestSplitRefPath(t *testing.T) {
 	})
 }
 
-// newTagTestRepo is a tipTestRepo whose main tip carries a lightweight tag, an
-// annotated tag and an annotated tag of that annotated tag.
 func newTagTestRepo(t *testing.T) *tipTestRepo {
 	t.Helper()
 	r := newTipTestRepo(t)

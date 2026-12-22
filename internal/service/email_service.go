@@ -17,11 +17,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Email is skipped when the SMTP host is empty.
 type EmailService struct {
 	cfg     config.SMTPConfig
 	timeout time.Duration
-	// baseURL makes notification links absolute; unsub signs their unsubscribe links.
 	baseURL string
 	unsub   unsubscribeKeys
 	// Tests swap send and deliver to observe what is sent.
@@ -29,7 +27,6 @@ type EmailService struct {
 	deliver func(Email) error
 }
 
-// Headers are added after the standard ones, in order.
 type Email struct {
 	To, Subject, HTML string
 	Headers           [][2]string
@@ -128,7 +125,6 @@ func (s *EmailService) SendNotification(ctx context.Context, user *model.User, n
 	return s.deliver(Email{To: user.Email, Subject: subject, HTML: body, Headers: s.notifHeaders(user, notif)})
 }
 
-// SendDigest mails u their unread notifications, with the same unsubscribe link as an email that names no thread.
 func (s *EmailService) SendDigest(u *model.User, mode string, notifs []model.Notification) error {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "<h2>Hello %s,</h2><p>Here are your unread notifications:</p><ul>", html.EscapeString(u.Username))
@@ -150,7 +146,6 @@ func (s *EmailService) SendDigest(u *model.User, mode string, notifs []model.Not
 	return s.deliver(Email{To: u.Email, Subject: fmt.Sprintf("Your %s Cloudzilla digest", mode), HTML: sb.String(), Headers: headers})
 }
 
-// mailHost names this instance in Message-IDs.
 func (s *EmailService) mailHost() string {
 	if u, err := url.Parse(s.baseURL); err == nil && u.Hostname() != "" {
 		return u.Hostname()
@@ -264,7 +259,6 @@ func mentionThreadKind(kind string) string {
 	return "thread"
 }
 
-// formatNotifEmail links to base+n.SubjectURL; base is empty in tests.
 func formatNotifEmail(n *model.Notification, base string) (subject, body string) {
 	m := *n
 	m.SubjectURL = html.EscapeString(base + n.SubjectURL)

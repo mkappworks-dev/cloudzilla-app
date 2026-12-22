@@ -77,17 +77,11 @@ func TestHandleSAMLCallback_AcceptsAHandSignedAssertion(t *testing.T) {
 	}
 }
 
-// The evil assertion names admin@idp.test and the signed one ann@idp.test, so either
-// leaking through shows up as a provisioned SSO user.
+// The evil assertion names admin@idp.test and the signed one ann@idp.test, so either leaking through shows up as a
+// provisioned SSO user.
 //
-// Mutation check, run against this test:
-//   - without verifySAMLResponse's pre-checks the appended, extension-wrapped, nested,
-//     empty-URI, missing-# and both SHA-1 cases sign in as ann, because goxmldsig accepts them;
-//   - the placed-before, copied-signature, other-ID-URI and two-signature cases still fail
-//     to verify, so there the pre-checks only decide which error is reported;
-//   - reading the claims from the raw response instead of the verified element, on top of
-//     that, flips no further case: the one-assertion pre-check is what makes the two agree,
-//     so no test here isolates the claim source.
+// Not covered: reading the claims from the raw response instead of the verified element fails no case here, because the
+// one-assertion pre-check makes the two agree.
 func TestHandleSAMLCallback_RefusesWrappedAndForgedAssertions(t *testing.T) {
 	svc, db := newSSOTestService(t)
 	saveSAML(t, svc, idpSigner(), true)
@@ -102,7 +96,6 @@ func TestHandleSAMLCallback_RefusesWrappedAndForgedAssertions(t *testing.T) {
 		return samlAssertionElement(t, s)
 	}
 	signatureOf := func(el *etree.Element) *etree.Element { return el.FindElement("./Signature").Copy() }
-	// What an IdP that signs the Response (and not the assertion) emits.
 	responseSignature := func() *etree.Element {
 		return signatureOf(signSAMLElement(t, idpSigner(), samlResponseRoot(samlSuccess), nil))
 	}

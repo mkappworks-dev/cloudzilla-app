@@ -61,8 +61,7 @@ func (s *CommitStatusService) GetCombined(ctx context.Context, owner, repoName, 
 }
 
 type CommitChecks struct {
-	SHA string
-	// Subject is empty when SHA doesn't name a commit in the repository.
+	SHA       string
 	Subject   string
 	State     model.CommitStatusState
 	Passed    int
@@ -149,7 +148,7 @@ type PullCI struct {
 	Passing, Total int
 }
 
-// Read from each pull request's stored head commit, as the ci: filter is. One with no statuses is absent.
+// Read from each pull request's stored head commit, as the ci: filter is.
 func (s *CommitStatusService) CIByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]PullCI, error) {
 	byPull, err := s.statuses.ListStatesByPullIDs(ctx, pullIDs)
 	if err != nil {
@@ -171,7 +170,6 @@ func (s *CommitStatusService) CIByPullIDs(ctx context.Context, pullIDs []int64) 
 	return out, nil
 }
 
-// Returns (0, 0, nil) when no protection rule matches or required deps are unavailable.
 func (s *CommitStatusService) Counts(ctx context.Context, pullID int64) (required int, passing int, err error) {
 	required, passing, _, err = s.RequiredCheckCounts(ctx, pullID)
 	return required, passing, err
@@ -188,7 +186,6 @@ func (s *CommitStatusService) RequiredContexts(ctx context.Context, repoID int64
 	return rule.RequireStatusChecks, nil
 }
 
-// RequiredCheckCounts also reports the required checks that failed or errored with no passing status.
 func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID int64) (required, passing, failing int, err error) {
 	if s.pulls == nil || s.protections == nil || s.code == nil {
 		return 0, 0, 0, nil

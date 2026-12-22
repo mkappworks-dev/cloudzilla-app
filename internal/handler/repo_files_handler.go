@@ -112,7 +112,6 @@ func (h *Handler) renameRepo(w http.ResponseWriter, r *http.Request, repo *model
 	writeJSON(w, http.StatusOK, map[string]any{"id": repo.ID, "owner": repo.OwnerName, "name": newName, "full_name": repo.OwnerName + "/" + newName})
 }
 
-// A trailing ".zip" on the ref is ignored.
 func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -346,7 +345,6 @@ var newFilePreviewTooLargeMsg = fmt.Sprintf("Previews are limited to %d MB. The 
 
 var editFileTooLargeMsg = fmt.Sprintf("files over %d MB can't be edited in the browser", maxEditFileBytes>>20)
 
-// 404 when the viewer can't read the repo, 403 when they can't write to it or it is archived.
 func (h *Handler) editableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string, viewerID int64) (*model.Repository, bool) {
 	repo, ok := h.readableRepo(w, r, owner, repoName, viewerID)
 	if !ok {
@@ -363,7 +361,6 @@ func (h *Handler) editableRepo(w http.ResponseWriter, r *http.Request, owner, re
 	return repo, true
 }
 
-// Returns 0 when the write may go ahead.
 func (h *Handler) storageRefusal(r *http.Request, repo *model.Repository) (int, string) {
 	err := h.Services.Quota.CheckStorage(r.Context(), repo)
 	switch {
@@ -384,7 +381,6 @@ func ctxUserID(ctx context.Context) int64 {
 	return 0
 }
 
-// Returns 0 when the commit may go ahead.
 func (h *Handler) webCommitRefusal(ctx context.Context, repoID int64, ref string) (int, string) {
 	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ctxUserID(ctx), ref)
 	switch {
@@ -397,7 +393,6 @@ func (h *Handler) webCommitRefusal(ctx context.Context, repoID int64, ref string
 	return http.StatusInternalServerError, "internal server error"
 }
 
-// Returns "" when the editor can open f.
 func editRefusal(f *service.BranchFile) string {
 	switch {
 	case f.Mode == filemode.Symlink:
@@ -415,8 +410,7 @@ func editRefusal(f *service.BranchFile) string {
 	return ""
 }
 
-// Answers 404 for a ref that isn't a branch or a path that isn't a file. A nil file with ok set means the path holds no
-// file now.
+// A nil file with ok set means the path holds no file now.
 func (h *Handler) branchFile(w http.ResponseWriter, r *http.Request, owner, repoName, ref, path string) (file *service.BranchFile, ok bool) {
 	if path == "" {
 		h.NotFound(w, r)
@@ -651,7 +645,7 @@ func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, re
 
 func patchBranchPrefix(username string) string { return username + "-patch-" }
 
-// Returns "" when a direct commit isn't refused. A failed rule lookup leaves the choice open: submit checks again.
+// A failed rule lookup leaves the choice open: submit checks again.
 func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) string {
 	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ctxUserID(ctx), ref)
 	switch {
@@ -664,8 +658,6 @@ func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) s
 	return ""
 }
 
-// The prefilled name that has since been taken is renumbered; a typed one that is taken, invalid or protected comes back as
-// the inline error.
 func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, username string, data view.CommitTarget) (name, problem string) {
 	name = data.NewBranch
 	if name == "" {
@@ -826,7 +818,7 @@ func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// JSON errors become toasts, and success redirects to the nearest folder left on the branch.
+// Refusals are JSON so htmx shows a toast.
 func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

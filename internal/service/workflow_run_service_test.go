@@ -100,7 +100,6 @@ func (e *ciEnv) user() ciUser {
 	return ciUser{id: testutil.SeedUser(e.t, e.db, suffix), name: "testuser_" + suffix}
 }
 
-// Makes one commit per file and returns the tip.
 func (e *ciEnv) commit(repo *model.Repository, branch string, files map[string]string) plumbing.Hash {
 	e.t.Helper()
 	var tip plumbing.Hash

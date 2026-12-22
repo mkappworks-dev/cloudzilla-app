@@ -114,7 +114,6 @@ func (s *CommentStore) ListByPull(ctx context.Context, pullID int64) ([]model.Co
 	return scanCommentRows(rows)
 }
 
-// PRs with no comments are absent from the returned map.
 func (s *CommentStore) CountByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]int, error) {
 	if len(pullIDs) == 0 {
 		return map[int64]int{}, nil
@@ -147,7 +146,6 @@ func (s *CommentStore) CountByPullIDs(ctx context.Context, pullIDs []int64) (map
 	return result, rows.Err()
 }
 
-// Issues with no comments are absent from the returned map.
 func (s *CommentStore) CountByIssueIDs(ctx context.Context, issueIDs []int64) (map[int64]int, error) {
 	if len(issueIDs) == 0 {
 		return map[int64]int{}, nil

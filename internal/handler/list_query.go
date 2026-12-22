@@ -15,9 +15,8 @@ import (
 
 const listPageSize = 25
 
-// Redirects to the canonical ?q= URL, so a filtered list always has one shareable address at base, which the caller builds
-// from the validated route rather than the request path. The forms send f (the query minus what the control sets), v (menu
-// qualifier tokens) and q (typed text, which may itself hold qualifiers).
+// base must come from the validated route, not the request path. The forms send f (the query minus what the control sets),
+// v (menu qualifier tokens) and q (typed text, which may itself hold qualifiers).
 func redirectListForm(w http.ResponseWriter, r *http.Request, base string) bool {
 	qv := r.URL.Query()
 	if !qv.Has("f") && !qv.Has("v") {
@@ -77,7 +76,6 @@ func listTotalPages(total int) int {
 	return max(1, (total+listPageSize-1)/listPageSize)
 }
 
-// is:answered and category: are discussion qualifiers, and close: applies to issues only.
 func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []string) {
 	var notes []string
 	if q.State == "answered" {
@@ -95,7 +93,6 @@ func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []strin
 	return q, notes
 }
 
-// Any close: qualifier implies the closed tab.
 func issueListState(q listquery.Query) (listquery.Query, string) {
 	if q.Close != "" {
 		q.State = "closed"
@@ -106,7 +103,6 @@ func issueListState(q listquery.Query) (listquery.Query, string) {
 	return q.Without(listquery.KeyIs, ""), "open"
 }
 
-// closedIssuePlaceholder is the search hint on a closed issue tab, where close: is the qualifier worth discovering.
 const closedIssuePlaceholder = "Search, e.g. close:not_planned"
 
 func listViewer(r *http.Request) *middleware.Claims {
@@ -148,8 +144,8 @@ func listStoreFilter(viewer *middleware.Claims, q listquery.Query, state string,
 	return f
 }
 
-// Lets a legacy ?milestone=<id> link show up as a milestone: chip. An ID with no milestone becomes a title that matches
-// nothing, so the filter stays visible in the chips and survives into tab and page links.
+// An ID with no milestone becomes a title that matches nothing, so the filter stays visible in the chips and survives into
+// tab and page links.
 func listMilestoneTitle(q listquery.Query, milestones []model.Milestone) listquery.Query {
 	if q.MilestoneID == 0 {
 		return q
@@ -289,7 +285,6 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 	return d
 }
 
-// The current tab reuses the list's own total; the others cost one count query each, only while a filter is set.
 func filteredTabCounts(states []string, current string, currentTotal int, count func(state string) (int, error)) (map[string]int, error) {
 	counts := make(map[string]int, len(states))
 	var firstErr error

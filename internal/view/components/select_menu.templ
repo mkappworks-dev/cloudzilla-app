@@ -3,11 +3,9 @@ package components
 import "strconv"
 
 type SelectMenuOption struct {
-	Value string
-	Label string
-	// Swatch is a strip of CSS colours drawn before the label.
-	Swatch []string
-	// DisabledReason, when set, keeps the option visible but unselectable and shows why.
+	Value          string
+	Label          string
+	Swatch         []string
 	DisabledReason string
 }
 

@@ -48,8 +48,6 @@ func orderWikiSlugs(all []string, orderContent string) []string {
 	return append(ordered, rest...)
 }
 
-// Returns "" when the blob does not exist. A blob that exists but cannot be read is logged so the user-visible
-// "alphabetical fallback" is never silent.
 func readWikiOrder(commit *object.Commit, owner, repoName string) string {
 	f, err := commit.File(".order")
 	if err != nil {
@@ -64,9 +62,8 @@ func readWikiOrder(commit *object.Commit, owner, repoName string) string {
 	return content
 }
 
-// rewriteWikiOrder substitutes (newSlug != "") or removes (newSlug == "")
-// oldSlug, returning (_, false) when the result has no usable lines so the
-// caller can skip writing a vacuous .order blob.
+// An empty newSlug removes oldSlug. The bool is false when no usable lines are left, so the caller can skip writing a
+// vacuous .order blob.
 func rewriteWikiOrder(orderContent, oldSlug, newSlug string) (string, bool) {
 	if orderContent == "" {
 		return "", false
@@ -92,7 +89,6 @@ func rewriteWikiOrder(orderContent, oldSlug, newSlug string) (string, bool) {
 	return strings.Join(out, "\n"), true
 }
 
-// WikiPageListMeta returns an empty slice when the wiki has no commits yet.
 func (s *CodeService) WikiPageListMeta(ctx context.Context, owner, repoName string) ([]WikiPageMeta, error) {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
@@ -156,16 +152,13 @@ func firstHeading(content string) string {
 	return ""
 }
 
-// Slugs are the root's filenames without .md; empty when the wiki has no commits yet.
 func (s *CodeService) WikiPageList(ctx context.Context, owner, repoName string) ([]string, error) {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
-		// Wiki repo does not exist yet — not an error.
 		return []string{}, nil
 	}
 	head, err := repo.Head()
 	if err != nil {
-		// Empty repo — no commits yet.
 		return []string{}, nil
 	}
 	commit, err := repo.CommitObject(head.Hash())
@@ -208,7 +201,6 @@ func (s *CodeService) WikiPageGet(ctx context.Context, owner, repoName, slug str
 	return c, true, err
 }
 
-// WikiPageSetOrder errors when the wiki repo does not yet exist.
 func (s *CodeService) WikiPageSetOrder(ctx context.Context, owner, repoName string, orderedSlugs []string, author GitAuthor) error {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
@@ -218,7 +210,6 @@ func (s *CodeService) WikiPageSetOrder(ctx context.Context, owner, repoName stri
 	return s.wikiCommit(ctx, repo, ".order", []byte(content), author, "Reorder wiki pages")
 }
 
-// It creates the wiki repo if it does not yet exist.
 func (s *CodeService) WikiPageSave(ctx context.Context, owner, repoName, slug, content string, author GitAuthor, message string) error {
 	if message == "" {
 		message = "Update " + slug
@@ -354,11 +345,8 @@ func (s *CodeService) WikiPageDelete(ctx context.Context, owner, repoName, slug 
 	return nil
 }
 
-// errWikiNoChange signals that a mutate callback observed nothing to do.
-// wikiMutateTree turns this into a no-op rather than a vacuous commit.
 var errWikiNoChange = errors.New("wiki: no change")
 
-// Handlers map this to HTTP 409 instead of 500 so race-losers on concurrent renames see a meaningful response.
 var ErrWikiPageExists = errors.New("wiki: page already exists")
 
 var ErrWikiPageNotFound = errors.New("wiki: page not found")
@@ -368,9 +356,6 @@ type blobWrite struct {
 	Content []byte
 }
 
-// wikiMutateTree commits a tree built from the parent's entries after applying
-// mutate(); blobs returned from the callback are co-written into the same tree
-// by name. Used to keep .order in sync with rename/delete in a single commit.
 func (s *CodeService) wikiMutateTree(
 	ctx context.Context, repo *gogit.Repository,
 	parentCommit *object.Commit,
@@ -460,8 +445,6 @@ func (s *CodeService) wikiCommit(ctx context.Context, repo *gogit.Repository, fi
 	return err
 }
 
-// When branchRef does not yet exist (empty repo), the commit becomes the initial commit on that branch and HEAD is
-// pointed at it.
 func (s *CodeService) commitSingleFile(
 	ctx context.Context, repo *gogit.Repository,
 	branchRef plumbing.ReferenceName,

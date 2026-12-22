@@ -98,10 +98,8 @@ var AuditTargetTypes = []AuditChoice{
 	{AuditTargetIPAllowlistRule, "IP allowlist rule"},
 }
 
-// "" for a value the log does not know.
 func AuditActionLabel(action string) string { return auditLabel(AuditActions, action) }
 
-// "" for a value the log does not know.
 func AuditTargetLabel(target string) string { return auditLabel(AuditTargetTypes, target) }
 
 func auditLabel(choices []AuditChoice, value string) string {

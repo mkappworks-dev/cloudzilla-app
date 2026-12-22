@@ -37,14 +37,12 @@ type autoSubEnv struct {
 	assignees  *service.AssigneeService
 	notifs     *service.NotificationService
 
-	// Threads opened by author before the action under test.
 	issueN, pullN, discussionN int
 	issueID, pullID            int64
 	seededDiscussion           model.Discussion
 	categoryID                 int64
 }
 
-// A nil sub means the real thread service.
 func newAutoSubEnv(t *testing.T, sub autoSubscriber) *autoSubEnv {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

@@ -45,8 +45,7 @@ def f(x): return x ** 2 \begin{x} \end{x} <!-- n --> <![CDATA[ o ]]>
 λ ünïcödé → ✓ é \x41 $var @attr &amp;
 `
 
-// Delegating lexers lex their whole input inside Tokenise, before the first deadline check; braces and tags are what
-// make Svelte's slow.
+// Braces and tags are what make Svelte's delegating lexer slow.
 const fenceSnippet = "{x} {y + 1} <p>{z}</p>\n"
 
 // The Markdown lexer only accepts \w+ fence languages, so Go HTML Template can't be reached through a fence.
@@ -107,7 +106,6 @@ func TestLines_DelegatingLanguagesRenderPlain(t *testing.T) {
 	}
 }
 
-// It also checks that the sweep's fence documents reach the nested lookup.
 func TestLines_FenceInADelegatingLanguageRendersPlain(t *testing.T) {
 	for _, lang := range delegatingFenceLangs {
 		got := Lines("README.md", "# Doc\n\n```"+lang+"\n"+fenceSnippet+"```\n")

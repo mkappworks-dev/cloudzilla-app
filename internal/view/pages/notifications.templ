@@ -217,7 +217,6 @@ type notifRepoGroup struct {
 
 const notifNoRepoGroup = "People"
 
-// Repos stay in order of first appearance.
 func notifRepoGroups(items []model.NotificationGroup) []notifRepoGroup {
 	var groups []notifRepoGroup
 	idx := map[string]int{}
@@ -673,7 +672,6 @@ templ Notifications(data view.NotificationsData) {
 				return {
 					n: 0,
 					total: total,
-					// Unsave replaces Save only when every selected thread is already saved
 					allSaved: false,
 					// the server resolves the ids when the selection spans every page
 					everything: false,

@@ -72,7 +72,6 @@ func (h *Handler) readableRepoPage(w http.ResponseWriter, r *http.Request, owner
 	return repo, true
 }
 
-// The repo-switcher list is best-effort: a failed lookup leaves it empty.
 func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model.Repository, active string, canManage bool) BasePage {
 	var viewerID *int64
 	if base.CurrentUser != nil {
@@ -117,7 +116,6 @@ func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model
 	return base
 }
 
-// Best-effort: a failed query drops that tab's count rather than failing the page.
 func (h *Handler) repoSubnavCounts(ctx context.Context, repo *model.Repository, viewerID *int64) map[string]int {
 	counts := map[string]int{}
 	logFail := func(tab string, err error) {
@@ -175,7 +173,6 @@ func withExploreSubnav(base BasePage, active string) BasePage {
 	return base
 }
 
-// Best-effort: any failed query degrades that badge to 0 rather than failing the page.
 func (h *Handler) accountCounts(ctx context.Context, userID int64) map[string]int {
 	counts := map[string]int{}
 	logFail := func(badge string, err error) {

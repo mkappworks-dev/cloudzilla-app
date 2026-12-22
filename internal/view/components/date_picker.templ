@@ -9,15 +9,14 @@ import (
 type DatePickerProps struct {
 	ID          string
 	Name        string
-	Label       string // what the date is, e.g. "Due date"; names the calendar popover
+	Label       string
 	Value       string // YYYY-MM-DD, or empty
 	Disabled    bool
 	Placeholder string
 	Attrs       templ.Attributes
 }
 
-// datePickerLabel formats a valid YYYY-MM-DD for the trigger before Alpine starts. The year is
-// unpadded, like CzDate.formatShort, so the label does not change when Alpine takes over.
+// The year is unpadded, like CzDate.formatShort, so the label does not change when Alpine takes over.
 func datePickerLabel(value string) string {
 	t, err := time.Parse("2006-01-02", value)
 	if err != nil || t.Year() < 1 {

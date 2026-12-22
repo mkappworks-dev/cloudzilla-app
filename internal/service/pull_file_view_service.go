@@ -21,8 +21,6 @@ const (
 	FileChanged
 )
 
-// The new side's blob, or the old side's for a deleted file. It is empty for a file with neither (a submodule), which
-// cannot be marked.
 func FileViewBlob(f FileDiff) string {
 	if f.IsDelete || f.NewBlob.IsZero() {
 		if f.OldBlob.IsZero() {
@@ -56,8 +54,7 @@ func NewPullFileViewService(views *store.PullFileViewStore, pulls *store.PullSto
 }
 
 // blob is the content the page rendered. It is never read back from the repository, so a stale page marks the content
-// its reader saw and a newer push still shows as changed. It changes nothing in the repository, so it applies in any
-// pull request state.
+// its reader saw and a newer push still shows as changed.
 func (s *PullFileViewService) Mark(ctx context.Context, owner, repoName string, number int, userID int64, path, blob string) error {
 	if !blobPattern.MatchString(blob) {
 		return ErrInvalidBlob

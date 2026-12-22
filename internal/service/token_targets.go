@@ -14,15 +14,13 @@ var (
 
 const maxTokenTargets = 50
 
-// Resolves the repositories and organizations a repo:admin token is limited to, which its creator must administer.
 type adminTargets struct {
 	repos *RepoService
 	orgs  *OrgService
 }
 
-// Returns target as the token stores it, "owner/repo" for a repository userID can manage or "org" for an organization
-// they own, with its id. A target that doesn't exist and one they can't administer get the same error, so a private
-// repository's name isn't confirmed.
+// A target that doesn't exist and one they can't administer get the same error, so a private repository's name isn't
+// confirmed.
 func (a adminTargets) canonical(ctx context.Context, userID int64, target string) (string, int64, error) {
 	target = strings.TrimSpace(target)
 	if owner, name, ok := strings.Cut(target, "/"); ok {

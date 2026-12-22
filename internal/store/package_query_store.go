@@ -9,13 +9,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// The distinct linked blobs of a container package, or a generic package's files.
 const packageSize = `CASE p.type
 	WHEN 'container' THEN (SELECT COALESCE(SUM(b.size), 0) FROM package_blobs pb JOIN registry_blobs b ON b.digest = pb.digest WHERE pb.package_id = p.id)
 	ELSE (SELECT COALESCE(SUM(f.size), 0) FROM package_files f JOIN package_versions v ON v.id = f.version_id WHERE v.package_id = p.id)
 END`
 
-// The distinct blob bytes of manifest m, adding those of every child when m is an index.
 const manifestSize = `COALESCE((SELECT SUM(b.size) FROM registry_blobs b WHERE b.digest IN (
 	SELECT mb.digest FROM package_manifest_blobs mb WHERE mb.manifest_id = m.id
 	UNION
@@ -65,7 +63,6 @@ func (s *PackageStore) listSummaries(ctx context.Context, where string, args ...
 	return out, rows.Err()
 }
 
-// A pending package has no Repository, so it never appears.
 func (s *PackageStore) ListByRepo(ctx context.Context, repoID int64) ([]model.PackageSummary, error) {
 	return s.listSummaries(ctx, `p.repo_id = $1`, repoID)
 }
@@ -78,7 +75,6 @@ func (s *PackageStore) CountByRepo(ctx context.Context, repoID int64) (int, erro
 	return n, nil
 }
 
-// Matches the path owner, whatever Repository the packages now sit in.
 func (s *PackageStore) ListByPathOwner(ctx context.Context, userID, orgID int64) ([]model.PackageSummary, error) {
 	col, id := "owner_user_id", userID
 	if orgID != 0 {
@@ -91,7 +87,6 @@ func (s *PackageStore) PackageByID(ctx context.Context, id int64) (*model.Packag
 	return s.onePackage(ctx, `p.id = $1`, id)
 }
 
-// A pending package is sql.ErrNoRows.
 func (s *PackageStore) LinkedPackage(ctx context.Context, userID, orgID int64, typ, name string) (*model.Package, error) {
 	return s.onePackage(ctx, `p.type = $3 AND p.name = $4 AND p.repo_id IS NOT NULL
 		AND (($1::bigint <> 0 AND p.owner_user_id = $1) OR ($2::bigint <> 0 AND p.owner_org_id = $2))`, userID, orgID, typ, name)
@@ -181,8 +176,7 @@ func (s *PackageStore) UntaggedManifests(ctx context.Context, packageID int64) (
 	return out, rows.Err()
 }
 
-// The row cascades to its links, manifests, tags, sessions, versions and files. Returns the storage keys of its
-// generic files for the caller to delete. Registry blobs are left to the sweep.
+// Returns the storage keys of its generic files for the caller to delete. Registry blobs are left to the sweep.
 func (s *PackageStore) DeletePackage(ctx context.Context, id int64) ([]string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -219,7 +213,6 @@ func (s *PackageStore) DeletePackage(ctx context.Context, id int64) ([]string, e
 	return keys, tx.Commit()
 }
 
-// A pending or missing package is sql.ErrNoRows.
 func (s *PackageStore) RelinkPackage(ctx context.Context, id, repoID int64) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE packages SET repo_id = $2, updated_at = NOW() WHERE id = $1 AND repo_id IS NOT NULL`, id, repoID)
 	if err != nil {

@@ -18,13 +18,10 @@ import (
 )
 
 type Set interface {
-	// URL returns urlPath carrying the file's content hash, or urlPath alone
-	// when there is no such file.
 	URL(urlPath string) string
 	http.Handler
 }
 
-// An embedded tree cannot change, so one walk at startup is enough.
 type hashedSet struct {
 	fsys  fs.FS
 	files map[string]*file

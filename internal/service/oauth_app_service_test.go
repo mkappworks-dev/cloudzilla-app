@@ -67,8 +67,7 @@ func TestOAuthApp_CreateApp_UniqueClientIDs(t *testing.T) {
 	}
 }
 
-// Without a registered redirect URI, a code could be sent wherever the
-// authorize request says.
+// Without a registered redirect URI, a code could be sent wherever the authorize request says.
 func TestOAuthApp_CreateApp_RejectsBadRedirectURIs(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 
@@ -209,7 +208,6 @@ func TestOAuthApp_ExchangeCode_BadClientCredentials_InvalidClient(t *testing.T) 
 	}
 }
 
-// A stored hash bcrypt can't parse is a server fault, not the client's.
 func TestOAuthApp_ExchangeCode_MalformedStoredSecret_NotInvalidClient(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -227,7 +225,6 @@ func TestOAuthApp_ExchangeCode_MalformedStoredSecret_NotInvalidClient(t *testing
 	}
 }
 
-// A store failure is neither the client's nor the grant's fault.
 func TestOAuthApp_ExchangeCode_StoreError_NotClientOrGrantError(t *testing.T) {
 	db, err := sql.Open("pgx", "postgres://unused")
 	if err != nil {
@@ -291,8 +288,7 @@ func TestOAuthApp_Authorize_UnknownScope_Error(t *testing.T) {
 	}
 }
 
-// repo:admin skips confirmation prompts for personal access tokens; an app
-// must never be granted it.
+// repo:admin skips confirmation prompts for personal access tokens; an app must never be granted it.
 func TestOAuthApp_RepoAdminIsNotGrantable(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 	app, _, err := svc.CreateApp(context.Background(), ownerID, "Admin App", "", "", []string{testRedirectURI})
@@ -413,7 +409,6 @@ func TestOAuthApp_ExchangeCode_RedirectURIMustMatch(t *testing.T) {
 	}
 }
 
-// Registry tokens are for personal access tokens and device logins; an app must never be granted them.
 func TestOAuthApp_PackageScopesAreNotGrantable(t *testing.T) {
 	svc := service.NewOAuthAppService(nil, nil, nil)
 	for _, sc := range []string{model.ScopePackagesRead, model.ScopePackagesWrite} {

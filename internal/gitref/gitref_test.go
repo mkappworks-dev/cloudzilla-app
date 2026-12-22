@@ -16,7 +16,6 @@ var (
 	freshRef = plumbing.NewBranchReferenceName("fresh")
 )
 
-// next and other are commits on base that no ref points at.
 type refRepo struct {
 	repo              *gogit.Repository
 	base, next, other plumbing.Hash
@@ -144,8 +143,6 @@ func TestMove_RefCreatedSinceRead(t *testing.T) {
 	}
 }
 
-// go-git's CheckAndSetReference leaves an empty loose ref file behind when the
-// ref is gone, and every ref listing then fails, so clone and fetch break.
 func TestMove_RefDeletedSinceRead(t *testing.T) {
 	r := newRefRepo(t)
 	if err := r.repo.Storer.RemoveReference(mainRef); err != nil {

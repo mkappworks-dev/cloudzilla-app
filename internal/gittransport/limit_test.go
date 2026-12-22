@@ -39,8 +39,6 @@ func TestLimitedReadCloser_OverLimitFailsLoudly(t *testing.T) {
 }
 
 func TestLimitedReadCloser_CrossingReadYieldsNoBytes(t *testing.T) {
-	// Returning (n, err) would let io.ReadFull treat it as a satisfied read and swallow the error, so an over-limit
-	// pack would parse as success.
 	l := gittransport.NewLimitedReadCloser(io.NopCloser(strings.NewReader(strings.Repeat("x", 20))), 10)
 
 	buf := make([]byte, 8)

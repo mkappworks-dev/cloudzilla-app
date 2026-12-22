@@ -116,7 +116,6 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 	waitForAudit(t, db, adminID, "admin.mode.enter", 1)
 	waitForAudit(t, db, adminID, "admin.mode.action", 1)
 
-	// Reading one of the viewer's own repos does not log.
 	before := countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = 'admin.mode.action'`, adminID)
 	status(withMode(browserRequest(http.MethodGet, privPath+"/settings", admin, nil)))
 	time.Sleep(200 * time.Millisecond)

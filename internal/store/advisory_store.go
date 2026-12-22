@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// AdvisoryStore holds the OSV advisories loaded by `cz-admin advisories sync`.
 type AdvisoryStore struct{ db *sql.DB }
 
 func NewAdvisoryStore(db *sql.DB) *AdvisoryStore { return &AdvisoryStore{db: db} }
@@ -38,7 +37,6 @@ func (s *AdvisoryStore) ReplaceEcosystem(ctx context.Context, mgr string, docs [
 			return err
 		}
 	}
-	// An advisory left with no affected rows was dropped from this ecosystem's feed; shared ones keep their other rows.
 	if _, err := tx.ExecContext(ctx, `
 DELETE FROM advisories a WHERE NOT EXISTS (SELECT 1 FROM advisory_affected af WHERE af.advisory_id = a.id)`); err != nil {
 		return fmt.Errorf("advisory replace prune: %w", err)

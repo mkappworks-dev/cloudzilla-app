@@ -79,7 +79,6 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 	if rep.Pulls == 0 || count(t, db, `SELECT count(*) FROM pull_requests WHERE state = 'merged'`) == 0 {
 		t.Errorf("want merged pull requests, report %+v", rep)
 	}
-	// A seeded merge is recorded as a real one is, so the state card links its commit and the Commits tab has a range.
 	unrecorded := count(t, db, `SELECT count(*) FROM pull_requests WHERE state = 'merged'
 		AND (merged_commit_sha IS NULL OR merged_base_sha IS NULL OR merged_head_sha IS NULL)`)
 	if unrecorded != 0 {
@@ -100,7 +99,6 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 		t.Errorf("%d superadmins, want 1", n)
 	}
 
-	// Post-receive ran on the backdated history, so the heatmap reaches back past the last month.
 	old := count(t, db, `SELECT count(*) FROM commit_day_counts WHERE day < '2026-09-01'`)
 	if old == 0 {
 		t.Error("no commit_day_counts before September: history was not backdated or not ingested")

@@ -13,7 +13,6 @@ import (
 // The sync would leave no LDAP account a superadmin: more likely a moved group or a broken Directory than intent.
 var ErrLDAPSyncAbandoned = errors.New("ldap sync would demote every ldap superadmin; abandoned")
 
-// How often the scheduler checks whether a sync is due.
 const ldapSyncPoll = time.Minute
 
 const ldapSyncRetry = 5 * time.Minute
@@ -76,9 +75,8 @@ type ldapRoleChange struct {
 	role    ldapRole
 }
 
-// Sets each role as sign-in would, reading as the sync account. An account the Directory reports missing or AD-disabled
-// is demoted, never suspended. Every entry is read before any role changes, so a connection, bind or server error
-// changes nothing.
+// An account the Directory reports missing or AD-disabled is demoted, never suspended. Every entry is read before any role
+// changes, so a connection, bind or server error changes nothing.
 func (s *SSOService) SyncLDAPRoles(ctx context.Context) (LDAPSyncReport, error) {
 	var report LDAPSyncReport
 	cfg, err := s.GetConfig(ctx, "ldap")
@@ -144,7 +142,6 @@ func (s *SSOService) SyncLDAPRoles(ctx context.Context) (LDAPSyncReport, error) 
 	return report, nil
 }
 
-// Returns the accounts whose role should change.
 func (s *SSOService) planLDAPSync(config map[string]string, password string, rules []ldapGroupRule, accounts []model.SSOAccount) ([]ldapRoleChange, error) {
 	conn, err := dialLDAP(ldapAddr(config), ldapUseTLS(config))
 	if err != nil {

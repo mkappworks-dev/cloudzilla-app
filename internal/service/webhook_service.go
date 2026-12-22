@@ -44,7 +44,6 @@ type WebhookService struct {
 	queueMax int
 }
 
-// Past this many in memory, one webhook's deliveries are recorded for the retry worker, unordered.
 const webhookQueueMax = 1000
 
 type queuedDelivery struct {
@@ -165,8 +164,7 @@ func (s *WebhookService) ListDeliveriesForOrg(ctx context.Context, webhookID, or
 	return s.webhooks.ListDeliveriesWithRetry(ctx, webhookID)
 }
 
-// Call as `go s.Dispatch(...)`. A nil service sends nothing, for handler tests that wire only the services they
-// exercise.
+// Call as `go s.Dispatch(...)`.
 func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	if s == nil {
 		return
@@ -210,8 +208,7 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 	s.queueMu.Unlock()
 }
 
-// Recorded as due now with no attempt made, so the retry worker sends it with the full number of attempts and the
-// backlog lives in the database rather than in goroutines.
+// Recorded as due now, so the backlog lives in the database rather than in goroutines.
 func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte) {
 	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Error: "delivery queue full; sent by the retry worker"}
 	if err := s.webhooks.LogDelivery(ctx, d); err != nil {
@@ -331,8 +328,7 @@ func deliveryError(err error) string {
 	return err.Error()
 }
 
-// nil once retrying can't help: success, the attempt limit, or a private address, which stays refused until the host's
-// DNS changes.
+// A private address stays refused until the host's DNS changes, so a retry can't help.
 func nextWebhookRetry(attempt, code int, err error) *time.Time {
 	var blocked *PrivateNetworkError
 	if (err == nil && code >= 200 && code < 300) || errors.As(err, &blocked) || attempt >= webhookMaxAttempts {
@@ -419,7 +415,6 @@ func (s *WebhookService) RedeliverForOrg(ctx context.Context, deliveryID, orgID 
 	return nil
 }
 
-// events is comma-separated, e.g. "push,issues".
 func (s *WebhookService) UpdateEvents(ctx context.Context, webhookID, repoID int64, events string) error {
 	if events == "" {
 		return fmt.Errorf("events must not be empty")
@@ -496,8 +491,6 @@ func (s *WebhookService) RefPayload(repo model.Repository, sender, refType, ref,
 	}
 }
 
-// For a comment on an issue's or a pull request's conversation. Exactly one of issue and pull is set, and names the
-// payload key.
 func (s *WebhookService) CommentPayload(action string, repo model.Repository, c model.Comment, issue *model.Issue, pull *model.PullRequest) map[string]any {
 	payload := map[string]any{
 		"action": action,
@@ -525,7 +518,6 @@ func (s *WebhookService) SynchronizePayload(repo model.Repository, pr model.Pull
 	return payload
 }
 
-// old is the repository as it was before a rename or transfer.
 func (s *WebhookService) RepositoryPayload(action string, repo, old model.Repository) map[string]any {
 	changes := map[string]any{}
 	if old.Name != repo.Name {
@@ -537,8 +529,6 @@ func (s *WebhookService) RepositoryPayload(action string, repo, old model.Reposi
 	return map[string]any{"action": action, "changes": changes, "repository": repositoryPayload(repo)}
 }
 
-// Sent to wh alone, whatever its events, so a new hook can check its endpoint and secret. scope is the repository or
-// organization object of the payload, under key.
 func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any) {
 	payload, err := json.Marshal(map[string]any{
 		"zen":     "Keep it logically awesome.",
@@ -558,7 +548,6 @@ func OrgPingScope(org model.Organization) map[string]any {
 	return map[string]any{"id": org.ID, "name": org.Name}
 }
 
-// full_name and owner change on a rename or transfer; id never does.
 func repositoryPayload(repo model.Repository) map[string]any {
 	ownerType := "User"
 	if repo.OrgID != 0 {
@@ -611,7 +600,6 @@ func (s *WebhookService) PullPayload(action string, repo model.Repository, pr mo
 	}
 }
 
-// action is review_requested or review_request_removed; exactly one of the user and the team is set.
 func (s *WebhookService) ReviewRequestPayload(action string, repo model.Repository, pr model.PullRequest, reviewer *model.User, team *model.Team) map[string]any {
 	payload := s.PullPayload(action, repo, pr)
 	if reviewer != nil {

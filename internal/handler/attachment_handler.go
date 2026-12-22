@@ -80,8 +80,7 @@ func attachmentFile(r *http.Request) (multipart.File, *multipart.FileHeader, err
 	return file, header, err
 }
 
-// attachmentAlt turns a filename into alt text that can't break the markdown
-// around it: no extension, and only letters, digits, spaces and . _ -.
+// Alt text that can't break the markdown around it: no extension, and only letters, digits, spaces and . _ -.
 func attachmentAlt(filename string) string {
 	name := strings.TrimSuffix(path.Base(strings.ReplaceAll(filename, `\`, "/")), path.Ext(filename))
 	var b strings.Builder

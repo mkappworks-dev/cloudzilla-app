@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A server-made commit names the instance as committer; every credit reader must still follow the author.
 func TestServerCommits_CreditTheAuthorNotTheInstance(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()

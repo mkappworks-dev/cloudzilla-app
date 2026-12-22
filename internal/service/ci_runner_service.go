@@ -21,8 +21,7 @@ import (
 const (
 	registrationTokenPrefix = "czreg_"
 	runnerTokenPrefix       = "czrun_"
-	// JobTokenPrefix marks the per-job token; the git HTTP path tells it apart from a PAT by this.
-	JobTokenPrefix = "czj_"
+	JobTokenPrefix          = "czj_"
 
 	registrationTokenTTL = 7 * 24 * time.Hour
 	lostJobSweepEvery    = 15 * time.Second
@@ -46,11 +45,9 @@ type JobToken struct {
 	// CloneRepoID is the one repository the token may fetch: the Run's, or for a fork pull request's Run the fork
 	// that holds the commit.
 	CloneRepoID int64
-	// NoSecrets is set for a Run that never received secrets, so there is nothing to mask.
-	NoSecrets bool
+	NoSecrets   bool
 }
 
-// Scheduling stays in WorkflowRunService.
 type CIRunnerService struct {
 	runners *store.CIRunnerStore
 	runs    *WorkflowRunService
@@ -82,8 +79,7 @@ func hashSecret(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// repo is nil for a runner of the whole Instance. The caller has already checked that userID may manage that scope. The
-// raw token is returned once and never stored.
+// repo is nil for a runner of the whole Instance. The caller has already checked that userID may manage that scope.
 func (s *CIRunnerService) CreateRegistrationToken(ctx context.Context, repo *model.Repository, userID int64) (string, error) {
 	raw, hash, err := newSecret(registrationTokenPrefix)
 	if err != nil {
@@ -148,7 +144,6 @@ func (s *CIRunnerService) Register(ctx context.Context, regToken, name string, l
 	return r, raw, nil
 }
 
-// A revoked runner fails here, so a revoke takes effect on its next request.
 func (s *CIRunnerService) Authenticate(ctx context.Context, raw string) (*model.CIRunner, error) {
 	if !strings.HasPrefix(raw, runnerTokenPrefix) {
 		return nil, ErrRunnerUnauthorized
@@ -190,8 +185,7 @@ func (s *CIRunnerService) Revoke(ctx context.Context, runnerID int64) error {
 	return s.runners.Revoke(ctx, runnerID)
 }
 
-// Claim returns nil when there is no Job to run. offered narrows the runner's registered labels; an empty list offers
-// all of them.
+// Claim returns nil when there is no Job to run.
 func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, offered []string) (*runnerapi.JobSpec, error) {
 	labels := runner.Labels
 	if len(offered) > 0 {
@@ -322,7 +316,6 @@ func (s *CIRunnerService) forkHeadRepo(ctx context.Context, run *model.WorkflowR
 	return head
 }
 
-// Returns ErrRunnerUnauthorized once the token's Job is no longer running.
 func (s *CIRunnerService) VerifyJobToken(ctx context.Context, raw string) (*JobToken, error) {
 	if !strings.HasPrefix(raw, JobTokenPrefix) {
 		return nil, ErrRunnerUnauthorized

@@ -30,7 +30,6 @@ func TestNotificationStore_SavedThreads(t *testing.T) {
 	solo := mk(userID, "", 3)
 	theirs := mk(actorID, model.ThreadKindIssue, 1)
 
-	// Their id and a row that names no thread save nothing.
 	if err := ns.SaveThreads(ctx, userID, []int64{kept.ID, solo.ID, theirs.ID}); err != nil {
 		t.Fatalf("SaveThreads: %v", err)
 	}

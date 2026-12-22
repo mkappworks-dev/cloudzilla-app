@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// A failure leaves the Runs out and every status in the flat list, so the tab still shows the results.
 func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuses []model.CommitStatus, canWrite bool) ([]view.CheckRun, []components.CheckRow) {
 	flat := func() []components.CheckRow {
 		rows := make([]components.CheckRow, 0, len(statuses))

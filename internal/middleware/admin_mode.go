@@ -33,8 +33,6 @@ func isMutating(method string) bool {
 	return false
 }
 
-// Admin mode applies only to browser sessions whose admin-mode cookie is running. A mutating request that
-// the override let through is audited after it finishes.
 func (o authOptions) withAdminMode(w http.ResponseWriter, r *http.Request, claims Claims, sessionCookie string, next http.Handler) {
 	if o.adminModes == nil || !claims.IsSuperadmin || claims.Scoped || !CameByCookie(r, sessionCookie) {
 		next.ServeHTTP(w, r)

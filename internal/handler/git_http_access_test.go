@@ -15,8 +15,7 @@ import (
 )
 
 type gitCaller struct {
-	name string
-	// bearer is a JWT; basic is a PAT sent as git sends it, as the Basic password.
+	name          string
 	bearer, basic string
 }
 
@@ -55,10 +54,8 @@ var gitTransportRequests = []struct{ method, path string }{
 	{http.MethodPost, "/git-receive-pack"},
 }
 
-// A missing repo is answered exactly as a private one, so neither the status,
-// the challenge nor the body confirms that the private repo exists. The
-// read-only PAT can't push, so its receive-pack requests fail on scope; that
-// refusal must not depend on the repo either.
+// The read-only PAT can't push, so its receive-pack requests fail on scope; that refusal must not depend on the repo
+// either.
 func TestGitHTTP_PrivateRepo_LooksLikeMissingRepo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	app := newAPIRouter(t, db)
@@ -97,8 +94,6 @@ func seedAlias(t *testing.T, db *sql.DB, repo seededRepo) string {
 	return "/" + repo.owner.name + "/" + old
 }
 
-// Git follows the 301 on info/refs and rebases its remote, then replays the POSTs, which is why
-// those answer 308. Only a caller who can read the moved repo is told where it went.
 func TestGitHTTP_Alias_Redirects(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	app := newAPIRouter(t, db)
@@ -144,7 +139,6 @@ func TestGitHTTP_Alias_Redirects(t *testing.T) {
 	}
 }
 
-// An alias is not a live path: once a repo is soft-deleted its old names stop resolving.
 func TestGitHTTP_Alias_DeletedRepoLooksMissing(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	app := newAPIRouter(t, db)
@@ -158,9 +152,7 @@ func TestGitHTTP_Alias_DeletedRepoLooksMissing(t *testing.T) {
 	}
 }
 
-// The matching responses must still be the useful ones: git prompts for
-// credentials only on a 401 challenge, and a signed-in caller who can't read
-// the repo is told it doesn't exist.
+// git prompts for credentials only on a 401 challenge.
 func TestGitHTTP_PrivateRepoNonReader_Status(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	app := newAPIRouter(t, db)
@@ -199,8 +191,6 @@ func TestGitHTTP_PrivateRepoNonReader_Status(t *testing.T) {
 	}
 }
 
-// A reader who may not push keeps their credential: on a 401 git's credential
-// helper would erase it.
 func TestGitHTTP_ReaderPush_403(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	app := newAPIRouter(t, db)

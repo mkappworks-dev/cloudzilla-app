@@ -19,9 +19,8 @@ func workflowArtifactURL(owner, repo string, runNumber int, id int64) string {
 	return "/" + owner + "/" + repo + "/actions/runs/" + strconv.Itoa(runNumber) + "/artifacts/" + strconv.FormatInt(id, 10)
 }
 
-// A refusal writes nothing: the caller sends one 404, which for the web routes is the same whatever the cause, so a private
-// repo can't be told from a missing one. repoVisible says the viewer could read the repo, so a JSON caller may then say
-// which part was missing.
+// repoVisible says the viewer could read the repo; only then may a caller say which part was missing, since a private repo
+// must look like a missing one.
 func (h *Handler) readableRun(r *http.Request) (repo *model.Repository, run *model.WorkflowRun, repoVisible, ok bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {

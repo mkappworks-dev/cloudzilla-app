@@ -64,7 +64,6 @@ ON CONFLICT (repo_id) DO UPDATE SET commit_sha = EXCLUDED.commit_sha, branch = E
 	return tx.Commit()
 }
 
-// Nil when no scan is recorded.
 func (s *DependencyStore) GetScan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
 	var sc model.DependencyScan
 	err := s.db.QueryRowContext(ctx,

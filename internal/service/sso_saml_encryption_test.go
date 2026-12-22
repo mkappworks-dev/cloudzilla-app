@@ -42,7 +42,6 @@ func mustRSAKey(bits int) *rsa.PrivateKey {
 	return k
 }
 
-// Seals spEncKey as SaveSettings would, without generating a key per test.
 func saveEncryptedSAML(t *testing.T, svc *SSOService, mode string) {
 	t.Helper()
 	svc.WithSecrets(samlTestBox())
@@ -63,12 +62,11 @@ func saveEncryptedSAML(t *testing.T, svc *SSOService, mode string) {
 
 type encOpts struct {
 	dataAlg, keyAlg string
-	digest, mgf     string // URIs; empty leaves the element out
+	digest, mgf     string
 	to              *rsa.PublicKey
 	// Puts the EncryptedKey beside EncryptedData instead of in its KeyInfo.
 	keyBeside bool
-	// Flips a byte of the data ciphertext.
-	tamper bool
+	tamper    bool
 }
 
 var gcmOAEP = encOpts{dataAlg: xmlencAES256GCM, keyAlg: xmlencOAEPMGF1P}
@@ -155,7 +153,6 @@ func signedAssertion(t *testing.T, id string) *etree.Element {
 	return signSAMLAssertion(t, idpSigner(), samlAssertionElement(t, validSAMLSpec(id)), nil)
 }
 
-// Signs as an IdP that signs the whole response does.
 func signedResponseOf(t *testing.T, signer *samlSigner, children ...*etree.Element) string {
 	t.Helper()
 	root := samlResponseRoot(samlSuccess)
@@ -194,7 +191,6 @@ func TestHandleSAMLCallback_DecryptsAssertions(t *testing.T) {
 	}
 }
 
-// ADR 7: CBC only inside a Response whose own signature verifies.
 func TestHandleSAMLCallback_CBCNeedsASignedResponse(t *testing.T) {
 	svc, _ := newSSOTestService(t)
 	saveEncryptedSAML(t, svc, model.SAMLEncryptionRequired)
@@ -381,7 +377,6 @@ func TestSaveSettings_SAMLEncryptionKeypair(t *testing.T) {
 		t.Errorf("metadata offers a refused algorithm:\n%s", meta)
 	}
 
-	// Off keeps the keypair but stops publishing it; on again reuses it.
 	if err := svc.SaveSettings(ctx, "saml", settings(model.SAMLEncryptionOff)); err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +393,6 @@ func TestSaveSettings_SAMLEncryptionKeypair(t *testing.T) {
 		t.Error("turning encryption on again made a new keypair")
 	}
 
-	// A form can't plant a keypair of its own.
 	planted := settings(model.SAMLEncryptionOptional)
 	planted[model.SAMLKeyEncCert], planted[model.SAMLKeyEncKey] = "planted", "planted"
 	if err := svc.SaveSettings(ctx, "saml", planted); err != nil {
@@ -408,7 +402,6 @@ func TestSaveSettings_SAMLEncryptionKeypair(t *testing.T) {
 		t.Error("the submitted keypair replaced the stored one")
 	}
 
-	// Under another security.secret_key the old key can't be opened, so a new one is made.
 	other, err := secretbox.New([]byte(strings.Repeat("o", secretbox.MinKeyLen)))
 	if err != nil {
 		t.Fatal(err)

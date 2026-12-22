@@ -42,8 +42,7 @@ func (s *CIRunnerStore) InsertRegistrationToken(ctx context.Context, t *model.CI
 	return nil
 }
 
-// Consumes in one statement, so two runners racing for one token cannot both win. Nil when no unused, unexpired
-// token matches.
+// Consumes in one statement, so two runners racing for one token cannot both win.
 func (s *CIRunnerStore) ConsumeRegistrationToken(ctx context.Context, hash string) (*model.CIRegistrationToken, error) {
 	var t model.CIRegistrationToken
 	err := s.db.QueryRowContext(ctx,
@@ -75,7 +74,7 @@ func (s *CIRunnerStore) InsertRunner(ctx context.Context, r *model.CIRunner, tok
 	return nil
 }
 
-// Revoked runners are returned too; nil means no runner has the token.
+// Revoked runners are returned too.
 func (s *CIRunnerStore) RunnerByTokenHash(ctx context.Context, hash string) (*model.CIRunner, error) {
 	r, err := scanRunner(s.db.QueryRowContext(ctx, `SELECT `+runnerColumns+` FROM ci_runners WHERE token_hash = $1`, hash))
 	if errors.Is(err, sql.ErrNoRows) {

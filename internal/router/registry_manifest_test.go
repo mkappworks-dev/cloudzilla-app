@@ -48,7 +48,6 @@ func (e *registryEnv) pushBlobs(t *testing.T, auth, name string, labels map[stri
 	return image{manifest: m, digest: digestOf(m), config: config, layer: layer}
 }
 
-// deleteAuth is a token that may also delete, which docker never asks for.
 func (e *registryEnv) deleteAuth(t *testing.T, pat, name string) string {
 	t.Helper()
 	return e.bearer(t, pat, "repository:"+name+":pull,push,delete")
@@ -370,7 +369,6 @@ func TestManifest_ARenameOfTheLinkedRepositoryLeavesThePathWorking(t *testing.T)
 
 const sourceLabel = "org.opencontainers.image.source"
 
-// 0 while the package is pending or absent.
 func (e *registryEnv) linkedRepo(t *testing.T, name string) int64 {
 	t.Helper()
 	image := strings.TrimPrefix(name, e.owner+"/")

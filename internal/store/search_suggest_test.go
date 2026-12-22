@@ -10,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A suggestion is a name the viewer can click, so it must follow the same
-// visibility rules as the page it links to.
 func TestSuggestRepos_HidesWhatTheViewerCannotRead(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })
@@ -101,7 +99,6 @@ func TestSuggestRepos_HidesWhatTheViewerCannotRead(t *testing.T) {
 	})
 }
 
-// The palette is how people jump to a repo they half-remember, often by its second word.
 func TestSuggestRepos_MatchesAnyWordOfTheName(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })

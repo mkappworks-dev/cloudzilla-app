@@ -152,7 +152,7 @@ func TestPullStore_ListOpen_ReturnsOpenPRs(t *testing.T) {
 		Title:      "Closed PR",
 		HeadBranch: "closed-feature",
 		BaseBranch: "main",
-		State:      model.PRStateOpen, // start open, then close
+		State:      model.PRStateOpen,
 	}
 	if err := ps.Create(context.Background(), open); err != nil {
 		t.Fatalf("Create open: %v", err)
@@ -184,13 +184,11 @@ func TestPullStore_ListOpen_ReturnsOpenPRs(t *testing.T) {
 	}
 }
 
-// Explicit links (pull_issue_links) are distinct from #N references parsed out of a PR body.
 func TestPullStore_ListLinkedToIssue_ReturnsMatchingPRs(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 	ctx := context.Background()
 	db := testutil.OpenTestDB(t)
 
-	// ListLinkedToIssue joins issues by repo + number, so issue #3 must exist.
 	var issueID int64
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO issues (repo_id, number, author_id, title, body, state)

@@ -4,8 +4,7 @@ import "time"
 
 type AdminMirrorsData struct {
 	BasePage
-	Mirrors []AdminMirrorRow
-	// SyncEnabled is mirror.enabled; when off, no mirror syncs.
+	Mirrors     []AdminMirrorRow
 	SyncEnabled bool
 }
 

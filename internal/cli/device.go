@@ -26,7 +26,6 @@ var deviceScopes = []string{"repo:read", "repo:write", "issues:write", "pulls:wr
 
 const defaultDeviceScope = "repo:write"
 
-// Refuses anything the server would reject, so the user sees why before any request.
 func ValidateDeviceScopes(in []string) ([]string, error) {
 	var out []string
 	seen := map[string]bool{}

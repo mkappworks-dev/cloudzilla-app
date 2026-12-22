@@ -46,8 +46,6 @@ func TestS3Backend_PrefixIsolation(t *testing.T) {
 	}
 }
 
-// Runs against a real S3-compatible server, such as the compose file's
-// versitygw service, when TEST_S3_* is set.
 func TestS3Backend_Conformance_RealServer(t *testing.T) {
 	endpoint := os.Getenv("TEST_S3_ENDPOINT")
 	if endpoint == "" {

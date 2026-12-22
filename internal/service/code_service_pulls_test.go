@@ -28,7 +28,6 @@ func TestPullCommits_Linear(t *testing.T) {
 	if len(log.Commits) != 4 {
 		t.Fatalf("expected 4 commits, got %d", len(log.Commits))
 	}
-	// Commits are in reverse-chron order: [3,2,1,0].
 	oldestSHA := log.Commits[3].FullHash
 	headSHA := log.Commits[0].FullHash
 
@@ -120,9 +119,8 @@ func TestPullCommits_SameSecondInRevListOrder(t *testing.T) {
 	}
 }
 
-// PullCommits lists head's own commits newest first, without the base commits
-// head merged. The branches sit on history whose commits are missing 20 below
-// the fork, so a walk through all of either branch's history fails.
+// The branches sit on history whose commits are missing 20 below the fork, so a walk through all of either branch's
+// history fails.
 func TestPullCommits_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -202,13 +200,11 @@ func TestReconstructMergedRange_Unrecoverable(t *testing.T) {
 	f1 := h.commit("F1", fork)
 	setBranch(t, h.repo, "feature", f1)
 
-	// A squash merge leaves the head's commits out of base.
 	setBranch(t, h.repo, "main", h.commit("Squashed feature", fork))
 	if _, _, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "feature", 1); ok {
 		t.Error("a squash merge was rebuilt")
 	}
 
-	// A deleted head branch has no tip to rebuild from.
 	if _, _, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "gone", 1); ok {
 		t.Error("a deleted head branch was rebuilt")
 	}

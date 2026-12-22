@@ -161,7 +161,6 @@ func (e *linkEnv) startLinkWithCode(u linkUser, code string) string {
 	return state
 }
 
-// session and linkState are cookies ("" for none).
 func (e *linkEnv) callback(session, linkState, state string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, "/auth/google/callback?code=c1&state="+url.QueryEscape(state), nil)
 	if session != "" {
@@ -590,7 +589,6 @@ func TestGoogleLinkCallback_CancelledAtGoogleSpendsTheState(t *testing.T) {
 	}
 }
 
-// A link flow started in one tab, or a live session, must not change what a Google sign-in does.
 func TestGoogleOAuthCallback_LoginModeIgnoresAPendingLinkAndTheSession(t *testing.T) {
 	e := newLinkEnv(t)
 	u := e.user()

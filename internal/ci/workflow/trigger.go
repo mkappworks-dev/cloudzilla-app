@@ -6,11 +6,9 @@ import (
 )
 
 type Event struct {
-	// push, pull_request or workflow_dispatch.
 	Name string
 	// The full ref for a push (refs/heads/x or refs/tags/x); unused otherwise.
-	Ref string
-	// The pull request action: opened, reopened or synchronize.
+	Ref    string
 	Action string
 }
 
@@ -49,7 +47,6 @@ func (p *PushTrigger) matches(ref string) bool {
 	return false
 }
 
-// Patterns apply in order: a match includes, a matching !pattern excludes what came before.
 func matchPatterns(patterns []string, name string) bool {
 	matched := false
 	for _, p := range patterns {

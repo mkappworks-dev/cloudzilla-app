@@ -115,7 +115,6 @@ func (s *TeamService) Get(ctx context.Context, orgID, viewerID int64, slug strin
 	return t, err
 }
 
-// Renames the slug with the team, so the page URL changes.
 func (s *TeamService) Update(ctx context.Context, orgID, requestingUserID int64, slug, name, description string) (*model.Team, error) {
 	if err := s.requireOwner(ctx, orgID, requestingUserID); err != nil {
 		return nil, err
@@ -193,7 +192,7 @@ var (
 	ErrRepoNotInOrg     = store.ErrRepoNotInOrg
 )
 
-// Also changes the role the team already holds. Only an org owner may, which keeps the admin role owner-only.
+// Only an org owner may, which keeps the admin role owner-only.
 func (s *TeamService) SetRepoGrant(ctx context.Context, orgID, requestingUserID int64, slug string, repoID int64, role string) (*model.Team, error) {
 	switch model.Role(role) {
 	case model.RoleReader, model.RoleWriter, model.RoleAdmin:
@@ -239,7 +238,7 @@ func (s *TeamService) ListRepoGrants(ctx context.Context, orgID, viewerID int64,
 	return s.teams.ListRepoGrants(ctx, t.ID)
 }
 
-// For the repository's collaborator section; the caller has already checked CanManage.
+// The caller must check CanManage.
 func (s *TeamService) ListGrantsByRepo(ctx context.Context, repoID int64) ([]model.TeamRepoGrant, error) {
 	return s.teams.ListGrantsByRepo(ctx, repoID)
 }
@@ -266,8 +265,6 @@ func (s *TeamService) MentionedMembers(ctx context.Context, m TeamMention, autho
 	return s.teams.ListMembers(ctx, t.ID)
 }
 
-// "acme/co" matches the org name by prefix and the slug by substring; a query without a slash matches the slug, the
-// name or the org name. Outsiders get none.
 func (s *TeamService) Suggest(ctx context.Context, orgID int64, orgName string, viewerID int64, query string, limit int) ([]model.Team, error) {
 	teams, err := s.List(ctx, orgID, viewerID)
 	if errors.Is(err, ErrTeamNotFound) {

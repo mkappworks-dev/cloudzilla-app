@@ -18,7 +18,6 @@ type workflowDB interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// The store runs these queries on the pool and WorkflowRunTx on one transaction.
 type workflowQ struct{ q workflowDB }
 
 type WorkflowRunStore struct {
@@ -35,7 +34,6 @@ type WorkflowRunTx struct {
 	afterCommit []func()
 }
 
-// Never runs fn if the transaction rolls back.
 func (t *WorkflowRunTx) AfterCommit(fn func()) { t.afterCommit = append(t.afterCommit, fn) }
 
 func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(tx *WorkflowRunTx) error) error {
@@ -57,7 +55,6 @@ func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(tx *WorkflowRunTx) 
 	return nil
 }
 
-// Writes on the transaction, so the status commits with the rows it reports.
 func (t *WorkflowRunTx) UpsertStatus(ctx context.Context, cs *model.CommitStatus) error {
 	return upsertCommitStatus(ctx, t.q, cs)
 }
@@ -146,7 +143,6 @@ func (q workflowQ) ListRuns(ctx context.Context, repoID int64, limit int) ([]mod
 	return q.queryRuns(ctx, `WHERE repo_id = $1 ORDER BY number DESC LIMIT $2`, repoID, limit)
 }
 
-// The bool is whether more follow.
 func (q workflowQ) ListRunsFiltered(ctx context.Context, repoID int64, f model.RunFilter, limit, offset int) ([]model.WorkflowRun, bool, error) {
 	where := `WHERE repo_id = $1`
 	args := []any{repoID}
@@ -218,7 +214,6 @@ func (q workflowQ) RunFacets(ctx context.Context, repoID int64) (model.RunFacets
 	return out, rows.Err()
 }
 
-// CI is on for the repo, or it still has Runs to read.
 func (q workflowQ) ActionsVisible(ctx context.Context, repoID int64) (bool, error) {
 	var ok bool
 	err := q.q.QueryRowContext(ctx, `SELECT ci_enabled OR EXISTS (SELECT 1 FROM workflow_runs WHERE repo_id = $1) FROM repositories WHERE id = $1`,
@@ -237,7 +232,6 @@ func (q workflowQ) ListRunsByIDs(ctx context.Context, repoID int64, ids []int64)
 	return q.queryRuns(ctx, `WHERE repo_id = $1 AND id = ANY($2) ORDER BY number DESC`, repoID, ids)
 }
 
-// Runs not yet finished.
 func (q workflowQ) OpenRunsInGroup(ctx context.Context, repoID int64, group string, except int64) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx,
 		`WHERE repo_id = $1 AND concurrency_group = $2 AND id <> $3 AND status IN ('queued', 'running') ORDER BY id`,
@@ -272,7 +266,6 @@ func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun) error {
 	return nil
 }
 
-// started_at is set once, finished_at when final.
 func (q workflowQ) UpdateRunState(ctx context.Context, id int64, status model.CIStatus) error {
 	_, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_runs SET status = $2,
@@ -304,7 +297,6 @@ func (q workflowQ) BumpAttempt(ctx context.Context, id int64) (int, error) {
 	return attempt, nil
 }
 
-// False means the Run was not waiting.
 func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 	res, err := q.q.ExecContext(ctx, `UPDATE workflow_runs SET status = 'queued' WHERE id = $1 AND status = 'waiting'`, id)
 	if err != nil {
@@ -416,7 +408,6 @@ func (q workflowQ) queryJobs(ctx context.Context, where string, args ...any) ([]
 	return out, rows.Err()
 }
 
-// Each Job at its highest attempt.
 func (q workflowQ) CurrentJobs(ctx context.Context, runID int64) ([]model.WorkflowJob, error) {
 	return q.queryJobs(ctx,
 		`WHERE run_id = $1 AND attempt = (SELECT MAX(attempt) FROM workflow_jobs WHERE run_id = j.run_id AND name = j.name)
@@ -485,8 +476,7 @@ func (q workflowQ) FinishOpenSteps(ctx context.Context, jobID int64, status mode
 	return nil
 }
 
-// The runner must have all of a Job's runs-on labels. repoID and orgID, when not nil, limit the claim to that repo's or
-// that org's Jobs. A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs running.
+// A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs running.
 func (q workflowQ) ClaimQueuedJob(ctx context.Context, labels []string, runnerID, repoID, orgID *int64, lease time.Duration, maxRunning int) (*model.WorkflowJob, error) {
 	have, err := json.Marshal(nonNilSlice(labels))
 	if err != nil {
@@ -521,7 +511,6 @@ func (q workflowQ) LostRunningJobs(ctx context.Context, now time.Time) ([]model.
 	return q.queryJobs(ctx, `WHERE status = 'running' AND lease_until < $1 ORDER BY id`, now)
 }
 
-// False means runnerID no longer holds the Job, or it isn't running.
 func (q workflowQ) RenewLease(ctx context.Context, jobID, runnerID int64, lease time.Duration) (bool, error) {
 	res, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_jobs SET heartbeat_at = NOW(), lease_until = NOW() + make_interval(secs => $3)
@@ -540,7 +529,6 @@ func (q workflowQ) SetJobTokenHash(ctx context.Context, jobID int64, hash string
 	return nil
 }
 
-// Nil when no running Job has the hash.
 func (q workflowQ) RunningJobByTokenHash(ctx context.Context, hash string) (*model.WorkflowJob, error) {
 	jobs, err := q.queryJobs(ctx, `WHERE token_hash = $1 AND token_hash <> '' AND status = 'running'`, hash)
 	if err != nil || len(jobs) == 0 {

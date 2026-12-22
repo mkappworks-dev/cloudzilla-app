@@ -28,7 +28,6 @@ func TestSettingsSidebar(t *testing.T) {
 	if n := strings.Count(out, `aria-label="Settings sections"`); n != 3 {
 		t.Errorf("want the aside and both menus labelled Settings sections, got %d", n)
 	}
-	// One copy of the menu is the picker below lg, the other the sidebar; each marks the current section once.
 	if n := strings.Count(out, `aria-current="page"`); n != 2 {
 		t.Errorf("want aria-current once per menu, got %d", n)
 	}

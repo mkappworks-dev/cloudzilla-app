@@ -2,13 +2,11 @@ package view
 
 // Never holds a token, only whether one is stored.
 type PushMirrorSettings struct {
-	APIURL  string
-	Mirrors []PushMirrorRow
-	// Intervals are the choices of the add dialog, with the instance default selected.
+	APIURL    string
+	Mirrors   []PushMirrorRow
 	Intervals []IntervalOption
 	Limit     int
-	// Disabled means mirror.enabled is off: nothing would sync, so adding and Sync now are hidden.
-	Disabled bool
+	Disabled  bool
 }
 
 func (s PushMirrorSettings) AtLimit() bool { return len(s.Mirrors) >= s.Limit }
@@ -21,7 +19,7 @@ type PushMirrorRow struct {
 	Intervals                            []IntervalOption
 	IntervalLabel                        string
 	LastSynced, NextSync                 string
-	// Failing is a run of failed syncs; Note is the diverged-refs line of a sync that succeeded.
+	// Note is the diverged-refs line of a sync that succeeded, not an error.
 	Failing bool
 	Error   string
 	Note    string

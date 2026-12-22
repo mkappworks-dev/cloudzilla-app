@@ -13,8 +13,6 @@ import (
 )
 
 var (
-	// ErrAdminSelf refuses an admin action on the acting admin's own account,
-	// which Settings handles with the account's own confirmation.
 	ErrAdminSelf             = errors.New("use your own account settings for this")
 	ErrUserSuspended         = store.ErrUserSuspended
 	ErrDeleteConfirmMismatch = errors.New("the confirmation doesn't match the username")
@@ -47,15 +45,13 @@ func (s *AdminUserService) WithPasswordResets(r *PasswordResetService) *AdminUse
 type AdminUserDetail struct {
 	model.AdminUserRow
 	SoleOwnedOrgs []string
-	// nil if no web sign-in was recorded.
-	LastSignIn *time.Time
+	LastSignIn    *time.Time
 }
 
 func (s *AdminUserService) List(ctx context.Context, f model.AdminUserFilter, page, perPage int) ([]model.AdminUserRow, int, error) {
 	return s.users.ListForAdmin(ctx, f, page, perPage)
 }
 
-// Get returns an error wrapping sql.ErrNoRows for an unknown username or the ghost.
 func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUserDetail, error) {
 	row, err := s.users.GetForAdmin(ctx, username)
 	if err != nil {
@@ -87,8 +83,6 @@ func (s *AdminUserService) target(ctx context.Context, actorID int64, username s
 	return u, nil
 }
 
-// Suspend is idempotent. It returns ErrLastSuperadmin rather than leave the
-// instance with no active superadmin.
 func (s *AdminUserService) Suspend(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -100,7 +94,6 @@ func (s *AdminUserService) Suspend(ctx context.Context, actorID int64, username 
 	return u, nil
 }
 
-// Unsuspend lets the account's tokens and keys work again; its sessions stay ended.
 func (s *AdminUserService) Unsuspend(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -217,7 +210,6 @@ func (s *AdminUserService) NotifyPasswordResetLink(userID int64) {
 	notifySecurityChange(s.notices, s.users, userID, "admin_password_reset_link", adminPasswordResetLinkNotice)
 }
 
-// confirm must be the username typed out.
 func (s *AdminUserService) Delete(ctx context.Context, actorID int64, username, confirm string) (*model.User, error) {
 	if strings.TrimSpace(confirm) != username {
 		return nil, ErrDeleteConfirmMismatch

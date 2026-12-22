@@ -38,7 +38,6 @@ func credentialFor(ctx context.Context, raw string) (resolvedCredential, bool) {
 	return c, ok && c.raw == raw
 }
 
-// Reuses the result APIRateLimit stored for this request when it already looked the token up.
 func ValidatePAT(r *http.Request, v PATValidator, rawToken string) (*model.AccessToken, *model.User, error) {
 	if c, ok := credentialFor(r.Context(), rawToken); ok && c.kind == credentialPAT {
 		return c.token, c.user, c.err

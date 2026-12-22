@@ -69,7 +69,7 @@ type postReceiveCommit struct {
 	SHA         string
 }
 
-// Dedupes commits shared across multiple updated branches; returns an aggregate error only when every walk fails so a stuck repo doesn't go silent.
+// Returns an aggregate error only when every walk fails, so a stuck repo doesn't go silent.
 func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) error {
 	s.quota.Recompute(repo)
 	s.syncForkPulls(ctx, repo, commands)
@@ -169,7 +169,7 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 }
 
 const (
-	pushSummaryCommitCap = 3  // commits listed per push activity row
+	pushSummaryCommitCap = 3
 	pushSummaryWalkCap   = 50 // bounds the walk so a new-branch push doesn't count all of history
 )
 
@@ -244,8 +244,7 @@ func commitSubject(message string) string {
 	return strings.TrimSpace(line)
 }
 
-// Deleting the head branch closes the pull requests. A failure leaves that PR on its old head, which is still a
-// consistent one.
+// A failure leaves that PR on its old head, which is still a consistent one.
 func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
 	if s.pulls == nil || s.code == nil || repo == nil {
 		return
@@ -336,7 +335,6 @@ type PullAtBase struct {
 	Base model.Repository
 }
 
-// The pull requests may be in repo itself or in another repository.
 func (s *RepoService) OpenPullsFromHead(ctx context.Context, repo *model.Repository, branch string) ([]PullAtBase, error) {
 	if s.pulls == nil {
 		return nil, nil

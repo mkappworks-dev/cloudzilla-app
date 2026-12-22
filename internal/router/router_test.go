@@ -94,7 +94,6 @@ func TestRouter_RateLimitsForwardedClientBehindTrustedProxy(t *testing.T) {
 	}
 }
 
-// RequireSetup sends every request to /setup until a user exists.
 func TestLegacyPageRedirects(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

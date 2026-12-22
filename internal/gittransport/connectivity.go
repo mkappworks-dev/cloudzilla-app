@@ -18,8 +18,7 @@ import (
 // is vetted, so a refused push leaves its objects behind. The walk stops only
 // at what refs reach.
 type connectivity struct {
-	s storer.Storer
-	// pushed holds the commits the push's pack stored.
+	s      storer.Storer
 	pushed map[plumbing.Hash]struct{}
 	// have holds commits known connected: the refs' once read, and each
 	// accepted value's.
@@ -117,7 +116,6 @@ func (c *connectivity) loadRefs() error {
 	return nil
 }
 
-// Returns nil when h neither is nor tags a commit.
 func (c *connectivity) peel(h plumbing.Hash) *commitInfo {
 	for {
 		if cm, err := c.commit(h); err == nil {
@@ -406,8 +404,6 @@ func (c *connectivity) checkTree(h plumbing.Hash, bases []*object.Tree) error {
 	return nil
 }
 
-// commitQueue pops the newest commit first, and commits of equal date in the
-// order they were added.
 type commitQueue struct {
 	items []queuedCommit
 	added int

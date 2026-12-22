@@ -413,7 +413,6 @@ func (h *Handler) suggestionApplicable(w http.ResponseWriter, r *http.Request, o
 	return false
 }
 
-// Bounds one commit's size.
 const maxSuggestionBatch = 50
 
 // One commit: all of the suggestions or none.
@@ -530,8 +529,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 
 type threadRenderOpts struct {
 	expanded bool
-	// newSlot appends a fresh new-thread slot row after the thread, for the form that started it.
-	newSlot bool
+	newSlot  bool
 	// pendingChanged re-renders the review button and dialog, since both show the pending count.
 	pendingChanged bool
 }
@@ -707,7 +705,6 @@ func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, own
 	return pages.FilesReviewControls(base, owner, repoName, *pr, canWrite, pending)
 }
 
-// Zero also on a read error.
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {
 	if userID == 0 {
 		return 0

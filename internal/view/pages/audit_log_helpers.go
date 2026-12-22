@@ -13,10 +13,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// auditDetailMax keeps one long value (a request path, a reason) from stretching a row.
 const auditDetailMax = 120
 
-// At is set when the value is an RFC 3339 instant, which renders as a <time>.
 type auditDetail struct {
 	Key, Value string
 	At         time.Time
@@ -102,7 +100,6 @@ func auditSortURL(f model.AuditFilter, key string) string {
 	return auditPageURL(f, 1)
 }
 
-// A filter built outside the handler leaves Sort empty.
 func auditSortState(f model.AuditFilter) (string, bool) {
 	if f.Sort == "" {
 		return model.AuditSort[0].Key, model.AuditSort[0].DescFirst

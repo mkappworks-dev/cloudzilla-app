@@ -15,7 +15,6 @@ const Redacted = "***"
 // log text.
 const minLineLen = 4
 
-// The zero value and nil mask nothing.
 type Masker struct {
 	r       *strings.Replacer
 	secrets []string

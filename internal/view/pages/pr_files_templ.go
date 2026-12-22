@@ -1196,14 +1196,14 @@ func pullFilesBody(data view.PullFilesData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "</div></div><script>\n\t\t\t(function () {\n\t\t\t\tvar STORE_NS = 'cz:pr-files:';\n\t\t\t\tfunction store(key, val) { try { localStorage.setItem(STORE_NS + key, val); } catch (e) {} }\n\t\t\t\tfunction load(key) { try { return localStorage.getItem(STORE_NS + key); } catch (e) { return null; } }\n\t\t\t\tfunction setCollapsed(section, collapsed) {\n\t\t\t\t\tvar body = section.querySelector('.diff-file-body');\n\t\t\t\t\tvar caret = section.querySelector('.diff-file-caret');\n\t\t\t\t\tif (body) body.classList.toggle('hidden', collapsed);\n\t\t\t\t\tif (caret) caret.style.transform = collapsed ? 'rotate(-90deg)' : '';\n\t\t\t\t\tvar head = section.querySelector('.diff-file-toggle');\n\t\t\t\t\tif (head) head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');\n\t\t\t\t}\n\t\t\t\tdocument.querySelectorAll('.diff-file-header').forEach(function (h) {\n\t\t\t\t\tfunction toggle() {\n\t\t\t\t\t\tvar s = h.closest('.diff-file');\n\t\t\t\t\t\tvar collapsed = s.querySelector('.diff-file-body').classList.contains('hidden');\n\t\t\t\t\t\tsetCollapsed(s, !collapsed);\n\t\t\t\t\t}\n\t\t\t\t\th.addEventListener('click', function (e) {\n\t\t\t\t\t\tif (e.target.closest('a, label, button:not(.diff-file-toggle)')) return;\n\t\t\t\t\t\ttoggle();\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t\tvar sections = Array.prototype.slice.call(document.querySelectorAll('.diff-file'));\n\t\t\t\tvar viewedBar = document.getElementById('diff-viewed-bar');\n\t\t\t\tvar viewedCount = document.getElementById('diff-viewed-count');\n\t\t\t\tfunction applyViewState(section, state) {\n\t\t\t\t\tsection.dataset.viewState = state;\n\t\t\t\t\tvar box = section.querySelector('.diff-viewed-box');\n\t\t\t\t\tif (!box) return;\n\t\t\t\t\tvar viewed = state === 'viewed';\n\t\t\t\t\tbox.checked = viewed;\n\t\t\t\t\tvar pill = section.querySelector('.diff-changed-pill');\n\t\t\t\t\tpill.classList.toggle('hidden', state !== 'changed');\n\t\t\t\t\tpill.classList.toggle('inline-flex', state === 'changed');\n\t\t\t\t\tsection.querySelector('.diff-file-toggle > span').classList.toggle('text-muted-foreground', viewed);\n\t\t\t\t\tdocument.querySelectorAll('a[href=\"#' + section.id + '\"]').forEach(function (a) {\n\t\t\t\t\t\ta.classList.toggle('opacity-60', viewed);\n\t\t\t\t\t\tvar mark = a.querySelector('.view-mark');\n\t\t\t\t\t\tif (!mark) return;\n\t\t\t\t\t\tmark.querySelector('.vm-file').classList.toggle('hidden', state !== 'unmarked' && state !== '');\n\t\t\t\t\t\tmark.querySelector('.vm-viewed').classList.toggle('hidden', !viewed);\n\t\t\t\t\t\tmark.querySelector('.vm-changed').classList.toggle('hidden', state !== 'changed');\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tfunction refreshViewedCount() {\n\t\t\t\t\tif (!viewedCount) return;\n\t\t\t\t\tvar boxes = document.querySelectorAll('.diff-viewed-box');\n\t\t\t\t\tvar done = document.querySelectorAll('.diff-file[data-view-state=\"viewed\"] .diff-viewed-box').length;\n\t\t\t\t\tviewedCount.textContent = done + ' / ' + boxes.length + ' viewed';\n\t\t\t\t\tif (viewedBar) viewedBar.style.width = (boxes.length ? Math.floor(done * 100 / boxes.length) : 0) + '%';\n\t\t\t\t}\n\t\t\t\tdocument.querySelectorAll('.diff-viewed-box').forEach(function (box) {\n\t\t\t\t\tvar section = box.closest('.diff-file');\n\t\t\t\t\tvar before = 'viewed';\n\t\t\t\t\tbox.addEventListener('change', function () {\n\t\t\t\t\t\tbefore = section.dataset.viewState;\n\t\t\t\t\t\tvar viewed = box.checked;\n\t\t\t\t\t\tapplyViewState(section, viewed ? 'viewed' : 'unmarked');\n\t\t\t\t\t\tsetCollapsed(section, viewed);\n\t\t\t\t\t\trefreshViewedCount();\n\t\t\t\t\t\tsection.querySelector(viewed ? '.diff-viewed-put' : '.diff-viewed-delete').click();\n\t\t\t\t\t});\n\t\t\t\t\tsection.addEventListener('viewed-failed', function () {\n\t\t\t\t\t\tapplyViewState(section, before);\n\t\t\t\t\t\tsetCollapsed(section, before === 'viewed');\n\t\t\t\t\t\trefreshViewedCount();\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t\tfunction revealHash() {\n\t\t\t\t\tif (location.hash.length < 2) return;\n\t\t\t\t\tvar target = null;\n\t\t\t\t\ttry { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}\n\t\t\t\t\tvar section = target && target.closest('.diff-file');\n\t\t\t\t\tif (section && section.querySelector('.diff-file-body').classList.contains('hidden')) {\n\t\t\t\t\t\tsetCollapsed(section, false);\n\t\t\t\t\t\ttarget.scrollIntoView({ block: 'center' });\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\twindow.addEventListener('hashchange', revealHash);\n\t\t\t\trevealHash();\n\t\t\t\tvar fileLinks = {};\n\t\t\t\tdocument.querySelectorAll('#diff-files-list a[href^=\"#diff-\"], #diff-files-tree a[href^=\"#diff-\"]').forEach(function (a) {\n\t\t\t\t\tvar fid = a.getAttribute('href').slice(1);\n\t\t\t\t\t(fileLinks[fid] = fileLinks[fid] || []).push(a);\n\t\t\t\t});\n\t\t\t\tvar activeId = sections.length ? sections[0].id : null;\n\t\t\t\tvar singleBtn = document.getElementById('diff-single-file');\n\t\t\t\tfunction singleOn() { return singleBtn && singleBtn.dataset.state === 'on'; }\n\t\t\t\tfunction highlight(id) {\n\t\t\t\t\tObject.keys(fileLinks).forEach(function (k) {\n\t\t\t\t\t\tfileLinks[k].forEach(function (a) {\n\t\t\t\t\t\t\ta.classList.toggle('bg-accent', k === id);\n\t\t\t\t\t\t\ta.classList.toggle('text-foreground', k === id);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tfunction applySingle() {\n\t\t\t\t\tvar on = singleOn();\n\t\t\t\t\tsections.forEach(function (s) {\n\t\t\t\t\t\ts.classList.toggle('hidden', on && s.id !== activeId);\n\t\t\t\t\t});\n\t\t\t\t\t// Single-file mode shows one file at full height with the\n\t\t\t\t\t// whole page scrollable; entering it or clicking a file in\n\t\t\t\t\t// the sidebar jumps the page back to the top.\n\t\t\t\t\tif (on) window.scrollTo(0, 0);\n\t\t\t\t}\n\t\t\t\tfunction setActive(id) {\n\t\t\t\t\tif (!id) return;\n\t\t\t\t\tactiveId = id;\n\t\t\t\t\thighlight(id);\n\t\t\t\t\tapplySingle();\n\t\t\t\t}\n\t\t\t\tObject.keys(fileLinks).forEach(function (id) {\n\t\t\t\t\tfileLinks[id].forEach(function (a) {\n\t\t\t\t\t\ta.addEventListener('click', function (e) {\n\t\t\t\t\t\t\t// In single-file mode the anchor jump would scroll the\n\t\t\t\t\t\t\t// shown file into view; keep the page pinned to top.\n\t\t\t\t\t\t\tif (singleOn()) e.preventDefault();\n\t\t\t\t\t\t\tsetActive(id);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t\tfunction setSingle(on) {\n\t\t\t\t\tsingleBtn.dataset.state = on ? 'on' : 'off';\n\t\t\t\t\tsingleBtn.setAttribute('aria-pressed', on);\n\t\t\t\t\tapplySingle();\n\t\t\t\t}\n\t\t\t\tif (singleBtn) {\n\t\t\t\t\tsingleBtn.addEventListener('click', function () {\n\t\t\t\t\t\tvar on = !singleOn();\n\t\t\t\t\t\tstore('single', on ? 'on' : 'off');\n\t\t\t\t\t\tsetSingle(on);\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tif ('IntersectionObserver' in window && sections.length) {\n\t\t\t\t\tvar spy = new IntersectionObserver(function (entries) {\n\t\t\t\t\t\tif (singleOn()) return;\n\t\t\t\t\t\tentries.forEach(function (e) {\n\t\t\t\t\t\t\tif (e.isIntersecting) { activeId = e.target.id; highlight(e.target.id); }\n\t\t\t\t\t\t});\n\t\t\t\t\t}, { rootMargin: '-8% 0px -82% 0px' });\n\t\t\t\t\tsections.forEach(function (s) { spy.observe(s); });\n\t\t\t\t}\n\t\t\t\thighlight(activeId);\n\n\t\t\t\tvar root = document.getElementById('diff-root');\n\t\t\t\tvar unifiedBtn = document.getElementById('diff-view-unified');\n\t\t\t\tvar splitBtn = document.getElementById('diff-view-split');\n\t\t\t\tfunction setView(view) {\n\t\t\t\t\troot.dataset.view = view;\n\t\t\t\t\tunifiedBtn.setAttribute('aria-pressed', view === 'unified');\n\t\t\t\t\tsplitBtn.setAttribute('aria-pressed', view === 'split');\n\t\t\t\t}\n\t\t\t\t// The layout is shared with commit pages (commit-diff.js) under one key.\n\t\t\t\tfunction chooseView(view) {\n\t\t\t\t\tsetView(view);\n\t\t\t\t\ttry { localStorage.setItem('cz:diff-view', view); } catch (e) {}\n\t\t\t\t}\n\t\t\t\tif (unifiedBtn) unifiedBtn.addEventListener('click', function () { chooseView('unified'); });\n\t\t\t\tif (splitBtn) splitBtn.addEventListener('click', function () { chooseView('split'); });\n\t\t\t\ttry { if (localStorage.getItem('cz:diff-view') === 'split') setView('split'); } catch (e) {}\n\n\t\t\t\tvar wsBtn = document.getElementById('diff-ws-toggle');\n\t\t\t\tif (wsBtn) {\n\t\t\t\t\twsBtn.addEventListener('click', function () {\n\t\t\t\t\t\tvar on = !root.classList.contains('hide-ws');\n\t\t\t\t\t\troot.classList.toggle('hide-ws', on);\n\t\t\t\t\t\twsBtn.setAttribute('aria-pressed', on);\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar wrapBtn = document.getElementById('diff-wrap-toggle');\n\t\t\t\tfunction setWrap(on) {\n\t\t\t\t\troot.classList.toggle('wrap-lines', on);\n\t\t\t\t\twindow.czDiffWrap?.();\n\t\t\t\t\twrapBtn.setAttribute('aria-pressed', on);\n\t\t\t\t}\n\t\t\t\tif (wrapBtn) {\n\t\t\t\t\tvar storedWrap = load('wrap');\n\t\t\t\t\tsetWrap(storedWrap ? storedWrap === 'on' : matchMedia('(width < 40rem)').matches);\n\t\t\t\t\twrapBtn.addEventListener('click', function () {\n\t\t\t\t\t\tvar on = !root.classList.contains('wrap-lines');\n\t\t\t\t\t\tstore('wrap', on ? 'on' : 'off');\n\t\t\t\t\t\tsetWrap(on);\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\t// Below lg the file list sits above the diffs, so it starts folded and folds again after a jump. Phones drop the\n\t\t\t\t// folded box too, leaving its toggle in the toolbar, so the first diff line makes the first screen.\n\t\t\t\tvar filesBody = document.getElementById('diff-files-body');\n\t\t\t\tvar filesToggle = document.getElementById('diff-files-toggle');\n\t\t\t\tvar filesPhoneToggle = document.getElementById('diff-files-phone-toggle');\n\t\t\t\tfunction setFilesOpen(open) {\n\t\t\t\t\tfilesBody.classList.toggle('max-lg:hidden', !open);\n\t\t\t\t\tdocument.getElementById('diff-files-outline').classList.toggle('max-sm:hidden', !open);\n\t\t\t\t\tfilesToggle.setAttribute('aria-expanded', open);\n\t\t\t\t\tfilesPhoneToggle.setAttribute('aria-expanded', open);\n\t\t\t\t\tdocument.getElementById('diff-files-caret').classList.toggle('-rotate-90', !open);\n\t\t\t\t}\n\t\t\t\tif (filesToggle) {\n\t\t\t\t\tfilesToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });\n\t\t\t\t\tfilesPhoneToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });\n\t\t\t\t\tfilesBody.addEventListener('click', function (e) {\n\t\t\t\t\t\tif (e.target.closest('a[href^=\"#\"]') && matchMedia('(width < 64rem)').matches) setFilesOpen(false);\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar listUl = document.getElementById('diff-files-list');\n\t\t\t\tvar treeUl = document.getElementById('diff-files-tree');\n\t\t\t\tvar listBtn = document.getElementById('diff-files-list-btn');\n\t\t\t\tvar treeBtn = document.getElementById('diff-files-tree-btn');\n\t\t\t\tfunction setFileLayout(mode) {\n\t\t\t\t\tvar tree = mode === 'tree';\n\t\t\t\t\tlistUl.classList.toggle('hidden', tree);\n\t\t\t\t\ttreeUl.classList.toggle('hidden', !tree);\n\t\t\t\t\tlistBtn.setAttribute('aria-pressed', !tree);\n\t\t\t\t\ttreeBtn.setAttribute('aria-pressed', tree);\n\t\t\t\t}\n\t\t\t\tif (listBtn) listBtn.addEventListener('click', function () { store('layout', 'list'); setFileLayout('list'); });\n\t\t\t\tif (treeBtn) treeBtn.addEventListener('click', function () { store('layout', 'tree'); setFileLayout('tree'); });\n\t\t\t\tif (treeUl) {\n\t\t\t\t\ttreeUl.querySelectorAll('.diff-tree-folder').forEach(function (b) {\n\t\t\t\t\t\tb.addEventListener('click', function () {\n\t\t\t\t\t\t\tvar li = b.closest('li');\n\t\t\t\t\t\t\tvar open = li.dataset.open !== 'false';\n\t\t\t\t\t\t\tli.dataset.open = open ? 'false' : 'true';\n\t\t\t\t\t\t\tvar caret = b.querySelector('.diff-tree-caret');\n\t\t\t\t\t\t\tif (caret) caret.style.transform = open ? 'rotate(-90deg)' : '';\n\t\t\t\t\t\t\tvar group = li.querySelector(':scope > ul');\n\t\t\t\t\t\t\tif (group) group.classList.toggle('hidden', open);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\t// Phones get the toggles as View menu checkboxes that press the hidden buttons, so each reflects its button.\n\t\t\t\tdocument.querySelectorAll('[data-diff-opt]').forEach(function (item) {\n\t\t\t\t\tvar btn = document.getElementById(item.dataset.diffOpt);\n\t\t\t\t\tif (!btn) return;\n\t\t\t\t\tfunction sync() { item.setAttribute('aria-checked', btn.getAttribute('aria-pressed')); }\n\t\t\t\t\titem.addEventListener('click', function () { btn.click(); });\n\t\t\t\t\tnew MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });\n\t\t\t\t\tsync();\n\t\t\t\t});\n\n\t\t\t\tif (load('layout') === 'tree') setFileLayout('tree');\n\t\t\t\tif (singleBtn && load('single') === 'on') setSingle(true);\n\t\t\t})();\n\t\t</script> <script src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "</div></div><script>\n\t\t\t(function () {\n\t\t\t\tvar STORE_NS = 'cz:pr-files:';\n\t\t\t\tfunction store(key, val) { try { localStorage.setItem(STORE_NS + key, val); } catch (e) {} }\n\t\t\t\tfunction load(key) { try { return localStorage.getItem(STORE_NS + key); } catch (e) { return null; } }\n\t\t\t\tfunction setCollapsed(section, collapsed) {\n\t\t\t\t\tvar body = section.querySelector('.diff-file-body');\n\t\t\t\t\tvar caret = section.querySelector('.diff-file-caret');\n\t\t\t\t\tif (body) body.classList.toggle('hidden', collapsed);\n\t\t\t\t\tif (caret) caret.style.transform = collapsed ? 'rotate(-90deg)' : '';\n\t\t\t\t\tvar head = section.querySelector('.diff-file-toggle');\n\t\t\t\t\tif (head) head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');\n\t\t\t\t}\n\t\t\t\tdocument.querySelectorAll('.diff-file-header').forEach(function (h) {\n\t\t\t\t\tfunction toggle() {\n\t\t\t\t\t\tvar s = h.closest('.diff-file');\n\t\t\t\t\t\tvar collapsed = s.querySelector('.diff-file-body').classList.contains('hidden');\n\t\t\t\t\t\tsetCollapsed(s, !collapsed);\n\t\t\t\t\t}\n\t\t\t\t\th.addEventListener('click', function (e) {\n\t\t\t\t\t\tif (e.target.closest('a, label, button:not(.diff-file-toggle)')) return;\n\t\t\t\t\t\ttoggle();\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t\tvar sections = Array.prototype.slice.call(document.querySelectorAll('.diff-file'));\n\t\t\t\tvar viewedBar = document.getElementById('diff-viewed-bar');\n\t\t\t\tvar viewedCount = document.getElementById('diff-viewed-count');\n\t\t\t\tfunction applyViewState(section, state) {\n\t\t\t\t\tsection.dataset.viewState = state;\n\t\t\t\t\tvar box = section.querySelector('.diff-viewed-box');\n\t\t\t\t\tif (!box) return;\n\t\t\t\t\tvar viewed = state === 'viewed';\n\t\t\t\t\tbox.checked = viewed;\n\t\t\t\t\tvar pill = section.querySelector('.diff-changed-pill');\n\t\t\t\t\tpill.classList.toggle('hidden', state !== 'changed');\n\t\t\t\t\tpill.classList.toggle('inline-flex', state === 'changed');\n\t\t\t\t\tsection.querySelector('.diff-file-toggle > span').classList.toggle('text-muted-foreground', viewed);\n\t\t\t\t\tdocument.querySelectorAll('a[href=\"#' + section.id + '\"]').forEach(function (a) {\n\t\t\t\t\t\ta.classList.toggle('opacity-60', viewed);\n\t\t\t\t\t\tvar mark = a.querySelector('.view-mark');\n\t\t\t\t\t\tif (!mark) return;\n\t\t\t\t\t\tmark.querySelector('.vm-file').classList.toggle('hidden', state !== 'unmarked' && state !== '');\n\t\t\t\t\t\tmark.querySelector('.vm-viewed').classList.toggle('hidden', !viewed);\n\t\t\t\t\t\tmark.querySelector('.vm-changed').classList.toggle('hidden', state !== 'changed');\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tfunction refreshViewedCount() {\n\t\t\t\t\tif (!viewedCount) return;\n\t\t\t\t\tvar boxes = document.querySelectorAll('.diff-viewed-box');\n\t\t\t\t\tvar done = document.querySelectorAll('.diff-file[data-view-state=\"viewed\"] .diff-viewed-box').length;\n\t\t\t\t\tviewedCount.textContent = done + ' / ' + boxes.length + ' viewed';\n\t\t\t\t\tif (viewedBar) viewedBar.style.width = (boxes.length ? Math.floor(done * 100 / boxes.length) : 0) + '%';\n\t\t\t\t}\n\t\t\t\tdocument.querySelectorAll('.diff-viewed-box').forEach(function (box) {\n\t\t\t\t\tvar section = box.closest('.diff-file');\n\t\t\t\t\tvar before = 'viewed';\n\t\t\t\t\tbox.addEventListener('change', function () {\n\t\t\t\t\t\tbefore = section.dataset.viewState;\n\t\t\t\t\t\tvar viewed = box.checked;\n\t\t\t\t\t\tapplyViewState(section, viewed ? 'viewed' : 'unmarked');\n\t\t\t\t\t\tsetCollapsed(section, viewed);\n\t\t\t\t\t\trefreshViewedCount();\n\t\t\t\t\t\tsection.querySelector(viewed ? '.diff-viewed-put' : '.diff-viewed-delete').click();\n\t\t\t\t\t});\n\t\t\t\t\tsection.addEventListener('viewed-failed', function () {\n\t\t\t\t\t\tapplyViewState(section, before);\n\t\t\t\t\t\tsetCollapsed(section, before === 'viewed');\n\t\t\t\t\t\trefreshViewedCount();\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t\tfunction revealHash() {\n\t\t\t\t\tif (location.hash.length < 2) return;\n\t\t\t\t\tvar target = null;\n\t\t\t\t\ttry { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}\n\t\t\t\t\tvar section = target && target.closest('.diff-file');\n\t\t\t\t\tif (section && section.querySelector('.diff-file-body').classList.contains('hidden')) {\n\t\t\t\t\t\tsetCollapsed(section, false);\n\t\t\t\t\t\ttarget.scrollIntoView({ block: 'center' });\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\twindow.addEventListener('hashchange', revealHash);\n\t\t\t\trevealHash();\n\t\t\t\tvar fileLinks = {};\n\t\t\t\tdocument.querySelectorAll('#diff-files-list a[href^=\"#diff-\"], #diff-files-tree a[href^=\"#diff-\"]').forEach(function (a) {\n\t\t\t\t\tvar fid = a.getAttribute('href').slice(1);\n\t\t\t\t\t(fileLinks[fid] = fileLinks[fid] || []).push(a);\n\t\t\t\t});\n\t\t\t\tvar activeId = sections.length ? sections[0].id : null;\n\t\t\t\tvar singleBtn = document.getElementById('diff-single-file');\n\t\t\t\tfunction singleOn() { return singleBtn && singleBtn.dataset.state === 'on'; }\n\t\t\t\tfunction highlight(id) {\n\t\t\t\t\tObject.keys(fileLinks).forEach(function (k) {\n\t\t\t\t\t\tfileLinks[k].forEach(function (a) {\n\t\t\t\t\t\t\ta.classList.toggle('bg-accent', k === id);\n\t\t\t\t\t\t\ta.classList.toggle('text-foreground', k === id);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tfunction applySingle() {\n\t\t\t\t\tvar on = singleOn();\n\t\t\t\t\tsections.forEach(function (s) {\n\t\t\t\t\t\ts.classList.toggle('hidden', on && s.id !== activeId);\n\t\t\t\t\t});\n\t\t\t\t\tif (on) window.scrollTo(0, 0);\n\t\t\t\t}\n\t\t\t\tfunction setActive(id) {\n\t\t\t\t\tif (!id) return;\n\t\t\t\t\tactiveId = id;\n\t\t\t\t\thighlight(id);\n\t\t\t\t\tapplySingle();\n\t\t\t\t}\n\t\t\t\tObject.keys(fileLinks).forEach(function (id) {\n\t\t\t\t\tfileLinks[id].forEach(function (a) {\n\t\t\t\t\t\ta.addEventListener('click', function (e) {\n\t\t\t\t\t\t\t// In single-file mode the anchor jump would scroll the\n\t\t\t\t\t\t\t// shown file into view; keep the page pinned to top.\n\t\t\t\t\t\t\tif (singleOn()) e.preventDefault();\n\t\t\t\t\t\t\tsetActive(id);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t\tfunction setSingle(on) {\n\t\t\t\t\tsingleBtn.dataset.state = on ? 'on' : 'off';\n\t\t\t\t\tsingleBtn.setAttribute('aria-pressed', on);\n\t\t\t\t\tapplySingle();\n\t\t\t\t}\n\t\t\t\tif (singleBtn) {\n\t\t\t\t\tsingleBtn.addEventListener('click', function () {\n\t\t\t\t\t\tvar on = !singleOn();\n\t\t\t\t\t\tstore('single', on ? 'on' : 'off');\n\t\t\t\t\t\tsetSingle(on);\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tif ('IntersectionObserver' in window && sections.length) {\n\t\t\t\t\tvar spy = new IntersectionObserver(function (entries) {\n\t\t\t\t\t\tif (singleOn()) return;\n\t\t\t\t\t\tentries.forEach(function (e) {\n\t\t\t\t\t\t\tif (e.isIntersecting) { activeId = e.target.id; highlight(e.target.id); }\n\t\t\t\t\t\t});\n\t\t\t\t\t}, { rootMargin: '-8% 0px -82% 0px' });\n\t\t\t\t\tsections.forEach(function (s) { spy.observe(s); });\n\t\t\t\t}\n\t\t\t\thighlight(activeId);\n\n\t\t\t\tvar root = document.getElementById('diff-root');\n\t\t\t\tvar unifiedBtn = document.getElementById('diff-view-unified');\n\t\t\t\tvar splitBtn = document.getElementById('diff-view-split');\n\t\t\t\tfunction setView(view) {\n\t\t\t\t\troot.dataset.view = view;\n\t\t\t\t\tunifiedBtn.setAttribute('aria-pressed', view === 'unified');\n\t\t\t\t\tsplitBtn.setAttribute('aria-pressed', view === 'split');\n\t\t\t\t}\n\t\t\t\t// The layout is shared with commit pages (commit-diff.js) under one key.\n\t\t\t\tfunction chooseView(view) {\n\t\t\t\t\tsetView(view);\n\t\t\t\t\ttry { localStorage.setItem('cz:diff-view', view); } catch (e) {}\n\t\t\t\t}\n\t\t\t\tif (unifiedBtn) unifiedBtn.addEventListener('click', function () { chooseView('unified'); });\n\t\t\t\tif (splitBtn) splitBtn.addEventListener('click', function () { chooseView('split'); });\n\t\t\t\ttry { if (localStorage.getItem('cz:diff-view') === 'split') setView('split'); } catch (e) {}\n\n\t\t\t\tvar wsBtn = document.getElementById('diff-ws-toggle');\n\t\t\t\tif (wsBtn) {\n\t\t\t\t\twsBtn.addEventListener('click', function () {\n\t\t\t\t\t\tvar on = !root.classList.contains('hide-ws');\n\t\t\t\t\t\troot.classList.toggle('hide-ws', on);\n\t\t\t\t\t\twsBtn.setAttribute('aria-pressed', on);\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar wrapBtn = document.getElementById('diff-wrap-toggle');\n\t\t\t\tfunction setWrap(on) {\n\t\t\t\t\troot.classList.toggle('wrap-lines', on);\n\t\t\t\t\twindow.czDiffWrap?.();\n\t\t\t\t\twrapBtn.setAttribute('aria-pressed', on);\n\t\t\t\t}\n\t\t\t\tif (wrapBtn) {\n\t\t\t\t\tvar storedWrap = load('wrap');\n\t\t\t\t\tsetWrap(storedWrap ? storedWrap === 'on' : matchMedia('(width < 40rem)').matches);\n\t\t\t\t\twrapBtn.addEventListener('click', function () {\n\t\t\t\t\t\tvar on = !root.classList.contains('wrap-lines');\n\t\t\t\t\t\tstore('wrap', on ? 'on' : 'off');\n\t\t\t\t\t\tsetWrap(on);\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\t// Below lg the file list sits above the diffs, so it starts folded and folds again after a jump. Phones drop the\n\t\t\t\t// folded box too, leaving its toggle in the toolbar, so the first diff line makes the first screen.\n\t\t\t\tvar filesBody = document.getElementById('diff-files-body');\n\t\t\t\tvar filesToggle = document.getElementById('diff-files-toggle');\n\t\t\t\tvar filesPhoneToggle = document.getElementById('diff-files-phone-toggle');\n\t\t\t\tfunction setFilesOpen(open) {\n\t\t\t\t\tfilesBody.classList.toggle('max-lg:hidden', !open);\n\t\t\t\t\tdocument.getElementById('diff-files-outline').classList.toggle('max-sm:hidden', !open);\n\t\t\t\t\tfilesToggle.setAttribute('aria-expanded', open);\n\t\t\t\t\tfilesPhoneToggle.setAttribute('aria-expanded', open);\n\t\t\t\t\tdocument.getElementById('diff-files-caret').classList.toggle('-rotate-90', !open);\n\t\t\t\t}\n\t\t\t\tif (filesToggle) {\n\t\t\t\t\tfilesToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });\n\t\t\t\t\tfilesPhoneToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });\n\t\t\t\t\tfilesBody.addEventListener('click', function (e) {\n\t\t\t\t\t\tif (e.target.closest('a[href^=\"#\"]') && matchMedia('(width < 64rem)').matches) setFilesOpen(false);\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar listUl = document.getElementById('diff-files-list');\n\t\t\t\tvar treeUl = document.getElementById('diff-files-tree');\n\t\t\t\tvar listBtn = document.getElementById('diff-files-list-btn');\n\t\t\t\tvar treeBtn = document.getElementById('diff-files-tree-btn');\n\t\t\t\tfunction setFileLayout(mode) {\n\t\t\t\t\tvar tree = mode === 'tree';\n\t\t\t\t\tlistUl.classList.toggle('hidden', tree);\n\t\t\t\t\ttreeUl.classList.toggle('hidden', !tree);\n\t\t\t\t\tlistBtn.setAttribute('aria-pressed', !tree);\n\t\t\t\t\ttreeBtn.setAttribute('aria-pressed', tree);\n\t\t\t\t}\n\t\t\t\tif (listBtn) listBtn.addEventListener('click', function () { store('layout', 'list'); setFileLayout('list'); });\n\t\t\t\tif (treeBtn) treeBtn.addEventListener('click', function () { store('layout', 'tree'); setFileLayout('tree'); });\n\t\t\t\tif (treeUl) {\n\t\t\t\t\ttreeUl.querySelectorAll('.diff-tree-folder').forEach(function (b) {\n\t\t\t\t\t\tb.addEventListener('click', function () {\n\t\t\t\t\t\t\tvar li = b.closest('li');\n\t\t\t\t\t\t\tvar open = li.dataset.open !== 'false';\n\t\t\t\t\t\t\tli.dataset.open = open ? 'false' : 'true';\n\t\t\t\t\t\t\tvar caret = b.querySelector('.diff-tree-caret');\n\t\t\t\t\t\t\tif (caret) caret.style.transform = open ? 'rotate(-90deg)' : '';\n\t\t\t\t\t\t\tvar group = li.querySelector(':scope > ul');\n\t\t\t\t\t\t\tif (group) group.classList.toggle('hidden', open);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\t// Phones get the toggles as View menu checkboxes that press the hidden buttons, so each reflects its button.\n\t\t\t\tdocument.querySelectorAll('[data-diff-opt]').forEach(function (item) {\n\t\t\t\t\tvar btn = document.getElementById(item.dataset.diffOpt);\n\t\t\t\t\tif (!btn) return;\n\t\t\t\t\tfunction sync() { item.setAttribute('aria-checked', btn.getAttribute('aria-pressed')); }\n\t\t\t\t\titem.addEventListener('click', function () { btn.click(); });\n\t\t\t\t\tnew MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });\n\t\t\t\t\tsync();\n\t\t\t\t});\n\n\t\t\t\tif (load('layout') === 'tree') setFileLayout('tree');\n\t\t\t\tif (singleBtn && load('single') === 'on') setSingle(true);\n\t\t\t})();\n\t\t</script> <script src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var56 string
 			templ_7745c5c3_Var56, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/diff-threads.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 486, Col: 53}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 483, Col: 53}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var56)
 			if templ_7745c5c3_Err != nil {
@@ -1341,7 +1341,7 @@ func diffViewOption(button, label string) templ.Component {
 		var templ_7745c5c3_Var62 string
 		templ_7745c5c3_Var62, templ_7745c5c3_Err = templruntime.NewAttributeExpression(button).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 507, Col: 90}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 504, Col: 90}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var62)
 		if templ_7745c5c3_Err != nil {
@@ -1354,7 +1354,7 @@ func diffViewOption(button, label string) templ.Component {
 		var templ_7745c5c3_Var63 string
 		templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 508, Col: 9}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 505, Col: 9}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 		if templ_7745c5c3_Err != nil {
@@ -1405,7 +1405,7 @@ func prFileDiff(data view.PullFilesData, f service.FileDiff) templ.Component {
 				var templ_7745c5c3_Var65 string
 				templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs(hunk.Header)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 523, Col: 127}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 520, Col: 127}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var65))
 				if templ_7745c5c3_Err != nil {
@@ -1443,7 +1443,7 @@ func prFileDiff(data view.PullFilesData, f service.FileDiff) templ.Component {
 					var templ_7745c5c3_Var66 string
 					templ_7745c5c3_Var66, templ_7745c5c3_Err = templruntime.NewAttributeExpression(prUnifiedLines(line)).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 533, Col: 43}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 530, Col: 43}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var66)
 					if templ_7745c5c3_Err != nil {
@@ -1545,7 +1545,7 @@ func prFileDiff(data view.PullFilesData, f service.FileDiff) templ.Component {
 					var templ_7745c5c3_Var71 string
 					templ_7745c5c3_Var71, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(line.OldNum))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 544, Col: 64}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 541, Col: 64}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var71))
 					if templ_7745c5c3_Err != nil {
@@ -1564,7 +1564,7 @@ func prFileDiff(data view.PullFilesData, f service.FileDiff) templ.Component {
 					var templ_7745c5c3_Var72 string
 					templ_7745c5c3_Var72, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(line.NewNum))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 549, Col: 36}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 546, Col: 36}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var72))
 					if templ_7745c5c3_Err != nil {
@@ -1966,7 +1966,7 @@ func prUnresolvedBadge(n int) templ.Component {
 			var templ_7745c5c3_Var85 string
 			templ_7745c5c3_Var85, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(n) + " unresolved " + threadNoun(n)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 662, Col: 183}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 659, Col: 183}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var85)
 			if templ_7745c5c3_Err != nil {
@@ -1979,7 +1979,7 @@ func prUnresolvedBadge(n int) templ.Component {
 			var templ_7745c5c3_Var86 string
 			templ_7745c5c3_Var86, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(n))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 662, Col: 203}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 659, Col: 203}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var86))
 			if templ_7745c5c3_Err != nil {
@@ -2036,7 +2036,6 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 	return view.NewThreadFragData(data.OwnerName, data.Repo.Name, data.Pull, t, viewerID, data.CanWrite).WithPending(data.PendingCount)
 }
 
-// A wholly-new or wholly-deleted file has nothing to compare against, so it renders full-width.
 func prFileSplitDiff(data view.PullFilesData, f service.FileDiff) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2073,7 +2072,7 @@ func prFileSplitDiff(data view.PullFilesData, f service.FileDiff) templ.Componen
 				var templ_7745c5c3_Var89 string
 				templ_7745c5c3_Var89, templ_7745c5c3_Err = templ.JoinStringErrs(hunk.Header)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 706, Col: 127}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 702, Col: 127}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var89))
 				if templ_7745c5c3_Err != nil {
@@ -2098,7 +2097,7 @@ func prFileSplitDiff(data view.PullFilesData, f service.FileDiff) templ.Componen
 					var templ_7745c5c3_Var90 string
 					templ_7745c5c3_Var90, templ_7745c5c3_Err = templruntime.NewAttributeExpression(prSplitLines(row)).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 711, Col: 40}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 707, Col: 40}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var90)
 					if templ_7745c5c3_Err != nil {
@@ -2232,7 +2231,7 @@ func prCommentButton(data view.PullFilesData, key view.LineCommentKey, lineType 
 		var templ_7745c5c3_Var96 string
 		templ_7745c5c3_Var96, templ_7745c5c3_Err = templruntime.NewAttributeExpression(prLineCommentFormURL(data, key.Path, key.Line, key.Side)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 734, Col: 88}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 730, Col: 88}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var96)
 		if templ_7745c5c3_Err != nil {
@@ -2245,7 +2244,7 @@ func prCommentButton(data view.PullFilesData, key view.LineCommentKey, lineType 
 		var templ_7745c5c3_Var97 string
 		templ_7745c5c3_Var97, templ_7745c5c3_Err = templruntime.NewAttributeExpression("#" + view.LineCommentFormID(key)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 734, Col: 136}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 730, Col: 136}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var97)
 		if templ_7745c5c3_Err != nil {
@@ -2258,7 +2257,7 @@ func prCommentButton(data view.PullFilesData, key view.LineCommentKey, lineType 
 		var templ_7745c5c3_Var98 string
 		templ_7745c5c3_Var98, templ_7745c5c3_Err = templruntime.NewAttributeExpression(prGutterLabel(lineType, key.Line)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 734, Col: 521}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 730, Col: 521}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var98)
 		if templ_7745c5c3_Err != nil {
@@ -2295,9 +2294,7 @@ func prSplitLines(row components.DiffSplitRow) string {
 	return strings.Join(keys, " ")
 }
 
-// prWSOnlyLines flags unified-view rows whose del/add pair differs only in
-// whitespace, mirroring the split view's pairing so Hide-whitespace is
-// consistent across both layouts.
+// Must mirror the split view's pairing, so Hide whitespace is consistent across both layouts.
 func prWSOnlyLines(lines []service.DiffLine) map[int]bool {
 	out := map[int]bool{}
 	for i := 0; i < len(lines); {
@@ -2325,8 +2322,6 @@ func prWSOnlyLines(lines []service.DiffLine) map[int]bool {
 	return out
 }
 
-// Right-side comments and ApplySuggestion count lines in the head file, so
-// only deleted rows take their number from the base file.
 func prExpander(data view.PullFilesData, f service.FileDiff, layout, header string, gap view.DiffGap) view.DiffExpander {
 	return view.DiffExpander{
 		Endpoint: view.PullDiffExpandEndpoint(data.OwnerName, data.Repo.Name, data.Pull.Number),
@@ -2431,7 +2426,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 				var templ_7745c5c3_Var100 string
 				templ_7745c5c3_Var100, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("padding-left: " + strconv.Itoa(8+depth*12) + "px")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 875, Col: 223}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 867, Col: 223}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var100))
 				if templ_7745c5c3_Err != nil {
@@ -2444,7 +2439,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 				var templ_7745c5c3_Var101 string
 				templ_7745c5c3_Var101, templ_7745c5c3_Err = templ.JoinStringErrs(n.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 877, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 869, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var101))
 				if templ_7745c5c3_Err != nil {
@@ -2478,7 +2473,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 					var templ_7745c5c3_Var102 string
 					templ_7745c5c3_Var102, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("#" + n.Item.Anchor)).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 885, Col: 48}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 877, Col: 48}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var102)
 					if templ_7745c5c3_Err != nil {
@@ -2509,7 +2504,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 					var templ_7745c5c3_Var105 string
 					templ_7745c5c3_Var105, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("padding-left: " + strconv.Itoa(8+depth*12) + "px")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 885, Col: 277}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 877, Col: 277}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var105))
 					if templ_7745c5c3_Err != nil {
@@ -2544,7 +2539,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 				var templ_7745c5c3_Var106 string
 				templ_7745c5c3_Var106, templ_7745c5c3_Err = templ.JoinStringErrs(n.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 887, Col: 53}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 879, Col: 53}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var106))
 				if templ_7745c5c3_Err != nil {
@@ -2562,7 +2557,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 					var templ_7745c5c3_Var107 string
 					templ_7745c5c3_Var107, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(n.Item.Added))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 889, Col: 80}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 881, Col: 80}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var107))
 					if templ_7745c5c3_Err != nil {
@@ -2581,7 +2576,7 @@ func prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) templ.Com
 					var templ_7745c5c3_Var108 string
 					templ_7745c5c3_Var108, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(n.Item.Deleted))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 892, Col: 88}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 884, Col: 88}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var108))
 					if templ_7745c5c3_Err != nil {
@@ -2692,7 +2687,7 @@ func FilesReviewButton(base view.BasePage, pull model.PullRequest, canWrite bool
 				var templ_7745c5c3_Var112 string
 				templ_7745c5c3_Var112, templ_7745c5c3_Err = templ.JoinStringErrs(components.ReviewButtonLabel(pending))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 919, Col: 43}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 911, Col: 43}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var112))
 				if templ_7745c5c3_Err != nil {

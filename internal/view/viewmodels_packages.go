@@ -8,10 +8,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Counted after the name filter.
 type PackageCounts struct{ All, Container, Generic int }
 
-// An unknown type is All.
 func FilterPackages(all []model.PackageSummary, typ, q string) ([]model.PackageSummary, PackageCounts) {
 	q = strings.ToLower(strings.TrimSpace(q))
 	var counts PackageCounts
@@ -37,7 +35,6 @@ func FilterPackages(all []model.PackageSummary, typ, q string) ([]model.PackageS
 	return shown, counts
 }
 
-// The host of server.base_url, which docker addresses the registry by.
 func RegistryHost(baseURL string) string {
 	u, err := url.Parse(baseURL)
 	if err != nil {
@@ -46,7 +43,6 @@ func RegistryHost(baseURL string) string {
 	return u.Host
 }
 
-// The newest tag, else the first, else the first untagged manifest by digest.
 func PullCommand(host, owner, name string, tags []model.TagRow, untagged []model.ManifestRow, newest string) string {
 	image := host + "/" + owner + "/" + name
 	switch {
@@ -73,28 +69,24 @@ type PackagesData struct {
 	Query    string
 	CanWrite bool
 	// Empty is true when the repository has no package at all, not merely none matching the filter.
-	Empty bool
-	Host  string
-	// BaseURL is server.base_url, for the curl how-to.
+	Empty   bool
+	Host    string
 	BaseURL string
 }
 
 // Pkg.OwnerName is the path owner, which differs from Repo.OwnerName after a transfer.
 type PackageDetailData struct {
 	BasePage
-	Repo model.Repository
-	Pkg  model.PackageSummary
-	Host string
-	// Mismatch is true when the path owner no longer owns the linked Repository.
-	Mismatch bool
-	// CanWrite shows tag and version delete; CanDelete shows Delete package and Re-link.
-	CanWrite  bool
-	CanDelete bool
-	Command   string
-	Tags      []model.TagRow
-	Untagged  []model.ManifestRow
-	Versions  []model.GenericVersionFiles
-	// Platforms are those of the tag the pull command names.
+	Repo          model.Repository
+	Pkg           model.PackageSummary
+	Host          string
+	Mismatch      bool
+	CanWrite      bool
+	CanDelete     bool
+	Command       string
+	Tags          []model.TagRow
+	Untagged      []model.ManifestRow
+	Versions      []model.GenericVersionFiles
 	Platforms     []string
 	ReadmeHTML    string
 	ReadmeName    string
@@ -104,18 +96,15 @@ type PackageDetailData struct {
 }
 
 type OwnerPackagesData struct {
-	Owner string
-	// Packages are those matching the filters; Total counts all the viewer sees under the path.
+	Owner       string
 	Packages    []model.PackageSummary
 	Total       int
 	Type, Repo  string
 	RepoOptions []string
-	// CanManage is the path owner: Delete and Re-link for every package, whichever Repository it sits in.
-	CanManage bool
-	Targets   []string
+	CanManage   bool
+	Targets     []string
 }
 
-// An empty or unknown type or Repository matches all.
 func FilterOwnerPackages(all []model.PackageSummary, typ, repo string) []model.PackageSummary {
 	shown := make([]model.PackageSummary, 0, len(all))
 	for _, p := range all {

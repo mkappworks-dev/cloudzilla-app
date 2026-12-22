@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// The int is the total across all pages.
 func (s *IssueStore) ListFiltered(ctx context.Context, repoID int64, visibleToUserID *int64, f ListFilter) ([]model.Issue, int, error) {
 	b := &listBuilder{args: []any{repoID, viewerID(visibleToUserID)}}
 	where := []string{"i.repo_id = $1", issueVisibleTo("i", "$2")}
@@ -52,7 +51,6 @@ func (s *IssueStore) ListFiltered(ctx context.Context, repoID int64, visibleToUs
 	return issues, total, nil
 }
 
-// Ignores any filter.
 func (s *IssueStore) CountByState(ctx context.Context, repoID int64, visibleToUserID *int64) (open, closed int, err error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT i.state, COUNT(*) FROM issues i WHERE i.repo_id = $1 AND `+issueVisibleTo("i", "$2")+` GROUP BY i.state`,
@@ -76,7 +74,6 @@ func (s *IssueStore) CountByState(ctx context.Context, repoID int64, visibleToUs
 	return open, closed, rows.Err()
 }
 
-// An empty state means both. The int is how many match in all.
 func (s *IssueStore) ListPage(ctx context.Context, repoID int64, visibleToUserID *int64, state string, limit, offset int) ([]model.Issue, int, error) {
 	where := `i.repo_id = $1 AND ` + issueVisibleTo("i", "$2") + ` AND ($3 = '' OR i.state = $3)`
 	args := []any{repoID, viewerID(visibleToUserID), state}

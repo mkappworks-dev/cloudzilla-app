@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// label is the text equivalent, as for Sparkline.
 templ MiniChart(values []int, width, height int, label string) {
 	if len(values) == 0 {
 		<span class="text-xs text-muted-foreground">no data</span>

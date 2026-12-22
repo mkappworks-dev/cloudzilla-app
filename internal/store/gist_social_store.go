@@ -24,7 +24,6 @@ func (s *GistStore) Unstar(ctx context.Context, gistID string, userID int64) err
 	return nil
 }
 
-// viewerID is 0 for none.
 func (s *GistStore) Social(ctx context.Context, gistID string, viewerID int64) (model.GistSocial, error) {
 	var out model.GistSocial
 	err := s.db.QueryRowContext(ctx, `
@@ -50,7 +49,6 @@ func (s *GistStore) CreateComment(ctx context.Context, c *model.GistComment) err
 	return nil
 }
 
-// ListComments joins users so a renamed author shows under the current name.
 func (s *GistStore) ListComments(ctx context.Context, gistID string) ([]model.GistComment, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT c.id, c.gist_id, c.author_id, u.username, c.body, c.created_at

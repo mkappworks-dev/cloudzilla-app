@@ -98,8 +98,6 @@ func modifiedFile(path string) service.FileDiff {
 	}
 }
 
-// insertedLineFile adds a line above a context line, which makes that context
-// line 2 of the base file but line 3 of the head file.
 func insertedLineFile(path string) service.FileDiff {
 	return service.FileDiff{
 		OldPath: path,
@@ -117,10 +115,10 @@ func insertedLineFile(path string) service.FileDiff {
 }
 
 type diffRow struct {
-	code        string // the line without its +/-/space marker
+	code        string
 	gutter      string
-	commentLine string   // the line its "+" button opens a form for
-	threads     []string // comment bodies rendered right below it
+	commentLine string
+	threads     []string
 }
 
 func diffRows(t *testing.T, out string) []diffRow {
@@ -217,8 +215,6 @@ func TestPRFileDiff_RowsCarryTheirHeadFileLine(t *testing.T) {
 	}
 }
 
-// A right-side comment's line is a head-file line, so its thread renders once,
-// under the row with that head-file line.
 func TestPRFileDiff_ThreadsRenderUnderTheirHeadFileLine(t *testing.T) {
 	data := filesData(map[view.LineCommentKey][]view.RenderedThread{
 		{Side: "right", Path: "src/app.go", Line: 2}: {thread(1, "right", "src/app.go", 2, "on the added line")},
@@ -240,9 +236,6 @@ func TestPRFileDiff_ThreadsRenderUnderTheirHeadFileLine(t *testing.T) {
 	}
 }
 
-// A left-side comment's line is a base-file line, so its thread renders under
-// the deleted or context row showing that line, below any right-side thread
-// there, and never under the head-file line with the same number.
 func TestPRFileDiff_LeftSideThreadsRenderUnderTheirBaseFileLine(t *testing.T) {
 	data := filesData(map[view.LineCommentKey][]view.RenderedThread{})
 	var id int64
@@ -300,7 +293,6 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	form := renderHTML(t, fragments.LineCommentForm(view.LineCommentFormFragData{
 		Owner: "acme", RepoName: "widgets", PullNumber: 7, Path: path, Line: line, Side: "right",
 	}))
-	// The form's own target, then its editor's Preview tab.
 	formTargets := hxTargets(form)
 	if len(formTargets) != 2 || !strings.HasSuffix(formTargets[1], "-preview") {
 		t.Fatalf("form hx-targets = %q, want the row and the preview pane", formTargets)
@@ -334,8 +326,6 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	}
 }
 
-// A deleted row's "+" asks for the left-side form at the old line, and the thread posted from it lands in the slot
-// under that row.
 func TestPRFileDiff_DeletedRowOffersALeftSideForm(t *testing.T) {
 	const path = "src/app.go"
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile(path)))
@@ -385,8 +375,6 @@ func TestPRFileDiff_GutterButtonRevealsOnHoverAndFocus(t *testing.T) {
 	requireContains(t, page, "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100", `aria-label="Comment on deleted line 2"`)
 }
 
-// The "+" button must hand the form handler the exact path, including
-// characters that delimit a query string or start a fragment.
 func TestPRFileDiff_AddCommentURLKeepsThePath(t *testing.T) {
 	const path = "docs/R&D#1+2.md"
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile(path)))

@@ -40,7 +40,6 @@ type Section struct {
 	Bytes int64 `json:"bytes"`
 }
 
-// Records a backend whose data the archive does not hold.
 type ObjectStorage struct {
 	Backend string `json:"backend"`
 	Bucket  string `json:"bucket,omitempty"`
@@ -79,7 +78,6 @@ func decodeManifest(r io.Reader) (*Manifest, error) {
 	return &m, nil
 }
 
-// Runs before anything is extracted. rel is the path below the section's root, set only inside git-repos and storage.
 func checkEntry(name string, typ byte) (section, rel string, err error) {
 	if typ != tar.TypeReg && typ != tar.TypeDir {
 		return "", "", fmt.Errorf("entry %q has unsupported type %q: only regular files and directories are restored", name, typ)

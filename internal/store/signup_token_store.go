@@ -12,7 +12,6 @@ import (
 
 var ErrSignupTokenUnusable = errors.New("signup link is not usable")
 
-// A link whose email already has an account is unusable, as for invitations.
 const usableSignupTokenCond = `used_at IS NULL AND expires_at > NOW()
 	AND NOT EXISTS (SELECT 1 FROM users WHERE lower(users.email) = lower(signup_tokens.email))`
 
@@ -24,7 +23,6 @@ func NewSignupTokenStore(db *sql.DB) *SignupTokenStore {
 	return &SignupTokenStore{db: db}
 }
 
-// Replaces any earlier link. False means nothing was written: the address was issued a link in the last 5 minutes.
 func (s *SignupTokenStore) Issue(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error) {
 	// Rows for addresses that never finish signup would otherwise pile up.
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM signup_tokens WHERE expires_at < NOW() - INTERVAL '1 day'`); err != nil {

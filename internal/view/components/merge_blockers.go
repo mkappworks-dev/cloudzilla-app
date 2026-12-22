@@ -14,11 +14,10 @@ const (
 	BlockerFailingChecks    BlockerKind = "failing_checks"
 	BlockerReviewRequired   BlockerKind = "review_required"
 	BlockerWaitingOnChecks  BlockerKind = "waiting_on_checks"
-	// The next three are branch protection rules beyond reviews and checks.
-	BlockerResolvedThreads BlockerKind = "resolved_threads"
-	BlockerSignedCommits   BlockerKind = "signed_commits"
-	BlockerCodeOwners      BlockerKind = "code_owner_review"
-	BlockerMergeList       BlockerKind = "merge_list"
+	BlockerResolvedThreads  BlockerKind = "resolved_threads"
+	BlockerSignedCommits    BlockerKind = "signed_commits"
+	BlockerCodeOwners       BlockerKind = "code_owner_review"
+	BlockerMergeList        BlockerKind = "merge_list"
 )
 
 type RuleBlock struct {
@@ -32,9 +31,8 @@ type Blocker struct {
 	Href  string
 }
 
-// MergeBlockers lists what holds the merge back, most urgent first. Its first item is the merge box's first-match
-// state. A draft leads the list and the others follow, since the box shows a draft's conflicts and checks too; an
-// up-to-date branch has nothing left to merge, so the list stops there.
+// Most urgent first: the first item must be the merge box's first-match state. A draft leads the list and the others
+// follow, since the box shows a draft's conflicts and checks too.
 func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {
 	box := pullURL + "#merge-box"
 	var out []Blocker

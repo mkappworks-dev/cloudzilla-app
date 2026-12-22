@@ -87,7 +87,6 @@ func NewPullService(pulls *store.PullStore, repos *store.RepoStore, repoSvc *Rep
 	return &PullService{pulls: pulls, repos: repos, repoSvc: repoSvc}
 }
 
-// Without it, auto-merge changes leave no timeline entry.
 func (s *PullService) WithPullEvents(e *PullEventService) *PullService {
 	s.pullEvents = e
 	return s
@@ -98,7 +97,6 @@ func (s *PullService) WithBranchProtections(p *store.BranchProtectionStore) *Pul
 	return s
 }
 
-// Branches without a rule or with no approvals required are absent.
 func (s *PullService) reviewRequirements(ctx context.Context, repoID int64, branches []string) (map[string]store.ReviewRequirement, error) {
 	if s.protections == nil {
 		return nil, nil
@@ -121,7 +119,6 @@ func (s *PullService) WithThreadSubscriptions(t threadAutoSubscriber) *PullServi
 	return s
 }
 
-// Without it, links to the issues a PR's closing keywords name aren't kept.
 func (s *PullService) WithIssueStore(issues *store.IssueStore) *PullService {
 	s.issues = issues
 	return s
@@ -173,7 +170,6 @@ func (s *PullService) unresolvedCounts(ctx context.Context, pullIDs []int64) (ma
 	return counts, nil
 }
 
-// items may span repositories.
 func (s *PullService) ListRowMarkers(ctx context.Context, items []store.PullListItem) (map[int64]RowMarkers, error) {
 	var open []store.PullListItem
 	ids := []int64{}
@@ -217,14 +213,12 @@ type PullListRow struct {
 	CITotal      int
 	CommentCount int
 	RowMarkers
-	// ReviewState is "changes_requested", "approved", "required" or "none"; empty unless the PR is open and not a draft.
 	ReviewState   string
 	Reviewers     []model.PullReview
 	LabelChips    []model.Label
 	AssigneeChips []model.User
 }
 
-// The totals ignore any filter.
 func (s *PullService) CountByState(ctx context.Context, owner, repoName string) (store.PullStateCounts, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -276,8 +270,6 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 		return nil, fmt.Errorf("review states: %w", err)
 	}
 
-	// Batch the per-PR sidebar lookups so the list page issues a constant
-	// number of queries rather than one set per row.
 	var reviewsByPull map[int64][]model.PullReview
 	if s.reviewStore != nil {
 		if reviewsByPull, err = s.reviewStore.ListByPullIDs(ctx, pullIDs); err != nil {
@@ -354,8 +346,6 @@ var (
 	ErrPullForbidden  = fmt.Errorf("forbidden: cannot open pull requests on this repository")
 	ErrPullIntoMirror = errors.New("pull mirrors are read-only")
 
-	// ErrPullHeadNotInTree refuses a head repository that is not the base or one of its forks, directly or through a
-	// shared source.
 	ErrPullHeadNotInTree     = errors.New("the head repository must be in the same fork network as the base")
 	ErrPullHeadBranchMissing = errors.New("the head branch can't be read from the head repository")
 	ErrPullNoChanges         = errors.New("the base branch already has everything on the head branch")
@@ -366,14 +356,11 @@ func (s *PullService) Create(ctx context.Context, owner, repoName string, author
 	return s.CreateFromHead(ctx, owner, repoName, "", authorID, title, body, head, base, isDraft, targets)
 }
 
-// headRepo is "owner/name", a repository in the base's fork tree. Empty, or the base itself, means a same-repository
-// pull request.
 func (s *PullService) CreateFromHead(ctx context.Context, owner, repoName, headRepo string, authorID int64, title, body, head, base string, isDraft bool, targets []string) (*model.PullRequest, error) {
 	return s.create(ctx, owner, repoName, headRepo, authorID, title, body, head, base, isDraft, targets, true)
 }
 
-// CreateLanded opens a same-repository pull request whose head may already be in base, as the seed's merged features
-// are: their history is written before the pull request that merges them, so ErrPullNoChanges would refuse them.
+// Skips the ErrPullNoChanges check: the seed writes a merged feature's history before the pull request that merges it.
 func (s *PullService) CreateLanded(ctx context.Context, owner, repoName string, authorID int64, title, body, head, base string) (*model.PullRequest, error) {
 	return s.create(ctx, owner, repoName, "", authorID, title, body, head, base, false, nil, false)
 }
@@ -512,7 +499,6 @@ func (s *PullService) List(ctx context.Context, owner, repoName string) ([]model
 	return s.pulls.List(ctx, repo.ID)
 }
 
-// Newest first. state is "open", "closed", "merged" or empty for every state.
 func (s *PullService) ListPage(ctx context.Context, owner, repoName, state string, limit, offset int) ([]model.PullRequest, int, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -529,7 +515,6 @@ func (s *PullService) Get(ctx context.Context, owner, repoName string, number in
 	return s.pulls.GetByNumber(ctx, repo.ID, number)
 }
 
-// Returns "" if valid, or a human-readable error string.
 func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 	if pr.State != model.PRStateOpen {
 		return "auto-merge requires an open pull request"
@@ -574,8 +559,7 @@ func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName stri
 	return nil
 }
 
-// Leaves no auto-merge armed with a method the settings no longer allow, which would fire and be refused. The settings
-// editor is the actor of each timeline event.
+// An auto-merge left armed with a method the settings no longer allow would fire and be refused.
 func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int64, settings model.PullSettings, actorID int64, actorName string) error {
 	open, err := s.pulls.ListOpen(ctx, repoID)
 	if err != nil {
@@ -754,7 +738,6 @@ func (s *PullService) WithMentionStore(m *store.MentionStore) *PullService {
 	return s
 }
 
-// mode is one of "created", "assigned", "review_requested", "mentioned"; state is "open" or "closed".
 func (s *PullService) ListForUser(ctx context.Context, userID int64, mode, state string) ([]store.PullListItem, error) {
 	if state != "closed" {
 		state = "open"
@@ -783,18 +766,17 @@ func (s *PullService) ListInvolving(ctx context.Context, userID int64, f store.L
 	return s.pulls.ListInvolving(ctx, userID, f)
 }
 
-// ReviewStatesByIDs is each pull request's review state without any branch's required-review rule, so "required" never
-// appears: a cross-repository list has no one repository's rules to apply. Keyed by pull request ID.
+// No branch's required-review rule is applied, so "required" never appears: a cross-repository list has no one
+// repository's rules to apply.
 func (s *PullService) ReviewStatesByIDs(ctx context.Context, pullIDs []int64) (map[int64]string, error) {
 	return s.pulls.ReviewStates(ctx, pullIDs, nil)
 }
 
-// Keyed "mode:state" (e.g. "created:open") across all four filters and both states.
+// Keyed "mode:state", e.g. "created:open".
 func (s *PullService) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
 	return s.pulls.CountsForUser(ctx, userID)
 }
 
-// Preference order: (1) CODEOWNERS matches on the repo's default branch; (2) top contributors by commit count.
 func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, base, head string, limit int) ([]model.User, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -847,7 +829,6 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 	return s.userStore.GetManyByIDs(ctx, ids)
 }
 
-// CODEOWNERS is read from the default branch. A missing one or an unreadable diff yields none.
 func (s *PullService) codeOwnersFor(ctx context.Context, repo *model.Repository, base, head string) []string {
 	if s.code == nil {
 		return nil
@@ -889,8 +870,7 @@ func TeamSlugsOf(repo *model.Repository, owners []string) []string {
 	return slugs
 }
 
-// HideUnreadableHead withholds the head repository's name from a viewer who can't read it, so a private fork isn't
-// named to the base's readers. A head that no longer exists keeps its label.
+// A private fork must not be named to the base's readers. A head that no longer exists keeps its label.
 func (s *PullService) HideUnreadableHead(ctx context.Context, pr *model.PullRequest, viewerID *int64) {
 	if !pr.CrossRepo || pr.HeadRepoID == nil {
 		return
@@ -903,7 +883,6 @@ func (s *PullService) HideUnreadableHead(ctx context.Context, pr *model.PullRequ
 	pr.HeadRepoHidden = true
 }
 
-// A network with more writable repositories than this is cut short.
 const maxHeadRepoChoices = 200
 
 func (s *PullService) HeadRepoChoices(ctx context.Context, base *model.Repository, userID int64) ([]model.Repository, error) {

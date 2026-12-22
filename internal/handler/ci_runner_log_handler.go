@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// A token that has died with its Job is a 401, one for another Job a 403.
 func (h *Handler) jobTokenAuth(w http.ResponseWriter, r *http.Request) (*service.JobToken, bool) {
 	id, ok := runnerJobID(w, r)
 	if !ok {
@@ -33,7 +32,6 @@ func (h *Handler) jobTokenAuth(w http.ResponseWriter, r *http.Request) (*service
 	return tok, true
 }
 
-// The per-job token authenticates the request, so a Job can write only its own log.
 func (h *Handler) RunnerPostLog(w http.ResponseWriter, r *http.Request) {
 	tok, ok := h.jobTokenAuth(w, r)
 	if !ok {
@@ -69,7 +67,6 @@ func (h *Handler) RunnerPostLog(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// The runner uploads before it finishes the Job, since the token dies with it.
 func (h *Handler) RunnerUploadArtifact(w http.ResponseWriter, r *http.Request) {
 	tok, ok := h.jobTokenAuth(w, r)
 	if !ok {

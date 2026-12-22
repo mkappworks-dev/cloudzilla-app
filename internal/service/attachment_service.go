@@ -80,7 +80,6 @@ func (s *AttachmentService) Get(ctx context.Context, token string) (*model.Attac
 	return a, err
 }
 
-// Open returns storage.ErrNotFound when the row outlived its object.
 func (s *AttachmentService) Open(ctx context.Context, a *model.Attachment) (io.ReadCloser, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -88,7 +87,6 @@ func (s *AttachmentService) Open(ctx context.Context, a *model.Attachment) (io.R
 	return s.backend.Get(ctx, a.StorageKey)
 }
 
-// A failure to delete one object leaves its row for the sweep to retry.
 func (s *AttachmentService) DeleteForRepo(ctx context.Context, repoID int64) error {
 	list, err := s.attachments.ListByRepo(ctx, repoID)
 	if err != nil {
@@ -102,8 +100,6 @@ func (s *AttachmentService) DeleteForRepo(ctx context.Context, repoID int64) err
 	return nil
 }
 
-// Sweep deletes attachments of repos that no longer exist, and uploads older than grace that no stored markdown
-// references: ones never used, or whose comment was edited or deleted.
 func (s *AttachmentService) Sweep(ctx context.Context, grace time.Duration) (int, error) {
 	deleted := 0
 	for {

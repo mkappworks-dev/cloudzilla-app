@@ -10,7 +10,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// Captures raw git-level state only; branch protection / required checks / reviews are layered on top by the PR handler.
 type Mergeability struct {
 	BaseRef      string
 	HeadRef      string
@@ -19,7 +18,7 @@ type Mergeability struct {
 	HasConflicts bool
 	// ConflictPaths names the paths that conflict, sorted; empty for unrelated histories, which conflict wholesale.
 	ConflictPaths []string
-	MergeBase     string // SHA, empty if no common ancestor
+	MergeBase     string
 }
 
 func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, head string) (Mergeability, error) {
@@ -47,8 +46,7 @@ func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, h
 	return m, err
 }
 
-// HeadAddsCommits reports whether head has a commit base lacks, the condition for a pull request to have anything to
-// merge. An unresolvable base counts as true: the caller has no better answer than to let the request proceed.
+// An unresolvable base counts as true: the caller has no better answer than to let the request proceed.
 func (s *CodeService) HeadAddsCommits(ctx context.Context, owner, repoName, base string, head plumbing.Hash) (bool, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -123,7 +121,6 @@ func mergeabilityOf(repo *gogit.Repository, base, head string, baseCommit, headC
 	}, nil
 }
 
-// Counts commits reachable from `to` but not from `from`.
 func countCommitsBetween(repo *gogit.Repository, from, to *object.Commit) (int, error) {
 	commits, err := commitRange(repo, from.Hash, to.Hash)
 	return len(commits), err

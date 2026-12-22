@@ -29,7 +29,6 @@ func TestInvitationStore_SecondaryAddressIsTaken(t *testing.T) {
 		t.Errorf("Create for a secondary address: err = %v, want ErrEmailTaken", err)
 	}
 
-	// An invitation that predates the secondary address is dead too.
 	late := "late_" + sfx + "@test.invalid"
 	_, token := testutil.SeedInvitation(t, db, late, time.Now().Add(time.Hour))
 	if _, err := s.GetUsableByToken(ctx, token); err != nil {

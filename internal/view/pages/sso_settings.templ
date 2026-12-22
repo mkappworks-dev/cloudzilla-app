@@ -411,7 +411,6 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 	</div>
 }
 
-// Posts the provider's settings form too, through hx-include; the footer's button submits it.
 templ ssoTestForm(provider, name string) {
 	<form
 		id={ "sso-" + provider + "-test-form" }
@@ -479,7 +478,6 @@ func samlEncryptionCert(cfg *model.SSOConfig) string {
 // ssoExampleClass keeps an example value from reading as a saved one.
 const ssoExampleClass = "placeholder:text-muted-foreground/55"
 
-// The checkbox state drives the words, so they follow a toggle at once.
 templ ssoSwitchState() {
 	<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span>
 	<span aria-hidden="true" class="hidden w-6 text-[12px] font-medium text-foreground group-has-checked:inline">On</span>

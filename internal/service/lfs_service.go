@@ -48,7 +48,6 @@ var (
 
 var lfsOID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// ValidLFSOID reports whether oid is a lowercase sha256, the only hash LFS uses here.
 func ValidLFSOID(oid string) bool { return lfsOID.MatchString(oid) }
 
 // The zero value is anonymous.
@@ -121,7 +120,6 @@ func (s *LFSService) WithQuota(q *QuotaService) *LFSService {
 
 func (s *LFSService) Enabled() bool { return s.cfg.Enabled }
 
-// Href is the public URL of repo's LFS endpoint, without the /info/lfs suffix.
 func (s *LFSService) Href(owner, name string) string {
 	return s.baseURL + "/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + ".git"
 }
@@ -322,7 +320,6 @@ func (s *LFSService) LinkedSize(ctx context.Context, repoID int64, oid string) (
 	return size, ok, nil
 }
 
-// The caller closes the reader.
 func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid string) (io.ReadCloser, int64, error) {
 	if s.backend == nil {
 		return nil, 0, ErrStorageUnconfigured
@@ -345,8 +342,6 @@ func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid strin
 	return rc, size, nil
 }
 
-// MergeObjects returns the oids among pointers that headRepoID links, which a merge into base has to link. It refuses
-// with a *QuotaError when they would take base's owner past its quota.
 func (s *LFSService) MergeObjects(ctx context.Context, base *model.Repository, headRepoID int64, pointers []LFSObject) ([]string, error) {
 	oids := make([]string, len(pointers))
 	for i, p := range pointers {
@@ -366,7 +361,6 @@ func (s *LFSService) MergeObjects(ctx context.Context, base *model.Repository, h
 	return out, nil
 }
 
-// Link gives repoID objects the Instance already stores.
 func (s *LFSService) Link(ctx context.Context, repoID int64, oids []string) error {
 	for _, oid := range oids {
 		if _, err := s.lfs.LinkStored(ctx, repoID, oid); err != nil {

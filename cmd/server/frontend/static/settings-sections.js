@@ -69,8 +69,7 @@
     groups.forEach(function (els, s) {
       els.forEach(function (el) { el.style.display = s === start ? '' : 'none'; });
     });
-    // The highlighted link is the one for the requested anchor, else the first link into this group. The sidebar and
-    // the picker each hold a copy of every link, so both copies are styled.
+    // The sidebar and the picker each hold a copy of every link, so both copies are styled.
     var active = null;
     links.forEach(function (a) {
       var el = document.getElementById(a.getAttribute('href').slice(1));

@@ -45,21 +45,17 @@ func TestEventStore_FeedCounts(t *testing.T) {
 	}
 
 	es := store.NewEventStore(db)
-	// No repo: counted only under "yours".
 	for i := 0; i < 3; i++ {
 		if err := es.Record(ctx, &model.Event{ActorID: aliceID, ActorName: "alice", EventType: model.EventPush}); err != nil {
 			t.Fatalf("record alice event: %v", err)
 		}
 	}
-	// Alice owns the repo: under "all", not "watching".
 	if err := es.Record(ctx, &model.Event{ActorID: bobID, ActorName: "bob", RepoID: &aliceRepo, EventType: model.EventPush}); err != nil {
 		t.Fatalf("record alice-repo event: %v", err)
 	}
-	// Alice watches the repo: under "all" and "watching".
 	if err := es.Record(ctx, &model.Event{ActorID: bobID, ActorName: "bob", RepoID: &watchedRepo, EventType: model.EventPush}); err != nil {
 		t.Fatalf("record watched-repo event: %v", err)
 	}
-	// Unrelated repo: under none of alice's scopes.
 	if err := es.Record(ctx, &model.Event{ActorID: bobID, ActorName: "bob", RepoID: &bobRepo, EventType: model.EventPush}); err != nil {
 		t.Fatalf("record bob-repo event: %v", err)
 	}

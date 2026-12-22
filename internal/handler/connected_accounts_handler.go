@@ -37,8 +37,7 @@ func (h *Handler) ConnectGoogle(w http.ResponseWriter, r *http.Request) {
 		Secure:   h.Cfg.Auth.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
-	// select_account makes the user pick the Google account to connect, instead of
-	// Google silently using whichever one this browser is signed in to.
+	// select_account stops Google silently using whichever account this browser is signed in to.
 	authURL := h.googleOAuthConfig().AuthCodeURL(state, oauth2.SetAuthURLParam("prompt", "select_account"))
 	// 303, not 307, so the browser does not re-send the password form to Google.
 	http.Redirect(w, r, authURL, http.StatusSeeOther)

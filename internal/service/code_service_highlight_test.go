@@ -73,7 +73,6 @@ func headOf(t *testing.T, r *pullRepo, branch string) string {
 	return ref.Hash().String()
 }
 
-// A hunk around line 6 starts at " * line 3", inside a comment opened on line 1.
 func commentEditCommit(t *testing.T) (*pullRepo, *CommitDetail) {
 	t.Helper()
 	r := newPullRepo(t)

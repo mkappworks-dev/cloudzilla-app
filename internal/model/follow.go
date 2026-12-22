@@ -17,7 +17,6 @@ type FollowEntry struct {
 	FollowedAt time.Time
 }
 
-// Page is clamped to [1, TotalPages].
 type FollowPage struct {
 	Entries    []FollowEntry
 	Page       int

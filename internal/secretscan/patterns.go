@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// How sure a pattern is; the caller decides what blocks.
 type Confidence int
 
 const (
@@ -81,7 +80,6 @@ func looksRandom(v string) bool {
 	return entropy(v) >= minGenericEntropy
 }
 
-// Shannon entropy in bits per character.
 func entropy(s string) float64 {
 	counts := map[rune]int{}
 	n := 0

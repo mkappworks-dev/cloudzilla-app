@@ -51,7 +51,6 @@ func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	// Merging asks for confirmation: the primary button opens the dialog, whose Confirm button is the one that patches.
 	if patchCount := strings.Count(out, `hx-patch="/api/repos/owner/repo/pulls/1"`); patchCount != 1 {
 		t.Errorf("expected 1 hx-patch attr to PatchURL (the dialog's Confirm), got %d. out: %s", patchCount, out)
 	}
@@ -66,7 +65,6 @@ func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 			t.Errorf("expected strategy %q in output, got: %s", label, out)
 		}
 	}
-	// Each strategy item records its key into Alpine scope on click ('&#39;' is the escaped ').
 	for _, key := range []string{"ff", "merge", "squash"} {
 		if !strings.Contains(out, "strategy = &#39;"+key+"&#39;") {
 			t.Errorf("expected click handler setting strategy %q, got: %s", key, out)

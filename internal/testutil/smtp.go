@@ -17,8 +17,7 @@ type Mail struct {
 }
 
 type Mailbox struct {
-	ch chan Mail
-	// Messages NextTo passed over, in arrival order, for Next and Empty.
+	ch   chan Mail
 	held []Mail
 }
 
@@ -62,7 +61,6 @@ func (m *Mailbox) NextTo(t *testing.T, addr string) Mail {
 	}
 }
 
-// Includes messages that arrive within wait.
 func (m *Mailbox) Drain(wait time.Duration) []Mail {
 	got := m.held
 	m.held = nil

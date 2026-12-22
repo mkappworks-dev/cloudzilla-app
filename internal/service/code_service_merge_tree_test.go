@@ -197,8 +197,6 @@ func TestApplySuggestion_KeepsSubmodules(t *testing.T) {
 	})
 }
 
-// commitEntry commits hash at path on branch with any mode, where CommitFile
-// writes only regular files, and returns the new tip.
 func (r *tipTestRepo) commitEntry(t *testing.T, branch, path string, mode filemode.FileMode, hash plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	parent := branchTip(t, r.repo, branch)

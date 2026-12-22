@@ -1,5 +1,4 @@
-// A MarkdownEditor's saved-reply button loads the viewer's replies into its menu and inserts the chosen one at the
-// caret. The list is fetched on every open, so a reply saved in another tab shows up without a reload.
+// The list is fetched on every open, so a reply saved in another tab shows up without a reload.
 (function () {
   function close(root, refocus) {
     var menu = root.querySelector('[data-saved-replies-menu]');

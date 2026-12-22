@@ -110,7 +110,6 @@ func (s *seeder) seedBoard(r *seedRepo, name string, closed bool) error {
 		s.report.Cards++
 	}
 
-	// Converting turns the note into a real issue, which the report counts with the rest.
 	note, err := svc.CreateCard(s.ctx, p.ID, cols[2], actor.ID, model.CardDetails{
 		Title: "Document the upgrade path", Description: "Promoted to an issue once scoped.", AssigneeIDs: assignees, LabelIDs: labels,
 	})

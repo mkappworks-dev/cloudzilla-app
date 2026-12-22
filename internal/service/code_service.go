@@ -21,8 +21,6 @@ var ErrEmptyRepo = errors.New("repository is empty")
 
 var ErrRefNotFound = errors.New("ref not found")
 
-// ErrRefMoved means a branch moved between reading its tip and advancing it,
-// so the new commit was not applied. Handlers answer 409.
 var ErrRefMoved = gitref.ErrMoved
 
 type BranchInfo struct {
@@ -58,14 +56,12 @@ type CodeLine struct {
 type CodeService struct {
 	cfg config.GitConfig
 	// Keyed by treeCacheKey, holding treeCacheEntry. The TTL is enforced at read time.
-	treeCache sync.Map
-	// Best-effort insert counter that drives the treeCacheMaxKeys-bounded eviction sweep.
+	treeCache     sync.Map
 	treeCacheKeys int64
 	divergences   boundedCache[divergenceKey, divergenceEntry]
 	tips          boundedCache[plumbing.Hash, tipCommit]
-	// signatures is nil until WithSignatures; commits then carry a zero SignatureResult.
-	signatures *SignatureService
-	commits    serverCommitter
+	signatures    *SignatureService
+	commits       serverCommitter
 }
 
 func (s *CodeService) WithServerCommits(ctx context.Context, c serverCommitter) *CodeService {
@@ -109,8 +105,7 @@ func openRepoAt(path string, err error) (*gogit.Repository, error) {
 	return gogit.PlainOpen(path)
 }
 
-// displayRef is what to build URLs with: the branch or tag name, the full SHA, or HEAD's branch. Priority: branch → tag
-// → SHA → HEAD.
+// displayRef is what to build URLs with: the branch or tag name, the full SHA, or HEAD's branch.
 func (s *CodeService) ResolveRef(ctx context.Context, owner, repoName, ref string) (commit *object.Commit, displayRef string, err error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

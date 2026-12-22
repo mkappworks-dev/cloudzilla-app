@@ -40,8 +40,7 @@ var (
 
 const MaxPinnedRepos = 6
 
-// bcrypt's input limit. Hashing longer passwords fails with bcrypt.ErrPasswordTooLong, so forms check this first to
-// give a clear message.
+// bcrypt's input limit: hashing a longer password fails, so forms check this first to give a clear message.
 const MaxPasswordBytes = 72
 
 const MinPasswordLen = 8
@@ -83,19 +82,16 @@ func (s *UserService) WithNoreplyHostFrom(baseURL string) *UserService {
 	return s
 }
 
-// r can email a code to accounts with no password or 2FA.
 func (s *UserService) WithReauth(r *ReauthService) *UserService {
 	s.reauth = r
 	return s
 }
 
-// Without it, a password change mails no notice.
 func (s *UserService) WithSecurityNotices(e *EmailService) *UserService {
 	s.notices = e
 	return s
 }
 
-// Without it, new and changed addresses get no verification email.
 func (s *UserService) WithEmailVerification(v *EmailVerificationService) *UserService {
 	s.verifier = v
 	return s
@@ -171,8 +167,6 @@ func (s *UserService) GetByUsername(ctx context.Context, username string) (*mode
 	return s.store.GetByUsername(ctx, username)
 }
 
-// Creates the account and redeems inv atomically. It returns ErrInvitationUnusable if inv was redeemed, expired, or its
-// email registered since it was loaded.
 func (s *UserService) CreateFromInvitation(ctx context.Context, inv *model.Invitation, username, password string) (*model.User, error) {
 	if err := ValidateOwnerName(username); err != nil {
 		return nil, err
@@ -195,7 +189,6 @@ func (s *UserService) CreateFromInvitation(ctx context.Context, inv *model.Invit
 	return u, nil
 }
 
-// CreateByAdmin creates a local account nobody knows the password of; the admin hands over a reset link instead.
 // The hash is of random bytes, not empty: an empty hash marks a single sign-on account, which IssueLink refuses.
 // is_invited keeps allow_login = false from locking out an account an admin just made.
 func (s *UserService) CreateByAdmin(ctx context.Context, username, email, name string) (*model.User, error) {
@@ -248,7 +241,6 @@ type OAuthLogin struct {
 	Link *OAuthLink
 }
 
-// An identity waiting to be linked to the account UserID.
 type OAuthLink struct {
 	UserID   int64
 	Email    string
@@ -341,7 +333,6 @@ func (s *UserService) UpdateNotificationPrefs(ctx context.Context, userID int64,
 	return s.store.UpdateNotificationPrefs(ctx, userID, p)
 }
 
-// An ID outside its mode's catalog saves the default.
 func (s *UserService) UpdateCodeThemes(ctx context.Context, userID int64, light, dark string) error {
 	return s.store.UpdateCodeThemes(ctx, userID, highlight.NormalizeLight(light), highlight.NormalizeDark(dark))
 }
@@ -478,39 +469,33 @@ func (s *UserService) GenerateTokenForUser(ctx context.Context, userID int64) (s
 	return s.generateJWT(u)
 }
 
-// WithAvatars removes a deleted user's avatar object.
 func (s *UserService) WithAvatars(a *AvatarService) *UserService {
 	s.avatars = a
 	return s
 }
 
-// WithWorkflowLogs removes the CI logs and artifacts of a deleted user's repos.
 func (s *UserService) WithWorkflowLogs(l *WorkflowLogService) *UserService {
 	s.workflowLogs = l
 	return s
 }
 
-// WithPackages removes the generic package objects under a deleted user's path.
 func (s *UserService) WithPackages(p *PackageService) *UserService {
 	s.packages = p
 	return s
 }
 
-// WithExports removes a deleted user's export objects.
 func (s *UserService) WithExports(e *ExportService) *UserService {
 	s.exports = e
 	return s
 }
 
-// Required by PinRepo and PinnedRepos, which apply repo visibility, and by DeleteUser, which removes the user's repo
-// directories.
+// Required by PinRepo, PinnedRepos and DeleteUser.
 func (s *UserService) WithRepoService(repos *RepoService) *UserService {
 	s.repos = repos
 	return s
 }
 
-// The pins viewerID can read, in pin order. Stored IDs of deleted repos are skipped rather than erroring, since
-// deletion doesn't unpin.
+// Stored IDs of deleted repos are skipped rather than erroring, since deletion doesn't unpin.
 func (s *UserService) PinnedRepos(ctx context.Context, userID int64, viewerID *int64) ([]model.Repository, error) {
 	ids, err := s.store.GetPinnedRepoIDs(ctx, userID)
 	if err != nil {
@@ -520,7 +505,6 @@ func (s *UserService) PinnedRepos(ctx context.Context, userID int64, viewerID *i
 	return visible, err
 }
 
-// Returns the pins viewerID can read, in pin order, and the IDs of the rest.
 func (s *UserService) splitPins(ctx context.Context, ids []int64, viewerID *int64) ([]model.Repository, []int64, error) {
 	visible := make([]model.Repository, 0, len(ids))
 	var hidden []int64
@@ -575,7 +559,6 @@ func (s *UserService) PinRepo(ctx context.Context, userID, repoID int64) error {
 	return nil
 }
 
-// A no-op when repoID is not pinned.
 func (s *UserService) UnpinRepo(ctx context.Context, userID, repoID int64) error {
 	return s.store.RemovePinnedRepo(ctx, userID, repoID)
 }
@@ -592,8 +575,7 @@ func (s *UserService) RevokeSessions(ctx context.Context, userID int64) (string,
 	return s.generateJWT(u)
 }
 
-// c must hold the current password, and the two-factor code when 2FA is on. Every session ends, including the caller's;
-// the returned token starts a new one.
+// Every session ends, including the caller's; the returned token starts a new one.
 func (s *UserService) ChangePassword(ctx context.Context, userID int64, c Confirmation, newPassword string) (string, error) {
 	switch {
 	case len(newPassword) < MinPasswordLen:
@@ -625,12 +607,10 @@ func (s *UserService) ChangePassword(ctx context.Context, userID int64, c Confir
 	return s.generateJWT(u)
 }
 
-// What a live session's JWT must carry, and the user's current role.
 func (s *UserService) SessionState(ctx context.Context, userID int64) (model.SessionState, error) {
 	return s.store.SessionState(ctx, userID)
 }
 
-// What a live session's JWT must carry; see RevokeSessions.
 func (s *UserService) SessionVersion(ctx context.Context, userID int64) (int, error) {
 	return s.store.SessionVersion(ctx, userID)
 }

@@ -40,8 +40,6 @@ func (in *osvInput) add(data []byte, readErr error) {
 	in.docs = append(in.docs, doc)
 }
 
-// readOSVInput reads a directory (recursively, .json and .zip files), a zip, a single .json file, or an https URL of
-// a zip. client is used only for a URL; nil means a default client.
 func readOSVInput(ctx context.Context, from string, client *http.Client) (osvInput, error) {
 	var in osvInput
 	switch {

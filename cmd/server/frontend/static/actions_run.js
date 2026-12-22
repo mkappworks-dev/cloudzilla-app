@@ -1,7 +1,6 @@
 (function () {
   var query = '', matchCase = false, matches = [], total = 0, capped = false, current = 0, searchFailed = false;
 
-  // The window route renders the log body for other lines; the page swaps it in and keeps the Steps the reader opened.
   function loadWindow(url, then) {
     var body = document.getElementById('job-log');
     if (!body) return;
@@ -66,7 +65,6 @@
   var anchorTried = '';
   var selAnchor = 0;
 
-  // "#L10" or "#L10-L25" as [from, to], from <= to; null for any other hash.
   function parseRange(hash) {
     var m = /^#L(\d+)(?:-L(\d+))?$/.exec(hash);
     if (!m) return null;
@@ -272,7 +270,6 @@
     }
   });
 
-  // The toggle is an attribute on the Job, so rows a window load or the live tail adds follow it with no script.
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-ts-toggle]')) return;
     var job = document.getElementById('job');

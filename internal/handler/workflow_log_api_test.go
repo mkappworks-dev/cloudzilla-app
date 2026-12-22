@@ -298,7 +298,6 @@ func TestWorkflowLogWindow_NeverRendersMoreThanTheCap(t *testing.T) {
 	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, numberedLines(7000)), http.StatusOK)
 	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
 
-	// Loading later from a window that already holds 5,000 lines drops the earliest lines to stay at the cap.
 	body := e.raw(t, http.MethodGet, win+"?start=0&end=6000&dir=after", e.r.owner.token, "", nil).Body.String()
 	if hasRow(body, 1000) || !hasRow(body, 1001) || !hasRow(body, 6000) || hasRow(body, 6001) {
 		t.Errorf("dir=after should keep the last 5,000 lines of 1–6000")

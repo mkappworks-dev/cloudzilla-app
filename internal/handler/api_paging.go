@@ -19,8 +19,6 @@ type pageParams struct{ page, perPage int }
 
 func (p pageParams) offset() int { return (p.page - 1) * p.perPage }
 
-// A per_page over maxPerPage is capped rather than refused; anything that isn't a positive integer is an error message
-// for a 400.
 func parsePageParams(q url.Values) (pageParams, string) {
 	p := pageParams{page: 1, perPage: defaultPerPage}
 	if v := q.Get("page"); v != "" {

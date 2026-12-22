@@ -9,10 +9,9 @@ import (
 )
 
 type repoNewSelectOption struct {
-	Value      string
-	Label      string
-	Visibility string // owner options only: the owner's default repo visibility
-	// DisabledReason, when set, shows the option but makes it unselectable.
+	Value          string
+	Label          string
+	Visibility     string
 	DisabledReason string
 }
 

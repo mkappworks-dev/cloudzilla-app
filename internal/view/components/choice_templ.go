@@ -12,7 +12,6 @@ import templruntime "github.com/a-h/templ/runtime"
 // The border and ring are needed: a fill alone was invisible in dark.
 const ChoiceSelectedClass = "border-primary ring-1 ring-primary bg-primary/10 text-foreground"
 
-// ChoiceCheck sits on the picked option; the link's aria-current says the same to a screen reader.
 func ChoiceCheck() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

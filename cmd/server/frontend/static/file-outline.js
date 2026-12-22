@@ -1,4 +1,3 @@
-// aria-current="location" marks the entry of the diff nearest the top. The links work without this script.
 (function () {
   var nav = document.currentScript.closest('nav');
   var outline = nav.querySelector('details');

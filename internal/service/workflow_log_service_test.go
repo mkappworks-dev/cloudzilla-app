@@ -19,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// Tracks the keys it holds, so a test can fail a write or run code between a write and the row that follows it.
 type faultBackend struct {
 	storage.Backend
 	mu       sync.Mutex
@@ -383,7 +382,6 @@ func TestWorkflowLog_RetentionDeletesExpiredObjectsAndKeepsRunsAndStatuses(t *te
 		t.Fatal(err)
 	}
 	e.append(1, 0, "recent\n")
-	// Age the first chunk and the "old" artifact past their retention; the others stay.
 	e.exec(`UPDATE workflow_log_chunks SET created_at = NOW() - INTERVAL '2 days' WHERE seq = 0`)
 	e.exec(`UPDATE workflow_artifacts SET expires_at = NOW() - INTERVAL '1 minute' WHERE name = 'old'`)
 	statusBefore, _ := e.status(e.runRow.SHA, "ci/test")
@@ -432,7 +430,6 @@ func TestWorkflowLog_RepoPurgeAndUserDeleteRemoveTheObjects(t *testing.T) {
 		t.Errorf("after purge: %d objects left", e.backend.held())
 	}
 
-	// A user delete cascades the repos' rows away; the orphan pass finds what they left.
 	e2 := newLogEnv(t, nil)
 	e2.append(0, 0, "x\n")
 	if _, err := e2.svcs.WorkflowLog.UploadArtifact(testCtx, e2.tok, "a", zipOf(5)); err != nil {

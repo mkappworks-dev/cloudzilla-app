@@ -64,8 +64,8 @@ func (s *UserStore) CreateFromSignupToken(ctx context.Context, u *model.User, to
 }
 
 // claim and the insert share one transaction, so a failed insert releases the claim and concurrent submits can't both
-// redeem one link. An email registered after the claim is reported as unusable, the rule every claim's predicate
-// already applies. after, when set, runs once u has its ID, in the same transaction.
+// redeem one link. An email registered after the claim is reported as unusable, the rule every claim's predicate already
+// applies.
 func (s *UserStore) insertClaimed(ctx context.Context, op string, u *model.User, emailVerified bool, unusable error, claim func(*sql.Tx) error, after ...func(*sql.Tx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

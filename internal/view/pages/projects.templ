@@ -246,7 +246,6 @@ templ projectMenu(owner, repo string, p model.Project, triggerClass, afterDelete
 	}
 }
 
-// Shared by every projectMenu on the page: a menu's Edit item fills it through the edit-project event.
 templ editProjectDialog(owner, repoName string) {
 	@components.Dialog("edit-project-dialog") {
 		<form

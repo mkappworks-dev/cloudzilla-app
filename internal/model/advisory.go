@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// Worst first.
 const (
 	SeverityCritical = "critical"
 	SeverityHigh     = "high"
@@ -43,13 +42,11 @@ type AdvisoryEvent struct {
 	Limit        string `json:"limit,omitempty"`
 }
 
-// Affected holds the entries of one sync.
 type AdvisoryDocument struct {
 	Advisory Advisory
 	Affected []AdvisoryAffected
 }
 
-// The last sync of one package manager's advisories.
 type AdvisoryFeed struct {
 	PackageMgr    string    `db:"package_mgr"    json:"package_mgr"`
 	SyncedAt      time.Time `db:"synced_at"      json:"synced_at"`

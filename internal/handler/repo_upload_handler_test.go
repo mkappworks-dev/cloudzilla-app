@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// path is the file_path sent with the file, "" for none.
 type testUpload struct {
 	name, path string
 	data       []byte
@@ -79,7 +78,6 @@ func postMultipart(h http.Handler, token, path, contentType string, body []byte)
 }
 
 // Posts as a signed-in browser does: session and CSRF cookies, the token as the first part and no X-CSRF-Token header.
-// Returns how many body bytes were read.
 func postBrowserFiles(t *testing.T, api http.Handler, r raceRepo, files ...testUpload) (*httptest.ResponseRecorder, int) {
 	t.Helper()
 	const csrfToken = "browser-csrf-token"
@@ -498,8 +496,7 @@ func TestSubmitNewFile_IgnoresAFilePart(t *testing.T) {
 
 var formFieldName = regexp.MustCompile(`name="([a-z_]+)"`)
 
-// Encodes the form in the order the page's DOM gives its fields, as a browser posts it: values fills the named fields, and
-// the files go where the file input is, each file_path before them when withPaths.
+// Encodes the form in the order the page's DOM gives its fields, as a browser posts it.
 func pageOrderBody(t *testing.T, page string, values map[string]string, withPaths bool, files ...testUpload) (contentType string, body []byte) {
 	t.Helper()
 	start := strings.Index(page, `id="upload-form"`)

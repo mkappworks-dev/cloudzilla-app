@@ -73,7 +73,6 @@ func (s *TeamStore) ListByOrg(ctx context.Context, orgID int64) ([]model.Team, e
 	return teams, rows.Err()
 }
 
-// Update returns sql.ErrNoRows when the team isn't in orgID.
 func (s *TeamStore) Update(ctx context.Context, orgID, id int64, name, slug, description string) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE teams SET name = $3, slug = $4, description = $5 WHERE id = $2 AND org_id = $1`,
@@ -165,7 +164,6 @@ func (s *TeamStore) ListMembers(ctx context.Context, teamID int64) ([]model.Team
 
 var ErrRepoNotInOrg = errors.New("repository does not belong to the team's organization")
 
-// repoID must be a live repo of orgID.
 func (s *TeamStore) SetRepoGrant(ctx context.Context, orgID, teamID, repoID int64, role string) error {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO team_repos (team_id, repo_id, role)

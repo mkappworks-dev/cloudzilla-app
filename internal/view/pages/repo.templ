@@ -123,7 +123,6 @@ templ Repo(data view.RepoData) {
 
 			<div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
-				// x-data drives the "Go to file" filter.
 				<div
 					class="flex flex-col gap-6 min-w-0"
 					x-data={ "{ q: '', files: " + fileListJSON(data.AllFiles) + " }" }
@@ -442,7 +441,6 @@ templ Repo(data view.RepoData) {
 	}
 }
 
-// Skips drafts, so a writer's draft never features as released.
 func featuredRelease(rels []model.Release) model.Release {
 	for _, r := range rels {
 		if !r.IsDraft {
@@ -576,7 +574,6 @@ func repoHomeRefHref(owner, repoName, defaultBranch string) func(string) templ.S
 	}
 }
 
-// Lowercased for the Alpine-driven "Go to file" finder's no-match check.
 func fileListJSON(files []string) string {
 	lower := make([]string, len(files))
 	for i, f := range files {
@@ -613,7 +610,6 @@ func releaseDisplayTime(r model.Release) time.Time {
 	return r.CreatedAt
 }
 
-// Falls back to email local-part, then "anonymous".
 func contributorDisplayName(c service.ContributorStat) string {
 	if name := strings.TrimSpace(c.Name); name != "" {
 		return name

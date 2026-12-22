@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Production code only ever sees bare repos under ReposRoot, so this mirrors that exactly.
 func newTestRepoWithCommits(t *testing.T, owner, name string, times []time.Time) *CodeService {
 	t.Helper()
 	return newTestRepoWithCommitsBy(t, owner, name, "tester@example.com", times)
@@ -45,7 +44,6 @@ func newTestRepoWithCommitsBy(t *testing.T, owner, name, email string, times []t
 
 	for i, when := range times {
 		filename := filepath.Join(workDir, "f.txt")
-		// Distinct content per commit so the worktree has something to add.
 		body := strconv.Itoa(i) + ":" + when.Format(time.RFC3339Nano)
 		if err := os.WriteFile(filename, []byte(body), 0o644); err != nil {
 			t.Fatalf("write file: %v", err)
@@ -65,7 +63,6 @@ func newTestRepoWithCommitsBy(t *testing.T, owner, name, email string, times []t
 	}); err != nil {
 		t.Fatalf("create remote: %v", err)
 	}
-	// PlainInit defaults to master.
 	if err := work.Push(&gogit.PushOptions{
 		RemoteName: "bare",
 		RefSpecs:   []gitconfig.RefSpec{"refs/heads/master:refs/heads/master"},

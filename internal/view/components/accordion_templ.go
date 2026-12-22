@@ -65,9 +65,6 @@ func Accordion(attrs templ.Attributes) templ.Component {
 	})
 }
 
-// Native <details>/<summary> gives keyboard access with no JS. Items open
-// independently; give siblings the same `name` via attrs for single-open
-// (native in Chrome 120+, Safari 17.2+, Firefox 130+).
 func AccordionItem(attrs templ.Attributes) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

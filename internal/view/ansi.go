@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// Class is empty for plain text.
 type LogSpan struct {
 	Text  string
 	Class string
@@ -14,7 +13,7 @@ type LogSpan struct {
 
 var ansiSeq = regexp.MustCompile("\x1b\\[([0-9;]*)([A-Za-z])")
 
-// ansiTone is the token the eight standard colours stand for; index is the code's last digit.
+// Indexed by the SGR colour code's last digit.
 var ansiTone = [8]string{"muted-foreground", "destructive", "success", "warning", "ring", "ring", "ring", "foreground"}
 
 type ansiState struct {
@@ -61,7 +60,6 @@ func ANSIClasses() []string {
 	return out
 }
 
-// toneOfRGB picks the standard colour nearest to a 24-bit one by hue; anything with little saturation is black or white.
 func toneOfRGB(r, g, b int) int {
 	hi, lo := max(r, g, b), min(r, g, b)
 	if hi-lo < 40 {
@@ -113,8 +111,7 @@ func toneOf256(n int) int {
 	return toneOfRGB(level(n/36), level(n/6%6), level(n%6))
 }
 
-// extendedTone reads the operands after a 38 or 48 and returns the tone (-1 when malformed) and how many parameters it
-// consumed after the 38 or 48 itself.
+// used counts the parameters after the 38 or 48 itself; tone is -1 when malformed.
 func extendedTone(ps []int) (tone, used int) {
 	if len(ps) == 0 {
 		return -1, 0

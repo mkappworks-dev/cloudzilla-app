@@ -143,10 +143,7 @@ type sameNameCopies struct {
 	firstHead, secondHead string
 }
 
-// twoDeletedCopies leaves two soft-deleted org repos named "x", created by
-// different owners, side by side, the first deleted age earlier. A
-// soft-deleted org repo does not hold its name, so only the copies' suffixes
-// tell them apart.
+// A soft-deleted org repo does not hold its name, so only the copies' suffixes tell the two apart.
 func (e repoDirsEnv) twoDeletedCopies(t *testing.T, age time.Duration) sameNameCopies {
 	t.Helper()
 	ctx := context.Background()
@@ -471,7 +468,6 @@ func TestOrgService_CreateRepo_RefusesLeftoverDir(t *testing.T) {
 	}
 }
 
-// The org holds the name, not the owner who created the repo.
 func TestOrgService_CreateRepo_SecondOwnerCannotReuseAName(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

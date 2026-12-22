@@ -45,7 +45,6 @@ func (f oauthFlow) createApp(t *testing.T, redirectURIs ...string) (*model.OAuth
 	return app, secret
 }
 
-// Sends session and CSRF cookies, as the signed-in user's browser would.
 func (f oauthFlow) browser(method, target string, form url.Values) *httptest.ResponseRecorder {
 	const csrf = "test-csrf-token"
 	var body io.Reader
@@ -86,7 +85,6 @@ func tokenRequest(form url.Values) *http.Request {
 	return req
 }
 
-// As an OAuth client's backend would: no session, no CSRF token.
 func (f oauthFlow) token(form url.Values) *httptest.ResponseRecorder {
 	rr := httptest.NewRecorder()
 	f.h.ServeHTTP(rr, tokenRequest(form))

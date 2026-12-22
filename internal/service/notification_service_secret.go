@@ -31,8 +31,7 @@ func secretAlertsURL(repo model.Repository) string {
 	return fmt.Sprintf("/%s/%s/security/secrets", repo.OwnerName, repo.Name)
 }
 
-// Sends one notification for all count findings, so a backfill sends a digest rather than a flood. alert is the first
-// of them and names the page when count is 1.
+// One notification covers all count findings, so a backfill sends a digest rather than a flood.
 func (s *NotificationService) NotifySecretAlert(ctx context.Context, repo model.Repository, alert *model.SecretScanAlert, count int) {
 	managers, err := s.repos.ListManagers(ctx, &repo)
 	if err != nil {

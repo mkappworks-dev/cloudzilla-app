@@ -7,15 +7,13 @@ import (
 	"time"
 )
 
-// The server side of OAuth flows that act on a signed-in account.
 type OAuthStateStore struct{ db *sql.DB }
 
 func NewOAuthStateStore(db *sql.DB) *OAuthStateStore {
 	return &OAuthStateStore{db: db}
 }
 
-// Replaces userID's pending state for purpose and purges every expired one. The database clock sets the expiry,
-// since Take checks it against the same clock.
+// The database clock sets the expiry, since Take checks it against the same clock.
 func (s *OAuthStateStore) Put(ctx context.Context, userID int64, purpose, stateHash string, ttl time.Duration) (time.Time, error) {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_states WHERE expires_at <= NOW()`); err != nil {
 		return time.Time{}, fmt.Errorf("oauth_state purge: %w", err)
@@ -35,7 +33,6 @@ func (s *OAuthStateStore) Put(ctx context.Context, userID int64, purpose, stateH
 	return expiresAt, nil
 }
 
-// An expired state is deleted too, and reported as sql.ErrNoRows like one that never existed.
 func (s *OAuthStateStore) Take(ctx context.Context, stateHash, purpose string) (int64, error) {
 	var userID int64
 	var live bool

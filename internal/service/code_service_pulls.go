@@ -42,7 +42,6 @@ func (s *CodeService) pullCommitObjects(ctx context.Context, owner, repoName, ba
 	return commitRange(repo, baseCommit.Hash, headCommit.Hash)
 }
 
-// maxMergeScan bounds the first-parent walk that looks for a PR's merge commit.
 const maxMergeScan = 20000
 
 // ReconstructMergedRange rebuilds the base and head tips a merged PR saw, for a PR merged before they were recorded.

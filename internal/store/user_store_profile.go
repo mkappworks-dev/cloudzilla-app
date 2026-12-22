@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Reports whether the email changed. A new address starts unverified, and links already sent to the old one stop
-// working.
 func (s *UserStore) UpdateProfile(ctx context.Context, userID int64, name, email, bio, company, location string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -120,8 +118,7 @@ func (s *UserStore) ListUsersForDigest(ctx context.Context, digestMode string) (
 	return scanFullUsers(rows)
 }
 
-// Returns the key it replaced, read under the row lock so two concurrent swaps each see the other's key. sql.ErrNoRows
-// means the user doesn't exist.
+// Returns the key it replaced, read under the row lock so two concurrent swaps each see the other's key.
 func (s *UserStore) SwapAvatarKey(ctx context.Context, userID int64, key string) (string, error) {
 	var old string
 	err := s.db.QueryRowContext(ctx,
@@ -167,7 +164,6 @@ func (s *UserStore) AvatarKeysByOwnerName(ctx context.Context, names []string) (
 	return keys, rows.Err()
 }
 
-// False means another instance already claimed the slot.
 func (s *UserStore) ClaimDigest(ctx context.Context, userID int64, slot time.Time) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET last_digest_at = $2 WHERE id = $1 AND (last_digest_at IS NULL OR last_digest_at < $2)`,

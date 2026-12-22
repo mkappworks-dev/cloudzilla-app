@@ -567,7 +567,6 @@ func TestMergeRules_ReadThePinnedHeadNotTheLiveRef(t *testing.T) {
 	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
 		t.Fatalf("checked head = %v, want nil", err)
 	}
-	// A push lands after the check: an unsigned commit touching an owned path.
 	e.commit(e.plain, "feature", "secret/x.txt", "x")
 	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
 		t.Errorf("pinned head after a later push = %v, want the verdict for the pinned commit (nil)", err)

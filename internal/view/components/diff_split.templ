@@ -26,7 +26,6 @@ templ DiffWholeTable(hunks []service.DiffHunk) {
 	</div>
 }
 
-// Its children go in the line-number gutter.
 templ SplitCell(c DiffSplitCell, right bool) {
 	if !c.Present {
 		<td class="w-12 bg-muted/30 border-r border-border"></td>
@@ -43,7 +42,6 @@ templ SplitCell(c DiffSplitCell, right bool) {
 }
 
 
-// For pages with no comments or expanders, such as a commit.
 templ DiffSplitTable(f service.FileDiff) {
 	if f.IsNew || f.IsDelete {
 		@DiffWholeTable(f.Hunks)
@@ -79,23 +77,20 @@ func DiffLineNum(line service.DiffLine) int {
 	return line.NewNum
 }
 
-// Present is false where that side has no line.
 type DiffSplitCell struct {
 	Present bool
-	Type    string // "add", "del", "ctx"
+	Type    string
 	Num     int
 	Content string
 	HTML    template.HTML
 }
 
-// WSOnly marks a pair that differs only in whitespace.
 type DiffSplitRow struct {
 	Left   DiffSplitCell
 	Right  DiffSplitCell
 	WSOnly bool
 }
 
-// Pairs index-wise within each run of deleted and added lines.
 func DiffSplitRows(lines []service.DiffLine) []DiffSplitRow {
 	var rows []DiffSplitRow
 	for i := 0; i < len(lines); {

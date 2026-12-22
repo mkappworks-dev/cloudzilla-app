@@ -66,7 +66,6 @@ func (s *StarService) CountByUser(ctx context.Context, userID int64) (int, error
 	return s.stars.CountByUser(ctx, userID)
 }
 
-// A page past the end clamps to the last one.
 func (s *StarService) ListStarred(ctx context.Context, userID int64, f model.StarFilter, page, perPage int) (model.StarPage, error) {
 	f.Sort = model.ValidStarSort(f.Sort)
 	total, err := s.stars.CountStarred(ctx, userID, f)
@@ -89,7 +88,6 @@ func (s *StarService) ListStarred(ctx context.Context, userID int64, f model.Sta
 	return model.StarPage{Repos: repos, Total: total, Page: page, TotalPages: totalPages, AnyStarred: anyStarred}, nil
 }
 
-// Covers all of userID's public starred repositories, whatever the filter.
 func (s *StarService) StarredLanguages(ctx context.Context, userID int64) ([]string, error) {
 	return s.stars.StarredLanguages(ctx, userID)
 }

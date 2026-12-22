@@ -22,8 +22,7 @@ func NewReleaseAssetStore(db *sql.DB) *ReleaseAssetStore { return &ReleaseAssetS
 
 const releaseAssetColumns = `id, release_id, repo_id, name, size, sha256, storage_key, uploader_id, created_at, download_count`
 
-// Create refuses past max assets. It locks the release row so two concurrent
-// uploads can't both pass the count.
+// Locks the release row so two concurrent uploads can't both pass the count.
 func (s *ReleaseAssetStore) Create(ctx context.Context, a *model.ReleaseAsset, max int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

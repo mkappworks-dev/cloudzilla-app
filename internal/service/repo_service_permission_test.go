@@ -58,7 +58,6 @@ func TestCanWrite_Owner_Allowed(t *testing.T) {
 func TestCanWrite_NonOwner_NoPermission_Denied(t *testing.T) {
 	svc := newPermSvc(nil)
 	repo := &model.Repository{Private: false, OwnerID: 1}
-	// Non-owner with no permissions — broken DB causes GetPermission to fail → false.
 	if svc.CanWrite(context.Background(), repo, 2) {
 		t.Error("non-owner without permission must not have write access")
 	}

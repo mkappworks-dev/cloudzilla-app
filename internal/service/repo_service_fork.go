@@ -21,9 +21,9 @@ var ErrForkIntoSourceOwner = errors.New("a repository can't be forked into the a
 var ErrForkDefaultBranchMissing = errors.New("the default branch doesn't exist, so it can't be the only branch copied")
 
 type ForkOptions struct {
-	Owner             string  // "" = the actor's account
-	Name              string  // "" = the source's name, suffixed -1, -2, … while taken
-	Description       *string // nil = the source's description
+	Owner             string
+	Name              string
+	Description       *string
 	DefaultBranchOnly bool
 }
 
@@ -104,7 +104,6 @@ func (s *RepoService) Fork(ctx context.Context, originalOwner, originalName stri
 	return forked, nil
 }
 
-// When name is "", claims the first free one of base, base-1, base-2, …
 func (s *RepoService) claimForkName(ctx context.Context, owner, base, name string) (string, string, error) {
 	if name != "" {
 		if err := ValidateRepoName(name); err != nil {
@@ -163,8 +162,7 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	return out.Close()
 }
 
-// The dropped branches' objects stay: there's no pure-Go gc, and a full fork holds them anyway. A repo with no branches
-// has nothing to prune and is left alone.
+// The dropped branches' objects stay: there's no pure-Go gc, and a full fork holds them anyway.
 func pruneToDefaultBranch(gitDir, defaultBranch string) error {
 	repo, err := gogit.PlainOpen(gitDir)
 	if err != nil {

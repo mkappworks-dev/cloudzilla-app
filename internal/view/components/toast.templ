@@ -1,7 +1,6 @@
 package components
 
-// Render once near the end of the body. Reacts to the "toast" CustomEvent and to
-// HTMX HX-Trigger headers.
+// Render once near the end of the body.
 templ ToastContainer() {
 	<div
 		id="toast-root"
@@ -51,7 +50,6 @@ templ ToastContainer() {
 				if (duration > 0) setTimeout(function(){ node.remove(); }, duration);
 			}
 			document.addEventListener('toast', function(e){ fire(e.detail); });
-			// A toast stashed before a full-page reload (sessionStorage) fires once on load.
 			try {
 				var pending = sessionStorage.getItem('cz-toast');
 				if (pending) { sessionStorage.removeItem('cz-toast'); fire(JSON.parse(pending)); }

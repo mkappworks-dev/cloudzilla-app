@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// orgCIEnv is r2Env plus an organization its owner owns, with the writer as a plain member, owning one repo.
 type orgCIEnv struct {
 	r2Env
 	org  *model.Organization
@@ -89,7 +88,6 @@ func TestOrgRunners_OwnerRegistersAndRevokesOrgScopedRunner(t *testing.T) {
 	if page := e.form(t, http.MethodGet, e.base(), e.owner.token, nil, false); !strings.Contains(page.Body.String(), "host-"+label) {
 		t.Error("the org runner is not listed in org settings")
 	}
-	// A repo's own settings revoke route must not reach an org runner.
 	repoRevoke := "/" + e.org.Name + "/svc/settings/runners/" + strconv.FormatInt(id, 10) + "/revoke"
 	if rr := e.form(t, http.MethodPost, repoRevoke, e.owner.token, nil, true); rr.Code != http.StatusNotFound {
 		t.Errorf("repo revoke of an org runner = %d, want 404", rr.Code)

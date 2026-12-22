@@ -14,7 +14,6 @@ func ctxLine(oldNum, newNum int) service.DiffLine {
 	return service.DiffLine{Type: "ctx", OldNum: oldNum, NewNum: newNum}
 }
 
-// twoHunkFile inserts new line 11 and replaces old line 40 with new line 41 in a 51-line file.
 func twoHunkFile() service.FileDiff {
 	return service.FileDiff{
 		OldPath: "app.go", NewPath: "app.go", NewLines: 51,

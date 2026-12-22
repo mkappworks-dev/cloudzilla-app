@@ -38,7 +38,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// Cleanup via user cascade.
 	t.Cleanup(func() {
 		testutil.Exec(t, db, `DELETE FROM users WHERE id = $1`, userID)
 	})
@@ -83,7 +82,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 		t.Errorf("day -1 count: want 1, got %d", d1)
 	}
 
-	// A sample whose email matches no user is skipped without an error.
 	if err := svc.Ingest(ctx, repoID, []service.CommitSample{
 		{AuthorEmail: "ghost@example.invalid", Time: now.Add(time.Hour)},
 	}); err != nil {

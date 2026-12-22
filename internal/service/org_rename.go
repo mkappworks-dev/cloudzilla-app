@@ -16,7 +16,6 @@ var (
 	ErrOrgChanged       = store.ErrOrgChanged
 )
 
-// The owner directory under the repos root and the rows move together; the old name stays reachable as an alias.
 func (s *OrgService) RenameOrg(ctx context.Context, org *model.Organization, requesterID int64, newName string) error {
 	if !s.IsOwner(ctx, org.ID, requesterID) {
 		return fmt.Errorf("only org owners can rename an organization: %w", ErrForbidden)

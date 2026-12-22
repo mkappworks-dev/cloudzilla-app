@@ -13,12 +13,12 @@ import "strconv"
 
 type RepoListRowData struct {
 	Owner, Name string
-	Description string // omitted on pages that don't show one
+	Description string
 	Private     bool
 	Template    bool
 	Archived    bool
 	Fork        bool
-	Role        string // "Owner", "Collaborator"; empty omits it
+	Role        string
 	RoleClass   string
 	Language    string
 	LangColor   string
@@ -28,7 +28,7 @@ type RepoListRowData struct {
 	ShowStats   bool
 	Stars       int
 	Forks       int
-	Commits     int // zero omits the commit count
+	Commits     int
 	Query       string
 	LiAttrs     templ.Attributes
 	// Action sits right-aligned beside the link, outside it, so a button there is not nested in the <a>.

@@ -150,7 +150,6 @@ func TestGoogleOAuthRoutes_ReauthRoundTripNeverSignsIn(t *testing.T) {
 		t.Errorf("return cookie = %q", ret.Value)
 	}
 
-	// Google reporting an error is handled before any code is redeemed.
 	cb := httptest.NewRequest(http.MethodGet, "/auth/google/callback?error=access_denied&state="+url.QueryEscape(state.Value), nil)
 	cb.AddCookie(&http.Cookie{Name: "oauth_reauth_state", Value: state.Value})
 	cb.AddCookie(&http.Cookie{Name: "cz_token", Value: session})
@@ -198,7 +197,6 @@ func TestGoogleOAuthRoutes_ProviderSignInMismatchFails(t *testing.T) {
 	}
 }
 
-// Returns the number of token exchanges.
 func fakeGoogle(t *testing.T, googleID string) *atomic.Int32 {
 	t.Helper()
 	var exchanges atomic.Int32

@@ -12,7 +12,6 @@ type RegistryStore struct{ db *sql.DB }
 
 func NewRegistryStore(db *sql.DB) *RegistryStore { return &RegistryStore{db: db} }
 
-// $1 is the user id and $2 the organization id, one of them zero.
 const ownerClause = `(($1 <> 0 AND p.owner_user_id = $1) OR ($2 <> 0 AND p.owner_org_id = $2))`
 
 func (s *RegistryStore) LinkedPackage(ctx context.Context, owner PathOwner, name string) (id, repoID int64, err error) {
@@ -71,7 +70,6 @@ func (s *RegistryStore) DeleteExpiredPending(ctx context.Context, owner PathOwne
 	return paths, rows.Err()
 }
 
-// A concurrent insert of the same key returns ErrPendingExists.
 func (s *RegistryStore) CreatePending(ctx context.Context, owner PathOwner, name string, creatorID int64, expires time.Time) (int64, error) {
 	var userID, orgID any
 	if owner.OrgID != 0 {
@@ -91,18 +89,15 @@ func (s *RegistryStore) CreatePending(ctx context.Context, owner PathOwner, name
 	return id, nil
 }
 
-// Another request created the pending package first.
 var ErrPendingExists = errors.New("pending package exists")
 
-// Bytes is how much of the spool file is committed to the session.
 type UploadSession struct {
-	ID        string
-	PackageID int64
-	UserID    int64
-	Bytes     int64
-	TempPath  string
-	CreatedAt time.Time
-	// Set while the session's package is still pending.
+	ID               string
+	PackageID        int64
+	UserID           int64
+	Bytes            int64
+	TempPath         string
+	CreatedAt        time.Time
 	PendingExpiresAt *time.Time
 }
 
@@ -168,8 +163,7 @@ func (s *RegistryStore) BlobSize(ctx context.Context, packageID int64, digest st
 	return size, nil
 }
 
-// Holds FOR SHARE on the blob row so the sweep cannot delete the object before the link commits. False means there is
-// no row.
+// Holds FOR SHARE on the blob row so the sweep cannot delete the object before the link commits.
 func (s *RegistryStore) LinkExistingBlob(ctx context.Context, packageID int64, digest string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -219,7 +213,6 @@ func linkBlob(ctx context.Context, tx *sql.Tx, packageID int64, digest string) e
 	return nil
 }
 
-// False means fromPackage has no link.
 func (s *RegistryStore) CopyBlobLink(ctx context.Context, fromPackage, toPackage int64, digest string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

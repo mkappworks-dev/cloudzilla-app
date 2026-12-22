@@ -15,8 +15,8 @@ type Tab struct {
 	Label     string
 	URL       string
 	IsActive  bool
-	Count     int    // -1 means no count badge
-	CountNote string // shown where the count would be when it isn't known, e.g. "open to count"
+	Count     int // -1 means no count badge
+	CountNote string
 }
 
 func TabBar(tabs []Tab) templ.Component {

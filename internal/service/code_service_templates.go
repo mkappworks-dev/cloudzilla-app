@@ -14,10 +14,9 @@ import (
 var reSlugDisallowed = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
 
 type IssueTemplate struct {
-	Slug  string // URL-safe key: filename without .md extension
-	Name  string // front matter name, else the filename with dashes and underscores as spaces
-	About string
-	// Title, Labels (names) and Assignees (usernames) prefill the new-issue form.
+	Slug      string
+	Name      string
+	About     string
 	Title     string
 	Labels    []string
 	Assignees []string
@@ -37,9 +36,7 @@ func templateName(filename string) string {
 	return name
 }
 
-// GetIssueTemplates reads .github/ISSUE_TEMPLATE/*.md from the default branch, falling back to
-// .github/ISSUE_TEMPLATE.md; both names match in any case. YAML issue forms are not read. Returns nil
-// (not an error) if no templates exist.
+// YAML issue forms are not read.
 func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, defaultBranch string) ([]IssueTemplate, error) {
 	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
 	if err != nil {
@@ -91,11 +88,8 @@ type IssueContactLink struct {
 	Name, URL, About string
 }
 
-// maxIssueTemplateConfigSize caps what is read; a larger file reads as the defaults.
 const maxIssueTemplateConfigSize = 64 << 10
 
-// GetIssueTemplateConfig reads config.yml, in any case, beside the issue templates. A missing, oversized or
-// malformed file reads as the defaults: blank issues on, no links. A link without a name or an http(s) URL is dropped.
 func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoName, defaultBranch string) IssueTemplateConfig {
 	defaults := IssueTemplateConfig{BlankIssuesEnabled: true}
 	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
@@ -148,8 +142,6 @@ func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoNam
 	return cfg
 }
 
-// GetPRTemplate reads pull_request_template.md, in any case, from the first of prTemplateDirs that has
-// one on the default branch. Returns "" (not an error) when there is none.
 func (s *CodeService) GetPRTemplate(ctx context.Context, owner, repoName, defaultBranch string) (string, error) {
 	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
 	if err != nil {

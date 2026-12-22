@@ -172,7 +172,6 @@ func send(t *testing.T, h http.Handler, method, token, path string, form url.Val
 	return rr
 }
 
-// crlf spells content as a browser submits a textarea holding it.
 func crlf(content string) string { return strings.ReplaceAll(content, "\n", "\r\n") }
 
 func TestEditFile_PageShowsTheFile(t *testing.T) {

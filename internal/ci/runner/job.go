@@ -30,20 +30,16 @@ type API interface {
 }
 
 type Executor struct {
-	Config   *Config
-	Limits   Limits
-	API      API
-	Docker   string
-	Checkout Checkout
-	// The server's copy is the log, so a nil Out is fine.
-	Out io.Writer
-	// Hides extra values before output leaves the runner; the Job's own secrets are always masked too.
-	Masker *logmask.Masker
-	// A second unless a test shortens it.
+	Config     *Config
+	Limits     Limits
+	API        API
+	Docker     string
+	Checkout   Checkout
+	Out        io.Writer
+	Masker     *logmask.Masker
 	FlushEvery time.Duration
 	// What a timeout-minutes of 1 lasts; tests shorten it.
-	Minute time.Duration
-	// runnerapi.HeartbeatEverySeconds unless a test shortens it.
+	Minute         time.Duration
 	HeartbeatEvery time.Duration
 
 	// The id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
@@ -241,7 +237,6 @@ func (e *Executor) populate(ctx context.Context, d docker, spec *runnerapi.JobSp
 	return d.run(ctx, nil, "start", name)
 }
 
-// A Step whose condition cannot be evaluated fails.
 func (e *Executor) skipStep(spec *runnerapi.JobSpec, st runnerapi.StepSpec, failedBefore bool) (bool, error) {
 	cond := st.If
 	if cond == "" {

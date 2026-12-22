@@ -20,7 +20,7 @@ const (
 	NotifFilterSaved  = "saved"
 )
 
-// Always a fixed SQL fragment, never one built from input; an unknown filter means inbox.
+// Always a fixed SQL fragment, never one built from input.
 func filterClause(filter string) string {
 	switch filter {
 	case NotifFilterUnread:
@@ -33,7 +33,6 @@ func filterClause(filter string) string {
 	return ""
 }
 
-// Empty means any reason.
 const (
 	NotifReasonMention         = "mention"
 	NotifReasonReviewRequested = "review_requested"
@@ -41,9 +40,8 @@ const (
 	NotifReasonSubscribed      = "subscribed"
 )
 
-// Always a fixed SQL fragment on alias n, never one built from input; an unknown reason means any. Mention is a
-// property of the notification; the others are the user's standing on the thread now, not when the notification
-// was sent.
+// Always a fixed SQL fragment, never one built from input. Mention is a property of the notification; the others are the
+// user's standing on the thread now, not when the notification was sent.
 func reasonClause(reason string) string {
 	switch reason {
 	case NotifReasonMention:
@@ -67,16 +65,13 @@ func reasonClause(reason string) string {
 	return ""
 }
 
-// subjectVisible is a predicate on alias n for the user ID in placeholder u: false for a private issue issueVisibleTo
-// keeps from them. Create-time checks are not enough, since a role can be lost and an issue made private later.
+// Create-time checks are not enough, since a role can be lost and an issue made private later.
 func subjectVisible(n, u string) string {
 	return `NOT EXISTS (SELECT 1 FROM issues si WHERE ` + n + `.subject_kind = 'issue' AND si.repo_id = ` + n + `.repo_id
 		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)`
 }
 
-// repoVisible is a predicate on alias n for the user ID in placeholder u: true for a notification that names no
-// repository, one whose repository readableBy lets them read, and a transfer still offered to them, whose repository
-// they can't read until they accept.
+// A transfer still offered to the user stays visible, since they can't read its repository until they accept.
 func repoVisible(n, u string) string {
 	return `(` + n + `.repo_id IS NULL
 		OR EXISTS (SELECT 1 FROM repositories nr WHERE nr.id = ` + n + `.repo_id AND ` + readableBy("nr", u) + `)
@@ -183,8 +178,8 @@ func inPlaceholders(start int, ids []int64) (string, []any) {
 	return strings.Join(ph, ","), args
 }
 
-// Also marks a thread's older notifications: the group its inbox row stood for. A newer one, which arrived after
-// the row was shown, stays unread. Ids that belong to another user are ignored.
+// Also marks a thread's older notifications: the group its inbox row stood for. A newer one, which arrived after the row
+// was shown, stays unread.
 func (s *NotificationStore) MarkDone(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -205,7 +200,6 @@ func (s *NotificationStore) MarkDone(ctx context.Context, userID int64, ids []in
 	return nil
 }
 
-// Ids that belong to another user are ignored.
 func (s *NotificationStore) MarkUnread(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -255,7 +249,6 @@ type NotificationThread struct {
 	Number int64
 }
 
-// Rows without a subject_kind (repo_transfer, unclassifiable mentions) name no thread and are left out.
 func (s *NotificationStore) ThreadsOf(ctx context.Context, userID int64, ids []int64) ([]NotificationThread, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -282,8 +275,6 @@ func (s *NotificationStore) ThreadsOf(ctx context.Context, userID int64, ids []i
 	return threads, rows.Err()
 }
 
-// Marks every unread notification on those threads, selected or not. Ids that aren't userID's or have no
-// subject_kind select no thread.
 func (s *NotificationStore) MarkThreadsRead(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -303,13 +294,11 @@ func (s *NotificationStore) MarkThreadsRead(ctx context.Context, userID int64, i
 	return nil
 }
 
-// alias n's notification belongs to a thread its user saved.
 func savedThread(n string) string {
 	return `EXISTS (SELECT 1 FROM saved_threads st WHERE st.user_id = ` + n + `.user_id AND st.repo_id = ` + n + `.repo_id
 		AND st.kind = ` + n + `.subject_kind AND st.number = ` + n + `.subject_id)`
 }
 
-// Ids that aren't userID's, and rows with no thread, save nothing; saving a saved thread is a no-op.
 func (s *NotificationStore) SaveThreads(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -343,14 +332,11 @@ func (s *NotificationStore) UnsaveThreads(ctx context.Context, userID int64, ids
 	return nil
 }
 
-// NotifFilter narrows the inbox. State is one of the NotifFilter* constants (empty means inbox); Reason one of the
-// NotifReason* values; Repo is "owner/name"; Text is a case-insensitive substring of the subject, repository or actor.
 type NotifFilter struct {
 	State, Reason, Repo, Text string
 }
 
-// solo is the id of a row that names no thread, so it never merges with another. The statement's arguments are
-// userID, then the filter's.
+// solo is the id of a row that names no thread, so it never merges with another.
 func threadRows(f NotifFilter, userID int64) (string, []any) {
 	args := []any{userID}
 	q := `SELECT n.*, CASE WHEN n.subject_kind IS NULL THEN n.id END AS solo
@@ -411,7 +397,6 @@ func (s *NotificationStore) CountThreads(ctx context.Context, userID int64, f No
 	return count, nil
 }
 
-// Moves the /oldOwner/oldName prefix of subject_url to newOwner/newName.
 func renameNotificationText(ctx context.Context, x dbExec, repoID int64, oldOwner, oldName, newOwner, newName string) error {
 	if _, err := x.ExecContext(ctx,
 		`UPDATE notifications SET owner_name = $2, repo_name = $3,

@@ -381,7 +381,6 @@ func presetIssueMetadata(data *view.IssueNewData, t *service.IssueTemplate) {
 	}
 }
 
-// Best-effort: a failed query leaves that picker empty rather than failing the page.
 func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewData, repo *model.Repository, owner, repoName string) {
 	ctx := r.Context()
 	if collabs, err := h.Services.Repo.ListAssignable(ctx, repo); err == nil {
@@ -406,8 +405,6 @@ func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewDa
 	}
 }
 
-// Best-effort: a failing field is logged and skipped rather than failing the already-created issue. Returns the kinds of
-// metadata that failed, so the caller can warn once.
 func (h *Handler) applyNewIssueMetadata(r *http.Request, owner, repoName string, issue *model.Issue) []string {
 	ctx := r.Context()
 	claims, _ := middleware.ClaimsFromContext(ctx)

@@ -182,7 +182,6 @@ func TestPageRegisterSubmit_UsernameTaken_LogsAtInfo(t *testing.T) {
 	}
 }
 
-// A trigger that always raises stands in for any unexpected DB failure.
 func TestPageRegisterSubmit_DBFailure_GenericErrorLoggedAtError(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

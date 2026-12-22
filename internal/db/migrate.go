@@ -112,7 +112,6 @@ func applyMigration(ctx context.Context, conn *sql.Conn, version, content string
 	return nil
 }
 
-// Oldest first. Without a schema_migrations table every migration is pending.
 func Pending(ctx context.Context, db *sql.DB) ([]string, error) {
 	files, err := migrationFiles(migrationsFS)
 	if err != nil {
@@ -179,8 +178,7 @@ func MigrationKnown(version string) (bool, error) {
 	return false, nil
 }
 
-// "" when schema_migrations is missing or empty. The comparison is Go's, like the file sort in migrationFiles; Postgres
-// would apply the database's collation.
+// Compared in Go, like the file sort in migrationFiles; Postgres would apply the database's collation.
 func NewestApplied(ctx context.Context, db *sql.DB) (string, error) {
 	var exists bool
 	if err := db.QueryRowContext(ctx, `SELECT to_regclass('schema_migrations') IS NOT NULL`).Scan(&exists); err != nil {

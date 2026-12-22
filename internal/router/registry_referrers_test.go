@@ -24,7 +24,6 @@ type referrerIndex struct {
 	} `json:"manifests"`
 }
 
-// tag "" pushes it untagged.
 func (e *registryEnv) pushReferrer(t *testing.T, auth, name, subject, artifactType, tag string) (digest string, put *httptest.ResponseRecorder) {
 	t.Helper()
 	layer := payload(t, "sig")

@@ -32,8 +32,7 @@ func commentBodies(comments []model.Comment) []string {
 	return out
 }
 
-// html must be already-rendered, trusted HTML. A team links only when the viewer can see it; otherwise the token renders as
-// a user link followed by "/team".
+// html must be already-rendered, trusted HTML.
 func (h *Handler) renderMentionsHTML(r *http.Request, html string) string {
 	viewer := viewerOf(r)
 	resolved := map[service.TeamMention]string{}
@@ -52,7 +51,6 @@ func (h *Handler) renderMentionsHTML(r *http.Request, html string) string {
 	})
 }
 
-// teamHref returns "" for a team the viewer can't see.
 func renderMentions(html string, teamHref func(service.TeamMention) string) string {
 	return service.MentionRegex.ReplaceAllStringFunc(html, func(match string) string {
 		user, team, isTeam := strings.Cut(match[1:], "/")
@@ -69,7 +67,6 @@ func renderMentions(html string, teamHref func(service.TeamMention) string) stri
 	})
 }
 
-// Returns "" when the first file's extension isn't one it knows.
 func gistLanguage(filenames []string) string {
 	if len(filenames) == 0 {
 		return ""

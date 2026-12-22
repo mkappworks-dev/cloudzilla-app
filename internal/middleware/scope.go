@@ -107,7 +107,7 @@ func acceptedScopes(r *http.Request) []string {
 		switch seg[1] {
 		case "repos":
 			return repoAPIScopes(seg[2:], read)
-		case "orgs": // /api/orgs/{org}, /members, /repos
+		case "orgs":
 			switch {
 			case read && (len(seg) == 3 || len(seg) == 4 && seg[3] == "members"):
 				return readScopes
@@ -126,7 +126,7 @@ func acceptedScopes(r *http.Request) []string {
 			if read && len(seg) == 2 {
 				return whoamiScopes
 			}
-		case "users": // /api/users/{username}, /repos
+		case "users":
 			if read && (len(seg) == 3 || len(seg) == 4 && seg[3] == "repos") {
 				return readScopes
 			}
@@ -138,7 +138,7 @@ func acceptedScopes(r *http.Request) []string {
 
 func repoAPIScopes(rest []string, read bool) []string {
 	switch {
-	case len(rest) == 0: // list or create repos
+	case len(rest) == 0:
 		if read {
 			return readScopes
 		}
@@ -183,8 +183,6 @@ func repoAPIScopes(rest []string, read bool) []string {
 	return writeScopes
 }
 
-// Handles /{owner}/{repo}/info/refs, git-upload-pack and git-receive-pack, and the generic package download
-// /{owner}/{repo}/packages/generic/{name}/{version}/{filename}.
 func gitTransportScopes(r *http.Request, seg []string) []string {
 	switch {
 	case len(seg) == 7 && seg[2] == "packages" && seg[3] == "generic":

@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// Raw is the server's JSON for --json.
 type Issue struct {
 	Number     int       `json:"number"`
 	Title      string    `json:"title"`
@@ -36,7 +35,6 @@ type Label struct {
 	Name string `json:"name"`
 }
 
-// The create succeeded but its label or assignee step did not.
 type PartialIssueError struct {
 	Issue Issue
 	Step  string
@@ -53,7 +51,7 @@ func issuePath(r Repo, number int) string {
 	return repoPath(r) + "/issues/" + strconv.Itoa(number)
 }
 
-// state "" means any. It also filters on the client, because a server from before the state parameter ignores it.
+// Also filters on the client, because a server from before the state parameter ignores it.
 func (c *Client) ListIssues(ctx context.Context, r Repo, state string) ([]Issue, error) {
 	raws, err := c.listAll(ctx, repoPath(r)+"/issues/", stateQuery(state))
 	if err != nil {
@@ -194,7 +192,6 @@ func (c *Client) AddIssueAssignee(ctx context.Context, r Repo, number int, usern
 	return err
 }
 
-// A failure after creation returns a *PartialIssueError.
 func (c *Client) CreateIssueWith(ctx context.Context, r Repo, title, body string, labels, assignees []string) (Issue, error) {
 	ids, err := c.ResolveLabels(ctx, r, labels)
 	if err != nil {

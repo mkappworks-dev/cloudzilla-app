@@ -3,7 +3,6 @@ package model
 type AdminUserRow struct {
 	User        User
 	HasPassword bool
-	// "ldap" or "saml" for an account linked to one, else "".
 	SSOProvider string
 }
 
@@ -18,16 +17,13 @@ const (
 	AdminUserTwoFactorOff = "off"
 )
 
-// Empty fields match everything.
 type AdminUserFilter struct {
-	// Matches part of a username or email, ignoring case.
 	Query     string
 	Role      string
 	Status    string
 	TwoFactor string
-	// One of AdminUserSort's keys; "" orders by created.
-	Sort string
-	Desc bool
+	Sort      string
+	Desc      bool
 }
 
 var AdminUserSort = SortSpec{{Key: "created", DescFirst: true}, {Key: "username"}, {Key: "email"}}

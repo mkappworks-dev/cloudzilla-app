@@ -9,8 +9,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Re-checks the conditions in the UPDATE itself, so an email change or another link that lands after the caller's read
-// wins; it then returns sql.ErrNoRows.
+// Re-checks the conditions in the UPDATE itself, so an email change or another link that lands after the caller's read wins.
 func (s *UserStore) LinkOAuthByVerifiedEmail(ctx context.Context, userID int64, email, provider, oauthID string) (*model.User, error) {
 	u := &model.User{}
 	err := scanUser(s.db.QueryRowContext(ctx,
@@ -29,7 +28,6 @@ func (s *UserStore) LinkOAuthByVerifiedEmail(ctx context.Context, userID int64, 
 	return u, nil
 }
 
-// The LDAP or SAML identity, empty when there is none.
 func (s *UserStore) SSOLink(ctx context.Context, userID int64) (provider, ssoID string, err error) {
 	if err := s.db.QueryRowContext(ctx,
 		`SELECT COALESCE(sso_provider, ''), COALESCE(sso_id, '') FROM users WHERE id = $1`, userID,
@@ -39,8 +37,7 @@ func (s *UserStore) SSOLink(ctx context.Context, userID int64) (provider, ssoID 
 	return provider, ssoID, nil
 }
 
-// Also ends every session issued before the change, in one statement. False means nothing changed because the hash is no
-// longer oldHash, so a confirmation only replaces the password it checked.
+// Changes nothing when the hash is no longer oldHash, so a confirmation only replaces the password it checked.
 func (s *UserStore) ChangePassword(ctx context.Context, userID int64, oldHash, newHash string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET password_hash = $3, session_version = session_version + 1, updated_at = NOW()
@@ -56,7 +53,6 @@ func (s *UserStore) ChangePassword(ctx context.Context, userID int64, oldHash, n
 	return n == 1, nil
 }
 
-// Ends every session issued before the new version.
 func (s *UserStore) BumpSessionVersion(ctx context.Context, userID int64) (int, error) {
 	var v int
 	err := s.db.QueryRowContext(ctx,
@@ -88,7 +84,6 @@ func (s *UserStore) SessionVersion(ctx context.Context, userID int64) (int, erro
 	return v, nil
 }
 
-// Verifies email only while it is still userID's address, and reports whether it was.
 func (s *UserStore) MarkEmailVerified(ctx context.Context, userID int64, email string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
@@ -105,7 +100,6 @@ func (s *UserStore) MarkEmailVerified(ctx context.Context, userID int64, email s
 	return n == 1, nil
 }
 
-// False means the account already has a provider link.
 func (s *UserStore) LinkOAuth(ctx context.Context, userID int64, provider, oauthID string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET oauth_provider = $2, oauth_id = $3, updated_at = NOW()
@@ -126,8 +120,7 @@ func (s *UserStore) LinkOAuth(ctx context.Context, userID int64, provider, oauth
 	return n == 1, nil
 }
 
-// False means there was no link to clear. An account without a password keeps its link: it is the only way to sign in to
-// it.
+// An account without a password keeps its link: it is the only way to sign in to it.
 func (s *UserStore) UnlinkOAuth(ctx context.Context, userID int64, provider string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET oauth_provider = '', oauth_id = '', updated_at = NOW()
@@ -144,7 +137,6 @@ func (s *UserStore) UnlinkOAuth(ctx context.Context, userID int64, provider stri
 	return n == 1, nil
 }
 
-// Used when an SSO login matches an existing local account by email.
 func (s *UserStore) LinkSSO(ctx context.Context, userID int64, provider, ssoID string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE users SET sso_provider = $1, sso_id = $2, updated_at = NOW() WHERE id = $3`,

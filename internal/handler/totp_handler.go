@@ -33,7 +33,6 @@ func (h *Handler) SetupTOTP(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings#security", http.StatusSeeOther)
 }
 
-// The backup codes are stashed in a short-lived cookie so the settings page can show them exactly once.
 func (h *Handler) EnableTOTP(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

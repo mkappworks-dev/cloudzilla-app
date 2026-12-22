@@ -39,7 +39,6 @@ func (s *AvatarService) WithBackend(b storage.Backend) *AvatarService {
 
 func (s *AvatarService) Backend() storage.Backend { return s.backend }
 
-// SetUserAvatar returns the new key.
 func (s *AvatarService) SetUserAvatar(ctx context.Context, userID int64, r io.Reader) (string, error) {
 	return s.set(ctx, "user", userID, r, s.users.SwapAvatarKey)
 }
@@ -48,7 +47,6 @@ func (s *AvatarService) RemoveUserAvatar(ctx context.Context, userID int64) erro
 	return s.remove(ctx, "user", userID, s.users.SwapAvatarKey)
 }
 
-// SetOrgAvatar returns the new key.
 func (s *AvatarService) SetOrgAvatar(ctx context.Context, orgID, actorID int64, r io.Reader) (string, error) {
 	if !s.isOwner(ctx, orgID, actorID) {
 		return "", ErrNotOrgOwner

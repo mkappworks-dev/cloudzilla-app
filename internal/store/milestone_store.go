@@ -11,14 +11,12 @@ import (
 
 var ErrMilestoneRepoMismatch = errors.New("milestone belongs to a different repository")
 
-// Distinguishes a missing milestone from a cross-repo attempt when a SetIssue/SetPull affects no rows.
 var ErrMilestoneNotFound = errors.New("milestone not found")
 
 type MilestoneStore struct{ db *sql.DB }
 
 func NewMilestoneStore(db *sql.DB) *MilestoneStore { return &MilestoneStore{db: db} }
 
-// u is the placeholder of the user whose visible issues are counted.
 func milestoneCountsSQL(u string) string {
 	return `
 SELECT m.id, m.repo_id, m.number, m.title, m.description, m.state,
@@ -296,7 +294,6 @@ func (s *MilestoneStore) ListIssuesPaged(ctx context.Context, milestoneID int64,
 	return scanIssueRows(rows)
 }
 
-// state "closed" includes merged PRs.
 func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, state string, page, pageSize int) ([]model.PullRequest, error) {
 	offset := (page - 1) * pageSize
 	stateClause := `pr.state = 'open'`
@@ -322,7 +319,6 @@ func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, 
 	return scanPullRows(rows)
 }
 
-// Merged counts as closed.
 func (s *MilestoneStore) PullCounts(ctx context.Context, milestoneID int64) (open, closed int, err error) {
 	err = s.db.QueryRowContext(ctx, `
 		SELECT

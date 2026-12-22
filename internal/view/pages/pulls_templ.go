@@ -451,7 +451,6 @@ func Pulls(data view.PullsData) templ.Component {
 	})
 }
 
-// Ready for review and draft narrow the Open tab.
 func pullsOpenTab(state string) bool {
 	return state == "open" || state == "ready" || state == "draft"
 }
@@ -468,7 +467,6 @@ type pullStateLink struct {
 	URL   string
 }
 
-// Lets an empty tab point at where the pull requests are.
 func pullsInOtherStates(data view.PullsData) []pullStateLink {
 	var links []pullStateLink
 	for _, s := range []struct {

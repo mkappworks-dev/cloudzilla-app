@@ -81,9 +81,7 @@ func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, rep
 }
 
 // Every thread is brought up to date, whoever's comments it holds, but only those viewerID may see are returned, even
-// when a thread could not be moved. A thread follows its line into the new blob or goes Outdated; one on a file no
-// longer in the diff goes Outdated; one with no anchor yet takes the current blob where it is. Outdated threads stay
-// so.
+// when a thread could not be moved.
 func (s *PullLineCommentService) Reanchor(ctx context.Context, owner, repoName string, pr *model.PullRequest, files []FileDiff, viewerID int64) ([]model.PullReviewThread, error) {
 	if pr.State != model.PRStateOpen {
 		return s.threads.ListByPull(ctx, pr.ID, viewerID)

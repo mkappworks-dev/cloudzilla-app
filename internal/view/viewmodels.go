@@ -19,8 +19,7 @@ type RenderedComment struct {
 
 type RenderedLineComment struct {
 	model.PullLineComment
-	BodyHTML string
-	// Original is the head-branch line a pending suggestion would replace; HasOriginal is false when it couldn't be read.
+	BodyHTML    string
 	Original    string
 	HasOriginal bool
 }
@@ -28,7 +27,6 @@ type RenderedLineComment struct {
 type RenderedThread struct {
 	model.PullReviewThread
 	Comments []RenderedLineComment
-	// Detached marks a thread rendered away from its line, so it carries its position.
 	Detached bool
 }
 
@@ -65,27 +63,22 @@ type BasePage struct {
 	UnreadNotifCount  int
 	AllowLogin        bool
 	AllowRegistration bool
-	// Path is the request path, set only when signed out: the header leaves out the link to the auth page on screen.
-	Path          string
-	UserOrgs      []OrgEntry
-	RepoSubnav    *RepoSubnavInfo
-	AccountSubnav *AccountSubnavInfo
-	ExploreSubnav *ExploreSubnavInfo
-	OrgSubnav     *OrgSubnavInfo
-	RepoSwitcher  []RepoRef
-	// RepoSwitcherTotal counts every repo the switcher could list; RepoSwitcher holds at most SwitcherRenderCap.
+	// Path is the request path, set only when signed out.
+	Path              string
+	UserOrgs          []OrgEntry
+	RepoSubnav        *RepoSubnavInfo
+	AccountSubnav     *AccountSubnavInfo
+	ExploreSubnav     *ExploreSubnavInfo
+	OrgSubnav         *OrgSubnavInfo
+	RepoSwitcher      []RepoRef
 	RepoSwitcherTotal int
-	// OwnerContext is the user or org whose page is being viewed; "" makes the topbar's workspace switcher fall back to the
-	// logged-in user.
-	OwnerContext string
-	// CIEnabled is ci.enabled; it hides the admin Runners tab.
-	CIEnabled bool
+	OwnerContext      string
+	CIEnabled         bool
 	// SetupPending hides site-wide links: until setup completes, every route but /setup redirects back to it.
 	SetupPending bool
 	// CodeLight and CodeDark are the viewer's code themes; read them through CodeThemeLight/CodeThemeDark.
-	CodeLight string
-	CodeDark  string
-	// ShortcutsOff turns off single-key shortcuts; a signed-out viewer keeps them.
+	CodeLight    string
+	CodeDark     string
 	ShortcutsOff bool
 	AvatarKey    string
 	AdminMode    *AdminModeInfo
@@ -122,20 +115,16 @@ type OrgEntry struct {
 }
 
 type RepoSubnavInfo struct {
-	OwnerName string
-	RepoName  string
-	Active    string
-	Counts    map[string]int
-	CanManage bool
-	// CanWrite shows the Security tab, which readers and anonymous visitors must not see.
-	CanWrite bool
-	Private  bool
-	// DefaultBranch is where "New file" opens.
-	DefaultBranch string
-	// ContentReadOnly is an archived repo or a pull mirror.
-	ContentReadOnly bool
-	IsMirror        bool
-	// ShowActions shows the Actions tab: ci.enabled is on, and CI is on for the repo or it has Runs to read.
+	OwnerName        string
+	RepoName         string
+	Active           string
+	Counts           map[string]int
+	CanManage        bool
+	CanWrite         bool
+	Private          bool
+	DefaultBranch    string
+	ContentReadOnly  bool
+	IsMirror         bool
 	ShowActions      bool
 	AllowIssues      bool
 	AllowDiscussions bool
@@ -149,10 +138,9 @@ const SwitcherRenderCap = 500
 
 type RepoRef struct {
 	Name string
-	Path string // "/{owner}/{repo}"
+	Path string
 }
 
-// A missing or zero Counts entry hides that tab's badge.
 type AccountSubnavInfo struct {
 	Active   string // "overview" | "repositories" | "stars" | "gists" | "pulls" | "issues" | "attention" | "activity" | "organizations" | "settings"
 	Username string
@@ -163,7 +151,7 @@ type OrgSubnavInfo struct {
 	Active    string // "overview" | "repositories" | "packages" | "people" | "teams" | "settings"
 	OrgName   string
 	ShowTeams bool // members only: TeamService.List refuses everyone else
-	CanManage bool // shows Settings
+	CanManage bool
 }
 
 type ExploreSubnavInfo struct {
@@ -174,9 +162,9 @@ type HomeData struct {
 	BasePage
 	Repos          []model.Repository
 	TotalRepos     int
-	RepoOpenPRs    map[int64]int // missing key → 0
-	RepoSort       string        // "updated" | "name" | "created"
-	RepoFilter     string        // "all" | "sources" | "forks" | "templates"
+	RepoOpenPRs    map[int64]int
+	RepoSort       string
+	RepoFilter     string
 	Templates      []model.Repository
 	Stats          []components.StatItem
 	Heatmap        map[time.Time]int
@@ -184,7 +172,7 @@ type HomeData struct {
 	HeatmapTotal   int
 	HeatmapYears   []int
 	Attention      []service.AttentionItem
-	AttentionTotal int // across all kinds
+	AttentionTotal int
 	Activity       []model.Event
 	LoadWarnings   []string
 }
@@ -192,9 +180,9 @@ type HomeData struct {
 type AttentionData struct {
 	BasePage
 	Items  []service.AttentionItem
-	Kind   string         // "all" | "mentions" | "reviews" | "assigned"
-	Sort   string         // "overdue" | "newest" | "oldest"
-	Counts map[string]int // keys: "all", "mentions", "reviews", "assigned"
+	Kind   string
+	Sort   string
+	Counts map[string]int
 	Total  int
 }
 
@@ -202,9 +190,9 @@ type ActivityData struct {
 	BasePage
 	Username    string
 	Events      []model.Event
-	LoadFailed  bool           // feed query errored — render an error state, not the empty state
-	Filter      string         // "all" | "yours" | "watching"
-	ScopeCounts map[string]int // keyed "all"|"yours"|"watching"
+	LoadFailed  bool
+	Filter      string
+	ScopeCounts map[string]int
 	Page        int
 	HasMore     bool
 	PrevURL     string
@@ -216,11 +204,11 @@ type ActivityData struct {
 type AccountReposData struct {
 	BasePage
 	Repos        []model.Repository
-	Filter       string // "all" | "owned" | "collaborator" | "forks"
+	Filter       string
 	TypeCounts   map[string]int
-	Language     string // "" = all
+	Language     string
 	Languages    []string
-	Sort         string // "updated" | "name" | "stars" | "created"
+	Sort         string
 	StarCounts   map[int64]int
 	CommitCounts map[int64]int
 	Topics       map[int64][]model.Topic
@@ -243,13 +231,10 @@ type AccountListNav struct {
 	Filter      components.ListFilterData
 	ScopeTabs   []AccountListTab
 	StateFilter string
-	// Sort is the list's active sort ("" is newest first), which decides whether a row's time is its opening or update.
-	Sort      string
-	OpenURL   string
-	ClosedURL string
-	// MergedURL is set only while the list shows merged pull requests, which no permanent tab names.
-	MergedURL string
-	// ActiveScope is the Counts scope of the first active tab.
+	Sort        string
+	OpenURL     string
+	ClosedURL   string
+	MergedURL   string
 	ActiveScope string
 	Counts      map[string]int // keyed "<scope>:<state>"
 	ClearURL    string

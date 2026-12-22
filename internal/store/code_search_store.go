@@ -60,8 +60,7 @@ WHERE %s`, where)
 	offset := (page - 1) * pageSize
 	searchArgs := append(args, pageSize, offset)
 
-	// The outer query counts the newlines before the snippet in the content, for the first line's number. It runs on the
-	// page of rows only, so the content of a hit is read for those rows and not for every match.
+	// The newline count runs on the page of rows only, so the content is read for those and not for every match.
 	selectQ := fmt.Sprintf(`
 SELECT q.repo_id, q.repo_name, q.owner_name, q.file_path, q.snippet, q.rank,
        CASE WHEN p.pos = 0 THEN 0 ELSE length(p.before) - length(replace(p.before, E'\n', '')) + 1 END AS line

@@ -12,9 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Email-based auto-linking is intentionally absent: silently linking an SSO identity to an existing password account
-// would let any IdP operator claim any user's account by asserting their email address. Users who want to connect SSO
-// to an existing account must do so from their account settings.
+// Deliberately never links by email: any IdP operator could claim a user's account by asserting their address.
 func (s *SSOService) findOrProvisionUser(ctx context.Context, provider, ssoID, username, email string, allowRegistration bool) (*model.User, string, error) {
 	u, err := s.store.GetUserBySSO(ctx, provider, ssoID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

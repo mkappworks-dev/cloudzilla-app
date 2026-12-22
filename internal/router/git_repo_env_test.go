@@ -17,8 +17,6 @@ import (
 
 const r2Password = "r2-owner-password"
 
-// r2Env is a public repo with a real bare repository (one README commit on main)
-// plus an owner, a writer, an admin collaborator and an outsider.
 type r2Env struct {
 	h                              http.Handler
 	svc                            *service.Services
@@ -106,7 +104,6 @@ func r2ErrorMessage(t *testing.T, rr *httptest.ResponseRecorder) string {
 	return m["error"]
 }
 
-// The statement's only argument is the repository id.
 func (e r2Env) exec(t *testing.T, query string) {
 	t.Helper()
 	testutil.Exec(t, e.db, query, e.repo.ID)

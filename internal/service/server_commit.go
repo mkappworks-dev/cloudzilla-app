@@ -13,9 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 )
 
-// On a commit the server writes itself, the author stays the acting user, the committer is the instance, and the commit
-// is signed with the instance key when one is available (ADR 0002). The zero value stores instance-committed, unsigned
-// commits.
+// The committer is the instance, never the acting user, who stays the author (ADR 0002).
 type serverCommitter struct {
 	signer *InstanceSigner
 	host   string
@@ -36,7 +34,6 @@ func (c serverCommitter) identity(when time.Time) object.Signature {
 // Keeps a sealed-under-another-key instance key from logging on every server-made commit.
 var undecryptableWarned atomic.Bool
 
-// Warns once per outage; a readable key re-arms the warning.
 func noteInstanceKeyOutcome(err error) {
 	if !errors.Is(err, secretbox.ErrUndecryptable) {
 		undecryptableWarned.Store(false)

@@ -60,7 +60,6 @@ func (h *Handler) ListIssues(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, issues)
 }
 
-// "all", the default, is returned as "". Answers a 400 itself for anything not allowed.
 func listStateParam(w http.ResponseWriter, r *http.Request, allowed ...string) (string, bool) {
 	state := r.URL.Query().Get("state")
 	if state == "" || state == "all" {

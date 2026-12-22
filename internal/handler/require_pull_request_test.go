@@ -124,7 +124,6 @@ func TestRequirePullRequest_RuleFormSetsTheFlag(t *testing.T) {
 	}
 }
 
-// A push that creates a matching branch is refused, so the API can't create one either.
 func TestRequirePullRequest_RefusesBranchCreates(t *testing.T) {
 	r := seedEditRepo(t)
 	r.requirePullRequest(t, "release/*")

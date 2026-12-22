@@ -20,8 +20,8 @@ import (
 
 type RepoInitOptions struct {
 	AddREADME bool
-	Gitignore string // gitignore template name, "" = none
-	License   string // license key, "" = none
+	Gitignore string
+	License   string
 }
 
 func (o RepoInitOptions) any() bool {
@@ -51,8 +51,6 @@ type RepoTarget struct {
 
 var errTargetOwner = fmt.Errorf("you can create repositories only in your account or an organization you own: %w", ErrForbidden)
 
-// ResolveRepoTarget maps ownerName to the actor's own account (also for "")
-// or to an org the actor owns.
 func (s *RepoService) ResolveRepoTarget(ctx context.Context, actorID int64, actorUsername, ownerName string) (RepoTarget, error) {
 	if ownerName == "" || ownerName == actorUsername {
 		if _, err := s.personalOwner(ctx, actorID, actorUsername); err != nil {

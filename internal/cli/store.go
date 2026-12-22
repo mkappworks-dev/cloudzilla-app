@@ -54,7 +54,6 @@ func (systemKeyring) Delete() error {
 	return err
 }
 
-// Falls back to a 0600 file when the keychain is unavailable or Insecure is set.
 type Store struct {
 	Keyring  Keyring
 	Path     string
@@ -69,7 +68,6 @@ func NewStore(insecure bool) (*Store, error) {
 	return &Store{Keyring: systemKeyring{}, Path: filepath.Join(dir, "cz", "credentials.json"), Insecure: insecure}, nil
 }
 
-// Returns where the login went: "keychain" or "file <path>".
 func (s *Store) Save(c Credentials) (string, error) {
 	data, err := json.Marshal(c)
 	if err != nil {
@@ -148,7 +146,6 @@ func (s *Store) writeFile(data []byte) error {
 	return os.Rename(tmp.Name(), s.Path)
 }
 
-// CZ_HOST and CZ_TOKEN each override the stored login independently.
 func Resolve(getenv func(string) string, s *Store) (Credentials, string, error) {
 	host, token := NormalizeHost(getenv("CZ_HOST")), getenv("CZ_TOKEN")
 	if host != "" && token != "" {

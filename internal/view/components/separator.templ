@@ -7,8 +7,7 @@ const (
 	SeparatorVertical   SeparatorOrientation = "vertical"
 )
 
-// Vertical separators use a <div> because an <hr> can't be rotated in a flex/inline context. decorative hides the separator
-// from assistive tech, for dividers where the surrounding markup already conveys structure.
+// Vertical separators use a <div> because an <hr> can't be rotated in a flex/inline context.
 templ Separator(orientation SeparatorOrientation, decorative bool) {
 	if orientation == SeparatorVertical {
 		if decorative {

@@ -303,7 +303,6 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
 }
 
-// sha "" reads the ref's new target.
 func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
 	if sha == "" {
 		sha = h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, ref)

@@ -17,10 +17,10 @@ import (
 
 const ldapSyncPasswordPurpose = "ldap-sync-password"
 
-// A week, in minutes; a longer gap is no longer a sync.
+// A week, in minutes.
 const ldapMaxSyncInterval = 7 * 24 * 60
 
-// Refuses a save with a message the settings page shows as is.
+// The settings page shows Message as is.
 type SSOSettingError struct{ Message string }
 
 func (e *SSOSettingError) Error() string { return e.Message }
@@ -28,14 +28,13 @@ func (e *SSOSettingError) Unwrap() error { return ErrSSOInvalidSetting }
 
 func settingError(msg string) error { return &SSOSettingError{Message: msg} }
 
-// norm is the normalised DN that groups are matched by.
 type ldapGroupRule struct {
 	role string
 	dn   string
 	norm string
 }
 
-// One "role: group DN" per line. The role comes first because a DN may itself hold a colon; blank lines are skipped.
+// The role comes first because a DN may itself hold a colon.
 func parseLDAPGroupMap(text string) ([]ldapGroupRule, error) {
 	var rules []ldapGroupRule
 	seen := map[string]bool{}
@@ -67,8 +66,7 @@ func formatLDAPGroupMap(rules []ldapGroupRule) string {
 	return strings.Join(lines, "\n")
 }
 
-// Lowercases a DN and drops the spaces around its separators, so "CN=Admins, DC=Example" matches
-// "cn=admins,dc=example". Attribute types and the values directories use for groups compare case-insensitively.
+// Attribute types and the values directories use for groups compare case-insensitively.
 func normalizeLDAPDN(dn string) string {
 	var rdns []string
 	var cur strings.Builder
@@ -101,10 +99,8 @@ func normalizeLDAPDN(dn string) string {
 
 type ldapRole struct {
 	superadmin bool
-	// The mapped superadmin groups the account is a direct member of.
-	groups []string
-	// "groups", or "not_found" or "disabled" when sync demotes.
-	reason string
+	groups     []string
+	reason     string
 }
 
 // Non-membership demotes: while the map is set, the Directory decides both ways. A "user" rule grants nothing more than
@@ -237,8 +233,7 @@ func (s *SSOService) openLDAPSyncPassword(config map[string]string) (string, err
 	return string(pw), nil
 }
 
-// Reads as the sync account when one is saved, since a directory may hide memberOf from the user's own bind; otherwise
-// it reads over userConn, bound as that user.
+// Reads as the sync account when one is saved, since a directory may hide memberOf from the user's own bind.
 func (s *SSOService) directoryRole(config map[string]string, rules []ldapGroupRule, userConn *ldapConn, dn string) (ldapRole, error) {
 	conn := userConn
 	pw, err := s.openLDAPSyncPassword(config)
@@ -263,7 +258,6 @@ func (s *SSOService) directoryRole(config map[string]string, rules []ldapGroupRu
 	return ldapRoleFor(rules, entry["memberof"]), nil
 }
 
-// Never demotes the last active superadmin and never promotes a suspended account; both leave the role as it is.
 func (s *SSOService) applyLDAPRole(ctx context.Context, userID int64, username string, isSuperadmin bool, role ldapRole, source string) (bool, error) {
 	if role.superadmin == isSuperadmin {
 		return false, nil

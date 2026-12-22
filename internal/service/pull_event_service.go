@@ -32,7 +32,6 @@ func (s *PullEventService) Record(ctx context.Context, pullID, actorID int64, ac
 	return nil
 }
 
-// RecordBestEffort logs a failed write instead of returning it: the timeline is incomplete, the action stands.
 func (s *PullEventService) RecordBestEffort(ctx context.Context, pr *model.PullRequest, actorID int64, actorName, eventType, detail string) {
 	if s == nil {
 		return

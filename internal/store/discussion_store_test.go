@@ -105,7 +105,6 @@ func TestDiscussionStore_Create_NumbersPerRepo(t *testing.T) {
 		t.Errorf("NextNumber = %d; want 3", n)
 	}
 
-	// A gap left by a deleted discussion is not reused while a higher number exists.
 	testutil.Exec(t, db, `DELETE FROM discussions WHERE id = $1`, first.ID)
 	if n, _ := f.s.NextNumber(ctx, f.repoID); n != 3 {
 		t.Errorf("NextNumber after deleting #1 = %d; want 3", n)
@@ -170,7 +169,6 @@ func TestDiscussionStore_ListAndCount(t *testing.T) {
 	b := f.discussion(t, f.qa, "b")
 	c := f.discussion(t, f.general, "c")
 	other.discussion(t, other.general, "noise")
-	// Ordered by created_at rather than id: b is created second but made the newest.
 	testutil.Exec(t, db, `UPDATE discussions SET created_at = NOW() - INTERVAL '2 hours' WHERE id = $1`, a.ID)
 	testutil.Exec(t, db, `UPDATE discussions SET created_at = NOW() + INTERVAL '1 hour' WHERE id = $1`, b.ID)
 	testutil.Exec(t, db, `UPDATE discussions SET created_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, c.ID)

@@ -107,7 +107,6 @@ type repoMenuItem struct {
 	Active bool
 }
 
-// key scopes the menu within the page-level `openMenu` Alpine state.
 templ repoFilterMenu(key, triggerLabel, ariaLabel, header string, items []repoMenuItem) {
 	<div class="relative" x-on:click.outside={ "openMenu === '" + key + "' && (openMenu = null)" }>
 		<button

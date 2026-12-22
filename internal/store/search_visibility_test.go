@@ -10,9 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Search must not show a viewer anything the page it links to would 404 on.
-// The search word sits only in bodies and file contents, so a hit on a hidden
-// row would also confirm what that row says.
+// The search word sits only in bodies and file contents, so a hit on a hidden row would also confirm what that row says.
 func TestSearch_HidesWhatTheViewerCannotRead(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })
@@ -85,7 +83,6 @@ func TestSearch_HidesWhatTheViewerCannotRead(t *testing.T) {
 		{"owner", &ownerID},
 	}
 	all := []string{"anonymous", "stranger", "reader", "writer", "owner"}
-	// want maps each result to who may see it.
 	check := func(t *testing.T, want map[string][]string, search func(viewer *int64) ([]string, error)) {
 		t.Helper()
 		for _, v := range viewers {

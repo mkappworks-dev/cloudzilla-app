@@ -37,7 +37,6 @@ func (s *WatchService) Unwatch(ctx context.Context, owner, repoName string, user
 	return s.watches.Delete(ctx, userID, repo.ID)
 }
 
-// Returns "" if the user is not watching. DB errors are logged and treated as not-watching.
 func (s *WatchService) GetLevel(ctx context.Context, userID, repoID int64) string {
 	w, err := s.watches.Get(ctx, userID, repoID)
 	if err != nil {
@@ -50,7 +49,6 @@ func (s *WatchService) GetLevel(ctx context.Context, userID, repoID int64) strin
 	return w.Level
 }
 
-// Excludes those who set their level to "ignoring". DB errors are logged and reported as zero.
 func (s *WatchService) CountWatchers(ctx context.Context, repoID int64) int {
 	ids, err := s.watches.ListWatchersByRepo(ctx, repoID, "")
 	if err != nil {

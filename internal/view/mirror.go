@@ -10,12 +10,10 @@ import (
 type MirrorBanner struct {
 	RemoteURL   string
 	RemoteLabel string
-	// SyncedAgo is "" before the first sync.
-	SyncedAgo string
-	Failed    bool
-	Error     string
-	NextTry   string
-	// SyncURL is "" when the viewer can't sync; SettingsURL when they can't manage.
+	SyncedAgo   string
+	Failed      bool
+	Error       string
+	NextTry     string
 	SyncURL     string
 	SettingsURL string
 }

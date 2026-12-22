@@ -267,7 +267,6 @@ func initialState(rng *rand.Rand, spec historySpec) *repoState {
 	return s
 }
 
-// Ascending times in [from, to), nudging most weekend picks onto weekdays.
 func sortedTimes(rng *rand.Rand, from, to time.Time, n int) []time.Time {
 	span := to.Sub(from)
 	out := make([]time.Time, n)

@@ -12,16 +12,13 @@ import templruntime "github.com/a-h/templ/runtime"
 type ButtonVariant string
 
 const (
-	// The one primary-action style: every create, save and submit button.
-	ButtonDefault     ButtonVariant = "default"
-	ButtonOutline     ButtonVariant = "outline"
-	ButtonGhost       ButtonVariant = "ghost"
-	ButtonSecondary   ButtonVariant = "secondary"
-	ButtonDestructive ButtonVariant = "destructive"
-	// Keeps a destructive action visually secondary next to a primary button.
+	ButtonDefault            ButtonVariant = "default"
+	ButtonOutline            ButtonVariant = "outline"
+	ButtonGhost              ButtonVariant = "ghost"
+	ButtonSecondary          ButtonVariant = "secondary"
+	ButtonDestructive        ButtonVariant = "destructive"
 	ButtonDestructiveOutline ButtonVariant = "destructive-outline"
-	// An icon-only row action: muted until hovered, so a list of them doesn't shout.
-	ButtonDestructiveGhost ButtonVariant = "destructive-ghost"
+	ButtonDestructiveGhost   ButtonVariant = "destructive-ghost"
 	// Approve, reopen and restore only; a create or save button is ButtonDefault.
 	ButtonSuccess ButtonVariant = "success"
 	ButtonLink    ButtonVariant = "link"
@@ -157,7 +154,7 @@ func LinkButton(href string, variant ButtonVariant, size ButtonSize, attrs templ
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/button.templ`, Line: 76, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/button.templ`, Line: 73, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {

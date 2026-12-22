@@ -29,7 +29,6 @@ var overFormCap = bytes.Repeat([]byte("a"), handler.MaxNewFileBodyBytes+1<<20)
 
 const formCapMsg = "request body is larger than 26 MB\n"
 
-// Sends the CSRF token as a form field, as a browser does, and returns how many body bytes were read.
 func postBrowserUpload(t *testing.T, api http.Handler, r raceRepo, file []byte) (*httptest.ResponseRecorder, int) {
 	t.Helper()
 	const csrfToken = "browser-csrf-token"

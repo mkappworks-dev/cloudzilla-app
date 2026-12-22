@@ -2,8 +2,6 @@ package service
 
 import "strings"
 
-// Merge3Chunk is a run of the merged file: stable Lines both sides agree on (or only one changed), or a Conflict where
-// both sides changed the same region of the merge base differently.
 type Merge3Chunk struct {
 	Lines    []string
 	Conflict bool
@@ -12,8 +10,7 @@ type Merge3Chunk struct {
 	Other    []string
 }
 
-// maxLCSCells bounds the line diff's table so a huge file costs a bounded amount of memory; past it the differing
-// middle is treated as wholly changed.
+// Bounds the line diff's memory; past it the differing middle is treated as wholly changed.
 const maxLCSCells = 4_000_000
 
 // Lines keep their line endings, so CRLF and a missing final newline survive. Adjacent conflicts stay separate hunks.
@@ -29,7 +26,7 @@ func Merge3(base, head, other string) []Merge3Chunk {
 			stable = nil
 		}
 	}
-	oi, hi, bi := 0, 0, 0 // next unconsumed line of each side
+	oi, hi, bi := 0, 0, 0
 	emitGap := func(oEnd, hEnd, bEnd int) {
 		og, hg, bg := o[oi:oEnd], h[hi:hEnd], b[bi:bEnd]
 		switch {
@@ -85,7 +82,6 @@ func nilIfEmpty(s []string) []string {
 	return s
 }
 
-// lineMatches maps each line of a to the index of its match in b along one longest common subsequence, or -1.
 func lineMatches(a, b []string) []int {
 	m := make([]int, len(a))
 	for i := range m {

@@ -38,7 +38,7 @@ type pushEnv struct {
 	notes *recordingNotifier
 }
 
-// waitPostReceive waits until n scans after a push have finished, so none is still writing when the test's rows go.
+// So no scan is still writing when the test's rows are deleted.
 func (e *pushEnv) waitPostReceive(t *testing.T, n int32) {
 	t.Helper()
 	eventually(t, "the scan after the push", func() bool { return e.posts.Load() >= n })

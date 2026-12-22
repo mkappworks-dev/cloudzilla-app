@@ -45,7 +45,6 @@ func (s *OAuthLinkService) reauthenticate(ctx context.Context, userID int64, pas
 	return s.reauth.ConfirmWithPassword(ctx, userID, Confirmation{Password: password, Code: code})
 }
 
-// The state is single-use, and a newer one replaces an older one.
 func (s *OAuthLinkService) BeginLink(ctx context.Context, userID int64, password, code string) (string, time.Time, error) {
 	u, err := s.reauthenticate(ctx, userID, password, code)
 	if err != nil {
@@ -66,12 +65,10 @@ func (s *OAuthLinkService) BeginLink(ctx context.Context, userID int64, password
 	return state, expiresAt, nil
 }
 
-// LinkGrant is what ConsumeLinkState hands Link. Only this package can fill one in,
-// so no caller can link an account without a re-authenticated, spent state.
+// Only this package can fill one in, so no caller can link an account without a re-authenticated, spent state.
 type LinkGrant struct{ userID int64 }
 
-// ConsumeLinkState redeems state for sessionUserID, the account signed in at the
-// callback. Every attempt spends the state, so a refused one cannot be retried.
+// Every attempt spends the state, so a refused one cannot be retried.
 func (s *OAuthLinkService) ConsumeLinkState(ctx context.Context, state string, sessionUserID int64) (LinkGrant, error) {
 	userID, err := s.states.Take(ctx, sha256HexOf(state), model.OAuthStatePurposeLink)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -86,8 +83,6 @@ func (s *OAuthLinkService) ConsumeLinkState(ctx context.Context, state string, s
 	return LinkGrant{userID: userID}, nil
 }
 
-// Link connects id to the account grant names. It never creates or signs in an
-// account, and reports false when that account already had id.
 func (s *OAuthLinkService) Link(ctx context.Context, grant LinkGrant, id OAuthIdentity) (bool, error) {
 	if grant.userID == 0 {
 		return false, ErrOAuthLinkInvalid

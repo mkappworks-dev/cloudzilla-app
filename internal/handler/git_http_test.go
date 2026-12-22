@@ -143,7 +143,6 @@ func TestResolveGitUser_BasicAuth_CZPPrefix_InvalidToken_ReturnsNil(t *testing.T
 	}
 }
 
-// An unknown repository gets the same 401 challenge a private one gets.
 func TestGitInfoRefs_UnknownRepo_NoAuth_401(t *testing.T) {
 	h, _ := newRealGitHandler(t)
 	router := gitInfoRefsRouter(h)
@@ -158,7 +157,6 @@ func TestGitInfoRefs_UnknownRepo_NoAuth_401(t *testing.T) {
 	}
 }
 
-// The challenge prompts the git CLI to ask for credentials.
 func TestGitInfoRefs_PrivateRepo_UploadPack_NoAuth_401(t *testing.T) {
 	h, db := newRealGitHandler(t)
 	suffix := testutil.UniqueSuffix(t) + "_priv"

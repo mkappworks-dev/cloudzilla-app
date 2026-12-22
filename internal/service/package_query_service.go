@@ -27,9 +27,8 @@ func (s *PackageService) ListByRepo(ctx context.Context, repo *model.Repository,
 	return s.packages.ListByRepo(ctx, repo.ID)
 }
 
-// ListByOwner returns the linked packages under the path owner ownerName that viewerID may read, whatever
-// Repository each now sits in. A pending package is never listed. The path owner also gets the packages sitting in
-// Repositories they cannot read, flagged RepoHidden, so they can still delete or re-link them.
+// The path owner also gets the packages sitting in Repositories they cannot read, flagged RepoHidden, so they can still
+// delete or re-link them.
 func (s *PackageService) ListByOwner(ctx context.Context, ownerName string, viewerID *int64) ([]model.PackageSummary, error) {
 	owner, err := s.packages.ResolveOwner(ctx, ownerName)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -67,7 +66,6 @@ func (s *PackageService) ListByOwner(ctx context.Context, ownerName string, view
 	return out, nil
 }
 
-// Returns ErrPackageNotFound also when viewerID cannot see the package.
 func (s *PackageService) InOwner(ctx context.Context, ownerName string, viewerID *int64, id int64) (*model.PackageSummary, error) {
 	list, err := s.ListByOwner(ctx, ownerName, viewerID)
 	if err != nil {
@@ -103,7 +101,6 @@ type ContainerDetail struct {
 	Untagged []model.ManifestRow
 }
 
-// ContainerDetail returns ErrPackageNotFound for a missing package and for one viewerID cannot read.
 func (s *PackageService) ContainerDetail(ctx context.Context, ownerName, name string, viewerID *int64) (*ContainerDetail, error) {
 	owner, err := s.packages.ResolveOwner(ctx, ownerName)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -136,7 +133,6 @@ func (s *PackageService) ContainerDetail(ctx context.Context, ownerName, name st
 	return d, nil
 }
 
-// Returns ErrPackageNotFound also for a package no Repository is linked to.
 func (s *PackageService) Package(ctx context.Context, id int64) (*model.Package, error) {
 	p, err := s.packages.PackageByID(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && p.RepoID == nil {
@@ -155,8 +151,7 @@ func (s *PackageService) isPathOwner(ctx context.Context, p *model.Package, user
 	return adminmode.Override(ctx, userID)
 }
 
-// A container package's blobs stay for the sweep, which deletes each once no package links it. Deleting needs
-// CanManage on the linked Repository or path ownership, which survives a transfer.
+// A container package's blobs stay for the sweep, which deletes each once no package links it.
 func (s *PackageService) Delete(ctx context.Context, actorID, packageID int64) error {
 	p, err := s.Package(ctx, packageID)
 	if err != nil {
@@ -182,7 +177,6 @@ func (s *PackageService) Delete(ctx context.Context, actorID, packageID int64) e
 	return nil
 }
 
-// The path owner may always; anyone else must manage both the Repository it is linked to and the target.
 func (s *PackageService) Relink(ctx context.Context, actorID, packageID, repoID int64) error {
 	p, err := s.Package(ctx, packageID)
 	if err != nil {
@@ -231,7 +225,6 @@ func (s *PackageService) LinkedPackageID(ctx context.Context, repo *model.Reposi
 	return 0, ErrPackageNotFound
 }
 
-// Returns ErrPackageNotFound also when viewerID cannot read repo.
 func (s *PackageService) InRepo(ctx context.Context, repo *model.Repository, viewerID *int64, typ, name string) (*model.PackageSummary, error) {
 	return s.findInRepo(ctx, repo, viewerID, func(p *model.PackageSummary) bool { return p.Type == typ && p.Name == name })
 }
@@ -263,7 +256,6 @@ func (s *PackageService) CanDelete(ctx context.Context, p *model.Package, repo *
 	return s.isPathOwner(ctx, p, userID) || repo != nil && s.repos.CanManage(ctx, repo, userID)
 }
 
-// limit is 0 when there is none.
 func (s *PackageService) Storage(ctx context.Context, p *model.Package) (used, limit int64, err error) {
 	var o QuotaOwner
 	if p.OwnerOrgID != nil {
@@ -278,7 +270,6 @@ func (s *PackageService) Storage(ctx context.Context, p *model.Package) (used, l
 	return used, limit, err
 }
 
-// UsageSummary reads "Package storage: 1.2 GiB of 10 GiB used", or "... used, no limit set" when the owner has no package quota.
 func (s *PackageService) UsageSummary(ctx context.Context, o QuotaOwner) (string, error) {
 	limit, err := s.limit(ctx, o)
 	if err != nil {

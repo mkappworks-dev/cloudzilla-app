@@ -106,10 +106,8 @@ func (s *StarStore) ListByUser(ctx context.Context, userID int64) ([]model.Repos
 	return scanRepos(rows)
 }
 
-// Limits star listings and counts to repositories anyone can see: public, not in the trash.
 const listedStarCond = `r.private = false AND r.deleted_at IS NULL`
 
-// $1 is userID.
 func starredWhere(userID int64, f model.StarFilter) (string, []any) {
 	args := []any{userID}
 	w := `st.user_id = $1 AND ` + listedStarCond

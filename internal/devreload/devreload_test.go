@@ -18,7 +18,6 @@ type stream struct {
 	close func()
 }
 
-// A reader goroutine, since reading a stream that stays open cannot block the test.
 func subscribe(t *testing.T, url string) *stream {
 	t.Helper()
 	resp, err := http.Get(url)
@@ -101,7 +100,6 @@ func TestEvents_HelloCarriesTheInstanceID(t *testing.T) {
 	}
 }
 
-// The client reloads when the id changes, so this is what stops a reload looping forever.
 func TestEvents_SameServerReportsTheSameIDOnReconnect(t *testing.T) {
 	srv := serve(t, devreload.New("instance-abc"))
 	first := subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 2*time.Second)
@@ -218,7 +216,6 @@ func TestWatch_AnAssetWriteBroadcastsOneReload(t *testing.T) {
 	}()
 	time.Sleep(300 * time.Millisecond)
 
-	// A Tailwind build emits several events, and the developer wants one reload, not one per event.
 	if err := os.WriteFile(filepath.Join(dir, "main.css"), []byte("b{}"), 0o644); err != nil {
 		t.Fatal(err)
 	}

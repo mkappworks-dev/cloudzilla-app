@@ -33,7 +33,6 @@ func newGroupTestService(t *testing.T) (*SSOService, *sql.DB, *fakeDir) {
 	return svc, db, dir
 }
 
-// Goes through SaveSettings, so the sync password is sealed as the settings page seals it.
 func saveDirLDAP(t *testing.T, svc *SSOService, dir *fakeDir, extra map[string]string) {
 	t.Helper()
 	ctx := context.Background()
@@ -98,7 +97,6 @@ func TestLDAPGroups_SignInPromotesAndDemotes(t *testing.T) {
 	testutil.SeedSuperadmin(t, db, testutil.UniqueSuffix(t))
 	saveDirLDAP(t, svc, dir, adminsMap)
 
-	// A directory may spell the DN differently from the settings.
 	dir.add(testUserDN("ann"), "pw", "", "CN=Admins, OU=groups,DC=test")
 	u := signIn(t, svc, "ann", "pw")
 	if !u.IsSuperadmin || !isSuperadmin(t, db, u.ID) {
@@ -121,7 +119,6 @@ func TestLDAPGroups_SignInPromotesAndDemotes(t *testing.T) {
 	if n := auditCount(t, db, model.AuditActionLDAPRoleDemote, u.ID); n != 1 {
 		t.Errorf("demotions audited after a no-op sign-in: %d, want 1", n)
 	}
-	// With no sync account the user's own bind reads its groups.
 	binds, searches := dir.seen()
 	if slices.Contains(binds, testSyncDN) || !slices.Contains(searches, testUserDN("ann")) {
 		t.Errorf("binds %v, searches %v", binds, searches)
@@ -157,7 +154,6 @@ func TestLDAPGroups_FailedLookupChangesNothing(t *testing.T) {
 		t.Error("a failed group lookup demoted the account")
 	}
 
-	// A sync account that no longer binds is a failed lookup too.
 	dir.setSearchCode(0)
 	saveDirLDAP(t, svc, dir, withSync(adminsMap))
 	if u := signIn(t, svc, "ann", "pw"); !isSuperadmin(t, db, u.ID) {
@@ -193,7 +189,6 @@ func TestLDAPGroups_NoMapLeavesRolesAlone(t *testing.T) {
 	}
 }
 
-// Signs in with no mapping saved, so roles start as set.
 func provision(t *testing.T, svc *SSOService, dir *fakeDir, names ...string) map[string]int64 {
 	t.Helper()
 	saveDirLDAP(t, svc, dir, nil)
@@ -286,8 +281,6 @@ func TestLDAPSync_ErrorsChangeNothing(t *testing.T) {
 	}
 }
 
-// OpenLDAP answers noSuchObject for an entry the sync account may not see, so a sync account that can't see the
-// superadmin group must not demote anyone.
 func TestLDAPSync_StopsWhenTheSuperadminGroupIsInvisible(t *testing.T) {
 	svc, db, dir := newGroupTestService(t)
 	testutil.SeedSuperadmin(t, db, testutil.UniqueSuffix(t))
@@ -483,7 +476,6 @@ func TestBerIntegerBytes(t *testing.T) {
 	}
 }
 
-// A hostile directory controls these bytes; truncation must be an error, not a panic.
 func TestParseLDAPSearchEntry_TruncatedInputNeverPanics(t *testing.T) {
 	vals := append(berEncodeOctetString(testAdminsDN), berEncodeOctetString(testStaffDN)...)
 	body := append(berEncodeOctetString("uid=a"), berWrap(0x30, berWrap(0x30, append(berEncodeOctetString("memberOf"), berWrap(0x31, vals)...)))...)

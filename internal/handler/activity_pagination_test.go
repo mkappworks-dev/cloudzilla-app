@@ -25,7 +25,7 @@ func seedEvents(t *testing.T, repo seededRepo, n int) {
 		repo.owner.id, repo.owner.name, repo.id, n)
 }
 
-// shownEvents lists the "evNN" events rendered in body, once each: a row names its repo twice.
+// A row names its repo twice.
 func shownEvents(body string) []string {
 	return slices.Compact(regexp.MustCompile(`ev\d\d`).FindAllString(body, -1))
 }

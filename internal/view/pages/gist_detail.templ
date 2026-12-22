@@ -193,7 +193,6 @@ func gistRawURL(id, filename string) string {
 	return "/gists/" + id + "/raw/" + strings.Join(segments, "/")
 }
 
-// Used where an id would be unreadable.
 func gistLabel(g model.Gist, files []model.GistFile) string {
 	if g.Description != "" {
 		return g.Description

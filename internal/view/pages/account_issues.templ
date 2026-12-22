@@ -53,7 +53,6 @@ templ AccountIssues(data view.AccountIssuesData) {
 	}
 }
 
-// Scope tabs on the left set one @me qualifier; the state tabs on the right set is:.
 templ accountListTabs(label string, nav view.AccountListNav) {
 	// Open and Closed keep their own strip, so at 820 only the scopes scroll and the selected state stays in view. On a
 	// phone two strips would stack under the account tabs, so the scope is a picker instead.
@@ -117,7 +116,6 @@ func activeScopeLabel(nav view.AccountListNav) string {
 }
 
 templ accountStateTabs(nav view.AccountListNav) {
-	// Ready for review and draft narrow the open list, so Open stays the selected state.
 	@components.TabLink(nav.OpenURL, nav.StateFilter == "open" || nav.StateFilter == "ready" || nav.StateFilter == "draft") {
 		Open
 		@tabCountBadge(nav.Counts, nav.ActiveScope+":open")

@@ -141,7 +141,6 @@ func sha256Digest(b []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// ref is a tag or a digest. subject is empty for a manifest without one.
 func (s *RegistryService) PutManifest(ctx context.Context, userID int64, name, ref, mediaType string, body io.Reader) (digest, subject string, err error) {
 	isDigest := strings.Contains(ref, ":")
 	if isDigest && !ValidBlobDigest(ref) {
@@ -218,7 +217,6 @@ func (s *RegistryService) targetForPut(ctx context.Context, userID int64, name s
 	return t, s.linkPending(ctx, userID, t, name, doc)
 }
 
-// unlinked returns the first blob or child the package does not hold, or "".
 func (s *RegistryService) unlinked(ctx context.Context, packageID int64, rec store.ManifestRecord) (string, error) {
 	blobs, err := s.registry.LinkedBlobs(ctx, packageID, rec.Blobs)
 	if err != nil {
@@ -244,17 +242,15 @@ func (s *RegistryService) unlinked(ctx context.Context, packageID int64, rec sto
 type Manifest struct {
 	ID        int64
 	PackageID int64
-	// Tag is the tag the pull named, empty for a pull by digest.
 	Tag       string
 	Digest    string
 	MediaType string
 	Content   []byte
-	// Platforms is "os/arch[/variant]" for each platform an index names; empty for an image manifest.
 	Platforms []string
 }
 
-// ref is a tag or a digest. A non-empty accept that excludes the stored media type answers MANIFEST_UNKNOWN, as a
-// client that can't read the type would otherwise misparse the bytes.
+// A client that can't read the stored media type would misparse the bytes, so an accept that excludes it answers
+// MANIFEST_UNKNOWN.
 func (s *RegistryService) GetManifest(ctx context.Context, userID int64, name, ref string, accept []string) (*Manifest, error) {
 	t, err := s.readTarget(ctx, userID, name)
 	if err != nil {
@@ -308,7 +304,6 @@ func acceptsMediaType(accept []string, mediaType string) bool {
 	return !any
 }
 
-// A digest takes its tags with it; a tag is deleted alone. An index child cannot be deleted while an index names it.
 func (s *RegistryService) DeleteManifest(ctx context.Context, userID int64, name, ref string) error {
 	isDigest := strings.Contains(ref, ":")
 	if isDigest && !ValidBlobDigest(ref) {
@@ -340,8 +335,7 @@ func (s *RegistryService) DeleteManifest(ctx context.Context, userID int64, name
 	return nil
 }
 
-// Refused while a manifest of the package names the blob. The object stays for the sweep, which deletes it once no
-// package links it.
+// The object stays for the sweep, which deletes it once no package links it.
 func (s *RegistryService) DeleteBlob(ctx context.Context, userID int64, name, digest string) error {
 	if !ValidBlobDigest(digest) {
 		return errDigestInvalid()
@@ -383,7 +377,7 @@ func (s *RegistryService) Referrers(ctx context.Context, userID int64, name, sub
 	return s.registry.Referrers(ctx, t.packageID, subject, artifactType)
 }
 
-// Lists tags in byte order. A negative limit lists all.
+// A negative limit lists all tags.
 func (s *RegistryService) ListTags(ctx context.Context, userID int64, name, last string, limit int) ([]string, bool, error) {
 	t, err := s.readTarget(ctx, userID, name)
 	if err != nil {

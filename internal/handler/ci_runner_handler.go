@@ -18,8 +18,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// A waiting claim first looks for a Job every claimPollEvery and backs off to claimPollMax, so a Job is picked up
-// within claimPollMax of being queued while an idle runner costs the database little.
+// Backs off so an idle runner costs the database little, while a Job still waits at most claimPollMax.
 const (
 	claimPollEvery = time.Second
 	claimPollMax   = 5 * time.Second
@@ -134,7 +133,6 @@ func runnerJobID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
-// continue=false tells the runner to stop: the Job was cancelled or finished.
 func (h *Handler) RunnerHeartbeat(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerAuth(w, r)
 	if !ok {
@@ -274,7 +272,6 @@ func (h *Handler) runnerToRevoke(w http.ResponseWriter, r *http.Request) (*model
 	return runner, true
 }
 
-// An unreadable repo looks missing (404), a non-manager gets 403.
 func (h *Handler) manageableRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, int64, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

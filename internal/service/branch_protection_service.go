@@ -29,8 +29,6 @@ var (
 	ErrCodeOwnerReview       = errors.New("code owner approval required")
 )
 
-// IsRuleRefusal reports whether err is a branch protection rule turning an action down, as opposed to the lookup
-// failing: the first is the user's to fix, the second is ours.
 func IsRuleRefusal(err error) bool {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
@@ -43,8 +41,6 @@ func IsRuleRefusal(err error) bool {
 	return false
 }
 
-// errPullRequestRequired names the rule so the pusher can tell which one
-// refused them.
 func errPullRequestRequired(rule *model.BranchProtection) error {
 	return fmt.Errorf("%w: rule %q", ErrPushRequiresPR, rule.Pattern)
 }
@@ -93,7 +89,6 @@ func (s *BranchProtectionService) ProtectedAmong(ctx context.Context, repoID int
 	return out, nil
 }
 
-// The rule with bp.ID must belong to repoID.
 func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *model.BranchProtection) error {
 	existing, err := s.protections.GetByID(ctx, bp.ID)
 	if err != nil {
@@ -165,9 +160,7 @@ func (s *BranchProtectionService) pushRefusal(ctx context.Context, rule *model.B
 	return nil, nil
 }
 
-// CheckWebCommit refuses a commit made from the browser to a branch whose rule requires a pull request, lists pushers
-// userID isn't on, or requires signatures the server can't give. Such a commit is always a fast-forward, so
-// block_force_push has nothing to say about it.
+// Such a commit is always a fast-forward, so block_force_push has nothing to say about it.
 func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID, userID int64, branchName string) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, branchName)
 	if err != nil || rule == nil {
@@ -232,7 +225,6 @@ type MergeBy struct {
 	Strategy string
 }
 
-// headSHA is the current tip of the pull request's head branch.
 func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA string, by MergeBy) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, pr.BaseBranch)
 	if err != nil || rule == nil {

@@ -5,8 +5,7 @@ import (
 	"fmt"
 )
 
-// The choices of the list's Author and Assignee menus. It stops at 200 names; past that a user is reachable by
-// typing author:name.
+// Past the 200-name limit a user is reachable by typing author:name.
 func (s *IssueStore) ListParticipants(ctx context.Context, repoID int64, visibleToUserID *int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT u.username FROM users u WHERE u.id IN (

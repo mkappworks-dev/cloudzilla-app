@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// wantState is the merge box state a strip's first blocker must match.
 var wantState = map[BlockerKind]mergeState{
 	BlockerDraft:            mergeDraft,
 	BlockerConflicts:        mergeConflicts,

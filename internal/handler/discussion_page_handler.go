@@ -185,7 +185,6 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// Folds a legacy ?category=<id> into category:, and turns a category name that names no category back into search text.
 func discussionQuery(in listquery.Query, legacyCategory string, categories []model.DiscussionCategory) listquery.Query {
 	q := listquery.Query{Text: in.Text, State: in.State, Category: in.Category, Author: in.Author, Labels: in.Labels, Sort: in.Sort}
 	q = q.OnlyStates("open", "answered", "closed")

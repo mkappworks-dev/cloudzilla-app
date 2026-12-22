@@ -39,8 +39,6 @@ func (s *CodeService) summarizeCommits(ctx context.Context, commits []*object.Co
 	return out
 }
 
-// SignatureForCommit is the verdict for one commit, for page chrome that shows a commit it didn't load in full. A
-// commit that can't be read has no verdict, so no badge.
 func (s *CodeService) SignatureForCommit(ctx context.Context, owner, repoName, sha string) SignatureResult {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

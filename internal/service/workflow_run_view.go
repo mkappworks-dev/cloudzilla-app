@@ -27,7 +27,6 @@ func (s *WorkflowRunService) RepoCIEnabled(ctx context.Context, repoID int64) (b
 // A nil service (a partial test wiring) is off.
 func (s *WorkflowRunService) Enabled() bool { return s != nil && s.cfg.Enabled }
 
-// A repo with CI off still shows the tab when it keeps history worth reading.
 func (s *WorkflowRunService) ActionsVisible(ctx context.Context, repoID int64) bool {
 	if !s.cfg.Enabled {
 		return false

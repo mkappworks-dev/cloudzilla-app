@@ -88,8 +88,6 @@ func TestPATScopes_ThroughRouter(t *testing.T) {
 	}
 }
 
-// git sends a PAT as the HTTP Basic password, which the auth middleware never
-// sees; the git handlers must apply the same scopes.
 func TestPATScopes_GitBasicAuth(t *testing.T) {
 	h, svc, db := newTestRouter(t)
 	suffix := testutil.UniqueSuffix(t)

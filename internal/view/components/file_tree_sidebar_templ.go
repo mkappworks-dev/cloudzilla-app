@@ -167,7 +167,7 @@ func FileTreeShowButton(hidden bool) templ.Component {
 	})
 }
 
-// Below md the sidebar column is gone, so this opens the tree inline above the content. Must sit inside a FileTreeLayout.
+// Must sit inside a FileTreeLayout.
 func FileTreeMobileToggle() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

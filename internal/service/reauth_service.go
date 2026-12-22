@@ -44,9 +44,7 @@ type Confirmation struct {
 	OneTimeCode string
 }
 
-// Factors are what an account confirms sensitive actions with. Accounts with a
-// password or 2FA use those. Accounts with neither use whichever of the rest
-// apply: their LDAP password, a fresh sign-in with Google or SAML, or an emailed code.
+// An account with a password or 2FA confirms with those and has none of the other factors.
 type Factors struct {
 	Password  bool
 	Code      bool
@@ -61,10 +59,8 @@ func (f Factors) None() bool {
 	return f.Passwordless() && !f.Directory && f.Provider == "" && !f.Email
 }
 
-// ReauthService confirms sensitive actions with the account's own factors, so a
-// stolen session alone can't add a way in that outlives it. Every check claims
-// an attempt from a per-user window kept in the database, so a session can't
-// guess the password or code, however many instances serve it.
+// Every check claims an attempt from a per-user window kept in the database, so a stolen session can't guess the
+// password or code, however many instances serve it.
 type ReauthService struct {
 	users         *store.UserStore
 	totp          *TOTPService
@@ -78,14 +74,11 @@ func NewReauthService(users *store.UserStore, totp *TOTPService) *ReauthService 
 	return &ReauthService{users: users, totp: totp}
 }
 
-// Without it, accounts with no password or 2FA can't confirm with an emailed code.
 func (s *ReauthService) WithEmailCodes(e *EmailService) *ReauthService {
 	s.email = e
 	return s
 }
 
-// Without it, accounts with no password or 2FA can't confirm by signing in
-// again with Google, SAML or their LDAP password.
 func (s *ReauthService) WithProviderSignIn(states *store.OAuthStateStore, sso *SSOService, googleEnabled bool) *ReauthService {
 	s.states, s.sso, s.googleEnabled = states, sso, googleEnabled
 	return s
@@ -175,8 +168,6 @@ func (s *ReauthService) factorsOf(ctx context.Context, u *model.User) (Factors, 
 	return f, ssoID, nil
 }
 
-// For accounts with no password or 2FA. The code replaces any earlier one; codes go out at most once a minute and five
-// times an hour.
 func (s *ReauthService) SendEmailCode(ctx context.Context, userID int64) error {
 	u, err := s.users.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -242,7 +233,6 @@ func (s *ReauthService) spendOneTimeCode(ctx context.Context, userID int64, code
 	return s.users.SpendReauthCode(ctx, userID, hash)
 }
 
-// Returns the state the provider hands back.
 func (s *ReauthService) BeginProviderSignIn(ctx context.Context, userID int64, provider string) (string, time.Time, error) {
 	f, err := s.Factors(ctx, userID)
 	if err != nil {
@@ -263,8 +253,6 @@ func (s *ReauthService) BeginProviderSignIn(ctx context.Context, userID int64, p
 	return state, expiresAt, nil
 }
 
-// FinishGoogleSignIn spends state and, when Google signed in the account that
-// started it, returns a one-time code for the browser that finished it.
 func (s *ReauthService) FinishGoogleSignIn(ctx context.Context, state, googleID string) (int64, string, error) {
 	return s.finishSignIn(ctx, state, func(u *model.User) bool {
 		return u.OAuthProvider == "google" && googleID != "" && u.OAuthID == googleID
@@ -357,7 +345,6 @@ func (s *ReauthService) claim(ctx context.Context, userID int64) error {
 	return nil
 }
 
-// Returns the zero time if they may try now.
 func (s *ReauthService) LockedUntil(ctx context.Context, userID int64) (time.Time, error) {
 	return s.users.ReauthLockedUntil(ctx, userID, reauthFailureLimit, reauthFailureWindow)
 }

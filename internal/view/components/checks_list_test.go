@@ -31,7 +31,6 @@ func TestChecksList_RendersEachState(t *testing.T) {
 		t.Errorf("expected at least one Details link")
 	}
 
-	// Only rows with a URL emit a Details link: ci/lint and ci/unknown have none.
 	detailsCount := strings.Count(out, "Details")
 	if detailsCount != 3 {
 		t.Errorf("expected 3 Details links, got %d", detailsCount)

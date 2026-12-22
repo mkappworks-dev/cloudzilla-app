@@ -344,7 +344,6 @@ func (e *grantEnv) userSuffix(t *testing.T, id int64) string {
 	return name[len("testuser_"):]
 }
 
-// Every store query that filters many repositories by readableBy or issueVisibleTo must agree with CanRead and CanWrite.
 func TestTeamGrants_SQLFormsMatchServiceChecks(t *testing.T) {
 	ctx := context.Background()
 	e := newGrantEnv(t)

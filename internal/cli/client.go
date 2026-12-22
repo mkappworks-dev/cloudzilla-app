@@ -1,5 +1,4 @@
-// Package cli is the HTTP client behind the cz command. It must not import
-// internal/store or internal/service; a test enforces that.
+// Package cli must not import internal/store or internal/service; a test enforces that.
 package cli
 
 import (

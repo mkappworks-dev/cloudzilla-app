@@ -56,7 +56,6 @@ func (s *ReactionStore) CommentBelongsToRepo(ctx context.Context, commentID, rep
 	return exists, nil
 }
 
-// callerID 0 means anonymous, so UserReacted is always false.
 func (s *ReactionStore) ListByComment(ctx context.Context, commentID, callerID int64) ([]model.ReactionSummary, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT emoji, COUNT(*) AS count, BOOL_OR(user_id = $2) AS user_reacted

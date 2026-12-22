@@ -143,7 +143,6 @@ func TestRunnerAPI_FakeRunnerRunsAJobEndToEnd(t *testing.T) {
 	if e.job(t, spec.JobID).Status != model.CIStatusRunning || e.run(t).Status != model.CIStatusRunning {
 		t.Errorf("job and run should be running")
 	}
-	// build needs test, so nothing else is claimable yet.
 	if again := e.claim(t, token); again != nil {
 		t.Fatalf("claimed %q while its needs are open", again.Name)
 	}
@@ -344,7 +343,6 @@ func TestJobToken_ClonesItsRepoOnly(t *testing.T) {
 		t.Errorf("cloned repo lacks the run's commit: %v", err)
 	}
 
-	// The same token on another repo is refused as if it did not exist, public or not.
 	other := seedOwnedRepo(t, testutil.OpenTestDB(t), false)
 	if rr := e.basic(http.MethodGet, other.path+"/info/refs?service=git-upload-pack", spec.Token); rr.Code != http.StatusNotFound {
 		t.Errorf("other repo info/refs = %d, want 404", rr.Code)

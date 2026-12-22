@@ -457,8 +457,6 @@ func TestReleaseCreate_TagErrorsNameTheTagField(t *testing.T) {
 	}
 }
 
-// The new-release form uploads to the release it just created, so a draft created without files must accept the same limits
-// and uploads as the API endpoint.
 func TestReleaseAsset_FormUploadsFollowTheSameLimitsOnADraftRelease(t *testing.T) {
 	e := newReleaseAssetEnv(t)
 	repo := seedOwnedRepo(t, e.db, false)

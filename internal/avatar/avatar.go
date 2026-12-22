@@ -34,8 +34,7 @@ var (
 	ErrInvalidImage    = errors.New("avatar: image could not be decoded")
 )
 
-// Maps a sniffed Content-Type to the image package's format name. Decoders register process-wide, so the decoded format
-// is checked too.
+// Decoders register process-wide, so the decoded format is checked too.
 var allowedTypes = map[string]string{
 	"image/png":  "png",
 	"image/jpeg": "jpeg",
@@ -44,9 +43,8 @@ var allowedTypes = map[string]string{
 }
 
 type Image struct {
-	Data []byte
-	Ext  string // "png" or "jpg"
-	// Hex digest of Data.
+	Data   []byte
+	Ext    string
 	SHA256 string
 }
 

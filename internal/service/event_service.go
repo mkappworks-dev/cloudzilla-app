@@ -20,7 +20,6 @@ func NewEventService(events *store.EventStore, users *store.UserStore, repos *st
 	return &EventService{events: events, users: users, repos: repos}
 }
 
-// Marshal and DB errors are logged, not returned.
 func (s *EventService) Record(ctx context.Context, actorID int64, actorName string, repoID *int64, repoName, ownerName, eventType string, payload map[string]any) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -48,14 +47,11 @@ func (s *EventService) RecordPush(ctx context.Context, actorID int64, actorName 
 	})
 }
 
-// filter is "yours" (events the user performed), "watching" (events from watched repos), or "all" or "" (the full
-// personalised feed).
 func (s *EventService) Feed(ctx context.Context, userID int, filter string, page, pageSize int) ([]model.Event, error) {
 	events, _, err := s.FeedPage(ctx, userID, filter, page, pageSize)
 	return events, err
 }
 
-// hasMore comes from reading one row past the page.
 func (s *EventService) FeedPage(ctx context.Context, userID int, filter string, page, pageSize int) (events []model.Event, hasMore bool, err error) {
 	if page < 1 {
 		page = 1

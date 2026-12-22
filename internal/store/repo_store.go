@@ -12,10 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// A unique violation on (owner_id, name), or on (org_id, name) among live org repos.
 var ErrRepoNameInUse = errors.New("repository name already in use")
 
-// Another request moved, deleted or restored the repo since the caller read it.
 var ErrRepoChanged = errors.New("repository changed while the request ran; reload and try again")
 
 func repoWriteErr(op string, err error) error {
@@ -26,7 +24,6 @@ func repoWriteErr(op string, err error) error {
 	return fmt.Errorf("%s: %w", op, err)
 }
 
-// An org repo has no owner_id, a personal repo no org_id.
 func nullID(id int64) any {
 	if id == 0 {
 		return nil
@@ -46,20 +43,19 @@ func (z zeroIfNull) Scan(src any) error {
 	return nil
 }
 
-// RepoService.IsOwner as a SQL predicate on repositories alias r, for the user ID in placeholder u.
+// Must match RepoService.IsOwner outside admin mode.
 func ownedBy(r, u string) string {
 	return `(` + r + `.owner_id = ` + u +
 		` OR EXISTS (SELECT 1 FROM org_members om WHERE om.org_id = ` + r + `.org_id AND om.user_id = ` + u + ` AND om.role = 'owner'))`
 }
 
-// RepoService.CanRead as a SQL predicate, for queries that filter many repos at once.
+// Must match RepoService.CanRead outside admin mode.
 func readableBy(r, u string) string {
 	return `(NOT ` + r + `.private OR ` + ownedBy(r, u) +
 		` OR EXISTS (SELECT 1 FROM permissions perm WHERE perm.repo_id = ` + r + `.id AND perm.user_id = ` + u + `)` +
 		` OR ` + teamGrants(r, u, "") + `)`
 }
 
-// roles is a quoted SQL list; "" admits any role.
 func teamGrants(r, u, roles string) string {
 	q := `EXISTS (SELECT 1 FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id` +
 		` WHERE tr.repo_id = ` + r + `.id AND tm.user_id = ` + u
@@ -173,8 +169,6 @@ func (s *RepoStore) GetByOwnerNameList(ctx context.Context, ownerName string) ([
 	return scanRepoRows(rows)
 }
 
-// Narrowed to what RepoService.CanRead admits viewer (0 for anonymous) outside admin mode, in one query however many
-// repos the owner has.
 func (s *RepoStore) ListByOwnerReadableBy(ctx context.Context, ownerName string, viewer int64) ([]model.Repository, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at,
@@ -191,7 +185,7 @@ func (s *RepoStore) ListByOwnerReadableBy(ctx context.Context, ownerName string,
 	return scanRepoRows(rows)
 }
 
-// The int is how many there are in all. unfiltered skips the read check, for a superadmin in admin mode.
+// unfiltered skips the read check, for a superadmin in admin mode.
 func (s *RepoStore) ListNamesByOwnerReadableBy(ctx context.Context, ownerName string, viewer int64, unfiltered bool, limit int) ([]string, int, error) {
 	filter, args := " AND "+readableBy("r", "$3"), []any{ownerName, limit, viewer}
 	if unfiltered {
@@ -247,7 +241,6 @@ func (s *RepoStore) ListReadableBy(ctx context.Context, userID int64) ([]model.R
 	return scanRepoRows(rows)
 }
 
-// Ordered by ID for stable iteration in background jobs; no per-user / per-org filtering.
 func (s *RepoStore) ListAll(ctx context.Context) ([]model.Repository, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, owner_id, owner_name, org_id, name, description, private, default_branch, created_at, updated_at,
@@ -450,8 +443,7 @@ func (s *RepoStore) UpdateVisibility(ctx context.Context, repoID int64, private 
 	return nil
 }
 
-// One of newOwnerID and newOrgID is zero. Leaves an alias at the old path. Also ends any pending transfer of the repo:
-// one offered from the old namespace must not move it out of the new one.
+// Also ends any pending transfer of the repo: one offered from the old namespace must not move it out of the new one.
 func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName, repoName string, newOwnerID, newOrgID int64, newOwnerName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -481,8 +473,7 @@ func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName,
 	return tx.Commit()
 }
 
-// The old path becomes an alias, unless only its case changed, and a stale alias at the new path goes: a rename always
-// beats an alias. The names stored as text in events and notifications follow in the same transaction.
+// A rename always beats an alias, so a stale alias at the new path goes.
 func (s *RepoStore) Rename(ctx context.Context, repoID int64, ownerName, oldName, newName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -592,7 +583,6 @@ func (s *RepoStore) ListPermissionsWithUsername(ctx context.Context, repoID int6
 	return perms, rows.Err()
 }
 
-// The effective role on each repo, direct or through a team.
 func (s *RepoStore) ListPermissionsByUser(ctx context.Context, userID int64) ([]model.Permission, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT DISTINCT ON (repo_id) repo_id, user_id, role FROM (
@@ -1010,7 +1000,6 @@ func (s *RepoStore) PurgeExpired(ctx context.Context, before time.Time) ([]model
 	return repos, nil
 }
 
-// Org-owned repos are not counted.
 func (s *RepoStore) CountForUser(ctx context.Context, userID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -1021,7 +1010,6 @@ func (s *RepoStore) CountForUser(ctx context.Context, userID int64) (int, error)
 	return n, err
 }
 
-// Counts the user's repos when orgID is 0. A repo not yet measured counts 0 bytes.
 func (s *RepoStore) OwnerUsage(ctx context.Context, userID, orgID int64) (repos int, bytes int64, err error) {
 	col, id := "owner_id", userID
 	if orgID != 0 {
@@ -1040,7 +1028,6 @@ func (s *RepoStore) SetSize(ctx context.Context, repoID, bytes int64) error {
 	return err
 }
 
-// SetSizeByName is for callers with no repo ID, such as the gc command.
 func (s *RepoStore) SetSizeByName(ctx context.Context, ownerName, name string, bytes int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE repositories SET size_bytes = $3 WHERE owner_name = $1 AND name = $2 AND deleted_at IS NULL`,
@@ -1048,7 +1035,6 @@ func (s *RepoStore) SetSizeByName(ctx context.Context, ownerName, name string, b
 	return err
 }
 
-// Sets only each repo's ID, owner and name.
 func (s *RepoStore) ListUnmeasured(ctx context.Context) ([]model.Repository, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, owner_name, name FROM repositories WHERE size_bytes IS NULL AND deleted_at IS NULL ORDER BY id`)
@@ -1067,7 +1053,6 @@ func (s *RepoStore) ListUnmeasured(ctx context.Context) ([]model.Repository, err
 	return repos, rows.Err()
 }
 
-// scope is "owned", "collaborator", or "all" (default for any unknown value).
 func (s *RepoStore) ListForUser(ctx context.Context, userID int64, scope string) ([]model.Repository, error) {
 	const cols = `r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at, r.is_fork, r.fork_of_id, r.fork_count, r.is_archived, r.archived_at, r.is_template, r.primary_language, EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = r.id)`
 	q := `SELECT ` + cols + ` FROM repositories r WHERE r.deleted_at IS NULL AND (` + userRepoScope(scope) + `) ORDER BY r.updated_at DESC`
@@ -1144,7 +1129,6 @@ func (s *RepoStore) ForkRootID(ctx context.Context, id int64) (int64, error) {
 	return root, nil
 }
 
-// The root itself is included, oldest first. A network past limit is cut short.
 func (s *RepoStore) ForkTree(ctx context.Context, rootID int64, limit int) ([]model.Repository, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`WITH RECURSIVE tree(id, depth) AS (
@@ -1175,7 +1159,6 @@ func (s *RepoStore) ForkTree(ctx context.Context, rootID int64, limit int) ([]mo
 	return out, rows.Err()
 }
 
-// The users offered in assignee and reviewer pickers. A user listed more than once keeps their highest role.
 func (s *RepoStore) ListAssignable(ctx context.Context, repoID, orgID int64) ([]model.Permission, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT repo_id, user_id, role, username, created_at FROM (

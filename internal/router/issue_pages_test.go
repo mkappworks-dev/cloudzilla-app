@@ -37,7 +37,6 @@ func (e metaEnv) pagesSQL(t *testing.T, query string, args ...any) {
 	testutil.Exec(t, e.db, query, args...)
 }
 
-// The statement's only argument is the repository id.
 func (e metaEnv) pagesExecRepo(t *testing.T, query string) {
 	t.Helper()
 	testutil.Exec(t, e.db, query, e.repoID)

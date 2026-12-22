@@ -35,7 +35,7 @@ type gitUser struct {
 	ID       int64
 	Username string
 	Targets  []string // the repos and orgs the user's token is limited to, if any
-	ReadOnly bool     // the token's scopes don't admit writing repository content
+	ReadOnly bool
 }
 
 // Claims are set by the auth middleware after it enforced token scopes. Auth never sees a Basic PAT, so its scopes and
@@ -159,9 +159,7 @@ func (h *Handler) gitJobTokenRepo(w http.ResponseWriter, r *http.Request, owner,
 	return repo, true
 }
 
-// gitMovedRedirect sends git to the repo's current URL, keeping the .git suffix, the endpoint and the
-// query. info/refs is a GET, so 301 lets git rebase its remote onto the new URL; the POSTs get 308 so the
-// body is replayed.
+// info/refs is a GET, so 301 lets git rebase its remote onto the new URL; the POSTs get 308 so the body is replayed.
 func gitMovedRedirect(w http.ResponseWriter, r *http.Request, moved *model.Repository) {
 	parts := strings.SplitN(strings.TrimPrefix(r.URL.EscapedPath(), "/"), "/", 3)
 	if len(parts) != 3 {

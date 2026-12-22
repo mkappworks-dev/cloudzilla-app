@@ -18,8 +18,8 @@ type forkedRace struct {
 	raceRepo
 	forker    signedInUser
 	forkName  string
-	forkRepo  string // "owner/name"
-	forkPulls string // the fork's own path
+	forkRepo  string
+	forkPulls string
 }
 
 func forkWithBranch(t *testing.T, db *sql.DB, api http.Handler, reposRoot string) forkedRace {

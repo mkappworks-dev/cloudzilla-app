@@ -441,8 +441,7 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, release)
 }
 
-// Returns "" when err is not a known sentinel; callers should log the raw error and emit a generic 500 instead of leaking
-// err.Error(), which can contain CZ_GIT_REPOS_ROOT path fragments via go-git wraps.
+// Returns "" when err is not a known sentinel; don't show err.Error() then, since go-git wraps can carry repository paths.
 func releaseCreateErrorMessage(err error, tagName string) string {
 	switch {
 	case errors.Is(err, service.ErrReleaseTagInUse):

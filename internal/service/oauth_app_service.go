@@ -28,11 +28,8 @@ var ErrInvalidScope = errors.New("invalid scope")
 
 var ErrInvalidRedirectURI = errors.New("invalid redirect_uri")
 
-// ErrInvalidClient is returned when a token request's client_id is unknown or its secret is wrong.
 var ErrInvalidClient = errors.New("invalid client credentials")
 
-// ErrInvalidGrant is returned when an authorization code is unknown, expired, already
-// redeemed, or was issued to another app or redirect_uri.
 var ErrInvalidGrant = errors.New("invalid or expired authorization code")
 
 func NewOAuthAppService(apps *store.OAuthAppStore, auths *store.OAuthAuthorizationStore, users *store.UserStore) *OAuthAppService {
@@ -101,12 +98,10 @@ func validateRedirectURIs(uris []string) error {
 	return nil
 }
 
-// An app with no registered URIs allows none.
 func (s *OAuthAppService) IsRedirectURIAllowed(app *model.OAuthApp, redirectURI string) bool {
 	return redirectURI != "" && slices.Contains(app.RedirectURIs, redirectURI)
 }
 
-// Returns ErrInvalidScope if any scope is unknown.
 func (s *OAuthAppService) ParseScopes(_ context.Context, param string) ([]string, error) {
 	return validateScopes(strings.Fields(param))
 }
@@ -115,7 +110,6 @@ func validateScopes(requested []string) ([]string, error) {
 	return validateScopesBy(requested, model.IsKnownScope)
 }
 
-// A device login can also hold the registry scopes.
 func validateDeviceScopes(requested []string) ([]string, error) {
 	return validateScopesBy(requested, model.IsDeviceScope)
 }
@@ -152,7 +146,6 @@ func (s *OAuthAppService) Authorize(ctx context.Context, appID, userID int64, re
 	return codeHex, nil
 }
 
-// ErrInvalidClient and ErrInvalidGrant are the caller's mistakes; any other error is internal.
 func (s *OAuthAppService) ExchangeCode(ctx context.Context, clientID, clientSecret, code, redirectURI string) (token string, err error) {
 	app, err := s.apps.GetByClientID(ctx, clientID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -184,7 +177,6 @@ func (s *OAuthAppService) ExchangeCode(ctx context.Context, clientID, clientSecr
 	return rawToken, nil
 }
 
-// Implements middleware.OAuthTokenResolver.
 func (s *OAuthAppService) ResolveOAuthToken(ctx context.Context, rawToken string) (*model.User, []string, error) {
 	a, err := s.auths.GetByTokenHash(ctx, sha256HexOf(rawToken))
 	if err != nil {

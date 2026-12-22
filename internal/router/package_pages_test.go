@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// userID 0 is anonymous.
 func (e *registryEnv) page(t *testing.T, target string, userID int64) *httptest.ResponseRecorder {
 	t.Helper()
 	return e.browser(t, http.MethodGet, target, userID, nil)

@@ -114,7 +114,7 @@ func (s *CommentService) CountByIssueIDs(ctx context.Context, issueIDs []int64) 
 	return s.comments.CountByIssueIDs(ctx, issueIDs)
 }
 
-// Errors are dropped: mentions are best-effort. subjectNumber is the repo-scoped issue or PR number.
+// Errors are dropped: mentions are best-effort.
 func (s *CommentService) processMentions(ctx context.Context, repo model.Repository, c *model.Comment, subjectNumber int, actorID int64, actorName string) {
 	usernames, teams := parseMentions(c.Body)
 	if len(usernames) == 0 && len(teams) == 0 {
@@ -164,8 +164,7 @@ func (s *CommentService) teamMembers(ctx context.Context, t TeamMention, actorID
 	return s.teams.MentionedMembers(ctx, t, actorID)
 }
 
-// subjectTitle is the title of the issue or pull request c is on; a failed lookup leaves it empty, and the inbox then
-// names the thread by kind and number.
+// A failed lookup leaves the title empty, and the inbox then names the thread by kind and number.
 func (s *CommentService) subjectTitle(ctx context.Context, c *model.Comment) string {
 	switch {
 	case c.IssueID != nil:

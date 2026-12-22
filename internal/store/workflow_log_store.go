@@ -50,8 +50,8 @@ func (s *WorkflowLogStore) ChunkExists(ctx context.Context, jobID int64, seq int
 	return err == nil, err
 }
 
-// Writes only if the Job still has exactly c.FirstLine lines: a concurrent writer would otherwise give two chunks the
-// same lines. step is the Step the lines belong to, or -1.
+// Writes only if the Job still has exactly c.FirstLine lines: a concurrent writer would otherwise give two chunks the same
+// lines.
 func (s *WorkflowLogStore) AddChunk(ctx context.Context, c *model.WorkflowLogChunk, step int, truncated bool) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -90,7 +90,6 @@ func (s *WorkflowLogStore) AddChunk(ctx context.Context, c *model.WorkflowLogChu
 	return tx.Commit()
 }
 
-// The chunks holding any line of [from, to).
 func (s *WorkflowLogStore) ChunksBetween(ctx context.Context, jobID int64, from, to int) ([]model.WorkflowLogChunk, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, job_id, repo_id, seq, first_line, line_count, size_bytes, storage_key, created_at
@@ -111,8 +110,7 @@ func (s *WorkflowLogStore) ChunksBetween(ctx context.Context, jobID int64, from,
 	return out, rows.Err()
 }
 
-// Refuses past max artifacts for the Job's attempt of the Run. It locks the Run row so two concurrent uploads can't both
-// pass the count.
+// Locks the Run row so two concurrent uploads can't both pass the count.
 func (s *WorkflowLogStore) CreateArtifact(ctx context.Context, a *model.WorkflowArtifact, max int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

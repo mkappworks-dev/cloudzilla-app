@@ -64,7 +64,7 @@ func TestActivityRow_Push(t *testing.T) {
 		"main",
 		"420b44b",
 		"fix: align byline",
-		"and 1 more commit", // 3 total - 2 listed
+		"and 1 more commit",
 		"acme/foo",
 	} {
 		if !strings.Contains(s, want) {

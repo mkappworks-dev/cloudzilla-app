@@ -53,7 +53,6 @@ type pushMirrorRequest struct {
 	Interval          *string `json:"interval"`
 }
 
-// Returns false once it has answered the request.
 func (h *Handler) pushMirrorRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -186,7 +185,6 @@ func (h *Handler) CreatePushMirror(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, pushMirrorResponse(m))
 }
 
-// Returns false once it has answered the request.
 func pushMirrorID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -302,7 +300,6 @@ func (h *Handler) SyncPushMirror(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, map[string]string{"status": "queued"})
 }
 
-// pushMirrorSettings is nil unless the viewer can manage repo.
 func (h *Handler) pushMirrorSettings(ctx context.Context, repo *model.Repository, canManage bool) *view.PushMirrorSettings {
 	if !canManage {
 		return nil

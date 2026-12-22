@@ -56,7 +56,6 @@ func scanSizes(rows *sql.Rows, into map[string]int64) error {
 	return rows.Err()
 }
 
-// lfsOwnedBy matches the live repositories of the org $2, or of the user $1 when $2 is 0.
 const lfsOwnedBy = `r.deleted_at IS NULL AND CASE WHEN $2::bigint <> 0 THEN r.org_id = $2 ELSE r.owner_id = $1 END`
 
 func (s *LFSStore) OwnerBytes(ctx context.Context, userID, orgID int64) (int64, error) {
@@ -69,7 +68,6 @@ func (s *LFSStore) OwnerBytes(ctx context.Context, userID, orgID int64) (int64, 
 	return n, nil
 }
 
-// Reports which of oids already count against the owner.
 func (s *LFSStore) OwnerLinked(ctx context.Context, userID, orgID int64, oids []string) (map[string]bool, error) {
 	out := make(map[string]bool, len(oids))
 	for batch := range slices.Chunk(oids, lfsParamBatch) {
@@ -98,7 +96,6 @@ func scanOIDs(rows *sql.Rows, into map[string]bool) error {
 	return rows.Err()
 }
 
-// False means the object has no row.
 func (s *LFSStore) LinkStored(ctx context.Context, repoID int64, oid string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -170,7 +167,6 @@ func (s *LFSStore) MarkUnlinked(ctx context.Context, now time.Time, limit int) (
 	return int(n), nil
 }
 
-// Pages by oid: after is the last oid already seen.
 func (s *LFSStore) UnlinkedAfter(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT oid FROM lfs_blobs
 		WHERE unlinked_at IS NOT NULL AND unlinked_at <= $1 AND oid > $2 ORDER BY oid LIMIT $3`, cutoff, after, limit)
@@ -269,7 +265,6 @@ func (s *LFSStore) TouchLinked(ctx context.Context, repoID int64, oids []string)
 	return out, nil
 }
 
-// A push that references an oid resets its age.
 func (s *LFSStore) LinkedBefore(ctx context.Context, repoID int64, cutoff time.Time) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT oid FROM lfs_objects WHERE repo_id = $1 AND GREATEST(created_at, last_referenced_at) < $2 ORDER BY oid`, repoID, cutoff)
 	if err != nil {
@@ -287,8 +282,7 @@ func (s *LFSStore) LinkedBefore(ctx context.Context, repoID int64, cutoff time.T
 	return out, rows.Err()
 }
 
-// Rechecks cutoff, so a link a push stamped after the caller listed it survives; the sweep deletes an object once
-// nothing links it.
+// Rechecks cutoff, so a link a push stamped after the caller listed it survives.
 func (s *LFSStore) Unlink(ctx context.Context, repoID int64, oids []string, cutoff time.Time) error {
 	for batch := range slices.Chunk(oids, lfsParamBatch) {
 		in, args := oidList([]any{repoID, cutoff}, batch)

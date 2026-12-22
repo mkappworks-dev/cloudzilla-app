@@ -13,10 +13,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 )
 
-// BranchSortName orders the branches page by name; any other sort is by last commit, newest first.
 const BranchSortName = "name"
 
-// A default row has no counts; HasCounts is false when they couldn't be read.
 type BranchRow struct {
 	Name, Hash      string
 	IsDefault       bool
@@ -42,7 +40,6 @@ type tipCommit struct {
 	when, committed                  time.Time
 }
 
-// Only the page's rows are compared with the default branch.
 func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defaultBranch, query, sort string, page, pageSize int) (*BranchPage, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

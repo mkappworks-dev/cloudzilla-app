@@ -163,7 +163,6 @@ func (r pushRepo) receivePackOf(t *testing.T, pack []byte, cmds ...*packp.Comman
 	return sshResult{stdout: stdout.String(), stderr: stderr.String(), status: exitStatus(t, command, err)}
 }
 
-// Fails unless stdout is only a report status.
 func reportedRefs(t *testing.T, stdout string) map[plumbing.ReferenceName]string {
 	t.Helper()
 	r := strings.NewReader(stdout)
@@ -216,8 +215,6 @@ func TestReceivePack_FastForward_Applies(t *testing.T) {
 	assertRef(t, r, mainRef, r.mainPushed)
 }
 
-// go-git reports the unpack error's text, and an error storing the pushed
-// objects names paths on the server.
 func TestReceivePack_ObjectWriteFails_ErrorHidesServerPath(t *testing.T) {
 	r := seedPushRepo(t)
 	// go-git stages every received object in objects/pack before moving it
@@ -239,8 +236,6 @@ func TestReceivePack_ObjectWriteFails_ErrorHidesServerPath(t *testing.T) {
 	assertRef(t, r, mainRef, r.mainTip)
 }
 
-// git sends no pack when every command is a delete, and keeps stdin open until
-// it reads the status.
 func TestReceivePack_DeleteOnly_ReportsAndExits(t *testing.T) {
 	r := seedPushRepo(t)
 

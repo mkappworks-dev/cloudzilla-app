@@ -53,30 +53,27 @@ const (
 )
 
 type ImportRequest struct {
-	CloneURL     string
-	AuthUsername string
-	AuthToken    string
-	Owner        string
-	Name         string
-	Description  string
-	Private      bool
-	// Mirror keeps the new repo in sync with the source, every MirrorInterval
-	// (zero: mirror.default_interval), and stores the token sealed.
+	CloneURL       string
+	AuthUsername   string
+	AuthToken      string
+	Owner          string
+	Name           string
+	Description    string
+	Private        bool
 	Mirror         bool
 	MirrorInterval time.Duration
 }
 
 // It never holds credentials.
 type ImportJob struct {
-	ID        string
-	UserID    int64
-	SourceURL string
-	Owner     string
-	Name      string
-	Status    ImportStatus
-	Progress  string
-	Error     string
-	// Warning is a part of a done import that failed.
+	ID         string
+	UserID     int64
+	SourceURL  string
+	Owner      string
+	Name       string
+	Status     ImportStatus
+	Progress   string
+	Error      string
 	Warning    string
 	FinishedAt time.Time
 }
@@ -194,7 +191,6 @@ func (s *ImportService) RemoveStaleTemp() error {
 	return os.RemoveAll(filepath.Join(s.root, importTmpDirName))
 }
 
-// mirrorSpec is nil for a plain import.
 func (s *ImportService) mirrorSpec(src string, actorID int64, req ImportRequest) (*mirrorSpec, error) {
 	if !req.Mirror {
 		return nil, nil

@@ -164,7 +164,6 @@ func TestLabelChip_Render(t *testing.T) {
 	}
 }
 
-// Pale, saturated, mid-tone and near-black colours in full six-digit form, which the short-hex sweep above does not reach.
 func TestLabelChip_SpreadOfLongHexReadableInBothThemes(t *testing.T) {
 	for _, hex := range []string{
 		"#ffffff", "#000000", "#fef2c0", "#ffff00", "#f9d0c4", "#c2e0c6", "#bfdadc", "#bfd4f2", "#d4c5f9", "#e4e669",

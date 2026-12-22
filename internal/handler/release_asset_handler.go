@@ -19,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 )
 
-// ReleaseAssetBodyOverhead is what the multipart framing may add to the file.
 const ReleaseAssetBodyOverhead = 1 << 20
 
 var errNoReleaseAssetFile = errors.New("no release asset file")

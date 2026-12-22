@@ -374,7 +374,7 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 
 		return nil, nil
 
-	} else { // git-receive-pack
+	} else {
 		sess, err := srv.NewReceivePackSession(ep, nil)
 		if err != nil {
 			return nil, fmt.Errorf("create receive pack session: %w", err)

@@ -52,7 +52,6 @@ func (s *IssueEventStore) ClaimClose(ctx context.Context, e *model.IssueEvent) (
 	return true, nil
 }
 
-// Reports false, recording nothing, when the issue is already in that state.
 func (s *IssueEventStore) SetState(ctx context.Context, state model.IssueState, e *model.IssueEvent) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

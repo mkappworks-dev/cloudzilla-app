@@ -2,20 +2,16 @@ package components
 
 import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
 
-// BranchAction is "delete" or "restore" for a merged pull request's head branch and "" for neither; the handler leaves it
-// empty for viewers who can't write.
 type PullStateCardData struct {
 	State        model.PRState
 	CanWrite     bool
 	HeadBranch   string
 	BranchAction string
-	// CommitURL and CommitSHA name the commit a merge left on base; empty for a pull request merged before it was recorded.
-	CommitURL string
-	CommitSHA string
-	APIBase string
+	CommitURL    string
+	CommitSHA    string
+	APIBase      string
 }
 
-// Buttons are gated on CanWrite; every viewer sees the text and the merge commit link.
 templ PullStateCard(d PullStateCardData) {
 	<div id="pull-state-card" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
 		<p class="text-[13px] text-muted-foreground">

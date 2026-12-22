@@ -65,7 +65,6 @@ func applyAuthOptions(opts []AuthOption) authOptions {
 	return o
 }
 
-// sessionLive returns c with the user's current role, or false once the session is revoked.
 func (o authOptions) sessionLive(ctx context.Context, c Claims) (Claims, bool) {
 	if o.sessions == nil {
 		return c, true
@@ -88,7 +87,6 @@ type PATValidator interface {
 	UpdateLastUsed(ctx context.Context, tokenID int64) error
 }
 
-// Checks the signature a token bound to a key needs on every request.
 type SignedRequestVerifier interface {
 	VerifySignedRequest(ctx context.Context, token *model.AccessToken, req model.SignedRequest) error
 }
@@ -114,7 +112,6 @@ func alreadyAuthenticated(w http.ResponseWriter, r *http.Request, next http.Hand
 	return true
 }
 
-// onUnauthorized redirects to /login for HTML and answers a JSON 401 for the API.
 func Auth(secret, cookieName string, patValidator PATValidator, oauthResolver OAuthTokenResolver, onUnauthorized http.HandlerFunc, opts ...AuthOption) func(http.Handler) http.Handler {
 	o := applyAuthOptions(opts)
 	return func(next http.Handler) http.Handler {
@@ -189,7 +186,6 @@ func serveOAuth(w http.ResponseWriter, r *http.Request, next http.Handler, resol
 	return true
 }
 
-// A token bound to a key must carry its signature.
 func servePAT(w http.ResponseWriter, r *http.Request, next http.Handler, v PATValidator, tokenStr string) bool {
 	if v == nil || !strings.HasPrefix(tokenStr, "czp_") {
 		return false

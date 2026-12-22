@@ -21,7 +21,6 @@ var showcaseLabels = []label{
 
 type topicText struct{ title, body string }
 
-// One connected set of work: the same bug is an issue, a pull request, a card and a release note.
 type story struct {
 	area                                  string
 	bug, slow, feature, doc, choice, done topicText
@@ -75,7 +74,6 @@ var stories = []story{
 	},
 }
 
-// Hand-written content, where the other steps leave gaps at random.
 type showcase struct {
 	*seeder
 	r          *seedRepo
@@ -622,7 +620,6 @@ func (c *showcase) seedWiki() error {
 	return c.svcs.Code.WikiPageSetOrder(c.ctx, r.OwnerName, r.Name, order, c.owner.author)
 }
 
-// Skipped without a storage backend, which only the seed's own tests leave out.
 func (s *seeder) attachAssets(r *seedRepo, rel *model.Release) error {
 	for _, a := range []struct{ name, content string }{
 		{r.Name + "-" + rel.TagName + "-linux-amd64.txt", strings.Repeat("Demo build of "+r.Name+" "+rel.TagName+"\n", 400)},

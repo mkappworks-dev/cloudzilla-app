@@ -39,7 +39,6 @@ type cardEditorState struct {
 	LinkState       string            `json:"link_state"`
 }
 
-// kanban.js reads it when the card dialog opens.
 func cardEditorJSON(card service.KanbanCardView, column string) string {
 	s := cardEditorState{
 		ID:              card.ID,
@@ -71,7 +70,6 @@ func cardEditorJSON(card service.KanbanCardView, column string) string {
 	return string(b)
 }
 
-// opensEditor: a card without its own title is a plain link to an issue or PR and navigates there.
 func opensEditor(card service.KanbanCardView) bool {
 	return card.Kind == "note"
 }
@@ -363,7 +361,6 @@ templ boardFilterBar(cols []service.KanbanColumnView) {
 	</div>
 }
 
-// Assignee and Label tick any number; Type picks one.
 templ boardFilterMenu(title, key, count string) {
 	<details x-bind:open="menu === key" x-data={ "{ key: '" + key + "' }" } x-on:toggle="menu = $el.open ? key : (menu === key ? '' : menu)">
 		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
@@ -592,7 +589,6 @@ templ cardLinkState(card service.KanbanCardView) {
 	}
 }
 
-// cardMenu disables the moves that would change nothing.
 templ cardMoveItem(label, where string) {
 	<button
 		type="button"
@@ -659,8 +655,6 @@ templ targetResults() {
 	</div>
 }
 
-// Creates a card in a column, or shows a note card whose fields writers edit and save one at a time; read-only viewers get
-// the view without controls.
 templ cardDialog(data view.ProjectDetailData) {
 	<dialog
 		id="card-dialog"

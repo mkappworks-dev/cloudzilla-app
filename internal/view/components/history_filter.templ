@@ -6,7 +6,6 @@ import "strconv"
 // plain GET, so the page works without JavaScript.
 type HistoryFilterData struct {
 	ListFilterData
-	// AtLeast marks Total as the matches found so far: a later page has more, or the scan stopped short.
 	AtLeast                      bool
 	Author, Since, Until, Merges string
 	// AuthorBase, DateBase and MergesBase are the query without what that control sets; its form resubmits it as q.

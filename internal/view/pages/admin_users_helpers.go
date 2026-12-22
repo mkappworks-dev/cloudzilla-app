@@ -89,7 +89,6 @@ func adminOrgOwners(org string) string {
 	return "/api/admin/orgs/" + url.PathEscape(org) + "/owners"
 }
 
-// While the account is suspended nobody can administer the orgs the user is the only owner of.
 func adminSuspendMessage(username string, soleOwnedOrgs []string) string {
 	msg := "@" + username + " will be signed out everywhere and can't sign in, push or use tokens until unsuspended."
 	if len(soleOwnedOrgs) > 0 {
@@ -98,7 +97,6 @@ func adminSuspendMessage(username string, soleOwnedOrgs []string) string {
 	return msg
 }
 
-// A filter built outside the handler leaves Sort empty.
 func adminUsersSortState(f model.AdminUserFilter) (string, bool) {
 	if f.Sort == "" {
 		return model.AdminUserSort[0].Key, model.AdminUserSort[0].DescFirst
@@ -111,7 +109,6 @@ func adminUsersAriaSort(f model.AdminUserFilter, key string) string {
 	return ariaSort(cur, key, desc)
 }
 
-// No notice goes out without SMTP.
 func adminNotifiedNote(data view.AdminUserData, note string) string {
 	if data.EmailEnabled {
 		return note

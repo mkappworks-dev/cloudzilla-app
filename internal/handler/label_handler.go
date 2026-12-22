@@ -333,7 +333,6 @@ func (h *Handler) RemovePullLabel(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Best-effort: a lookup failure skips the event rather than failing the request.
 func (h *Handler) recordPullLabelEvent(r *http.Request, owner, repoName string, number int, labelID int64, eventType string) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

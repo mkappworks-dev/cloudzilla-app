@@ -76,7 +76,6 @@
         return this.replaced.includes(this.dest(f));
       },
 
-      // Only the latest answer counts.
       findReplaced() {
         const lookup = ++this.lookup;
         // Read now: called from a row's Remove button, $root is gone once that row leaves the page.

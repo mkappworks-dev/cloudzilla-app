@@ -316,7 +316,6 @@ func TestRestore_ReportsRowsAndDirectoriesThatDisagree(t *testing.T) {
 	if len(dirs) < 2 {
 		t.Fatal("seed made fewer than two repositories")
 	}
-	// Row without a directory, and a directory whose row was soft-deleted.
 	if err := os.RemoveAll(filepath.Join(in.reposRoot, dirs[0])); err != nil {
 		t.Fatal(err)
 	}

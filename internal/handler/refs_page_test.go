@@ -10,7 +10,6 @@ import (
 	"testing"
 )
 
-// 27 branches: main, feature/x and feat-00..feat-24.
 func seedBranchRepo(t *testing.T) (http.Handler, seededRepo) {
 	t.Helper()
 	h, r, code, _ := seedCodeRepoWith(t)

@@ -282,13 +282,11 @@ templ MaintainerSection(owner, repoName string, number int, pinned, locked bool)
 	</section>
 }
 
-// The out-of-band swap keeps the header "Locked" badge in sync.
 templ MaintainerFragment(owner, repoName string, number int, pinned, locked bool) {
 	@MaintainerSection(owner, repoName, number, pinned, locked)
 	@issueLockedBadge(locked, true)
 }
 
-// The wrapper lets the lock toggle refresh the pill out of band.
 templ issueLockedBadge(locked, oob bool) {
 	<span id="issue-locked-badge" class="empty:hidden" if oob { hx-swap-oob="true" }>
 		if locked {

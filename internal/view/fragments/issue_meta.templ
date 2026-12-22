@@ -228,8 +228,7 @@ templ IssueLinkedPullsSidebar(data view.IssueLinkedPullsSidebarData) {
 // The title input joins this form from outside the body card, so one Save covers both.
 const IssueEditFormID = "issue-edit-form"
 
-// In edit mode this is just the input: the body card's form owns Save and Cancel. oob swaps the section in with the response
-// of the combined save; titleErr marks the input invalid.
+// In edit mode this is just the input: the body card's form owns Save and Cancel.
 templ IssueTitleSection(owner, repoName string, number int, title string, canWrite, editing, oob bool, titleErr string) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/title" }}
 	<div

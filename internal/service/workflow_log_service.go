@@ -33,8 +33,6 @@ var (
 	ErrLogQuery          = errors.New("search text must be 1 to 200 bytes")
 )
 
-// Names the limit and the config key that sets it, so the runner log says which knob to turn. errors.Is matches the
-// sentinel it wraps.
 type LimitError struct {
 	Err error
 	Msg string
@@ -68,7 +66,6 @@ func displayedText(line string) string {
 	return logEscape.ReplaceAllString(line, "")
 }
 
-// A nil source masks nothing.
 type SecretSource interface {
 	SecretValues(ctx context.Context, repoID int64) ([]string, error)
 }
@@ -103,7 +100,6 @@ func NewWorkflowLogService(logs *store.WorkflowLogStore, cfg config.CIConfig) *W
 	return &WorkflowLogService{logs: logs, cfg: cfg}
 }
 
-// WithBackend must be called before the service handles a request.
 func (s *WorkflowLogService) WithBackend(b storage.Backend) *WorkflowLogService {
 	s.backend = b
 	return s
@@ -127,7 +123,6 @@ func (s *WorkflowLogService) truncationLine() string {
 	return fmt.Sprintf("[log truncated: this Job reached the %s limit (ci.max_log_bytes)]\n", humanBytes(s.cfg.MaxLogBytes))
 }
 
-// Jobs run for hours at most, and a stale entry only lingers.
 const maskerTTL = time.Hour
 
 type maskEntry struct {
@@ -160,9 +155,8 @@ func (s *WorkflowLogService) mask(ctx context.Context, tok *JobToken, data []byt
 	return m.MaskBytes(data), nil
 }
 
-// data is whole lines of step (-1 for none). A seq already stored is a retried POST and succeeds without storing again.
-// Past the Job's byte cap the chunk is cut at a line boundary and a truncation line ends the log; later chunks are
-// dropped. It reports whether the log is truncated.
+// data must be whole lines of step (-1 for none). A seq already stored is a retried POST and succeeds without storing
+// again. The bool reports whether the log is truncated at the Job's byte cap.
 func (s *WorkflowLogService) AppendLog(ctx context.Context, tok *JobToken, step, seq int, data []byte) (bool, error) {
 	if s.backend == nil {
 		return false, ErrStorageUnconfigured
@@ -224,7 +218,6 @@ func (s *WorkflowLogService) appendOnce(ctx context.Context, tok *JobToken, step
 	return truncated, nil
 }
 
-// A chunk whose object has expired ends the page early.
 func (s *WorkflowLogService) ReadLog(ctx context.Context, jobID int64, offset, limit int) (*model.WorkflowLogPage, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -266,8 +259,6 @@ func (s *WorkflowLogService) ReadLog(ctx context.Context, jobID int64, offset, l
 	return page, nil
 }
 
-// Scans the stored log one chunk at a time. Capped is set when another line matched past limit. An expired chunk ends
-// the scan, as it ends a read.
 func (s *WorkflowLogService) SearchLog(ctx context.Context, jobID int64, q string, matchCase bool, limit int) (*model.WorkflowLogSearch, error) {
 	if len(q) == 0 || len(q) > MaxSearchQuery {
 		return nil, ErrLogQuery
@@ -461,7 +452,7 @@ func (s *WorkflowLogService) OpenArtifact(ctx context.Context, a *model.Workflow
 }
 
 // The rows go first and the objects after, so a failed object delete leaves an orphan, which is safe to delete, rather
-// than a row naming a missing object. Run rows and statuses are untouched.
+// than a row naming a missing object.
 func (s *WorkflowLogService) Sweep(ctx context.Context, now time.Time) (int, error) {
 	total := 0
 	for _, del := range []func() ([]string, error){
@@ -493,7 +484,6 @@ func (s *WorkflowLogService) DeleteForRepo(ctx context.Context, repoID int64) er
 	return err
 }
 
-// For the delete paths that cascade whole repos away (a user or an org).
 func (s *WorkflowLogService) SweepOrphans(ctx context.Context) {
 	for _, del := range []func() ([]string, error){
 		func() ([]string, error) { return s.logs.DeleteOrphanChunks(ctx, sweepBatch) },

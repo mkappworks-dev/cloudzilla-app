@@ -10,7 +10,7 @@ type DeviceEntryData struct {
 type DeviceConfirmData struct {
 	BasePage
 	Username    string
-	UserCode    string // XXXX-XXXX
+	UserCode    string
 	DeviceName  string // already cleaned; empty means unknown
 	RequesterIP string
 	ViewerIP    string

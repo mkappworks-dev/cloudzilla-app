@@ -74,7 +74,6 @@ func TestUserService_Create_DuplicateUsername_ReturnsErrUsernameTaken(t *testing
 	}
 }
 
-// The submit that loses a race: the invite was usable when the page loaded but was claimed before this Create ran.
 func TestUserService_CreateFromInvitation_ClaimedInvitation_CreatesNoUser(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -294,7 +293,6 @@ func TestUserService_CreateSuperadmin_RejectsInvalidUsername(t *testing.T) {
 	}
 }
 
-// Google display names are free text; the derived username must still validate.
 func TestUserService_AuthenticateOAuth_DerivesValidUsername(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	svc := service.NewUserService(store.NewUserStore(db), config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})
@@ -359,8 +357,6 @@ func TestUserService_AuthenticateOAuth_UnverifiedEmailNeitherLinksNorCreates(t *
 	}
 }
 
-// An unverified local address may be someone else's: anyone can register, be invited with, or change their profile to
-// it before its owner first signs in with Google.
 func TestUserService_AuthenticateOAuth_DoesNotLinkAnUnverifiedLocalEmail(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	svc := service.NewUserService(store.NewUserStore(db), config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})

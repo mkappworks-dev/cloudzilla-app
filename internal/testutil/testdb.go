@@ -16,7 +16,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Skips the test if TEST_DATABASE_DSN is not set.
 func OpenTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_DSN")
@@ -45,7 +44,6 @@ func OpenFreshTestDB(t *testing.T) *sql.DB {
 	return fresh
 }
 
-// A new schema first on the search_path, not even migrated.
 func OpenEmptyTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	admin := OpenTestDB(t)
@@ -155,7 +153,6 @@ func SeedUserWithPassword(t *testing.T, db *sql.DB, suffix, password string) (id
 	return id, email
 }
 
-// For tests of actions that need the password confirmed.
 func SetPassword(t *testing.T, db *sql.DB, userID int64, password string) {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
@@ -182,7 +179,6 @@ func SeedSuperadmin(t *testing.T, db *sql.DB, suffix string) int64 {
 	return id
 }
 
-// The inviter is a fresh superadmin.
 func SeedInvitation(t *testing.T, db *sql.DB, email string, expiresAt time.Time) (id int64, token string) {
 	t.Helper()
 	inviterID := SeedSuperadmin(t, db, UniqueSuffix(t))

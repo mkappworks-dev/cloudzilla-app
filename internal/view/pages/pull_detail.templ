@@ -423,7 +423,6 @@ func isPullAuthor(base view.BasePage, pull model.PullRequest) bool {
 	return base.CurrentUser != nil && base.CurrentUser.UserID == pull.AuthorID
 }
 
-// Reviewing needs write access, so a read-only viewer gets neither the prompt nor the dialog.
 func canReviewPull(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
 	return base.CurrentUser != nil && canWrite && pull.State == model.PRStateOpen && !pull.IsDraft
 }

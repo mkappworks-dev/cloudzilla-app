@@ -5,27 +5,24 @@ import (
 	"strings"
 )
 
-// ListFilterOption is one choice of a filter menu. Token is the qualifier it submits, e.g. label:bug.
 type ListFilterOption struct {
 	Token   string
 	Label   string
 	Sub     string
 	Color   string
 	Checked bool
-	Divider bool // draws a rule above, to set apart the no: choice
+	Divider bool
 }
 
 type ListFilterMenu struct {
 	Title string
-	Multi bool // checkboxes; otherwise radios
+	Multi bool
 	// Base is the query without this menu's qualifiers, so unchecking everything clears them.
 	Base     string
 	Selected int
 	Options  []ListFilterOption
-	// Note says where the options come from when that isn't every possible value.
-	Note string
-	// Sort stays beside the Filters button on a phone, where the other menus fold into it.
-	Sort bool
+	Note     string
+	Sort     bool
 }
 
 type ListFilterChip struct {
@@ -42,11 +39,11 @@ type ListFilterData struct {
 	SearchBase string
 	Menus      []ListFilterMenu
 	Chips      []ListFilterChip
-	Notices    []string // qualifiers the parser kept as text
+	Notices    []string
 	ClearHref  string
 	HasFilters bool
 	Total      int
-	Noun       string // "issue" or "pull request"
+	Noun       string
 }
 
 templ ListFilterBar(d ListFilterData) {
@@ -95,9 +92,8 @@ templ ListFilterBar(d ListFilterData) {
 	</div>
 }
 
-// listFilterPhoneMenus folds every menu but Sort into one Filters disclosure below lg, where the row of menus would wrap
-// (at 820 the pull request menus took two rows). The menus render a second time inside it as accordions that name
-// their values, under the active chips the open panel would otherwise cover; both copies are plain GET forms.
+// Folds below lg, where the row of menus would wrap (at 820 the pull request menus took two rows). The menus render a
+// second time inside it; both copies are plain GET forms.
 templ listFilterPhoneMenus(d ListFilterData) {
 	<details
 		class="lg:hidden group/filters"
@@ -146,8 +142,6 @@ templ listFilterChip(c ListFilterChip) {
 	</a>
 }
 
-// menuValue names a menu's choice for its accordion row ("Author · @me"), or the order on the Sort button when it isn't
-// the default first option.
 func menuValue(m ListFilterMenu) string {
 	var picked []string
 	for i, o := range m.Options {
@@ -183,7 +177,6 @@ func activeFilterMenus(d ListFilterData) int {
 	return n
 }
 
-// inline draws an accordion section of the phone Filters panel instead of a popover.
 templ listFilterMenu(action string, m ListFilterMenu, inline bool) {
 	<details
 		class={ "group/menu", templ.KV("sm:relative", !inline), templ.KV("max-lg:hidden", !inline && !m.Sort), templ.KV("min-w-0", m.Sort) }

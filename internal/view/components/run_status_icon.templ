@@ -2,7 +2,6 @@ package components
 
 import "strconv"
 
-// Commit-status states map onto Run statuses first: pending reads as running and error as failure.
 func RunStatusLabel(status string) string {
 	switch NormalizeRunStatus(status) {
 	case "queued":
@@ -21,7 +20,6 @@ func RunStatusLabel(status string) string {
 	return "Skipped"
 }
 
-// Anything unknown is "skipped", the neutral icon.
 func NormalizeRunStatus(status string) string {
 	switch status {
 	case "queued", "waiting", "running", "success", "failure", "cancelled", "skipped":
@@ -57,7 +55,6 @@ templ RunStatusWord(status string) {
 	}
 }
 
-// RunStatusIcon is the one status icon of every CI surface: Run, Job, Step and commit-status rows.
 templ RunStatusIcon(status string) {
 	@RunStatusIconSized(status, 14)
 }

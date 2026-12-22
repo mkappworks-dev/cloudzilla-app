@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// How long a user has to finish signing in at the IdP.
 const SAMLRequestTTL = 15 * time.Minute
 
 var errSAMLRequestID = errors.New("saml response does not answer a request from this instance")

@@ -181,7 +181,6 @@ func TestUpdateProfileReadme_RefusesAMirroredProfileRepo(t *testing.T) {
 	}
 }
 
-// Encodes as a browser does: multipart, with a file part unless file is nil.
 func uploadForm(t *testing.T, fields url.Values, file []byte) (contentType string, body []byte) {
 	t.Helper()
 	var b bytes.Buffer

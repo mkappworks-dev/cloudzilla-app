@@ -18,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// The user's verified address is the fixtures' committer email.
 func signingStack(t *testing.T) (*SigningKeyService, *SignatureService, *UserService, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -165,8 +164,6 @@ func TestSigningKeyLookups_ByKeyIDAndFingerprint(t *testing.T) {
 	}
 }
 
-// The main branch is a fixture-signed commit and the base branch an unrelated unsigned root, so a pull request from
-// main to base lists the signed commit.
 func signedRepo(t *testing.T, fixture string) (*CodeService, plumbing.Hash) {
 	t.Helper()
 	root := t.TempDir()

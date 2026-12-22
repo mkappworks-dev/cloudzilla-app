@@ -14,12 +14,12 @@ type SettingsSidebarItem struct {
 	Href   string
 	Key    string
 	Danger bool
-	Count  string // shown after the label, e.g. a member count
+	Count  string
 }
 
 type SettingsSidebarData struct {
 	Items  []SettingsSidebarItem
-	Active string // an item's Key; empty means the first item
+	Active string
 }
 
 func (d SettingsSidebarData) activeItem() SettingsSidebarItem {

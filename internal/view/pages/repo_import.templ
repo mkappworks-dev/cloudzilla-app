@@ -226,7 +226,6 @@ templ RepoImportStatus(data view.RepoImportStatusData) {
 	}
 }
 
-// Polls its own URL until the import finishes; the handler then answers the poll with HX-Redirect to the new repository.
 templ RepoImportStatusPanel(job service.ImportJob) {
 	switch job.Status {
 		case service.ImportDone:

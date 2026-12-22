@@ -80,7 +80,6 @@ func (s *SiteSettingService) AllowRegistration(ctx context.Context) bool {
 // Holds Markdown, not a toggle, so GetAll hides it from the feature-flag list.
 const termsKey = "terms_content"
 
-// Bounds the stored terms text so the admin form can't bloat site_settings.
 const MaxTermsLength = 50_000
 
 var ErrTermsTooLong = errors.New("terms text is too long")
@@ -144,7 +143,6 @@ func (s *SiteSettingService) getString(ctx context.Context, key string) string {
 	return v
 }
 
-// The default text while none is saved.
 func (s *SiteSettingService) Terms(ctx context.Context) string {
 	if v := s.getString(ctx, termsKey); strings.TrimSpace(v) != "" {
 		return v
@@ -152,17 +150,14 @@ func (s *SiteSettingService) Terms(ctx context.Context) string {
 	return defaultTerms
 }
 
-// Holds an email address or URL, not a toggle, so GetAll hides it too.
 const recoveryContactKey = "recovery_contact"
 
 var ErrInvalidRecoveryContact = errors.New("enter an email address or an http(s) URL")
 
-// Where a signed-out user can ask for help with their account, "" when none is set.
 func (s *SiteSettingService) RecoveryContact(ctx context.Context) string {
 	return s.getString(ctx, recoveryContactKey)
 }
 
-// Takes an email address or http(s) URL; an empty value clears it.
 func (s *SiteSettingService) SetRecoveryContact(ctx context.Context, contact string) error {
 	contact = strings.TrimSpace(contact)
 	if contact != "" && RecoveryContactHref(contact) == "" {
@@ -171,7 +166,6 @@ func (s *SiteSettingService) SetRecoveryContact(ctx context.Context, contact str
 	return s.Set(ctx, recoveryContactKey, contact)
 }
 
-// "" when contact is neither an email address nor an http(s) URL.
 func RecoveryContactHref(contact string) string {
 	if len(contact) > 254 || strings.ContainsAny(contact, " \t\r\n<>\"") {
 		return ""
@@ -186,7 +180,6 @@ func RecoveryContactHref(contact string) string {
 	return ""
 }
 
-// An empty value restores the default text.
 func (s *SiteSettingService) SetTerms(ctx context.Context, markdown string) error {
 	markdown = strings.TrimSpace(markdown)
 	if len(markdown) > MaxTermsLength {

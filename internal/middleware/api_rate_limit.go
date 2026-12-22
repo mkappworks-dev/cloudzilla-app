@@ -35,8 +35,7 @@ type APIRateLimitConfig struct {
 	CookieName string
 	PAT        PATValidator
 	OAuth      OAuthTokenResolver
-	// Registry reads the user out of a registry token; nil counts every /v2 request against its IP.
-	Registry RegistryVerifier
+	Registry   RegistryVerifier
 
 	// OnLimited writes the 429 and its body; the rate-limit headers are already set.
 	OnLimited http.HandlerFunc

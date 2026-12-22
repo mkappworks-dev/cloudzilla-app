@@ -50,7 +50,6 @@ func TestConfirmIdentityDialog_AsksForTheFactorsInsideTheDialog(t *testing.T) {
 	}
 }
 
-// Inline confirm fields keep their compact field and gain no toggle.
 func TestConfirmFields_InlineHasNoRevealToggle(t *testing.T) {
 	var sb strings.Builder
 	if err := components.ConfirmFields("x", components.ConfirmFactors{Password: true}, true).Render(context.Background(), &sb); err != nil {

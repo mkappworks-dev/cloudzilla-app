@@ -34,7 +34,6 @@ func NewTOTPService(s *store.UserStore) *TOTPService {
 	return &TOTPService{store: s}
 }
 
-// Without it, turning 2FA on or off mails no notice.
 func (s *TOTPService) WithSecurityNotices(e *EmailService) *TOTPService {
 	s.notices = e
 	return s
@@ -92,7 +91,6 @@ func totpCode(secret string, t int64) (string, error) {
 	return fmt.Sprintf("%06d", code), nil
 }
 
-// Accepts the previous, current and next 30-second windows.
 func (s *TOTPService) Verify(secret, code string) bool {
 	t := time.Now().Unix() / 30
 	for _, delta := range []int64{-1, 0, 1} {
@@ -107,7 +105,6 @@ func (s *TOTPService) Verify(secret, code string) bool {
 	return false
 }
 
-// Returns the raw backup codes, to be shown to the user once.
 func (s *TOTPService) Enable(ctx context.Context, userID int64, secret, code string) ([]string, error) {
 	if !s.Verify(secret, code) {
 		return nil, fmt.Errorf("invalid totp code")
@@ -164,7 +161,6 @@ func (s *TOTPService) GenerateBackupCodes() (rawCodes, hashes []string, err erro
 	return rawCodes, hashes, nil
 }
 
-// On match it removes that code from the DB and returns nil.
 func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code string) error {
 	u, err := s.store.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -189,7 +185,6 @@ func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code s
 	return s.store.SetBackupCodes(ctx, userID, remaining)
 }
 
-// Does not enable TOTP yet.
 func (s *TOTPService) StoreSecret(ctx context.Context, userID int64, secret string) error {
 	return s.store.SetTOTPSecret(ctx, userID, secret)
 }
@@ -206,8 +201,6 @@ func (s *TOTPService) StoreGetUser(ctx context.Context, userID int64) (*model.Us
 	return s.store.GetByIDWithTOTP(ctx, userID)
 }
 
-// Lives 5 minutes. When the sign-in is also linking an OAuth identity, the token carries the link to make once the code
-// checks out.
 func (s *TOTPService) GeneratePendingToken(userID int64, jwtSecret string, link *OAuthLink) (string, error) {
 	claims := jwt.MapClaims{
 		"typ": model.TokenTypePending2FA,
@@ -225,7 +218,6 @@ func (s *TOTPService) GeneratePendingToken(userID int64, jwtSecret string, link 
 	return signed, nil
 }
 
-// The token is forged, expired or of another type, such as a session.
 var ErrInvalidPendingToken = errors.New("invalid pending two-factor token")
 
 func (s *TOTPService) ParsePendingToken(tokenStr, jwtSecret string) (int64, *OAuthLink, error) {

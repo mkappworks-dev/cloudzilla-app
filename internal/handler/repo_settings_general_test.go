@@ -36,8 +36,6 @@ func postHXForm(t *testing.T, router http.Handler, token, path string, form url.
 	return rr
 }
 
-// The form's data-toast treats a 200 without HX-Retarget as a save, so the
-// error must carry it.
 func TestUpdateRepoGeneral_HTMX_InvalidDefaultBranch_RendersFormError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)
@@ -57,8 +55,6 @@ func TestUpdateRepoGeneral_HTMX_InvalidDefaultBranch_RendersFormError(t *testing
 	assertContains(t, rr.Body.String(), `&#34;bad name&#34; is not a valid branch name`)
 }
 
-// htmx:response:error shows a JSON body's error field; plain text would only
-// show the status code.
 func TestRepoSettingsForms_HTMX_Forbidden_JSONError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)
@@ -84,8 +80,6 @@ func TestRepoSettingsForms_HTMX_Forbidden_JSONError(t *testing.T) {
 	}
 }
 
-// The data-toast listener stashes the toast for the next page only when the
-// response carries HX-Redirect.
 func TestUpdateRepoFeatures_HTMX_Saved_Redirects(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)

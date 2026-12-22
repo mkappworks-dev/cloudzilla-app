@@ -18,7 +18,6 @@ type RepoTransfer struct {
 	CreatedAt     time.Time `db:"created_at"   json:"created_at"`
 }
 
-// What the recipient sees and confirms when accepting.
 func (t RepoTransfer) FullName() string {
 	return t.OwnerName + "/" + t.RepoName
 }

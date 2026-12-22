@@ -66,8 +66,7 @@ var errSAMLDecrypt = errors.New("saml encrypted assertion could not be decrypted
 // Bounds the RSA decryptions one response can cost.
 const maxSAMLEncryptedKeys = 4
 
-// cbc is true for a data cipher the caller may decrypt only inside a verified Response. An unaccepted cipher is an
-// error.
+// cbc is true for a data cipher the caller may decrypt only inside a verified Response.
 func samlEncryptedDataCipher(ea *etree.Element) (cbc bool, err error) {
 	_, keyLen, gcm, err := samlEncryptedData(ea)
 	return keyLen > 0 && !gcm, err
@@ -143,9 +142,8 @@ func decryptSAMLAssertion(ea *etree.Element, key *rsa.PrivateKey) (*etree.Elemen
 	return parseSAMLDecryptedElement(plain)
 }
 
-// Unwraps the AES key from the first EncryptedKey that opens, looking in EncryptedData's KeyInfo and then beside
-// EncryptedData. A key that fails to unwrap is replaced by a random one, so a failure to unwrap and a failure to
-// decrypt the data take the same path (implicit rejection, as TLS does for RSA key exchange).
+// A key that fails to unwrap is replaced by a random one, so a failure to unwrap and a failure to decrypt the data take
+// the same path (implicit rejection, as TLS does for RSA key exchange).
 func samlContentKey(ea, ed *etree.Element, key *rsa.PrivateKey, keyLen int) ([]byte, error) {
 	var candidates []*etree.Element
 	ki, err := samlOptionalChild(ed, xmldsigNS, "KeyInfo")
@@ -290,7 +288,6 @@ func samlChildren(el *etree.Element, ns, local string) []*etree.Element {
 	return out
 }
 
-// Returns nil when el has no such child, and refuses two.
 func samlOptionalChild(el *etree.Element, ns, local string) (*etree.Element, error) {
 	cs := samlChildren(el, ns, local)
 	if len(cs) > 1 {

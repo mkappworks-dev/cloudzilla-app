@@ -145,7 +145,7 @@ func (h *Handler) setAuthCookie(w http.ResponseWriter, token string) {
 	})
 }
 
-// Writes the response itself when it returns false: the invalid-link page for an unusable link, a logged 500 otherwise.
+// Writes the response itself when it returns false.
 func (h *Handler) linkLookupOK(w http.ResponseWriter, r *http.Request, err, unusable error, renderInvalid func(http.ResponseWriter, *http.Request), logMsg string) bool {
 	switch {
 	case err == nil:

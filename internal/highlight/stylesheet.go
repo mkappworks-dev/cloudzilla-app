@@ -32,7 +32,6 @@ func Stylesheet() []byte {
 	return b.Bytes()
 }
 
-// Rules come without their scope: the .hl block first, then one per token class.
 func themeRules(th Theme) []string {
 	style := styles.Registry[th.ID]
 	bg := style.Get(chroma.Background)
@@ -76,7 +75,6 @@ func themeGround(id string, bg chroma.StyleEntry) chroma.Colour {
 	return bg.Background
 }
 
-// Sorted, because StandardTypes is a map.
 func tokenTypes() []chroma.TokenType {
 	var out []chroma.TokenType
 	for tt, short := range chroma.StandardTypes {

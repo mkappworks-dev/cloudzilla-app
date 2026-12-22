@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Answers `git-lfs-authenticate <path> upload|download`, so an SSH remote needs no second credential.
 func (s *Server) lfsAuthenticate(session ssh.Session, args []string) {
 	if !s.services.LFS.Enabled() {
 		exitWithError(session, "Git LFS is disabled on this instance\n")

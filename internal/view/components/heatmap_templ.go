@@ -15,7 +15,6 @@ import (
 	"time"
 )
 
-// `counts` is day → commit-count (missing days = zero); renders one calendar year.
 func Heatmap(counts map[time.Time]int, year int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -53,7 +52,7 @@ func Heatmap(counts map[time.Time]int, year int) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 16, Col: 59}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 15, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -98,7 +97,7 @@ func Heatmap(counts map[time.Time]int, year int) templ.Component {
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(heatmapTitle(day, counts[day])).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 21, Col: 120}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 20, Col: 120}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 				if templ_7745c5c3_Err != nil {
@@ -139,7 +138,6 @@ func Heatmap(counts map[time.Time]int, year int) templ.Component {
 	})
 }
 
-// Cells stretch to fill the container width at a fixed height.
 func HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -263,7 +261,7 @@ func HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) templ.Co
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 41, Col: 59}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 39, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -348,7 +346,7 @@ func HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) templ.Co
 				var templ_7745c5c3_Var16 string
 				templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(heatmapTitle(day, counts[day])).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 46, Col: 106}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 44, Col: 106}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 				if templ_7745c5c3_Err != nil {
@@ -445,7 +443,7 @@ func HeatmapLegend() templ.Component {
 				var templ_7745c5c3_Var20 string
 				templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(heatmapLevelRanges[i] + " commits a day").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 63, Col: 117}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 61, Col: 117}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 				if templ_7745c5c3_Err != nil {
@@ -478,7 +476,7 @@ func HeatmapLegend() templ.Component {
 	})
 }
 
-// heatmapWeekdays labels every other row of the grid beside it, so the rows read as days; gap must match the grid's.
+// gap must match that of the grid beside it.
 func heatmapWeekdays(gap string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -569,7 +567,7 @@ func heatmapTable(caption string, counts map[time.Time]int, days []time.Time) te
 		var templ_7745c5c3_Var25 string
 		templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(caption)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 90, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 88, Col: 21}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 		if templ_7745c5c3_Err != nil {
@@ -588,7 +586,7 @@ func heatmapTable(caption string, counts map[time.Time]int, days []time.Time) te
 				var templ_7745c5c3_Var26 string
 				templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(day.Format("Mon, Jan 2 2006"))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 101, Col: 54}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 99, Col: 54}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 				if templ_7745c5c3_Err != nil {
@@ -601,7 +599,7 @@ func heatmapTable(caption string, counts map[time.Time]int, days []time.Time) te
 				var templ_7745c5c3_Var27 string
 				templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(counts[day]))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 102, Col: 38}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/heatmap.templ`, Line: 100, Col: 38}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 				if templ_7745c5c3_Err != nil {
@@ -621,7 +619,6 @@ func heatmapTable(caption string, counts map[time.Time]int, days []time.Time) te
 	})
 }
 
-// Grid left edge snaps back to Sunday so columns are full weeks.
 func heatmapDays(today time.Time, weeks int) []time.Time {
 	today = today.UTC().Truncate(24 * time.Hour)
 	start := today.AddDate(0, 0, -7*(weeks-1))
@@ -636,7 +633,6 @@ func heatmapDays(today time.Time, weeks int) []time.Time {
 	return out
 }
 
-// Starts on the Sunday on/before Jan 1 and ends on the Saturday on/after Dec 31, so the grid is whole weeks.
 func heatmapYearDays(year int) []time.Time {
 	start := time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
 	for start.Weekday() != time.Sunday {
@@ -661,8 +657,6 @@ func heatmapYearAriaLabel(counts map[time.Time]int, year int) string {
 	return fmt.Sprintf("Commit heatmap: %s in %d", Count(total, "commit", "commits"), year)
 }
 
-// heatmapMonthLabels returns one entry per week column — twelve month
-// abbreviations spread evenly across the columns, "" for every other column.
 func heatmapMonthLabels(year int) []string {
 	weeks := len(heatmapYearDays(year)) / 7
 	labels := make([]string, weeks)
@@ -691,8 +685,7 @@ func heatmapWeekMonthLabels(days []time.Time) []string {
 // Literal class names so Tailwind's @source scan of .templ files generates them.
 var heatmapLevelClasses = [5]string{"heatmap-cell-0", "heatmap-cell-1", "heatmap-cell-2", "heatmap-cell-3", "heatmap-cell-4"}
 
-// heatmapLevelRanges are the commit counts per day behind each heatmapLevelClasses entry; keep them in step with
-// heatmapCellClass.
+// Keep in step with heatmapCellClass.
 var heatmapLevelRanges = [5]string{"0", "1–2", "3–5", "6–9", "10+"}
 
 func heatmapCellClass(n int) string {

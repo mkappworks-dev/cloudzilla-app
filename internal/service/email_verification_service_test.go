@@ -65,7 +65,6 @@ const testPassword = "password1"
 
 var confirmed = service.Confirmation{Password: testPassword}
 
-// withPassword gives a seeded user a real password, so its email changes can be confirmed.
 func withPassword(t *testing.T, db *sql.DB, userID int64) int64 {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
@@ -76,7 +75,6 @@ func withPassword(t *testing.T, db *sql.DB, userID int64) int64 {
 	return userID
 }
 
-// Lets the user's next Send past the cooldown without sleeping through it.
 func ageTokens(t *testing.T, db *sql.DB, userID int64) {
 	t.Helper()
 	testutil.Exec(t, db, `UPDATE email_verification_tokens SET created_at = created_at - interval '2 minutes' WHERE user_id = $1`, userID)
@@ -233,7 +231,6 @@ func TestEmailVerification_EmailChangeInvalidatesLinksAndVerification(t *testing
 	}
 }
 
-// A link verifies the account it was issued to and nothing else, whoever holds it.
 func TestEmailVerification_TokenVerifiesOnlyItsOwnAccount(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	svc, db := newVerificationServices(t, smtp)

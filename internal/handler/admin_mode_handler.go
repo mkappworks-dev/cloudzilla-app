@@ -17,7 +17,6 @@ func AdminModeCookie(sessionCookie string) string { return sessionCookie + "_adm
 
 func (h *Handler) adminModeCookieName() string { return AdminModeCookie(h.Cfg.Auth.CookieName) }
 
-// A zero expiresAt clears the cookie.
 func (h *Handler) setAdminModeCookie(w http.ResponseWriter, value string, expiresAt time.Time) {
 	c := &http.Cookie{
 		Name: h.adminModeCookieName(), Value: value, Path: "/",

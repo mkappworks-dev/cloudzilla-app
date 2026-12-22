@@ -40,8 +40,6 @@ jobs:
 
 const seedRunnerLabel = "ubuntu-latest"
 
-// Finished Runs on one of the admin's repositories: passed and failed on main, one per unmerged pull request branch,
-// and a cancelled one. A repository-scoped runner plays them through CIRunnerService, as cz-runner would.
 func (s *seeder) seedActions() error {
 	admin := s.people[0]
 	r := s.ciRepo(admin)
@@ -89,8 +87,6 @@ func (s *seeder) seedActions() error {
 	return nil
 }
 
-// The admin's repository with the most unmerged pull requests, so its Checks tabs have Runs to show. Every repository
-// the admin owns carries the workflow file; only this one gets Runs.
 func (s *seeder) ciRepo(admin *person) *seedRepo {
 	var best *seedRepo
 	for _, r := range s.repos {
@@ -113,7 +109,6 @@ func unmergedFeatures(r *seedRepo) []featureResult {
 	return out
 }
 
-// A failing Run fails its test Job's last Step.
 func (s *seeder) playRun(runner *model.CIRunner, runID int64, outcome model.CIStatus) error {
 	for {
 		spec, err := s.svcs.CIRunner.Claim(s.ctx, runner, nil)

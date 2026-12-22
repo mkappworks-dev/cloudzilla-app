@@ -10,13 +10,12 @@ import (
 
 type IssuesData struct {
 	BasePage
-	Repo         model.Repository
-	Issues       []model.Issue
-	PinnedIssues []model.Issue
-	Owner        string
-	RepoName     string
-	IssueLabels  map[int64][]model.Label
-	// IssueAssignees is filled only when Bulk is set.
+	Repo           model.Repository
+	Issues         []model.Issue
+	PinnedIssues   []model.Issue
+	Owner          string
+	RepoName       string
+	IssueLabels    map[int64][]model.Label
 	IssueAssignees map[int64][]model.User
 	CommentCounts  map[int64]int
 
@@ -35,7 +34,6 @@ type IssuesData struct {
 	OpenCount   int
 	ClosedCount int
 
-	// Bulk is set when the viewer can triage: the rows get checkboxes and the list a selection bar.
 	Bulk *components.BulkSelectData
 }
 
@@ -99,28 +97,24 @@ type IssueBodyCardData struct {
 
 type IssueNewData struct {
 	BasePage
-	Repo      model.Repository
-	Owner     string
-	RepoName  string
-	Templates []service.IssueTemplate
-	// TemplateConfig is the repository's ISSUE_TEMPLATE/config.yml; BlankIssuesEnabled is forced on when there are no templates.
+	Repo           model.Repository
+	Owner          string
+	RepoName       string
+	Templates      []service.IssueTemplate
 	TemplateConfig service.IssueTemplateConfig
 	// Selected is the pre-filled body when a specific template was chosen.
-	Selected string
-	// SelectedTemplate is the applied template's slug; empty on a blank issue.
+	Selected         string
 	SelectedTemplate string
 	ShowForm         bool
 	CanWrite         bool
 	Error            string
-	// Title is what the user typed, kept across a failed submit; TitleError sits on the title field.
-	Title      string
-	TitleError string
-	// Sidebar metadata picker options — populated only when CanWrite.
-	Collaborators []string
-	Labels        []model.Label
-	Milestones    []model.Milestone
-	RepoPulls     []LinkedPull
-	// PresetAssignees (usernames) and PresetLabels (label IDs) start selected: the chosen template's front matter.
+	Title            string
+	TitleError       string
+	Collaborators    []string
+	Labels           []model.Label
+	Milestones       []model.Milestone
+	RepoPulls        []LinkedPull
+	// PresetAssignees are usernames, PresetLabels label IDs.
 	PresetAssignees []string
 	PresetLabels    []string
 }

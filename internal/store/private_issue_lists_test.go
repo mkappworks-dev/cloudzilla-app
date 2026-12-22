@@ -10,9 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Each repo holds a private issue (#1, open) and a public one (#2, closed),
-// both pinned and in milestone #1. As in TestPrivateIssues_VisibleToRepoOwners,
-// owners hold no permissions row.
+// As in TestPrivateIssues_VisibleToRepoOwners, owners hold no permissions row.
 func TestPrivateIssues_PinnedAndMilestoneLists(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })

@@ -74,10 +74,9 @@ func sshKeyRow(t *testing.T, authorized, title string, userID int64) model.SSHSi
 }
 
 type fakeKeyStore struct {
-	gpg   []model.GPGKey
-	ssh   []model.SSHSigningKey
-	users map[int64]SigningIdentity
-	// A verified address to the account that owns it.
+	gpg    []model.GPGKey
+	ssh    []model.SSHSigningKey
+	users  map[int64]SigningIdentity
 	owners map[string]int64
 	calls  struct{ gpg, ssh, dir, owners int }
 }

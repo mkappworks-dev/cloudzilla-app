@@ -212,7 +212,6 @@ func pullNewIntro(data view.PullNewData) string {
 	return "Choose a base and head branch — Cloudzilla will compare and let you create the request."
 }
 
-// Changing the head repository reloads the page, because the head branch list belongs to it.
 templ pullNewHeadRepoSelect(data view.PullNewData) {
 	<div class="space-y-1.5">
 		<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">
@@ -278,7 +277,6 @@ func pullNewCompareURL(data view.PullNewData, head string) string {
 	return u + "..." + data.HeadRepo + ":" + escapeBranchPath(head)
 }
 
-// Escapes each segment but keeps the slashes.
 func escapeBranchPath(ref string) string {
 	parts := strings.Split(ref, "/")
 	for i, p := range parts {

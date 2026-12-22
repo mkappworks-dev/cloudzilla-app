@@ -10,8 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// At most mirror.max_concurrent syncs run at a time on this instance. Syncs still running when ctx ends are Shutdown's
-// to stop.
+// Syncs still running when ctx ends are Shutdown's to stop.
 func (s *PushMirrorService) Run(ctx context.Context) {
 	ticker := time.NewTicker(mirrorPollInterval)
 	defer ticker.Stop()
@@ -58,8 +57,7 @@ func (s *PushMirrorService) claimAndSync(ctx context.Context, slots chan struct{
 	}
 }
 
-// Hands the mirrors of the syncs it stops back, due, without counting a failure. It returns when they are done or ctx
-// ends.
+// Hands the mirrors of the syncs it stops back, due, without counting a failure.
 func (s *PushMirrorService) Shutdown(ctx context.Context) {
 	s.stopping.Store(true)
 	s.stop()

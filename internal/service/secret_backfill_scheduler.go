@@ -14,7 +14,6 @@ const (
 	blockedAlertTTL    = 7 * 24 * time.Hour
 )
 
-// One repository at a time on this instance. A scan cut short by ctx keeps its lease and is retaken when it expires.
 func (s *SecretScanService) RunBackfill(ctx context.Context) {
 	ticker := time.NewTicker(backfillPollInterval)
 	defer ticker.Stop()

@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Satisfied by *sql.DB and *sql.Tx, so a caller's transaction can include Add and Drop.
 type dbExec interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
@@ -22,8 +21,6 @@ func NewRepoAliasStore(database *sql.DB) *RepoAliasStore {
 	return &RepoAliasStore{db: database}
 }
 
-// A path under a former organization name resolves to the repo of that name in the renamed org. It never returns
-// another alias, and an alias of a soft-deleted repo does not resolve (sql.ErrNoRows).
 func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*model.Repository, error) {
 	var repoID int64
 	err := s.db.QueryRowContext(ctx,
@@ -48,7 +45,6 @@ func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*
 	return NewRepoStore(s.db).GetByID(ctx, repoID)
 }
 
-// Replaces an alias another repo held there: the newer one wins.
 func (s *RepoAliasStore) Add(ctx context.Context, repoID int64, ownerName, name string) error {
 	return AddRepoAlias(ctx, s.db, repoID, ownerName, name)
 }
@@ -66,7 +62,6 @@ func AddRepoAlias(ctx context.Context, x dbExec, repoID int64, ownerName, name s
 	return nil
 }
 
-// Drops the alias whoever holds it; none is not an error.
 func (s *RepoAliasStore) Drop(ctx context.Context, ownerName, name string) error {
 	return DropRepoAlias(ctx, s.db, ownerName, name)
 }

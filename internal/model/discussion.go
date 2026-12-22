@@ -11,7 +11,6 @@ type DiscussionCategory struct {
 	Description string `db:"description" json:"description"`
 }
 
-// The one category whose replies can be marked as the answer.
 const QACategoryName = "Q&A"
 
 func (c DiscussionCategory) AcceptsAnswers() bool { return c.Name == QACategoryName }

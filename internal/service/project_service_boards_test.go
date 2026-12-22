@@ -246,7 +246,6 @@ func TestProjectService_ListByRepoWithStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := list.Projects[0]
-	// Both issue cards sit in Todo, so the closed one doesn't count: only the card in the last column does.
 	if a.CardCount != 4 || a.DoneCount != 1 || a.DoneColumn != "Done" || a.Progress() != 25 || !a.IsClosed() {
 		t.Errorf("alpha stats = card %d done %d in %q progress %d closed %v", a.CardCount, a.DoneCount, a.DoneColumn, a.Progress(), a.IsClosed())
 	}

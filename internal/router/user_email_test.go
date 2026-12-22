@@ -108,7 +108,6 @@ func TestAdditionalEmail_SettingsListsAddressesAndTheLinkVerifiesOne(t *testing.
 		t.Errorf("want the pending address, unverified, with a remove control:\n%s", got)
 	}
 
-	// The link works without a session, like the primary address's.
 	page := serve(h, browserRequest(http.MethodGet, "/verify-email?token="+url.QueryEscape(token), "", nil))
 	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), address) {
 		t.Fatalf("GET verify link: %d, names the address: %v", page.Code, strings.Contains(page.Body.String(), address))

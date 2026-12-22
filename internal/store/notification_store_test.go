@@ -85,7 +85,6 @@ func TestNotificationStore_CountUnread_IncreasesOnCreate(t *testing.T) {
 	}
 }
 
-// The bell is what the inbox calls Unread: one per thread, however many notifications the thread has.
 func TestNotificationStore_CountUnread_CountsThreadsLikeTheInbox(t *testing.T) {
 	ctx := context.Background()
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
@@ -396,7 +395,6 @@ func TestNotificationStore_ListThreadPage_OneRowPerThreadNewestFirst(t *testing.
 	for _, g := range got {
 		rows = append(rows, row{g.ID, g.Count, g.Unread})
 	}
-	// Rows without a thread never merge, even with the same number.
 	want := []row{{issue1b.ID, 2, 1}, {soloB.ID, 1, 1}, {soloA.ID, 1, 1}, {pull1.ID, 1, 1}}
 	if !slices.Equal(rows, want) {
 		t.Errorf("groups = %+v, want %+v", rows, want)

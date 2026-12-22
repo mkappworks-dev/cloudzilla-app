@@ -68,7 +68,6 @@ func TestAdminUserService_LastActiveSuperadmin(t *testing.T) {
 	if _, err := svcs.AdminUser.Suspend(ctx, admin, otherName); err != nil {
 		t.Fatalf("suspend other: %v", err)
 	}
-	// Now admin is the only active superadmin and can't delete their own account.
 	if err := svcs.User.DeleteUser(ctx, admin); !errors.Is(err, service.ErrLastSuperadmin) {
 		t.Errorf("self-service delete of last superadmin: got %v", err)
 	}

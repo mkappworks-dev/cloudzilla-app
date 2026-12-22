@@ -58,7 +58,7 @@ func (h *Handler) GetMilestone(w http.ResponseWriter, r *http.Request) {
 type createMilestoneRequest struct {
 	Title       string  `json:"title"`
 	Description string  `json:"description"`
-	DueDate     *string `json:"due_date"` // RFC3339 or empty
+	DueDate     *string `json:"due_date"`
 }
 
 func (h *Handler) CreateMilestone(w http.ResponseWriter, r *http.Request) {

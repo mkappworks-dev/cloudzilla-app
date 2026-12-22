@@ -21,10 +21,9 @@ type CheckTally struct {
 }
 
 type MergeabilityBoxData struct {
-	PatchURL string
-	BaseBranch string
-	CanWrite bool
-	// Unavailable renders an explicit message instead of zero values when mergeability couldn't be computed.
+	PatchURL    string
+	BaseBranch  string
+	CanWrite    bool
 	Unavailable bool
 	// UpToDate distinguishes head == base from "conflict-free with a non-empty diff" (Mergeable).
 	UpToDate         bool
@@ -32,64 +31,46 @@ type MergeabilityBoxData struct {
 	Ahead            int
 	Behind           int
 	HasConflicts     bool
-	// ConflictPaths are the paths both branches changed, sorted; FilesURL is the Files tab they link into.
-	ConflictPaths []string
-	FilesURL      string
+	ConflictPaths    []string
+	FilesURL         string
 	RequiredChecks   int
 	PassingChecks    int
 	RequiredReviews  int
 	ApprovedReviews  int
-	// StaleApprovals were given before the latest push, under a rule that counts only the head commit's.
 	StaleApprovals   int
-	// RuleBlocks are the branch protection rules, beyond reviews and checks, that hold the merge back.
 	RuleBlocks       []RuleBlock
 	CanFastForward   bool
 	CanThreeWayMerge bool
 	CanSquash        bool
 	CanRebase        bool
 
-	// The merge dialog prefills the commit title with the default message for the chosen strategy.
-	HeadBranch string
-	// HeadLabel names the head in default merge messages: the branch, or owner/name:branch for a fork's.
-	HeadLabel string
-	// NoMethodFits is set when the repository's allowed merge methods leave none that fits this pull request.
-	NoMethodFits bool
-	// SquashMessage is the default squash commit message, subject line first.
+	HeadBranch    string
+	HeadLabel     string
+	NoMethodFits  bool
 	SquashMessage string
 
-	// Draft swaps the merge actions for Ready for review.
 	Draft bool
 
-	// FailingChecks counts required checks that failed or errored with no passing status.
 	FailingChecks    int
 	ChangesRequested bool
 	ChecksURL        string
 
-	// Blockers names who requested changes; CanManage lets the viewer dismiss them (repo admins and owners).
-	Blockers  []BlockingReview
-	CanManage bool
-	// CanResolveConflicts offers the in-browser resolver at ResolveURL; ResolveNote says why not when a writer can't
-	// have it (a fork's head, or a conflict the page can't express).
-	CanResolveConflicts bool
-	ResolveURL          string
-	ResolveNote         string
-	// CanUpdateBranch offers merging base into head: the viewer can write and base has commits head lacks.
-	CanUpdateBranch bool
-	// UnresolvedThreads counts open review threads; the box notes them when no branch protection rule blocks on them.
-	UnresolvedThreads int
-	// FirstUnresolvedThreadID anchors the note's link on the Files tab; zero links to the tab itself.
+	Blockers                []BlockingReview
+	CanManage               bool
+	CanResolveConflicts     bool
+	ResolveURL              string
+	ResolveNote             string
+	CanUpdateBranch         bool
+	UnresolvedThreads       int
 	FirstUnresolvedThreadID int64
 	// NoChecks is set when no check ran on the head commit and none is required, so a green box isn't read as "CI passed".
-	NoChecks bool
-	// OtherChecks are the checks that ran on the head commit without being required.
-	OtherChecks CheckTally
-	// UpdateFromFork says the head is behind base but lives in another repository, which only its owner can update.
+	NoChecks       bool
+	OtherChecks    CheckTally
 	UpdateFromFork bool
 
 	AutoMergeEnabled  bool
 	AutoMergeStrategy string
-	// AutoMergeByName is empty when the arming user is unknown or deleted.
-	AutoMergeByName string
+	AutoMergeByName   string
 }
 
 func (d MergeabilityBoxData) hasRuleBlock(kind BlockerKind) bool {
@@ -390,7 +371,6 @@ templ conflictGuidance(d MergeabilityBoxData) {
 
 const maxConflictPathsShown = 10
 
-// conflictPathsShown caps the list so a wide conflict doesn't push the resolve steps off the screen.
 func conflictPathsShown(paths []string) (shown []string, more int) {
 	if len(paths) <= maxConflictPathsShown {
 		return paths, 0
@@ -398,7 +378,6 @@ func conflictPathsShown(paths []string) (shown []string, more int) {
 	return paths[:maxConflictPathsShown], len(paths) - maxConflictPathsShown
 }
 
-// FileAnchorID is the id of a file's header on the Files tab, so another page can link to the file.
 func FileAnchorID(path string) string {
 	return "file-" + url.PathEscape(path)
 }
@@ -491,7 +470,6 @@ templ dismissReviewDialog(d MergeabilityBoxData, b BlockingReview) {
 	}
 }
 
-// The selected strategy lives in Alpine scope and is fed to the action via :hx-vals.
 templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 	{{ defKey, defLabel := defaultMergeStrategy(d) }}
 	if mergeStrategyCount(d) == 1 {
@@ -649,7 +627,6 @@ templ mergeStrategyIcon(key string) {
 	}
 }
 
-// Preference order among the allowed strategies: squash → merge → rebase → fast-forward.
 func defaultMergeStrategy(d MergeabilityBoxData) (key, label string) {
 	switch {
 	case d.CanSquash:
@@ -705,12 +682,10 @@ templ mergeRowIcon(ok bool) {
 	}
 }
 
-// mergeNoteIcon marks a row that informs without holding the merge back.
 templ mergeNoteIcon() {
 	<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
 }
 
-// mergeBlockIcon marks a row that holds the merge back, in the colour of the banner and header chip for the same state.
 templ mergeBlockIcon() {
 	<svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>
 }
@@ -796,9 +771,7 @@ func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
 	}
 }
 
-// readyRemainder names what a green box still carries: notes that don't block, so "Ready to merge" doesn't sit beside
-// a row that reads as unfinished. Being behind is left to its row, which states the divergence once beside Update
-// branch.
+// Being behind is left out: its row states the divergence once, beside Update branch.
 func readyRemainder(d MergeabilityBoxData) string {
 	var parts []string
 	if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {

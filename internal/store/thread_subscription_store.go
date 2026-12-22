@@ -43,7 +43,6 @@ func (s *ThreadSubscriptionStore) InsertIfAbsent(ctx context.Context, userID, re
 	return nil
 }
 
-// Nil if the user has no row for the thread.
 func (s *ThreadSubscriptionStore) Get(ctx context.Context, userID, repoID int64, kind string, number int64) (*model.ThreadSubscription, error) {
 	var ts model.ThreadSubscription
 	err := s.db.QueryRowContext(ctx,

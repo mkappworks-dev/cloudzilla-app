@@ -95,7 +95,6 @@ func TestResolvePullConflicts_WritesMergeCommitOnHead(t *testing.T) {
 func TestResolvePullConflicts_CarriesOverNonConflictingHeadChanges(t *testing.T) {
 	t.Parallel()
 	svc, repo, mergeBase, _, _ := conflictFixture(t)
-	// A file only head changed must survive the merge even though it isn't in the conflict set.
 	head := commitTree(t, repo, map[string]*fixtureFile{
 		"scopes.go": reg("a\nH\nc\n"), "gone.md": reg("x edited\n"), "img.png": reg("\x00H"), "run.sh": {"#!/bin/sh\n", filemode.Executable},
 		"same.txt": reg("S\n"), "auto.txt": reg("ONE\n2\n3\n4\n5\n"), "keep.txt": reg("k\n"), "only-head.txt": reg("new\n"),

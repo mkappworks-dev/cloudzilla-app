@@ -22,20 +22,19 @@ import (
 type CreateOptions struct {
 	DB          *sql.DB
 	DSN         string
-	PgDump      string // a name on PATH or a path; empty means pg_dump
+	PgDump      string
 	ReposRoot   string
 	HostKeyPath string
 	// Set only when storage.backend is local; an S3 bucket is not copied.
-	StorageRoot string
-	Version     string
-	// Recorded in the manifest when the backend holds data the archive does not.
+	StorageRoot   string
+	Version       string
 	ObjectStorage *ObjectStorage
 
 	afterRefs func(gitDir string)
 }
 
-// output "-" is stdout. It builds in a temp file beside output and renames at the end, so a failure leaves no partial
-// archive. The database is dumped before any repository is read.
+// Builds in a temp file beside output and renames at the end, so a failure leaves no partial archive. The database is
+// dumped before any repository is read.
 func Create(ctx context.Context, output string, stdout io.Writer, opts CreateOptions) (*Manifest, error) {
 	toStdout := output == "-"
 	if opts.PgDump == "" {

@@ -390,7 +390,6 @@ func uploadMessage(paths []string) string {
 	return fmt.Sprintf("Add %d files", len(paths))
 }
 
-// Reads one file into memory at a time.
 func (h *Handler) uploadSecretRefusal(ctx context.Context, repo *model.Repository, branch string, form *uploadForm, paths []string, userID int64) (int, string, []view.UploadProblem) {
 	var problems []view.UploadProblem
 	for i, f := range form.files {

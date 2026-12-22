@@ -41,7 +41,6 @@ func scanPushMirror(row interface{ Scan(...any) error }) (*model.PushMirror, err
 	return &m, nil
 }
 
-// The new mirror is due at once.
 func (s *PushMirrorStore) Create(ctx context.Context, m *model.PushMirror, limit int) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO push_mirrors (repo_id, remote_url, auth_username, auth_token_enc, keep_divergent_refs, sync_on_push,
@@ -61,7 +60,6 @@ func (s *PushMirrorStore) Create(ctx context.Context, m *model.PushMirror, limit
 	return nil
 }
 
-// Get wraps sql.ErrNoRows when repoID has no push mirror id.
 func (s *PushMirrorStore) Get(ctx context.Context, repoID, id int64) (*model.PushMirror, error) {
 	m, err := scanPushMirror(s.db.QueryRowContext(ctx,
 		`SELECT `+pushMirrorCols+` FROM push_mirrors m JOIN repositories r ON r.id = m.repo_id
@@ -91,7 +89,6 @@ func (s *PushMirrorStore) ListByRepo(ctx context.Context, repoID int64) ([]model
 	return out, rows.Err()
 }
 
-// Reschedules per sched.
 func (s *PushMirrorStore) Update(ctx context.Context, m *model.PushMirror, sched MirrorSchedule) error {
 	err := s.db.QueryRowContext(ctx,
 		`UPDATE push_mirrors SET remote_url = $3, auth_username = $4, auth_token_enc = $5, keep_divergent_refs = $6,
@@ -121,7 +118,6 @@ func (s *PushMirrorStore) Delete(ctx context.Context, repoID, id int64) (bool, e
 	return n > 0, err
 }
 
-// A sync already holding the lease runs on and the mirror stays due after it.
 func (s *PushMirrorStore) MarkDue(ctx context.Context, repoID, id int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE push_mirrors SET next_sync_at = NOW(), requested_at = NOW() WHERE repo_id = $1 AND id = $2`, repoID, id)
@@ -193,7 +189,7 @@ func (s *PushMirrorStore) RecordSuccess(ctx context.Context, id int64, note stri
 	return nil
 }
 
-// RecordFailure backs off as MirrorStore.RecordFailure does and returns the failure count.
+// Keep the backoff in step with MirrorStore.RecordFailure.
 func (s *PushMirrorStore) RecordFailure(ctx context.Context, id int64, msg string) (int, error) {
 	var failures int
 	err := s.db.QueryRowContext(ctx,

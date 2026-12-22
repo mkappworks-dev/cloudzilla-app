@@ -9,12 +9,10 @@ type SignerIdentity struct {
 	ID       int64
 	Username string
 	// The primary address, set only when it is verified.
-	Email string
-	// The verified addresses in user_emails.
+	Email       string
 	ExtraEmails []string
 }
 
-// Takes two queries however many IDs there are.
 func (s *UserStore) SignerIdentities(ctx context.Context, ids []int64) (map[int64]*SignerIdentity, error) {
 	out := map[int64]*SignerIdentity{}
 	if len(ids) == 0 {

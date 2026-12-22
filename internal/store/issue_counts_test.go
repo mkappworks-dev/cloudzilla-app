@@ -60,7 +60,6 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 	mention(mkIssue(5, bobID, "open"))
 	mention(mkIssue(6, bobID, "closed"))
 
-	// Alice only reads bob's repo, so its private issue counts nowhere.
 	bobRepo := insertRepo(t, ctx, db, bobID, "bob", "icrb_"+suffix)
 	var hidden int64
 	if err := db.QueryRowContext(ctx,

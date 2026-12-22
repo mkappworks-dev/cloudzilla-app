@@ -318,7 +318,6 @@ func (h *Handler) UpdateCardDetails(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Saves only the fields named in the body, so the card modal can save one field at a time.
 func (h *Handler) UpdateCardFields(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -401,7 +400,6 @@ func cardPatch(raw map[string]json.RawMessage) (model.CardPatch, error) {
 	return p, nil
 }
 
-// decodeField rejects null for fields that have no "unset" value: a string or an id list.
 func decodeField(v json.RawMessage, isNull bool, dst any) error {
 	if isNull {
 		return errors.New("null")

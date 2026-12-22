@@ -71,8 +71,6 @@ func (s *RepoService) UpdateMeta(ctx context.Context, repoID, userID int64, desc
 	return s.repos.UpdateMeta(ctx, repoID, strings.TrimSpace(description), strings.TrimSpace(website), strings.TrimSpace(license))
 }
 
-// Also points the bare repo's HEAD at the default branch. An empty defaultBranch keeps the current one; the branch must
-// exist unless the repo has no branches yet.
 func (s *RepoService) UpdateGeneral(ctx context.Context, repoID, userID int64, description, website, defaultBranch string) error {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if err != nil {

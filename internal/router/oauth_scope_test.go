@@ -173,9 +173,6 @@ func TestOAuthToken_CannotReadOwnEmailFromProfile(t *testing.T) {
 	}
 }
 
-// UpdateComment and DeleteComment serve both the issue and pull route trees, so
-// the comment must belong to the issue or pull the URL names; otherwise a token
-// scoped to one could edit the other's comments.
 func TestOAuthToken_CommentMustBelongToURLParent(t *testing.T) {
 	h, svc, db := newTestRouter(t)
 	ctx := context.Background()

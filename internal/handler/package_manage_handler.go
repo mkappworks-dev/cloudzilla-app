@@ -86,8 +86,7 @@ func (h *Handler) GetContainerPackage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// 401 to nobody, 404 to someone who can't read the repository. Whether they may change the package is the service's rule,
-// not the handler's.
+// Whether the caller may change the package is the service's rule, not the handler's.
 func (h *Handler) readablePackageRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, *gitUser, bool) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok || !requirePackageCaller(w, gu) {

@@ -139,8 +139,6 @@ func TestRepoService_Collaborators_OwnerManagesAdmins(t *testing.T) {
 	wantRole(t, env, repo.ID, adminID, "")
 }
 
-// An org member made repo admin manages the repo but appoints no admins; org
-// owners do.
 func TestRepoService_AddCollaborator_OrgRepo_OnlyOrgOwnersAppointAdmins(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

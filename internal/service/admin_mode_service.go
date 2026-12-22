@@ -105,7 +105,6 @@ func (s *AdminModeService) end(ctx context.Context, r *http.Request, hash string
 	s.record(ctx, r, userID, username, model.AuditActionAdminModeLeave, map[string]any{"reason": reason})
 }
 
-// RecordAction audits a mutating request that only passed because of admin mode.
 func (s *AdminModeService) RecordAction(ctx context.Context, r *http.Request, userID int64, username, targetType, targetName string, status int) {
 	if s.audit == nil || r == nil {
 		return
@@ -115,7 +114,7 @@ func (s *AdminModeService) RecordAction(ctx context.Context, r *http.Request, us
 		s.record(ctx, r, userID, username, model.AuditActionAdminModeAction, meta)
 		return
 	}
-	// Named by what it touched, so the audit log shows which repository or organization; the ID is unknown here.
+	// The ID is unknown here.
 	s.audit.Record(ctx, r, userID, username, model.AuditActionAdminModeAction, targetType, 0, targetName, meta)
 }
 

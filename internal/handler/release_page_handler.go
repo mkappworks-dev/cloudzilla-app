@@ -18,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// A release body past either limit is cut off on the list, which then links to the full notes.
 const (
 	releaseListLines = 12
 	releaseListBytes = 1200

@@ -183,8 +183,7 @@ func scanGists(rows *sql.Rows) ([]model.Gist, error) {
 	return gists, rows.Err()
 }
 
-// prefix is the column qualifier ("g." for the joined query, "" otherwise). The result is composed only from
-// constants, never caller input, so it is safe to concatenate.
+// The result is composed only from constants, never caller input, so it is safe to concatenate.
 func gistOrderBy(prefix, sortBy string) string {
 	switch sortBy {
 	case "created":
@@ -231,7 +230,6 @@ func (s *GistStore) ListWithCounts(ctx context.Context, ownerFilter, sortBy stri
 	return result, rows.Err()
 }
 
-// Batched to avoid an N+1 in list views.
 func (s *GistStore) LoadFilenames(ctx context.Context, gistIDs []string) (map[string][]string, error) {
 	if len(gistIDs) == 0 {
 		return map[string][]string{}, nil

@@ -58,8 +58,7 @@ func genericFileView(repo *model.Repository, name, version string, f model.Packa
 	}
 }
 
-// Returns nil for an anonymous request. A Basic PAT is checked against the route's scope here because auth never sees one;
-// a PAT without it gets a plain 403, as for git. ok is false when the response is written.
+// Returns nil for an anonymous request. A Basic PAT's scope is checked here because auth never sees one.
 func (h *Handler) packageCaller(w http.ResponseWriter, r *http.Request) (*gitUser, bool) {
 	gu, err := h.resolveGitUser(r)
 	if err != nil {
@@ -91,7 +90,6 @@ func (h *Handler) packageRepo(w http.ResponseWriter, r *http.Request, gu *gitUse
 	return repo, true
 }
 
-// 401 to nobody, 404 to someone who can't read the repository, 403 to a reader.
 func (h *Handler) writablePackageRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, *gitUser, bool) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok || !requirePackageCaller(w, gu) {
@@ -359,7 +357,6 @@ func packageFormError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// Deletes a tag, or an untagged manifest by digest.
 func (h *Handler) DeletePackageTag(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.packageForm(w, r)
 	if !ok {
@@ -438,8 +435,6 @@ func (h *Handler) RelinkPackageForm(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, packageURL(target, form.Pkg.Type, form.Pkg.Name))
 }
 
-// The package must sit under the path in the URL and be visible to the poster, else 404; only the path owner may change
-// it, else 403.
 func (h *Handler) ownerPackageForm(w http.ResponseWriter, r *http.Request) (ownerPackageRequest, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

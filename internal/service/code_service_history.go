@@ -13,8 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/commitquery"
 )
 
-// HistoryScanCap is how many commits a filtered history request examines, counted from the tip, before it stops and
-// reports Truncated.
 const HistoryScanCap = 10_000
 
 const historyScanBudget = 1500 * time.Millisecond

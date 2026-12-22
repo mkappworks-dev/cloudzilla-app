@@ -45,9 +45,8 @@ const (
 type SignatureKind string
 
 const (
-	SignatureKindGPG SignatureKind = "gpg"
-	SignatureKindSSH SignatureKind = "ssh"
-	// A commit the server signed itself (ADR 0002).
+	SignatureKindGPG      SignatureKind = "gpg"
+	SignatureKindSSH      SignatureKind = "ssh"
 	SignatureKindInstance SignatureKind = "instance"
 )
 
@@ -85,13 +84,12 @@ type signerDirectory interface {
 	EmailOwners(ctx context.Context, emails []string) (map[string]int64, error)
 }
 
-// Judges on every read whether a commit's signature is made by a key registered to the account whose email the commit
-// carries. Nothing is cached: adding or deleting a key changes the next render.
+// Nothing is cached: adding or deleting a key changes the next render.
 type SignatureService struct {
 	gpg  gpgKeyLookup
 	ssh  sshSigningKeyLookup
 	dirs signerDirectory
-	// Nil until WithInstanceKeys; its keys, active and retired, are checked before any account's.
+	// Nil until WithInstanceKeys.
 	instance instanceKeyLookup
 }
 
@@ -107,16 +105,13 @@ func (s *SignatureService) WithInstanceKeys(keys instanceKeyLookup) *SignatureSe
 type pendingSignature struct {
 	commit  *object.Commit
 	payload []byte
-	// GPG
-	sig   *packet.Signature
-	keyID string
-	// SSH
-	blob []byte
-	pub  ssh.PublicKey
+	sig     *packet.Signature
+	keyID   string
+	blob    []byte
+	pub     ssh.PublicKey
 }
 
-// A constant number of queries: one per key kind, one for the owners. A commit that cannot be judged is unverified,
-// never an error; the error is only for a failed lookup.
+// A commit that cannot be judged is unverified, never an error; the error is only for a failed lookup.
 func (s *SignatureService) Verify(ctx context.Context, commits []*object.Commit) (map[plumbing.Hash]SignatureResult, error) {
 	out := make(map[plumbing.Hash]SignatureResult, len(commits))
 	var gpgPending, sshPending []pendingSignature
@@ -177,10 +172,9 @@ func (s *SignatureService) Verify(ctx context.Context, commits []*object.Commit)
 	return out, nil
 }
 
-// A partially verified result becomes unverified/other_user when the committer email is verified on a different account
-// than the key's owner. Registering a key needs no proof of possession, so the owner may be a squatter and must not be
-// named. An email verified nowhere stays partial: that case can't be told apart from an owner who hasn't verified the
-// address yet.
+// Registering a key needs no proof of possession, so once the committer email is verified on another account the key's
+// owner may be a squatter and must not be named. An email verified nowhere stays partial: it can't be told apart from an
+// owner who hasn't verified the address yet.
 func (s *SignatureService) demoteSquatted(ctx context.Context, out map[plumbing.Hash]SignatureResult) error {
 	var emails []string
 	for _, res := range out {
@@ -210,7 +204,6 @@ func (s *SignatureService) demoteSquatted(ctx context.Context, out map[plumbing.
 	return nil
 }
 
-// Settles the commits signed by an instance key into out and returns the rest.
 func (s *SignatureService) judgeInstance(ctx context.Context, out map[plumbing.Hash]SignatureResult, pending []pendingSignature) ([]pendingSignature, error) {
 	if s.instance == nil || len(pending) == 0 {
 		return pending, nil
@@ -276,8 +269,6 @@ func unverified(c *object.Commit, reason SignatureReason) SignatureResult {
 	return SignatureResult{Status: SignatureUnverified, Reason: reason, CommitterEmail: c.Committer.Email}
 }
 
-// Settles what needs no key: unsigned, unsupported and multiply-signed commits. Anything else comes back with the data
-// its lookup needs.
 func classify(c *object.Commit) (SignatureResult, *pendingSignature) {
 	raw := strings.TrimSpace(c.PGPSignature)
 	if raw == "" {
@@ -407,7 +398,6 @@ func judgeGPG(p pendingSignature, keys []model.GPGKey, identities map[int64]Sign
 	return res
 }
 
-// Parses each stored armored key once per Verify call, however many commits and candidate keys meet it.
 type gpgRings struct {
 	parsed map[string]*openpgp.Entity
 	parses int
@@ -480,7 +470,6 @@ func gpgKeyState(key *model.GPGKey, sub int, at time.Time) (SignatureReason, boo
 	return "", false
 }
 
-// gpgKeyState for an SSH signing key, which has no expiry.
 func sshKeyState(key *model.SSHSigningKey, at time.Time) (SignatureReason, bool) {
 	switch {
 	case key.RevokedAt != nil:

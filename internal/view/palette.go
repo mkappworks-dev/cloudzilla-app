@@ -13,8 +13,7 @@ type PaletteVisit struct {
 	Number           int
 }
 
-// PalettePages is navigation only. The repository tabs follow RepoSubnav's gates (fragments/repo_subnav.templ);
-// fragments' test keeps the two in step.
+// Navigation only. The repository tabs must follow RepoSubnav's gates (fragments/repo_subnav.templ).
 func (b BasePage) PalettePages() []PalettePage {
 	var pages []PalettePage
 	if r := b.RepoSubnav; r != nil {
@@ -62,7 +61,6 @@ func repoPalettePages(r *RepoSubnavInfo) []PalettePage {
 	return pages
 }
 
-// PaletteScope is the page's own scope: owner and repo, owner alone, or none. Your own pages have none.
 func (b BasePage) PaletteScope() (owner, repo string) {
 	if r := b.RepoSubnav; r != nil {
 		return r.OwnerName, r.RepoName

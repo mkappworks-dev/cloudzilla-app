@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// A waiting Run holds all its Jobs until it is approved.
 func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository) error {
 	if run.Status == model.CIStatusWaiting {
 		return nil
@@ -70,7 +69,6 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 	return nil
 }
 
-// ready is false while a Job it needs is unfinished.
 func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, all []model.WorkflowJob) (status model.CIStatus, msg string, ready bool) {
 	needs := map[string]string{}
 	overall := "success"
@@ -248,7 +246,6 @@ func (s *WorkflowRunService) runURL(repo *model.Repository, run *model.WorkflowR
 	return fmt.Sprintf("%s/%s/%s/actions/runs/%d", strings.TrimRight(s.baseURL, "/"), repo.OwnerName, repo.Name, run.Number)
 }
 
-// The repo owner when no user triggered the Run, as with a deploy-key push.
 func (s *WorkflowRunService) statusCreator(run *model.WorkflowRun, repo *model.Repository) (int64, error) {
 	switch {
 	case run.TriggerUserID != nil:

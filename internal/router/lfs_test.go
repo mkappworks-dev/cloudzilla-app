@@ -27,7 +27,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// reader is a reader on priv only.
 type lfsEnv struct {
 	cfg                              *config.Config
 	h                                http.Handler
@@ -35,8 +34,8 @@ type lfsEnv struct {
 	db                               *sql.DB
 	owner, reader, stranger          string
 	ownerID, readerID, strangerID    int64
-	ownerPAT, readerPAT, strangerPAT string // repo:write
-	ownerReadPAT                     string // repo:read
+	ownerPAT, readerPAT, strangerPAT string
+	ownerReadPAT                     string
 	pub, priv                        *model.Repository
 	objects                          string
 }
@@ -146,7 +145,6 @@ func (e *lfsEnv) batch(t *testing.T, repo, authorization, operation, oid string,
 	return rr.Code, resp.Objects[0]
 }
 
-// Sends the action's headers, as git-lfs does.
 func (e *lfsEnv) transfer(t *testing.T, method string, obj batchObject, action, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	a, ok := obj.Actions[action]
@@ -409,7 +407,6 @@ func TestLFS_ForkAndMergeCarryObjects(t *testing.T) {
 			}
 
 			if strategy == "diverged-ff" {
-				// A refused merge must leave the base without the fork's objects.
 				if _, err := code.CommitFile(ctx, e.owner, base.Name, "main", "diverge.txt", []byte("x"),
 					service.GitAuthor{Name: "o", Email: "o@example.test"}, "diverge"); err != nil {
 					t.Fatal(err)

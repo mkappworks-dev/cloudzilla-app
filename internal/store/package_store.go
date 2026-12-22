@@ -16,8 +16,7 @@ type PackageStore struct{ db *sql.DB }
 
 func NewPackageStore(db *sql.DB) *PackageStore { return &PackageStore{db: db} }
 
-// What a path owner pays for: each distinct blob linked from its packages once (pending packages included), its
-// generic files, and the bytes of its open upload sessions.
+// Pending packages and open upload sessions count too.
 func (s *PackageStore) OwnerUsage(ctx context.Context, userID, orgID int64) (int64, error) {
 	col, id := "owner_user_id", userID
 	if orgID != 0 {
@@ -45,8 +44,7 @@ type PathOwner struct {
 	Name   string
 }
 
-// Users first, ignoring case. A former organization name resolves to the renamed org; a live owner always wins
-// because taking a name drops its alias.
+// A live owner always wins over a former organization name, because taking a name drops its alias.
 func (s *PackageStore) ResolveOwner(ctx context.Context, segment string) (PathOwner, error) {
 	var o PathOwner
 	err := s.db.QueryRowContext(ctx, `SELECT id, username FROM users WHERE lower(username) = lower($1) AND `+notGhost, segment).Scan(&o.UserID, &o.Name)
@@ -123,8 +121,7 @@ func (s *PackageStore) GenericFileExists(ctx context.Context, repoID int64, name
 	return exists, nil
 }
 
-// Creates the package and version on first use, in the same transaction so a refused upload leaves no empty
-// package behind. ErrPackageNameTaken means the path owner already links the name to another repository.
+// Creates the package and version in the same transaction, so a refused upload leaves no empty package behind.
 func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID, creatorID int64, name, version string, f *model.PackageFile) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -215,7 +212,6 @@ func (s *PackageStore) ListGeneric(ctx context.Context, repoID int64) ([]model.G
 	return out, rows.Err()
 }
 
-// Newest first. sql.ErrNoRows means there is no such package.
 func (s *PackageStore) GenericVersions(ctx context.Context, repoID int64, name string) (*model.Package, []model.GenericVersionFiles, error) {
 	p := model.Package{Type: model.PackageTypeGeneric, Name: name, RepoID: &repoID}
 	err := s.db.QueryRowContext(ctx, `
@@ -259,8 +255,7 @@ func (s *PackageStore) GenericVersions(ctx context.Context, repoID int64, name s
 	return &p, out, rows.Err()
 }
 
-// Returns the file's storage key. A version left with no files and a package left with no versions go with it, so
-// the name is free again.
+// A version left with no files and a package left with no versions go too, so the name is free again.
 func (s *PackageStore) DeleteGenericFile(ctx context.Context, repoID int64, name, version, filename string) (string, error) {
 	var key string
 	err := s.deleteGeneric(ctx, repoID, name, version, func(tx *sql.Tx, versionID int64) error {
@@ -273,7 +268,7 @@ func (s *PackageStore) DeleteGenericFile(ctx context.Context, repoID int64, name
 	return key, nil
 }
 
-// Returns the storage keys of the deleted files.
+// Returns the storage keys of the deleted files for the caller to delete.
 func (s *PackageStore) DeleteGenericVersion(ctx context.Context, repoID int64, name, version string) ([]string, error) {
 	var keys []string
 	err := s.deleteGeneric(ctx, repoID, name, version, func(tx *sql.Tx, versionID int64) error {
@@ -328,7 +323,6 @@ func (s *PackageStore) deleteGeneric(ctx context.Context, repoID int64, name, ve
 	return tx.Commit()
 }
 
-// Covers only repositories soft-deleted before cutoff.
 func (s *PackageStore) GenericKeysByRepo(ctx context.Context, cutoff time.Time) (map[int64][]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT p.repo_id, f.storage_key FROM packages p
 		JOIN repositories r ON r.id = p.repo_id
@@ -350,8 +344,7 @@ func (s *PackageStore) GenericKeysByRepo(ctx context.Context, cutoff time.Time) 
 	return out, rows.Err()
 }
 
-// Covers generic files under the account's path and those linked to a Repository the account owns, which the
-// account's deletion cascades away.
+// Includes files linked to a repository the account owns, which the account's deletion cascades away.
 func (s *PackageStore) GenericKeysOfOwner(ctx context.Context, userID, orgID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT f.storage_key FROM packages p
 		JOIN package_versions v ON v.package_id = p.id JOIN package_files f ON f.version_id = v.id

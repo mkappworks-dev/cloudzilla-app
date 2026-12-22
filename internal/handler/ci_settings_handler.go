@@ -16,7 +16,6 @@ import (
 
 const secretFormError = "#secret-form-error"
 
-// settingsCI is nil when ci.enabled is off, which hides the CI/CD section.
 func (h *Handler) settingsCI(ctx context.Context, repo *model.Repository) *view.CISettings {
 	if !h.Cfg.CI.Enabled {
 		return nil

@@ -13,8 +13,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport"
 )
 
-// defaultImportBranch prefers the source's HEAD target, then main, then the
-// first branch by name.
 func defaultImportBranch(refs []*plumbing.Reference) (string, error) {
 	var head plumbing.ReferenceName
 	branches := map[plumbing.ReferenceName]bool{}

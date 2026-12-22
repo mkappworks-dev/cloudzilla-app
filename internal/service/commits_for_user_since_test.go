@@ -58,7 +58,6 @@ func TestCommitStatsService_CommitsForUserSince(t *testing.T) {
 	statsStore := store.NewCommitStatsStore(db)
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 
-	// Three in-window days within the last 7: today=2, yesterday=3, 6 days ago=5 → total 10.
 	for offset, count := range map[int]int{0: 2, 1: 3, 6: 5} {
 		if err := statsStore.UpsertCount(ctx, repoID, aliceID, today.AddDate(0, 0, -offset), count); err != nil {
 			t.Fatalf("upsert offset %d: %v", offset, err)

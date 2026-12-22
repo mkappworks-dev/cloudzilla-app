@@ -106,7 +106,6 @@ func runAdmin(t *testing.T, cmd *cobra.Command, cfgPath string, stdin io.Reader,
 	return out.String(), errOut.String(), err
 }
 
-// Stand-ins for pg_dump and pg_restore keep these tests independent of a Postgres client install.
 func writeTool(t *testing.T, name, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
@@ -121,7 +120,6 @@ func fakeDump(t *testing.T) string {
 printf '`+fakeDumpBody+`'`)
 }
 
-// Drains the dump it is fed; the restored database stays empty, and the command migrates it afterwards.
 func fakeRestore(t *testing.T) string {
 	return writeTool(t, "pg_restore", `[ "$1" = "--version" ] && { echo "pg_restore (PostgreSQL) `+fakeToolVersion+`"; exit 0; }
 cat > /dev/null`)

@@ -25,7 +25,7 @@ type RepoRef struct{ Owner, Name string }
 type RestoreOptions struct {
 	DB          *sql.DB
 	DSN         string
-	PgRestore   string // a name on PATH or a path; empty means pg_restore
+	PgRestore   string
 	ReposRoot   string
 	HostKeyPath string
 	// Empty unless storage.backend is local.
@@ -36,8 +36,7 @@ type RestoreOptions struct {
 }
 
 type RestoreReport struct {
-	Manifest *Manifest
-	// "owner/name" of rows with no directory, and of directories with no row.
+	Manifest    *Manifest
 	MissingDirs []string
 	OrphanDirs  []string
 	Warnings    []string
@@ -49,7 +48,7 @@ type scanResult struct {
 	hasStore bool
 }
 
-// input "-" is stdin. It reads the whole archive and checks every precondition before it writes anything.
+// Reads the whole archive and checks every precondition before it writes anything.
 func Restore(ctx context.Context, input string, stdin io.Reader, opts RestoreOptions) (*RestoreReport, error) {
 	if opts.PgRestore == "" {
 		opts.PgRestore = "pg_restore"
@@ -272,7 +271,6 @@ func scanArchive(r io.Reader) (*scanResult, error) {
 	return res, nil
 }
 
-// Refuses before any write when a different key is in place.
 func planHostKey(opts RestoreOptions, key []byte) (bool, error) {
 	if key == nil {
 		return false, nil

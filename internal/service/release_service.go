@@ -15,7 +15,6 @@ import (
 
 var ErrReleaseTagInUse = errors.New("a release already exists for this tag")
 
-// Refused up-front rather than relying on go-git's looser plumbing checks.
 var ErrInvalidTagName = errors.New(`tag name must match ^[A-Za-z0-9._/-]{1,255}$ and be a valid git ref name`)
 
 // tagNamePattern excludes '@' to keep clear of reflog syntax.
@@ -48,7 +47,6 @@ func (s *ReleaseService) WithAssets(a *ReleaseAssetService) *ReleaseService {
 	return s
 }
 
-// Also creates the tag on the tip of target (default branch when unset) when the tag does not yet exist.
 func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, target, name, body string, isPrerelease, isDraft bool, authorID int64) (*model.Release, error) {
 	if !validTagName(tagName) {
 		return nil, ErrInvalidTagName
@@ -105,9 +103,7 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		PublishedAt:  publishedAt,
 	}
 	if err := s.releases.Create(ctx, r); err != nil {
-		// Race-loser path: another in-flight Create on the same tag won the
-		// unique-violation; surface the same friendly sentinel as the pre-check
-		// so the handler emits one toast wording.
+		// A concurrent Create won the unique violation; answer as the pre-check does so the user sees one wording.
 		if errors.Is(err, store.ErrReleaseTagInUseStore) {
 			return nil, ErrReleaseTagInUse
 		}

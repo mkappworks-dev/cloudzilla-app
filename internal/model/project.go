@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// ClosedAt is nil while the board is open.
 type Project struct {
 	ID          int64      `db:"id"          json:"id"`
 	RepoID      int64      `db:"repo_id"     json:"repo_id"`
@@ -68,7 +67,6 @@ type Optional[T any] struct {
 	Value T
 }
 
-// Fields that are not Set keep their stored value.
 type CardPatch struct {
 	Title, Description Optional[string]
 	DueDate            Optional[*time.Time]

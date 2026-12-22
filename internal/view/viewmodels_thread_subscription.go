@@ -6,7 +6,6 @@ type ThreadSubscriptionData struct {
 	// Segment is the URL collection: issues, pulls or discussions.
 	Segment string
 	Number  int
-	// State is empty when the viewer is not subscribed.
-	State  string
-	Reason string
+	State   string
+	Reason  string
 }

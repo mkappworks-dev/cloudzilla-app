@@ -106,7 +106,6 @@ type Services struct {
 	Secrets *secretbox.Box
 }
 
-// Until this is called, uploads fail with ErrStorageUnconfigured.
 func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Avatar.WithBackend(b)
 	s.Attachment.WithBackend(b)

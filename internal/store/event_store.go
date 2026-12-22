@@ -125,7 +125,6 @@ func (s *EventStore) ListByActor(ctx context.Context, actorID int64, page, pageS
 	return scanEvents(rows)
 }
 
-// Excludes private repos the user cannot access.
 func (s *EventStore) ListWatching(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.payload, e.created_at
@@ -161,8 +160,7 @@ func (s *EventStore) ListOwnActivity(ctx context.Context, userID int64, limit, o
 	return scanEvents(rows)
 }
 
-// Keyed "all", "yours" and "watching". The "all" and "watching" predicates mirror ListForFeed and ListWatching
-// respectively.
+// The "all" and "watching" predicates mirror ListForFeed and ListWatching respectively.
 func (s *EventStore) FeedCounts(ctx context.Context, userID int64) (map[string]int, error) {
 	var all, yours, watching int
 	err := s.db.QueryRowContext(ctx,

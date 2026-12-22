@@ -74,17 +74,14 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// accountSuspendedMessage is shown only once the first factor has passed, so it
-// doesn't tell a stranger the account exists.
+// Shown only once the first factor has passed, so it doesn't tell a stranger the account exists.
 const accountSuspendedMessage = "This account is suspended. Contact your administrator."
 
-// Every web sign-in route ends here so none of them can skip TOTP: a user who enabled it gets a short-lived pending cookie
-// and is sent to /auth/2fa, and VerifyTOTP starts the session.
+// Every web sign-in route ends here so none of them can skip TOTP.
 func (h *Handler) signIn(w http.ResponseWriter, r *http.Request, user *model.User, token, next string) error {
 	return h.signInLinking(w, r, user, token, next, nil)
 }
 
-// The link waits in the pending cookie until VerifyTOTP.
 func (h *Handler) signInLinking(w http.ResponseWriter, r *http.Request, user *model.User, token, next string, link *service.OAuthLink) error {
 	totpEnabled, _, err := h.Services.TOTP.GetUserTOTPState(r.Context(), user.ID)
 	if err != nil {

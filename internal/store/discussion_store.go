@@ -11,15 +11,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrUnknownDiscussionCategory replaces the category foreign-key violation so
-// the raw driver text, with its constraint name, never reaches a page.
+// Replaces the category foreign-key violation, so the driver text with its constraint name never reaches a page.
 var ErrUnknownDiscussionCategory = errors.New("unknown discussion category")
 
 type DiscussionStore struct{ db *sql.DB }
 
 func NewDiscussionStore(db *sql.DB) *DiscussionStore { return &DiscussionStore{db: db} }
-
-// A fixed, instance-wide set seeded by migration, so there is no runtime create or delete.
 
 func (s *DiscussionStore) ListCategories(ctx context.Context) ([]model.DiscussionCategory, error) {
 	rows, err := s.db.QueryContext(ctx,
@@ -84,20 +81,16 @@ func (s *DiscussionStore) Create(ctx context.Context, d *model.Discussion) error
 	return err
 }
 
-// CategoryID 0 means every category. State is "open", "answered" or "closed", where closed means locked without
-// an answer.
+// State "closed" means locked without an answer.
 type DiscussionListFilter struct {
 	CategoryID int64
 	State      string
-	// Text matches the title or body as a case-insensitive substring; replies are not searched.
 	Text       string
 	AuthorName string
-	// LabelIDs must all be on the discussion.
-	LabelIDs []int64
-	// Sort is "oldest", "updated" (last activity), "comments" (most replies) or newest first.
-	Sort   string
-	Limit  int
-	Offset int
+	LabelIDs   []int64
+	Sort       string
+	Limit      int
+	Offset     int
 }
 
 // Body is left empty: the list never shows it.
@@ -206,7 +199,6 @@ func (s *DiscussionStore) Counts(ctx context.Context, repoID int64) (DiscussionC
 	return c, rows.Err()
 }
 
-// Repliers are in order of first reply.
 func (s *DiscussionStore) ReplyStats(ctx context.Context, discussionIDs []int64) (map[int64]int, map[int64][]string, error) {
 	counts := map[int64]int{}
 	repliers := map[int64][]string{}
@@ -366,7 +358,6 @@ func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.Discussi
 	).Scan(&reply.ID, &reply.CreatedAt, &reply.UpdatedAt)
 }
 
-// Nil when there is no such reply.
 func (s *DiscussionStore) GetReply(ctx context.Context, id int64) (*model.DiscussionReply, error) {
 	var r model.DiscussionReply
 	err := s.db.QueryRowContext(ctx,

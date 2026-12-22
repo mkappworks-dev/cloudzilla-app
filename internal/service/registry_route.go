@@ -29,8 +29,7 @@ const (
 type RegistryRoute struct {
 	Name string
 	Op   RegistryOp
-	// Ref is the digest, tag or upload id the path ends in; empty for upload-start and tags.
-	Ref string
+	Ref  string
 }
 
 // rest is the path after "/v2/".

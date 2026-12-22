@@ -14,8 +14,7 @@ func PullHeadRef(number int) plumbing.ReferenceName {
 	return plumbing.ReferenceName(fmt.Sprintf("refs/pull/%d/head", number))
 }
 
-// CopyPullHead copies the commit a branch of the head repository points at, with every object the base lacks, into
-// the base's object store and returns that commit. It writes no ref: the PR number is not known until the row exists.
+// CopyPullHead writes no ref: the PR number is not known until the row exists.
 func (s *CodeService) CopyPullHead(ctx context.Context, headOwner, headName, headBranch, baseOwner, baseName string) (plumbing.Hash, error) {
 	head, err := s.openRepo(ctx, headOwner, headName)
 	if err != nil {

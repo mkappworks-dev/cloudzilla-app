@@ -631,7 +631,6 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Best-effort: failures just leave the sub-header off.
 	var latestCommit view.TreeLatestCommit
 	last, lcErr := h.Services.Code.LastCommitForPath(r.Context(), owner, repoName, result.Ref, result.Path)
 	if lcErr != nil {
@@ -889,7 +888,6 @@ func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// Best-effort: a failure leaves the git names unlinked instead of failing the page.
 func (h *Handler) commitAuthorUsernames(ctx context.Context, emails ...string) map[string]string {
 	usernames, err := h.Services.User.ResolveCommitAuthors(ctx, emails)
 	if err != nil {
@@ -919,7 +917,6 @@ func unescapeRouted(r *http.Request, param string) string {
 	return param
 }
 
-// Best-effort: a failure leaves the picker with only its "View all branches" link instead of failing the page.
 func (h *Handler) pickerRefs(ctx context.Context, owner, repoName, defaultBranch string) ([]service.BranchInfo, []service.TagInfo) {
 	refs, err := h.Services.Code.ListRefs(ctx, owner, repoName, defaultBranch)
 	if err != nil {

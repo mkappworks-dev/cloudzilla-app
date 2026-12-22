@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// mirrorBanner is nil for a repo that isn't a pull mirror.
 func (h *Handler) mirrorBanner(ctx context.Context, repo *model.Repository, canWrite, canManage bool) *view.MirrorBanner {
 	if !repo.IsMirror {
 		return nil
@@ -44,7 +43,6 @@ func (h *Handler) mirrorBanner(ctx context.Context, repo *model.Repository, canW
 	return b
 }
 
-// Returns "" when a sync would run.
 func (h *Handler) mirrorSyncBlocked(repo *model.Repository) string {
 	switch {
 	case !h.Services.Mirror.Enabled():
@@ -113,7 +111,6 @@ type updateMirrorRequest struct {
 	Interval     *string `json:"interval"`
 }
 
-// Returns false once it has answered the request.
 func (h *Handler) mirrorRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -236,7 +233,6 @@ func (h *Handler) StopMirror(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// mirrorSettings is nil for a repo that isn't a pull mirror.
 func (h *Handler) mirrorSettings(ctx context.Context, repo *model.Repository) *view.MirrorSettings {
 	if !repo.IsMirror {
 		return nil

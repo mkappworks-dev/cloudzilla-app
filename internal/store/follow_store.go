@@ -12,7 +12,6 @@ type FollowStore struct{ db *sql.DB }
 
 func NewFollowStore(db *sql.DB) *FollowStore { return &FollowStore{db: db} }
 
-// Reports whether a row was inserted.
 func (s *FollowStore) Follow(ctx context.Context, followerID, followeeID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -87,7 +86,6 @@ func (s *FollowStore) Counts(ctx context.Context, userID int64) (model.FollowCou
 	return c, nil
 }
 
-// The two counts a follow changes: followeeID's followers and followerID's following.
 func (s *FollowStore) PairCounts(ctx context.Context, followeeID, followerID int64) (followers, following int, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`SELECT (SELECT COUNT(*) FROM user_follows WHERE followee_id = $1),

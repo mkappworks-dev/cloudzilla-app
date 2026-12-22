@@ -183,7 +183,6 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 // A refused web edit has the all-zero SHA, which names no commit.
 func hasCommit(sha string) bool { return sha != "" && sha != plumbing.ZeroHash.String() }
 
-// Prefers a location a ref reaches: the commit a reader can still open.
 func primaryLocation(locs []model.SecretScanLocation) *model.SecretScanLocation {
 	for i := range locs {
 		if locs[i].ReachedRef {

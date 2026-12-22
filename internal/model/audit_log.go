@@ -21,27 +21,24 @@ type AuditEntry struct {
 }
 
 type AuditFilter struct {
-	ActorID *int64
-	// Matches the start of the actor's name, ignoring case.
+	ActorID    *int64
 	ActorName  string
 	Action     string
 	TargetType string
 	TargetID   *int64
 	// The entry's UTC days, both inclusive; the zero time leaves that end open.
 	From, To time.Time
-	// One of AuditSort's keys; "" orders by time, newest first.
-	Sort string
-	Desc bool
+	Sort     string
+	Desc     bool
 }
 
 var AuditSort = SortSpec{{Key: "time", DescFirst: true}, {Key: "actor"}, {Key: "action"}, {Key: "target"}}
 
 const (
-	AuditTargetOrg  = "org"
-	AuditTargetRepo = "repo"
-	AuditTargetPull = "pull"
-	AuditTargetUser = "user"
-	// Names the key by fingerprint.
+	AuditTargetOrg                = "org"
+	AuditTargetRepo               = "repo"
+	AuditTargetPull               = "pull"
+	AuditTargetUser               = "user"
 	AuditTargetInstanceSigningKey = "instance_signing_key"
 	// Names the alert by "<owner>/<repo>#<number>".
 	AuditTargetSecretAlert = "secret_scan_alert"
@@ -66,8 +63,7 @@ const (
 	AuditActionRepoTransferCancel  = "repo.transfer.cancel"
 	AuditActionRepoTransferDecline = "repo.transfer.decline"
 	AuditActionPullReviewDismiss   = "pull.review.dismiss"
-	// A repository admin skipped a rule that had refused them; the target is the repository and the metadata names the
-	// branch, the rule and what was refused.
+	// The target is the repository; the metadata names the branch, the rule and what was refused.
 	AuditActionBranchProtectionBypass = "branch_protection.bypass"
 	AuditActionOrgProfileUpdate       = "org.profile.update"
 	AuditActionOrgDefaultsUpdate      = "org.defaults.update"
@@ -117,7 +113,6 @@ const (
 	AuditActionAdminSigningKeyRotate      = "admin.signing_key.rotate"
 )
 
-// The target is the rule, named by its CIDR.
 const (
 	AuditTargetIPAllowlistRule         = "ip_allowlist_rule"
 	AuditActionAdminIPAllowlistAdd     = "admin.ip_allowlist.add"
@@ -141,7 +136,6 @@ const (
 	AuditActionAdminModeAction = "admin.mode.action"
 )
 
-// A sync is abandoned when it would have demoted every LDAP superadmin.
 const (
 	AuditActionLDAPRolePromote = "sso.ldap.promote"
 	AuditActionLDAPRoleDemote  = "sso.ldap.demote"

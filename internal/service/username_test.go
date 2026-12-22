@@ -47,7 +47,6 @@ func TestSanitizeUsername_IsValid(t *testing.T) {
 	}
 }
 
-// A taken 39-char base must still yield a username within the length limit once suffixed.
 func TestUniqueUsername_SuffixStaysWithinLimit(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

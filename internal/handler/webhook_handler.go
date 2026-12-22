@@ -56,7 +56,6 @@ func readWebhookInput(w http.ResponseWriter, r *http.Request) (webhookInput, boo
 	return in, true
 }
 
-// Answers 400 itself when the filter is invalid.
 func readWebhookEvents(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {

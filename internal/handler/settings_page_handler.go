@@ -49,7 +49,6 @@ func (h *Handler) quotaSummary(ctx context.Context, o service.QuotaOwner) string
 	return u.Summary()
 }
 
-// packageUsage is "" when the usage can't be read, for the same reason as quotaSummary.
 func (h *Handler) packageUsage(ctx context.Context, o service.QuotaOwner) string {
 	s, err := h.Services.Package.UsageSummary(ctx, o)
 	if err != nil {

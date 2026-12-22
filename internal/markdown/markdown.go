@@ -136,13 +136,11 @@ func highlightCode(budget *highlight.Budget) ghtml.NodeRendererDecorator {
 	}
 }
 
-// The result is safe HTML: links are sanitized and raw HTML is dropped. Mermaid fences become <pre class="mermaid"> for
-// mermaid.js.
+// The result is safe HTML: links are sanitized and raw HTML is dropped.
 func Render(src string) string {
 	return RenderCtx(context.Background(), src)
 }
 
-// Highlighting is also charged to ctx's highlight budget, if any.
 func RenderCtx(ctx context.Context, src string) string {
 	return render(ctx, src)
 }

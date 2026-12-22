@@ -16,7 +16,6 @@ type workflowLogResponse struct {
 	Complete bool `json:"complete"`
 }
 
-// A viewer who can't read the repo gets the 404 of a missing repo.
 func (h *Handler) GetWorkflowJobLog(w http.ResponseWriter, r *http.Request) {
 	_, _, job, visible, ok := h.readableJob(r)
 	if !ok {
@@ -66,7 +65,6 @@ func (h *Handler) DownloadWorkflowJobLog(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-// A viewer who can't read the repo gets the 404 of a missing repo.
 func (h *Handler) GetWorkflowJobLogSearch(w http.ResponseWriter, r *http.Request) {
 	_, _, job, visible, ok := h.readableJob(r)
 	if !ok {

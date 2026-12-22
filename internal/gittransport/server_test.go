@@ -246,9 +246,6 @@ func TestNewServer_VetRefusal_ReportedAndOtherRefsApply(t *testing.T) {
 	}
 }
 
-// go-git's receive-pack doesn't check connectivity: it would point a ref at an
-// object that neither the pack nor the repo holds. vet reads the pushed
-// objects, so it isn't asked about one that is missing.
 func TestNewServer_RefToMissingObject_Refused(t *testing.T) {
 	missing := plumbing.NewHash("1234567890123456789012345678901234567890")
 	for _, tc := range []struct {
@@ -292,8 +289,6 @@ func TestNewServer_RefToMissingObject_Refused(t *testing.T) {
 	}
 }
 
-// go-git reports a ref's error text to the pusher, and a storer error names
-// paths on the server.
 func TestNewServer_RefWriteFails_StatusHidesStorerError(t *testing.T) {
 	r := newPushRepo(t)
 	if err := os.Chmod(filepath.Join(r.dir, mainRef.String()), 0o444); err != nil {
@@ -317,8 +312,6 @@ func TestNewServer_RefWriteFails_StatusHidesStorerError(t *testing.T) {
 	}
 }
 
-// go-git reports the unpack error's text to the pusher, and an error storing
-// the pushed objects names paths on the server.
 func TestNewServer_ObjectWriteFails_UnpackStatusHidesStorerError(t *testing.T) {
 	r := newPushRepo(t)
 	// go-git stages every received object in objects/pack before moving it
@@ -346,7 +339,6 @@ func TestNewServer_ObjectWriteFails_UnpackStatusHidesStorerError(t *testing.T) {
 	}
 }
 
-// A malformed pack is the pusher's own data, so they still get the reason.
 func TestNewServer_MalformedPack_UnpackStatusKeepsReason(t *testing.T) {
 	missingBase := plumbing.NewHash("1234567890123456789012345678901234567890")
 	for _, tc := range []struct {
@@ -433,8 +425,6 @@ func TestNewServer_DeleteOnly_ReadsNoPack(t *testing.T) {
 	}
 }
 
-// vet judges a push by its commits, so it must run once the pack is stored and
-// before the ref moves.
 func TestNewServer_VetSeesPushedCommitAndOldRef(t *testing.T) {
 	r := newPushRepo(t)
 	var vetted *packp.Command

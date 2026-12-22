@@ -487,8 +487,7 @@ func (h *Handler) PageAttention(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.AccountAttention(data))
 }
 
-// accountPullRows draws /pulls rows with the same component as a repository's list. "required" never appears as a review
-// state here: it depends on each repository's branch rules, which a cross-repository list doesn't load.
+// "required" never appears as a review state: it depends on each repository's branch rules, which this list doesn't load.
 func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.PullCI, reviewers map[int64][]model.PullReview, reviewStates map[int64]string, markers map[int64]service.RowMarkers) []components.PRListRowData {
 	rows := make([]components.PRListRowData, 0, len(pulls))
 	for _, pr := range pulls {

@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
-// newCollisionTestRepo adds one entry of each kind to main, beside a.txt and m.txt.
 func newCollisionTestRepo(t *testing.T) *tipTestRepo {
 	t.Helper()
 	r := newTipTestRepo(t)
@@ -509,7 +508,6 @@ func (r *tipTestRepo) entryHash(t *testing.T, branch, path string) plumbing.Hash
 	return e.Hash
 }
 
-// removeEntry commits branch's tip without path, leaving its folder even if empty.
 func (r *tipTestRepo) removeEntry(t *testing.T, branch, path string) {
 	t.Helper()
 	tree := r.tipTree(t, branch)

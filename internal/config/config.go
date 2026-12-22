@@ -61,9 +61,7 @@ var DefaultRegistryURLs = map[string]string{
 }
 
 type AdvisoriesConfig struct {
-	// The feed age past which the Dependencies page says the advisory data is out of date.
-	StaleAfter time.Duration `mapstructure:"stale_after"`
-	// False removes every outbound registry and advisory link, for an air-gapped install.
+	StaleAfter    time.Duration     `mapstructure:"stale_after"`
 	ExternalLinks bool              `mapstructure:"external_links"`
 	RegistryURLs  map[string]string `mapstructure:"registry_urls"`
 }
@@ -85,7 +83,6 @@ func (c AdvisoriesConfig) validate() error {
 	return nil
 }
 
-// Zero keeps the rows forever.
 type RetentionConfig struct {
 	WebhookDeliveries time.Duration `mapstructure:"webhook_deliveries"`
 	ReadNotifications time.Duration `mapstructure:"read_notifications"`
@@ -121,14 +118,12 @@ type AuthConfig struct {
 	JWTExpiry  time.Duration `mapstructure:"jwt_expiry"`
 	CookieName string        `mapstructure:"cookie_name"`
 	// auto, true or false as configured; Load resolves it into CookieSecure.
-	CookieSecureSetting string `mapstructure:"cookie_secure"`
-	CookieSecure        bool   `mapstructure:"-"`
-	// Lets the server start on a known or short jwt_secret. For local development only.
+	CookieSecureSetting    string        `mapstructure:"cookie_secure"`
+	CookieSecure           bool          `mapstructure:"-"`
 	AllowInsecureJWTSecret bool          `mapstructure:"allow_insecure_jwt_secret"`
 	AdminModeTTL           time.Duration `mapstructure:"admin_mode_ttl"`
 }
 
-// Refuses a jwt_secret anyone could know or guess, since it signs every session.
 func (a AuthConfig) CheckJWTSecret() error {
 	if a.AllowInsecureJWTSecret {
 		return nil
@@ -166,17 +161,15 @@ type WebhookConfig struct {
 	AllowLocalNetworks bool `mapstructure:"allow_local_networks"`
 }
 
-// Budgets are per subject, per Window.
 type RateLimitConfig struct {
-	Enabled bool          `mapstructure:"enabled"`
-	Window  time.Duration `mapstructure:"window"`
-	Core    RateBudget    `mapstructure:"core"`
-	Git     RateBudget    `mapstructure:"git"`
-	Archive RateBudget    `mapstructure:"archive"`
-	Search  RateBudget    `mapstructure:"search"`
-	// The /v2 container registry; a pull of a large image makes many requests.
-	Registry RateBudget `mapstructure:"registry"`
-	LFS      RateBudget `mapstructure:"lfs"`
+	Enabled  bool          `mapstructure:"enabled"`
+	Window   time.Duration `mapstructure:"window"`
+	Core     RateBudget    `mapstructure:"core"`
+	Git      RateBudget    `mapstructure:"git"`
+	Archive  RateBudget    `mapstructure:"archive"`
+	Search   RateBudget    `mapstructure:"search"`
+	Registry RateBudget    `mapstructure:"registry"`
+	LFS      RateBudget    `mapstructure:"lfs"`
 }
 
 // Zero is unlimited.
@@ -215,8 +208,7 @@ type QuotaLimits struct {
 	StorageBytes int64 `mapstructure:"storage_bytes"`
 	// Separate from StorageBytes: package blobs live on the storage Backend, not in git dirs.
 	PackageBytes int64 `mapstructure:"package_bytes"`
-	// Counts each LFS object an owner's repositories link, once.
-	LFSBytes int64 `mapstructure:"lfs_bytes"`
+	LFSBytes     int64 `mapstructure:"lfs_bytes"`
 }
 
 func (c QuotaConfig) validate() error {
@@ -311,7 +303,6 @@ func (c SecretScanningConfig) validate() error {
 	return nil
 }
 
-// Enabled false hides CI and creates no Runs.
 type CIConfig struct {
 	Enabled                  bool          `mapstructure:"enabled"`
 	MaxJobsPerRun            int           `mapstructure:"max_jobs_per_run"`
@@ -357,7 +348,6 @@ func (c CIConfig) validate() error {
 	return nil
 }
 
-// Enabled false makes /v2 answer 404.
 type RegistryConfig struct {
 	Enabled                 bool          `mapstructure:"enabled"`
 	MaxBlobBytes            int64         `mapstructure:"max_blob_bytes"`
@@ -385,13 +375,11 @@ func (c RegistryConfig) validate() error {
 	return nil
 }
 
-// Enabled false makes every LFS endpoint answer 404.
 type LFSConfig struct {
-	Enabled        bool          `mapstructure:"enabled"`
-	MaxObjectBytes int64         `mapstructure:"max_object_bytes"`
-	GCGrace        time.Duration `mapstructure:"gc_grace"`
-	// Refuses a push whose new LFS pointers name objects the repository doesn't link.
-	VerifyPointersOnPush bool `mapstructure:"verify_pointers_on_push"`
+	Enabled              bool          `mapstructure:"enabled"`
+	MaxObjectBytes       int64         `mapstructure:"max_object_bytes"`
+	GCGrace              time.Duration `mapstructure:"gc_grace"`
+	VerifyPointersOnPush bool          `mapstructure:"verify_pointers_on_push"`
 	// Bounds the small blobs one push's check reads; past it the rest go unchecked. 0 is no bound.
 	PushCheckMaxBlobs int `mapstructure:"push_check_max_blobs"`
 	// Lets the daily sweep unlink objects no ref's history points to.

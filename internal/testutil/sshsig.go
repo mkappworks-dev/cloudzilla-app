@@ -22,7 +22,6 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// The string is the public key in authorized_keys form.
 func NewSigningKey(t *testing.T) (ssh.Signer, string) {
 	t.Helper()
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
@@ -36,7 +35,6 @@ func NewSigningKey(t *testing.T) (ssh.Signer, string) {
 	return signer, strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
 }
 
-// The base64 blob `ssh-keygen -Y sign` makes.
 func SignSSHSig(t *testing.T, signer ssh.Signer, namespace string, message []byte) string {
 	t.Helper()
 	sum := sha512.Sum512(message)
@@ -84,7 +82,6 @@ func SignHTTPRequest(t *testing.T, signer ssh.Signer, req *http.Request) {
 	req.Header.Set("X-Cloudzilla-Signature", SignSSHSig(t, signer, model.SignedRequestNamespace, sr.Message()))
 }
 
-// Stands in for a FIDO security key holding an sk-ssh-ed25519 or sk-ecdsa-sha2-nistp256 key.
 type HardwareKey struct {
 	keyType string
 	pubBlob []byte
@@ -97,7 +94,6 @@ const (
 	skApp      = "ssh:"
 )
 
-// The string is the public key in authorized_keys form.
 func NewHardwareKey(t *testing.T) (*HardwareKey, string) {
 	t.Helper()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)

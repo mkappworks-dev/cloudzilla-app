@@ -1,5 +1,3 @@
-// Package gittransport adapts go-git's receive-pack path. See docs/git-transport.md, "Thin packs", "Connectivity" and
-// "Concurrent ref updates".
 package gittransport
 
 import (
@@ -17,7 +15,6 @@ type receivePackStorer struct {
 	storer.Storer
 }
 
-// For go-git's NewReceivePackSession: it forces the slow-but-correct parse-with-storage pack-ingestion path.
 func WrapForReceive(s storer.Storer) storer.Storer {
 	return receivePackStorer{s}
 }

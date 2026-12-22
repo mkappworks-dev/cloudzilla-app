@@ -95,7 +95,7 @@ func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.B
 	return bp, s.loadAllowances(ctx, []*model.BranchProtection{bp})
 }
 
-// The rule's pattern and repo stay, and a nil allowlist stays as stored.
+// A nil allowlist stays as stored.
 func (s *BranchProtectionStore) Update(ctx context.Context, bp *model.BranchProtection) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

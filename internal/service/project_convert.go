@@ -20,7 +20,6 @@ func (s *ProjectService) WithConvertDeps(issues *IssueService, issueStore *store
 	return s
 }
 
-// The issue is public and gets copies of the card's description, labels and assignees; the card keeps its own fields.
 func (s *ProjectService) ConvertCardToIssue(ctx context.Context, projectID, cardID, userID int64) (*model.ProjectCard, *model.Issue, error) {
 	repo, err := s.repoForProject(ctx, projectID)
 	if err != nil {

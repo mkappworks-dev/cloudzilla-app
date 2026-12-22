@@ -16,7 +16,7 @@ func TestPATScopeBackfill_GivesTokensWithoutAKnownScopeEveryScope(t *testing.T) 
 		t.Fatalf("seed user: %v", err)
 	}
 	const every = "repo:read,repo:write,issues:write,pulls:write"
-	want := map[string]string{ // stored scopes -> scopes after the migration
+	want := map[string]string{
 		"":                   every,
 		"admin":              every,
 		"repo:read":          "repo:read",

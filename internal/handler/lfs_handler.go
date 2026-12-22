@@ -82,8 +82,6 @@ func (h *Handler) LFSNotFound(w http.ResponseWriter, _ *http.Request) {
 	writeLFSError(w, http.StatusNotFound, "not found")
 }
 
-// Reports false after answering a request it refused. operation is what the request needs; a deploy key or user is
-// authorized for it here.
 func (h *Handler) lfsRequest(w http.ResponseWriter, r *http.Request, operation string) (*model.Repository, service.LFSPrincipal, bool) {
 	var p service.LFSPrincipal
 	if !h.Services.LFS.Enabled() {

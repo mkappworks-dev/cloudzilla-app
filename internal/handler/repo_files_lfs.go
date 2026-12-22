@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// A pointer to an object repo doesn't link is shown as text.
 func (h *Handler) lfsObjectSize(ctx context.Context, repo *model.Repository, oid string) (int64, bool) {
 	size, ok, err := h.Services.LFS.LinkedSize(ctx, repo.ID, oid)
 	if err != nil {
@@ -22,7 +21,6 @@ func (h *Handler) lfsObjectSize(ctx context.Context, repo *model.Repository, oid
 	return size, ok
 }
 
-// Reports false to serve the file itself.
 func (h *Handler) serveRawLFS(w http.ResponseWriter, r *http.Request, repo *model.Repository, data []byte) bool {
 	obj, ok := service.ParseLFSPointer(data)
 	if !ok || !h.Services.LFS.Enabled() {

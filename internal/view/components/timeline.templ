@@ -25,7 +25,6 @@ func timelineIconClass(v TimelineVariant) string {
 	}
 }
 
-// The connector line and icon position come from the `cz-timeline` and `cz-timeline-icon` classes in tailwind/input.css.
 templ Timeline(ariaLabel string) {
 	<ol class="cz-timeline space-y-4" aria-label={ ariaLabel }>
 		{ children... }

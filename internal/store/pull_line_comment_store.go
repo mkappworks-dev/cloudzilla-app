@@ -20,8 +20,8 @@ const lineCommentColumns = `c.id, c.pull_id, c.repo_id, c.author_id, c.author_na
 
 const lineCommentFrom = ` FROM pull_line_comments c JOIN pull_review_threads t ON t.id = c.thread_id`
 
-// The one rule for who may see a comment: everyone sees published ones, only the author a pending one. The
-// placeholder is the viewer's user ID, zero for an anonymous viewer, who matches no author.
+// The one rule for who may see a comment. The placeholder is the viewer's user ID, zero for an anonymous viewer, who
+// matches no author.
 func visibleComment(placeholder string) string {
 	return `(c.pending_review_id IS NULL OR c.author_id = ` + placeholder + `)`
 }
@@ -33,8 +33,6 @@ func scanLineComment(row rowScanner, c *model.PullLineComment) error {
 	)
 }
 
-// With ThreadID zero it first starts a thread at Path, DiffSide and Line, in the same transaction, and sets
-// ThreadID.
 func (s *PullLineCommentStore) Create(ctx context.Context, c *model.PullLineComment) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -98,7 +96,6 @@ func (s *PullLineCommentStore) ListByPull(ctx context.Context, pullID, viewerID 
 	return comments, rows.Err()
 }
 
-// A comment viewerID may not see is sql.ErrNoRows, like a missing one.
 func (s *PullLineCommentStore) GetByID(ctx context.Context, id, viewerID int64) (*model.PullLineComment, error) {
 	var c model.PullLineComment
 	err := scanLineComment(s.db.QueryRowContext(ctx,
@@ -126,8 +123,6 @@ UPDATE pull_line_comments SET body=$2,
 	return s.GetByID(ctx, id, viewerID)
 }
 
-// Also removes the thread when this was its last comment, reporting whether it did. A comment the viewer may not
-// see is left alone.
 func (s *PullLineCommentStore) Delete(ctx context.Context, id, repoID, viewerID int64) (threadDeleted bool, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -158,7 +153,6 @@ func (s *PullLineCommentStore) Delete(ctx context.Context, id, repoID, viewerID 
 	return n > 0, tx.Commit()
 }
 
-// False means the suggestion was already applied.
 func (s *PullLineCommentStore) MarkApplied(ctx context.Context, id int64, sha string, byID int64, by string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE pull_line_comments SET applied_at=NOW(), applied_sha=$2, applied_by_id=$3, applied_by=$4 WHERE id=$1 AND applied_at IS NULL AND pending_review_id IS NULL`,

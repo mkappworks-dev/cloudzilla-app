@@ -36,7 +36,6 @@ func TOTPCode(t *testing.T, secret string) string {
 	return fmt.Sprintf("%06d", code%1_000_000)
 }
 
-// A user with no password, as Google sign-up creates them.
 func SeedPasswordlessUser(t *testing.T, db *sql.DB, suffix, googleID string) int64 {
 	t.Helper()
 	var id int64

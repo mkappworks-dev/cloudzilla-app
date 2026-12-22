@@ -52,7 +52,6 @@
         pick(f, ci, choice) {
           f.picks[ci] = choice;
         },
-        // Merged text of a file: stable lines, and each hunk as picked. A hunk not picked yet starts as the head's.
         assemble(f) {
           let n = 0;
           let out = '';

@@ -34,7 +34,6 @@ type registryAccess struct {
 	Actions []string `json:"actions"`
 }
 
-// reader is a reader collaborator on priv; stranger has no access to either repo. Each repo has one linked image.
 type registryEnv struct {
 	h                                http.Handler
 	svc                              *service.Services
@@ -43,10 +42,10 @@ type registryEnv struct {
 	owner, reader, stranger          string
 	ownerID, readerID, strangerID    int64
 	pubImage, privImage, newImage    string
-	ownerPAT, readerPAT, strangerPAT string // packages:write
-	ownerReadPAT                     string // packages:read
-	ownerRepoWritePAT                string // repo:write only
-	objects                          string // root of the local storage backend
+	ownerPAT, readerPAT, strangerPAT string
+	ownerReadPAT                     string
+	ownerRepoWritePAT                string
+	objects                          string
 	pubRepoID                        int64
 }
 
@@ -143,7 +142,6 @@ func (e *registryEnv) do(method, target, authorization string) *httptest.Respons
 	return serve(e.h, req)
 }
 
-// As docker does: Basic with the PAT as the password, or no credentials when pat is "".
 func (e *registryEnv) token(pat string, scopes ...string) *httptest.ResponseRecorder {
 	target := "/v2/token?service=localhost"
 	for _, s := range scopes {

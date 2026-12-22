@@ -42,28 +42,23 @@ var (
 	validSorts  = []string{"newest", "oldest", "updated", "comments"}
 )
 
-// Which states and sorts a list honours is up to its handler.
+// A list may ignore any of these; which it honours is up to its handler.
 type Query struct {
-	Text  string
-	State string
-	// An issue's close reason; the pull request lists ignore it.
-	Close string
-	// An unresolved discussion category name; the issue and pull request lists ignore it.
+	Text      string
+	State     string
+	Close     string
 	Category  string
 	Author    string
 	Assignee  string
 	Labels    []string
 	Milestone string
 	No        []string
-	// The issue list ignores it.
-	Review string
-	// The head commit's checks. The issue list ignores it.
-	CI     string
-	Reason string
-	// Someone with a pending review request. The issue list ignores it.
-	Reviewer string
-	Mentions string
-	// "owner/name"; only the account lists, which span repositories, honour it.
+	Review    string
+	CI        string
+	Reason    string
+	Reviewer  string
+	Mentions  string
+	// "owner/name".
 	Repo string
 	Sort string
 
@@ -86,7 +81,6 @@ func Parse(raw string) Query {
 	return q
 }
 
-// Reads q, then fills any qualifier q left unset from the legacy state, label, milestone and sort params.
 func FromValues(v url.Values) Query {
 	q := Parse(v.Get("q"))
 	if q.State == "" {
@@ -185,8 +179,7 @@ func (q Query) HasFilters() bool {
 		q.Reviewer != "" || q.Mentions != "" || q.Repo != ""
 }
 
-// A single-valued qualifier replaces its current value. An invalid key or value returns q unchanged rather than leaking
-// the token into the free text.
+// An invalid key or value returns q unchanged rather than leaking the token into the free text.
 func (q Query) With(key, value string) Query {
 	if added := Parse(key + ":" + quote(value)); added.Text != "" {
 		return q
@@ -194,7 +187,6 @@ func (q Query) With(key, value string) Query {
 	return Parse(q.String() + " " + key + ":" + quote(value))
 }
 
-// value picks which label or no: entry; the other keys ignore it.
 func (q Query) Without(key, value string) Query {
 	q.Labels = slices.Clone(q.Labels)
 	q.No = slices.Clone(q.No)
@@ -235,7 +227,6 @@ func (q Query) Without(key, value string) Query {
 	return q
 }
 
-// value is ignored for text and compared case-insensitively.
 func (q Query) Has(key, value string) bool {
 	switch key {
 	case KeyIs:
@@ -327,7 +318,7 @@ func (q *Query) set(key, val string) bool {
 	return true
 }
 
-// Dedupes case-insensitively, keeping the first spelling, and sorts: AND filters have no order.
+// Sorted because AND filters have no order.
 func (q *Query) normalize() {
 	q.Labels = sortedUnique(q.Labels)
 	q.No = sortedUnique(q.No)

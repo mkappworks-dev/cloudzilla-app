@@ -1,7 +1,5 @@
 package components
 
-// Never fake tables with grid/flex: screen readers need the native row/column semantics.
-
 // Adds no horizontal scroll; wrap tables wider than the viewport in an overflow-x container.
 templ Table(attrs templ.Attributes) {
 	<table { withClass(attrs, "w-full caption-bottom text-sm")... }>

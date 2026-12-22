@@ -24,7 +24,7 @@ func TestValidateTopicName_InvalidChars(t *testing.T) {
 }
 
 func TestValidateTopicName_TooLong(t *testing.T) {
-	name := "abcdefghijklmnopqrstu" // 21 chars
+	name := "abcdefghijklmnopqrstu"
 	if err := validateTopicName(name); err == nil {
 		t.Fatalf("expected error for name > 20 chars, got nil")
 	}
@@ -37,7 +37,7 @@ func TestValidateTopicName_Empty(t *testing.T) {
 }
 
 func TestValidateTopicName_MaxLength(t *testing.T) {
-	name := "abcdefghijklmnopqrst" // exactly 20 chars
+	name := "abcdefghijklmnopqrst"
 	if err := validateTopicName(name); err != nil {
 		t.Fatalf("expected valid for 20-char name, got: %v", err)
 	}

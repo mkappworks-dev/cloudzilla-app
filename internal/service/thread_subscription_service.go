@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// State is empty when not subscribed.
 type ThreadStatus struct {
 	State  string
 	Reason string
@@ -24,8 +23,6 @@ func NewThreadSubscriptionService(threads *store.ThreadSubscriptionStore, watche
 	return &ThreadSubscriptionService{threads: threads, watches: watches}
 }
 
-// The thread row if the user has one, else subscribed/watching when they watch the repo at the "watching" level, else
-// the zero ThreadStatus. A muted row wins over a repo watch.
 func (s *ThreadSubscriptionService) Status(ctx context.Context, userID, repoID int64, kind string, number int64) (ThreadStatus, error) {
 	row, err := s.threads.Get(ctx, userID, repoID, kind, number)
 	if err != nil {
@@ -44,7 +41,6 @@ func (s *ThreadSubscriptionService) Status(ctx context.Context, userID, repoID i
 	return ThreadStatus{}, nil
 }
 
-// Records the user's manual choice, replacing any existing row.
 func (s *ThreadSubscriptionService) Set(ctx context.Context, userID, repoID int64, kind string, number int64, state string) error {
 	if state != model.ThreadStateSubscribed && state != model.ThreadStateMuted {
 		return fmt.Errorf("invalid thread subscription state: %q", state)

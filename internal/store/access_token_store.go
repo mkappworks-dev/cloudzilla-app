@@ -24,7 +24,6 @@ func (s *AccessTokenStore) Create(ctx context.Context, t *model.AccessToken) err
 	return s.insert(ctx, s.db, t)
 }
 
-// For callers that must commit the token with other changes.
 func (s *AccessTokenStore) CreateTx(ctx context.Context, tx *sql.Tx, t *model.AccessToken) error {
 	return s.insert(ctx, tx, t)
 }

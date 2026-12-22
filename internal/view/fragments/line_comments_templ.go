@@ -1372,7 +1372,6 @@ func shortSHA(sha string) string {
 	return sha
 }
 
-// Only a right-side suggestion on an open PR can be committed to its head branch.
 func canApplySuggestion(data view.ThreadFragData, c view.RenderedLineComment) bool {
 	return data.CanWrite && data.PullOpen && !c.IsPending() && c.DiffSide == "right" && data.Thread.OutdatedAt == nil
 }

@@ -88,7 +88,6 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hxRequest := r.Header.Get("HX-Request") == "true"
-	// A plain form post, when htmx is not handling the form, answers with a redirect to the new reply.
 	formPost := !hxRequest && strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded")
 
 	var replyBody string
@@ -174,8 +173,6 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, reply)
 }
 
-// The service's validation errors are the caller's fault and keep their text; anything else is a 500 whose detail stays in
-// the log.
 func discussionWriteStatus(err error) (int, string) {
 	for _, v := range []error{service.ErrInvalidReplyParent, service.ErrNestedAnswer, service.ErrReplyBodyRequired, service.ErrAnswerNotInDiscussion} {
 		if errors.Is(err, v) {
@@ -185,7 +182,6 @@ func discussionWriteStatus(err error) (int, string) {
 	return http.StatusInternalServerError, "internal server error"
 }
 
-// Body: {"answer_id": 123} to mark, or {"answer_id": null} to clear.
 func (h *Handler) MarkAnswer(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

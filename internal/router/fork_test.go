@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// forkEnv has owner's public owner/src, with a README, for user to fork.
 type forkEnv struct {
 	h               http.Handler
 	svc             *service.Services

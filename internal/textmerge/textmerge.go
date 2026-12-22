@@ -18,10 +18,9 @@ type Result struct {
 	Conflicts int
 }
 
-// Closes the block of changes already on branch.
 func TheirsLabel(branch string) string { return theirsMarker + branch + " (current)" }
 
-// Looks for Merge's own label lines for branch. The divider is not checked, so a file may contain "=======".
+// The divider is not checked, so a file may contain "=======".
 func HasMarkers(text, branch string) bool {
 	theirs := TheirsLabel(branch)
 	for _, line := range strings.Split(text, "\n") {
@@ -33,8 +32,6 @@ func HasMarkers(text, branch string) bool {
 	return false
 }
 
-// Changes that touch or overlap, and differ, become a conflict block of ours then theirs; branch names theirs in the
-// closing marker.
 func Merge(base, ours, theirs, branch string) Result {
 	baseLines := splitLines(base)
 	a := hunks(baseLines, splitLines(ours))
@@ -135,8 +132,6 @@ func charsToLines(chars string, table []string) []string {
 	return out
 }
 
-// Pops the earliest run of hunks from a and b that touch one another, and returns the base span they cover with each
-// side's share.
 func nextGroup(a, b *[]hunk) (start, end int, ha, hb []hunk) {
 	switch {
 	case len(*a) == 0:

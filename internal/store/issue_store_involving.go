@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// Involving means authored, assigned or mentioned. The int is the total across all pages.
 func (s *IssueStore) ListInvolving(ctx context.Context, userID int64, f ListFilter) ([]IssueListItem, int, error) {
 	b := &listBuilder{args: []any{userID}}
 	where := []string{

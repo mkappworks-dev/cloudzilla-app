@@ -14,7 +14,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport/server"
 )
 
-// Serves at any path. A non-empty user requires those basic-auth credentials.
 func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 	t.Helper()
 	repo, err := gogit.PlainOpen(gitDir)

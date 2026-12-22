@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Org repos have no owner_id; every query that lists repos must still scan them.
 func TestRepoLists_IncludeOrgReposWithoutOwner(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })

@@ -17,15 +17,11 @@ import (
 type TokenOutcome int
 
 const (
-	// No stored hash matches the value, so there is nothing to alert on.
 	TokenUnknown TokenOutcome = iota
-	// A stored token past its expiry: dead already, so it is not revoked.
 	TokenExpired
-	// A live token the resolver has just deleted.
 	TokenRevoked
 )
 
-// Tells an expired token from an unknown one.
 type TokenOutcomeResolver interface {
 	CloudzillaTokenResolver
 	ResolveToken(ctx context.Context, repo *model.Repository, value string) (TokenOutcome, error)
@@ -51,7 +47,7 @@ func (r *TokenRevoker) ResolveLiveToken(ctx context.Context, repo *model.Reposit
 	return out == TokenRevoked, err
 }
 
-// Deletes the token value names when it is unexpired, then records the audit entry and tells the owner.
+// Not read-only: a live token is deleted.
 func (r *TokenRevoker) ResolveToken(ctx context.Context, repo *model.Repository, value string) (TokenOutcome, error) {
 	sum := sha256.Sum256([]byte(value))
 	t, err := r.tokens.GetByHash(ctx, hex.EncodeToString(sum[:]))

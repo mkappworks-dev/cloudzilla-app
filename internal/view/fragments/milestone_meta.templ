@@ -13,8 +13,7 @@ import (
 // The title input joins this form from outside the body card, so one Save covers both.
 const MilestoneEditFormID = "milestone-edit-form"
 
-// In edit mode this is just the input: the body card's form owns Save and Cancel. oob swaps the section in with the response
-// of the combined save.
+// In edit mode this is just the input: the body card's form owns Save and Cancel.
 templ MilestoneTitleSection(owner, repoName string, number int, title string, canWrite, editing, oob bool) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/title" }}
 	<div

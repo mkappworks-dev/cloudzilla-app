@@ -23,7 +23,6 @@ func (c *QueryCounter) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryE
 
 func (c *QueryCounter) Count() int64 { return c.n.Load() }
 
-// For tests that pin a code path's query count.
 func OpenCountingTestDB(t *testing.T) (*sql.DB, *QueryCounter) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_DSN")

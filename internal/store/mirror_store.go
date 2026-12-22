@@ -45,7 +45,6 @@ func timePtr(t sql.NullTime) *time.Time {
 	return &t.Time
 }
 
-// The first sync is at m.NextSyncAt, or one interval from now when it is zero.
 func (s *MirrorStore) Create(ctx context.Context, m *model.RepoMirror) error {
 	var next any
 	if !m.NextSyncAt.IsZero() {
@@ -63,7 +62,6 @@ func (s *MirrorStore) Create(ctx context.Context, m *model.RepoMirror) error {
 	return nil
 }
 
-// Get wraps sql.ErrNoRows when the repo isn't a mirror.
 func (s *MirrorStore) Get(ctx context.Context, repoID int64) (*model.RepoMirror, error) {
 	m, err := scanMirror(s.db.QueryRowContext(ctx,
 		`SELECT `+mirrorCols+` FROM repo_mirrors m JOIN repositories r ON r.id = m.repo_id WHERE m.repo_id = $1`, repoID))
@@ -73,7 +71,6 @@ func (s *MirrorStore) Get(ctx context.Context, repoID int64) (*model.RepoMirror,
 	return m, nil
 }
 
-// The longest failure streak comes first.
 func (s *MirrorStore) ListAll(ctx context.Context) ([]model.RepoMirror, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+mirrorCols+` FROM repo_mirrors m JOIN repositories r ON r.id = m.repo_id
@@ -99,7 +96,6 @@ const (
 	MirrorKeepSchedule MirrorSchedule = iota
 	// MirrorSyncNow makes the mirror due, and outlives a sync already running.
 	MirrorSyncNow
-	// MirrorFromLastSync counts the (new) interval from the last sync.
 	MirrorFromLastSync
 )
 
@@ -202,8 +198,7 @@ func (s *MirrorStore) RecordSuccess(ctx context.Context, repoID int64) error {
 	return nil
 }
 
-// The first failure waits one interval, and each further one doubles it, capped at 24h but never below the
-// interval. Returns the failure count, so 1 means the mirror was healthy until now.
+// The first failure waits one interval, and each further one doubles it, capped at 24h but never below the interval.
 func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg string) (int, error) {
 	var failures int
 	err := s.db.QueryRowContext(ctx,
@@ -219,7 +214,6 @@ func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg strin
 	return failures, nil
 }
 
-// Leaves the schedule, the failure count and the lease alone.
 func (s *MirrorStore) SetLastError(ctx context.Context, repoID int64, msg string) error {
 	if _, err := s.db.ExecContext(ctx, `UPDATE repo_mirrors SET last_error = $2, updated_at = NOW() WHERE repo_id = $1`, repoID, msg); err != nil {
 		return fmt.Errorf("mirror set last error: %w", err)
@@ -231,7 +225,6 @@ func (s *MirrorStore) SetLastError(ctx context.Context, repoID int64, msg string
 // next sync out.
 const requestedSinceClaim = `requested_at IS NOT NULL AND claimed_at IS NOT NULL AND requested_at > claimed_at`
 
-// A sync already holding the lease runs on, and the mirror stays due after it.
 func (s *MirrorStore) MarkDue(ctx context.Context, repoID int64) error {
 	if _, err := s.db.ExecContext(ctx, `UPDATE repo_mirrors SET next_sync_at = NOW(), requested_at = NOW() WHERE repo_id = $1`, repoID); err != nil {
 		return fmt.Errorf("mirror mark due: %w", err)

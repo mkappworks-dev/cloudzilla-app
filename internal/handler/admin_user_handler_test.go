@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// headers are name, value pairs.
 func adminRequest(t *testing.T, h http.Handler, method, path, token string, form url.Values, headers ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	var body *strings.Reader

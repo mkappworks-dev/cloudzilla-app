@@ -13,8 +13,6 @@ templ Label(forID string, required bool, attrs templ.Attributes) {
 	</label>
 }
 
-// RequiredNote explains the asterisk that Label and the hand-written required labels draw; a form with starred
-// fields carries it once, above its buttons.
 templ RequiredNote() {
 	<p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
 }

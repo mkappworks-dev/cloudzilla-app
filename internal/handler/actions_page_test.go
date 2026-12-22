@@ -169,9 +169,7 @@ func TestActionsTab_IsHiddenWhenRepoCIIsOffUnlessItHasRuns(t *testing.T) {
 func TestActionsRun_PageShowsGraphJobsAndQueuedNoRunnerState(t *testing.T) {
 	e := newActionsEnv(t)
 	page := e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
-	// The pushed workflow's label has no runner, so the Job says which label is missing.
 	mustContain(t, page, "Job graph", ">test<", ">build<", "No runner with label "+e.label, "Reported as", "Attempt")
-	// Reported as names the selected Job's own status, not the ci/<job> pattern.
 	mustContain(t, page, `Commit status <span class="font-mono break-all">ci/test</span>`)
 	mustNotContain(t, page, "ci/&lt;job&gt;")
 	mustNotContain(t, page, "Cancel run", "Re-run")
@@ -340,7 +338,6 @@ func TestActionsRun_PrivateRepoLooksMissingToAStranger(t *testing.T) {
 	}
 }
 
-// Step 1 fails when result is "failure".
 func failedJobPage(t *testing.T, e *actionsEnv, step0, step1, result string) string {
 	t.Helper()
 	runnerTok := e.registerRunner(t, nil)

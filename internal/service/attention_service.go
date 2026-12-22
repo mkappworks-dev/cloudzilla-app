@@ -26,7 +26,7 @@ type AttentionItem struct {
 	Title        string
 	Number       int
 	UpdatedAt    time.Time
-	WaitingSince time.Time // when this item started needing the user
+	WaitingSince time.Time
 	URL          string
 	Actor        string // author username; empty when lookup fails
 }
@@ -228,7 +228,6 @@ func sortAttentionPaired(items []AttentionItem, authorIDs []int64) ([]AttentionI
 	return items, authorIDs
 }
 
-// authorIDs[i] is the author of items[i].
 func (s *AttentionService) resolveActors(ctx context.Context, items []AttentionItem, authorIDs []int64) {
 	if s.users == nil || len(items) == 0 {
 		return

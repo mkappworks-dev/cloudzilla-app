@@ -1,6 +1,5 @@
 package model
 
-// The repo scopes share their names with the personal access token form so both credential types speak one vocabulary.
 const (
 	ScopeRepoRead    = "repo:read"
 	ScopeRepoWrite   = "repo:write"
@@ -8,7 +7,6 @@ const (
 	ScopePullsWrite  = "pulls:write"
 )
 
-// In the order forms offer them.
 var Scopes = []string{ScopeRepoRead, ScopeRepoWrite, ScopeIssuesWrite, ScopePullsWrite}
 
 var scopeDescriptions = map[string]string{
@@ -24,7 +22,6 @@ const (
 	ScopePackagesWrite = "packages:write"
 )
 
-// In the order forms offer them.
 var PackageScopes = []string{ScopePackagesRead, ScopePackagesWrite}
 
 var packageScopeDescriptions = map[string]string{
@@ -32,7 +29,6 @@ var packageScopeDescriptions = map[string]string{
 	ScopePackagesWrite: "Push and delete container images and package files in repositories you can write to",
 }
 
-// The consent-screen text, or "" if the scope is unknown.
 func ScopeDescription(scope string) string {
 	if d, ok := scopeDescriptions[scope]; ok {
 		return d

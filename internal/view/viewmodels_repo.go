@@ -32,7 +32,7 @@ type RepoData struct {
 	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
-	ContribCount  int // every contributor; TopContribs holds the first few
+	ContribCount  int
 	Releases      []model.Release
 	Heatmap       map[time.Time]int
 	Entries       []service.TreeEntryWithLastCommit
@@ -46,18 +46,17 @@ type RepoData struct {
 	AllFiles      []string
 }
 
-// ForkSyncCountCap is where a ForkSyncStrip's counts stop: a longer history is shown as "1000+".
 const ForkSyncCountCap = 1000
 
 type ForkSyncStrip struct {
-	ParentPath   string // owner/name
+	ParentPath   string
 	ParentURL    string
 	ParentBranch string
 	Branch       string
 	Ahead        int
 	Behind       int
-	SyncURL      string // empty unless the viewer may sync a branch that is behind
-	CompareURL   string // what this branch would send upstream; empty when it has no commits of its own
+	SyncURL      string
+	CompareURL   string
 }
 
 func ForkSyncCount(n int) string {
@@ -79,15 +78,13 @@ type NewFileData struct {
 	Owner    string
 	RepoName string
 	Ref      string
-	Dir      string // optional subdirectory the file lands in
+	Dir      string
 	Path     string
 	Content  string
 	Message  string
 	Error    string
 	Secret   *SecretBlock
 	CommitTarget
-	// RefExists is false in an empty repository, where the first commit creates Ref and there is no branch to start
-	// a new one from.
 	RefExists bool
 }
 
@@ -96,7 +93,7 @@ type UploadFilesData struct {
 	Owner    string
 	RepoName string
 	Ref      string
-	Folder   string // as typed: where the files land, blank for the root
+	Folder   string
 	Message  string
 	Error    string
 	Problems []UploadProblem
@@ -105,30 +102,23 @@ type UploadFilesData struct {
 	// ChosenPartial is set when the read stopped before the last file and no file_path fields named them all.
 	ChosenPartial bool
 	CommitTarget
-	// RefExists is false in an empty repository, as on NewFileData.
-	RefExists bool
-	// The form checks MaxBodyBytes before it sends.
+	RefExists    bool
 	MaxBodyBytes int64
 }
 
-// Path is blank when no single file is at fault. AlertURL links a blocked secret's alert.
 type UploadProblem struct {
 	Path, Reason, AlertURL string
 }
 
 type CommitTarget struct {
-	// Target is "direct" or "branch": where the commit goes. DirectRefusal is
-	// why the displayed branch takes no direct commit, "" when it does.
 	Target        string
 	DirectRefusal string
-	// NewBranch is the typed name, and SuggestedBranch the prefill the server
-	// may renumber when it is taken by submit time.
+	// The server may renumber SuggestedBranch when it is taken by submit time.
 	NewBranch       string
 	SuggestedBranch string
 	BranchError     string
 }
 
-// Path is the file being edited; NewPath, Content and Message are what the form shows.
 type EditFileData struct {
 	BasePage
 	Owner        string
@@ -142,25 +132,20 @@ type EditFileData struct {
 	Error        string
 	Secret       *SecretBlock
 	ContentError string
-	// Notice and Upstream are set when the file changed after the page
-	// loaded: what the merge did, and the diff of what changed on the branch
-	// (nil when it can't be shown).
-	Notice   string
-	Upstream *service.FileDiff
+	Notice       string
+	Upstream     *service.FileDiff
 	// UpstreamSHA is the blob the user first opened, so a refusal after a
 	// conflict can show the same upstream diff again.
 	UpstreamSHA string
 	CommitTarget
 }
 
-// A protected branch forces the new branch choice.
 func (d CommitTarget) NewBranchSelected() bool {
 	return d.Target == "branch" || d.DirectRefusal != ""
 }
 
 type EditPreviewData struct {
-	Diff service.FileDiff
-	// Unchanged means neither the path nor the content differs, so there is nothing to commit.
+	Diff             service.FileDiff
 	Unchanged        bool
 	UnchangedMessage string
 }
@@ -171,19 +156,15 @@ type RepoNewData struct {
 	GitignoreTemplates []string
 	LicenseTemplates   []service.License
 
-	// Prefill values from query params (e.g. the profile-README CTA links here with
-	// ?name=foo&visibility=public&init_readme=1).
 	DefaultName       string
 	DefaultPrivate    bool
 	DefaultInitReadme bool
-	// DefaultOwner preselects the owner dropdown, so a repo created from an org's page lands under it. Empty falls back to
-	// the signed-in user.
-	DefaultOwner string
+	DefaultOwner      string
 }
 
 type ForkOwner struct {
 	Name           string
-	DisabledReason string // "" when the fork may land here
+	DisabledReason string
 }
 
 type RepoForkData struct {
@@ -192,23 +173,21 @@ type RepoForkData struct {
 	SourceName    string
 	Description   string
 	Private       bool
-	DefaultBranch string      // "" unless that branch exists: otherwise there is nothing to prune to
-	Owners        []ForkOwner // the User first, then their Organizations; the User is disabled when they own the source
+	DefaultBranch string
+	Owners        []ForkOwner
 	ExistingForks []RepoRef
 }
 
 type ReleaseView struct {
 	model.Release
-	AuthorName string
-	IsLatest   bool   // the newest published, non-draft, non-prerelease release
-	DiffURL    string // compare URL vs the previous release; "" if no compare route
-	BodyHTML   string
-	// Long notes are cut off on the list, with a link to the release.
+	AuthorName     string
+	IsLatest       bool
+	DiffURL        string
+	BodyHTML       string
 	Long           bool
 	Assets         []model.ReleaseAsset
 	TotalDownloads int64
-	// Expanded releases show their notes and files; the rest fold them into a disclosure.
-	Expanded bool
+	Expanded       bool
 }
 
 const expandedReleases = 3
@@ -237,11 +216,10 @@ type ReleasesData struct {
 
 type ReleaseNewData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	Branches []service.BranchInfo
-	// Tags are the repository's existing tag names, which the Tag field offers and checks against.
+	Repo          model.Repository
+	Owner         string
+	RepoName      string
+	Branches      []service.BranchInfo
 	Tags          []string
 	MaxAssetBytes int64
 	MaxAssets     int
@@ -259,32 +237,28 @@ type ReleaseBodyCardData struct {
 
 type ReleaseDetailData struct {
 	BasePage
-	Repo       model.Repository
-	Owner      string
-	RepoName   string
-	Release    model.Release
-	BodyHTML   string
-	CanWrite   bool
-	AuthorName string
-	IsLatest   bool                 // the newest published, non-draft, non-prerelease release
-	CommitSHA  string               // full hash of the commit the tag points at; "" if tag cannot be resolved
-	Assets     []model.ReleaseAsset // DownloadURL filled in
-	// Upload limits, for the Add asset control's client-side checks; the server enforces them.
+	Repo          model.Repository
+	Owner         string
+	RepoName      string
+	Release       model.Release
+	BodyHTML      string
+	CanWrite      bool
+	AuthorName    string
+	IsLatest      bool
+	CommitSHA     string
+	Assets        []model.ReleaseAsset
 	MaxAssetBytes int64
 	MaxAssets     int
 }
 
 type CISettings struct {
-	Enabled bool
-	Secrets []model.CISecret
-	// HasKey is false when security.secret_key is unset, so secrets can't be saved.
+	Enabled    bool
+	Secrets    []model.CISecret
 	HasKey     bool
 	Base       string
 	ActionsURL string
-	// Inherited are the owning organization's secrets, listed read-only on a repo's page.
-	Inherited []model.CISecret
-	// OrgName is set on an organization's own CI section, which has no CI switch.
-	OrgName string
+	Inherited  []model.CISecret
+	OrgName    string
 }
 
 type RepoSettingsData struct {
@@ -300,17 +274,15 @@ type RepoSettingsData struct {
 	Labels            []model.Label
 	DeployKeys        []model.DeployKey
 	BranchProtections []*model.BranchProtection
-	// Branches are the names the default branch can be set to; empty in a repository with no commits.
-	Branches        []string
-	CanManage       bool
-	IsOwner         bool
-	PendingTransfer *model.RepoTransfer // nil unless IsOwner and a transfer awaits its recipient
-	Mirror          *MirrorSettings     // nil unless the repo is a pull mirror
-	PushMirrors     *PushMirrorSettings // nil unless the viewer can manage the repo
-	Runners         *RunnersFragData    // nil when ci.enabled is off
-	CI              *CISettings         // nil when ci.enabled is off
-	// What the viewer confirms giving others access with.
-	Confirm components.ConfirmFactors
+	Branches          []string
+	CanManage         bool
+	IsOwner           bool
+	PendingTransfer   *model.RepoTransfer
+	Mirror            *MirrorSettings
+	PushMirrors       *PushMirrorSettings
+	Runners           *RunnersFragData
+	CI                *CISettings
+	Confirm           components.ConfirmFactors
 }
 
 type RepoTransfersData struct {
@@ -318,7 +290,6 @@ type RepoTransfersData struct {
 	Transfers []IncomingRepoTransfer
 }
 
-// The recipient should see the collaborators who would keep their access before accepting.
 type IncomingRepoTransfer struct {
 	model.RepoTransfer
 	Collaborators []model.Permission
@@ -398,8 +369,7 @@ type BranchesFragData struct {
 	Sort          string
 	CanWrite      bool
 	DefaultBranch string
-	// HeadPulls is filled only for writers, whose delete dialog names the pull requests a delete affects.
-	HeadPulls map[string]service.HeadPulls
+	HeadPulls     map[string]service.HeadPulls
 	// TagQuery is the tag list's filter, carried so that searching the branches keeps it.
 	TagQuery string
 }
@@ -409,7 +379,6 @@ type TagsFragData struct {
 	RepoName string
 	Tags     []service.TagInfo
 	CanWrite bool
-	// Releases maps a tag name to its published release's title.
 	Releases map[string]string
 	// Total counts every tag; Tags holds those matching Query.
 	Total int
@@ -479,9 +448,8 @@ type BlobData struct {
 	SidebarHidden bool
 	ExpandAllURL  string
 	LatestCommit  TreeLatestCommit
-	// MarkdownHTML is the rendered file when it is Markdown; Plain opens the code view first (?plain=1).
-	MarkdownHTML string
-	Plain        bool
+	MarkdownHTML  string
+	Plain         bool
 }
 
 type BlameData struct {
@@ -508,28 +476,24 @@ type CommitsData struct {
 	RepoName string
 	Log      *service.CommitLog
 	RefsURL  string
-	// CI is the status badge of each commit by full SHA; a commit without statuses has none.
-	CI     map[string]components.CIBadge
-	Filter components.HistoryFilterData
-	// PrevURL and NextURL page through the same query; blank at either end.
+	// CI is keyed by full commit SHA.
+	CI               map[string]components.CIBadge
+	Filter           components.HistoryFilterData
 	PrevURL, NextURL string
-	// Scanned is how many commits a truncated filtered search read before its cap or time budget stopped it.
-	Truncated bool
-	Scanned   int
+	Truncated        bool
+	Scanned          int
 }
 
 type CommitData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	Commit   *service.CommitDetail
-	// AuthorUsername is the account the author address belongs to, "" when it matches none.
+	Repo           model.Repository
+	Owner          string
+	RepoName       string
+	Commit         *service.CommitDetail
 	AuthorUsername string
 	Statuses       []model.CommitStatus
 }
 
-// LargeDiffLines is the most added plus deleted lines a commit page renders expanded; a larger file starts collapsed.
 const LargeDiffLines = 400
 
 func CollapseByDefault(f service.FileDiff) bool {
@@ -537,11 +501,10 @@ func CollapseByDefault(f service.FileDiff) bool {
 }
 
 type RepoCollaboratorsFragData struct {
-	Owner    string
-	RepoName string
-	RepoID   int64
-	Collabs  []model.Permission
-	// TeamGrants are read-only: they are changed on the team page.
+	Owner      string
+	RepoName   string
+	RepoID     int64
+	Collabs    []model.Permission
 	TeamGrants []model.TeamRepoGrant
 	CanManage  bool
 	IsOwner    bool
@@ -581,15 +544,13 @@ type RepoTopicsFragData struct {
 	CanManage bool
 }
 
-// The Default* fields come from query params, so "Try again" can prefill the form.
 type RepoImportData struct {
 	BasePage
-	OwnedOrgs      []model.Organization
-	DefaultOwner   string
-	DefaultPrivate bool
-	DefaultURL     string
-	DefaultName    string
-	// MirrorIntervals is empty when mirror.enabled is off, which hides the option.
+	OwnedOrgs       []model.Organization
+	DefaultOwner    string
+	DefaultPrivate  bool
+	DefaultURL      string
+	DefaultName     string
 	MirrorIntervals []IntervalOption
 }
 

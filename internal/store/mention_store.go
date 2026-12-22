@@ -72,17 +72,14 @@ func (s *MentionStore) listMentionTargetIDs(ctx context.Context, userID int64, c
 	return ids, rows.Err()
 }
 
-// Maps pull ID to the earliest mentioning comment's created_at.
 func (s *MentionStore) ListPullIDsMentioningWithTime(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	return s.listMentionTargetIDsWithTime(ctx, userID, "c.pull_id")
 }
 
-// Maps issue ID to the earliest mentioning comment's created_at.
 func (s *MentionStore) ListIssueIDsMentioningWithTime(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	return s.listMentionTargetIDsWithTime(ctx, userID, "c.issue_id")
 }
 
-// The earliest mention wins: oldest mention = longest waiting.
 func (s *MentionStore) listMentionTargetIDsWithTime(ctx context.Context, userID int64, col string) (map[int64]time.Time, error) {
 	q := `SELECT ` + col + `, MIN(c.created_at)
 	      FROM mentions m

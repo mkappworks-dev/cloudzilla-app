@@ -75,8 +75,6 @@ func compareURL(data view.BranchesFragData, branch string) string {
 	return "/" + data.Owner + "/" + data.RepoName + "/compare/" + codeurl.Escape(data.DefaultBranch) + "..." + codeurl.Escape(branch)
 }
 
-// Open pull requests in this repository stay open without their head branch, and those in other repositories are closed.
-// headPullLinks names them.
 func branchDeleteConfirm(branch string, pulls service.HeadPulls) string {
 	msg := "The " + branch + " branch is removed from the repository. Commits that are on no other branch can no longer be reached from any branch."
 	here, elsewhere := len(pulls.Here), len(pulls.Elsewhere)+pulls.Hidden

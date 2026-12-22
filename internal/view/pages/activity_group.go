@@ -9,9 +9,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// Adjacent identical events by one actor fold into a single row with a count; pushes to one branch also sum their commits,
-// and one actor's run of stars lists its other repositories on the first star's row. It never looks past the slice, so a
-// group cannot span pages, and it works on a fetched page so row-based counts and the heatmap stay untouched.
+// Never looks past the fetched page, so a group cannot span pages and row-based counts and the heatmap stay untouched.
 func groupActivityRows(events []model.Event) []components.ActivityRowData {
 	rows := make([]components.ActivityRowData, 0, len(events))
 	var prevKey string

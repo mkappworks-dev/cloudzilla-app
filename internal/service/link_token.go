@@ -10,7 +10,6 @@ import (
 
 const linkTokenBytes = 32
 
-// hash is the SHA-256 that is stored in place of raw.
 func newLinkToken() (raw, hash string, err error) {
 	b := make([]byte, linkTokenBytes)
 	if _, err := rand.Read(b); err != nil {
@@ -21,7 +20,6 @@ func newLinkToken() (raw, hash string, err error) {
 	return raw, hash, nil
 }
 
-// Anything but a well-formed token is refused before it reaches the database.
 func hashLinkToken(raw string) (string, bool) {
 	if len(raw) != base64.RawURLEncoding.EncodedLen(linkTokenBytes) {
 		return "", false

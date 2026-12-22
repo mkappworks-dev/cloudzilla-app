@@ -17,7 +17,6 @@ func NewSSOStore(db *sql.DB) *SSOStore {
 	return &SSOStore{db: db}
 }
 
-// provider is "ldap" or "saml". Returns sql.ErrNoRows if no config exists.
 func (s *SSOStore) GetByProvider(ctx context.Context, provider string) (*model.SSOConfig, error) {
 	var configRaw []byte
 	cfg := &model.SSOConfig{}
@@ -83,7 +82,6 @@ func (s *SSOStore) Upsert(ctx context.Context, provider string, config map[strin
 	return nil
 }
 
-// Creates the provider switched off, and leaves an existing one on or off as it was.
 func (s *SSOStore) SaveConfig(ctx context.Context, provider string, config map[string]string) error {
 	raw, err := json.Marshal(config)
 	if err != nil {
@@ -125,7 +123,7 @@ func (s *SSOStore) GetUserBySSO(ctx context.Context, provider, ssoID string) (*m
 	return u, nil
 }
 
-// False means the ID was already used. One statement, so concurrent posts can't both win.
+// One statement, so concurrent posts can't both win.
 func (s *SSOStore) ClaimSAMLID(ctx context.Context, id string, expiresAt time.Time) (bool, error) {
 	// The hour's margin keeps rows past the clock skew the time checks allow.
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM saml_used_assertions WHERE expires_at < NOW() - INTERVAL '1 hour'`); err != nil {
@@ -183,8 +181,7 @@ func (s *SSOStore) ListAccounts(ctx context.Context, provider string) ([]model.S
 	return out, rows.Err()
 }
 
-// Runs fn unless another instance is running it under the same name, and reports whether it ran. The lock lives in a
-// transaction that stays open while fn runs; fn's own writes don't use it.
+// The lock lives in a transaction that stays open while fn runs; fn's own writes don't use it.
 func (s *SSOStore) TryExclusive(ctx context.Context, name string, fn func(context.Context) error) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

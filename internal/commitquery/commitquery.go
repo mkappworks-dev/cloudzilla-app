@@ -1,5 +1,4 @@
-// Package commitquery follows internal/listquery's grammar: key:value tokens, double-quoted values, the last of a
-// repeated key wins, and a token that is no valid qualifier stays free text.
+// Package commitquery follows internal/listquery's grammar.
 package commitquery
 
 import (
@@ -71,7 +70,6 @@ func Token(key, value string) string {
 	return key + ":" + quote(value)
 }
 
-// A matching message must contain every term.
 func (q Query) Terms() []string { return tokenize(q.Text) }
 
 func (q Query) IsZero() bool { return q == Query{} }

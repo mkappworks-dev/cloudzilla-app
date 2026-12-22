@@ -64,8 +64,7 @@ func pullPath(r Repo, number int) string {
 	return repoPath(r) + "/pulls/" + strconv.Itoa(number)
 }
 
-// state "" and "all" mean any. It also filters on the client, because a server from before the state parameter ignores
-// it.
+// Also filters on the client, because a server from before the state parameter ignores it.
 func (c *Client) ListPulls(ctx context.Context, r Repo, state string) ([]Pull, error) {
 	raws, err := c.listAll(ctx, repoPath(r)+"/pulls/", stateQuery(state))
 	if err != nil {
@@ -127,7 +126,6 @@ func (c *Client) ListLineComments(ctx context.Context, r Repo, number int) ([]Li
 	return out, nil
 }
 
-// The server marshals an empty list as null, which unmarshals to an empty slice here.
 func (c *Client) listRaw(ctx context.Context, path string) ([]json.RawMessage, error) {
 	resp, err := c.Do(ctx, "GET", path, nil, nil)
 	if err != nil {

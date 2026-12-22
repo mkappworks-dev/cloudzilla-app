@@ -7,7 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// Sent with a create so the list re-renders as the page shows it.
 func branchListVals(d view.BranchesFragData) string {
 	b, _ := json.Marshal(map[string]string{"q": d.Query, "sort": d.Sort, "page": strconv.Itoa(d.Page), "tq": d.TagQuery})
 	return string(b)

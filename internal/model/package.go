@@ -21,7 +21,6 @@ type Package struct {
 	UpdatedAt        time.Time
 }
 
-// Shared by every package that links its digest.
 type RegistryBlob struct {
 	Digest     string
 	Size       int64
@@ -55,7 +54,6 @@ type PackageTag struct {
 	UpdatedAt  time.Time
 }
 
-// TempPath is a local spool file.
 type UploadSession struct {
 	ID        string
 	PackageID int64
@@ -96,8 +94,7 @@ type GenericVersionFiles struct {
 }
 
 // RepoOwner and RepoName name the Repository the package is linked to now, which after a transfer differs from
-// OwnerName, the path owner. For a container LatestVersion is the most recently pushed tag, and Pulls counts manifest
-// pulls; a generic package has no download counts.
+// OwnerName, the path owner.
 type PackageSummary struct {
 	Package
 	OwnerName     string
@@ -124,7 +121,6 @@ type TagRow struct {
 	UpdatedAt time.Time
 }
 
-// A manifest no tag points at.
 type ManifestRow struct {
 	Digest       string
 	MediaType    string

@@ -10,7 +10,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// DivergenceLimit is how many commits a branch row's divergence walk visits on either side before it reports capped.
 const DivergenceLimit = 2000
 
 const (
@@ -18,8 +17,6 @@ const (
 	tipCacheMax        = 8192
 )
 
-// DivergenceResult is one tip's divergence as divergeEach reports it. Err is ErrNoCommonAncestor for a tip with no
-// shared history, and fails no other tip.
 type DivergenceResult struct {
 	Ahead, Behind int
 	Capped        bool
@@ -103,7 +100,6 @@ func (s *CodeService) divergence(ctx context.Context, repo *gogit.Repository, ba
 	return e.ahead, e.behind, e.capped, nil
 }
 
-// divergeEach fills out[i] for each non-zero hashes[i].
 func (s *CodeService) divergeEach(ctx context.Context, repo *gogit.Repository, base plumbing.Hash, hashes []plumbing.Hash, out []DivergenceResult) error {
 	for i, h := range hashes {
 		if err := ctx.Err(); err != nil {
@@ -172,7 +168,6 @@ func walkDivergence(ctx context.Context, repo *gogit.Repository, base, tip *obje
 	return divergenceEntry{ahead: w.oneSided(fromA), behind: w.oneSided(fromB)}, nil
 }
 
-// oneSided counts the popped commits that only side f reaches so far.
 func (w *paintWalk) oneSided(f uint8) int {
 	count := 0
 	for _, n := range w.nodes {

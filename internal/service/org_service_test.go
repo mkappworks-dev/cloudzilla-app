@@ -251,7 +251,6 @@ func TestOrgService_CountMembers(t *testing.T) {
 	}
 	testutil.DeleteOrgOnCleanup(t, db, org.ID)
 
-	// Creator is auto-added as owner member.
 	count, err := svc.CountMembers(context.Background(), org.ID)
 	if err != nil {
 		t.Fatalf("CountMembers: %v", err)

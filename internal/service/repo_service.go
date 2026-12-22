@@ -93,7 +93,6 @@ func (s *RepoService) WithAfterMove(f func(old model.Repository)) *RepoService {
 	return s
 }
 
-// The code service may be nil in tests that do not exercise contributor queries.
 func NewRepoService(repos *store.RepoStore, users *store.UserStore, orgs *store.OrgStore, contributorStats *ContributorStatsService, code *CodeService, cfg config.GitConfig) *RepoService {
 	return &RepoService{repos: repos, users: users, orgs: orgs, contributorStats: contributorStats, code: code, cfg: cfg, noreplyHost: defaultNoreplyHost}
 }
@@ -148,7 +147,6 @@ func (s *RepoService) WithQuota(q *QuotaService) *RepoService {
 	return s
 }
 
-// CheckNewRepoQuota lets a caller refuse a repo for t before doing the work of creating it.
 func (s *RepoService) CheckNewRepoQuota(ctx context.Context, t RepoTarget) error {
 	return s.quota.CheckNewRepo(ctx, targetQuotaOwner(t))
 }
@@ -158,7 +156,6 @@ func (s *RepoService) WithPullStore(pulls *store.PullStore) *RepoService {
 	return s
 }
 
-// viewerID is nil for anonymous viewers.
 func (s *RepoService) ListVisibleTo(ctx context.Context, viewerID *int64) ([]model.Repository, error) {
 	if viewerID == nil {
 		return s.repos.ListPublic(ctx)
@@ -174,7 +171,6 @@ func (s *RepoService) CountListedForUser(ctx context.Context, userID int64) (int
 	return s.repos.CountListedForUser(ctx, userID)
 }
 
-// scope is "owned", "collaborator", or "all" (default for any unknown value).
 func (s *RepoService) ListForUser(ctx context.Context, userID int64, scope string) ([]model.Repository, error) {
 	if scope != "owned" && scope != "collaborator" {
 		scope = "all"
@@ -199,9 +195,7 @@ func (s *RepoService) Get(ctx context.Context, owner, name string) (*model.Repos
 	return repo, nil
 }
 
-// ResolveAlias is for callers that already missed on Get: it returns the live
-// repo whose former path is owner/name, or sql.ErrNoRows. Visibility is the
-// caller's to check, as with Get.
+// Call only after Get missed. Visibility is the caller's to check, as with Get.
 func (s *RepoService) ResolveAlias(ctx context.Context, owner, name string) (*model.Repository, error) {
 	if s.aliases == nil {
 		return nil, sql.ErrNoRows
@@ -230,7 +224,6 @@ func (s *RepoService) ListByOwner(ctx context.Context, ownerUsername string) ([]
 	return s.repos.GetByOwnerNameList(ctx, ownerUsername)
 }
 
-// viewerID is nil for anonymous viewers.
 func (s *RepoService) ListByOwnerVisibleTo(ctx context.Context, ownerUsername string, viewerID *int64) ([]model.Repository, error) {
 	repos, err := s.repos.ListByOwnerReadableBy(ctx, ownerUsername, storeViewer(viewerID))
 	if err != nil || !adminModeFor(ctx, viewerID) {
@@ -246,7 +239,6 @@ func (s *RepoService) ListByOwnerVisibleTo(ctx context.Context, ownerUsername st
 	return repos, nil
 }
 
-// Returns the newest names first, and the full count.
 func (s *RepoService) ListSwitcherNames(ctx context.Context, ownerUsername string, viewerID *int64, limit int) ([]string, int, error) {
 	names, total, err := s.repos.ListNamesByOwnerReadableBy(ctx, ownerUsername, storeViewer(viewerID), false, limit)
 	if err != nil || !adminModeFor(ctx, viewerID) {

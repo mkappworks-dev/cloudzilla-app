@@ -32,8 +32,7 @@ var (
 	ErrInvalidImage    = errors.New("attachment: image could not be read")
 )
 
-// Maps a sniffed Content-Type to its stored extension and the image package's format name. Decoders register
-// process-wide, so the format the header decodes as is checked against it.
+// Decoders register process-wide, so the format the header decodes as is checked against the sniffed type's.
 var types = map[string]struct{ ext, format string }{
 	"image/png":  {"png", "png"},
 	"image/jpeg": {"jpg", "jpeg"},

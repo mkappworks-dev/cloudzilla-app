@@ -13,8 +13,6 @@ import (
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// newBranchPageRepo writes main (3 commits) and 25 branches feat-00..feat-24, each one commit on main~1, the higher the
-// number the newer, plus an orphan branch older than all of them.
 func newBranchPageRepo(t *testing.T) *CodeService {
 	t.Helper()
 	root := t.TempDir()

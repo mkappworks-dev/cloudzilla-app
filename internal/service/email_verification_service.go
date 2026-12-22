@@ -41,15 +41,12 @@ func NewEmailVerificationService(s *store.EmailVerificationStore, users *store.U
 	return &EmailVerificationService{store: s, users: users, email: email, baseURL: strings.TrimRight(baseURL, "/")}
 }
 
-// Available is false without SMTP: no link could reach the user, so none is issued.
 func (s *EmailVerificationService) Available() bool {
 	return s.email.Enabled()
 }
 
-// Send issues userID a link for their current address, revoking earlier ones,
-// and mails it in the background so a slow SMTP server doesn't hold up the
-// request. A failed delivery is only logged; the token stays, since the server
-// may have accepted the message before reporting the error.
+// A failed delivery is only logged; the token stays, since the server may have accepted the message before reporting
+// the error.
 func (s *EmailVerificationService) Send(ctx context.Context, userID int64) error {
 	if !s.Available() {
 		return ErrEmailVerificationUnavailable
@@ -105,7 +102,7 @@ func (s *EmailVerificationService) Check(ctx context.Context, rawToken string) (
 	return s.extra.Lookup(ctx, hash)
 }
 
-// Verify spends rawToken. The user is returned only when it verified their address.
+// The user is nil unless the token verified their address.
 func (s *EmailVerificationService) Verify(ctx context.Context, rawToken string) (model.EmailVerificationState, *model.User, error) {
 	hash, ok := hashLinkToken(rawToken)
 	if !ok {

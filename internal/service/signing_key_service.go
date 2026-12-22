@@ -12,12 +12,10 @@ import (
 )
 
 var (
-	// ErrSigningKeyTaken means another account holds the key; ErrSigningKeyOwned that the adding account already does.
 	ErrSigningKeyTaken    = store.ErrSigningKeyTaken
 	ErrSigningKeyOwned    = errors.New("signing key already on your account")
 	ErrSigningKeyNotFound = errors.New("signing key not found")
-	// Final: a revoked key cannot be restored, updated or added again.
-	ErrSigningKeyRevoked = errors.New("this key was revoked and cannot be used again")
+	ErrSigningKeyRevoked  = errors.New("this key was revoked and cannot be used again")
 )
 
 // These keys are separate from the authentication keys of SSHKeyService: the same SSH key may be registered as both.
@@ -37,8 +35,6 @@ func (s *SigningKeyService) AddGPGKey(ctx context.Context, userID int64, armored
 	return key, err
 }
 
-// Registers a new key, or refreshes one the account already owns from an updated block: new expiry, subkeys, UID emails
-// or a revocation certificate. created reports which. A revoked key stays revoked.
 func (s *SigningKeyService) UpsertGPGKey(ctx context.Context, userID int64, armored string) (key *model.GPGKey, created bool, err error) {
 	now := time.Now()
 	p, err := readGPGKey(armored, now)
@@ -112,8 +108,6 @@ func (s *SigningKeyService) AddSSHKey(ctx context.Context, userID int64, title, 
 	return key, err
 }
 
-// Posting a key the account already owns returns it, restoring it first when it was removed. created reports whether a
-// row was inserted.
 func (s *SigningKeyService) UpsertSSHKey(ctx context.Context, userID int64, title, rawPublicKey string) (key *model.SSHSigningKey, created bool, err error) {
 	normalized, err := parseSigningKey(rawPublicKey)
 	if err != nil {
@@ -174,8 +168,6 @@ func foundOrNot(ok bool, err error) error {
 	return err
 }
 
-// Tells a key the user already holds from one another account holds, so the 409 can say which. A failed lookup keeps
-// the plain taken error.
 func (s *SigningKeyService) classifyGPGTaken(ctx context.Context, userID int64, fingerprint string, taken error) error {
 	keys, err := s.gpg.ListByUser(ctx, userID, true)
 	if err != nil {

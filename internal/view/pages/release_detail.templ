@@ -325,7 +325,6 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 	}
 }
 
-// The names let the component refuse a duplicate before it sends the file.
 func releaseAssetUploadConfig(data view.ReleaseDetailData) string {
 	names := make([]string, len(data.Assets))
 	for i, a := range data.Assets {

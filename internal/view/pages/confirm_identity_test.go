@@ -100,7 +100,6 @@ func TestOrgSettings_ConfirmsInTheIdentityDialog(t *testing.T) {
 	)
 }
 
-// Only an owner invitation needs confirming: the attribute follows the role.
 func TestOrgSettings_InviteConfirmsOnlyForOwners(t *testing.T) {
 	page := render(t, pages.OrgSettings(view.OrgSettingsData{
 		Org:     model.Organization{ID: 1, Name: "acme"},

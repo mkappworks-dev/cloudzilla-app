@@ -20,7 +20,6 @@ var (
 	jsonStringRe = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 )
 
-// name may reach the rendered Alpine and htmx attributes only inside JSON string literals.
 func AssertNameStaysQuoted(t *testing.T, rendered, name string) {
 	t.Helper()
 	reached := false

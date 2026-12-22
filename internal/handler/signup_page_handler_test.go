@@ -121,7 +121,6 @@ func TestPageRegister_SignupEnabled_AsksOnlyForEmail(t *testing.T) {
 	}
 }
 
-// Nothing in the response may depend on whether the address has an account.
 func TestPageRegisterSubmit_SignupEnabled_SameResponseForNewAndExistingEmail(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

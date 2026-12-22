@@ -21,8 +21,6 @@ func commitOf(t *testing.T, repo *gogit.Repository, h plumbing.Hash) *object.Com
 	return c
 }
 
-// isAncestor's walk never stops on a date, so it must match reachability on
-// any history, commits dated before their parents included.
 func TestIsAncestor_MatchesReachability(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	for range 200 {
@@ -192,7 +190,6 @@ func TestFindMergeBase_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 		{"head is ahead of base", func(h *pushHistory, fork plumbing.Hash) (base, head, want plumbing.Hash) {
 			return fork, h.commit("Feature 1", fork), fork
 		}},
-		// The merged branch's history is missing below its last five commits.
 		{"head is ahead of base and merged another branch", func(h *pushHistory, fork plumbing.Hash) (base, head, want plumbing.Hash) {
 			merged := h.shallowLine(5)
 			return fork, h.commit("Merge branch", h.commit("Feature 1", fork), merged), fork
@@ -207,8 +204,6 @@ func TestFindMergeBase_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 			head = h.commit("Feature 1", fork)
 			return h.commit("Merge feature and branch", head, merged), head, head
 		}},
-		// Both sides merged each other's first commit: those two are the
-		// merge bases, and the newer one is picked.
 		{"criss-cross merges", func(h *pushHistory, fork plumbing.Hash) (base, head, want plumbing.Hash) {
 			older := h.commit("Main change", fork)
 			newer := h.commit("Feature 1", fork)

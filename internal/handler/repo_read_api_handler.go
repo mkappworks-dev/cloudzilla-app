@@ -18,7 +18,6 @@ import (
 // download_url.
 const maxContentsInlineBytes = 1 << 20
 
-// A missing repository directory, empty repository, ref or path is a 404.
 func codeReadError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, service.ErrEmptyRepo):
@@ -81,7 +80,6 @@ func (h *Handler) GetBranch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, one[0])
 }
 
-// Answers a 500 itself when the rules can't be read.
 func (h *Handler) markProtected(w http.ResponseWriter, r *http.Request, repo *model.Repository, branches []service.APIBranch) bool {
 	names := make([]string, len(branches))
 	for i, b := range branches {

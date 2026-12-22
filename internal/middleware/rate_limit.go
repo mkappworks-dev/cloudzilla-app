@@ -43,7 +43,6 @@ func (l *rateLimiter) middleware(next http.Handler) http.Handler {
 	})
 }
 
-// Counts live in this process, so each instance of a multi-instance deployment counts alone.
 type UserLimiter struct {
 	limit   int
 	counter *fixedWindow
@@ -90,7 +89,6 @@ func rateLimitKey(r *http.Request) string {
 	return netip.PrefixFrom(addr, 64).Masked().String()
 }
 
-// A key's window starts at its first request.
 type fixedWindow struct {
 	window time.Duration
 	now    func() time.Time
@@ -135,7 +133,6 @@ func (c *fixedWindow) take(key string, limit int) (remaining int, reset time.Tim
 	return limit - w.count, reset, true
 }
 
-// NoStore keeps tokens and device codes out of shared and browser caches.
 func NoStore(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

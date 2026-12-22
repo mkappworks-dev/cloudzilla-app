@@ -161,7 +161,6 @@ func TestUserStore_CreateFromSignupToken_ClaimsLinkAndUsesItsEmail(t *testing.T)
 	}
 }
 
-// The submit that loses a race: the link was usable when the page loaded but was redeemed before this call.
 func TestUserStore_CreateFromSignupToken_UsedLink_CreatesNoUser(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

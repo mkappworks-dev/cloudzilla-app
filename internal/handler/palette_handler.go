@@ -73,7 +73,6 @@ func (h *Handler) paletteScope(r *http.Request, owner, repoName string) (service
 	return service.PaletteScope{}, false
 }
 
-// Returns false alike for a repository the viewer may not read and one that does not exist.
 func (h *Handler) paletteRepo(r *http.Request, owner, repoName string) (*model.Repository, bool) {
 	ctx := r.Context()
 	repo, err := h.Services.Repo.Get(ctx, owner, repoName)

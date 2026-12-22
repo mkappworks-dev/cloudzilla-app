@@ -7,7 +7,6 @@ import (
 	"github.com/alecthomas/chroma/v2/styles"
 )
 
-// ID is the chroma style name.
 type Theme struct {
 	ID   string
 	Name string
@@ -39,13 +38,12 @@ const (
 
 const neutralBackground = "hsl(var(--background))"
 
-// Leaves code in the site's own text and background colours. Offered in both modes, with no rules in code-themes.css.
+// Leaves code in the site's own text and background colours, so it has no rules in code-themes.css.
 const PlainTheme = "plain"
 
 func LightThemes() []Theme { return append(themesFor(false), Theme{PlainTheme, "Plain", false}) }
 func DarkThemes() []Theme  { return append(themesFor(true), Theme{PlainTheme, "Plain", true}) }
 
-// The theme's background, then its keyword, string and function colours.
 func Swatch(id string) []string {
 	if id == PlainTheme {
 		return []string{"hsl(var(--card))", "hsl(var(--foreground))"}

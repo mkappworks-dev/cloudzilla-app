@@ -22,8 +22,7 @@ type PullReview struct {
 	Body        string        `db:"body"         json:"body"`
 	SubmittedAt *time.Time    `db:"submitted_at" json:"submitted_at,omitempty"`
 	// The head commit the verdict was given on; empty for reviews from before it was recorded.
-	CommitSHA string `db:"commit_sha" json:"commit_sha,omitempty"`
-	// Set only when State is dismissed.
+	CommitSHA       string     `db:"commit_sha" json:"commit_sha,omitempty"`
 	DismissedBy     string     `db:"dismissed_by_name" json:"dismissed_by,omitempty"`
 	DismissedReason string     `db:"dismissed_reason"  json:"dismissed_reason,omitempty"`
 	DismissedAt     *time.Time `db:"dismissed_at"      json:"dismissed_at,omitempty"`
@@ -31,7 +30,6 @@ type PullReview struct {
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
 }
 
-// Reviewed is set once any member has submitted a review.
 type PullTeamReview struct {
 	TeamID    int64     `json:"team_id"`
 	Slug      string    `json:"slug"`

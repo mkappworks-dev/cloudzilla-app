@@ -12,9 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// The address carries ?filter, ?reason, ?repo and the search text in ?q; the search form sends ?f (the qualifiers it keeps)
-// beside ?q, and a qualifier typed into the search field counts too, so all of it goes through listquery. An explicit
-// ?filter, ?reason or ?repo wins.
+// The search form sends ?f (the qualifiers it keeps) beside ?q, and a qualifier typed into the search field counts too, so
+// all of it goes through listquery. An explicit ?filter, ?reason or ?repo wins.
 func notificationFilter(v url.Values) store.NotifFilter {
 	lq := listquery.Parse(strings.TrimSpace(v.Get("f") + " " + v.Get("q")))
 	f := store.NotifFilter{State: v.Get("filter"), Reason: v.Get("reason"), Repo: v.Get("repo"), Text: lq.Text}

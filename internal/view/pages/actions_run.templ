@@ -178,7 +178,6 @@ templ ActionsRun(d view.ActionsRunData) {
 	}
 }
 
-// Stages share the card's width and chips stretch to fill it, scrolling only when they can't fit.
 func jobGraphClass(on bool) string {
 	base := "flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
 	if on {
@@ -355,7 +354,6 @@ templ runJob(d view.ActionsRunData) {
 	<span id="line-copy-status" role="status" class="sr-only"></span>
 }
 
-// The window route renders it alone and the page swaps it for the one it shows.
 templ RunLogBody(j *view.JobDetail) {
 	<div id="job-log" data-window-url={ j.WindowURL } class="divide-y divide-border">
 		if j.NoLogNote != "" {

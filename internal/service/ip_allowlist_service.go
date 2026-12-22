@@ -37,9 +37,7 @@ var (
 	ErrAllowlistBlocksRequest = errors.New("this change would block your own address")
 )
 
-// ParseAllowlistRule reads a CIDR, or a bare address as a single-address
-// rule, and returns it masked. An IPv4-mapped IPv6 range becomes the IPv4
-// range, since client addresses are unmapped before they are matched.
+// An IPv4-mapped IPv6 range becomes the IPv4 range, since client addresses are unmapped before they are matched.
 func ParseAllowlistRule(s string) (netip.Prefix, error) {
 	s = strings.TrimSpace(s)
 	var p netip.Prefix

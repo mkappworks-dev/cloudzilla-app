@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// Accepts a simple bind whose request carries password in the clear; any other bind gets invalidCredentials.
 func FakeLDAP(t *testing.T, password string) (host, port string) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

@@ -32,7 +32,6 @@ func NewExploreService(explore *store.ExploreStore) *ExploreService {
 
 const ExplorePageSize = exploreLimit
 
-// Tab is "trending", "newest" or "forked"; Page counts from 1.
 type ExploreQuery struct {
 	Tab      string
 	Period   string

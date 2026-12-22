@@ -34,7 +34,6 @@ func newPublicUser(u model.User, baseURL string) publicUser {
 	}
 }
 
-// stored is the avatar_url, such as a Google picture, used when none was uploaded.
 func apiAvatarURL(baseURL, key, stored string) string {
 	if key == "" {
 		return stored

@@ -20,7 +20,6 @@ import (
 )
 
 var (
-	// ErrUnknownAllowee is an allowlist entry that names no user, or no team of the repository's organization.
 	ErrUnknownAllowee = errors.New("unknown user or team")
 	errRulesUnwired   = errors.New("branch protection rules need WithRules")
 )
@@ -34,7 +33,6 @@ const (
 	MergeBlockNotListed  MergeBlockKind = "merge_list"
 )
 
-// Label is for the merge box, Err for the refusal.
 type MergeBlock struct {
 	Kind  MergeBlockKind
 	Label string
@@ -107,7 +105,6 @@ func (s *BranchProtectionService) bypassed(ctx context.Context, repoID int64, ru
 	return nil
 }
 
-// A viewer off the merge list gets a block of their own, unless admin bypass would let them merge anyway.
 func (s *BranchProtectionService) MergeBlocks(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA, strategy string, userID int64) ([]MergeBlock, error) {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, pr.BaseBranch)
 	if err != nil || rule == nil {
@@ -190,8 +187,6 @@ func (s *BranchProtectionService) threadBlocks(ctx context.Context, pr *model.Pu
 	}}, nil
 }
 
-// signedBlocks holds a merge back for a pull request commit that isn't verified, and for a merge or squash made while
-// the server has no key to sign its own commit with.
 func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.Repository, pr *model.PullRequest, headSHA, strategy string) ([]MergeBlock, error) {
 	var blocks []MergeBlock
 	if strategy == "merge" || strategy == "squash" || strategy == "rebase" {
@@ -234,8 +229,7 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 	return blocks, nil
 }
 
-// unverified keeps commits whose signature isn't verified, oldest first: the order a push applies them in. Without a
-// signature service nothing is verified.
+// Returned oldest first, the order a push applies them in.
 func (s *BranchProtectionService) unverified(ctx context.Context, commits []*object.Commit) []*object.Commit {
 	results := s.rules.code.verifySignatures(ctx, commits)
 	var out []*object.Commit
@@ -259,7 +253,6 @@ func (s *BranchProtectionService) instanceCanSign(ctx context.Context) (bool, er
 	return st.Sealable && !st.Unreadable, nil
 }
 
-// serverSigns is the signed-commits check for a commit the server makes itself: it passes while the server can sign.
 func (s *BranchProtectionService) serverSigns(what string) func(context.Context) error {
 	return func(ctx context.Context) error {
 		ok, err := s.instanceCanSign(ctx)
@@ -374,7 +367,6 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 	}}, nil
 }
 
-// unknownHead fails a rule that reads the pull request's content closed when the head commit couldn't be resolved.
 func unknownHead(kind MergeBlockKind) MergeBlock {
 	return MergeBlock{
 		Kind:  kind,
@@ -415,7 +407,7 @@ func joinOwners(owners []string, limit int) string {
 	return out
 }
 
-// One entry per distinct set of owners. The last CODEOWNERS rule that matches a path owns it.
+// The last CODEOWNERS rule that matches a path owns it.
 func ownerSets(rules []model.CodeOwnerRule, paths []string) [][]string {
 	var sets [][]string
 	seen := map[string]bool{}
@@ -435,8 +427,6 @@ func ownerSets(rules []model.CodeOwnerRule, paths []string) [][]string {
 	return sets
 }
 
-// ownerIDs resolves CODEOWNERS entries to user IDs: "name" is a user, "org/slug" a team of the repository's
-// organization. Entries that name nobody are dropped.
 func (s *BranchProtectionService) ownerIDs(ctx context.Context, repo *model.Repository, owners []string) (map[int64]bool, error) {
 	ids := map[int64]bool{}
 	var usernames []string
@@ -478,7 +468,6 @@ func (s *BranchProtectionService) ownerIDs(ctx context.Context, repo *model.Repo
 
 func isNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }
 
-// A name is a username, or "org/team" for a team of the repository's organization.
 func (s *BranchProtectionService) ResolveAllowances(ctx context.Context, repo *model.Repository, names []string) ([]model.BranchAllowance, error) {
 	if len(names) > 0 && s.rules == nil {
 		return nil, errRulesUnwired

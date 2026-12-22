@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Builds a bare repo whose only branch is main while its symbolic HEAD still points at a nonexistent master.
 func newTestRepoStaleHEAD(t *testing.T, owner, name string) *CodeService {
 	t.Helper()
 	root := t.TempDir()

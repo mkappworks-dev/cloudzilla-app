@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// Re-exported so handlers can errors.Is() without importing the store package.
 var (
 	ErrMilestoneRepoMismatch = store.ErrMilestoneRepoMismatch
 	ErrMilestoneNotFound     = store.ErrMilestoneNotFound

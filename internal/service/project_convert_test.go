@@ -177,8 +177,6 @@ func TestProjectService_ConvertCardToIssue_ConcurrentConvertsCreateOneIssue(t *t
 	}
 }
 
-// collideIssueNumbers makes the next `collisions` issue inserts in the repo reuse issue
-// number 1, which a seeded issue already holds, so they fail on (repo_id, number).
 // A sequence counts the inserts because its increments survive the failed statement.
 func collideIssueNumbers(t *testing.T, db *sql.DB, repoID, authorID int64, collisions int) {
 	t.Helper()

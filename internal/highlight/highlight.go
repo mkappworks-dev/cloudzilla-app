@@ -34,7 +34,7 @@ func Lines(filename, src string) []template.HTML {
 	return lines(fileLexer(filename, src), src, now().Add(callDeadline))
 }
 
-// "" for plain text. lang is a Markdown info string such as "go"; filename picks the lexer when lang is "".
+// "" means plain text; filename picks the lexer only when lang is "".
 func Block(lang, filename, src string) template.HTML {
 	return join(lines(blockLexer(lang, filename, src), src, now().Add(callDeadline)))
 }
@@ -66,7 +66,6 @@ func join(parts []template.HTML) template.HTML {
 	return template.HTML(b.String())
 }
 
-// Files past the budget render plain. Safe for concurrent use.
 type Budget struct {
 	mu       sync.Mutex
 	bytes    int
@@ -78,7 +77,7 @@ func NewBudget(maxBytes int, maxTime time.Duration) *Budget {
 	return &Budget{bytes: maxBytes, deadline: now().Add(maxTime)}
 }
 
-// A source must fit both the new budget and b, which may be nil.
+// b may be nil.
 func (b *Budget) Sub(maxBytes int, maxTime time.Duration) *Budget {
 	s := NewBudget(maxBytes, maxTime)
 	s.parent = b
@@ -87,7 +86,6 @@ func (b *Budget) Sub(maxBytes int, maxTime time.Duration) *Budget {
 
 type budgetKey struct{}
 
-// For highlighting that should share one cap per request.
 func WithBudget(ctx context.Context, b *Budget) context.Context {
 	return context.WithValue(ctx, budgetKey{}, b)
 }
@@ -106,7 +104,6 @@ func LinesWithin(b *Budget, filename, src string) []template.HTML {
 	return lines(lexer, src, deadline)
 }
 
-// ok is false, and no budget is touched, for a source that would render plain anyway or that some budget can't afford.
 func (b *Budget) charge(lexer chroma.Lexer, src string) (deadline time.Time, ok bool) {
 	if isPlain(lexer) || len(src) > MaxBytes {
 		return time.Time{}, false
@@ -173,8 +170,6 @@ func init() {
 	}
 }
 
-// Stands in for a lexer that can't be bounded: it renders plain when picked directly and emits its input as one Text
-// token when nested.
 type refusedLexer struct{ config *chroma.Config }
 
 func (r refusedLexer) Config() *chroma.Config { return r.config }
@@ -277,8 +272,7 @@ func (w *lineWriter) finish() template.HTML {
 	return h
 }
 
-// "" means the theme's base color. Error tokens stay plain: a diff hunk or an unclosed fence trips them constantly, and
-// some themes paint them red.
+// Error tokens stay plain: a diff hunk or an unclosed fence trips them constantly, and some themes paint them red.
 func tokenClass(tt chroma.TokenType) string {
 	for t := tt; t > 0; t = t.Parent() {
 		if short, ok := chroma.StandardTypes[t]; ok {

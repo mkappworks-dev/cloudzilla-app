@@ -22,8 +22,7 @@ import (
 
 const backfillDetail = "history scan"
 
-// Decides what a cloudzilla_token finding means. Without one, such findings are dropped as not live, since a czp_
-// lookalike that matches no stored hash is not a secret.
+// Without one, cloudzilla_token findings are dropped: a czp_ lookalike that matches no stored hash is not a secret.
 type SecretTokenResolver interface {
 	ResolveToken(ctx context.Context, repo *model.Repository, value string) (TokenOutcome, error)
 }
@@ -32,7 +31,6 @@ type SecretScanNotifier interface {
 	NotifySecretAlert(ctx context.Context, repo model.Repository, alert *model.SecretScanAlert, count int)
 }
 
-// Scans a repository's whole reachable history once, in the background.
 type SecretScanService struct {
 	scans    *store.SecretScanStore
 	repos    *store.RepoStore
@@ -68,12 +66,12 @@ func (s *SecretScanService) MarkPending(ctx context.Context, repoID int64) error
 	return nil
 }
 
-// The state is 'pending', 'running', 'done' or 'failed'; the bool is whether the scan stopped at its budget.
+// The bool is whether the scan stopped at its budget.
 func (s *SecretScanService) ScanState(ctx context.Context, repoID int64) (string, bool, error) {
 	return s.scans.State(ctx, repoID)
 }
 
-// Returns the alerts it opened. It does not touch the scan state: RunBackfill does.
+// Leaves the scan state alone; RunBackfill sets it.
 func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository) (opened []*model.SecretScanAlert, incomplete bool, err error) {
 	dir, err := RepoDir(s.git.ReposRoot, repo.OwnerName, repo.Name+".git")
 	if err != nil {

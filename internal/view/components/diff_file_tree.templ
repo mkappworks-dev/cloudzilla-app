@@ -7,15 +7,13 @@ import (
 )
 
 type DiffFileTreeItem struct {
-	Path    string
-	Anchor  string
-	Added   int
-	Deleted int
+	Path       string
+	Anchor     string
+	Added      int
+	Deleted    int
 	Unresolved int
-	// View is the signed-in viewer's mark: "viewed", "changed" since they viewed it, or empty.
-	View string
-	// Conflict marks a path both branches changed, which blocks the merge.
-	Conflict bool
+	View       string
+	Conflict   bool
 }
 
 type diffTreeNode struct {

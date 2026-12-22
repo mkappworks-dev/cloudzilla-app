@@ -24,8 +24,7 @@ const branchMovedMsg = "branch was updated while saving; reload and try again"
 
 var raceAuthor = service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
 
-// mainPushed and featurePushed are commits on top of each tip that no branch points at yet: the pushes a test lands
-// mid-request.
+// mainPushed and featurePushed sit on each tip with no branch pointing at them: the pushes a test lands mid-request.
 type raceRepo struct {
 	seededRepo
 	gitDir                    string
@@ -64,8 +63,6 @@ func seedRaceRepo(t *testing.T, db *sql.DB, reposRoot string) raceRepo {
 	return r
 }
 
-// pushedOnto runs commit, which must advance branch by one commit, then puts
-// branch back where it was and returns the new commit.
 func pushedOnto(t *testing.T, git *gogit.Repository, branch string, commit func()) plumbing.Hash {
 	t.Helper()
 	tip := branchHash(t, git, branch)
@@ -208,9 +205,7 @@ func TestWikiEdits_PushLandsMidCommit_Conflict(t *testing.T) {
 	}
 }
 
-// pushDuringStatusCheck lands a push on branch while BranchProtection.CheckMerge
-// reads the head commit's statuses: it locks commit_statuses, runs start, waits
-// for a query to block on the lock, moves branch to pushed, then lets it go.
+// Lands a push on branch while CheckMerge reads the head commit's statuses, by blocking that read on a table lock.
 // db must be a fresh schema, so no other test's query can block on the lock.
 func pushDuringStatusCheck(t *testing.T, db *sql.DB, git *gogit.Repository, branch string, pushed plumbing.Hash, start func()) {
 	t.Helper()
@@ -259,7 +254,6 @@ func pushDuringStatusCheck(t *testing.T, db *sql.DB, git *gogit.Repository, bran
 	<-done
 }
 
-// main requires the ci check, which passed on feature's tip but not on the commit a test pushes onto it.
 func seedCheckedRaceRepo(t *testing.T, db *sql.DB, reposRoot string) raceRepo {
 	t.Helper()
 	r := seedRaceRepo(t, db, reposRoot)

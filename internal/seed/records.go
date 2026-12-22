@@ -126,6 +126,5 @@ func (s *seeder) seedAuditLog() error {
 			return err
 		}
 	}
-	// A command has no address and no account behind it.
 	return s.svcs.AuditLog.RecordOffline(s.ctx, "cz-admin", model.AuditActionPasswordResetLink, model.AuditTargetUser, admin.ID, admin.Username, nil)
 }

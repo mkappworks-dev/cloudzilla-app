@@ -49,8 +49,6 @@ func newWebhookFixture(t *testing.T, status int) webhookFixture {
 	return webhookFixture{store: store.NewWebhookStore(db), repoID: repoID, url: srv.URL + path, hits: &hits}
 }
 
-// Stores a webhook past the create-time check, on the fixture's loopback server, with one failed delivery that is due
-// for retry.
 func (f webhookFixture) pendingDelivery(t *testing.T) model.WebhookDelivery {
 	t.Helper()
 	ctx := context.Background()

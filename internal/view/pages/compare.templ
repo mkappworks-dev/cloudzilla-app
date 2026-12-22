@@ -86,7 +86,6 @@ templ Compare(data view.ComparePageData) {
 	}
 }
 
-// placeholder is the empty first option shown until a branch is chosen, so the select never looks set when it isn't.
 templ compareBranchSelect(id, label string, branches []service.BranchInfo, current, placeholder string) {
 	<div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">{ label }</label>

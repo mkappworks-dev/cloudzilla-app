@@ -15,7 +15,6 @@ type RepoDependency struct {
 	UpdatedAt time.Time `db:"updated_at"  json:"updated_at"`
 }
 
-// The commit a repository's dependency rows were read from.
 type DependencyScan struct {
 	RepoID    int64     `db:"repo_id"    json:"repo_id"`
 	CommitSHA string    `db:"commit_sha" json:"commit_sha"`

@@ -16,7 +16,7 @@ type StatItem struct {
 	Value       int
 	Subtitle    string
 	Detail      string
-	Unavailable bool // stat query failed; render "—" instead of a misleading 0
+	Unavailable bool
 }
 
 func StatStrip(items []StatItem) templ.Component {

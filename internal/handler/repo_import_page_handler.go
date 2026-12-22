@@ -25,7 +25,6 @@ func (h *Handler) PageImportRepo(w http.ResponseWriter, r *http.Request) {
 		orgs = []model.Organization{}
 	}
 	q := r.URL.Query()
-	// As on /repos/new, ?owner= is honored only for an org the viewer owns.
 	owner := claims.Username
 	for _, o := range orgs {
 		if o.Name == q.Get("owner") {

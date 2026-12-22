@@ -102,7 +102,6 @@ func TestStylesheet_ScopesEachThemeToItsMode(t *testing.T) {
 			t.Errorf("stylesheet lacks %q", want)
 		}
 	}
-	// Without JavaScript <html> has neither class, and the system theme picks the code theme.
 	for mode, want := range map[string]string{
 		"light": `html:not(.light, .dark)[data-code-light="github"] .hl-k {`,
 		"dark":  `html:not(.light, .dark)[data-code-dark="dracula"] .hl-cm {`,
@@ -118,8 +117,6 @@ func TestStylesheet_ScopesEachThemeToItsMode(t *testing.T) {
 	}
 }
 
-// Typography's pre color is near-white in light mode, so an .hl rule without its own color leaves unspanned tokens
-// illegible on a light theme's background.
 func TestStylesheet_EveryHlRuleSetsAColor(t *testing.T) {
 	colorDecl := regexp.MustCompile(`[{;\s]color:`)
 	rules := 0

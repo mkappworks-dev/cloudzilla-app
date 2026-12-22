@@ -55,7 +55,6 @@ func newCIPushEnvWith(t *testing.T, tweak func(*config.Config)) *ciPushEnv {
 	return e
 }
 
-// Waits for the Runs the push creates.
 func (e *ciPushEnv) push(t *testing.T, c *testutil.PushClient, cmds ...*packp.Command) {
 	t.Helper()
 	before := e.pushs.Load()

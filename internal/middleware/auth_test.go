@@ -103,7 +103,6 @@ func TestAuth_ExpiredJWT_Unauthorized(t *testing.T) {
 	}
 }
 
-// The middleware only trusts HMAC-SHA256.
 func TestAuth_WrongAlgorithm_Unauthorized(t *testing.T) {
 	claims := jwt.MapClaims{
 		"sub": float64(1), "username": "alice",
@@ -173,8 +172,6 @@ func TestAuth_OAuthToken_CarriesUsername(t *testing.T) {
 	}
 }
 
-// A token bound to a key needs a signed request; a validator that can't check
-// signatures must refuse it rather than let it through.
 func TestAuth_KeyBoundPATWithoutVerifier_Unauthorized(t *testing.T) {
 	pat := &stubPAT{
 		token: &model.AccessToken{ID: 1, SigningKey: "ssh-ed25519 AAAA"},
@@ -199,7 +196,6 @@ func TestAuth_InvalidPAT_Unauthorized(t *testing.T) {
 	pat := &stubPAT{err: errors.New("invalid")}
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("Authorization", "Bearer czp_bad")
-	// PAT fails, falls through to JWT parse which also fails → 401
 	if rr := runAuth(Auth(testSecret, "cz_token", pat, nil, testUnauthorized), req); rr.Code != http.StatusUnauthorized {
 		t.Errorf("want 401, got %d", rr.Code)
 	}

@@ -64,7 +64,6 @@ func TestTestLDAP_SavedPasswordGoesOnlyWhereItWasSaved(t *testing.T) {
 		t.Errorf("the other server received binds %v", binds)
 	}
 
-	// A typed password goes wherever the form says, and nothing is saved.
 	cfg := form(other.host, other.port)
 	cfg[model.LDAPKeySyncPassword] = testSyncPW
 	if checks := svc.TestLDAP(ctx, LDAPTest{Config: cfg}); !hasCheck(checks, true, "Bound as sync account") {

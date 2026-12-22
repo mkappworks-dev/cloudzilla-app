@@ -62,7 +62,6 @@ func TestTOTPService_Verify_ValidCode(t *testing.T) {
 func TestTOTPService_Verify_WrongCode(t *testing.T) {
 	svc := &TOTPService{}
 	if svc.Verify("JBSWY3DPEHPK3PXP", "000000") {
-		// "000000" could theoretically be valid, but extremely unlikely.
 		t.Log("skipping: 000000 happened to be a valid code")
 	}
 	if svc.Verify("JBSWY3DPEHPK3PXP", "999999") && svc.Verify("JBSWY3DPEHPK3PXP", "000000") {

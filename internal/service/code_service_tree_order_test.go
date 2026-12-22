@@ -7,9 +7,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 )
 
-// commitDocs gives branch a docs/ directory beside a docs.md file, and returns
-// the entries it added. Git orders docs.md first: it compares a directory's
-// name as if it ended in "/".
+// Git orders docs.md before docs/: it compares a directory's name as if it ended in "/".
 func (r *tipTestRepo) commitDocs(t *testing.T, branch string) map[string]mergeFile {
 	t.Helper()
 	guide := mergeFile{hash: r.blob(t, "guide\n"), mode: filemode.Regular}

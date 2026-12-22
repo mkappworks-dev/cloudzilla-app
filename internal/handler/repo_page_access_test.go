@@ -28,7 +28,6 @@ var newIssueAndPullPageCases = []repoPageCase{
 	{http.MethodPost, "/pulls/new"},
 }
 
-// Pages that need more than read access.
 var gatedRepoPageCases = []repoPageCase{
 	{http.MethodGet, "/discussions/new"},
 	{http.MethodPost, "/discussions/new"},
@@ -49,8 +48,6 @@ var gatedRepoPageCases = []repoPageCase{
 	{http.MethodGet, "/wiki/Home/edit"},
 }
 
-// A 403 for a private repo against a 404 for a missing one would confirm that
-// the private repo exists, so the two responses must be identical.
 func TestRepoPages_PrivateRepoNonReader_LooksLikeMissingRepo(t *testing.T) {
 	for _, tc := range append(newIssueAndPullPageCases, gatedRepoPageCases...) {
 		t.Run(tc.method+tc.page, func(t *testing.T) {
@@ -149,7 +146,6 @@ func seedPrivateRepoFixture(t *testing.T, db *sql.DB) privateRepoFixture {
 	}
 }
 
-// Lists every route under /{owner}/{repo}, so a page added without the read check fails the test below.
 func repoPageRoutes(t *testing.T, h http.Handler) []repoAPIRoute {
 	t.Helper()
 	var routes []repoAPIRoute

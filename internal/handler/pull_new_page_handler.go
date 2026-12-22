@@ -90,7 +90,6 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// Returns "" when no branch has anything to merge into base.
 func (h *Handler) defaultHead(ctx context.Context, owner, repoName string, hc headChoice, base string) string {
 	headOwner, headName, _ := strings.Cut(hc.repo, "/")
 	head, err := h.Services.Code.NewestBranchAhead(ctx, owner, repoName, headOwner, headName, base)
@@ -103,8 +102,6 @@ func (h *Handler) defaultHead(ctx context.Context, owner, repoName string, hc he
 // errBranchListing means the branches couldn't be listed, so neither a present nor a missing branch can be claimed.
 var errBranchListing = errors.New("branch listing unavailable")
 
-// Names the fork ("owner/name") that lacks the branch and whether it is the base, or empty strings when both exist.
-// baseBranches are the base repository's, hc is as for comparePreview.
 func missingBranch(hc headChoice, baseBranches []service.BranchInfo, base, head string) (name, repo string, isBase bool, err error) {
 	headBranches := baseBranches
 	if hc.repo != "" {
@@ -165,7 +162,6 @@ func (h *Handler) listBranches(ctx context.Context, owner, repoName, defaultBran
 	return branches
 }
 
-// Lets a caller tell a failed listing from a repository without branches.
 func (h *Handler) tryListBranches(ctx context.Context, owner, repoName, defaultBranch string) ([]service.BranchInfo, error) {
 	refs, err := h.Services.Code.ListRefs(ctx, owner, repoName, defaultBranch)
 	if err != nil {
@@ -411,8 +407,8 @@ func collaboratorsToReviewerOptions(perms []model.Permission, selected map[strin
 type headChoice struct {
 	repo     string // "owner/name" of the selected head, empty for the base itself
 	choices  []string
-	branches []service.BranchInfo // the selected head's branches, nil for the base itself
-	unknown  bool                 // a head was requested that the viewer may not use
+	branches []service.BranchInfo
+	unknown  bool // a head was requested that the viewer may not use
 }
 
 // An unknown or unwritable request falls back to the base; with none requested, a viewer who can't write the base starts on

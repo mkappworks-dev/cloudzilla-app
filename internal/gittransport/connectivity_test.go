@@ -243,8 +243,6 @@ func TestNewServer_PushMissingObjects_Refused(t *testing.T) {
 	}
 }
 
-// go-git stores a pack before it updates any ref, so a refused push leaves its
-// objects behind: that the repo has an object doesn't make it connected.
 func TestNewServer_PushOntoRefusedPushObjects_Refused(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -288,7 +286,6 @@ func TestNewServer_ConnectedPush_Applies(t *testing.T) {
 			tip := c.commit("tip", c.tree(dir("d", c.tree(file("a", c.blob("a")), file("b", c.blob("b"))))), parent)
 			return push{mainRef, tip, testutil.PackAll(c.t, c.st)}
 		}},
-		// A submodule's commit lives in another repo.
 		{"submodule", func(r *pushRepo, c objects) push {
 			root := c.tree(gitlink("sub", missing))
 			tip := c.commit("tip", root, r.base)
@@ -311,9 +308,6 @@ func TestNewServer_ConnectedPush_Applies(t *testing.T) {
 	}
 }
 
-// Like git, the check takes what the repo's refs already reach as connected
-// rather than walking all history, so a push costs what it adds. A repo whose
-// old history lost objects shows where the walk stops.
 func TestNewServer_CheckStopsAtWhatRefsReach(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -361,8 +355,6 @@ func TestNewServer_CheckStopsAtWhatRefsReach(t *testing.T) {
 	}
 }
 
-// A push usually builds on the ref it moves, so its check needn't read the
-// repo's other refs, of which there may be many thousands.
 func TestNewServer_PushOntoItsRef_ReadsNoOtherRef(t *testing.T) {
 	r := newPushRepo(t)
 	r.set(t, tagRef, r.base)
@@ -387,8 +379,6 @@ func TestNewServer_PushOntoItsRef_ReadsNoOtherRef(t *testing.T) {
 	}
 }
 
-// Only a value a ref holds vouches for history. A push names whatever old
-// value it likes, and what one ref's check finds informs the rest of the push.
 func TestNewServer_OldValueTheRefDoesNotHold_VouchesForNothing(t *testing.T) {
 	r := newPushRepo(t)
 	first := objects{t, memory.NewStorage()}

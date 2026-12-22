@@ -20,12 +20,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrQuotaReached matches every *QuotaError.
 var ErrQuotaReached = errors.New("quota reached")
 
 // Its message is shown to the user as is.
 type QuotaError struct {
-	Storage bool // false: the repository count
+	Storage bool
 	LFS     bool
 	Used    int64
 	Limit   int64
@@ -110,7 +109,6 @@ func NewQuotaService(repos *store.RepoStore, users *store.UserStore, cfg config.
 	return &QuotaService{repos: repos, users: users, cfg: cfg, root: reposRoot, sizing: map[int64]*sizeJob{}}
 }
 
-// limits are the zero value, meaning unlimited, for a superadmin's personal account.
 func (q *QuotaService) limits(ctx context.Context, o QuotaOwner) (config.QuotaLimits, error) {
 	if o.OrgID != 0 {
 		return q.cfg.Org, nil
@@ -204,7 +202,6 @@ func (q *QuotaService) CheckNewRepo(ctx context.Context, o QuotaOwner) error {
 	return nil
 }
 
-// limit is 0 when none applies.
 func (q *QuotaService) usedStorage(ctx context.Context, o QuotaOwner) (used, limit int64, err error) {
 	limits, err := q.limits(ctx, o)
 	if err != nil || limits.StorageBytes <= 0 {
@@ -228,8 +225,8 @@ func (q *QuotaService) CheckStorage(ctx context.Context, repo *model.Repository)
 	return nil
 }
 
-// limiter has already read cmds from the push. A push that only deletes refs is left alone. It returns the refusal to
-// send if limiter.Exceeded afterwards, or nil when no quota cap applies or git.max_pack_bytes is the tighter one.
+// limiter has already read cmds from the push. The returned refusal is for the caller to send only if limiter.Exceeded
+// afterwards; it does not mean the push is over quota.
 func (q *QuotaService) CapPush(ctx context.Context, repo *model.Repository, cmds []*packp.Command, limiter *gittransport.LimitedReadCloser) (*QuotaError, error) {
 	if q == nil || onlyDeletes(cmds) {
 		return nil, nil
@@ -311,7 +308,6 @@ func (q *QuotaService) Wait() {
 	}
 }
 
-// Meant for startup.
 func (q *QuotaService) Backfill(ctx context.Context) {
 	if q == nil {
 		return

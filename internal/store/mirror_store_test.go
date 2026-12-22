@@ -158,7 +158,6 @@ func TestMirrorStore_RecordSuccessAndFailure(t *testing.T) {
 		t.Fatalf("ClaimDue: %v", err)
 	}
 
-	// The first failure keeps the interval; each further one doubles it, up to 24h.
 	for i, wantGap := range []time.Duration{interval, 2 * interval, 4 * interval, 8 * interval, 16 * interval, 24 * time.Hour, 24 * time.Hour} {
 		if _, err := f.store.RecordFailure(ctx, repoID, "upstream said no"); err != nil {
 			t.Fatalf("RecordFailure: %v", err)

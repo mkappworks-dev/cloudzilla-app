@@ -105,7 +105,6 @@ func pushBranch(t *testing.T, work *gogit.Repository, branch string) {
 	}
 }
 
-// PlainInit defaults to master.
 func renameDefaultToMain(t *testing.T, work *gogit.Repository) {
 	t.Helper()
 	headRef := plumbing.NewSymbolicReference(plumbing.HEAD, plumbing.NewBranchReferenceName("main"))

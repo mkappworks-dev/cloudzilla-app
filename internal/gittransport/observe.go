@@ -27,7 +27,6 @@ func (c *ByteCounter) Read(p []byte) (int, error) {
 
 func (c *ByteCounter) Close() error { return c.r.Close() }
 
-// Safe to call concurrently with Read.
 func (c *ByteCounter) Bytes() int64 { return atomic.LoadInt64(&c.n) }
 
 func CountRefStatus(status *packp.ReportStatus) (ok, failed int) {
@@ -83,5 +82,4 @@ func (c *CountingWriter) Write(p []byte) (int, error) {
 	return n, err
 }
 
-// Safe to call concurrently with Write.
 func (c *CountingWriter) Bytes() int64 { return atomic.LoadInt64(&c.n) }

@@ -18,7 +18,6 @@ type BackfillReport struct {
 	Applied              bool
 }
 
-// With apply=false this only reports drift; with apply=true it rewrites the repo's stats from git, which is the source of truth.
 func BackfillRepoStats(ctx context.Context, stats *store.ContributorStatsStore, code *CodeService, users *store.UserStore, repo model.Repository, apply bool) (BackfillReport, error) {
 	walked, err := code.WalkAllRefCommits(ctx, repo.OwnerName, repo.Name)
 	if err != nil {

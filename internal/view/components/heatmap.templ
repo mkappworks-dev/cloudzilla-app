@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// `counts` is day → commit-count (missing days = zero); renders one calendar year.
 templ Heatmap(counts map[time.Time]int, year int) {
 	<div class="w-full flex gap-1.5">
 		@heatmapWeekdays("gap-[2px]")
@@ -26,7 +25,6 @@ templ Heatmap(counts map[time.Time]int, year int) {
 	</div>
 }
 
-// Cells stretch to fill the container width at a fixed height.
 templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 	<div class="w-full flex gap-1.5">
 		@heatmapWeekdays("gap-[3px]")
@@ -66,7 +64,7 @@ templ HeatmapLegend() {
 	</span>
 }
 
-// heatmapWeekdays labels every other row of the grid beside it, so the rows read as days; gap must match the grid's.
+// gap must match that of the grid beside it.
 templ heatmapWeekdays(gap string) {
 	<div class="flex flex-col shrink-0 text-xs leading-none text-muted-foreground" aria-hidden="true">
 		<div class="h-[14px]"></div>
@@ -108,7 +106,6 @@ templ heatmapTable(caption string, counts map[time.Time]int, days []time.Time) {
 	</div>
 }
 
-// Grid left edge snaps back to Sunday so columns are full weeks.
 func heatmapDays(today time.Time, weeks int) []time.Time {
 	today = today.UTC().Truncate(24 * time.Hour)
 	start := today.AddDate(0, 0, -7*(weeks-1))
@@ -123,7 +120,6 @@ func heatmapDays(today time.Time, weeks int) []time.Time {
 	return out
 }
 
-// Starts on the Sunday on/before Jan 1 and ends on the Saturday on/after Dec 31, so the grid is whole weeks.
 func heatmapYearDays(year int) []time.Time {
 	start := time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
 	for start.Weekday() != time.Sunday {
@@ -148,8 +144,6 @@ func heatmapYearAriaLabel(counts map[time.Time]int, year int) string {
 	return fmt.Sprintf("Commit heatmap: %s in %d", Count(total, "commit", "commits"), year)
 }
 
-// heatmapMonthLabels returns one entry per week column — twelve month
-// abbreviations spread evenly across the columns, "" for every other column.
 func heatmapMonthLabels(year int) []string {
 	weeks := len(heatmapYearDays(year)) / 7
 	labels := make([]string, weeks)
@@ -178,8 +172,7 @@ func heatmapWeekMonthLabels(days []time.Time) []string {
 // Literal class names so Tailwind's @source scan of .templ files generates them.
 var heatmapLevelClasses = [5]string{"heatmap-cell-0", "heatmap-cell-1", "heatmap-cell-2", "heatmap-cell-3", "heatmap-cell-4"}
 
-// heatmapLevelRanges are the commit counts per day behind each heatmapLevelClasses entry; keep them in step with
-// heatmapCellClass.
+// Keep in step with heatmapCellClass.
 var heatmapLevelRanges = [5]string{"0", "1–2", "3–5", "6–9", "10+"}
 
 func heatmapCellClass(n int) string {

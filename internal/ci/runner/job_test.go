@@ -185,8 +185,6 @@ var wantHardening = []string{
 	"--memory-swap=4g", "--pids-limit=512", "--network=cz-job-7", "--volume=cz-job-7:/workspace",
 }
 
-// wantLabels tag everything the runner creates so a sweep can find what a dead runner left; newExecutor's config has
-// no runner id and so derives its owner from the token.
 var wantLabels = []string{"--label=cz.runner=" + testOwner, "--label=cz.job=7"}
 
 var testOwner = (&Config{Token: ""}).Owner()

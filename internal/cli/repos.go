@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// Raw is the server's JSON for --json.
 type RepoInfo struct {
 	Owner         string `json:"owner_name"`
 	Name          string `json:"name"`

@@ -8,7 +8,6 @@ const (
 	RunnerScopeOrganization = "organization"
 )
 
-// The runner's token is kept only as a hash.
 type CIRunner struct {
 	ID            int64      `db:"id"`
 	Scope         string     `db:"scope"`
@@ -23,7 +22,6 @@ type CIRunner struct {
 	CreatedAt     time.Time  `db:"created_at"`
 }
 
-// One-time: a runner trades it for its own token.
 type CIRegistrationToken struct {
 	ID        int64      `db:"id"`
 	Scope     string     `db:"scope"`

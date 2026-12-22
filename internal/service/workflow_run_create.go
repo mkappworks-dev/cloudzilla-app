@@ -30,8 +30,7 @@ type runTrigger struct {
 	// A pull request from another repository: its Run waits for approval and gets no secrets.
 	fork bool
 	// The repository whose git holds sha; the head repository for a fork pull request.
-	source *model.Repository
-	// Limits the Run to one workflow file, for a dispatch.
+	source   *model.Repository
 	onlyPath string
 }
 
@@ -90,8 +89,7 @@ func (s *WorkflowRunService) onForkBranchMoved(ctx context.Context, fork *model.
 	}
 }
 
-// action is "opened", "reopened" or "synchronize". head is nil when it is base; a different one makes the Runs of a
-// fork pull request, which wait for approval.
+// head is nil when it is base; a different one is a fork, whose Runs wait for approval.
 func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *model.Repository, pr *model.PullRequest, action string, userID int64) {
 	source := base
 	if head != nil && head.ID != base.ID {
@@ -207,7 +205,6 @@ func (s *WorkflowRunService) limits() workflow.Limits {
 	return workflow.Limits{MaxJobs: s.cfg.MaxJobsPerRun, MaxSteps: s.cfg.MaxStepsPerRun, MaxJobMinutes: s.cfg.MaxJobMinutes}
 }
 
-// The string is the error text to show on a failed Run.
 func (s *WorkflowRunService) parseWorkflow(file string, content []byte, readErr string) (*workflow.Workflow, string) {
 	if readErr != "" {
 		return nil, file + ": " + readErr
@@ -371,7 +368,6 @@ func stepRow(jobID int64, pos int, st workflow.Step) *model.WorkflowStep {
 	return row
 }
 
-// Cancels the Runs the new Run supersedes, then the oldest queued Runs over the repo's cap.
 func (s *WorkflowRunService) applyConcurrency(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
 	if run.Status == model.CIStatusWaiting {
 		return nil
@@ -426,8 +422,6 @@ func (s *WorkflowRunService) cancelAll(ctx context.Context, tx *store.WorkflowRu
 	return nil
 }
 
-// Runs from the stored workflow file and SHA. failedOnly also covers the Jobs skipped by fail-fast and the Jobs that
-// need a re-run one. The earlier attempt's rows are kept.
 func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, number int, userID int64, failedOnly bool) error {
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return ErrWorkflowForbidden

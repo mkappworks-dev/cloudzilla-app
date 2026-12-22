@@ -53,7 +53,6 @@ func (h *Handler) PageRegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		}))
 	}
 
-	// A form posted without the browser's checks (no script, curl) gets every missing field flagged, not the first.
 	errs := map[string]string{}
 	if username == "" {
 		errs["username"] = "Username is required."
@@ -115,7 +114,6 @@ func createAccountErrorField(err error) string {
 	return "email"
 }
 
-// Invalid or taken usernames and taken emails are user mistakes, so they log below Error.
 func logCreateAccountFailure(ctx context.Context, msg string, err error, args ...any) {
 	level := slog.LevelError
 	if errors.Is(err, service.ErrUsernameTaken) || errors.Is(err, service.ErrEmailTaken) || errors.Is(err, service.ErrInvalidOwnerName) {

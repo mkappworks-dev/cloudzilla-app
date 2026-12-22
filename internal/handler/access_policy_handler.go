@@ -15,8 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// ipAllowlistConfirmSlot is the page's hidden error slot; the identity dialog
-// moves a refused confirmation's message from it into the dialog.
+// The page's hidden error slot; the identity dialog moves a refused confirmation's message from it into the dialog.
 const ipAllowlistConfirmSlot = "#ip-allowlist-confirm-error"
 
 func (h *Handler) AddIPAllowlistRule(w http.ResponseWriter, r *http.Request) {
@@ -72,8 +71,6 @@ func ipAllowlistRuleID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
-// changeIPAllowlist confirms the requester, applies change with their address
-// as the one it may not block, and records it.
 func (h *Handler) changeIPAllowlist(w http.ResponseWriter, r *http.Request, action string,
 	change func(requester netip.Addr) (*model.IPAllowlistRule, error)) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
@@ -108,8 +105,8 @@ func (h *Handler) changeIPAllowlist(w http.ResponseWriter, r *http.Request, acti
 		writeError(w, status, ipAllowlistErrorMessage(err, requester.Unmap().String()))
 		return
 	}
-	// Synchronous, as for other instance-wide security settings: the change has already happened, so a failed
-	// write is logged rather than undone.
+	// Synchronous, as for other instance-wide security settings; the change is already made, so a failed write is only
+	// logged.
 	if err := h.Services.AuditLog.RecordNow(r.Context(), r, claims.UserID, claims.Username, action,
 		model.AuditTargetIPAllowlistRule, rule.ID, rule.CIDR, map[string]any{"label": rule.Label}); err != nil {
 		slog.Error("audit ip allowlist change", "action", action, "rule_id", rule.ID, "error", err)

@@ -14,14 +14,13 @@ type PullLineComment struct {
 	DiffSide   string `db:"diff_side"       json:"diff_side"`
 	Line       int    `db:"line"            json:"line"`
 	// The blob the new thread's line number refers to; used only when the comment starts a thread.
-	AnchorBlob     string `db:"-"              json:"-"`
-	Body           string `db:"body"            json:"body"`
-	IsSuggestion   bool   `db:"is_suggestion"   json:"is_suggestion"`
-	SuggestionBody string `db:"suggestion_body" json:"suggestion_body"`
-	// Set once a suggestion has been committed to the head branch.
-	AppliedAt  *time.Time `db:"applied_at"  json:"applied_at,omitempty"`
-	AppliedSHA string     `db:"applied_sha" json:"applied_sha,omitempty"`
-	AppliedBy  string     `db:"applied_by"  json:"applied_by,omitempty"`
+	AnchorBlob     string     `db:"-"              json:"-"`
+	Body           string     `db:"body"            json:"body"`
+	IsSuggestion   bool       `db:"is_suggestion"   json:"is_suggestion"`
+	SuggestionBody string     `db:"suggestion_body" json:"suggestion_body"`
+	AppliedAt      *time.Time `db:"applied_at"  json:"applied_at,omitempty"`
+	AppliedSHA     string     `db:"applied_sha" json:"applied_sha,omitempty"`
+	AppliedBy      string     `db:"applied_by"  json:"applied_by,omitempty"`
 	// PendingReviewID is set while only the author can see the comment; ReviewID once a review has published it.
 	PendingReviewID *int64 `db:"pending_review_id" json:"pending_review_id,omitempty"`
 	ReviewID        *int64 `db:"review_id"         json:"review_id,omitempty"`

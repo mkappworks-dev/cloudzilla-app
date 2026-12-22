@@ -104,8 +104,6 @@ func TestPageInvite_UsableInvitation_PrefillsEmail(t *testing.T) {
 	}
 }
 
-// An unusable invite's email may belong to a registered account, so the
-// unauthenticated link must not show it.
 func TestPageInvite_UnusableInvitation_HidesEmail(t *testing.T) {
 	cases := []struct {
 		name  string

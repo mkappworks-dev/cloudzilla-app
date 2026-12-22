@@ -65,7 +65,6 @@ func adminUserActionError(err error) (int, string) {
 	return http.StatusInternalServerError, "Couldn't change the account. Please try again."
 }
 
-// maxSuspendReason keeps a pasted essay out of the audit log.
 const (
 	maxSuspendReason         = 500
 	adminUserDeleteFormError = "#admin-user-delete-error"
@@ -117,8 +116,7 @@ func (h *Handler) AdminRevokeUserCredentials(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-// AdminIssuePasswordResetLink answers with the link instead of reloading the
-// page, since this response is the only place it is ever shown.
+// Answers with the link instead of reloading the page, since this response is the only place it is ever shown.
 func (h *Handler) AdminIssuePasswordResetLink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -161,7 +159,6 @@ func (h *Handler) AdminIssuePasswordResetLink(w http.ResponseWriter, r *http.Req
 	}))
 }
 
-// The optional "from" username is the admin user page to return to.
 func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -230,7 +227,6 @@ func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 }
 
-// The account has a password nobody knows; the link that sets one is shown once, in this response.
 func (h *Handler) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {

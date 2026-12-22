@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// False means nothing was counted because limit attempts in the window are spent. The row lock makes concurrent claims
-// take turns, so at most limit get through.
+// The row lock makes concurrent claims take turns, so at most limit get through.
 func (s *UserStore) ClaimReauthAttempt(ctx context.Context, userID int64, limit int, window time.Duration) (bool, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx,
@@ -32,7 +31,6 @@ func (s *UserStore) ClaimReauthAttempt(ctx context.Context, userID int64, limit 
 	return true, nil
 }
 
-// The zero time while attempts remain.
 func (s *UserStore) ReauthLockedUntil(ctx context.Context, userID int64, limit int, window time.Duration) (time.Time, error) {
 	var until sql.NullTime
 	err := s.db.QueryRowContext(ctx,
@@ -57,8 +55,7 @@ func (s *UserStore) ReleaseReauthAttempt(ctx context.Context, userID int64) erro
 	return nil
 }
 
-// Replaces any earlier code. False means nothing was stored: a code went out within gap, or perWindow codes went out
-// within window. The checks and the write are one statement.
+// The checks and the write are one statement, so concurrent requests can't both pass.
 func (s *UserStore) IssueReauthCode(ctx context.Context, userID int64, hash string, ttl, gap time.Duration, perWindow int, window time.Duration) (bool, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx,
@@ -84,7 +81,7 @@ func (s *UserStore) IssueReauthCode(ctx context.Context, userID int64, hash stri
 	return true, nil
 }
 
-// Replaces any earlier code. A fresh provider sign-in issues these, so no cap applies.
+// A fresh provider sign-in issues these, so no cap applies.
 func (s *UserStore) StoreReauthCode(ctx context.Context, userID int64, hash string, ttl time.Duration) error {
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE users SET reauth_code_hash = $2, reauth_code_expires_at = NOW() + make_interval(secs => $3) WHERE id = $1`,
@@ -94,7 +91,6 @@ func (s *UserStore) StoreReauthCode(ctx context.Context, userID int64, hash stri
 	return nil
 }
 
-// Empty when no unexpired code is live.
 func (s *UserStore) LiveReauthCode(ctx context.Context, userID int64) (string, error) {
 	var hash string
 	err := s.db.QueryRowContext(ctx,
@@ -106,7 +102,6 @@ func (s *UserStore) LiveReauthCode(ctx context.Context, userID int64) (string, e
 	return hash, nil
 }
 
-// False means the code was already spent, replaced or expired, so a code confirms one action.
 func (s *UserStore) SpendReauthCode(ctx context.Context, userID int64, hash string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET reauth_code_hash = '', reauth_code_expires_at = NULL

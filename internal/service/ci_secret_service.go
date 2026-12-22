@@ -189,7 +189,6 @@ func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]
 	return out, nil
 }
 
-// SecretValues implements SecretSource for the server-side log backstop.
 func (s *CISecretService) SecretValues(ctx context.Context, repoID int64) ([]string, error) {
 	m, err := s.Values(ctx, repoID)
 	if err != nil {

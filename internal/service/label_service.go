@@ -62,7 +62,6 @@ func (s *LabelService) AddToIssue(ctx context.Context, owner, repoName string, i
 	if err != nil {
 		return fmt.Errorf("issue not found: %w", err)
 	}
-	// Validate label belongs to repo
 	if _, err := s.labels.GetByID(ctx, labelID, repo.ID); err != nil {
 		return fmt.Errorf("label not found: %w", err)
 	}

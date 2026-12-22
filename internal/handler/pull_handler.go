@@ -38,12 +38,12 @@ type updatePRRequest struct {
 	State             string  `json:"state"`
 	Title             *string `json:"title"`
 	Body              *string `json:"body"`
-	MergeStrategy     string  `json:"merge_strategy"` // "ff" | "merge" | "squash" | "rebase"
+	MergeStrategy     string  `json:"merge_strategy"`
 	MergeTitle        string  `json:"merge_title"`
 	MergeMessage      string  `json:"merge_message"`
 	IsDraft           *bool   `json:"is_draft"`
-	AutoMerge         string  `json:"auto_merge"`          // "enable" | "disable"
-	AutoMergeStrategy string  `json:"auto_merge_strategy"` // "ff" | "merge" | "squash" | "rebase"
+	AutoMerge         string  `json:"auto_merge"`
+	AutoMergeStrategy string  `json:"auto_merge_strategy"`
 }
 
 var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
@@ -661,7 +661,6 @@ func (h *Handler) runPushWorkflows(ctx context.Context, repo *model.Repository, 
 	go h.Services.WorkflowRun.OnPush(ctx, repo, userID, []*packp.Command{cmd})
 }
 
-// Merges as the user who armed auto-merge, or disarms it when that user is unknown or can no longer write the repo.
 func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 	ctx := context.Background()
 
@@ -716,7 +715,6 @@ func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
 // Bounds one expand request; "Show all" asks for a whole gap of any size.
 const maxExpandGap = 100_000
 
-// The hidden lines are read at the pull request's head.
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

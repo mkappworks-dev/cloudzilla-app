@@ -50,7 +50,6 @@
 
   const addDays = (date, n) => fromOrdinal(clampOrdinal(toOrdinal(date) + n));
 
-  // A day past the end of the target month lands on its last day (Jan 31 + 1 month = Feb 28/29).
   const addMonths = ({ y, m, d }, n) => {
     const total = Math.min(MAX_YEAR * 12 + 11, Math.max(MIN_YEAR * 12, y * 12 + (m - 1) + n));
     const ny = Math.floor(total / 12);
@@ -71,8 +70,6 @@
 
   const monthLabel = (y, m) => `${MONTHS[m - 1]} ${y}`;
 
-  // Six Monday-first weeks covering the month; days before 0001-01-01 or after 9999-12-31
-  // are null.
   const monthGrid = (y, m) => {
     const first = toOrdinal({ y, m, d: 1 });
     const start = first - weekday({ y, m, d: 1 });

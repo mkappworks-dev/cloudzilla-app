@@ -18,10 +18,8 @@ import (
 )
 
 const (
-	// ExportRetention is how long a finished or failed export stays before the sweep deletes it.
 	ExportRetention = 7 * 24 * time.Hour
-	// ExportMinGap is the least time between two requests from one user.
-	ExportMinGap = 24 * time.Hour
+	ExportMinGap    = 24 * time.Hour
 
 	// exportStale outlives any plausible build, so only an export whose worker died is claimed twice.
 	exportStale        = time.Hour
@@ -62,7 +60,6 @@ func exportKey(e model.AccountExport) string {
 	return fmt.Sprintf("exports/%d/%d.zip", e.UserID, e.ID)
 }
 
-// Request queues an export for userID and drops their earlier ones, so the page has one to show.
 func (s *ExportService) Request(ctx context.Context, userID int64) (*model.AccountExport, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -91,7 +88,6 @@ func (s *ExportService) Wake() {
 	}
 }
 
-// Latest is nil when userID has never requested an export.
 func (s *ExportService) Latest(ctx context.Context, userID int64) (*model.AccountExport, error) {
 	e, err := s.exports.Latest(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -135,7 +131,6 @@ func (s *ExportService) ObjectKeys(ctx context.Context, userID int64) ([]string,
 	return keys, nil
 }
 
-// DeleteObjects removes objects whose rows are already gone; a failure leaves an orphan under exports/ that is safe to delete.
 func (s *ExportService) DeleteObjects(ctx context.Context, keys []string) {
 	if s.backend == nil {
 		return

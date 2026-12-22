@@ -155,7 +155,6 @@ func TestSuggestReviewers_PrefersCodeOwners(t *testing.T) {
 	bobID := testutil.SeedUser(t, db, bobSuffix)
 	_ = bobID
 
-	// A predictable username, so CODEOWNERS can reference it.
 	bobUsername := "bob_" + suffix
 	if _, err := db.ExecContext(context.Background(),
 		`UPDATE users SET username=$1 WHERE id=$2`, bobUsername, bobID); err != nil {
@@ -174,7 +173,6 @@ func TestSuggestReviewers_PrefersCodeOwners(t *testing.T) {
 		nil, nil, czconfig.GitConfig{},
 	)
 
-	// GetCodeOwners reads the default branch.
 	if _, err := db.ExecContext(context.Background(),
 		`UPDATE repositories SET default_branch='main' WHERE owner_name=$1 AND name=$2`,
 		ownerName, repoName); err != nil {

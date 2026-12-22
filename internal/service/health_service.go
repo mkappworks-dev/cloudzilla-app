@@ -45,7 +45,6 @@ func NewHealthService(probe HealthProbe, reposRoot string) *HealthService {
 	return &HealthService{probe: probe, reposRoot: reposRoot}
 }
 
-// The checks share one deadline, and the cause of each failure is logged.
 func (s *HealthService) Readiness(ctx context.Context) Readiness {
 	ctx, cancel := context.WithTimeout(ctx, readinessTimeout)
 	defer cancel()

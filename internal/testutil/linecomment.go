@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// A non-empty suggestion makes the comment a suggestion.
 func InsertLineComment(t *testing.T, db *sql.DB, pullID, repoID, authorID int64, authorName, path, side string, line int, body, suggestion string) int64 {
 	t.Helper()
 	var threadID, id int64

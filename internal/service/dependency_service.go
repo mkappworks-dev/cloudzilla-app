@@ -91,7 +91,6 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 	return s.dep.Replace(ctx, repo.ID, &model.DependencyScan{CommitSHA: sha, Branch: repo.DefaultBranch}, all)
 }
 
-// Returns nil when no scan is recorded.
 func (s *DependencyService) Scan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
 	return s.dep.GetScan(ctx, repoID)
 }
@@ -649,7 +648,6 @@ func poetryRhsRaw(rhs string) string {
 	return ""
 }
 
-// pep508Pinned reports whether a PEP 508 requirement is "==" or "===" one release, with no other clause.
 func pep508Pinned(spec string) bool {
 	if idx := strings.Index(spec, ";"); idx != -1 {
 		spec = spec[:idx]

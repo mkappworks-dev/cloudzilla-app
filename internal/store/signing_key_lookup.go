@@ -8,8 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// The lookups below serve a whole page of commits at once: a constant number of queries, never one per commit.
-
 func (s *SSHSigningKeyStore) ListByFingerprints(ctx context.Context, fingerprints []string) ([]model.SSHSigningKey, error) {
 	if len(fingerprints) == 0 {
 		return nil, nil

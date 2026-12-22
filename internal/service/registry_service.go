@@ -29,7 +29,6 @@ const (
 	registryKeyPurpose = "cloudzilla.registry-token.v1"
 )
 
-// The token endpoint answers it with a Basic challenge.
 var ErrRegistryCredentials = errors.New("invalid registry credentials")
 
 var ErrRegistryToken = errors.New("invalid registry token")
@@ -43,7 +42,6 @@ type RegistryScope struct {
 	Actions []string
 }
 
-// Reads "repository:<name>:<actions>"; any other resource type reports false.
 func ParseRegistryScope(s string) (RegistryScope, bool) {
 	rest, ok := strings.CutPrefix(s, "repository:")
 	if !ok {
@@ -116,7 +114,6 @@ func NewRegistryService(registry *store.RegistryStore, packages *PackageService,
 	return &RegistryService{registry: registry, packages: packages, cfg: cfg, now: time.Now}
 }
 
-// baseURL fixes the token realm and the service name clients echo back.
 func (s *RegistryService) WithAuth(tokens *AccessTokenService, repos *RepoService, jwtSecret, baseURL string) *RegistryService {
 	mac := hmac.New(sha256.New, []byte(jwtSecret))
 	mac.Write([]byte(registryKeyPurpose))
@@ -137,8 +134,6 @@ func (s *RegistryService) Realm() string { return s.realm }
 
 func (s *RegistryService) Service() string { return s.service }
 
-// The access list is the requested scopes intersected with what the caller may do. rawPAT is empty for an anonymous
-// caller, who may ask only for pull on public images.
 func (s *RegistryService) IssueToken(ctx context.Context, rawPAT string, requested []RegistryScope) (*RegistryToken, error) {
 	var user *model.User
 	var capability []string
@@ -194,7 +189,6 @@ func (s *RegistryService) authenticate(ctx context.Context, rawPAT string) (*mod
 	return user, capability, nil
 }
 
-// The actions come back in pull, push, delete order.
 func (s *RegistryService) grant(ctx context.Context, user *model.User, capability []string, want RegistryScope) ([]string, error) {
 	may, err := s.mayDo(ctx, user, want.Name)
 	if err != nil || len(may) == 0 {

@@ -8,7 +8,6 @@ import (
 	chiCors "github.com/go-chi/cors"
 )
 
-// Panics on an empty or unparseable baseURL, so a bad config is caught at startup.
 func CORS(baseURL string) func(http.Handler) http.Handler {
 	parsed, err := url.Parse(baseURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {

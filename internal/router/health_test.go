@@ -186,7 +186,6 @@ func newSetupPendingRouter(t *testing.T) http.Handler {
 	return h
 }
 
-// Before setup every other page redirects to /setup; the probes answer.
 func TestProbes_BeforeSetup_AnswerDirectly(t *testing.T) {
 	h := newSetupPendingRouter(t)
 	captureLogs(t)
@@ -201,7 +200,6 @@ func TestProbes_BeforeSetup_AnswerDirectly(t *testing.T) {
 	}
 }
 
-// The probes match exact paths; anything below them is an ordinary route.
 func TestProbes_SubpathReachesRouter(t *testing.T) {
 	h := newSetupPendingRouter(t)
 	captureLogs(t)

@@ -72,8 +72,6 @@ func (c *ldapConn) readEntry(dn string, attrs ...string) (ldapEntry, error) {
 	return nil, errors.New("ldap search: too many replies")
 }
 
-// The filter is (objectClass=*), which every entry matches.
-//
 // SearchRequest ::= [APPLICATION 3] SEQUENCE {
 // baseObject LDAPDN, scope ENUMERATED, derefAliases ENUMERATED,
 // sizeLimit INTEGER, timeLimit INTEGER, typesOnly BOOLEAN,
@@ -94,8 +92,7 @@ func encodeLDAPSearchRequest(msgID int, baseDN string, attrs []string) []byte {
 	return berWrap(0x30, append(berEncodeInteger(msgID), berWrap(0x63, body)...))
 }
 
-// Splits the first TLV off data. A hostile server controls these bytes, so every length is checked against what's
-// there.
+// A hostile server controls these bytes, so every length is checked against what's there.
 func berNext(data []byte) (tag byte, value, rest []byte, err error) {
 	if len(data) < 2 {
 		return 0, nil, nil, errors.New("ldap: truncated element")

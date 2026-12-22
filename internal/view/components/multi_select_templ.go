@@ -14,13 +14,13 @@ const multiSelectFilterThreshold = 6
 type MultiSelectOption struct {
 	Value  string
 	Label  string
-	Avatar bool   // render Label as a username with its avatar
-	Color  string // label hex: a LabelChip in the trigger, a swatch in the list
+	Avatar bool
+	Color  string
 }
 
 type MultiSelectProps struct {
-	ID          string // prefixes the option ids
-	LabelID     string // id of the visible element that names the field
+	ID          string
+	LabelID     string
 	Placeholder string
 	Empty       string
 	Options     []MultiSelectOption
@@ -376,8 +376,6 @@ func MultiSelect(p MultiSelectProps) templ.Component {
 	})
 }
 
-// multiSelectCheck is the tick box drawn in front of an option; the option's aria-selected
-// is what assistive tech reads.
 func multiSelectCheck() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

@@ -35,7 +35,6 @@ func newBackfillWorld(t *testing.T) *backfillWorld {
 	}
 }
 
-// repo seeds a repository row for owner/name and a bare git repo on disk with a commit per entry in daysAgo, all authored by the world's user.
 func (w *backfillWorld) repo(t *testing.T, owner, name string, daysAgo ...int) (model.Repository, *CodeService) {
 	t.Helper()
 	times := make([]time.Time, len(daysAgo))

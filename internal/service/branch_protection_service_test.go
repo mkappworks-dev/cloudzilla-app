@@ -163,7 +163,7 @@ func TestCheckPushCommand_ReadsHistoryOnlyForARuleThatBlocksForcePushes(t *testi
 func TestCheckMerge_NoRule_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	pr := &model.PullRequest{
-		ID:         -1, // non-existent PR — no reviews will be found
+		ID:         -1,
 		BaseBranch: "main",
 	}
 	err := svc.CheckMerge(context.Background(), repoID, pr, "", service.MergeBy{})
@@ -195,7 +195,7 @@ func TestCheckMerge_InsufficientReviews_ReturnsError(t *testing.T) {
 	}
 
 	pr := &model.PullRequest{
-		ID:         -999, // no reviews seeded
+		ID:         -999,
 		BaseBranch: "main",
 	}
 	err := svc.CheckMerge(context.Background(), repoID, pr, "", service.MergeBy{})

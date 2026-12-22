@@ -8,8 +8,7 @@ import (
 	"github.com/a-h/templ"
 )
 
-// IsMarkdownFilename reports whether name gets Markdown tools in a file editor; cmd/server/frontend/static/file-editor-kind.js
-// applies the same rule while the name is typed.
+// cmd/server/frontend/static/file-editor-kind.js applies the same rule while the name is typed; change both.
 func IsMarkdownFilename(name string) bool {
 	switch strings.ToLower(path.Ext(strings.TrimSpace(name))) {
 	case ".md", ".markdown", ".mdx":

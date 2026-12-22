@@ -51,7 +51,6 @@ func (s *UserStore) queryUserWithTOTP(ctx context.Context, filter string, args .
 	return u, nil
 }
 
-// Does not enable TOTP yet.
 func (s *UserStore) SetTOTPSecret(ctx context.Context, userID int64, secret string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE users SET totp_secret = $1, updated_at = NOW() WHERE id = $2`,
@@ -63,7 +62,6 @@ func (s *UserStore) SetTOTPSecret(ctx context.Context, userID int64, secret stri
 	return nil
 }
 
-// secret is ignored when disabling, which clears the stored one.
 func (s *UserStore) SetTOTPEnabled(ctx context.Context, userID int64, enabled bool, secret string) error {
 	if enabled {
 		_, err := s.db.ExecContext(ctx,

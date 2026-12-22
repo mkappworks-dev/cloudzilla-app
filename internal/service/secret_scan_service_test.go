@@ -262,7 +262,6 @@ func TestBackfill_LiveCloudzillaTokenIsRecorded(t *testing.T) {
 
 func TestBackfill_ScanClaimedSendsOneDigestAndFinishes(t *testing.T) {
 	f := newScanFixture(t, defaultScanCfg)
-	// ScanRepo opens the bare repo from disk; scanClaimed on a missing one must fail the scan, not finish it.
 	ctx := context.Background()
 	if err := f.stores.SecretScan.MarkPending(ctx, f.repo.ID); err != nil {
 		t.Fatal(err)

@@ -161,7 +161,6 @@ func TestSigningKeyService_UpsertSSHKey(t *testing.T) {
 	}
 }
 
-// A removed key binds only commits dated at or after its removal, a revoked key binds all of them.
 func TestSignatureService_RemoveAndRevokeStates(t *testing.T) {
 	keys, sigs, _, uid := signingStack(t)
 	ctx := context.Background()

@@ -105,7 +105,7 @@ func (h *Handler) PageRegisterCompleteSubmit(w http.ResponseWriter, r *http.Requ
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// Writes the redirect itself when it returns false. Also gates outstanding links, so closing registration stops them too.
+// Also gates outstanding links, so closing registration stops them too.
 func (h *Handler) registrationOpen(w http.ResponseWriter, r *http.Request) bool {
 	if !h.Services.SiteSetting.AllowRegistration(r.Context()) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -114,7 +114,6 @@ func (h *Handler) registrationOpen(w http.ResponseWriter, r *http.Request) bool 
 	return true
 }
 
-// Writes the response itself when it returns false.
 func (h *Handler) usableSignup(w http.ResponseWriter, r *http.Request) (*model.SignupToken, bool) {
 	signup, err := h.Services.Signup.GetUsable(r.Context(), chi.URLParam(r, "token"))
 	return signup, h.linkLookupOK(w, r, err, service.ErrSignupTokenUnusable, h.renderInvalidSignupLink, "signup: link lookup failed")

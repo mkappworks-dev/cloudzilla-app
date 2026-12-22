@@ -62,7 +62,6 @@ func (s *DeviceGrantStore) GetPendingByUserCode(ctx context.Context, userCode st
 		`SELECT `+deviceGrantColumns+` FROM device_grants WHERE user_code = $1 AND status = 'pending' AND expires_at > $2`, userCode, now))
 }
 
-// Only a pending, unexpired grant changes, so a second click or a late one is sql.ErrNoRows.
 func (s *DeviceGrantStore) Approve(ctx context.Context, userCode string, userID int64, scopes []string, now time.Time) error {
 	return s.decide(ctx, userCode, userID, model.DeviceGrantApproved, strings.Join(scopes, ","), now)
 }
@@ -85,8 +84,7 @@ func (s *DeviceGrantStore) decide(ctx context.Context, userCode string, userID i
 	return nil
 }
 
-// Reports whether the poll came too early. An early poll also lengthens the interval by 5 s, as RFC 8628 §3.5
-// asks of slow_down.
+// An early poll also lengthens the interval by 5 s, as RFC 8628 §3.5 asks of slow_down.
 func (s *DeviceGrantStore) Touch(ctx context.Context, id int64, now time.Time) (bool, error) {
 	var tooFast bool
 	err := s.db.QueryRowContext(ctx,

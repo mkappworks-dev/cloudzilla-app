@@ -76,7 +76,6 @@ func (s *LFSGCService) Run(ctx context.Context) {
 	}
 }
 
-// Sweep stamps newly unlinked objects and deletes those stamped more than the grace ago.
 func (s *LFSGCService) Sweep(ctx context.Context) error {
 	now := s.now()
 	for {
@@ -116,7 +115,6 @@ func (s *LFSGCService) deleteObject(ctx context.Context, oid string) error {
 	return nil
 }
 
-// LFSPruneResult is what Prune unlinked from one repository, or would have.
 type LFSPruneResult struct {
 	Repo   string
 	Linked int
@@ -124,9 +122,8 @@ type LFSPruneResult struct {
 	Err    error
 }
 
-// Prune unlinks, from the repository named owner/name or from every one when only is empty, the objects it linked
-// before the grace period that no ref's history points to. The sweep then deletes what nothing links. A repository
-// whose history can't be read is left alone. The walk covers all history of all refs, so run it off the request path.
+// A repository whose history can't be read is left alone. The walk covers all history of all refs, so run it off the
+// request path.
 func (s *LFSGCService) Prune(ctx context.Context, only string, dryRun bool) ([]LFSPruneResult, error) {
 	if s.repos == nil {
 		return nil, fmt.Errorf("lfs prune: repositories not configured")

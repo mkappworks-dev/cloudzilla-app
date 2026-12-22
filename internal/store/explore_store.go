@@ -43,7 +43,6 @@ func exploreWhere(f ExploreFilter, args []any) (string, []any) {
 	return w, args
 }
 
-// since only affects ExploreByTrending, which ranks by stars gained after it.
 func (s *ExploreStore) ListPublicRepos(ctx context.Context, order ExploreOrder, since time.Time, f ExploreFilter) ([]model.RepositoryWithStats, int, error) {
 	where, args := exploreWhere(f, nil)
 

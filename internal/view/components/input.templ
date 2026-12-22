@@ -21,7 +21,6 @@ templ SearchInput(attrs templ.Attributes, kbdHint string) {
 	</div>
 }
 
-// Caller provides the <label>, as with Input.
 templ Textarea(attrs templ.Attributes) {
 	<textarea
 		{ withClass(attrs, "flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed")... }

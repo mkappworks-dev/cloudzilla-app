@@ -148,7 +148,7 @@ func TestLastCommitsInDir_MatchesPerEntryWalk(t *testing.T) {
 				}
 				if dir != "" {
 					if tree, err = tree.Tree(dir); err != nil {
-						continue // the directory does not exist at this head
+						continue
 					}
 				}
 				got, err := lastCommitsInDir(ctx, repo, head, dir, tree.Entries)

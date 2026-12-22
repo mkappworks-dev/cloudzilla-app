@@ -94,7 +94,7 @@ func multipartBody(t *testing.T, filename, contentType string, data []byte, fiel
 type uploadOpts struct {
 	token       string
 	htmx        bool
-	cookieAuth  bool // cookie session with the CSRF token as a form field, as a plain HTML form sends it
+	cookieAuth  bool
 	filename    string
 	contentType string
 }
@@ -261,7 +261,6 @@ func TestUserAvatar_RejectsNonImages(t *testing.T) {
 			t.Errorf("body %.200s", rr.Body.String())
 		}
 	})
-	// A real PNG is accepted whatever its name and declared type.
 	if rr := e.upload(t, "/settings/avatar", avatarPNG(t, color.White), uploadOpts{token: user.token, filename: "me.svg", contentType: "image/svg+xml"}); rr.Code != http.StatusSeeOther {
 		t.Errorf("png named .svg: got %d, want 303", rr.Code)
 	}
@@ -403,10 +402,10 @@ func TestAvatar_RendersOnIdentitySurfaces(t *testing.T) {
 		t.Error("settings: want the avatar in both the nav and the profile block")
 	}
 	assertContains(t, e.page(t, "/"+user.name, other.token), userSrc)
-	assertContains(t, e.page(t, "/"+user.name, ""), orgSrc) // org list on the profile
+	assertContains(t, e.page(t, "/"+user.name, ""), orgSrc)
 	orgPage := e.page(t, "/"+org.Name, other.token)
 	assertContains(t, orgPage, orgSrc)
-	assertContains(t, orgPage, userSrc) // member list
+	assertContains(t, orgPage, userSrc)
 	assertContains(t, e.page(t, "/orgs/"+org.Name+"/settings", user.token), orgSrc)
 	assertContains(t, e.page(t, "/organizations", user.token), orgSrc)
 
@@ -469,8 +468,8 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 
 	repoPath := "/" + author.name + "/" + repo.Name
 	issuePage := e.page(t, repoPath+"/issues/"+strconv.Itoa(issue.Number), viewer.token)
-	assertContains(t, issuePage, authorSrc)    // issue author and assignee
-	assertContains(t, issuePage, commenterSrc) // comment author
+	assertContains(t, issuePage, authorSrc)
+	assertContains(t, issuePage, commenterSrc)
 	pullPage := e.page(t, repoPath+"/pulls/"+strconv.Itoa(pull.Number), viewer.token)
 	assertContains(t, pullPage, authorSrc)
 	assertContains(t, pullPage, commenterSrc)
@@ -502,8 +501,6 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	assertContains(t, rr.Body.String(), commenterSrc)
 }
 
-// An object no row points at, such as one left behind by a failed delete, is
-// not served, and the backend is never asked for it.
 func TestServeAvatar_OrphanedObjectIs404(t *testing.T) {
 	e := newAvatarRouterEnv(t)
 	user := seedSignedInUser(t, e.db)

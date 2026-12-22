@@ -13,8 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// The mark-read endpoints reuse it so the re-rendered view stays on the caller's page. The returned request carries the
-// actors' avatars and is the one to render with.
+// The returned request carries the actors' avatars and is the one to render with.
 func (h *Handler) notificationsData(r *http.Request, userID int64) (view.NotificationsData, *http.Request, error) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	np, err := h.Services.Notification.ListPage(r.Context(), userID, notificationFilter(r.URL.Query()), page)

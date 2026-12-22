@@ -71,8 +71,6 @@ const injectStyle = () => {
   document.head.appendChild(el);
 };
 
-// Returns { view, setFilename }, or null if the textarea is already mounted. setFilename
-// re-picks the language and accessible name when the path input changes.
 const mount = (textarea, { filename = '' } = {}) => {
   if (textarea.dataset.czEditor) return null;
   textarea.dataset.czEditor = '1';

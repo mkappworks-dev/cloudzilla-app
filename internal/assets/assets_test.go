@@ -56,7 +56,6 @@ func TestURL(t *testing.T) {
 	}
 }
 
-// During an upgrade an old instance can still be asked for the new hash.
 func TestServeHTTP_CachesOnlyTheCurrentVersionForever(t *testing.T) {
 	set := newSet(t)
 	for target, want := range map[string]string{
@@ -229,7 +228,6 @@ func TestNewDev_ReadsTheFileAgainOnlyAfterAnEdit(t *testing.T) {
 		t.Errorf("read the file %d times for two renders, want 1", counting.opens)
 	}
 
-	// Same length, different bytes: the cache may not key on size alone.
 	writeFile(t, dir, "app.js", strings.Repeat("x", len(appJS)))
 	if after := set.URL("/app.js"); after == first {
 		t.Errorf("URL = %q after a same-size edit, want a different hash", after)

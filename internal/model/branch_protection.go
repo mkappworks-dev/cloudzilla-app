@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// Scans from and writes to a PostgreSQL TEXT[] literal.
 type StringSlice []string
 
 func (s *StringSlice) Scan(src any) error {
@@ -44,22 +43,18 @@ func (s StringSlice) Value() (driver.Value, error) {
 }
 
 type BranchProtection struct {
-	ID                  int64       `db:"id"                    json:"id"`
-	RepoID              int64       `db:"repo_id"               json:"repo_id"`
-	Pattern             string      `db:"pattern"               json:"pattern"`
-	RequireReviewCount  int         `db:"require_review_count"  json:"require_review_count"`
-	RequireStatusChecks StringSlice `db:"require_status_checks" json:"require_status_checks"`
-	BlockForcePush      bool        `db:"block_force_push"      json:"block_force_push"`
-	RequirePullRequest  bool        `db:"require_pull_request"  json:"require_pull_request"`
-	// Counts only approvals given on the pull request's current head commit.
-	IgnoreStaleApprovals   bool `db:"ignore_stale_approvals" json:"ignore_stale_approvals"`
-	RequireResolvedThreads bool `db:"require_resolved_threads" json:"require_resolved_threads"`
-	// Covers every new commit on a push, and every commit a pull request brings.
-	RequireSignedCommits bool `db:"require_signed_commits" json:"require_signed_commits"`
-	// Needs an approval from an owner of each changed file, per CODEOWNERS on the base branch.
-	RequireCodeOwnerReview bool `db:"require_code_owner_review" json:"require_code_owner_review"`
-	// Lets a repository admin skip every rule here, on push and merge.
-	AllowAdminBypass bool `db:"allow_admin_bypass" json:"allow_admin_bypass"`
+	ID                     int64       `db:"id"                    json:"id"`
+	RepoID                 int64       `db:"repo_id"               json:"repo_id"`
+	Pattern                string      `db:"pattern"               json:"pattern"`
+	RequireReviewCount     int         `db:"require_review_count"  json:"require_review_count"`
+	RequireStatusChecks    StringSlice `db:"require_status_checks" json:"require_status_checks"`
+	BlockForcePush         bool        `db:"block_force_push"      json:"block_force_push"`
+	RequirePullRequest     bool        `db:"require_pull_request"  json:"require_pull_request"`
+	IgnoreStaleApprovals   bool        `db:"ignore_stale_approvals" json:"ignore_stale_approvals"`
+	RequireResolvedThreads bool        `db:"require_resolved_threads" json:"require_resolved_threads"`
+	RequireSignedCommits   bool        `db:"require_signed_commits" json:"require_signed_commits"`
+	RequireCodeOwnerReview bool        `db:"require_code_owner_review" json:"require_code_owner_review"`
+	AllowAdminBypass       bool        `db:"allow_admin_bypass" json:"allow_admin_bypass"`
 	// Set when the matching list was saved non-empty. They stay set if deleted users or teams empty the list, so the
 	// branch is then closed to everyone but an admin bypass rather than open to all.
 	RestrictPushes bool `db:"restrict_pushes"  json:"restrict_pushes"`
@@ -72,7 +67,6 @@ type BranchProtection struct {
 	UpdatedAt       time.Time         `db:"updated_at"            json:"updated_at"`
 }
 
-// A user, or a team of the repository's organization.
 type BranchAllowance struct {
 	UserID *int64 `json:"-"`
 	TeamID *int64 `json:"-"`

@@ -22,12 +22,9 @@ const (
 type WorkflowFile struct {
 	Path    string
 	Content []byte
-	// Err is set when the file cannot be read as a workflow, such as one over the size cap.
-	Err string
+	Err     string
 }
 
-// WorkflowFilesAt reads the *.yml and *.yaml files directly under .cloudzilla/workflows at commit sha, by path.
-// A commit without the directory has none. Files past the 20th are left out.
 func (s *CodeService) WorkflowFilesAt(ctx context.Context, owner, repoName, sha string) ([]WorkflowFile, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

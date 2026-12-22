@@ -59,7 +59,6 @@ type MirrorService struct {
 	notifs    *NotificationService
 	pushes    *PushMirrorService
 
-	// Shutdown cancels stopCtx, under which syncs run, and waits on inflight.
 	stopCtx  context.Context
 	stop     context.CancelFunc
 	stopping atomic.Bool
@@ -92,12 +91,10 @@ func (s *MirrorService) WithPushMirrors(p *PushMirrorService) *MirrorService {
 	return s
 }
 
-// Get wraps sql.ErrNoRows when the repo isn't a mirror.
 func (s *MirrorService) Get(ctx context.Context, repoID int64) (*model.RepoMirror, error) {
 	return s.mirrors.Get(ctx, repoID)
 }
 
-// Longest failure streak first.
 func (s *MirrorService) ListAll(ctx context.Context) ([]model.RepoMirror, error) {
 	return s.mirrors.ListAll(ctx)
 }
@@ -121,7 +118,6 @@ func (s *MirrorService) WithLFS(lfs *LFSService) *MirrorService {
 	return s
 }
 
-// Failures the admins can act on are a *MirrorSyncError.
 func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	installImportTransport()
 	repo, err := s.repoStore.GetByID(ctx, m.RepoID)
@@ -242,7 +238,6 @@ func (s *MirrorService) syncError(ctx context.Context, repo *model.Repository, g
 	return &MirrorSyncError{Msg: msg, Err: err}
 }
 
-// branch is the upstream's default as an import would choose it.
 func (s *MirrorService) followHead(ctx context.Context, repo *model.Repository, local *gogit.Repository, branch string) error {
 	target := plumbing.NewBranchReferenceName(branch)
 	if head, err := local.Storer.Reference(plumbing.HEAD); err != nil || head.Target() != target {
@@ -259,9 +254,7 @@ func (s *MirrorService) followHead(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// afterSync runs what a push of cmds would, minus activity events and
-// notifications: a sync has no actor, and an upstream's commits are no one
-// here's news.
+// Unlike a push, no activity events or notifications: a sync has no actor, and upstream commits are no one here's news.
 func (s *MirrorService) afterSync(ctx context.Context, repo *model.Repository, local *gogit.Repository, cmds []*packp.Command) {
 	if len(cmds) == 0 {
 		return
@@ -326,7 +319,6 @@ var (
 
 func (s *MirrorService) Enabled() bool { return s.cfg.Enabled }
 
-// A zero requested means the default.
 func (s *MirrorService) Interval(requested time.Duration) (time.Duration, error) {
 	return resolveMirrorInterval(s.cfg, requested)
 }
@@ -369,8 +361,6 @@ func mirrorIntervalChoices(cfg config.MirrorConfig) []MirrorIntervalChoice {
 	return choices
 }
 
-// FormatMirrorInterval names d in its largest whole unit: "1 day", "8 hours";
-// anything else falls back to Go's form, such as "1h30m0s".
 func FormatMirrorInterval(d time.Duration) string {
 	for _, u := range []struct {
 		size time.Duration
@@ -387,7 +377,6 @@ func FormatMirrorInterval(d time.Duration) string {
 	return d.String()
 }
 
-// mirrorSpec is a mirror an import creates once its repo exists.
 type mirrorSpec struct {
 	remoteURL, username string
 	tokenEnc            []byte
@@ -402,8 +391,7 @@ func (s *MirrorService) create(ctx context.Context, repo *model.Repository, spec
 	})
 }
 
-// indexImported does for a new mirror what its later syncs will: plain
-// imports skip it, but a mirror's search and dependencies must start current.
+// Plain imports skip this, but a mirror's search and dependencies must start current.
 func (s *MirrorService) indexImported(ctx context.Context, repo *model.Repository) {
 	if err := s.index.IndexRepo(ctx, repo); err != nil {
 		slog.Error("mirror import: index failed", "repo_id", repo.ID, "error", err)
@@ -413,8 +401,7 @@ func (s *MirrorService) indexImported(ctx context.Context, repo *model.Repositor
 	}
 }
 
-// MirrorUpdate changes a mirror's settings; a nil field keeps its value, and
-// so does an empty AuthToken, since a stored token is never shown to edit.
+// An empty AuthToken keeps the stored one, since a stored token is never shown to edit.
 type MirrorUpdate struct {
 	RemoteURL    *string
 	AuthUsername *string
@@ -423,7 +410,6 @@ type MirrorUpdate struct {
 	Interval     *time.Duration
 }
 
-// A new source or new credentials are tried at once; a new interval counts from the last sync.
 func (s *MirrorService) Update(ctx context.Context, repoID int64, u MirrorUpdate) (*model.RepoMirror, []string, error) {
 	m, err := s.mirrors.Get(ctx, repoID)
 	if err != nil {

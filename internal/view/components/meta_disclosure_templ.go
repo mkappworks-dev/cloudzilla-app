@@ -14,10 +14,8 @@ import (
 	"strings"
 )
 
-// MetaDisclosure folds an issue, pull request or discussion sidebar into one summary line below lg, so a phone sees the
-// title and description first. At lg the summary hides and the content always shows: the details-content rule covers
-// a page without JavaScript, and x-init opens the element so its state matches what is drawn.
-// summary is the one-line text; summaryAttrs may bind it (x-text) to the sidebar's Alpine state.
+// At lg the summary hides and the content always shows: the details-content rule covers a page without JavaScript, and
+// x-init opens the element so its state matches what is drawn.
 func MetaDisclosure(attrs templ.Attributes, summary string, summaryAttrs templ.Attributes) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -91,7 +89,7 @@ func MetaDisclosure(attrs templ.Attributes, summary string, summaryAttrs templ.A
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(summary)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/meta_disclosure.templ`, Line: 17, Col: 97}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/meta_disclosure.templ`, Line: 15, Col: 97}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -122,7 +120,6 @@ func metaDisclosureAttrs(attrs templ.Attributes) templ.Attributes {
 	return out
 }
 
-// Value is empty while the field is not set, and Empty says so.
 type MetaGroup struct {
 	Value, Empty string
 }
@@ -134,7 +131,6 @@ func MetaNames(names []string) string {
 	return names[0] + ", " + names[1] + " +" + strconv.Itoa(len(names)-2)
 }
 
-// Unset fields are only counted, so the line stays short enough for a phone.
 func MetaSummary(groups ...MetaGroup) string {
 	var set, unset []string
 	for _, g := range groups {
@@ -155,8 +151,7 @@ func MetaSummary(groups ...MetaGroup) string {
 	return strings.Join(set, " · ")
 }
 
-// MetaNamesJS and MetaSummaryJS are MetaNames and MetaSummary as JavaScript arrow functions, for a summary that
-// follows a form's Alpine state. A group is [value, empty].
+// Must match MetaNames and MetaSummary, for a summary that follows a form's Alpine state. A group is [value, empty].
 const (
 	MetaNamesJS   = "a => a.length <= 2 ? a.join(', ') : a[0] + ', ' + a[1] + ' +' + (a.length - 2)"
 	MetaSummaryJS = "g => { const s = g.filter(x => x[0]).map(x => x[0]), u = g.filter(x => !x[0]); return !s.length ? 'None set' : s.concat(u.length > 1 ? u.length + ' not set' : u.map(x => x[1])).join(' · ') }"

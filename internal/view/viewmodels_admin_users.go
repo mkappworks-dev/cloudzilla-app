@@ -10,14 +10,12 @@ import (
 
 type AdminUsersData struct {
 	BasePage
-	// RecoveryGap is set while email is off and no recovery contact exists.
-	RecoveryGap bool
-	Users       []model.AdminUserRow
-	Filter      model.AdminUserFilter
-	TotalCount  int
-	Page        int
-	PerPage     int
-	// PendingInvitations counts the invitations whose link still works.
+	RecoveryGap        bool
+	Users              []model.AdminUserRow
+	Filter             model.AdminUserFilter
+	TotalCount         int
+	Page               int
+	PerPage            int
 	PendingInvitations int
 	OrgNames           []string
 	Confirm            components.ConfirmFactors
@@ -29,7 +27,6 @@ type AdminInviteFormData struct {
 	Org      string
 	OrgRole  model.OrgRole
 	OrgError string
-	// OrgNames fills the Organization picker; Org is kept as a choice even when it is not among them.
 	OrgNames []string
 }
 
@@ -39,8 +36,7 @@ type AdminNewUserFormData struct {
 	Name          string
 	UsernameError string
 	EmailError    string
-	// Error is a refusal that belongs to no one field.
-	Error string
+	Error         string
 }
 
 type AdminUserCreatedData struct {
@@ -51,18 +47,16 @@ type AdminUserCreatedData struct {
 type AdminInviteCreatedData struct {
 	Link               string
 	Email              string
-	OrgName            string // "" when the link joins no organization
+	OrgName            string
 	OrgRole            model.OrgRole
 	PendingInvitations int
 }
 
 type AdminUserData struct {
 	BasePage
-	Detail service.AdminUserDetail
-	// Self is set when the admin is looking at their own account, which offers no actions.
-	Self    bool
-	Confirm components.ConfirmFactors
-	// EmailEnabled is set when SMTP is configured, so actions that notify the account can say so.
+	Detail       service.AdminUserDetail
+	Self         bool
+	Confirm      components.ConfirmFactors
 	EmailEnabled bool
 }
 
@@ -70,6 +64,5 @@ type AdminResetLinkFragData struct {
 	Username  string
 	Link      string
 	ExpiresAt time.Time
-	// Notified is set when SMTP is on, so a notice was sent to the user.
-	Notified bool
+	Notified  bool
 }

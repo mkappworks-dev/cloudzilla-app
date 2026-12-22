@@ -103,7 +103,6 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/login?reset=done", http.StatusSeeOther)
 }
 
-// status applies only while the link is still pending.
 func (h *Handler) renderResetPassword(w http.ResponseWriter, r *http.Request, data view.ResetPasswordData, status int) {
 	// The token rides in the URL: keep it out of Referer headers and caches.
 	w.Header().Set("Referrer-Policy", "no-referrer")

@@ -72,7 +72,6 @@ func (h *Handler) UpdateTerms(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
-// UpdateRecoveryContact saves the contact the password recovery page offers when the instance can't send email.
 func (h *Handler) UpdateRecoveryContact(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -176,7 +175,6 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
-// Returns "" for an error that isn't a refusal.
 func invitationRefusal(err error) (string, int) {
 	switch {
 	case errors.Is(err, service.ErrEmailTaken):

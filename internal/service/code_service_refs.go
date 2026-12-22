@@ -19,7 +19,6 @@ func (s *CodeService) ListRefs(ctx context.Context, owner, repoName, defaultBran
 	return s.listRefs(ctx, owner, repoName, defaultBranch, false)
 }
 
-// ListRefsPeeled is ListRefs with each tag's Hash peeled to the commit it tags.
 func (s *CodeService) ListRefsPeeled(ctx context.Context, owner, repoName, defaultBranch string) (*RefsResult, error) {
 	return s.listRefs(ctx, owner, repoName, defaultBranch, true)
 }
@@ -87,7 +86,6 @@ func (s *CodeService) listRefs(ctx context.Context, owner, repoName, defaultBran
 	return &RefsResult{Branches: branches, Tags: tags}, nil
 }
 
-// HasBranch reports whether name is a branch; unlike ResolveRef, a tag or SHA doesn't count.
 func (s *CodeService) HasBranch(ctx context.Context, owner, repoName, name string) bool {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -97,10 +95,8 @@ func (s *CodeService) HasBranch(ctx context.Context, owner, repoName, name strin
 	return err == nil
 }
 
-// SplitRefPath splits a URL's "<ref>/<path>" tail, where a ref like feature/x
-// spans several segments. The longest branch or tag ending at a segment
-// boundary wins; otherwise the first segment is the ref, so SHAs and unknown
-// refs resolve (or fail) as before.
+// The longest branch or tag ending at a segment boundary wins, since a ref like feature/x spans segments. Otherwise the
+// first segment is the ref, so SHAs and unknown refs still resolve (or fail).
 func (s *CodeService) SplitRefPath(ctx context.Context, owner, repoName, refPath string) (ref, path string) {
 	ref, path, _ = strings.Cut(refPath, "/")
 	if path == "" {
@@ -166,7 +162,6 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name 
 	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
 }
 
-// RefHash returns what the full ref name points at, or "" when it is missing.
 func (s *CodeService) RefHash(ctx context.Context, owner, repoName string, name plumbing.ReferenceName) string {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -224,7 +219,6 @@ func (s *CodeService) DeleteTag(ctx context.Context, owner, repoName, name strin
 	return repo.Storer.RemoveReference(plumbing.NewTagReferenceName(name))
 }
 
-// Returns an empty slice, not an error, when no CODEOWNERS file exists.
 func (s *CodeService) GetCodeOwners(ctx context.Context, owner, repoName, defaultBranch string) ([]model.CodeOwnerRule, error) {
 	var raw []byte
 	var err error
@@ -311,7 +305,6 @@ func codeOwnerMatches(pattern, file string) bool {
 	return err == nil && ok
 }
 
-// Outermost first: a/b/c.go gives a and a/b.
 func parentDirs(file string) []string {
 	parts := strings.Split(file, "/")
 	var out []string

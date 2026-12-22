@@ -15,8 +15,6 @@ func suggest(h http.Handler, q, session string) *httptest.ResponseRecorder {
 	return serve(h, browserRequest(http.MethodGet, "/search/suggest?q="+url.QueryEscape(q), session, nil))
 }
 
-// A suggestion links to a page; showing a private repo's name to someone who
-// would get a 404 there leaks that it exists.
 func TestSearchSuggest_PrivateRepoOnlyForThoseWhoCanRead(t *testing.T) {
 	h, _, db := newVerificationRouter(t, config.SMTPConfig{})
 	suffix := testutil.UniqueSuffix(t)
@@ -83,8 +81,6 @@ func TestSearchSuggest_ResponseShape(t *testing.T) {
 	})
 }
 
-// Two suggestion lists live on the results page (topnav and the page's own field), so option ids
-// are prefixed by the list they belong to.
 func TestSearchSuggest_OptionIDsFollowTheList(t *testing.T) {
 	h, _, _ := newVerificationRouter(t, config.SMTPConfig{})
 	get := func(list string) string {

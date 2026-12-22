@@ -245,7 +245,6 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// Reads the threads once for both lists.
 func (h *Handler) reviewThreadItems(r *http.Request, repo *model.Repository, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
 	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	if err != nil {
@@ -266,8 +265,6 @@ func (h *Handler) reviewThreadItems(r *http.Request, repo *model.Repository, pul
 	return view.ReviewThreadsByReview(threads, comments), unresolved, nil
 }
 
-// Returns "delete" while a merged pull request's head branch exists and the viewer may delete it, "restore" once it is gone
-// and the commit it merged is known, and "" otherwise.
 func (h *Handler) headBranchAction(ctx context.Context, repo *model.Repository, pull *model.PullRequest, userID int64) string {
 	if pull.State != model.PRStateMerged || pull.CrossRepo || repo.ContentReadOnly() {
 		return ""

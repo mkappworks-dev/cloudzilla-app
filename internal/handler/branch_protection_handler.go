@@ -62,7 +62,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count")) // defaults to 0 (disabled) on invalid input
+	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count"))
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
@@ -143,7 +143,7 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count")) // defaults to 0 (disabled) on invalid input
+	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count"))
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}

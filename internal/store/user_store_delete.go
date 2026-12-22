@@ -8,7 +8,6 @@ import (
 	"slices"
 )
 
-// Related rows depend on ON DELETE CASCADE in the schema.
 func (s *UserStore) DeleteByID(ctx context.Context, userID int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM users WHERE id=$1`, userID)
 	if err != nil {
@@ -60,7 +59,6 @@ var ghostReassignments = []struct{ table, idCol, nameCol string }{
 // livePersonalIDs are the repos the caller already moved aside; locking the user row blocks new repo inserts (their FK
 // check needs it), so the set is re-checked here and a repo created or restored in the meantime aborts the delete. Org
 // repos have no owner_id, so neither the cascade nor this check touches them.
-// The avatar key is read under the row lock.
 func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, livePersonalIDs []int64) (avatarKey string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

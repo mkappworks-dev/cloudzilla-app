@@ -10,8 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Makes every word a prefix, so "bra" finds "brave". Only letters and digits survive, which keeps tsquery syntax out of
-// the query and is why the result can be passed to to_tsquery unchecked.
+// Only letters and digits survive, which is why the result can be passed to to_tsquery unchecked.
 func prefixTSQuery(q string) string {
 	words := strings.FieldsFunc(strings.ToLower(q), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
@@ -22,9 +21,8 @@ func prefixTSQuery(q string) string {
 	return strings.Join(words, " & ")
 }
 
-// The English dictionary discards stop words, so a query made only of them ("a", "the") parses to nothing and matches
-// nothing; that case falls back to the simple configuration, which keeps every word. A stop word beside a real word is
-// still ignored, so "the tracker" is "tracker".
+// The English dictionary discards stop words, so a query made only of them ("a", "the") would match nothing; that case
+// falls back to the simple configuration. A stop word beside a real word is still ignored.
 func searchTSQuery(param string) string {
 	return "(CASE WHEN numnode(to_tsquery('english', " + param + ")) = 0 THEN to_tsquery('simple', " + param +
 		") ELSE to_tsquery('english', " + param + ") END)"
@@ -48,7 +46,6 @@ type SearchStore struct{ db *sql.DB }
 
 func NewSearchStore(db *sql.DB) *SearchStore { return &SearchStore{db: db} }
 
-// Best match is ts_rank for repos, issues and pull requests, and the name for users and orgs.
 const (
 	SearchSortBest    = ""
 	SearchSortNewest  = "newest"
@@ -59,8 +56,7 @@ const (
 type SearchOpts struct {
 	Limit, Offset int
 	Sort          string
-	// Narrows issues to closed ones with that close_reason; the other kinds ignore it.
-	CloseReason string
+	CloseReason   string
 }
 
 func searchOrder(sort, alias, best string) string {
@@ -126,8 +122,7 @@ func (s *SearchStore) CountRepos(ctx context.Context, query string, requestingUs
 	return s.count(ctx, "count repos", `SELECT COUNT(*)`+searchReposFrom+` AND `+readableBy("r", "$2"), tsq, viewerID(requestingUserID))
 }
 
-// $3 is the close reason, "" for any. With no words ($1 empty) it matches every issue, which a caller allows only with
-// a close reason.
+// With no words ($1 empty) it matches every issue, which a caller allows only with a close reason.
 func issueSearchFrom(tsq string) string {
 	from := searchIssuesFrom
 	if tsq == "" {
@@ -231,7 +226,6 @@ func (s *SearchStore) count(ctx context.Context, what, q string, args ...any) (i
 	return n, nil
 }
 
-// Matches a prefix of owner/name or of any word in the repo name (split on -, _ and .).
 func (s *SearchStore) SuggestRepos(ctx context.Context, query string, requestingUserID *int64, limit int) ([]model.Repository, error) {
 	q := `
 SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private,
@@ -375,10 +369,8 @@ func scanPulls(rows *sql.Rows) ([]model.PullRequest, error) {
 	return pulls, rows.Err()
 }
 
-// The zero value matches everywhere.
 type PaletteScope struct{ Owner, Repo string }
 
-// number applies when above 0. An empty query lists the latest open ones.
 func (s *SearchStore) PaletteIssues(ctx context.Context, query string, number int, scope PaletteScope, requestingUserID *int64, limit int) ([]model.Issue, error) {
 	match, order, arg := paletteMatch("i", query, number)
 	if match == "" {
@@ -431,7 +423,6 @@ LIMIT $4`
 	return scanPulls(rows)
 }
 
-// arg is the value of $5. An empty match means the query holds nothing searchable.
 func paletteMatch(a, query string, number int) (match, order string, arg any) {
 	if number > 0 {
 		return a + ".number = $5", a + ".updated_at DESC", number

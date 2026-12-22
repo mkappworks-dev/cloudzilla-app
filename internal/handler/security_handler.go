@@ -18,14 +18,12 @@ func (h *Handler) CloseSecretAlert(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Reopening blocks the alert's value again.
 func (h *Handler) ReopenSecretAlert(w http.ResponseWriter, r *http.Request) {
 	h.secretAlertAction(w, r, model.AuditActionSecretScanReopen, func(r *http.Request, _ *model.Repository, alert *model.SecretScanAlert, actorID int64) (string, error) {
 		return "", h.Services.SecretAlert.Reopen(r.Context(), alert.ID, actorID)
 	})
 }
 
-// Closing as a false positive or test value stops the value being blocked.
 func (h *Handler) AllowSecretAlert(w http.ResponseWriter, r *http.Request) {
 	h.secretAlertAction(w, r, model.AuditActionSecretScanAllow, func(r *http.Request, repo *model.Repository, alert *model.SecretScanAlert, actorID int64) (string, error) {
 		resolution := r.FormValue("resolution")

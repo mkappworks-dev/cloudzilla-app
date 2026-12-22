@@ -13,7 +13,6 @@ const (
 	IssueCloseNotPlanned = "not_planned"
 )
 
-// A close made by a closing keyword names the PR it was merged with or the commit that was pushed.
 type IssueEvent struct {
 	ID        int64     `db:"id"         json:"id"`
 	IssueID   int64     `db:"issue_id"   json:"issue_id"`

@@ -19,7 +19,6 @@ import (
 	"github.com/go-git/go-git/v5/storage/memory"
 )
 
-// Commits in a scratch store that holds the remote's objects.
 type PushClient struct {
 	t       *testing.T
 	st      *memory.Storage
@@ -150,7 +149,6 @@ func (c *PushClient) buildTree(flat map[string]object.TreeEntry, dir string) plu
 	return c.write(&object.Tree{Entries: entries})
 }
 
-// Holds only what the remote lacks.
 func (c *PushClient) Pack() []byte {
 	c.t.Helper()
 	var hs []plumbing.Hash

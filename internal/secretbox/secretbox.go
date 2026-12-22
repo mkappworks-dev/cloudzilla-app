@@ -38,7 +38,6 @@ func New(key []byte) (*Box, error) {
 	return &Box{key: append([]byte(nil), key...)}, nil
 }
 
-// The result is a version byte, a nonce and the AES-256-GCM ciphertext; purpose is bound as additional data.
 func (b *Box) Seal(purpose string, plaintext []byte) ([]byte, error) {
 	aead, err := b.aead(purpose)
 	if err != nil {

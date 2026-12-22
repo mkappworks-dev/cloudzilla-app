@@ -12,8 +12,7 @@ import (
 
 var ErrPasswordResetCooldown = errors.New("a password reset email was sent too recently")
 
-// Keeps each account's newest link, by its SHA-256. Methods lock the users row first, the order
-// EmailVerificationStore uses.
+// Methods lock the users row first, the order EmailVerificationStore uses.
 type PasswordResetStore struct {
 	db *sql.DB
 }
@@ -22,10 +21,8 @@ func NewPasswordResetStore(database *sql.DB) *PasswordResetStore {
 	return &PasswordResetStore{db: database}
 }
 
-// Binds the link to the user's current email and session version, and returns that email. An empty tokenHash
-// records an email that carried no link. A cooldown above zero marks an emailed issue: it is refused while the last
-// email is newer than the cooldown, or while a link an admin issued is still usable, so the forgot form can't
-// cancel that link.
+// An empty tokenHash records an email that carried no link. A cooldown above zero marks an emailed issue, which is also
+// refused while a link an admin issued is still usable, so the forgot form can't cancel that link.
 func (s *PasswordResetStore) Issue(ctx context.Context, userID int64, tokenHash, issuedBy string, ttl, cooldown time.Duration) (string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -102,9 +99,8 @@ func (s *PasswordResetStore) Lookup(ctx context.Context, tokenHash string) (mode
 	return link, nil
 }
 
-// Also ends every session. An emailed link verifies its address, since only the mailbox's owner could open it; one
-// an admin handed over proves nothing about the address. The user and who issued the link are returned only when
-// the result is PasswordResetDone.
+// An emailed link verifies its address, since only the mailbox's owner could open it; one an admin handed over proves
+// nothing about the address.
 func (s *PasswordResetStore) Consume(ctx context.Context, tokenHash, passwordHash string) (state model.PasswordResetState, u *model.User, issuedBy string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

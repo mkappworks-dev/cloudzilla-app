@@ -191,7 +191,6 @@ func (s *seeder) writeHistory(r *seedRepo) error {
 	return s.postReceive(r, dir)
 }
 
-// What a real push of every branch would run.
 func (s *seeder) postReceive(r *seedRepo, dir string) error {
 	gitRepo, err := gogit.PlainOpen(dir)
 	if err != nil {

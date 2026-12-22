@@ -10,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// A key the page names that no default backs is a typo that silently does nothing; a default the page never names
-// is a knob an operator cannot find.
 func TestPackageRegistryDoc_NamesExactlyTheRegistryPackageAndQuotaKeys(t *testing.T) {
 	doc, err := os.ReadFile("../../docs/package-registry.md")
 	if err != nil {

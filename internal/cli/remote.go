@@ -105,7 +105,6 @@ func splitRepo(path, shown string) (Repo, error) {
 	return Repo{Owner: owner, Name: name}, nil
 }
 
-// Drops the scheme's default port so https://h and https://h:443 compare equal.
 func hostPort(u *url.URL) string {
 	h, port := strings.ToLower(u.Hostname()), u.Port()
 	if port == "" || port == "443" && u.Scheme == "https" || port == "80" && u.Scheme == "http" {

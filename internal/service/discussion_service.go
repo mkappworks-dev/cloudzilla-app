@@ -150,7 +150,6 @@ func (s *DiscussionService) ListReplies(ctx context.Context, discussionID int64)
 	return s.discussions.ListReplies(ctx, discussionID)
 }
 
-// A nil replyID clears the answer. Only a top-level reply can be the answer.
 func (s *DiscussionService) SetAnswer(ctx context.Context, discussionID int64, replyID *int64) error {
 	if replyID != nil {
 		reply, err := s.discussions.GetReply(ctx, *replyID)

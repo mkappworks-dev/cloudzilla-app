@@ -1113,7 +1113,6 @@ func orgTeamsList(data view.OrgData) templ.Component {
 	})
 }
 
-// The People summary belongs to the Overview; every other tab lists or filters something else.
 func orgOverviewTab(data view.OrgData) bool {
 	return !data.ShowAllPeople && !data.ShowTeams && !data.ShowPackages && !data.ShowAllRepos
 }

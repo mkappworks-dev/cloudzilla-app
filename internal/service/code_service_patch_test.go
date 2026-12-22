@@ -25,12 +25,12 @@ var updatePatchGolden = flag.Bool("update-patch-golden", false, "rewrite testdat
 type patchFixture struct {
 	svc     *CodeService
 	bareDir string
-	root    plumbing.Hash // README.md, a.txt, old.txt, gone.txt, logo.bin
-	edit    plumbing.Hash // modify a.txt, add new.txt, delete gone.txt, rename old.txt → renamed.txt
-	binary  plumbing.Hash // modify logo.bin
-	side    plumbing.Hash // on edit: add side.txt
-	merge   plumbing.Hash // binary + side
-	unicode plumbing.Hash // non-ASCII author, subject and body
+	root    plumbing.Hash
+	edit    plumbing.Hash
+	binary  plumbing.Hash
+	side    plumbing.Hash
+	merge   plumbing.Hash
+	unicode plumbing.Hash
 }
 
 func newPatchFixture(t *testing.T) *patchFixture {
@@ -269,8 +269,6 @@ func TestWriteCommitPatch_RefusesOversizedCommits(t *testing.T) {
 	}
 }
 
-// TestWriteCommitPatch_GitAppliesIt checks the downloads against native git: `git am` and `git apply` on the parent
-// must rebuild the commit's tree.
 func TestWriteCommitPatch_GitAppliesIt(t *testing.T) {
 	gitBin, err := exec.LookPath("git")
 	if err != nil {

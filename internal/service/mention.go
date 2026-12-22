@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// The second group is set only for a team.
 var MentionRegex = regexp.MustCompile(`@([A-Za-z0-9_-]+)(?:/([A-Za-z0-9_-]+))?`)
 
 // Slug is lowercased because team slugs are.

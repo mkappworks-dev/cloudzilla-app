@@ -25,7 +25,6 @@ const (
 	fakeVersion  = "99.0"
 )
 
-// Stand-ins for pg_dump and pg_restore keep these tests independent of a Postgres client install.
 func writeTool(t *testing.T, name, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
@@ -40,7 +39,6 @@ func fakeDump(t *testing.T) string {
 printf '`+fakeDumpBody+`'`)
 }
 
-// Copies the dump it is fed to received and its argv to received+".args".
 func fakeRestore(t *testing.T) (tool, received string) {
 	received = filepath.Join(t.TempDir(), "received")
 	return writeTool(t, "pg_restore", `[ "$1" = "--version" ] && { echo "pg_restore (PostgreSQL) `+fakeVersion+`"; exit 0; }
@@ -341,7 +339,6 @@ func newestMigration(t *testing.T) string {
 	return m
 }
 
-// A nil manifest is generated to match the entries, so the entry under test is the only thing wrong with the archive.
 func writeArchive(t *testing.T, m *backup.Manifest, ents []ent) string {
 	t.Helper()
 	if m == nil {

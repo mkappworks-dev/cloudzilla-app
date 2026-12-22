@@ -4,7 +4,6 @@ import "context"
 
 type avatarKeysCtxKey struct{}
 
-// Keys already on ctx are kept unless keys replaces them.
 func WithAvatarKeys(ctx context.Context, keys map[string]string) context.Context {
 	if len(keys) == 0 {
 		return ctx

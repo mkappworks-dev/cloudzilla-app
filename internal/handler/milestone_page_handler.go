@@ -269,8 +269,6 @@ func (h *Handler) renderMilestoneDetail(w http.ResponseWriter, r *http.Request, 
 	}))
 }
 
-// milestoneDefaultState opens a tab on Closed when nothing in it is open, so a finished milestone shows its work
-// instead of an empty list.
 func milestoneDefaultState(tab string, issueOpen, issueClosed, pullOpen, pullClosed int) string {
 	open, closed := issueOpen, issueClosed
 	if tab == "pulls" {
@@ -548,7 +546,6 @@ func (h *Handler) EditMilestoneDue(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, fragments.MilestoneDueSaved(owner, repoName, number, *updated))
 }
 
-// Returns "" when err is not a known sentinel; callers should log the raw error and emit a generic 500 in that case.
 func milestoneSetFailureMessage(err error) string {
 	switch {
 	case errors.Is(err, service.ErrMilestoneRepoMismatch):

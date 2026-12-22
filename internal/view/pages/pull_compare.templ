@@ -11,17 +11,14 @@ import (
 )
 
 const (
-	// compareOpenLines is the largest file diff shown open.
 	compareOpenLines = 300
-	// compareMaxLines caps the changed lines the preview renders at all, across files.
-	compareMaxLines = 3000
+	compareMaxLines  = 3000
 )
 
 func pullCompareEmpty(data *view.PullCompareData) bool {
 	return data != nil && data.Comparison != nil && data.Comparison.TotalCommits == 0
 }
 
-// The full message sits under the picker at fault, or in the summary for a listing failure or an empty comparison.
 func pullCompareReason(data *view.PullCompareData) string {
 	switch {
 	case data == nil:

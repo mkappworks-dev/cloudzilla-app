@@ -33,7 +33,6 @@ func formChain(route http.HandlerFunc) http.Handler {
 	return MaxFormBodySize(testFormCap)(CSRF(false)(route))
 }
 
-// A non-empty token goes in the csrf_token cookie, as a browser holds it.
 func formRequest(method, contentType string, body []byte, token string) (*http.Request, *countingReader) {
 	counted := &countingReader{r: bytes.NewReader(body)}
 	req := httptest.NewRequest(method, "/owner/repo/new/main", counted)
@@ -44,7 +43,6 @@ func formRequest(method, contentType string, body []byte, token string) (*http.R
 	return req, counted
 }
 
-// The csrf_token field goes first, unless token is empty.
 func multipartForm(t *testing.T, token string, data []byte) (contentType string, body []byte) {
 	t.Helper()
 	var b bytes.Buffer

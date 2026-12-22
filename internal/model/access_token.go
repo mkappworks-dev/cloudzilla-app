@@ -27,7 +27,7 @@ type AccessToken struct {
 	TargetIDs []int64 `db:"-" json:"-"`
 }
 
-// targets hold repositories ("owner/repo") and organizations ("org"); an organization covers every repository it owns.
+// An organization in targets covers every repository it owns.
 func TargetsCover(targets []string, owner, repo string) bool {
 	for _, t := range targets {
 		if tOwner, tRepo, isRepo := strings.Cut(t, "/"); isRepo {
@@ -48,8 +48,7 @@ func TargetsCoverOrg(targets []string, org string) bool {
 	})
 }
 
-// A key-bound token's request carries this to prove its holder has the private key. Signature is the base64 SSHSIG
-// blob.
+// Signature is the base64 SSHSIG blob.
 type SignedRequest struct {
 	Method     string
 	Target     string
@@ -59,7 +58,6 @@ type SignedRequest struct {
 	Signature  string
 }
 
-// The SSHSIG namespace (ssh-keygen -Y sign -n) for signed API requests.
 const SignedRequestNamespace = "cloudzilla-api"
 
 // The text the holder signs: the request line, the time, a nonce and the body's hash, one per line, without a trailing

@@ -46,7 +46,6 @@ func newRouterWithCI(t *testing.T, smtp config.SMTPConfig, ci config.CIConfig) (
 	return h, svc, db
 }
 
-// The session (if any) goes in a cookie, with the double-submit CSRF token.
 func browserRequest(method, target, session string, form url.Values) *http.Request {
 	req := httptest.NewRequest(method, target, strings.NewReader(form.Encode()))
 	if form != nil {

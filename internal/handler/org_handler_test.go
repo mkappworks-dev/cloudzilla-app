@@ -190,8 +190,6 @@ func TestCreateOrganizationPage_RejectsInvalidNameOnce(t *testing.T) {
 	}
 }
 
-// The previous owner is demoted to member by the transfer, so sending them
-// back to the owner-only settings page would land on a 403.
 func TestTransferOrg_RedirectsToOrgPage(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -311,8 +309,7 @@ func TestCreateOrgRepo_OmittedPrivateUsesOrgDefault(t *testing.T) {
 	}
 }
 
-// A directory left without a row must read as a taken name, not as a failure
-// that leaves a row bound to it.
+// A directory left without a row must read as a taken name, not as a failure that leaves a row bound to it.
 func TestCreateOrgRepo_LeftoverDir_422(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

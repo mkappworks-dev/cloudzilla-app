@@ -11,7 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// The .patch form is a mail for `git am`. Sandboxed like RawFile, since a patch carries the repository's file contents.
+// Sandboxed like RawFile, since a patch carries the repository's file contents.
 func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

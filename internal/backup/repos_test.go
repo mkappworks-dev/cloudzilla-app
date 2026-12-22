@@ -165,7 +165,6 @@ func TestRepoCopier_PushDuringCopyStillRestoresEveryRef(t *testing.T) {
 	serverDir := filepath.Join(root, "alice", "app.git")
 	server_, first := bareRepoWithCommit(t, serverDir)
 
-	// A client that already has the first commit and will push a second.
 	clientRepo, err := gogit.PlainClone(t.TempDir(), false, &gogit.CloneOptions{URL: serverDir})
 	if err != nil {
 		t.Fatalf("clone: %v", err)

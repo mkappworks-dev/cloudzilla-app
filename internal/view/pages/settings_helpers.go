@@ -16,7 +16,6 @@ var emailDigestLabels = map[string]string{
 	model.EmailDigestNever:     "Never",
 }
 
-// SettingsErrorMessage is shared with handlers that answer HTMX requests with the message itself.
 func SettingsErrorMessage(code string) string {
 	switch code {
 	case "invalid_email":

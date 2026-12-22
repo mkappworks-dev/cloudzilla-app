@@ -62,7 +62,6 @@ func TestRepoService_OrgRepoCreatorLosesOwnerActionsOnLeaving(t *testing.T) {
 	}
 }
 
-// Restoring is an owner action: the org's owners may, a creator who left may not.
 func TestRepoService_Restore_OrgRepoAnswersToOrgOwners(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

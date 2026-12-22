@@ -56,7 +56,6 @@ func TestAdminPasswordResetLink(t *testing.T) {
 	}
 	resetToken := m[1]
 
-	// Written before the response, so there's nothing to wait for.
 	var metadata string
 	if err := db.QueryRow(`SELECT metadata FROM audit_log WHERE actor_id = $1 AND action = $2 AND target_id = $3`,
 		adminID, model.AuditActionPasswordResetLink, userID).Scan(&metadata); err != nil {

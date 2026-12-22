@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// The service refuses first, but the store must not strand a passwordless account either.
 func TestUserStore_UnlinkOAuth_KeepsPasswordlessAccountsLinked(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

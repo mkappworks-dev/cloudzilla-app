@@ -168,7 +168,6 @@ func DiffWholeTable(hunks []service.DiffHunk) templ.Component {
 	})
 }
 
-// Its children go in the line-number gutter.
 func SplitCell(c DiffSplitCell, right bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -245,7 +244,7 @@ func SplitCell(c DiffSplitCell, right bool) templ.Component {
 				var templ_7745c5c3_Var11 string
 				templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(c.Num))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/diff_split.templ`, Line: 38, Col: 25}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/diff_split.templ`, Line: 37, Col: 25}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 				if templ_7745c5c3_Err != nil {
@@ -309,7 +308,6 @@ func SplitCell(c DiffSplitCell, right bool) templ.Component {
 	})
 }
 
-// For pages with no comments or expanders, such as a commit.
 func DiffSplitTable(f service.FileDiff) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -345,7 +343,7 @@ func DiffSplitTable(f service.FileDiff) templ.Component {
 				var templ_7745c5c3_Var15 string
 				templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(hunk.Header)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/diff_split.templ`, Line: 61, Col: 127}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/diff_split.templ`, Line: 59, Col: 127}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 				if templ_7745c5c3_Err != nil {
@@ -426,23 +424,20 @@ func DiffLineNum(line service.DiffLine) int {
 	return line.NewNum
 }
 
-// Present is false where that side has no line.
 type DiffSplitCell struct {
 	Present bool
-	Type    string // "add", "del", "ctx"
+	Type    string
 	Num     int
 	Content string
 	HTML    template.HTML
 }
 
-// WSOnly marks a pair that differs only in whitespace.
 type DiffSplitRow struct {
 	Left   DiffSplitCell
 	Right  DiffSplitCell
 	WSOnly bool
 }
 
-// Pairs index-wise within each run of deleted and added lines.
 func DiffSplitRows(lines []service.DiffLine) []DiffSplitRow {
 	var rows []DiffSplitRow
 	for i := 0; i < len(lines); {

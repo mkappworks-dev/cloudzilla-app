@@ -79,7 +79,6 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hxRequest := r.Header.Get("HX-Request") == "true"
-	// A plain form post, when htmx is not handling the composer, answers with a redirect to the new comment.
 	formPost := !hxRequest && isFormEncoded(r)
 	var body string
 	if hxRequest || formPost {

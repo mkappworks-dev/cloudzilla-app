@@ -10,7 +10,6 @@ type CreateItem struct {
 	Label, Href, Icon string
 }
 
-// CreateGroup has an empty Label for the trailing group that every page shows.
 type CreateGroup struct {
 	Label string
 	Items []CreateItem

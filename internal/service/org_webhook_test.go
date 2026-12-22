@@ -126,7 +126,6 @@ func TestWebhookDispatch_OrgHookReceivesEveryOrgRepo(t *testing.T) {
 	f.svc.Dispatch(f.repoA.ID, "push", f.svc.PushPayload(f.repoA, "alice", service.PushRef{Ref: "refs/heads/main", After: "abc"}))
 	f.svc.Dispatch(f.repoB.ID, "issues", f.svc.IssuePayload("opened", f.repoB, model.Issue{Number: 1, Title: "t"}))
 	f.svc.Dispatch(f.repoB.ID, "pull_request", f.svc.PullPayload("opened", f.repoB, model.PullRequest{Number: 2}))
-	// Neither another organization's repository nor an event the hook didn't ask for reaches it.
 	f.svc.Dispatch(f.other.ID, "push", f.svc.PushPayload(f.other, "bob", service.PushRef{Ref: "refs/heads/main", After: "def"}))
 	f.svc.Dispatch(f.repoA.ID, "release", map[string]any{})
 

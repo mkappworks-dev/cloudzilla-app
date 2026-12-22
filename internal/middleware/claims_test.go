@@ -76,7 +76,7 @@ func TestClaimsFromMap(t *testing.T) {
 			wantOK:     true,
 			wantUserID: 1,
 			wantUser:   "eve",
-			wantAdmin:  false, // string "true" doesn't match bool assertion
+			wantAdmin:  false,
 		},
 	}
 

@@ -62,7 +62,6 @@ func adminSidebarItems(sections []adminSection) []components.SettingsSidebarItem
 	return items
 }
 
-// static/settings-sections.js shows one section at a time.
 templ adminSettingsLayout(sections []adminSection) {
 	<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 		@components.SettingsSidebar(components.SettingsSidebarData{Items: adminSidebarItems(sections)})

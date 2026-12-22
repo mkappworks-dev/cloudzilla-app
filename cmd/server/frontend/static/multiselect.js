@@ -1,5 +1,3 @@
-// `selected` is the list of chosen values (strings) and is x-modelable; `extra` lists selected values the options no longer
-// offer.
 (() => {
   const MAX_POPOVER_HEIGHT = 280;
   const EDGE = 8;
@@ -9,8 +7,6 @@
 
   const matchesQuery = (label, query) => label.toLowerCase().includes(query.trim().toLowerCase());
 
-  // step wraps around the visible values; from no current value, down starts at the top and
-  // up at the bottom.
   const step = (values, current, delta) => {
     if (values.length === 0) return null;
     const i = values.indexOf(current);

@@ -12,13 +12,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// MoveCard's newPosition exceeds the destination's capacity: a 400, not a 500.
 var ErrInvalidPosition = errors.New("invalid card position")
 
-// Distinct sentinel so the service doesn't have to overload errors.Is(sql.ErrNoRows).
 var ErrCardNotInProject = errors.New("card not in project")
 
-// The card is missing, already linked, or has no title.
 var ErrCardNotLinkable = errors.New("card cannot be linked to an issue")
 
 // COMMIT of the link transaction failed, so it may still have been applied.
@@ -41,13 +38,11 @@ func (s *ProjectStore) CreateProject(ctx context.Context, p *model.Project) erro
 
 type ProjectWithCounts struct {
 	model.Project
-	CardCount  int    // all cards (issues, PRs, notes)
-	DoneCount  int    // cards in the board's last column, as the board shows them
-	DoneColumn string // name of that column
+	CardCount  int
+	DoneCount  int // cards in the board's last column, as the board shows them
+	DoneColumn string
 }
 
-// query is a case-insensitive substring of the name; empty means no filter. status is "open", "closed", or "" for
-// all.
 func (s *ProjectStore) ListByRepoWithStats(ctx context.Context, repoID int64, query, status string) ([]ProjectWithCounts, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.repo_id, p.name, p.description, p.created_at, p.updated_at, p.closed_at,
@@ -242,8 +237,7 @@ func insertCardPeople(ctx context.Context, tx *sql.Tx, cardID int64, assigneeIDs
 
 const cardTitleMax = 120
 
-// splitNote mirrors migration 116's backfill: first line becomes the title (max 120 runes), the
-// rest the description. A first line over 120 runes keeps the whole text in the description.
+// A first line over 120 runes keeps the whole text in the description, so nothing is lost.
 func splitNote(note string) (title, description string) {
 	note = strings.TrimSpace(note)
 	first, rest, _ := strings.Cut(note, "\n")
@@ -279,10 +273,8 @@ func (s *ProjectStore) SetCardDetails(ctx context.Context, cardID, projectID int
 	return tx.Commit()
 }
 
-// Locks the card row for the read, merge and write, so concurrent partial updates of one card apply one after the
-// other instead of overwriting each other. An error from merge writes nothing. merge runs while the lock and this
-// connection are held, so it must not query the database: waiting there for a second pool connection can starve
-// the pool.
+// Locks the card row, so concurrent partial updates apply one after the other. merge runs while the lock and this
+// connection are held, so it must not query the database: waiting there for a second pool connection can starve the pool.
 func (s *ProjectStore) MergeCardDetails(ctx context.Context, cardID, projectID int64,
 	merge func(cur model.CardDetails, assignees []model.CardUser) (model.CardDetails, error)) error {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -406,7 +398,6 @@ func (s *ProjectStore) LinkNoteCardToIssue(ctx context.Context, cardID, projectI
 	return nil
 }
 
-// Cards without any are absent.
 func (s *ProjectStore) CardAssignees(ctx context.Context, cardIDs []int64) (map[int64][]model.CardUser, error) {
 	return cardAssignees(ctx, s.db, cardIDs)
 }
@@ -440,8 +431,8 @@ func cardAssignees(ctx context.Context, q rowsQuerier, cardIDs []int64) (map[int
 	return out, rows.Err()
 }
 
-// Maps each number to "issues" or "pulls". A number matching neither, or only a private issue the viewer cannot
-// see (issueVisibleTo), is absent. A number that is both resolves to "issues".
+// A number that is both an issue and a pull resolves to "issues"; one matching only a private issue the viewer cannot see
+// is absent.
 func (s *ProjectStore) RefKinds(ctx context.Context, repoID int64, nums []int, visibleToUserID *int64) (map[int]string, error) {
 	out := map[int]string{}
 	if len(nums) == 0 {
@@ -481,7 +472,6 @@ func (s *ProjectStore) RefKinds(ctx context.Context, repoID int64, nums []int, v
 	return out, rows.Err()
 }
 
-// Cards without any are absent.
 func (s *ProjectStore) CardLabels(ctx context.Context, cardIDs []int64) (map[int64][]model.Label, error) {
 	out := map[int64][]model.Label{}
 	if len(cardIDs) == 0 {
@@ -513,7 +503,6 @@ var linkedTables = map[string]struct{ labels, assignees, idCol string }{
 	"pull":  {"pull_labels", "pull_assignees", "pull_id"},
 }
 
-// kind is "issue" or "pull".
 func (s *ProjectStore) LinkedLabels(ctx context.Context, kind string, ids []int64) (map[int64][]model.Label, error) {
 	t, ok := linkedTables[kind]
 	if !ok {
@@ -543,7 +532,6 @@ func (s *ProjectStore) LinkedLabels(ctx context.Context, kind string, ids []int6
 	return out, rows.Err()
 }
 
-// kind is "issue" or "pull".
 func (s *ProjectStore) LinkedAssignees(ctx context.Context, kind string, ids []int64) (map[int64][]model.CardUser, error) {
 	t, ok := linkedTables[kind]
 	if !ok {
@@ -610,7 +598,6 @@ func (s *ProjectStore) CardTargetsInRepo(ctx context.Context, repoID int64, issu
 	return true, nil
 }
 
-// hidden is the SQL for issue_hidden.
 func cardSelect(hidden string) string {
 	return `SELECT
 	     c.id, c.column_id, c.issue_id, c.pull_id, c.title, c.note, c.due_date, c.position, c.created_at,
@@ -660,7 +647,6 @@ func scanCards(rows *sql.Rows) ([]model.ProjectCard, error) {
 	return cards, rows.Err()
 }
 
-// Marks a card whose private issue the viewer cannot see (issueVisibleTo) as IssueHidden.
 func (s *ProjectStore) ListCardsByColumn(ctx context.Context, columnID int64, visibleToUserID *int64) ([]model.ProjectCard, error) {
 	rows, err := s.db.QueryContext(ctx,
 		cardSelect(`(i.id IS NOT NULL AND NOT `+issueVisibleTo("i", "$2")+`)`)+
@@ -673,8 +659,7 @@ func (s *ProjectStore) ListCardsByColumn(ctx context.Context, columnID int64, vi
 	return scanCards(rows)
 }
 
-// ErrCardNotInProject also covers a missing card. Never hides the linked issue: its callers are gated on CanWrite,
-// which issueVisibleTo lets see every issue.
+// Never hides the linked issue: its callers are gated on CanWrite, which issueVisibleTo lets see every issue.
 func (s *ProjectStore) GetCardInProject(ctx context.Context, cardID, projectID int64) (*model.ProjectCard, error) {
 	rows, err := s.db.QueryContext(ctx,
 		cardSelect(`FALSE`)+` WHERE c.id = $1 AND c.column_id IN (SELECT id FROM project_columns WHERE project_id = $2)`,
@@ -814,7 +799,7 @@ func (s *ProjectStore) DeleteCard(ctx context.Context, id, projectID int64) erro
 	return nil
 }
 
-// number is 0 for none. position() rather than ILIKE so a typed % or _ matches literally.
+// position() rather than ILIKE so a typed % or _ matches literally.
 func (s *ProjectStore) SearchCardTargets(ctx context.Context, repoID int64, query string, number, limit int) ([]model.CardTarget, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, kind, number, title, state FROM (

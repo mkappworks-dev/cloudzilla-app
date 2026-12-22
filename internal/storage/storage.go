@@ -1,4 +1,3 @@
-// Package storage keeps objects that live outside git and Postgres.
 package storage
 
 import (
@@ -24,7 +23,6 @@ var (
 	ErrInvalidKey = errors.New("storage: invalid key")
 )
 
-// One or more "/"-joined segments of [a-z0-9._-], none of them empty, "." or "..".
 func ValidKey(key string) bool {
 	if key == "" {
 		return false

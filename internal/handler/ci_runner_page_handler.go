@@ -12,8 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// runnerOnlineWindow is how recently a runner must have contacted the server to show as online: a polling runner
-// calls at least every claim wait (about 25 s) plus its backoff.
+// A polling runner calls at least every claim wait (about 25 s) plus its backoff.
 const runnerOnlineWindow = 2 * time.Minute
 
 func runnerStatus(r model.CIRunner, now time.Time) string {
@@ -85,7 +84,6 @@ func (h *Handler) PageAdminRunners(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// settingsRunners is nil when CI is off, which hides the section.
 func (h *Handler) settingsRunners(ctx context.Context, repo *model.Repository) *view.RunnersFragData {
 	if !h.Cfg.CI.Enabled {
 		return nil

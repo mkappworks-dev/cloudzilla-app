@@ -30,7 +30,6 @@
     else location.href = '/' + kind;
   }
 
-  // j/k walk the first link of each row; the link itself is what Enter opens.
   function moveInList(delta) {
     var list = document.querySelector('[data-shortcut-list]');
     if (!list) return false;

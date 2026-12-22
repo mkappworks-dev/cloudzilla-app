@@ -12,8 +12,7 @@ type AdminAccessPoliciesData struct {
 }
 
 type IPAllowlistFragData struct {
-	Rows []IPAllowlistRow
-	// ClientIP is the address the server sees for the viewer, after server.trusted_proxies.
+	Rows          []IPAllowlistRow
 	ClientIP      string
 	EnabledCount  int
 	ClientAllowed bool

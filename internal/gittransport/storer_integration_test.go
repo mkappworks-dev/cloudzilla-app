@@ -16,10 +16,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A smoke test that the wrapped storer is a valid drop-in for a full receive-pack session.
-// It does NOT reproduce the thin-pack bug: go-git's own client never emits a pack with an external REF_DELTA base, so
-// this passes with or without the wrapper. TestWrapForReceive_ResolvesThinPackRefDelta reproduces the bug, and
-// TestWrapForReceive_HidesPackfileWriter guards the interface-embedding invariant.
+// Does NOT reproduce the thin-pack bug: go-git's own client never emits a pack with an external REF_DELTA base, so this
+// passes with or without the wrapper.
 func TestWrapForReceive_PushSucceedsThroughWrappedStorer(t *testing.T) {
 	serverDir := t.TempDir()
 	serverRepo := testutil.InitBareRepo(t, serverDir)
@@ -85,8 +83,6 @@ func TestWrapForReceive_PushSucceedsThroughWrappedStorer(t *testing.T) {
 	if commit.NumParents() != 1 {
 		t.Fatalf("expected 1 parent, got %d", commit.NumParents())
 	}
-	// The parent came from the initial seed, so resolving it confirms the pushed commit links onto pre-existing server
-	// objects.
 	if _, err := commit.Parent(0); err != nil {
 		t.Fatalf("parent commit not resolvable: %v", err)
 	}

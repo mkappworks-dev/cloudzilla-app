@@ -82,7 +82,6 @@ func (s *NotificationService) WithUnsubscribeLinks(secret string) *NotificationS
 
 type UnsubscribeView struct {
 	UnsubscribeTarget
-	// Thread is "owner/repo#N", or empty when the link turns off all email.
 	Thread string
 }
 

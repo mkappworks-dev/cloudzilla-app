@@ -18,8 +18,7 @@ import (
 )
 
 const (
-	// signInCodeCookie holds the one-time code a fresh provider sign-in left in
-	// this browser; only this browser can then use it.
+	// The one-time code a fresh provider sign-in left; only this browser can then use it.
 	signInCodeCookie       = "cz_reauth"
 	signInFailedCookie     = "cz_reauth_failed"
 	signInReturnCookie     = "cz_reauth_return"
@@ -41,7 +40,6 @@ func withSignInCode(r *http.Request, c service.Confirmation) service.Confirmatio
 	return c
 }
 
-// The bool reports whether err was a failed confirmation.
 func reauthRefusal(userID int64, err error) (int, string, bool) {
 	switch {
 	case errors.Is(err, service.ErrReauthFailed):
@@ -93,8 +91,7 @@ func (h *Handler) confirmGrant(w http.ResponseWriter, r *http.Request, userID in
 	return h.confirmAction(w, r, userID, c, slot)
 }
 
-// Answers the request itself on failure. An HTMX form in a modal dialog names its error slot, where a toast would sit
-// behind the backdrop; any other request gets a JSON error.
+// An HTMX form in a modal dialog names its error slot, where a toast would sit behind the backdrop.
 func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID int64, c service.Confirmation, slot string) bool {
 	_, err := h.Services.Reauth.Confirm(r.Context(), userID, withSignInCode(r, c))
 	if err == nil {
@@ -122,8 +119,7 @@ func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID i
 	return false
 }
 
-// reauthFailedCode names what the form asked for, so a password-only dialog doesn't blame a two-factor code it
-// never showed. An account that gets both fields keeps the generic wording.
+// Names what the form asked for, so a password-only dialog doesn't blame a two-factor code it never showed.
 func reauthFailedCode(f components.ConfirmFactors) string {
 	password := f.Password || f.Directory
 	switch {
@@ -144,7 +140,6 @@ func redirectReauthRefusal(w http.ResponseWriter, r *http.Request, userID int64,
 	refuseSettingsForm(w, r, slot, anchor, code)
 }
 
-// HTMX swaps the message into the error slot; a plain form goes back to the settings section at anchor.
 func refuseSettingsForm(w http.ResponseWriter, r *http.Request, slot, anchor, code string) {
 	if slot != "" && r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, pages.SettingsErrorMessage(code))
@@ -153,8 +148,7 @@ func refuseSettingsForm(w http.ResponseWriter, r *http.Request, slot, anchor, co
 	http.Redirect(w, r, "/settings?profile_error="+code+"#"+anchor, http.StatusSeeOther)
 }
 
-// For an account with no password or 2FA, which signs in again with Google or SAML to confirm a change. The provider sends
-// the browser back to its callback, which hands this browser a one-time code and returns to return_to.
+// For an account with no password or 2FA, which signs in again with Google or SAML to confirm a change.
 func (h *Handler) StartProviderSignIn(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -230,7 +224,6 @@ func (h *Handler) signInReturnPath(w http.ResponseWriter, r *http.Request) strin
 	return "/settings"
 }
 
-// For an account with no password or 2FA.
 func (h *Handler) SendConfirmCode(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -263,7 +256,7 @@ func (h *Handler) SendConfirmCode(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "sent"})
 }
 
-// Ends every session, then starts a new one for this browser. Tokens and OAuth grants are revoked separately.
+// Tokens and OAuth grants are revoked separately.
 func (h *Handler) RevokeSessions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

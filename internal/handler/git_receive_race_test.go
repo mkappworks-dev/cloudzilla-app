@@ -182,7 +182,6 @@ func TestGitReceivePack_FastForwardToProtectedBranch_Applies(t *testing.T) {
 	assertRef(t, r, "main", r.mainPushed)
 }
 
-// Like git: a branch is read as a commit everywhere, protected or not.
 func TestGitReceivePack_BranchToNonCommit_Refused(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -209,8 +208,7 @@ func TestGitReceivePack_BranchToNonCommit_Refused(t *testing.T) {
 	}
 }
 
-// go-git's receive-pack doesn't check that a pushed object exists, so any ref
-// could be left pointing at nothing.
+// go-git's receive-pack doesn't check that a pushed object exists.
 func TestGitReceivePack_UnprotectedBranchToMissingCommit_Refused(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -242,7 +240,6 @@ func TestGitReceivePack_CreateTagAtMissingCommit_Refused(t *testing.T) {
 	}
 }
 
-// A push must carry all the history it adds, not just its tip.
 func TestGitReceivePack_CommitWithMissingParent_RefusedOthersApply(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -404,7 +401,6 @@ func TestGitReceivePack_ProtectedAndUnprotectedRefs_AppliesOnlyUnprotected(t *te
 	assertRef(t, r, "feature", r.featurePushed)
 }
 
-// A refused ref in the same push must not skip branch protection for the rest.
 func TestGitReceivePack_RefusedRefStillEnforcesProtection(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -426,8 +422,6 @@ func TestGitReceivePack_RefusedRefStillEnforcesProtection(t *testing.T) {
 	assertRef(t, r, "main", r.mainTip)
 }
 
-// A client that doesn't ask for report-status gets no per-ref result, but its
-// push is judged ref by ref all the same.
 func TestGitReceivePack_NoReportStatus_RefusesPerRef(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()

@@ -18,13 +18,12 @@ type PullListItem struct {
 	IsDraft      bool
 	AuthorID     int64
 	AuthorName   string
-	RepoFullName string // "<owner_username>/<repo_name>"
+	RepoFullName string
 	UpdatedAt    time.Time
 	CreatedAt    time.Time
 	HeadBranch   string
 	BaseBranch   string
-	// CrossRepo marks a head in another repository, as PullRequest.CrossRepo does.
-	CrossRepo bool
+	CrossRepo    bool
 }
 
 type PullStore struct {
@@ -35,7 +34,6 @@ func NewPullStore(database *sql.DB) *PullStore {
 	return &PullStore{db: database}
 }
 
-// The base itself, unless the PR names another repository.
 func headRepoID(pr *model.PullRequest) int64 {
 	if pr.HeadRepoID != nil {
 		return *pr.HeadRepoID
@@ -210,7 +208,6 @@ func (s *PullStore) SetMergedCommit(ctx context.Context, id int64, sha string) e
 	return err
 }
 
-// Merged PRs whose range was never recorded or rebuilt.
 func (s *PullStore) MergedWithoutRange(ctx context.Context) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, r.owner_name, r.name, pr.number, pr.head_branch, pr.base_branch
@@ -262,7 +259,6 @@ func (s *PullStore) UpdateBody(ctx context.Context, id int64, body string) error
 	return err
 }
 
-// byUserID is who arms it; disarming clears it.
 func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID *int64) error {
 	var strat sql.NullString
 	if strategy != "" {
@@ -301,7 +297,6 @@ func (s *PullStore) ListOpen(ctx context.Context, repoID int64) ([]model.PullReq
 	return scanPullRows(rows)
 }
 
-// ListOpenByHeadBranch returns repoID's open pull requests whose head is branch of repoID itself, not of a fork.
 func (s *PullStore) ListOpenByHeadBranch(ctx context.Context, repoID int64, branch string) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
@@ -375,7 +370,6 @@ func scanPullRows(rows *sql.Rows) ([]model.PullRequest, error) {
 	return scanPullRowsCounted(rows, nil)
 }
 
-// total, when non-nil, takes a trailing COUNT(*) OVER () column.
 func scanPullRowsCounted(rows *sql.Rows, total *int) ([]model.PullRequest, error) {
 	prs := []model.PullRequest{}
 	for rows.Next() {
@@ -464,7 +458,6 @@ func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, weeks int) 
 	return out, rows.Err()
 }
 
-// Drafts included: what the list's Open tab shows and the repo's Pull requests tab announces.
 func (s *PullStore) CountOpen(ctx context.Context, repoID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -503,7 +496,6 @@ func (s *PullStore) CountOpenByRepoIDs(ctx context.Context, repoIDs []int64) (ma
 	return result, rows.Err()
 }
 
-// Soft-deleted repos are excluded so the count matches the heatmap's visibility rule.
 func (s *PullStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -532,8 +524,7 @@ func (s *PullStore) CountOpenAuthoredBy(ctx context.Context, userID int64) (int,
 	return n, err
 }
 
-// Keyed "<filter>:<state>". The query is composed only from in-code fragments, never caller input, so the
-// concatenation is injection-safe.
+// The query is composed only from in-code fragments, never caller input, so the concatenation is injection-safe.
 func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
 	vis := readableBy("r", "$1")
 	const (
@@ -566,7 +557,6 @@ func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string
 	}, nil
 }
 
-// Covers any repo the viewer can read. A nil viewer sees only pulls in public repos.
 func (s *PullStore) ListLinkedToIssue(ctx context.Context, issueID int64, viewer *int64) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
@@ -616,7 +606,6 @@ func (s *PullStore) ListLinkedToIssue(ctx context.Context, issueID int64, viewer
 	return prs, rows.Err()
 }
 
-// Separate from ListForUser("assigned") so WaitingSince can be filled without changing the shared PullListItem.
 func (s *PullStore) AssignedAtForUser(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	const q = `
 		SELECT pa.pull_id, pa.created_at
@@ -749,7 +738,6 @@ func (s *PullStore) GetManyByIDs(ctx context.Context, ids []int64) ([]model.Pull
 	return scanPullRows(rows)
 }
 
-// ListOpenFromHead returns the open pull requests of other repositories whose head is branch of headRepoID.
 func (s *PullStore) ListOpenFromHead(ctx context.Context, headRepoID int64, branch string) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.number, r.owner_name, r.name
@@ -772,7 +760,7 @@ func (s *PullStore) ListOpenFromHead(ctx context.Context, headRepoID int64, bran
 	return prs, rows.Err()
 }
 
-// HeadPull is an open pull request seen from its head branch; RepoOwner and RepoName are the repository it merges into.
+// RepoID, RepoOwner and RepoName are the repository it merges into.
 type HeadPull struct {
 	RepoID              int64
 	RepoOwner, RepoName string
@@ -780,7 +768,6 @@ type HeadPull struct {
 	Title               string
 }
 
-// Pull requests in repoID come first, then those in other repositories. Branches with none are absent from the map.
 func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, branches []string) (map[string][]HeadPull, error) {
 	out := map[string][]HeadPull{}
 	if len(branches) == 0 {

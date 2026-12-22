@@ -31,7 +31,6 @@ func (s *WatchStore) Delete(ctx context.Context, userID, repoID int64) error {
 	return err
 }
 
-// Nil if there is no row.
 func (s *WatchStore) Get(ctx context.Context, userID, repoID int64) (*model.Watch, error) {
 	var w model.Watch
 	err := s.db.QueryRowContext(ctx,
@@ -48,7 +47,6 @@ func (s *WatchStore) Get(ctx context.Context, userID, repoID int64) (*model.Watc
 	return &w, nil
 }
 
-// An empty level means every level but "ignoring".
 func (s *WatchStore) ListWatchersByRepo(ctx context.Context, repoID int64, level string) ([]int64, error) {
 	var rows *sql.Rows
 	var err error

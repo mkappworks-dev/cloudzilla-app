@@ -31,7 +31,6 @@ const MaxPushMirrorsPerRepo = 10
 // go-git insists the options name the remote it was built with.
 const pushMirrorRemoteName = "push-mirror"
 
-// Keeps the note in last_error short for a repo that diverged everywhere.
 const divergedNamesShown = 5
 
 var (
@@ -52,7 +51,6 @@ type PushMirrorService struct {
 	cfg       config.MirrorConfig
 	wake      chan struct{}
 
-	// Shutdown cancels stopCtx, under which syncs run, and waits on inflight.
 	stopCtx  context.Context
 	stop     context.CancelFunc
 	stopping atomic.Bool
@@ -66,7 +64,6 @@ func NewPushMirrorService(mirrors *store.PushMirrorStore, repoStore *store.RepoS
 		wake: make(chan struct{}, 1), stopCtx: stopCtx, stop: stop}
 }
 
-// mirror.enabled runs the push loop too.
 func (s *PushMirrorService) Enabled() bool { return s.cfg.Enabled }
 
 func (s *PushMirrorService) Interval(requested time.Duration) (time.Duration, error) {
@@ -89,7 +86,6 @@ func (s *PushMirrorService) Get(ctx context.Context, repoID, id int64) (*model.P
 	return m, err
 }
 
-// A zero Interval means mirror.default_interval.
 type PushMirrorInput struct {
 	RemoteURL, AuthUsername, AuthToken string
 	KeepDivergentRefs, SyncOnPush      bool
@@ -129,8 +125,6 @@ func (s *PushMirrorService) Create(ctx context.Context, repoID, actorID int64, i
 	return m, nil
 }
 
-// Unless local networks are allowed, refuses a host that resolves to a private address; dialing re-checks every
-// connection.
 func (s *PushMirrorService) checkRemote(ctx context.Context, raw string) (string, error) {
 	remote, err := ParseImportURL(raw)
 	if err != nil {
@@ -160,7 +154,7 @@ func (s *PushMirrorService) checkTokenTransport(remote string, hasToken bool) er
 	return &PushMirrorURLError{Reason: "A token is sent only over https: use an https:// URL."}
 }
 
-// PushMirrorUpdate changes a push mirror's settings; a nil field keeps its value, and so does an empty AuthToken.
+// An empty AuthToken keeps the stored one, since a stored token is never shown to edit.
 type PushMirrorUpdate struct {
 	RemoteURL, AuthUsername, AuthToken *string
 	ClearToken                         bool
@@ -168,7 +162,6 @@ type PushMirrorUpdate struct {
 	Interval                           *time.Duration
 }
 
-// A new remote or new credentials are tried at once; a new interval counts from the last sync.
 func (s *PushMirrorService) Update(ctx context.Context, repoID, id int64, u PushMirrorUpdate) (*model.PushMirror, []string, error) {
 	m, err := s.Get(ctx, repoID, id)
 	if err != nil {
@@ -280,8 +273,7 @@ func (s *PushMirrorService) OnRefsChangedAsync(repoID int64) {
 	})
 }
 
-// note is "" or the diverged refs a keep-divergent mirror left alone, which is not a failure. Failures the admins can
-// act on are a *MirrorSyncError.
+// note names the diverged refs a keep-divergent mirror left alone, which is not a failure.
 func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note string, err error) {
 	installImportTransport()
 	repo, err := s.repoStore.GetByID(ctx, m.RepoID)
@@ -339,15 +331,12 @@ type pushPlan struct {
 	diverged []string
 }
 
-// planPush spells out every ref to write or delete rather than using go-git's
-// wildcard refspecs with Prune: with a "+" refspec its prune reverses the spec
-// into a destination that starts with "+", matches no local ref, and deletes
-// every remote branch and tag it also pushes.
+// planPush spells out every ref to write or delete rather than using go-git's wildcard refspecs with Prune: with a "+"
+// refspec its prune reverses the spec into a destination that starts with "+", matches no local ref, and deletes every
+// remote branch and tag it also pushes.
 //
-// Overwriting forces each changed ref and deletes remote refs we lack. Keeping
-// pushes new refs and fast-forwards only, leaves remote-only refs alone, and
-// reports the rest as diverged: a remote tip we don't hold can't be proven an
-// ancestor, and a tag that exists elsewhere never moves.
+// When keeping, a remote tip we don't hold counts as diverged, since it can't be proven an ancestor, and a tag that
+// exists elsewhere never moves.
 func planPush(local *gogit.Repository, localRefs, remoteRefs map[plumbing.ReferenceName]plumbing.Hash, keep bool) pushPlan {
 	var plan pushPlan
 	for name, hash := range localRefs {

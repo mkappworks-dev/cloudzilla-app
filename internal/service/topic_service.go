@@ -69,7 +69,6 @@ func (s *TopicService) ListReposByTopicWithStats(ctx context.Context, name strin
 	return s.topics.ListReposByTopicWithStats(ctx, name, page, pageSize, sort)
 }
 
-// Counts only topics with public repositories, most used first.
 func (s *TopicService) PopularNames(ctx context.Context, except string, limit int) ([]string, error) {
 	return s.topics.PopularNames(ctx, except, limit)
 }

@@ -9,7 +9,7 @@ import (
 
 type SigningIdentity struct {
 	Username string
-	// Lower-cased: the primary address if verified, the verified additional ones, and the noreply address.
+	// Lower-cased, the noreply address included.
 	VerifiedEmails []string
 }
 
@@ -32,7 +32,7 @@ func (s *UserService) SigningIdentities(ctx context.Context, userIDs []int64) (m
 	return out, nil
 }
 
-// Keyed by lower-cased address, the noreply address included. An address nobody has verified is left out.
+// Keyed by lower-cased address, the noreply address included.
 func (s *UserService) EmailOwners(ctx context.Context, emails []string) (map[string]int64, error) {
 	var stored []string
 	noreply := map[string]int64{}

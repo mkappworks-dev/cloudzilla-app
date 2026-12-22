@@ -51,7 +51,7 @@ func WarnShadowedOwnerNames(ctx context.Context, users *store.UserStore) []strin
 	return found
 }
 
-// Runs only on create: names stored before the rule existed keep working.
+// Never run this on a stored name: ones from before the rule existed keep working.
 func ValidateOwnerName(name string) error {
 	if !ownerNameRe.MatchString(name) {
 		return fmt.Errorf("%w: use 1-39 letters, digits, - or _, starting with a letter or digit", ErrInvalidOwnerName)
@@ -62,7 +62,6 @@ func ValidateOwnerName(name string) error {
 	return nil
 }
 
-// Returns fallback when nothing valid is left.
 func fitOwnerName(base, fallback string) string {
 	name := strings.Trim(base, "_-")
 	if len(name) > maxOwnerNameLen {
@@ -74,7 +73,6 @@ func fitOwnerName(base, fallback string) string {
 	return name
 }
 
-// The suffix replaces base's tail when needed to stay within the length limit.
 func freeOwnerName(ctx context.Context, users *store.UserStore, base string) string {
 	candidate := base
 	for i := 2; ; i++ {

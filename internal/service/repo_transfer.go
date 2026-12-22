@@ -14,8 +14,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// RepoTransferTTL is how long a transfer to another user waits for an answer:
-// a week, so it outlasts a weekly email digest.
+// A week, so a pending transfer outlasts a weekly email digest.
 const RepoTransferTTL = 7 * 24 * time.Hour
 
 var ErrTransferNotFound = store.ErrTransferNotFound
@@ -29,9 +28,8 @@ func (s *RepoService) WithTransferStore(transfers *store.RepoTransferStore) *Rep
 	return s
 }
 
-// newOwnerName resolves user first, as /{owner} does. The requester must own the repo, and must own a receiving org
-// too. A repo for another user only moves once they accept, so TransferRepo returns that pending transfer instead of
-// moving anything.
+// newOwnerName resolves user first, as /{owner} does. A repo for another user only moves once they accept, so
+// TransferRepo returns that pending transfer instead of moving anything.
 func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, requestingUserID int64, newOwnerName string) (*model.RepoTransfer, error) {
 	if !s.IsOwner(ctx, repo, requestingUserID) {
 		return nil, fmt.Errorf("only the repo owner can transfer ownership")
@@ -124,7 +122,6 @@ func (s *RepoService) DeclineTransfer(ctx context.Context, id, userID int64) (*m
 	return t, s.transfers.Delete(ctx, t.ID)
 }
 
-// Any owner of the repo may cancel.
 func (s *RepoService) CancelTransfer(ctx context.Context, repo *model.Repository, userID int64) (*model.RepoTransfer, error) {
 	if !s.IsOwner(ctx, repo, userID) {
 		return nil, fmt.Errorf("only the repo owner can cancel a transfer: %w", ErrForbidden)
@@ -173,7 +170,6 @@ func (s *RepoService) incomingTransfer(ctx context.Context, id, userID int64) (*
 	return t, repo, nil
 }
 
-// update points the row at the new path; the dirs move back if it fails.
 func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newOwnerName, newName string, update func() error) error {
 	if err := ValidateName(newOwnerName); err != nil {
 		return fmt.Errorf("%w: owner %q", ErrInvalidRepoPath, newOwnerName)

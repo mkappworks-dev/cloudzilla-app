@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A left-side line numbers the base file, so applying it would edit an unrelated head line.
 func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()

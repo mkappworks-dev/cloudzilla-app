@@ -1,4 +1,3 @@
-// Package storagetest is the conformance suite every storage.Backend passes.
 package storagetest
 
 import (
@@ -62,7 +61,6 @@ func Run(t *testing.T, b storage.Backend, prefix string) {
 	})
 
 	t.Run("PutFileBodyAsReleaseAssets", func(t *testing.T) {
-		// Release assets are spooled to a temp file and put with their exact size.
 		data := bytes.Repeat([]byte("0123456789abcdef"), 1<<18)
 		f, err := os.CreateTemp(t.TempDir(), "asset-*")
 		if err != nil {

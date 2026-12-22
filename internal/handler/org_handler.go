@@ -28,7 +28,7 @@ type addOrgMemberRequest struct {
 	Password  string `json:"password"`
 	Code      string `json:"code"`
 	EmailCode string `json:"email_code"`
-	Team      string `json:"team"` // optional team slug to add the new member to
+	Team      string `json:"team"`
 }
 
 const (
@@ -41,8 +41,7 @@ func orgPromoteFormError(userID int64) string {
 	return "#org-promote-error-" + strconv.FormatInt(userID, 10)
 }
 
-// Owners get every repository in the org, members none until added to one. Checks the caller is an owner first, so only an
-// owner's attempt is counted.
+// Checks the caller is an owner first, so only an owner's attempt is counted.
 func (h *Handler) confirmOwnerGrant(w http.ResponseWriter, r *http.Request, orgID, userID int64, c service.Confirmation, slot string) bool {
 	if !h.Services.Org.IsOwner(r.Context(), orgID, userID) {
 		writeError(w, http.StatusForbidden, "only org owners can do this")
@@ -241,8 +240,6 @@ func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, fragments.UsernameOptions(names))
 }
 
-// Answers with the list that sent the change: the People tab's, filtered as it was (view=people, q, filter_role), or the
-// settings card's.
 func (h *Handler) renderOrgMemberList(w http.ResponseWriter, r *http.Request, org *model.Organization, viewerID int64, canManage bool) {
 	data := view.OrgMembersFragData{OrgName: org.Name, CanManage: canManage, ViewerID: viewerID}
 	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)

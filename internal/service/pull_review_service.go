@@ -28,7 +28,6 @@ var ErrDismissReasonRequired = errors.New("a reason is required to dismiss a rev
 
 var ErrReviewNotDismissible = errors.New("only a standing request for changes can be dismissed")
 
-// MaxDismissReason keeps a pasted essay out of the timeline and the audit log.
 const MaxDismissReason = 500
 
 type PullReviewService struct {
@@ -42,7 +41,6 @@ type PullReviewService struct {
 	teams       *store.TeamStore
 }
 
-// `protections` may be nil in test fixtures; Counts will then return (0, 0, nil).
 func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore, repos *store.RepoStore, protections *store.BranchProtectionStore) *PullReviewService {
 	return &PullReviewService{reviews: reviews, pulls: pulls, repos: repos, protections: protections}
 }
@@ -117,7 +115,6 @@ func (s *PullReviewService) PendingCount(ctx context.Context, pullID, userID int
 	return s.reviews.CountPending(ctx, pullID, userID)
 }
 
-// Nothing pending is not an error.
 func (s *PullReviewService) DiscardPending(ctx context.Context, owner, repoName string, pullNumber int, userID int64) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -222,7 +219,6 @@ func (s *PullReviewService) dispatchReviewRequest(action string, repo *model.Rep
 	}
 }
 
-// A review that has already been submitted is left untouched.
 func (s *PullReviewService) WithdrawReviewer(ctx context.Context, owner, repoName string, pullNumber int, reviewer model.User) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -251,9 +247,6 @@ func (s *PullReviewService) ListByPull(ctx context.Context, owner, repoName stri
 	return s.reviews.ListByPull(ctx, pr.ID)
 }
 
-// Counts reports the approvals the base branch's rule requires, the approvals that count toward it, and those that
-// don't because the rule ignores stale approvals and they predate the head commit. All are 0 when no rule requires
-// approvals or required deps are unavailable.
 func (s *PullReviewService) Counts(ctx context.Context, pullID int64) (required, approved, stale int, err error) {
 	if s.pulls == nil {
 		return 0, 0, 0, nil
@@ -305,8 +298,7 @@ func (s *PullReviewService) requestableTeam(ctx context.Context, repo *model.Rep
 	return &grants[i], nil
 }
 
-// Every team is checked before any is stored. A request is satisfied once any member reviews; it doesn't count toward
-// required approvals.
+// Every team is checked before any is stored.
 func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName string, pullNumber int, actorID int64, actorName string, slugs []string) error {
 	if len(slugs) == 0 {
 		return nil
@@ -367,7 +359,6 @@ func (s *PullReviewService) RequestOwnerTeams(ctx context.Context, owner, repoNa
 	}
 }
 
-// Reviews its members already submitted stay.
 func (s *PullReviewService) WithdrawTeam(ctx context.Context, owner, repoName string, pullNumber int, slug string) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {

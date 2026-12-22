@@ -67,7 +67,6 @@ func (h *Handler) setThreadSubscription(w http.ResponseWriter, r *http.Request, 
 	writeJSON(w, http.StatusOK, map[string]string{"state": data.State, "reason": data.Reason})
 }
 
-// JSON body, or the form that hx-vals sends.
 func threadSubscriptionState(w http.ResponseWriter, r *http.Request) (string, bool) {
 	var state string
 	if isFormEncoded(r) {
@@ -100,7 +99,6 @@ func (h *Handler) threadExists(r *http.Request, kind, owner, repoName string, nu
 	return err == nil
 }
 
-// Anonymous viewers get the zero state, which the pages don't render.
 func (h *Handler) threadSubscriptionData(r *http.Request, repo *model.Repository, kind, segment string, number int) (view.ThreadSubscriptionData, error) {
 	data := view.ThreadSubscriptionData{Owner: repo.OwnerName, RepoName: repo.Name, Segment: segment, Number: number}
 	claims, ok := middleware.ClaimsFromContext(r.Context())

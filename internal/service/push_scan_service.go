@@ -96,13 +96,11 @@ func (s *PushScanService) WithTokenResolver(r CloudzillaTokenResolver) *PushScan
 	return s
 }
 
-// Tests use it to wait for the background work.
 func (s *PushScanService) WithPostReceiveDone(f func()) *PushScanService {
 	s.postReceiveDone = f
 	return s
 }
 
-// Tests use it to count scans and to make one fail or stall.
 func (s *PushScanService) WithScanner(f SecretScanFunc) *PushScanService {
 	s.scan = f
 	return s
@@ -113,8 +111,7 @@ type SecretDetectedError struct {
 	Type, Path string
 	Line, More int
 	URL        string
-	// Revoked marks a leaked Cloudzilla token the instance has deleted; there is nothing to allow.
-	Revoked bool
+	Revoked    bool
 }
 
 func (e *SecretDetectedError) Error() string {
@@ -149,10 +146,9 @@ type PushScan struct {
 
 	tips []plumbing.Hash
 	// commits holds the commits no ref reached before the push, parents first.
-	commits []*object.Commit
-	byHash  map[plumbing.Hash]*object.Commit
-	walked  bool
-	// scanned holds the commits all of whose changed blobs were scanned.
+	commits   []*object.Commit
+	byHash    map[plumbing.Hash]*object.Commit
+	walked    bool
 	scanned   map[plumbing.Hash]bool
 	findings  map[plumbing.Hash][]pathFinding
 	blobs     map[plumbing.Hash][]secretscan.Finding
@@ -349,8 +345,8 @@ func (p *PushScan) recordBlocked(ctx context.Context, cmd *packp.Command, b bloc
 	return alert, nil
 }
 
-// revokeLeakedToken settles a czp_ finding when the resolver can tell expired from unknown. handled is false for any
-// other finding; revoked means the token was deleted just now and its alert is still to be recorded and closed.
+// handled is false for any finding but a czp_ one; revoked means the token was deleted just now and its alert is still to
+// be recorded and closed.
 func (p *PushScan) revokeLeakedToken(ctx context.Context, cmd *packp.Command, commit plumbing.Hash, f pathFinding) (revoked, handled bool, err error) {
 	if f.Type != model.SecretTypeCloudzillaToken {
 		return false, false, nil
@@ -371,8 +367,7 @@ func (p *PushScan) revokeLeakedToken(ctx context.Context, cmd *packp.Command, co
 	return out == TokenRevoked, true, err
 }
 
-// settleToken resolves f and, but for a revoke, files the alert closed: a closed alert only gains the location, and an
-// expired token's alert closes as revoked with no user. A revoke is left for the caller to record.
+// A revoke is left for the caller to record.
 func (p *PushScan) settleToken(ctx context.Context, r TokenOutcomeResolver, f pathFinding, sg model.SecretSighting, kind string) (TokenOutcome, error) {
 	hash := secretscan.Hash(p.repo.ID, f.Value)
 	closed, err := p.svc.alerts.IsClosed(ctx, p.repo.ID, hash)
@@ -423,7 +418,6 @@ func (p *PushScan) walk() {
 	}
 }
 
-// What the budget or a scanner failure keeps it from reaching is left for PostReceive.
 func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) {
 	for _, c := range commits {
 		if p.scanned[c.Hash] {
@@ -590,8 +584,6 @@ func (p *PushScan) reachable(tips []plumbing.Hash) []*object.Commit {
 	return out
 }
 
-// PostReceive scans the applied commits that push protection did not finish or did not run on, records what the
-// push let through, and marks every applied commit as reached by a ref.
 func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 	if p.svc.postReceiveDone != nil {
 		defer p.svc.postReceiveDone()
@@ -728,7 +720,6 @@ func (p *PushScan) recordAfterPush(ctx context.Context, c *object.Commit, f path
 	return true
 }
 
-// revokeAfterPush reports false when the database fails.
 func (p *PushScan) revokeAfterPush(ctx context.Context, r TokenOutcomeResolver, c *object.Commit, f pathFinding, ref string) bool {
 	sg := model.SecretSighting{CommitSHA: c.Hash.String(), FilePath: f.Path, Ref: ref, ActorID: p.pusherID, Incomplete: p.unfinished[c.Hash]}
 	out, err := p.settleToken(ctx, r, f, sg, model.SecretEventFound)

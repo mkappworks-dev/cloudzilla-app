@@ -10,9 +10,8 @@ import (
 
 type RenderedDiscussionReply struct {
 	model.DiscussionReply
-	BodyHTML  string
-	Reactions []model.ReactionSummary
-	// ReplyToName and ReplyToReplyID name the reply a nested reply answered, set on nested replies only.
+	BodyHTML       string
+	Reactions      []model.ReactionSummary
 	ReplyToName    string
 	ReplyToReplyID int64
 }
@@ -23,8 +22,7 @@ type DiscussionThread struct {
 	Replies []RenderedDiscussionReply
 }
 
-// Expects replies oldest first. A reply whose root is missing becomes a thread of its own rather than vanishing. A nested
-// reply's "replied to" is its reply_to_id reply in the same thread, else the root.
+// Expects replies oldest first. A reply whose root is missing becomes a thread of its own rather than vanishing.
 func DiscussionThreads(replies []RenderedDiscussionReply) []DiscussionThread {
 	var threads []DiscussionThread
 	at := map[int64]int{}
@@ -82,9 +80,7 @@ type DiscussionsData struct {
 	NextURL          string
 	PageNotice       string
 	Filter           components.ListFilterData
-	// Query is the free text, highlighted in titles.
-	Query string
-	// The category pills and state tabs keep the rest of q.
+	Query            string
 	AllCategoriesURL string
 	CategoryURLs     map[int64]string
 	StateURLs        map[string]string
@@ -93,17 +89,16 @@ type DiscussionsData struct {
 
 type DiscussionDetailData struct {
 	BasePage
-	Repo          model.Repository
-	Owner         string
-	RepoName      string
-	Discussion    model.Discussion
-	Category      model.DiscussionCategory
-	AllCategories []model.DiscussionCategory
-	Labels        []model.Label
-	AllLabels     []model.Label
-	Replies       []RenderedDiscussionReply
-	Threads       []DiscussionThread
-	// ReplyTo, from ?reply_to=, opens that reply's thread form without Alpine.
+	Repo               model.Repository
+	Owner              string
+	RepoName           string
+	Discussion         model.Discussion
+	Category           model.DiscussionCategory
+	AllCategories      []model.DiscussionCategory
+	Labels             []model.Label
+	AllLabels          []model.Label
+	Replies            []RenderedDiscussionReply
+	Threads            []DiscussionThread
 	ReplyTo            int64
 	Participants       []string
 	OPReactions        []model.ReactionSummary
@@ -127,8 +122,7 @@ type DiscussionNewData struct {
 type GistListItem struct {
 	model.GistListRow
 	LanguageLabel string
-	// FirstFile tells apart gists with one description.
-	FirstFile string
+	FirstFile     string
 }
 
 type GistsData struct {
@@ -136,8 +130,8 @@ type GistsData struct {
 	Gists   []GistListItem
 	Page    int
 	HasNext bool
-	Tab     string // "public" or "private"
-	Sort    string // "updated" | "created" | "name"
+	Tab     string
+	Sort    string
 }
 
 type GistDetailData struct {
@@ -182,7 +176,7 @@ type SearchData struct {
 	Type    string
 	Sort    string
 	Results *service.SearchResults
-	// Failed means a query errored, so Results may be missing rows; the cause is logged, not shown.
+	// Failed means a query errored, so Results may be missing rows.
 	Failed bool
 }
 
@@ -193,14 +187,13 @@ type SearchSuggestionsData struct {
 
 type TopicData struct {
 	BasePage
-	TopicName  string
-	Repos      []model.RepositoryWithStats
-	Total      int
-	Sort       string
-	Page       int
-	HasNext    bool
-	TotalPages int
-	// OtherTopics are popular topics to offer when this one has no repositories.
+	TopicName   string
+	Repos       []model.RepositoryWithStats
+	Total       int
+	Sort        string
+	Page        int
+	HasNext     bool
+	TotalPages  int
 	OtherTopics []string
 }
 
@@ -212,8 +205,7 @@ type CodeSearchData struct {
 	Results    []model.CodeSearchResult
 	Total      int
 	Page       int
-	// Failed means the query errored, so nothing is known about the results; the cause is logged, not shown.
-	Failed bool
+	Failed     bool
 }
 
 type ExploreData struct {
@@ -231,35 +223,29 @@ type ExploreData struct {
 
 type DependenciesData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	Groups   []components.DependencyGroupData
-	// UnsupportedManifest names a root manifest the graph can't read, set only when Groups is empty.
+	Repo                model.Repository
+	Owner               string
+	RepoName            string
+	Groups              []components.DependencyGroupData
 	UnsupportedManifest string
 	Revision            DependencyRevision
 	Advisories          DependencyAdvisorySummary
 }
 
 type DependencyAdvisorySummary struct {
-	// FeedLoaded is false until any advisory feed is synced; the page then shows a notice and no Advisories column.
 	FeedLoaded bool
-	// CanSync tells a superadmin the command that loads a feed; others are asked to find an administrator.
-	CanSync bool
+	CanSync    bool
 	// StaleSince is the oldest sync of a feed this repository's managers use, set only when older than StaleAfter.
-	StaleSince time.Time
-	StaleAfter time.Duration
-	Vulnerable int
-	// Advisories counts distinct advisories, and Severities their worst-first counts ("1 critical", "2 high").
-	Advisories int
-	Severities []string
-	NotChecked int
-	// VulnerableOnly is ?show=vulnerable; PageURL is the unfiltered page.
+	StaleSince     time.Time
+	StaleAfter     time.Duration
+	Vulnerable     int
+	Advisories     int
+	Severities     []string
+	NotChecked     int
 	VulnerableOnly bool
 	PageURL        string
 }
 
-// A zero value means no commit is recorded.
 type DependencyRevision struct {
 	SHA       string
 	ShortSHA  string
@@ -274,7 +260,7 @@ type ProjectsData struct {
 	Owner       string
 	RepoName    string
 	Items       []service.ProjectListView
-	StateFilter string // "open" | "closed"
+	StateFilter string
 	SearchQuery string
 	OpenCount   int
 	ClosedCount int
@@ -291,28 +277,25 @@ type ProjectDetailData struct {
 	Columns   []service.KanbanColumnView
 	CanWrite  bool
 	CanManage bool
-	// Labels and People feed the card modal's checkbox lists; loaded only for writers.
-	Labels []model.Label
-	People []model.CardUser
+	Labels    []model.Label
+	People    []model.CardUser
 }
 
 type WikiPageData struct {
 	BasePage
-	Repo        model.Repository
-	Owner       string
-	RepoName    string
-	Slug        string
-	ContentHTML string
-	PageList    []service.WikiPageMeta
-	CanWrite    bool
-	CanManage   bool
-	Exists      bool
-	// LastEdit is nil when the page has no revision or the history could not be read.
+	Repo          model.Repository
+	Owner         string
+	RepoName      string
+	Slug          string
+	ContentHTML   string
+	PageList      []service.WikiPageMeta
+	CanWrite      bool
+	CanManage     bool
+	Exists        bool
 	LastEdit      *WikiRevisionView
 	RevisionCount int
 }
 
-// AuthorUsername is "" when the author address matches no account.
 type WikiRevisionView struct {
 	service.WikiRevision
 	AuthorUsername string
@@ -334,16 +317,15 @@ type WikiHistoryData struct {
 
 type WikiRevisionData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	Slug     string
-	PageList []service.WikiPageMeta
-	CanWrite bool
-	Revision WikiRevisionView
-	Number   int
-	Total    int
-	// Previous is nil for the page's first revision.
+	Repo        model.Repository
+	Owner       string
+	RepoName    string
+	Slug        string
+	PageList    []service.WikiPageMeta
+	CanWrite    bool
+	Revision    WikiRevisionView
+	Number      int
+	Total       int
 	Previous    *service.WikiRevision
 	Diff        service.FileDiff
 	ContentHTML string
@@ -368,16 +350,13 @@ type WikiSearchData struct {
 	PageList []service.WikiPageMeta
 	CanWrite bool
 	Query    string
-	// Refused is "" when the query was run.
-	Refused WikiSearchRefusal
-	Hits    []WikiSearchHitView
-	// Pages counts the wiki's pages; 0 means there was nothing to search.
-	Pages int
+	Refused  WikiSearchRefusal
+	Hits     []WikiSearchHitView
+	Pages    int
 }
 
 type WikiSearchHitView struct {
 	service.WikiSearchHit
-	// LastEdit is nil when the slug has no revision or the history could not be read.
 	LastEdit *WikiRevisionView
 }
 

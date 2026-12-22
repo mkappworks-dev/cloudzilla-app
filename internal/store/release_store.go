@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// The service wraps this so handlers can show a friendly message instead of the raw driver text.
 var ErrReleaseTagInUseStore = errors.New("release tag already in use")
 
 type ReleaseStore struct{ db *sql.DB }

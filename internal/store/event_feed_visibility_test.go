@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A user assigned to an issue is "involved" in it, so its events reach their
-// feed — but only when they can actually read the hosting repository.
 func TestEventStore_FeedExcludesUnreadablePrivateRepos(t *testing.T) {
 	db := openTestDB(t)
 	defer db.Close()

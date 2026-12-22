@@ -131,8 +131,6 @@ func TestOrgRepo_CreatorRemovedFromOrg_LosesAccess(t *testing.T) {
 	}
 }
 
-// A member holds no implicit role on private org repos; an explicit one
-// grants exactly what it says.
 func TestOrgRepo_CreatorDemotedToMember_KeepsOnlyExplicitRole(t *testing.T) {
 	env := newOrgRepoEnv(t)
 	ctx := context.Background()

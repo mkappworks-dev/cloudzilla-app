@@ -15,7 +15,6 @@ var ErrTooManyEmails = errors.New("too many additional email addresses")
 
 const userEmailsEmailLowerKey = "user_emails_email_lower_key"
 
-// Keeps the addresses beside users.email and their verification link tokens by SHA-256.
 type UserEmailStore struct {
 	db *sql.DB
 }
@@ -24,8 +23,7 @@ func NewUserEmailStore(database *sql.DB) *UserEmailStore {
 	return &UserEmailStore{db: database}
 }
 
-// tokenHash becomes the address's only link. The users row lock serializes one user's adds, so the cap and the cooldown
-// cannot be raced past; a taken address (primary or additional, any case) is ErrEmailTaken.
+// The users row lock serializes one user's adds, so the cap and the cooldown cannot be raced past.
 func (s *UserEmailStore) Add(ctx context.Context, userID int64, email, tokenHash string, ttl, cooldown time.Duration, max int) (*model.UserEmail, string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -125,7 +123,6 @@ func (s *UserEmailStore) Lookup(ctx context.Context, tokenHash string) (model.Em
 	return link, nil
 }
 
-// The row is returned only when the result is EmailVerificationVerified.
 func (s *UserEmailStore) Consume(ctx context.Context, tokenHash string) (model.EmailVerificationState, *model.UserEmail, string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

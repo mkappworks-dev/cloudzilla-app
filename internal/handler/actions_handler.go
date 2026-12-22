@@ -13,8 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// actionsErrors maps the ?err= code a refused control redirects back with to the sentence the page shows. The code,
-// not free text, travels in the URL so a crafted link cannot put words on the page.
+// The ?err= code, not free text, travels in the URL so a crafted link cannot put words on the page.
 var actionsErrors = map[string]string{
 	"not_waiting":   "That run is not waiting for approval.",
 	"finished":      "That run has already finished.",
@@ -31,7 +30,6 @@ var actionsErrors = map[string]string{
 
 func actionsErrorText(r *http.Request) string { return actionsErrors[r.URL.Query().Get("err")] }
 
-// A repo the viewer can't read looks missing (404), a reader gets 403.
 func (h *Handler) writableRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, int64, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

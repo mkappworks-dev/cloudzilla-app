@@ -33,7 +33,6 @@ func (s *ReactionService) CommentBelongsToRepo(ctx context.Context, commentID, r
 	return s.store.CommentBelongsToRepo(ctx, commentID, repoID)
 }
 
-// callerID 0 means anonymous.
 func (s *ReactionService) List(ctx context.Context, commentID, callerID int64) ([]model.ReactionSummary, error) {
 	reactions, err := s.store.ListByComment(ctx, commentID, callerID)
 	if reactions == nil {

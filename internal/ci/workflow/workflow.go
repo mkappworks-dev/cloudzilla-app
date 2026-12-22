@@ -1,4 +1,3 @@
-// Package workflow parses and validates Cloudzilla workflow files: a documented subset of GitHub Actions syntax.
 package workflow
 
 import (
@@ -93,7 +92,6 @@ var rejectedKeys = map[string]bool{
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
 
-// The Workflow is nil when there are errors.
 func Parse(file string, data []byte) (*Workflow, []Error) {
 	return ParseWithLimits(file, data, DefaultLimits)
 }
@@ -143,7 +141,6 @@ func deref(n *yaml.Node) *yaml.Node {
 
 func isNull(n *yaml.Node) bool { return n.Kind == yaml.ScalarNode && n.Tag == "!!null" }
 
-// Returns the keys it saw.
 func (d *decoder) mapping(n *yaml.Node, what string, fields map[string]func(k, v *yaml.Node)) map[string]*yaml.Node {
 	seen := map[string]*yaml.Node{}
 	n = deref(n)

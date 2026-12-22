@@ -10,8 +10,7 @@ import (
 // The title input joins this form from outside the notes card, so one Save covers both.
 const ReleaseEditFormID = "release-edit-form"
 
-// In edit mode this is just the input: the notes card's form owns Save and Cancel. oob swaps the section in with the
-// response of the combined save.
+// In edit mode this is just the input: the notes card's form owns Save and Cancel.
 templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status string, canWrite, editing, oob bool) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/releases/" + strconv.FormatInt(id, 10) + "/title" }}
 	<div

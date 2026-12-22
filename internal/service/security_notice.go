@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// Mails in the background: the change already happened, so a failure is only logged.
 func notifySecurityChange(email *EmailService, users *store.UserStore, userID int64, kind string, compose func(username string) (subject, body string)) {
 	if email == nil {
 		return

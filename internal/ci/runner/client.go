@@ -39,7 +39,6 @@ func (c *Client) do(ctx context.Context, path, token string, in, out any) (int, 
 	return c.send(ctx, hc, path, token, "application/json", body, -1, out)
 }
 
-// length is -1 when unknown.
 func (c *Client) send(ctx context.Context, hc *http.Client, path, token, contentType string, body io.Reader, length int64, out any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.Server, "/")+path, body)
 	if err != nil {

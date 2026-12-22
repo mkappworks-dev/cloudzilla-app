@@ -1,4 +1,3 @@
-// Package seed fills a fresh instance with realistic test data through the same services the handlers use.
 package seed
 
 import (
@@ -20,7 +19,6 @@ const (
 	DefaultPassword = "cloudzilla-seed"
 )
 
-// The seed never mixes its rows with real data.
 var ErrNotFresh = errors.New("seed only runs against a fresh instance")
 
 type Options struct {
@@ -50,7 +48,6 @@ type seeder struct {
 	repos  []*seedRepo
 }
 
-// svcs' database and reposRoot must both be empty.
 func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Options) (Report, error) {
 	if svcs.SiteSetting.IsSetupComplete(ctx) {
 		return Report{}, fmt.Errorf("%w: the database already has accounts", ErrNotFresh)

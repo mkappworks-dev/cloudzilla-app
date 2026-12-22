@@ -24,13 +24,11 @@ func scanReviewThread(row rowScanner, t *model.PullReviewThread) error {
 		&t.OutdatedAt, &t.ResolvedByID, &t.ResolvedByName, &t.ResolvedAt, &t.CreatedAt)
 }
 
-// A thread holding only another user's pending comments does not exist for the viewer. The placeholder is the
-// viewer's user ID, zero for an anonymous viewer.
+// A thread holding only another user's pending comments does not exist for the viewer.
 func visibleThread(placeholder string) string {
 	return `EXISTS (SELECT 1 FROM pull_line_comments c WHERE c.thread_id = pull_review_threads.id AND ` + visibleComment(placeholder) + `)`
 }
 
-// A thread viewerID may not see is sql.ErrNoRows, like a missing one.
 func (s *PullReviewThreadStore) GetByID(ctx context.Context, id, viewerID int64) (*model.PullReviewThread, error) {
 	var t model.PullReviewThread
 	err := scanReviewThread(s.db.QueryRowContext(ctx,
@@ -82,7 +80,6 @@ func (s *PullReviewThreadStore) CountUnresolved(ctx context.Context, pullID int6
 	return n, nil
 }
 
-// A pull request with none is absent from the map.
 func (s *PullReviewThreadStore) CountUnresolvedByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]int, error) {
 	out := map[int64]int{}
 	if len(pullIDs) == 0 {
@@ -114,7 +111,7 @@ func (s *PullReviewThreadStore) CountUnresolvedByPullIDs(ctx context.Context, pu
 	return out, rows.Err()
 }
 
-// The oldest thread CountUnresolved counts, or 0 when there is none.
+// Picks among the threads CountUnresolved counts, so the two conditions must match.
 func (s *PullReviewThreadStore) FirstUnresolved(ctx context.Context, pullID int64) (int64, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx,
@@ -131,7 +128,6 @@ func (s *PullReviewThreadStore) FirstUnresolved(ctx context.Context, pullID int6
 	return id, nil
 }
 
-// A thread of pending comments alone is not resolvable.
 func (s *PullReviewThreadStore) HasPublishedComment(ctx context.Context, id int64) (bool, error) {
 	var ok bool
 	err := s.db.QueryRowContext(ctx,
@@ -142,7 +138,6 @@ func (s *PullReviewThreadStore) HasPublishedComment(ctx context.Context, id int6
 	return ok, nil
 }
 
-// A thread already resolved keeps its first resolver.
 func (s *PullReviewThreadStore) Resolve(ctx context.Context, id, byID int64, byName string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE pull_review_threads SET resolved_by_id=$2, resolved_by_name=$3, resolved_at=NOW() WHERE id=$1 AND resolved_at IS NULL`,
@@ -162,8 +157,8 @@ func (s *PullReviewThreadStore) Unresolve(ctx context.Context, id int64) error {
 	return nil
 }
 
-// Moves the thread only while its anchor is still fromBlob, so a slower writer that read an older blob cannot undo
-// a newer one. Reports whether the thread was updated.
+// Moves the thread only while its anchor is still fromBlob, so a slower writer that read an older blob cannot undo a newer
+// one.
 func (s *PullReviewThreadStore) Reanchor(ctx context.Context, id int64, fromBlob, toBlob string, line int) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE pull_review_threads SET line=$4, anchor_blob=$3 WHERE id=$1 AND anchor_blob=$2 AND outdated_at IS NULL`,
@@ -175,7 +170,6 @@ func (s *PullReviewThreadStore) Reanchor(ctx context.Context, id int64, fromBlob
 	return n > 0, nil
 }
 
-// Acts only while the thread's anchor is still fromBlob, and reports whether it did.
 func (s *PullReviewThreadStore) MarkOutdated(ctx context.Context, id int64, fromBlob string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE pull_review_threads SET outdated_at=NOW() WHERE id=$1 AND anchor_blob=$2 AND outdated_at IS NULL`,

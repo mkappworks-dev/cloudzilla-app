@@ -43,7 +43,6 @@ func (s *WebhookStore) list(ctx context.Context, what, where string, arg int64) 
 	return hooks, rows.Err()
 }
 
-// Exactly one of RepoID and OrgID must be set; the table's CHECK refuses both or neither.
 func (s *WebhookStore) Create(ctx context.Context, wh *model.Webhook) error {
 	var repoID, orgID sql.NullInt64
 	if wh.RepoID != 0 {
@@ -176,7 +175,6 @@ func (s *WebhookStore) ListPendingRetry(ctx context.Context) ([]model.WebhookDel
 	return deliveries, rows.Err()
 }
 
-// A nil nextRetryAt clears the retry (success or max attempts reached).
 func (s *WebhookStore) UpdateDeliveryRetry(ctx context.Context, deliveryID int64, nextRetryAt *time.Time, attemptCount int, responseCode int, errMsg string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE webhook_deliveries
@@ -253,7 +251,6 @@ func (s *WebhookStore) GetDeliveryByID(ctx context.Context, id int64) (*model.We
 	return d, nil
 }
 
-// Keeps any delivery still due a retry.
 func (s *WebhookStore) DeleteDeliveriesBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM webhook_deliveries WHERE id IN (

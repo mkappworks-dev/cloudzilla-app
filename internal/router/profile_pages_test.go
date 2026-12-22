@@ -215,7 +215,6 @@ func TestProfilePages_OrgProfileHidesPrivateReposAndGatesManagement(t *testing.T
 	if strings.Contains(anon.Body.String(), privRepo.Name) {
 		t.Error("anonymous visitor sees a private org repo")
 	}
-	// Org membership alone grants nothing on a private repo; a collaborator role does.
 	if strings.Contains(e.get(t, path+"?tab=repositories", e.viewer.token).Body.String(), privRepo.Name) {
 		t.Error("a plain org member sees a private repo they have no role on")
 	}

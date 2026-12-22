@@ -65,7 +65,6 @@ func TestComputeHMAC_DifferentSecrets(t *testing.T) {
 	}
 }
 
-// Some webhooks are unsigned.
 func TestComputeHMAC_EmptySecret_Succeeds(t *testing.T) {
 	got := computeHMAC([]byte("payload"), "")
 	if got == "" {
@@ -73,7 +72,6 @@ func TestComputeHMAC_EmptySecret_Succeeds(t *testing.T) {
 	}
 }
 
-// The format X-Hub-Signature-256 expects.
 func TestComputeHMAC_IsHex(t *testing.T) {
 	got := computeHMAC([]byte("test"), "secret")
 	for _, c := range got {

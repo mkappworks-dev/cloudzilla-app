@@ -38,7 +38,6 @@ func (e *registryEnv) req(method, target, auth string, body io.Reader, headers .
 	return serve(e.h, r)
 }
 
-// One PUT for the whole blob, the way a small layer goes.
 func (e *registryEnv) pushMonolithic(t *testing.T, auth, name string, data []byte) *httptest.ResponseRecorder {
 	t.Helper()
 	start := e.req(http.MethodPost, "/v2/"+name+"/blobs/uploads/", auth, nil)
@@ -120,7 +119,6 @@ func forget(t *testing.T, e *registryEnv, digest string) {
 	testutil.Exec(t, e.db, `DELETE FROM registry_blobs WHERE digest = $1`, digest)
 }
 
-// writer is a collaborator who may push to pub but has no access to priv.
 func (e *registryEnv) writer(t *testing.T) (id int64, pat string) {
 	t.Helper()
 	id = testutil.SeedUser(t, e.db, "wrt_"+testutil.UniqueSuffix(t))
@@ -435,7 +433,6 @@ func TestBlobPull_NeedsALinkAndReadAccessOnEveryRequest(t *testing.T) {
 	if rr := e.req(http.MethodGet, blob(e.pubImage), oauth, nil); rr.Code != http.StatusNotFound || ociErrorCode(t, rr) != "BLOB_UNKNOWN" {
 		t.Errorf("unlinked blob: got %d %s, want 404 BLOB_UNKNOWN", rr.Code, rr.Body)
 	}
-	// A stranger asking for the private name is refused at the token, as for a name that does not exist.
 	stranger := e.bearer(t, e.strangerPAT, "repository:"+e.privImage+":pull")
 	if rr := e.req(http.MethodGet, blob(e.privImage), stranger, nil); rr.Code != http.StatusUnauthorized {
 		t.Errorf("stranger: got %d, want 401", rr.Code)
@@ -493,7 +490,6 @@ func TestBlobMount_CopiesALinkOnlyWhenTheSourceIsReadable(t *testing.T) {
 		t.Errorf("blob leaked through a refused mount: got %d", rr.Code)
 	}
 
-	// The owner reads priv, so the link is copied and no second object is stored.
 	rr = e.req(http.MethodPost, mount, oauth, nil)
 	if rr.Code != http.StatusCreated || rr.Header().Get("Location") != "/v2/"+e.pubImage+"/blobs/"+digestOf(data) {
 		t.Errorf("readable source: got %d Location %q, want 201", rr.Code, rr.Header().Get("Location"))
@@ -506,7 +502,6 @@ func TestBlobMount_CopiesALinkOnlyWhenTheSourceIsReadable(t *testing.T) {
 	}
 }
 
-// Serves zero bytes and records the largest buffer its caller offered.
 type boundedReader struct {
 	left   int64
 	maxBuf int

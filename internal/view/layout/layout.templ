@@ -601,7 +601,6 @@ templ Base(base view.BasePage, title string) {
 	</html>
 }
 
-// Keeps a topbar dropdown a quick-jump list; the trailing link leads to the full listing.
 const switcherLimit = 8
 
 func capRender[T any](items []T) []T {
@@ -631,7 +630,6 @@ func switcherAllLabel(total int, noun, short string) string {
 	return short
 }
 
-// base is set only for links that carry the filter query to a listing page.
 func switcherAllAttrs(total int, noun, short, base string) templ.Attributes {
 	attrs := templ.Attributes{"data-switcher-all": true, "data-label": switcherAllLabel(total, noun, short)}
 	if base != "" {
@@ -787,7 +785,6 @@ templ workspaceChip(name, avatarKey string) {
 	</span>
 }
 
-// Any owner being viewed that isn't one of the viewer's own workspaces keeps its initial.
 func workspaceAvatarKey(base view.BasePage, name string) string {
 	if base.CurrentUser != nil && name == base.CurrentUser.Username {
 		return base.AvatarKey

@@ -43,7 +43,6 @@ func (s *AttachmentStore) Create(ctx context.Context, a *model.Attachment) error
 	return nil
 }
 
-// Get wraps sql.ErrNoRows when the token is unknown.
 func (s *AttachmentStore) Get(ctx context.Context, token string) (*model.Attachment, error) {
 	a, err := scanAttachment(s.db.QueryRowContext(ctx, `SELECT `+attachmentColumns+` FROM attachments WHERE token = $1`, token))
 	if err != nil {
@@ -67,8 +66,7 @@ func (s *AttachmentStore) ListByRepo(ctx context.Context, repoID int64) ([]model
 	return collectAttachments(rows)
 }
 
-// Wiki pages live in git and aren't searched, so the editor offers no upload there. A token is 128 random bits,
-// so a substring match has no false hits.
+// Wiki pages live in git and aren't searched, so the editor offers no upload there.
 const referenced = `(
 	EXISTS (SELECT 1 FROM issues WHERE strpos(body, a.token) > 0)
 	OR EXISTS (SELECT 1 FROM comments WHERE strpos(body, a.token) > 0)

@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Returns "" for a package manager with no feed.
 func OSVEcosystem(mgr string) string {
 	return advisoryManagers[mgr].ecosystem
 }
@@ -35,8 +34,7 @@ type OSVDocument struct {
 	model.AdvisoryDocument
 	Withdrawn bool
 	// GitOnly counts, per package manager, affected entries dropped because their only ranges are of type GIT.
-	GitOnly map[string]int
-	// Unsupported counts affected entries in an ecosystem the dependency graph does not read.
+	GitOnly     map[string]int
 	Unsupported int
 }
 

@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// The int is the total across all pages.
 func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter) ([]model.PullRequest, int, error) {
 	b := &listBuilder{args: []any{repoID}}
 	where := []string{"pr.repo_id = $1", pullStateCond(b, f.State)}
@@ -47,7 +46,6 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 	return prs, total, nil
 }
 
-// state is "open" (drafts included), "closed", "merged", or empty for every state. The int is the total across all pages.
 func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, limit, offset int) ([]model.PullRequest, int, error) {
 	where := `pr.repo_id = $1 AND ($2 = '' OR pr.state = $2)`
 	rows, err := s.db.QueryContext(ctx,
@@ -76,7 +74,6 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 	return prs, total, err
 }
 
-// "open" includes drafts, "ready" is open minus drafts, and no state at all matches every state.
 func pullStateCond(b *listBuilder, state string) string {
 	switch state {
 	case "open":
@@ -91,7 +88,6 @@ func pullStateCond(b *listBuilder, state string) string {
 	return "TRUE"
 }
 
-// Open includes drafts.
 type PullStateCounts struct {
 	Open, Merged, Closed int
 }
@@ -110,16 +106,13 @@ func (s *PullStore) CountByState(ctx context.Context, repoID int64) (PullStateCo
 	return c, nil
 }
 
-// ReviewRequirement is what a base branch's protection rule demands: Count approvals, given on the current head commit
-// when FreshOnly.
 type ReviewRequirement struct {
 	Count     int
 	FreshOnly bool
 }
 
-// reviewStateExpr is the SQL for a pull request's review state, as the merge check reads it: any changes requested wins,
-// then enough approvals (at least one), then "required" when its base branch demands approvals it lacks. The ghost user's
-// reviews do not count.
+// Must match the merge check: any changes requested wins, then enough approvals (at least one), then "required" when the
+// base branch demands approvals it lacks. The ghost user's reviews do not count.
 func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) string {
 	branches := make([]string, 0, len(required))
 	counts := make([]int32, 0, len(required))

@@ -11,18 +11,14 @@ import (
 )
 
 var (
-	// Leaving the instance with no active superadmin would leave no way back short of SQL.
 	ErrLastSuperadmin = errors.New("no active superadmin would remain")
 	ErrUserSuspended  = errors.New("user is suspended")
 )
 
 const activeSuperadminCond = `is_superadmin AND suspended_at IS NULL AND ` + notGhost
 
-// keepActiveSuperadmin locks every active superadmin row and fails with
-// ErrLastSuperadmin when userID is the only one. Concurrent removals queue on
-// the locks, and the loser re-reads the rows the winner changed, so two admins
-// demoting each other can't both succeed. NO KEY UPDATE still lets rows that
-// reference these users be written meanwhile.
+// Locks every active superadmin row, so two admins demoting each other can't both succeed. NO KEY UPDATE still lets rows
+// that reference these users be written meanwhile.
 func keepActiveSuperadmin(ctx context.Context, tx *sql.Tx, userID int64) error {
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM users WHERE `+activeSuperadminCond+` ORDER BY id FOR NO KEY UPDATE`)
 	if err != nil {
@@ -66,8 +62,7 @@ func (s *UserStore) inTx(ctx context.Context, op string, fn func(*sql.Tx) error)
 	return nil
 }
 
-// Ends the user's sessions in the same statement, so unsuspending doesn't revive them. False means already
-// suspended.
+// Ends the user's sessions in the same statement, so unsuspending doesn't revive them.
 func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 	var changed bool
 	err := s.inTx(ctx, "user suspend", func(tx *sql.Tx) error {
@@ -87,7 +82,6 @@ func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 	return changed, err
 }
 
-// False means the user wasn't suspended.
 func (s *UserStore) Unsuspend(ctx context.Context, userID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET suspended_at = NULL, updated_at = NOW() WHERE id = $1 AND suspended_at IS NOT NULL`, userID)
@@ -98,8 +92,7 @@ func (s *UserStore) Unsuspend(ctx context.Context, userID int64) (bool, error) {
 	return n == 1, err
 }
 
-// Promote fails with ErrUserSuspended for a suspended user. The check is in
-// the UPDATE itself, so a suspension that lands first wins.
+// The suspension check is in the UPDATE itself, so a suspension that lands first wins.
 func (s *UserStore) Promote(ctx context.Context, userID int64) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET is_superadmin = TRUE, updated_at = NOW() WHERE id = $1 AND suspended_at IS NULL AND `+notGhost, userID)
@@ -176,7 +169,6 @@ func (s *UserStore) SoleOwnedOrgNames(ctx context.Context, userID int64) ([]stri
 	return names, rows.Err()
 }
 
-// Escapes LIKE's wildcards so q matches only as a literal prefix.
 func likePrefix(q string) string {
 	return escapeLike(strings.ToLower(q)) + "%"
 }
@@ -196,7 +188,6 @@ func adminUserOrder(f model.AdminUserFilter) string {
 	return col + " " + dir + ", id " + dir
 }
 
-// The ghost is never listed.
 func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, page, perPage int) ([]model.AdminUserRow, int, error) {
 	where := []string{notGhost}
 	var args []any

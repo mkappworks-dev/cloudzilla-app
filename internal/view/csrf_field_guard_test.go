@@ -31,7 +31,6 @@ func postFormsWithoutCSRFField(src string) []int {
 	}
 }
 
-// formTagEnd returns the index just past the '>' closing the tag at start, skipping quoted and braced attribute values.
 func formTagEnd(src string, start int) int {
 	inQuote, depth := false, 0
 	for j := start + 1; j < len(src); j++ {

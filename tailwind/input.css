@@ -128,9 +128,7 @@
 }
 
 @layer base {
-  /* Light theme (default) — shadcn-style token system.
-     All colors are HSL space, written as space-separated H S% L% with optional /A.
-     Consumed via `hsl(var(--name))` in the `@theme inline` block above. */
+  /* Colours are bare "H S% L%" with an optional "/ A", since `@theme inline` wraps it in hsl(). */
   :root {
     --background: 0 0% 100%;
     --foreground: 240 10% 3.9%;
@@ -239,7 +237,6 @@
       --warning: 48 96% 60%;
       --warning-foreground: 0 0% 0%;
 
-      /* HSL with alpha — gives the hairline-on-dark feel from the mockups */
       --border: 0 0% 100% / 0.14; /* dividers and board columns still read one step above the card */
       --border-strong: 0 0% 100% / 0.22;
       --input: 0 0% 100% / 0.35; /* 3:1 against the card (WCAG 1.4.11) */
@@ -325,7 +322,7 @@
   input:focus-visible, textarea:focus-visible, select:focus-visible, [contenteditable]:focus-visible {
     outline-offset: 0;
   }
-  /* A focused invalid field keeps its red: the blue ring over a red border read as focused, not invalid. */
+  /* A focused invalid field keeps its red: the usual ring over a red border reads as focused, not invalid. */
   [aria-invalid="true"]:is(:focus, :focus-visible) {
     outline-color: hsl(var(--destructive));
     --tw-ring-color: hsl(var(--destructive)) !important;
@@ -370,8 +367,6 @@
 /* Replaced by the Alpine clear button next to each search input. */
 input[type="search"]::-webkit-search-cancel-button { appearance: none; display: none; }
 
-/* Toggling unified/split and hide-whitespace is JS-driven; these rules
- * react to the #diff-root[data-view] / .hide-ws state set by the script in internal/view/pages/pr_files.templ. */
 #diff-root[data-view="unified"] .diff-split,
 #diff-root[data-view="split"] .diff-unified { display: none; }
 #diff-root.hide-ws .ws-only { display: none; }

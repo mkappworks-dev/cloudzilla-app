@@ -86,7 +86,6 @@ func TestCodeBrowserRoutes_ResolveSlashNamedRefs(t *testing.T) {
 	}
 }
 
-// Leaves out the ref picker's branch and tag items.
 func shaLinks(body, repoPath string) []string {
 	re := regexp.MustCompile(`href="(` + regexp.QuoteMeta(repoPath) + `/(?:tree|blob|blame|raw|commits)/[0-9a-f]{7,40}(?:/[^"]*)?)"`)
 	seen := map[string]bool{}

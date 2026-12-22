@@ -16,7 +16,7 @@ func TestScan_Patterns(t *testing.T) {
 	tests := []struct {
 		name     string
 		content  string
-		wantType string // "" means no finding
+		wantType string
 		wantLine int
 		wantConf Confidence
 	}{

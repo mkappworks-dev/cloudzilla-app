@@ -47,9 +47,7 @@ func (t *repoLinker) Transform(doc *ast.Document, reader text.Reader, _ parser.C
 	})
 }
 
-// A destination starting with / resolves from the repository root, any other from dir. Anything with a scheme or host,
-// a bare fragment, and an empty destination are left alone. A path that climbs above the root stops at the root, as it
-// does on the code tab.
+// A path that climbs above the root stops at the root, as it does on the code tab.
 func resolveRepoPath(prefix, dir, dest string) (string, bool) {
 	dest = strings.TrimSpace(dest)
 	if dest == "" || strings.HasPrefix(dest, "#") || strings.HasPrefix(dest, "//") {

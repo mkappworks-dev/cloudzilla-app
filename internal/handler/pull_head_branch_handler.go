@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Any error but a branch protection refusal is a failed lookup.
 func headBranchRefusal(err error) error {
 	if errors.Is(err, service.ErrForcePushBlocked) {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete a branch whose protection rule blocks force pushes"}

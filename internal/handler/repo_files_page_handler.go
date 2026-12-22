@@ -136,7 +136,6 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// Direct unless ref refuses it, with a free patch branch prefilled.
 func (h *Handler) commitTarget(r *http.Request, repo *model.Repository, ref, username string) view.CommitTarget {
 	suggested, err := h.Services.Code.FreeBranchName(r.Context(), repo.OwnerName, repo.Name, patchBranchPrefix(username))
 	if err != nil {

@@ -3,11 +3,10 @@ package components
 type PersonListRowData struct {
 	Name     string
 	Subtitle string
-	Badge    string // e.g. "Owner"; empty omits it
+	Badge    string
 	Query    string
 }
 
-// Users and organizations both live at /{name}.
 templ PersonListRow(d PersonListRowData) {
 	<li class="flex items-center gap-4 px-4 py-3.5">
 		@Avatar(d.Name, AvatarSizeLG, d.Name)

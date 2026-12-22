@@ -66,7 +66,6 @@ func auditOrder(f model.AuditFilter) string {
 	return col + " " + dir + ", audit_log.id " + dir
 }
 
-// page is 1-based.
 func (s *AuditLogStore) List(ctx context.Context, f model.AuditFilter, page, pageSize int) ([]model.AuditEntry, error) {
 	if page < 1 {
 		page = 1

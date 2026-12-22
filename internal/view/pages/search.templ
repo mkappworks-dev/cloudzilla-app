@@ -254,7 +254,6 @@ func searchURL(data view.SearchData, kind, sort string, page int) string {
 	return "/search?" + v.Encode()
 }
 
-// "" for a page outside 1..TotalPages, which the pager shows disabled.
 func searchPageURL(data view.SearchData, page int) string {
 	if page < 1 || page > data.Results.TotalPages() {
 		return ""

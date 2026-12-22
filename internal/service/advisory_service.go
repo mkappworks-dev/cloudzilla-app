@@ -33,14 +33,12 @@ type AdvisoryEcosystemReport struct {
 }
 
 type AdvisorySyncReport struct {
-	Ecosystems []AdvisoryEcosystemReport
-	// Unsupported counts affected entries in ecosystems the dependency graph does not read.
+	Ecosystems  []AdvisoryEcosystemReport
 	Unsupported int
 	Malformed   int
 }
 
-// Sync replaces the advisories of every package manager found in the input, each in its own transaction, and leaves
-// the others alone. A malformed document is counted and skipped.
+// Sync replaces only the advisories of package managers found in the input, each in its own transaction.
 func (s *AdvisoryService) Sync(ctx context.Context, from string) (AdvisorySyncReport, error) {
 	in, err := readOSVInput(ctx, from, s.client)
 	if err != nil {
@@ -136,8 +134,7 @@ type AdvisoryVerdict struct {
 	Checked bool
 	Reason  string
 	Matches []AdvisoryMatch
-	// Fix is the lowest release that clears every match; empty when one match names no fixed version.
-	Fix string
+	Fix     string
 }
 
 var severityRank = map[string]int{
@@ -154,7 +151,6 @@ func (v AdvisoryVerdict) WorstSeverity() string {
 	return worst
 }
 
-// Verdicts are in the order of deps.
 func (s *AdvisoryService) ForDependencies(ctx context.Context, deps []model.RepoDependency) ([]AdvisoryVerdict, error) {
 	verdicts := make([]AdvisoryVerdict, len(deps))
 	if len(deps) == 0 {

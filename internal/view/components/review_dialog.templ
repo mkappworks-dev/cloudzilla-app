@@ -3,16 +3,13 @@ package components
 import "strconv"
 
 type ReviewDialogData struct {
-	ReviewsURL string
-	Number     int
-	BaseBranch string
-	// IsAuthor limits the dialog to Comment: a PR's author can't approve or block their own PR.
-	IsAuthor bool
-	// PendingCount is how many comments the reviewer holds; above zero the dialog publishes them and offers Discard.
+	ReviewsURL   string
+	Number       int
+	BaseBranch   string
+	IsAuthor     bool
 	PendingCount int
-	// PullOpen is false for a closed or merged pull request, which takes a Comment only.
-	PullOpen bool
-	DiscardURL string
+	PullOpen     bool
+	DiscardURL   string
 	// HeadSHA is the head commit the page showed; the verdict is recorded against it, not whatever is pushed later.
 	HeadSHA string
 }

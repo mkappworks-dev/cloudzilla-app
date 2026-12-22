@@ -72,7 +72,6 @@ func newSecurityFixture(t *testing.T, private bool) securityFixture {
 	}
 }
 
-// kind is found or blocked.
 func (f securityFixture) record(t *testing.T, typ, value, kind string, line int) *model.SecretScanAlert {
 	t.Helper()
 	finding := secretscan.Finding{Type: typ, Value: value, Line: line}
@@ -220,8 +219,8 @@ func TestSecurity_ListCountsAndTypeFilterAgree(t *testing.T) {
 	open := f.get(f.repo.path+"/security/secrets", owner).Body.String()
 	assertContains(t, open, "AWS access key ID")
 	assertContains(t, open, "Generic API key")
-	assertContains(t, open, `aria-label="2 items"`) // open tab
-	assertContains(t, open, `aria-label="1 items"`) // closed tab
+	assertContains(t, open, `aria-label="2 items"`)
+	assertContains(t, open, `aria-label="1 items"`)
 	if strings.Contains(open, "Revoked") {
 		t.Error("the open tab lists a closed alert")
 	}

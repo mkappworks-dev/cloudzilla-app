@@ -2,7 +2,6 @@ package components
 
 import "strconv"
 
-// For a card that states the counts in its own line.
 templ ProgressBarBare(closedCount, totalCount int) {
 	<div class="w-full bg-border rounded-full h-1.5" role="presentation">
 		<div class="bg-success h-1.5 rounded-full" style={ "width: " + strconv.Itoa(Percent(closedCount, totalCount)) + "%" }></div>

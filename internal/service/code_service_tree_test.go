@@ -300,7 +300,6 @@ func TestListEntriesWithLastCommit_HEADLiteral(t *testing.T) {
 		},
 	})
 
-	// The literal "HEAD" behaves like "" (default HEAD).
 	entries, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "carol"), "HEAD", "")
 	if err != nil {
 		t.Fatalf("ListEntriesWithLastCommit(HEAD): %v", err)

@@ -9,14 +9,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 )
 
-// A runner takes one Job at a time; run several runners for parallelism.
 type Poller struct {
-	Client *Client
-	Labels []string
-	Exec   *Executor
-	Once   bool
-	Wait   time.Duration
-	// defaultSweepEvery when zero.
+	Client     *Client
+	Labels     []string
+	Exec       *Executor
+	Once       bool
+	Wait       time.Duration
 	SweepEvery time.Duration
 }
 

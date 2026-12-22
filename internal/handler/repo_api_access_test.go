@@ -52,7 +52,6 @@ func newAPIRouterWithQuota(t *testing.T, db *sql.DB, reposRoot string, quota con
 
 type repoAPIRoute struct{ method, pattern string }
 
-// Lists every repo API and fragment route, so a route added without the read check fails the tests below.
 func repoAPIRoutes(t *testing.T, h http.Handler) []repoAPIRoute {
 	t.Helper()
 	var routes []repoAPIRoute
@@ -110,10 +109,8 @@ func requestAPIBody(h http.Handler, method, path, token, body string) *httptest.
 
 const missingRepoBody = `{"error":"repo not found"}` + "\n"
 
-// A 403 for a private repo against a 404 for a missing one would confirm that
-// the private repo exists, so the two responses must be identical. A missing
-// repo must get the repo 404 even for a route whose sub-resource doesn't
-// exist: a sub-resource 404 checked first would differ once it did.
+// A missing repo must get the repo 404 even for a route whose sub-resource doesn't exist: a sub-resource 404 checked first
+// would differ once it did.
 func TestRepoAPI_PrivateRepoNonReader_LooksLikeMissingRepo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newAPIRouter(t, db)

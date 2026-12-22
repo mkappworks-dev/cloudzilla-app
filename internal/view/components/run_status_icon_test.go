@@ -16,7 +16,6 @@ func TestRunStatusIcon_EachStatusHasItsLabelColourAndGlyph(t *testing.T) {
 		{"failure", "Failed", "text-destructive", "M15 9l-6 6M9 9l6 6"},
 		{"cancelled", "Cancelled", "text-muted-foreground", "M4.93 4.93l14.14 14.14"},
 		{"skipped", "Skipped", "text-muted-foreground", "M8 12h8"},
-		// Commit-status states fold onto the same set.
 		{"pending", "Running", "motion-safe:animate-pulse", `r="3.5"`},
 		{"error", "Failed", "text-destructive", "M15 9l-6 6M9 9l6 6"},
 		{"", "Skipped", "text-muted-foreground", "M8 12h8"},

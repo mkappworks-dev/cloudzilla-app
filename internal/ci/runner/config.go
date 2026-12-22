@@ -1,5 +1,3 @@
-// Package runner is cz-runner's engine: it claims Jobs over the runner protocol and runs each Step in a hardened
-// container by shelling out to the docker CLI.
 package runner
 
 import (
@@ -17,14 +15,12 @@ import (
 
 // Holds the runner token, so the file is 0600.
 type Config struct {
-	Server string `yaml:"server"`
-	Token  string `yaml:"token"`
-	Name   string `yaml:"name"`
-	// RunnerID is the server's id for this runner; it labels the Docker resources the runner makes.
-	RunnerID int64    `yaml:"runner_id,omitempty"`
-	Labels   []string `yaml:"labels"`
-	// Images maps a runs-on label to the image a Job with that label runs in when it names none.
-	Images map[string]string `yaml:"images"`
+	Server   string            `yaml:"server"`
+	Token    string            `yaml:"token"`
+	Name     string            `yaml:"name"`
+	RunnerID int64             `yaml:"runner_id,omitempty"`
+	Labels   []string          `yaml:"labels"`
+	Images   map[string]string `yaml:"images"`
 	// AllowedImages limits the `container:` a workflow may ask for; a trailing * matches a prefix. Empty allows any
 	// image. Images in Images are always allowed.
 	AllowedImages []string `yaml:"allowed_images"`
@@ -77,7 +73,6 @@ func (c *Config) Save(path string) error {
 	return os.Chmod(path, 0o600)
 }
 
-// The error is the reason the Job fails with.
 func (c *Config) ResolveImage(container string, runsOn []string) (string, error) {
 	if container != "" {
 		if err := validImage(container); err != nil {

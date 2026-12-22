@@ -153,7 +153,6 @@ func TestTeamService_SlugNormalisationAndUniqueness(t *testing.T) {
 		t.Errorf("old slug still resolves: %v", err)
 	}
 
-	// The slug is unique per organization, not globally.
 	otherOrg := newTeamEnv(t)
 	if _, err := otherOrg.teams.Create(ctx, otherOrg.orgID, otherOrg.ownerID, "Core Team", ""); err != nil {
 		t.Errorf("same name in another org: %v", err)

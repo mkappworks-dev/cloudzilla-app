@@ -92,7 +92,6 @@ func TestProjectStore_MoveCard_SameColumn_Down(t *testing.T) {
 	b := seedCard(t, s, cols[0], "B")
 	c := seedCard(t, s, cols[0], "C")
 	d := seedCard(t, s, cols[0], "D")
-	// [A=0, B=1, C=2, D=3] -> [B=0, C=1, A=2, D=3]
 
 	if err := s.MoveCard(context.Background(), projectID, a.ID, cols[0], 2); err != nil {
 		t.Fatalf("MoveCard: %v", err)
@@ -123,7 +122,6 @@ func TestProjectStore_MoveCard_SameColumn_Up(t *testing.T) {
 	b := seedCard(t, s, cols[0], "B")
 	c := seedCard(t, s, cols[0], "C")
 	d := seedCard(t, s, cols[0], "D")
-	// [A=0, B=1, C=2, D=3] -> [A=0, D=1, B=2, C=3]
 
 	if err := s.MoveCard(context.Background(), projectID, d.ID, cols[0], 1); err != nil {
 		t.Fatalf("MoveCard: %v", err)
@@ -155,7 +153,6 @@ func TestProjectStore_MoveCard_CrossColumn(t *testing.T) {
 	c := seedCard(t, s, cols[0], "C")
 	x := seedCard(t, s, cols[1], "X")
 	y := seedCard(t, s, cols[1], "Y")
-	// todo [A=0, B=1, C=2], doing [X=0, Y=1] -> todo [A=0, C=1], doing [X=0, B=1, Y=2]
 
 	if err := s.MoveCard(context.Background(), projectID, b.ID, cols[1], 1); err != nil {
 		t.Fatalf("MoveCard: %v", err)
@@ -182,7 +179,6 @@ func TestProjectStore_MoveCard_CrossColumn(t *testing.T) {
 	}
 }
 
-// The production path: the kanban JS always appends to the end of the list.
 func TestProjectStore_MoveCard_CrossColumn_AppendToEnd(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -195,7 +191,6 @@ func TestProjectStore_MoveCard_CrossColumn_AppendToEnd(t *testing.T) {
 	c2 := seedCard(t, s, cols[0], "c2")
 	c3 := seedCard(t, s, cols[1], "c3")
 	c4 := seedCard(t, s, cols[1], "c4")
-	// todo [c1=0, c2=1], doing [c3=0, c4=1] -> todo [c2=0], doing [c3=0, c4=1, c1=2]
 
 	if err := s.MoveCard(context.Background(), projectID, c1.ID, cols[1], 2); err != nil {
 		t.Fatalf("MoveCard: %v", err)
@@ -255,7 +250,6 @@ func TestProjectStore_MoveCard_SamePosition_NoChange(t *testing.T) {
 	}
 }
 
-// Source-side IDOR guard: the attacker presents the victim's cardID with their own projectID and column.
 func TestProjectStore_MoveCard_CrossProject_Rejected(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -278,8 +272,6 @@ func TestProjectStore_MoveCard_CrossProject_Rejected(t *testing.T) {
 	}
 }
 
-// Destination IDOR guard: the attacker moves their own card to a column in another project. Defense in depth, as
-// the service layer checks this too.
 func TestProjectStore_MoveCard_AttackerCardToVictimColumn_Rejected(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -389,7 +381,6 @@ func TestProjectStore_ListByRepoWithStats_Counts(t *testing.T) {
 	seedLinkedCard(t, s, cols[1], &closedIssue, nil)
 	seedLinkedCard(t, s, cols[1], nil, &mergedPull)
 	seedLinkedCard(t, s, cols[0], nil, &closedPull)
-	// Closed work in To do doesn't count and open work in the last column does: the board decides.
 	openInDone := seedIssueRow(t, db, repoID, ownerID, 5, "open")
 	seedLinkedCard(t, s, cols[1], &openInDone, nil)
 

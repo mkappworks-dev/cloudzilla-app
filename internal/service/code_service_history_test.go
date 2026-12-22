@@ -16,7 +16,6 @@ import (
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// historyFixture is a bare repository o/r.git under root whose main is built by the commit calls.
 type historyFixture struct {
 	t     *testing.T
 	root  string
@@ -112,8 +111,6 @@ const (
 	histMalith = "Malith <malith@corp.test>"
 )
 
-// historyShapes is main with a side branch merged in, commits on both edges of March 2026, and c5 amended: authored in
-// February, committed in March.
 func historyShapes(t *testing.T) *historyFixture {
 	f := newHistoryFixture(t)
 	same := func(name, who, when, msg string, parents ...plumbing.Hash) plumbing.Hash {
@@ -200,7 +197,6 @@ func TestFilterCommits_MergeParents(t *testing.T) {
 	}
 }
 
-// lineHistory is n commits on main, a day apart and ending at end, each authored by authorOf(i) with message msgOf(i).
 func lineHistory(t *testing.T, n int, end time.Time, authorOf func(int) string, msgOf func(int) string) *historyFixture {
 	f := newHistoryFixture(t)
 	var parent []plumbing.Hash
@@ -226,7 +222,6 @@ func TestFilterCommits_StopsAtTheCap(t *testing.T) {
 	if !res.truncated || res.scanned != 100 || len(res.commits) != 0 {
 		t.Errorf("scan = truncated %v, scanned %d, %d commits; want true, 100, 0", res.truncated, res.scanned, len(res.commits))
 	}
-	// A history exactly the cap's length ends on its own, so nothing was left unsearched.
 	f = lineHistory(t, 100, at("2026-06-01T12:00:00Z"), always(histRhea), always("commit"))
 	res, err = filterLog(context.Background(), f.repo, f.tipCommit(), commitquery.Parse("matches nothing"), 1, 30, historyScan{commits: 100, budget: time.Minute})
 	if err != nil || res.truncated || res.scanned != 100 {
@@ -277,7 +272,6 @@ func TestFilterCommits_SinceReadsPastRebasedCommits(t *testing.T) {
 }
 
 func TestFilterCommits_Paging(t *testing.T) {
-	// Every third commit is Daisy's: 100 of 300.
 	f := lineHistory(t, 300, at("2026-06-01T12:00:00Z"), func(i int) string {
 		if i%3 == 0 {
 			return histDaisy

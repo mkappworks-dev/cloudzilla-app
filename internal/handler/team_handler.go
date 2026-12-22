@@ -35,7 +35,6 @@ func (h *Handler) orgForTeams(w http.ResponseWriter, r *http.Request) (*model.Or
 	return org, claims, true
 }
 
-// A form error for HTMX when slot is set, JSON otherwise.
 func writeTeamError(w http.ResponseWriter, r *http.Request, slot string, err error) {
 	status, msg := http.StatusInternalServerError, "internal server error"
 	switch {

@@ -67,7 +67,6 @@ func (s *ExportStore) Create(ctx context.Context, userID int64, gap time.Duratio
 	return e, nil
 }
 
-// Latest is sql.ErrNoRows when userID has never asked.
 func (s *ExportStore) Latest(ctx context.Context, userID int64) (*model.AccountExport, error) {
 	return scanExport(s.db.QueryRowContext(ctx,
 		`SELECT `+exportColumns+` FROM account_exports WHERE user_id = $1 ORDER BY requested_at DESC, id DESC LIMIT 1`, userID))
@@ -79,8 +78,7 @@ func (s *ExportStore) Get(ctx context.Context, userID, id int64) (*model.Account
 		`SELECT `+exportColumns+` FROM account_exports WHERE id = $1 AND user_id = $2`, id, userID))
 }
 
-// A running export whose lease is older than stale is claimed again: its worker died. sql.ErrNoRows means there
-// is nothing to do.
+// A running export whose lease is older than stale is claimed again: its worker died.
 func (s *ExportStore) ClaimNext(ctx context.Context, stale time.Duration) (*model.AccountExport, error) {
 	return scanExport(s.db.QueryRowContext(ctx,
 		`UPDATE account_exports SET status = 'running', started_at = NOW()

@@ -226,7 +226,6 @@ templ Blob(data view.BlobData) {
 	}
 }
 
-// blobState opens a Markdown file on its preview unless ?plain=1 or a line anchor (#L12) asks for the code.
 func blobState(data view.BlobData) string {
 	view := "code"
 	if data.MarkdownHTML != "" && !data.Plain {

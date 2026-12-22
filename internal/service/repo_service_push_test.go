@@ -68,7 +68,7 @@ func (h *pushHistory) shallowLine(n int) plumbing.Hash {
 	return h.line(n, plumbing.NewHash("0123456789abcdef0123456789abcdef01234567"))
 }
 
-// added is newest first. A forced push drops commits main had.
+// added is newest first.
 type testPush struct {
 	old, new plumbing.Hash
 	added    []plumbing.Hash
@@ -165,8 +165,6 @@ func TestPushSummaries_UpdatedBranch(t *testing.T) {
 	}
 }
 
-// A walk through all of the old tip's history fails instead of summarizing
-// the push.
 func TestPushSummaries_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	for _, shape := range pushShapes {
 		t.Run(shape.name, func(t *testing.T) {

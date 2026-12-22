@@ -6,7 +6,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Unsigned commits render nothing. The popover ships in the page so opening it costs no request.
 templ SignatureBadge(r service.SignatureResult) {
 	@signatureWidget(r, false, false)
 }
@@ -16,7 +15,6 @@ templ SignatureBadgeFloating(r service.SignatureResult) {
 	@signatureWidget(r, true, false)
 }
 
-// A bare status glyph for dense rows such as blame.
 templ SignatureIcon(r service.SignatureResult) {
 	@signatureWidget(r, true, true)
 }

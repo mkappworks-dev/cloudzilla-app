@@ -34,7 +34,6 @@ func newPushRemote(t *testing.T, user, pass string) pushRemote {
 	return pushRemote{git: git, url: testutil.ServeGitHTTP(t, dir, user, pass)}
 }
 
-// seedPushHistory gives the local repo main (second), develop (first) and tag v1 (first).
 func (e mirrorEnv) seedPushHistory(t *testing.T) (first, second plumbing.Hash) {
 	t.Helper()
 	first = testutil.WriteCommit(t, e.git.Storer, "first")

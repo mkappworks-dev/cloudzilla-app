@@ -317,7 +317,6 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 		t.Errorf("ReviewStates = %v, want %v", states, want)
 	}
 
-	// Without a protection rule the same release PR with one approval reads as approved.
 	got, _, _ := s.ListFiltered(ctx, f.repoID, store.ListFilter{Review: "approved", Sort: "oldest"})
 	var nums []int
 	for _, p := range got {

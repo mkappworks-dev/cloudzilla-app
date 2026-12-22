@@ -32,8 +32,6 @@ func linkRefusal(owner, reason string) *RegistryError {
 	return regErr(http.StatusForbidden, RegCodeDenied, msg)
 }
 
-// A Repository named like the image's first path segment always wins, so a label can't claim a name that belongs to a
-// Repository.
 func (s *RegistryService) linkPending(ctx context.Context, userID int64, t uploadTarget, name string, doc *manifestDoc) error {
 	owner, image, err := s.resolveOwner(ctx, name)
 	if err != nil {
@@ -87,8 +85,6 @@ func (s *RegistryService) link(ctx context.Context, t uploadTarget, repoID int64
 	return err
 }
 
-// Returns "" when there is no label. A config over 1 MiB is refused unread: it only matters here, so a name-matched
-// push never pays for it.
 func (s *RegistryService) readSourceLabel(ctx context.Context, packageID int64, ownerName string, doc *manifestDoc) (string, error) {
 	if doc.Config == nil {
 		return "", nil
@@ -120,8 +116,6 @@ func (s *RegistryService) readSourceLabel(ctx context.Context, packageID int64, 
 	return cfg.Config.Labels[sourceLabel], nil
 }
 
-// parseSourceLabel reads "owner/repo" or a URL on this server's host, leniently: a ".git" suffix, a trailing "/",
-// a path below the repository and the host's case are all fine. Another host's URL is not ours to resolve.
 func (s *RegistryService) parseSourceLabel(label string) (owner, repo string, ok bool) {
 	label = strings.TrimSpace(label)
 	path, exact := label, true

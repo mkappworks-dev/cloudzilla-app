@@ -19,7 +19,6 @@ func mergeableText(f *service.BranchFile) bool {
 	return f != nil && editRefusal(f) == ""
 }
 
-// Returns nil when the blob is gone or not text.
 func (h *Handler) openedText(ctx context.Context, owner, repoName, openedSHA string) *service.BranchFile {
 	f, err := h.Services.Code.GetBlobByHash(ctx, owner, repoName, openedSHA, maxEditFileBytes)
 	if err != nil || !mergeableText(f) {
@@ -28,7 +27,6 @@ func (h *Handler) openedText(ctx context.Context, owner, repoName, openedSHA str
 	return f
 }
 
-// Returns nil when either side isn't text.
 func (h *Handler) upstreamDiff(ctx context.Context, owner, repoName, path, openedSHA string, current *service.BranchFile) *service.FileDiff {
 	if !mergeableText(current) {
 		return nil
@@ -41,7 +39,7 @@ func (h *Handler) upstreamDiff(ctx context.Context, owner, repoName, path, opene
 	return &d
 }
 
-// ours is the textarea's text with LF line breaks; current is nil when the path holds no file now.
+// ours is the textarea's text with LF line breaks.
 func (h *Handler) recoverEdit(ctx context.Context, owner, repoName, ref, path, openedSHA, ours string, current *service.BranchFile) editConflict {
 	out := editConflict{Content: ours}
 	switch {

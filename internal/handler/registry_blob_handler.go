@@ -217,7 +217,6 @@ func (h *Handler) registryGetBlob(w http.ResponseWriter, r *http.Request, route 
 	_, _ = io.CopyN(w, rc, end-start+1)
 }
 
-// Accepts a single "bytes=a-b", "bytes=a-" or "bytes=-n" range.
 func parseByteRange(spec string, size int64) (start, end int64, ok bool) {
 	rest, found := strings.CutPrefix(spec, "bytes=")
 	if !found || strings.Contains(rest, ",") {

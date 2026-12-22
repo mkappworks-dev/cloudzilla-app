@@ -14,8 +14,7 @@ type SecretScanStore struct{ db *sql.DB }
 
 func NewSecretScanStore(db *sql.DB) *SecretScanStore { return &SecretScanStore{db: db} }
 
-// Takes a scan that is pending, failed or running under an expired lease. A failed scan carries its retry time in
-// lease_until, so it is invisible until then. ok is false when none is due.
+// A failed scan carries its retry time in lease_until, so it is invisible until then.
 func (s *SecretScanStore) Claim(ctx context.Context, lease time.Duration) (repoID int64, ok bool, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`UPDATE repo_secret_scans SET state = 'running', lease_until = NOW() + make_interval(secs => $1)
@@ -69,7 +68,6 @@ func (s *SecretScanStore) Fail(ctx context.Context, repoID int64, msg string, re
 	return nil
 }
 
-// incomplete means the last scan stopped at its budget. A repository with no row reads as done.
 func (s *SecretScanStore) State(ctx context.Context, repoID int64) (state string, incomplete bool, err error) {
 	err = s.db.QueryRowContext(ctx, `SELECT state, incomplete FROM repo_secret_scans WHERE repo_id = $1`, repoID).Scan(&state, &incomplete)
 	if errors.Is(err, sql.ErrNoRows) {

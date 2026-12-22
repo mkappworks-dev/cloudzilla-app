@@ -19,7 +19,6 @@ type RegisterResponse struct {
 	Token    string `json:"token"`
 }
 
-// The labels may narrow what the runner offers to a subset of those it registered with.
 type ClaimRequest struct {
 	Labels []string `json:"labels"`
 }
@@ -64,7 +63,6 @@ type JobSpec struct {
 	Token string `json:"token"`
 }
 
-// Continue is false when the Job was cancelled, finished or revoked.
 type HeartbeatResponse struct {
 	Continue bool `json:"continue"`
 }
@@ -80,7 +78,6 @@ type FinishRequest struct {
 
 const MaxLogChunkBytes = 1 << 20
 
-// Truncated tells the runner to stop sending: the Job reached its log cap.
 type LogResponse struct {
 	Truncated bool `json:"truncated"`
 }

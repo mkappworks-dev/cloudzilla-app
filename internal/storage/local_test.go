@@ -21,7 +21,6 @@ func TestLocalBackend_Conformance(t *testing.T) {
 	storagetest.Run(t, b, "suite")
 }
 
-// A symlink planted inside the root must not let a key reach a file outside it.
 func TestLocalBackend_SymlinkCannotEscapeRoot(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "root")

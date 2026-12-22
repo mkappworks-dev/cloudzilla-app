@@ -140,13 +140,11 @@ func (s *LanguageService) storeEntry(key langCacheKey, e cacheEntry) {
 	})
 }
 
-// Percent is an integer; sum may be ≤ 100 due to rounding.
 type LangPercent struct {
 	Name    string
 	Percent int
 }
 
-// Drops languages contributing less than 1%.
 func (s *LanguageService) Percentages(ctx context.Context, repo *model.Repository, ref string) ([]LangPercent, error) {
 	comp, err := s.Composition(ctx, repo, ref)
 	if err != nil {
@@ -155,7 +153,6 @@ func (s *LanguageService) Percentages(ctx context.Context, repo *model.Repositor
 	return rankLanguages(comp, 0), nil
 }
 
-// Ties go to the alphabetically first language. Returns ("", nil) when no recognised code is found.
 func (s *LanguageService) TopLanguageFor(ctx context.Context, repo *model.Repository, ref string) (string, error) {
 	comp, err := s.Composition(ctx, repo, ref)
 	if err != nil {

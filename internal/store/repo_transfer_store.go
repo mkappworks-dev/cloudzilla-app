@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Covers a transfer that never existed, has ended or has expired: none of them can be acted on.
 var ErrTransferNotFound = errors.New("repository transfer not found or expired")
 
 // Expired rows are never swept: they read as gone, and the next transfer of
@@ -30,8 +29,7 @@ func NewRepoTransferStore(db *sql.DB) *RepoTransferStore {
 	return &RepoTransferStore{db: db}
 }
 
-// Replaces any earlier transfer of the same repository. Like UpdateOwner, it refuses with ErrRepoChanged unless the
-// repo is still live under ownerName, the owner it was read with.
+// Like UpdateOwner, refuses with ErrRepoChanged unless the repo is still live under ownerName, the owner it was read with.
 func (s *RepoTransferStore) Create(ctx context.Context, t *model.RepoTransfer, ownerName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -94,8 +92,7 @@ func (s *RepoTransferStore) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
-// Runs in one transaction, so a transfer cancelled, declined or expired meanwhile moves nothing. The row must still be
-// live as oldOwnerName/repoName, which becomes an alias.
+// One transaction, so a transfer cancelled, declined or expired meanwhile moves nothing.
 func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, oldOwnerName, repoName, newOwnerName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

@@ -19,8 +19,7 @@ import (
 var ErrProjectNotFound = errors.New("project not found")
 var ErrForbidden = errors.New("forbidden")
 
-// ErrCardTargetNotFound covers an issue or pull request that is missing or lives
-// in another repository; the two read alike so ids elsewhere can't be probed.
+// A missing target and one in another repository read alike so ids elsewhere can't be probed.
 var ErrCardTargetNotFound = errors.New("issue or pull request not found in this repository")
 
 var (
@@ -38,7 +37,6 @@ const (
 	MaxCardLabels           = 50
 )
 
-// Re-exported so handlers can map it to 400.
 var ErrInvalidPosition = store.ErrInvalidPosition
 
 type ProjectService struct {
@@ -64,8 +62,6 @@ type ProjectListView struct {
 
 func (v ProjectListView) IsClosed() bool { return v.ClosedAt != nil }
 
-// The percentage of cards in the board's last column. It is 0 when the board has no cards, in which case the bar is
-// hidden.
 func (v ProjectListView) Progress() int {
 	if v.CardCount == 0 {
 		return 0
@@ -79,7 +75,6 @@ type ProjectList struct {
 	ClosedCount int
 }
 
-// status is "open", "closed" or "" for all.
 func (s *ProjectService) ListByRepoWithStats(ctx context.Context, owner, repoName, status, query string) (*ProjectList, error) {
 	repo, err := s.repos.Get(ctx, owner, repoName)
 	if err != nil {
@@ -249,8 +244,7 @@ func (s *ProjectService) CreateCard(ctx context.Context, projectID, columnID, us
 	return card, nil
 }
 
-// A card without a title is only valid as a bare link, and only where linkOnlyOK says so. An assignee in current may
-// stay even after losing repo access, so the card modal can save around a stale one.
+// An assignee in current may stay even after losing repo access, so the card modal can save around a stale one.
 func (s *ProjectService) validateDetails(ctx context.Context, repo *model.Repository, d model.CardDetails, linkOnlyOK bool, current []model.CardUser) error {
 	if err := checkCardShape(d, linkOnlyOK); err != nil {
 		return err
@@ -270,7 +264,6 @@ func (s *ProjectService) validateDetails(ctx context.Context, repo *model.Reposi
 	return s.checkLabels(ctx, repo, d.LabelIDs)
 }
 
-// checkCardShape is the part of validateDetails that needs no other table.
 func checkCardShape(d model.CardDetails, linkOnlyOK bool) error {
 	if d.IssueID != nil && d.PullID != nil {
 		return ErrInvalidCard
@@ -424,14 +417,11 @@ func (s *ProjectService) UpdateCardDetails(ctx context.Context, projectID, cardI
 
 type CardFieldsView struct {
 	model.ProjectCard
-	// DescriptionHTML is the description rendered like the board's, with #N linked for the caller.
 	DescriptionHTML string           `json:"description_html"`
 	Assignees       []model.CardUser `json:"assignees"`
 	Labels          []model.Label    `json:"labels"`
 }
 
-// The merged card is checked by the same rules as UpdateCardDetails, against the state stored under the card's row
-// lock.
 func (s *ProjectService) UpdateCardFields(ctx context.Context, projectID, cardID, userID int64, p model.CardPatch) (*CardFieldsView, error) {
 	repo, err := s.repoForProject(ctx, projectID)
 	if err != nil {
@@ -534,7 +524,6 @@ func (s *ProjectService) SearchCardTargets(ctx context.Context, projectID, userI
 	return s.projects.SearchCardTargets(ctx, repo.ID, query, number, cardTargetLimit)
 }
 
-// A nil viewer is anonymous.
 func (s *ProjectService) ListColumnsWithCards(ctx context.Context, projectID int64, viewerID *int64) ([]ColumnWithCards, error) {
 	cols, err := s.projects.ListColumns(ctx, projectID)
 	if err != nil {
@@ -559,23 +548,21 @@ type ColumnWithCards struct {
 	Cards  []model.ProjectCard
 }
 
-// Title is the card's own title when it has one, else the linked issue or PR title. Number and State describe the
-// linked item for issue and pull cards (0 and "" otherwise); LinkKind, LinkNumber and LinkState describe the link even
-// when a custom title makes Kind "note". Kind "hidden" is a plain card for a private issue the viewer can't see: every
-// other field is empty.
+// The Link fields describe the link even when a custom title makes Kind "note". Kind "hidden" is a plain card for a
+// private issue the viewer can't see: every other field is empty.
 type KanbanCardView struct {
 	ID              int64
 	Title           string
 	Number          int
-	State           string // "open" | "closed" | "merged" | "" (note)
-	Kind            string // "issue" | "pull" | "note" | "hidden"
+	State           string
+	Kind            string
 	Description     string
 	DescriptionHTML string
 	DueDate         string // 2006-01-02, empty when unset
 	Overdue         bool
 	Assignees       []model.CardUser
 	Labels          []model.Label
-	LinkKind        string // "issue" | "pull" | "" (unlinked)
+	LinkKind        string
 	LinkID          int64
 	LinkNumber      int
 	LinkState       string
@@ -590,8 +577,7 @@ type KanbanCardView struct {
 // query's parameter limit; refs past it render as plain text.
 const maxRefs = 200
 
-// RefKinds maps each #N in bodies to "issues" or "pulls", for markdown.RenderWithRefs. A number viewerID can't see an
-// issue or pull request for is absent.
+// A number viewerID can't see an issue or pull request for is absent.
 func (s *ProjectService) RefKinds(ctx context.Context, repoID int64, viewerID *int64, bodies ...string) (map[int]string, error) {
 	return s.projects.RefKinds(ctx, repoID, refNumbers(bodies), viewerID)
 }
@@ -614,7 +600,6 @@ func refNumbers(notes []string) []int {
 	return nums
 }
 
-// cardOverdue: a card whose linked item is already resolved is never overdue.
 func cardOverdue(due *time.Time, linkState string, today time.Time) bool {
 	if due == nil || linkState == "closed" || linkState == "merged" {
 		return false
@@ -634,7 +619,6 @@ type linkedPeople struct {
 	assignees map[int64][]model.CardUser
 }
 
-// loadLinkedPeople costs one query per table however many cards share the board.
 func (s *ProjectService) loadLinkedPeople(ctx context.Context, kind string, ids []int64) (linkedPeople, error) {
 	labels, err := s.projects.LinkedLabels(ctx, kind, ids)
 	if err != nil {

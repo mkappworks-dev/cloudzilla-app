@@ -41,7 +41,6 @@ type semver struct {
 	pre  []string
 }
 
-// semverScheme is SemVer 2.0 with Go's optional "v" prefix; build metadata is ignored.
 var semverScheme = versionScheme{parse: func(s string) (parsedVersion, bool) {
 	v, ok := parseSemver(s)
 	return v, ok

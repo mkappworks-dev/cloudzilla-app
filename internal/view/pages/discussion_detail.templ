@@ -268,7 +268,6 @@ templ DiscussionLabelsFragment(owner, repoName string, number int, labels, allLa
 	@discussionHeaderLabels(labels, true)
 }
 
-// The wrapper lets a new reply refresh both the header meta count and the timeline heading out of band.
 templ discussionReplyCount(elemID string, n int, oob bool) {
 	<span id={ elemID } if oob { hx-swap-oob="true" }>{ components.Count(n, "reply", "replies") }</span>
 }
@@ -292,8 +291,7 @@ func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.Re
 	return nil
 }
 
-// Posting the form swaps the whole thread back, which closes the form. replyTo, from ?reply_to=, server-renders the form
-// open for that reply, so Reply works without Alpine.
+// replyTo, from ?reply_to=, server-renders the form open for that reply, so Reply works without Alpine.
 templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, answered, canReply bool, replyTo int64) {
 	{{ rootID := strconv.FormatInt(thread.Root.ID, 10) }}
 	{{ repliesURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
@@ -373,8 +371,6 @@ func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-box-" + strconv.FormatInt(root, 10)
 }
 
-// Only a top-level reply can be marked as the answer. A discussion has one answer, so once it is answered, marking another
-// reply replaces it and the button says so.
 templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable, answered, canReply bool) {
 	{{ patchURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) }}
 	{{ topLevel := !reply.ParentID.Valid }}
@@ -448,7 +444,6 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 	</article>
 }
 
-// The thread is appended to #discussion-timeline for a new top-level reply, else swapped over its old self.
 templ DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, signedIn, answerable, answered bool) {
 	@discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, answered, signedIn, 0)
 	@discussionReplyCount("discussion-reply-count-meta", replyCount, true)
