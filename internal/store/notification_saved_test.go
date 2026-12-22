@@ -30,14 +30,12 @@ func TestNotificationStore_SavedThreads(t *testing.T) {
 	solo := mk(userID, "", 3)
 	theirs := mk(actorID, model.ThreadKindIssue, 1)
 
-	// Their id and a row that names no thread save nothing.
 	if err := ns.SaveThreads(ctx, userID, []int64{kept.ID, solo.ID, theirs.ID}); err != nil {
 		t.Fatalf("SaveThreads: %v", err)
 	}
 	if err := ns.SaveThreads(ctx, userID, []int64{kept.ID}); err != nil {
 		t.Fatalf("saving twice must be a no-op: %v", err)
 	}
-	// A later notification on the saved thread is saved too.
 	later := mk(userID, model.ThreadKindIssue, 1)
 
 	saved, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterSaved}, 25, 0)
@@ -57,7 +55,6 @@ func TestNotificationStore_SavedThreads(t *testing.T) {
 		}
 	}
 
-	// The sweep keeps a saved thread's read notifications and deletes the rest.
 	if _, err := ns.DeleteReadBefore(ctx, time.Now().Add(time.Hour), 100); err != nil {
 		t.Fatalf("DeleteReadBefore: %v", err)
 	}
@@ -70,7 +67,6 @@ func TestNotificationStore_SavedThreads(t *testing.T) {
 		t.Errorf("after the sweep %v remain, want the saved thread's two and neither the unsaved thread nor the solo row", ids)
 	}
 
-	// Unsaving lets it expire again.
 	if err := ns.UnsaveThreads(ctx, userID, []int64{later.ID}); err != nil {
 		t.Fatalf("UnsaveThreads: %v", err)
 	}

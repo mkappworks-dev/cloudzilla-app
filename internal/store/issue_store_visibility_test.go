@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -35,7 +35,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 
 	suffix := testutil.UniqueSuffix(t)
 
-	// Create owner user.
 	var ownerID int64
 	err := db.QueryRowContext(ctx,
 		`INSERT INTO users (username, email, password_hash, is_superadmin)
@@ -46,7 +45,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 		t.Fatalf("insert owner: %v", err)
 	}
 
-	// Create non-member user.
 	var nonMemberID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO users (username, email, password_hash, is_superadmin)
@@ -58,7 +56,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 	}
 	defer testutil.DeleteUsers(t, db, ownerID, nonMemberID)
 
-	// Create repo owned by ownerID.
 	var repoID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private)
@@ -69,7 +66,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// Insert public issue.
 	var pubIssueID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility)
@@ -80,7 +76,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 		t.Fatalf("insert public issue: %v", err)
 	}
 
-	// Insert private issue authored by owner.
 	var privIssueID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility)
@@ -93,7 +88,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 
 	issueStore := store.NewIssueStore(db)
 
-	// Anonymous caller — only public visible.
 	anonIssues, err := issueStore.ListByRepo(ctx, repoID, nil, nil, 1, 50)
 	if err != nil {
 		t.Fatalf("ListByRepo (anon): %v", err)
@@ -105,7 +99,6 @@ func TestListIssues_VisibilityFilter(t *testing.T) {
 		t.Errorf("anon: expected public issue, got visibility=%q", anonIssues[0].Visibility)
 	}
 
-	// Owner — sees both.
 	ownerIssues, err := issueStore.ListByRepo(ctx, repoID, nil, &ownerID, 1, 50)
 	if err != nil {
 		t.Fatalf("ListByRepo (owner): %v", err)

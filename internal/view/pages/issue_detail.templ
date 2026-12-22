@@ -239,8 +239,8 @@ templ IssueDetail(data view.IssueDetailData) {
 	}
 }
 
-// issueEditingBar stands in for the comment composer while the title and description are being edited. The composer
-// stays in the DOM, hidden, so a draft survives; the form's presence is the signal, so Save and Cancel need no event.
+// Stands in for the comment composer while the title and description are being edited. The composer stays in the DOM,
+// hidden, so a draft survives; the form's presence is the signal, so Save and Cancel need no event.
 templ issueEditingBar(open bool) {
 	<div class="hidden group-has-[#issue-edit-form]/issue:flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
 		<p class="text-[13px] text-muted-foreground flex-1">Finish editing to comment.</p>
@@ -254,8 +254,6 @@ templ issueEditingBar(open bool) {
 	</div>
 }
 
-// MaintainerSection renders the pin/lock controls. The pin/lock handlers
-// re-render and swap it in place (no page reload).
 templ MaintainerSection(owner, repoName string, number int, pinned, locked bool) {
 	{{ pinURL := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/pin" }}
 	{{ lockURL := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/lock" }}
@@ -284,15 +282,11 @@ templ MaintainerSection(owner, repoName string, number int, pinned, locked bool)
 	</section>
 }
 
-// MaintainerFragment is the pin/lock toggle response: the re-rendered section
-// plus an out-of-band swap that keeps the header "Locked" badge in sync.
 templ MaintainerFragment(owner, repoName string, number int, pinned, locked bool) {
 	@MaintainerSection(owner, repoName, number, pinned, locked)
 	@issueLockedBadge(locked, true)
 }
 
-// issueLockedBadge renders the header "Locked" pill in a stable wrapper so the
-// lock toggle can refresh it via an out-of-band swap (oob=true).
 templ issueLockedBadge(locked, oob bool) {
 	<span id="issue-locked-badge" class="empty:hidden" if oob { hx-swap-oob="true" }>
 		if locked {
@@ -303,8 +297,6 @@ templ issueLockedBadge(locked, oob bool) {
 	</span>
 }
 
-// maintainerToggle is a full-width sidebar button for a maintainer-only issue
-// action (pin/lock). On success the handler swaps #maintainer-section in place.
 templ maintainerToggle(endpoint, action, label string) {
 	<button
 		type="button"

@@ -6,7 +6,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SecretTypes is the filter's order: the labels are the scanner's pattern ids, spelled for people.
+// In the filter's order; the ids are the scanner's pattern ids.
 var SecretTypes = []struct{ ID, Label string }{
 	{"aws_access_key_id", "AWS access key ID"},
 	{"private_key", "Private key"},
@@ -15,13 +15,11 @@ var SecretTypes = []struct{ ID, Label string }{
 	{"generic_api_key", "Generic API key"},
 }
 
-// SecretBlock is a web commit refused by push protection, for the editor's alert.
 type SecretBlock struct {
 	TypeLabel, Path string
 	Line, More      int
-	// Revoked marks a Cloudzilla token the instance deleted: there is nothing to allow.
-	Revoked  bool
-	AlertURL string
+	Revoked         bool
+	AlertURL        string
 }
 
 func SecretTypeLabel(id string) string {
@@ -45,8 +43,6 @@ func SecretResolutionLabel(resolution string) string {
 	return resolution
 }
 
-// SecretHintDisplay spells the stored hint: the first and last four characters get an ellipsis between them, and a
-// private key's key kind becomes its header line.
 func SecretHintDisplay(secretType, hint string) string {
 	if secretType == "private_key" {
 		if hint == "PRIVATE" {
@@ -91,23 +87,20 @@ type SecretAlertsData struct {
 	Type            string
 	// OpenCount is the open alerts a ref reaches, the number the repository's Security tab shows; BlockedCount is the
 	// open ones no ref reaches yet.
-	OpenCount    int
-	BlockedCount int
-	ClosedCount  int
-	// HistoryScanning is true until the one-time scan of existing commits has finished; HistoryIncomplete, once it
-	// stopped at its time or size budget and may have missed older commits.
+	OpenCount         int
+	BlockedCount      int
+	ClosedCount       int
 	HistoryScanning   bool
 	HistoryIncomplete bool
-	// PushProtection is secret_scanning.push_protection: whether a push that adds a secret is refused.
-	PushProtection bool
-	TypeOptions    []SecretTypeOption
-	Rows           []SecretAlertRow
-	OpenTabURL     string
-	BlockedTabURL  string
-	ClosedTabURL   string
-	Page           int
-	PrevURL        string
-	NextURL        string
+	PushProtection    bool
+	TypeOptions       []SecretTypeOption
+	Rows              []SecretAlertRow
+	OpenTabURL        string
+	BlockedTabURL     string
+	ClosedTabURL      string
+	Page              int
+	PrevURL           string
+	NextURL           string
 }
 
 type SecretSnippetView struct {
@@ -115,10 +108,8 @@ type SecretSnippetView struct {
 	CommitShort string
 	FileURL     string
 	Lines       []SecretSnippetViewLine
-	// Gone is set when the commit or file is no longer in the repository.
-	Gone bool
-	// NoCommit is set for an alert from a web edit that was refused: there never was a commit.
-	NoCommit bool
+	Gone        bool
+	NoCommit    bool
 }
 
 type SecretSnippetViewLine struct {
@@ -134,15 +125,11 @@ type SecretEventView struct {
 	CommitShort string
 	CommitURL   string
 	Ref         string
-	// Detail is a resolution label or "history scan".
-	Detail string
-	When   time.Time
-	// Count is how many consecutive rejections a folded blocked event stands for; 0 or 1 is a single one.
-	Count int
+	Detail      string
+	When        time.Time
+	Count       int
 }
 
-// FoldBlockedEvents merges each run of adjacent blocked events by the same actor and ref into one event carrying the
-// run's count and its latest time. Events keep their input order, so any other event splits a run.
 func FoldBlockedEvents(events []SecretEventView) []SecretEventView {
 	out := make([]SecretEventView, 0, len(events))
 	for _, ev := range events {
@@ -174,18 +161,17 @@ type SecretLocationView struct {
 
 type SecretAlertData struct {
 	BasePage
-	Owner, RepoName string
-	ListURL         string
-	ActionURL       string
-	Number          int
-	TypeID          string
-	TypeLabel       string
-	Hint            string
-	Closed          bool
-	Blocked         bool
-	AutoRevoked     bool
-	Incomplete      bool
-	// CanAllow is false for a Cloudzilla token: it is revoked, not allowed.
+	Owner, RepoName  string
+	ListURL          string
+	ActionURL        string
+	Number           int
+	TypeID           string
+	TypeLabel        string
+	Hint             string
+	Closed           bool
+	Blocked          bool
+	AutoRevoked      bool
+	Incomplete       bool
 	CanAllow         bool
 	ResolutionLabel  string
 	CommitShort      string
@@ -205,8 +191,6 @@ type SecretAlertData struct {
 	DefaultCommitURL string
 }
 
-// SecretHowToFix is the numbered list on the alert page. A token is revoked by the instance itself, so its steps differ.
-// An edit refused before it was committed left nothing in history, so its steps don't warn about clones.
 func SecretHowToFix(secretType string, committed bool) []string {
 	stays := func(what string) string {
 		if committed {

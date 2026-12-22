@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"html"
+	"maps"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -59,9 +60,8 @@ func hxTargets(out string) []string {
 	return targets
 }
 
-// targetedID returns the id an hx-target selects. htmx hands the selector to
-// querySelector, which reads an unescaped '.' as a class and rejects a '/', so
-// only "#" plus a plain CSS identifier can reach an element whose id is a path.
+// htmx hands the selector to querySelector, which reads an unescaped '.' as a class and rejects a '/', so only "#" plus a
+// plain CSS identifier can reach an element whose id is a path.
 func targetedID(t *testing.T, selector string) string {
 	t.Helper()
 	m := plainIDSelector.FindStringSubmatch(selector)
@@ -98,8 +98,6 @@ func modifiedFile(path string) service.FileDiff {
 	}
 }
 
-// insertedLineFile adds a line above a context line, which makes that context
-// line 2 of the base file but line 3 of the head file.
 func insertedLineFile(path string) service.FileDiff {
 	return service.FileDiff{
 		OldPath: path,
@@ -117,10 +115,10 @@ func insertedLineFile(path string) service.FileDiff {
 }
 
 type diffRow struct {
-	code        string   // the line without its +/-/space marker
-	gutter      string   // the line number shown beside it
-	commentLine string   // the line its "+" button opens a form for
-	threads     []string // comment bodies rendered right below it
+	code        string
+	gutter      string
+	commentLine string
+	threads     []string
 }
 
 func diffRows(t *testing.T, out string) []diffRow {
@@ -217,8 +215,6 @@ func TestPRFileDiff_RowsCarryTheirHeadFileLine(t *testing.T) {
 	}
 }
 
-// A right-side comment's line is a head-file line, so its thread renders once,
-// under the row with that head-file line.
 func TestPRFileDiff_ThreadsRenderUnderTheirHeadFileLine(t *testing.T) {
 	data := filesData(map[view.LineCommentKey][]view.RenderedThread{
 		{Side: "right", Path: "src/app.go", Line: 2}: {thread(1, "right", "src/app.go", 2, "on the added line")},
@@ -240,9 +236,6 @@ func TestPRFileDiff_ThreadsRenderUnderTheirHeadFileLine(t *testing.T) {
 	}
 }
 
-// A left-side comment's line is a base-file line, so its thread renders under
-// the deleted or context row showing that line, below any right-side thread
-// there, and never under the head-file line with the same number.
 func TestPRFileDiff_LeftSideThreadsRenderUnderTheirBaseFileLine(t *testing.T) {
 	data := filesData(map[view.LineCommentKey][]view.RenderedThread{})
 	var id int64
@@ -300,7 +293,6 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	form := renderHTML(t, fragments.LineCommentForm(view.LineCommentFormFragData{
 		Owner: "acme", RepoName: "widgets", PullNumber: 7, Path: path, Line: line, Side: "right",
 	}))
-	// The form's own target, then its editor's Preview tab.
 	formTargets := hxTargets(form)
 	if len(formTargets) != 2 || !strings.HasSuffix(formTargets[1], "-preview") {
 		t.Fatalf("form hx-targets = %q, want the row and the preview pane", formTargets)
@@ -334,8 +326,6 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	}
 }
 
-// A deleted row's "+" asks for the left-side form at the old line, and the thread posted from it lands in the slot
-// under that row.
 func TestPRFileDiff_DeletedRowOffersALeftSideForm(t *testing.T) {
 	const path = "src/app.go"
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile(path)))
@@ -382,11 +372,9 @@ func TestPRFileDiff_LeftThreadRendersUnderTheDeletedRow(t *testing.T) {
 
 func TestPRFileDiff_GutterButtonRevealsOnHoverAndFocus(t *testing.T) {
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile("src/app.go")))
-	requireContains(t, page, "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100", `aria-label="Comment on deleted line 2"`)
+	requireContains(t, page, `class="line-comment-button"`, `aria-label="Comment on deleted line 2"`)
 }
 
-// The "+" button must hand the form handler the exact path, including
-// characters that delimit a query string or start a fragment.
 func TestPRFileDiff_AddCommentURLKeepsThePath(t *testing.T) {
 	const path = "docs/R&D#1+2.md"
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile(path)))
@@ -466,14 +454,45 @@ func TestPRFileSplitDiff_PlainCellsKeepTheWholeLineColor(t *testing.T) {
 	)
 }
 
-func TestPRFileSplitDiff_NewFileRendersHighlightedLines(t *testing.T) {
+func TestPullFiles_NewFileRendersOneTableForBothViews(t *testing.T) {
 	f := highlightedModifiedFile()
 	f.IsNew = true
-	out := renderHTML(t, prFileSplitDiff(filesData(nil), f))
-	requireContains(t, out,
-		`<span class="text-success">+</span>`+hlAdd+`</td>`,
-		`whitespace-pre text-foreground/85"> func main() {}</td>`,
-	)
+	data := filesData(nil)
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{f}}
+	out := renderHTML(t, pullFilesBody(data))
+	if strings.Contains(out, `class="diff-split"`) || strings.Contains(out, `class="diff-unified"`) {
+		t.Errorf("a new file must not depend on the view toggle: %s", out)
+	}
+	if n := strings.Count(out, hlAdd); n != 1 {
+		t.Errorf("added line rendered %d times, want 1", n)
+	}
+}
+
+// static/diff-threads.js moves a thread to the split row that names its line, so every commentable line needs one.
+func TestPRFileDiff_BothViewsNameTheSameLinesAndOfferComments(t *testing.T) {
+	unified := renderHTML(t, prFileDiff(filesData(nil), modifiedFile("app.go")))
+	split := renderHTML(t, prFileSplitDiff(filesData(nil), modifiedFile("app.go")))
+	names := func(out, attr string) map[string]bool {
+		set := map[string]bool{}
+		for _, m := range regexp.MustCompile(attr+`="([^"]*)"`).FindAllStringSubmatch(out, -1) {
+			for _, k := range strings.Fields(m[1]) {
+				set[k] = true
+			}
+		}
+		return set
+	}
+	lines := names(unified, "data-lines")
+	if len(lines) == 0 || !maps.Equal(lines, names(split, "data-lines")) {
+		t.Errorf("unified rows name %v, split rows name %v", lines, names(split, "data-lines"))
+	}
+	for k := range names(unified, "data-line") {
+		if !lines[k] {
+			t.Errorf("comment slot %s has no row to sit under", k)
+		}
+	}
+	if u, s := names(unified, "hx-target"), names(split, "hx-target"); len(u) == 0 || !maps.Equal(u, s) {
+		t.Errorf("comment buttons target %v in unified and %v in split", u, s)
+	}
 }
 
 func TestPullFiles_ShowsUnresolvedCountsInTheFileListAndSummary(t *testing.T) {

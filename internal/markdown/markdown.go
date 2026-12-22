@@ -20,10 +20,8 @@ import (
 	"github.com/yuin/goldmark/v2/util"
 )
 
-// linkSanitizer is a goldmark AST transformer that rewrites links whose
-// destination uses a dangerous scheme (javascript:, vbscript:, data:) to "#".
-// It must run before rendering so the default goldmark HTML renderer emits the
-// sanitised href without any additional logic.
+// Rewrites links with a dangerous scheme (javascript:, vbscript:, data:) to "#". It must run before rendering so the
+// default goldmark HTML renderer emits the sanitised href.
 type linkSanitizer struct{}
 
 func (t *linkSanitizer) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
@@ -41,6 +39,35 @@ func (t *linkSanitizer) Transform(doc *ast.Document, reader text.Reader, _ parse
 		if img, ok := n.(*ast.Image); ok {
 			if hasDangerousScheme(img.Destination.Value(source)) {
 				img.Destination = text.NewSingleLineValueFromString("", text.IdentityDecoder)
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+}
+
+const headingIDPrefix = "user-content-"
+
+// Without the prefix a comment's heading could take an id the page uses, such as a dialog button or an htmx target,
+// because the first element with an id wins.
+type headingIDPrefixer struct{}
+
+func (t *headingIDPrefixer) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
+	source := reader.Source()
+	headings := map[string]bool{}
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if h, ok := n.(*ast.Heading); ok && entering {
+			if v, ok := h.Attribute("id"); ok {
+				id := v.Str(source)
+				headings[id] = true
+				h.SetAttribute("id", text.NewMultiLineValueFromString(headingIDPrefix+id, text.IdentityDecoder))
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if link, ok := n.(*ast.Link); ok && entering {
+			if id, ok := strings.CutPrefix(link.Destination.Value(source), "#"); ok && headings[id] {
+				link.Destination = text.NewSingleLineValueFromString("#"+headingIDPrefix+id, text.IdentityDecoder)
 			}
 		}
 		return ast.WalkContinue, nil
@@ -74,8 +101,8 @@ func renderMermaid(next ghtml.NodeRenderer) ghtml.NodeRenderer {
 	})
 }
 
-// labelTasks names the checkbox of a task list item. goldmark writes it without a label, and the item's text can't be
-// one: it may hold links, which a label must not wrap.
+// goldmark writes a task list checkbox without a label, and the item's text can't be one: it may hold links, which a
+// label must not wrap.
 func labelTasks(next ghtml.NodeRenderer) ghtml.NodeRenderer {
 	return ghtml.NodeRendererFunc(func(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 		status, isTask := extension.TaskStatusOf(node.Parent())
@@ -98,16 +125,15 @@ func labelTasks(next ghtml.NodeRenderer) ghtml.NodeRenderer {
 	})
 }
 
-// Highlighting is capped per document because Render runs uncached on every
-// view of user-written content; a request's budget from highlight.WithBudget
-// caps a page of many documents on top. highlightBytes is a variable only so export_test.go can shrink it.
+// Capped per document because Render runs uncached on every view of user-written content; a request's budget from
+// highlight.WithBudget caps a page of many documents on top. highlightBytes is a variable only so export_test.go can
+// shrink it.
 var highlightBytes = 256 << 10
 
 const highlightTime = 250 * time.Millisecond
 
-// highlightCode renders fenced blocks in a known language as token spans. It
-// writes the whole block on entering, so exit must not emit a second close. The
-// choice is remembered because a highlight can fall back to plain at its budget.
+// Writes the whole block on entering, so exit must not emit a second close. The choice is remembered because a
+// highlight can fall back to plain at its budget.
 func highlightCode(budget *highlight.Budget) ghtml.NodeRendererDecorator {
 	highlighted := map[ast.Node]bool{}
 	return func(next ghtml.NodeRenderer) ghtml.NodeRenderer {
@@ -139,14 +165,11 @@ func highlightCode(budget *highlight.Budget) ghtml.NodeRendererDecorator {
 	}
 }
 
-// Render converts Markdown source to safe HTML, sanitizing links and disabling raw HTML.
-// Mermaid fences become <pre class="mermaid"> for mermaid.js; fences in a known
-// language are syntax-highlighted.
+// The result is safe HTML: links are sanitized and raw HTML is dropped.
 func Render(src string) string {
 	return RenderCtx(context.Background(), src)
 }
 
-// RenderCtx is Render with highlighting also charged to ctx's highlight budget, if any.
 func RenderCtx(ctx context.Context, src string) string {
 	return render(ctx, src)
 }
@@ -158,6 +181,7 @@ func render(ctx context.Context, src string, extra ...parser.Option) string {
 		parser.WithAutoHeadingID(),
 		parser.WithASTTransformers(
 			util.Prioritized[parser.ASTTransformer](&linkSanitizer{}, 999),
+			util.Prioritized[parser.ASTTransformer](&headingIDPrefixer{}, 1000),
 		),
 	}, extra...)...)
 	r := ghtml.New(

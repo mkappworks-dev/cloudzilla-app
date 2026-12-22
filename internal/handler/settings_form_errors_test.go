@@ -10,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// The forms' data-toast treats a 200 without HX-Retarget as a save, so every
-// refusal must carry it.
 func TestSettingsForms_HTMX_Refused_RendersFormError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	router := pageRouter(newPageHandler(t, db))
@@ -62,8 +60,6 @@ func TestSettingsForms_HTMX_Refused_RendersFormError(t *testing.T) {
 	}
 }
 
-// htmx:response:error shows a JSON body's error field; plain text would only
-// show the status code.
 func TestSaveSSOConfig_HTMX_StoreError_JSONError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	adminID := testutil.SeedSuperadmin(t, db, testutil.UniqueSuffix(t))
@@ -81,8 +77,6 @@ func TestSaveSSOConfig_HTMX_StoreError_JSONError(t *testing.T) {
 	}
 }
 
-// The data-toast listener stashes the toast for the next page only when the
-// response carries HX-Redirect.
 func TestSettingsForms_HTMX_Saved_Redirects(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	router := pageRouter(newPageHandler(t, db))

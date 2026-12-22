@@ -129,7 +129,6 @@ templ visibilityDialog(owner, repoName string, private bool) {
 	}
 }
 
-// settingsToggle renders a labelled switch row for a repo feature flag.
 templ settingsToggle(name, label, desc string, on bool) {
 	<label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
 		<span class="min-w-0">
@@ -152,7 +151,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 				@components.SettingsSidebar(components.SettingsSidebarData{Items: settingsNavItems(data), Active: "general"})
 				<div class="col-span-12 lg:col-span-1 space-y-8">
-					<!-- General -->
 					<section id="general" class="scroll-mt-16 lg:scroll-mt-6 flex flex-col gap-8">
 						@components.Card(nil) {
 							@components.CardHeader() {
@@ -230,7 +228,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 					if data.Mirror != nil {
 						@mirrorSettingsSection(*data.Mirror)
 					}
-					<!-- Access -->
 					<section id="access" class="scroll-mt-16 lg:scroll-mt-6">
 						@components.Card(nil) {
 							@components.CardHeader() {
@@ -279,7 +276,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 					</section>
 					<div id="collaborators" class="scroll-mt-16 lg:scroll-mt-6"></div>
-					<!-- Collaborators section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<h2 class="text-base font-semibold tracking-tight">Collaborators</h2>
@@ -300,7 +296,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 					}
 					<div id="deploy-keys" class="scroll-mt-16 lg:scroll-mt-6"></div>
-					<!-- Deploy Keys section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -375,7 +370,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 					}
 					<div id="labels" class="scroll-mt-16 lg:scroll-mt-6"></div>
-					<!-- Labels section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -447,7 +441,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 					}
 					<div id="branches" class="scroll-mt-16 lg:scroll-mt-6"></div>
-					<!-- Branch Protection section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -638,7 +631,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
-					<!-- Webhooks section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -683,7 +675,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 					}
 					if data.IsOwner {
 						<div id="template" class="scroll-mt-16 lg:scroll-mt-6"></div>
-						<!-- Template repository section -->
 						@components.Card(nil) {
 							@components.CardHeader() {
 								<h2 class="text-base font-semibold tracking-tight">Template repository</h2>
@@ -719,7 +710,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 					}
 					if data.IsOwner {
 						<div id="archive" class="scroll-mt-16 lg:scroll-mt-6"></div>
-						<!-- Archive / Unarchive section (owner-only) -->
 						@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 							@components.CardHeader() {
 								if data.Repo.IsArchived {
@@ -819,7 +809,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 						<div id="delete" class="scroll-mt-16 lg:scroll-mt-6"></div>
-						<!-- Delete repository (owner-only) -->
 						@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 							@components.CardHeader() {
 								<h2 class="text-base font-semibold tracking-tight text-destructive">Delete this repository</h2>
@@ -894,8 +883,7 @@ templ deleteRepoDialog(owner, repoName string) {
 	}
 }
 
-// mirrorSettingsSection is frame 2 of the mirror mockups. The token field is
-// write-only: it is never filled in, and an empty one keeps the stored token.
+// The token field is write-only: it is never filled in, and an empty one keeps the stored token.
 templ mirrorSettingsSection(m view.MirrorSettings) {
 	<section id="mirror" class="scroll-mt-16 lg:scroll-mt-6 flex flex-col gap-8">
 		@components.Card(nil) {

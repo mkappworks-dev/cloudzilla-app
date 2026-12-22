@@ -28,9 +28,8 @@ const oauthLinkTTL = 5 * time.Minute
 
 var oauthProviderNames = map[string]string{"google": "Google"}
 
-// OAuthLinkService connects a provider sign-in to an existing account, and removes it.
-// Both need the account's password and TOTP code, so a stolen session cannot
-// plant a sign-in of its own that outlives the session.
+// Linking and unlinking both need the account's password and TOTP code, so a stolen session cannot plant a sign-in of
+// its own that outlives the session.
 type OAuthLinkService struct {
 	users  *store.UserStore
 	states *store.OAuthStateStore
@@ -46,8 +45,6 @@ func (s *OAuthLinkService) reauthenticate(ctx context.Context, userID int64, pas
 	return s.reauth.ConfirmWithPassword(ctx, userID, Confirmation{Password: password, Code: code})
 }
 
-// BeginLink re-authenticates userID and returns a single-use state for the
-// provider's authorization URL, with its expiry. A newer state replaces an older one.
 func (s *OAuthLinkService) BeginLink(ctx context.Context, userID int64, password, code string) (string, time.Time, error) {
 	u, err := s.reauthenticate(ctx, userID, password, code)
 	if err != nil {
@@ -68,12 +65,10 @@ func (s *OAuthLinkService) BeginLink(ctx context.Context, userID int64, password
 	return state, expiresAt, nil
 }
 
-// LinkGrant is what ConsumeLinkState hands Link. Only this package can fill one in,
-// so no caller can link an account without a re-authenticated, spent state.
+// Only this package can fill one in, so no caller can link an account without a re-authenticated, spent state.
 type LinkGrant struct{ userID int64 }
 
-// ConsumeLinkState redeems state for sessionUserID, the account signed in at the
-// callback. Every attempt spends the state, so a refused one cannot be retried.
+// Every attempt spends the state, so a refused one cannot be retried.
 func (s *OAuthLinkService) ConsumeLinkState(ctx context.Context, state string, sessionUserID int64) (LinkGrant, error) {
 	userID, err := s.states.Take(ctx, sha256HexOf(state), model.OAuthStatePurposeLink)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -88,8 +83,6 @@ func (s *OAuthLinkService) ConsumeLinkState(ctx context.Context, state string, s
 	return LinkGrant{userID: userID}, nil
 }
 
-// Link connects id to the account grant names. It never creates or signs in an
-// account, and reports false when that account already had id.
 func (s *OAuthLinkService) Link(ctx context.Context, grant LinkGrant, id OAuthIdentity) (bool, error) {
 	if grant.userID == 0 {
 		return false, ErrOAuthLinkInvalid
@@ -122,8 +115,7 @@ func (s *OAuthLinkService) Link(ctx context.Context, grant LinkGrant, id OAuthId
 	return true, nil
 }
 
-// LinkByVerifiedEmail makes the link AuthenticateOAuth offered. The UPDATE
-// re-checks the account, since its email may have changed since the match.
+// The UPDATE re-checks the account, since its email may have changed since AuthenticateOAuth matched it.
 func (s *OAuthLinkService) LinkByVerifiedEmail(ctx context.Context, l OAuthLink) (*model.User, error) {
 	u, err := s.users.LinkOAuthByVerifiedEmail(ctx, l.UserID, l.Email, l.Provider, l.ID)
 	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, store.ErrOAuthIdentityTaken) {
@@ -136,8 +128,7 @@ func (s *OAuthLinkService) LinkByVerifiedEmail(ctx context.Context, l OAuthLink)
 	return u, nil
 }
 
-// Unlink removes userID's provider sign-in after re-authentication and returns the
-// provider ID it held. An account without a password is refused: the provider is its only way in.
+// An account without a password is refused: the provider is its only way in.
 func (s *OAuthLinkService) Unlink(ctx context.Context, userID int64, provider, password, code string) (string, error) {
 	u, err := s.reauthenticate(ctx, userID, password, code)
 	if err != nil {

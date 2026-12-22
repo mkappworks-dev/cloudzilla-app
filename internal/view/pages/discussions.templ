@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// discussionCategoryByID looks up a category by ID for per-card rendering.
 func discussionCategoryByID(cats []model.DiscussionCategory, id int64) *model.DiscussionCategory {
 	for i := range cats {
 		if cats[i].ID == id {
@@ -94,8 +93,6 @@ templ Discussions(data view.DiscussionsData) {
 	}
 }
 
-// discussionRow renders one card. The hover treatment (left-border + padding
-// shift) matches the PR list / milestones list patterns used elsewhere.
 templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 	{{ parts := data.Participants[d.ID] }}
 	{{ threadURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(d.Number)) }}

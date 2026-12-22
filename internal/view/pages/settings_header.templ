@@ -11,7 +11,6 @@ type settingsCrumb struct {
 	Href  string
 }
 
-// settingsPageHeader is the title block shared by repository and organization settings.
 templ settingsPageHeader(crumbs []settingsCrumb, title, subtitle string) {
 	<section aria-labelledby="settings-title" class="min-w-0">
 		<nav aria-label="Breadcrumb" class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -26,7 +25,7 @@ templ settingsPageHeader(crumbs []settingsCrumb, title, subtitle string) {
 	</section>
 }
 
-// renameCard holds a rename on its own, away from the other saves: it changes every URL.
+// On its own, away from the other saves: a rename changes every URL.
 templ renameCard(title, desc string) {
 	@components.Card(nil) {
 		@components.CardHeader() {
@@ -41,13 +40,12 @@ templ renameCard(title, desc string) {
 	}
 }
 
-// renameFormProps is a rename form. Kind is "Repository" or "Organization"; Prefix is the path before the name; Rival
-// is what can take the old name and end its redirects.
+// Rival is what can take the old name and end its redirects.
 type renameFormProps struct {
 	InputID, ErrorID, Kind, Action, Prefix, Name, Rival string
 }
 
-// renameForm keeps the current path beside the new one, since typing replaces the name in the field.
+// Keeps the current path beside the new one, since typing replaces the name in the field.
 templ renameForm(p renameFormProps) {
 	<form
 		hx-post={ p.Action }

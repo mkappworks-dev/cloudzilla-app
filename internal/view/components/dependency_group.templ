@@ -3,42 +3,33 @@ package components
 import "strconv"
 
 type DependencyGroupData struct {
-	PackageMgr string
-	Label      string
-	// Manifest is the root file the rows were read from and ManifestURL links to it; both are empty when unknown.
-	Manifest    string
-	ManifestURL string
-	// TracksDev is false for a manager whose manifest has no dev/prod split, so its Type cells are empty.
-	TracksDev bool
-	// ShowAdvisories draws the Advisories column; it is false while no advisory feed is loaded.
+	PackageMgr     string
+	Label          string
+	Manifest       string
+	ManifestURL    string
+	TracksDev      bool
 	ShowAdvisories bool
 	Rows           []DependencyRow
 }
 
 type DependencyRow struct {
-	Package string
-	Version string
-	IsDev   bool
-	// RegistryURL is the package's registry page; empty renders the name as text.
+	Package     string
+	Version     string
+	IsDev       bool
 	RegistryURL string
 	Advisory    DependencyAdvisory
 }
 
-// DependencyAdvisory is a row's advisory verdict: Checked with Items is vulnerable, Checked without is clean, and
-// not Checked carries a label and a reason for its title.
 type DependencyAdvisory struct {
-	Checked bool
-	// NotChecked is the marker text ("Not checked", "Not checked: no PyPI feed") and NotCheckedTitle says why.
+	Checked         bool
 	NotChecked      string
 	NotCheckedTitle string
-	// Range is true when the row was not checked because its version is a range, which the group footnote explains.
-	Range    bool
-	Severity string
-	Fix      string
-	Items    []DependencyAdvisoryItem
+	Range           bool
+	Severity        string
+	Fix             string
+	Items           []DependencyAdvisoryItem
 }
 
-// DependencyAdvisoryItem is one matched advisory; URL is empty when external links are off.
 type DependencyAdvisoryItem struct {
 	ID       string
 	URL      string
@@ -162,8 +153,7 @@ templ dependencyAdvisoryCell(a DependencyAdvisory) {
 	}
 }
 
-// severityBadgeClass tones a badge by severity; the severity is also in the badge text, so colour is never the only
-// signal.
+// The severity is also in the badge text, so colour is never the only signal.
 func severityBadgeClass(severity string) string {
 	switch severity {
 	case "critical", "high":

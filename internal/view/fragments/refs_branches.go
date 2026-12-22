@@ -18,7 +18,6 @@ func branchPages(data view.BranchesFragData) int {
 	return max(1, (data.Total+data.PageSize-1)/data.PageSize)
 }
 
-// branchListQuery encodes the list's search, sort and page into extra, leaving out the defaults.
 func branchListQuery(data view.BranchesFragData, page int, extra url.Values) string {
 	v := url.Values{}
 	for k, vs := range extra {
@@ -39,7 +38,6 @@ func branchListQuery(data view.BranchesFragData, page int, extra url.Values) str
 	return v.Encode()
 }
 
-// branchListURL is the refs page at page, searching q.
 func branchListURL(data view.BranchesFragData, page int, q string) string {
 	data.Query = q
 	u := "/" + data.Owner + "/" + data.RepoName + "/refs"
@@ -73,13 +71,10 @@ func divergenceTitle(b service.BranchRow, defaultBranch string) string {
 	return t
 }
 
-// compareURL is the compare page of branch against the default branch.
 func compareURL(data view.BranchesFragData, branch string) string {
 	return "/" + data.Owner + "/" + data.RepoName + "/compare/" + codeurl.Escape(data.DefaultBranch) + "..." + codeurl.Escape(branch)
 }
 
-// branchDeleteConfirm says what deleting branch does to the open pull requests that use it as their head: those in this
-// repository stay open without it, and those in other repositories are closed. headPullLinks names them.
 func branchDeleteConfirm(branch string, pulls service.HeadPulls) string {
 	msg := "The " + branch + " branch is removed from the repository. Commits that are on no other branch can no longer be reached from any branch."
 	here, elsewhere := len(pulls.Here), len(pulls.Elsewhere)+pulls.Hidden
@@ -133,7 +128,6 @@ func tagDeleteAttrs(data view.TagsFragData, tag string) templ.Attributes {
 	}
 }
 
-// tagListURL is the refs page with the branch list as it is and the tags unfiltered.
 func tagListURL(data view.TagsFragData) string {
 	return branchListURL(view.BranchesFragData{Owner: data.Owner, RepoName: data.RepoName, Sort: data.BranchSort}, 1, data.BranchQuery) + "#tags"
 }

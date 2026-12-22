@@ -8,10 +8,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// DeployKeyStore provides database operations for repository deploy keys.
 type DeployKeyStore struct{ db *sql.DB }
 
-// NewDeployKeyStore creates a DeployKeyStore backed by the given database.
 func NewDeployKeyStore(db *sql.DB) *DeployKeyStore { return &DeployKeyStore{db: db} }
 
 func (s *DeployKeyStore) Create(ctx context.Context, k *model.DeployKey) error {
@@ -48,9 +46,8 @@ func (s *DeployKeyStore) ListByRepo(ctx context.Context, repoID int64) ([]model.
 	return keys, rows.Err()
 }
 
-// GetByFingerprint returns the oldest deploy key with the fingerprint. Rows added
-// before fingerprints were unique across repos can share one; the first one added
-// keeps working, as if the later adds had been refused.
+// Rows added before fingerprints were unique across repos can share one; the oldest keeps working, as if the
+// later adds had been refused.
 func (s *DeployKeyStore) GetByFingerprint(ctx context.Context, fingerprint string) (*model.DeployKey, error) {
 	k := &model.DeployKey{}
 	err := s.db.QueryRowContext(ctx,

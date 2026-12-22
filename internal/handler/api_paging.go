@@ -19,8 +19,6 @@ type pageParams struct{ page, perPage int }
 
 func (p pageParams) offset() int { return (p.page - 1) * p.perPage }
 
-// parsePageParams reads ?page and ?per_page. A per_page over maxPerPage is capped rather than refused; anything that
-// isn't a positive integer is an error message for a 400.
 func parsePageParams(q url.Values) (pageParams, string) {
 	p := pageParams{page: 1, perPage: defaultPerPage}
 	if v := q.Get("page"); v != "" {
@@ -40,8 +38,7 @@ func parsePageParams(q url.Values) (pageParams, string) {
 	return p, ""
 }
 
-// setPageHeaders writes X-Total-Count and a Link header with first, prev, next and last. A negative total means it is
-// unknown, so next rests on hasNext and last is left out.
+// A negative total means it is unknown, so next rests on hasNext and last is left out.
 func setPageHeaders(w http.ResponseWriter, r *http.Request, p pageParams, total int, hasNext bool) {
 	var links []string
 	link := func(page int, rel string) {

@@ -148,7 +148,6 @@ func lastCommitsInDir(ctx context.Context, repo *gogit.Repository, head *object.
 	return out, nil
 }
 
-// dirHashAt is the hash of the tree at names in c, and false when c has no directory there. No names is the root.
 func dirHashAt(repo *gogit.Repository, c *object.Commit, names []string) (plumbing.Hash, bool, error) {
 	hash := c.TreeHash
 	for _, name := range names {

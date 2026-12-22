@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for MilestoneService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -11,8 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newMilestoneSvc builds a MilestoneService backed by the test database and seeds an
-// owner and repo. Returns the service, ownerName, and repoName.
 func newMilestoneSvc(t *testing.T) (*service.MilestoneService, string, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -25,8 +21,6 @@ func newMilestoneSvc(t *testing.T) (*service.MilestoneService, string, string) {
 	return svc, ownerName, repoName
 }
 
-// TestMilestoneService_Create_AssignsID verifies that Create inserts a milestone and
-// returns it with a non-zero database ID and sequential number.
 func TestMilestoneService_Create_AssignsID(t *testing.T) {
 	svc, owner, repo := newMilestoneSvc(t)
 
@@ -45,8 +39,6 @@ func TestMilestoneService_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestMilestoneService_ListByRepo_ReturnsCreated verifies that ListByRepo returns the
-// milestone we just created.
 func TestMilestoneService_ListByRepo_ReturnsCreated(t *testing.T) {
 	svc, owner, repo := newMilestoneSvc(t)
 
@@ -63,8 +55,6 @@ func TestMilestoneService_ListByRepo_ReturnsCreated(t *testing.T) {
 	}
 }
 
-// TestMilestoneService_Close_SetsClosedState verifies that Close transitions a milestone
-// from open to closed and the state is persisted.
 func TestMilestoneService_Close_SetsClosedState(t *testing.T) {
 	svc, owner, repo := newMilestoneSvc(t)
 
@@ -82,8 +72,6 @@ func TestMilestoneService_Close_SetsClosedState(t *testing.T) {
 	}
 }
 
-// TestMilestoneService_Reopen_SetsOpenState verifies that Reopen transitions a closed
-// milestone back to open.
 func TestMilestoneService_Reopen_SetsOpenState(t *testing.T) {
 	svc, owner, repo := newMilestoneSvc(t)
 
@@ -104,8 +92,6 @@ func TestMilestoneService_Reopen_SetsOpenState(t *testing.T) {
 	}
 }
 
-// TestMilestoneService_Delete_RemovesMilestone verifies that Delete removes the
-// milestone so GetByNumber returns an error afterward.
 func TestMilestoneService_Delete_RemovesMilestone(t *testing.T) {
 	svc, owner, repo := newMilestoneSvc(t)
 

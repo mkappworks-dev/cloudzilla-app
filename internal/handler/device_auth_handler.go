@@ -15,8 +15,7 @@ import (
 
 const deviceGrantType = "urn:ietf:params:oauth:grant-type:device_code"
 
-// deviceParams reads the body of a device endpoint: JSON or a URL-encoded form. The query
-// string is never read, because a device code in a URL ends up in access logs.
+// The query string is never read, because a device code in a URL ends up in access logs.
 func deviceParams(r *http.Request) (url.Values, error) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		var m map[string]string
@@ -35,7 +34,6 @@ func deviceParams(r *http.Request) (url.Values, error) {
 	return r.PostForm, nil
 }
 
-// DeviceCode handles POST /api/auth/device/code.
 func (h *Handler) DeviceCode(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, err := deviceParams(r)
@@ -64,7 +62,6 @@ func (h *Handler) DeviceCode(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// DeviceToken handles POST /api/auth/device/token.
 func (h *Handler) DeviceToken(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, err := deviceParams(r)

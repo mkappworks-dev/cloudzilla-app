@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PagePullDetail renders the pull request detail page with reviews and merge controls.
 func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -246,8 +245,6 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// reviewThreadItems reads the threads once for both lists: each review's threads, and the open ones the timeline ends
-// with on an open pull request.
 func (h *Handler) reviewThreadItems(r *http.Request, repo *model.Repository, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
 	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	if err != nil {
@@ -268,8 +265,6 @@ func (h *Handler) reviewThreadItems(r *http.Request, repo *model.Repository, pul
 	return view.ReviewThreadsByReview(threads, comments), unresolved, nil
 }
 
-// headBranchAction is "delete" while a merged pull request's head branch exists and the viewer may delete it,
-// "restore" once it is gone and the commit it merged is known, and "" otherwise.
 func (h *Handler) headBranchAction(ctx context.Context, repo *model.Repository, pull *model.PullRequest, userID int64) string {
 	if pull.State != model.PRStateMerged || pull.CrossRepo || repo.ContentReadOnly() {
 		return ""

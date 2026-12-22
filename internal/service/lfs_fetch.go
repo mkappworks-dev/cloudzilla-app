@@ -27,7 +27,7 @@ const (
 	lfsMediaType     = "application/vnd.git-lfs+json"
 )
 
-// LFSFetchError is a failure to copy a source's LFS objects. Its message is shown to the user as is.
+// Msg is shown to the user as is.
 type LFSFetchError struct {
 	Msg string
 	Err error
@@ -36,8 +36,7 @@ type LFSFetchError struct {
 func (e *LFSFetchError) Error() string { return e.Msg }
 func (e *LFSFetchError) Unwrap() error { return e.Err }
 
-// FetchFromSource copies, into repo, the LFS objects its branches and tags point to and it doesn't link, from the
-// LFS server of the Git remote at remoteURL. ctx carries the import guard that vets every address.
+// ctx carries the import guard that vets every address.
 func (s *LFSService) FetchFromSource(ctx context.Context, repo *model.Repository, gitDir, remoteURL string, auth transport.AuthMethod) error {
 	if !s.cfg.Enabled {
 		return nil

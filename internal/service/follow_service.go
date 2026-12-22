@@ -35,7 +35,6 @@ func (s *FollowService) WithNotifications(n followNotifier) *FollowService {
 	return s
 }
 
-// followee resolves username for followerID, refusing an unknown user and the follower themself.
 func (s *FollowService) followee(ctx context.Context, followerID int64, username string) (*model.User, error) {
 	u, err := s.users.GetByUsername(ctx, username)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -50,7 +49,6 @@ func (s *FollowService) followee(ctx context.Context, followerID int64, username
 	return u, nil
 }
 
-// Follow makes followerID follow username. Following someone already followed is a no-op and sends no notification.
 func (s *FollowService) Follow(ctx context.Context, followerID int64, username string) (model.FollowResult, error) {
 	u, err := s.followee(ctx, followerID, username)
 	if err != nil {
@@ -70,7 +68,6 @@ func (s *FollowService) Follow(ctx context.Context, followerID int64, username s
 	return s.result(ctx, followerID, u, true)
 }
 
-// Unfollow stops followerID following username. Unfollowing someone not followed is a no-op.
 func (s *FollowService) Unfollow(ctx context.Context, followerID int64, username string) (model.FollowResult, error) {
 	u, err := s.followee(ctx, followerID, username)
 	if err != nil {
@@ -102,12 +99,10 @@ func (s *FollowService) Counts(ctx context.Context, userID int64) (model.FollowC
 	return s.follows.Counts(ctx, userID)
 }
 
-// ListFollowers returns one page (from 1) of the users following userID, newest follow first.
 func (s *FollowService) ListFollowers(ctx context.Context, userID int64, page, perPage int) (model.FollowPage, error) {
 	return s.listPage(ctx, userID, page, perPage, func(c model.FollowCounts) int { return c.Followers }, s.follows.ListFollowers)
 }
 
-// ListFollowing returns one page (from 1) of the users userID follows, newest follow first.
 func (s *FollowService) ListFollowing(ctx context.Context, userID int64, page, perPage int) (model.FollowPage, error) {
 	return s.listPage(ctx, userID, page, perPage, func(c model.FollowCounts) int { return c.Following }, s.follows.ListFollowing)
 }

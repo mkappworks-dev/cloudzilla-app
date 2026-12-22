@@ -1,7 +1,5 @@
 package main
 
-// Integration tests for the ip-allowlist command. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -25,7 +23,6 @@ func TestIPAllowlistCLI(t *testing.T) {
 	var out bytes.Buffer
 	cli := newIPAllowlistCLI(stores, &out)
 
-	// A running server's gate, to check it follows the command.
 	server := service.NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
 	me := netip.MustParseAddr("198.51.100.7")
 

@@ -63,7 +63,6 @@ func (h *Handler) apiRunOf(repo *model.Repository, run *model.WorkflowRun, jobs 
 	return out
 }
 
-// apiActionsError answers a refused control with a status a script can branch on.
 func apiActionsError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, service.ErrWorkflowForbidden):
@@ -80,7 +79,6 @@ func apiActionsError(w http.ResponseWriter, err error) {
 	}
 }
 
-// ListWorkflowRuns handles GET /api/repos/{owner}/{repo}/actions/runs?workflow=&branch=&status=&event=&page=&per_page=.
 func (h *Handler) ListWorkflowRuns(w http.ResponseWriter, r *http.Request) {
 	repo, ok := h.readableRepoJSON(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if !ok {
@@ -138,7 +136,6 @@ func slicesContains(list []string, v string) bool {
 	return false
 }
 
-// GetWorkflowRun handles GET /api/repos/{owner}/{repo}/actions/runs/{number}.
 func (h *Handler) GetWorkflowRun(w http.ResponseWriter, r *http.Request) {
 	repo, run, visible, ok := h.readableRun(r)
 	if !ok {
@@ -159,7 +156,6 @@ func (h *Handler) writeRun(w http.ResponseWriter, r *http.Request, repo *model.R
 	writeJSON(w, status, h.apiRunOf(repo, run, jobs))
 }
 
-// controlWorkflowRun runs fn on the Run in the URL for a writer and answers with the Run as it then is.
 func (h *Handler) controlWorkflowRun(w http.ResponseWriter, r *http.Request, fn func(repo *model.Repository, number int, userID int64) error) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -191,15 +187,12 @@ func (h *Handler) controlWorkflowRun(w http.ResponseWriter, r *http.Request, fn 
 	h.writeRun(w, r, repo, run, http.StatusOK)
 }
 
-// CancelWorkflowRun handles POST /api/repos/{owner}/{repo}/actions/runs/{number}/cancel.
 func (h *Handler) CancelWorkflowRun(w http.ResponseWriter, r *http.Request) {
 	h.controlWorkflowRun(w, r, func(repo *model.Repository, n int, u int64) error {
 		return h.Services.WorkflowRun.Cancel(r.Context(), repo, n, u)
 	})
 }
 
-// RerunWorkflowRun handles POST /api/repos/{owner}/{repo}/actions/runs/{number}/rerun; the optional body
-// {"failed_only": true} re-runs only what failed.
 func (h *Handler) RerunWorkflowRun(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		FailedOnly bool `json:"failed_only"`
@@ -213,7 +206,6 @@ func (h *Handler) RerunWorkflowRun(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// DispatchWorkflowRun handles POST /api/repos/{owner}/{repo}/actions/dispatch with {"workflow": "ci.yml", "ref": "main"}.
 func (h *Handler) DispatchWorkflowRun(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

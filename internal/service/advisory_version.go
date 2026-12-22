@@ -2,12 +2,11 @@ package service
 
 import "strings"
 
-// parsedVersion is a version under one ecosystem's order; compare is only called between versions of one scheme.
+// compare is only called between versions of one scheme.
 type parsedVersion interface {
 	compare(other parsedVersion) int
 }
 
-// versionScheme parses the versions of one ecosystem's order.
 type versionScheme struct {
 	parse func(string) (parsedVersion, bool)
 }
@@ -42,7 +41,6 @@ type semver struct {
 	pre  []string
 }
 
-// semverScheme is SemVer 2.0 with Go's optional "v" prefix; build metadata is ignored.
 var semverScheme = versionScheme{parse: func(s string) (parsedVersion, bool) {
 	v, ok := parseSemver(s)
 	return v, ok

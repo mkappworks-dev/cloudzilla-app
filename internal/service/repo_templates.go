@@ -12,7 +12,7 @@ var repoTemplateFS embed.FS
 
 type License struct {
 	Key  string // embed file basename, e.g. "mit"
-	Name string // display name, e.g. "MIT License"
+	Name string
 }
 
 var gitignoreTemplates = []string{"Go", "Node", "Python", "Rust", "Java", "C++", "Ruby"}
@@ -25,7 +25,6 @@ var licenseTemplates = []License{
 	{Key: "unlicense", Name: "The Unlicense"},
 }
 
-// gitignoreFileNames maps a template name to its embed file basename.
 // "C++" cannot be a clean embed path segment, so it ships as "Cpp.gitignore".
 var gitignoreFileNames = map[string]string{
 	"Go":     "Go",

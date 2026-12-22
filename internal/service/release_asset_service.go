@@ -31,8 +31,7 @@ var (
 
 const maxReleaseAssetNameLen = 100
 
-// ReleaseAssetService stores files attached to releases. It does not decide
-// who may upload or read: callers check the repo first.
+// It does not decide who may upload or read: callers check the repo first.
 type ReleaseAssetService struct {
 	assets  *store.ReleaseAssetStore
 	backend storage.Backend
@@ -43,7 +42,6 @@ func NewReleaseAssetService(assets *store.ReleaseAssetStore, cfg config.ReleaseC
 	return &ReleaseAssetService{assets: assets, cfg: cfg}
 }
 
-// WithBackend must be called before the service handles a request.
 func (s *ReleaseAssetService) WithBackend(b storage.Backend) *ReleaseAssetService {
 	s.backend = b
 	return s
@@ -51,9 +49,7 @@ func (s *ReleaseAssetService) WithBackend(b storage.Backend) *ReleaseAssetServic
 
 func (s *ReleaseAssetService) MaxBytes() int64 { return s.cfg.MaxAssetBytes }
 
-// CleanReleaseAssetName keeps the last path element and replaces anything
-// outside [A-Za-z0-9._-] with "-", so the name is safe in a URL, a header and a
-// file system. Over-long names keep their extension.
+// The result must be safe in a URL, a header and a file system.
 func CleanReleaseAssetName(filename string) (string, error) {
 	base := path.Base(strings.ReplaceAll(filename, `\`, "/"))
 	var b strings.Builder
@@ -79,9 +75,8 @@ func CleanReleaseAssetName(filename string) (string, error) {
 	return name, nil
 }
 
-// Upload spools r to a temp file while hashing it, because S3 needs the length
-// before the first byte, then writes the object before the row so a row never
-// names a missing object.
+// Upload spools r to a temp file because S3 needs the length before the first byte. The object is written before the row
+// so a row never names a missing object.
 func (s *ReleaseAssetService) Upload(ctx context.Context, repoID, releaseID, uploaderID int64, filename string, r io.Reader) (*model.ReleaseAsset, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -175,7 +170,6 @@ func (s *ReleaseAssetService) ListByRelease(ctx context.Context, releaseID int64
 	return s.assets.ListByRelease(ctx, releaseID)
 }
 
-// ListByReleases groups the assets of several releases by release id.
 func (s *ReleaseAssetService) ListByReleases(ctx context.Context, releaseIDs []int64) (map[int64][]model.ReleaseAsset, error) {
 	list, err := s.assets.ListByReleases(ctx, releaseIDs)
 	if err != nil {
@@ -188,7 +182,6 @@ func (s *ReleaseAssetService) ListByReleases(ctx context.Context, releaseIDs []i
 	return out, nil
 }
 
-// Open returns storage.ErrNotFound when the row outlived its object.
 func (s *ReleaseAssetService) Open(ctx context.Context, a *model.ReleaseAsset) (io.ReadCloser, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -210,8 +203,7 @@ func (s *ReleaseAssetService) Delete(ctx context.Context, a *model.ReleaseAsset)
 	return nil
 }
 
-// DeleteObjects runs after the database change commits. A failed delete is
-// logged and the object stays as an orphan, which is safe to remove by hand.
+// Call after the database change commits. A failed delete leaves an orphan object, which is safe to remove by hand.
 func (s *ReleaseAssetService) DeleteObjects(ctx context.Context, list []model.ReleaseAsset) {
 	if s.backend == nil {
 		return

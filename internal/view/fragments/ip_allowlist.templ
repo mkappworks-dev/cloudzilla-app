@@ -12,8 +12,6 @@ func ipAllowlistRuleURL(id int64, action string) string {
 	return "/api/admin/ip-allowlist/" + strconv.FormatInt(id, 10) + "/" + action
 }
 
-// ipAllowlistAction is one row button. Its form asks for the identity
-// confirmation and swaps the whole card body, so the state line stays current.
 templ ipAllowlistAction(id int64, action, label, confirm, toast string, variant components.ButtonVariant) {
 	<form
 		method="POST"

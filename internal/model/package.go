@@ -7,8 +7,7 @@ const (
 	PackageTypeGeneric   = "generic"
 )
 
-// Package is a named artifact under a path owner (a user or an organization). RepoID is nil while the
-// package is pending: created by a blob upload, not yet linked by a manifest push.
+// RepoID is nil while the package is pending: created by a blob upload, not yet linked by a manifest push.
 type Package struct {
 	ID               int64
 	OwnerUserID      *int64
@@ -22,7 +21,6 @@ type Package struct {
 	UpdatedAt        time.Time
 }
 
-// RegistryBlob is one stored object, shared by every package that links its digest.
 type RegistryBlob struct {
 	Digest     string
 	Size       int64
@@ -30,7 +28,7 @@ type RegistryBlob struct {
 	CreatedAt  time.Time
 }
 
-// PackageManifest keeps the exact bytes pushed, because its digest is over them.
+// Keeps the exact bytes pushed, because the digest is over them.
 type PackageManifest struct {
 	ID            int64
 	PackageID     int64
@@ -56,7 +54,6 @@ type PackageTag struct {
 	UpdatedAt  time.Time
 }
 
-// UploadSession is an open blob upload; TempPath is a local spool file.
 type UploadSession struct {
 	ID        string
 	PackageID int64
@@ -84,7 +81,6 @@ type PackageFile struct {
 	CreatedAt  time.Time
 }
 
-// GenericPackageSummary is a generic package with what its list row shows.
 type GenericPackageSummary struct {
 	Package
 	LatestVersion string
@@ -92,15 +88,13 @@ type GenericPackageSummary struct {
 	TotalSize     int64
 }
 
-// GenericVersionFiles is one version of a generic package with its files.
 type GenericVersionFiles struct {
 	PackageVersion
 	Files []PackageFile
 }
 
-// PackageSummary is a linked package with what a list row shows. RepoOwner and RepoName name the Repository it is
-// linked to now, which after a transfer differs from OwnerName, the path owner. For a container LatestVersion is the
-// most recently pushed tag, and Pulls counts manifest pulls; a generic package has no download counts.
+// RepoOwner and RepoName name the Repository the package is linked to now, which after a transfer differs from
+// OwnerName, the path owner.
 type PackageSummary struct {
 	Package
 	OwnerName     string
@@ -111,12 +105,11 @@ type PackageSummary struct {
 	VersionCount  int
 	LatestVersion string
 	Pulls         int64
-	// RepoPrivate and RepoHidden are set by the owner listing: the linked Repository is private, and the viewer is the
-	// path owner but cannot read it.
+	// Set by the owner listing: the linked Repository is private, and the viewer is the path owner but cannot read it.
 	RepoPrivate, RepoHidden bool
 }
 
-// TagRow is a tag of a container package. Size is the distinct blob bytes of the image, or of every child of an index.
+// Size is the distinct blob bytes of the image, or of every child of an index.
 type TagRow struct {
 	Name      string
 	Digest    string
@@ -128,7 +121,6 @@ type TagRow struct {
 	UpdatedAt time.Time
 }
 
-// ManifestRow is a manifest no tag points at.
 type ManifestRow struct {
 	Digest       string
 	MediaType    string

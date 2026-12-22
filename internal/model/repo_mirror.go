@@ -2,12 +2,11 @@ package model
 
 import "time"
 
-// RepoMirror is a pull mirror's upstream, credentials and sync state.
 type RepoMirror struct {
 	RepoID       int64
 	RemoteURL    string
 	AuthUsername string
-	// AuthTokenEnc is the token sealed by secretbox; nil when there is none.
+	// The token sealed by secretbox; nil when there is none.
 	AuthTokenEnc        []byte
 	Interval            time.Duration
 	NextSyncAt          time.Time

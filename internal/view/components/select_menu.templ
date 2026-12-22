@@ -3,18 +3,14 @@ package components
 import "strconv"
 
 type SelectMenuOption struct {
-	Value string
-	Label string
-	// Swatch is a strip of CSS colours drawn before the label.
-	Swatch []string
-	// DisabledReason, when set, keeps the option visible but unselectable and shows why.
+	Value          string
+	Label          string
+	Swatch         []string
 	DisabledReason string
 }
 
-// SelectMenu is a form select drawn as a popover listbox; its behaviour lives in
-// static/select-menu.js. The value rides in a hidden input that receives inputAttrs
-// and fires a bubbling change event, so forms with hx-trigger="change" still submit.
-// Pair with a <label for={ id }>.
+// Behaviour lives in static/select-menu.js. The value rides in a hidden input that receives inputAttrs and fires a
+// bubbling change event, so forms with hx-trigger="change" still submit. Pair with a <label for={ id }>.
 templ SelectMenu(id, name, label string, options []SelectMenuOption, selected string, inputAttrs templ.Attributes) {
 	<div x-data="selectMenu" class="relative" x-on:click.outside="hide(false)">
 		<input type="hidden" name={ name } value={ selected } x-ref="input" { inputAttrs... }/>

@@ -18,9 +18,7 @@ var (
 	ErrStorageUnconfigured = errors.New("avatar storage is not configured")
 )
 
-// AvatarService stores avatars as objects and points users.avatar_key and
-// organizations.avatar_key at them. Keys carry the content hash, so an object
-// never changes once written.
+// Keys carry the content hash, so an object never changes once written.
 type AvatarService struct {
 	users   *store.UserStore
 	orgs    *store.OrgStore
@@ -41,7 +39,6 @@ func (s *AvatarService) WithBackend(b storage.Backend) *AvatarService {
 
 func (s *AvatarService) Backend() storage.Backend { return s.backend }
 
-// SetUserAvatar returns the new key.
 func (s *AvatarService) SetUserAvatar(ctx context.Context, userID int64, r io.Reader) (string, error) {
 	return s.set(ctx, "user", userID, r, s.users.SwapAvatarKey)
 }
@@ -50,7 +47,6 @@ func (s *AvatarService) RemoveUserAvatar(ctx context.Context, userID int64) erro
 	return s.remove(ctx, "user", userID, s.users.SwapAvatarKey)
 }
 
-// SetOrgAvatar returns the new key.
 func (s *AvatarService) SetOrgAvatar(ctx context.Context, orgID, actorID int64, r io.Reader) (string, error) {
 	if !s.isOwner(ctx, orgID, actorID) {
 		return "", ErrNotOrgOwner
@@ -128,9 +124,7 @@ func (s *AvatarService) DeleteObject(ctx context.Context, key string) {
 	}
 }
 
-// KeysByOwnerName maps the user and org names among names that have an avatar
-// to their keys. Avatars are decoration, so a failed lookup logs and returns
-// an empty map: the page falls back to initials.
+// Avatars are decoration, so a failed lookup logs and returns an empty map: the page falls back to initials.
 func (s *AvatarService) KeysByOwnerName(ctx context.Context, names ...string) map[string]string {
 	seen := make(map[string]bool, len(names))
 	unique := make([]string, 0, len(names))

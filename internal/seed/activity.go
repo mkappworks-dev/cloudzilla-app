@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// DefaultLabels is the label set every seeded repo gets.
 var DefaultLabels = []struct{ Name, Color, Description string }{
 	{"bug", "#d73a4a", "Something isn't working"},
 	{"enhancement", "#a2eeef", "New feature or request"},
@@ -18,7 +17,6 @@ var DefaultLabels = []struct{ Name, Color, Description string }{
 	{"question", "#d876e3", "Further information is requested"},
 }
 
-// reactors returns up to n people who can see r.
 func (s *seeder) reactors(r *seedRepo, n int) []*person {
 	if r.Private {
 		return s.sample(r.readers, n)
@@ -36,7 +34,6 @@ func (s *seeder) mention(r *seedRepo, author *person) string {
 	return ""
 }
 
-// discuss adds up to max comments by visitors of r, each with a few reactions.
 func (s *seeder) discuss(r *seedRepo, max int, create func(p *person, body string) (*model.Comment, error)) error {
 	for range s.rng.IntN(max + 1) {
 		p := s.visitor(r)
@@ -409,7 +406,6 @@ func (s *seeder) seedUpcomingReleases(r *seedRepo) error {
 	return nil
 }
 
-// seedSocial stars and watches repos in proportion to their popularity.
 func (s *seeder) seedSocial() error {
 	if len(s.repos) == 0 {
 		return nil
@@ -462,8 +458,8 @@ func (s *seeder) seedGists() error {
 	return s.seedGistShapes()
 }
 
-// seedGistShapes adds what random gists rarely show: two with one description, one without any, a private one, and a
-// starred gist with comments and a fork.
+// What random gists rarely show: two with one description, one without any, a private one, and a starred gist with
+// comments and a fork.
 func (s *seeder) seedGistShapes() error {
 	admin, other := s.people[0], s.people[len(s.people)-1]
 	file := func(name, content string) model.GistFile { return model.GistFile{Filename: name, Content: content} }

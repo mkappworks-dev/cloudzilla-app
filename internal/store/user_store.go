@@ -27,18 +27,15 @@ const (
 	ownerNameTakenKey  = "owner_name_taken"
 )
 
-// UserStore provides database operations for user accounts.
 type UserStore struct {
 	db *sql.DB
 }
 
-// NewUserStore creates a UserStore backed by the given database.
 func NewUserStore(database *sql.DB) *UserStore {
 	return &UserStore{db: database}
 }
 
-// Every query that loads a full model.User selects userColumns and scans with
-// scanUser, so a new users column is added in exactly these two places.
+// Every full model.User load goes through userColumns and scanUser, so a new users column is added to both.
 const userColumns = `id, username, email, password_hash, name, bio, company, location, avatar_url, oauth_provider, oauth_id,
 	is_superadmin, is_invited, created_at, updated_at, email_notifications, email_digest,
 	notify_pr_review, notify_mention, keep_email_private, email_verified_at, session_version,
@@ -48,7 +45,6 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
-// extra receives any columns the query selects after userColumns.
 func scanUser(row rowScanner, u *model.User, extra ...any) error {
 	dest := []any{&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.Name, &u.Bio, &u.Company, &u.Location, &u.AvatarURL,
 		&u.OAuthProvider, &u.OAuthID, &u.IsSuperadmin, &u.IsInvited,
@@ -58,7 +54,6 @@ func scanUser(row rowScanner, u *model.User, extra ...any) error {
 	return row.Scan(append(dest, extra...)...)
 }
 
-// filter is the SQL that follows "FROM users".
 func (s *UserStore) queryUser(ctx context.Context, filter string, args ...any) (*model.User, error) {
 	u := &model.User{}
 	if err := scanUser(s.db.QueryRowContext(ctx, `SELECT `+userColumns+` FROM users `+filter, args...), u); err != nil {
@@ -67,10 +62,8 @@ func (s *UserStore) queryUser(ctx context.Context, filter string, args ...any) (
 	return u, nil
 }
 
-// notGhost keeps the ghost out of account counts and of lookups by a name or
-// address someone typed: it stands in for deleted accounts, so nobody signs in
-// as it, finds it, or hands it anything. Lookups by ID still load it for the
-// content it holds.
+// Keeps the ghost out of account counts and of lookups by a typed name or address: nobody signs in as it, finds it, or
+// hands it anything. Lookups by ID still load it for the content it holds.
 const notGhost = `id <> ghost_user_id()`
 
 func (s *UserStore) GetByID(ctx context.Context, id int64) (*model.User, error) {
@@ -97,7 +90,6 @@ func (s *UserStore) GetByEmail(ctx context.Context, email string) (*model.User, 
 	return u, nil
 }
 
-// GetByVerifiedAdditionalEmail finds the owner of a verified address in user_emails; an unverified one belongs to nobody yet.
 func (s *UserStore) GetByVerifiedAdditionalEmail(ctx context.Context, email string) (*model.User, error) {
 	u, err := s.queryUser(ctx, `WHERE id = (SELECT user_id FROM user_emails WHERE lower(email) = lower($1) AND verified_at IS NOT NULL) AND `+notGhost, email)
 	if err != nil {
@@ -106,7 +98,6 @@ func (s *UserStore) GetByVerifiedAdditionalEmail(ctx context.Context, email stri
 	return u, nil
 }
 
-// GetByEmailWithRole fetches a user by email including is_superadmin and is_invited columns.
 func (s *UserStore) GetByEmailWithRole(ctx context.Context, email string) (*model.User, error) {
 	u, err := s.queryUser(ctx, `WHERE lower(email) = lower($1) AND `+notGhost, email)
 	if err != nil {
@@ -132,7 +123,7 @@ func (s *UserStore) CountAccounts(ctx context.Context) (int, error) {
 	return count, nil
 }
 
-// Returns only the rows that exist; ordering is undefined.
+// Ordering is undefined.
 func (s *UserStore) GetManyByUsernames(ctx context.Context, usernames []string) ([]model.User, error) {
 	if len(usernames) == 0 {
 		return nil, nil
@@ -152,7 +143,6 @@ func (s *UserStore) GetManyByUsernames(ctx context.Context, usernames []string) 
 	return scanFullUsers(rows)
 }
 
-// UsernamesByIDs maps id→username; missing IDs are absent.
 func (s *UserStore) UsernamesByIDs(ctx context.Context, ids []int64) (map[int64]string, error) {
 	if len(ids) == 0 {
 		return map[int64]string{}, nil
@@ -181,7 +171,7 @@ func (s *UserStore) UsernamesByIDs(ctx context.Context, ids []int64) (map[int64]
 	return out, rows.Err()
 }
 
-// Returns only the rows that exist; ordering is undefined.
+// Ordering is undefined.
 func (s *UserStore) GetManyByIDs(ctx context.Context, ids []int64) ([]model.User, error) {
 	if len(ids) == 0 {
 		return nil, nil

@@ -6,12 +6,10 @@ import (
 	"strings"
 )
 
-// ErrInvalidName means a branch or tag name breaks the rules of
-// `git check-ref-format`, so a git client could fail to fetch or clone it.
+// The rules are those of `git check-ref-format`: a git client could fail to fetch or clone a name that breaks them.
 var ErrInvalidName = errors.New("invalid ref name")
 
-// ValidateName checks a name as it sits under refs/heads/ or refs/tags/ against
-// the rules of `git check-ref-format`. go-git's own check misses most of them.
+// name is as it sits under refs/heads/ or refs/tags/. go-git's own check misses most of git's rules.
 func ValidateName(name string) error {
 	if name == "" {
 		return invalid(name, "it is empty")
@@ -49,8 +47,7 @@ func ValidateName(name string) error {
 	return nil
 }
 
-// ValidateBranchName is ValidateName plus the two extra refusals git applies
-// to branches: a leading - (it would read as an option) and HEAD.
+// git refuses two more names for branches: a leading - (it would read as an option) and HEAD.
 func ValidateBranchName(name string) error {
 	if strings.HasPrefix(name, "-") {
 		return invalid(name, "a branch can't start with -")

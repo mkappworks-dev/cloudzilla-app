@@ -6,7 +6,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// DiffFileHeader renders the header bar of a diff block showing file path and +/- stats.
 templ DiffFileHeader(f service.FileDiff) {
 	<div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 		<code class="text-sm font-mono text-foreground">
@@ -37,8 +36,6 @@ templ DiffFileHeader(f service.FileDiff) {
 // ring is what clears 3:1 against an unpressed toggle in both themes, which a fill shift alone did not.
 const DiffTogglePressed = "aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground"
 
-// DiffHunkTable renders a read-only unified diff table for a set of hunks.
-// For PR diff tables with inline comments, use the pull_detail template directly.
 templ DiffHunkTable(hunks []service.DiffHunk) {
 	<div class="hl overflow-x-auto">
 		<table class="w-full text-xs font-mono border-collapse">

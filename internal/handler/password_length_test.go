@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: account forms reject passwords bcrypt can't hash with a
-// clear message. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"

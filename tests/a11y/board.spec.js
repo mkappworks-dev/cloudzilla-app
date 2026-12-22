@@ -6,7 +6,6 @@ const titles = (page, name) => column(page, name).locator('[data-card-open-trigg
 const cardTitled = (page, title) => page.locator('[data-card-id]', { hasText: `Open card: ${title}` });
 const moveSaved = page => page.waitForResponse(r => r.request().method() === 'PATCH');
 
-// Opens a board of its own: To do holds One, Two and Three, Done holds Four and Five.
 test.beforeEach(async ({ page, context }) => {
   const { ownRepo } = JSON.parse(fs.readFileSync('.cache/fixtures.json', 'utf8'));
   await page.goto(`${ownRepo}/projects`);

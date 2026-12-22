@@ -16,7 +16,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 
 	suffix := testutil.UniqueSuffix(t)
 
-	// Seed: one user.
 	var userID int64
 	err := db.QueryRowContext(ctx,
 		`INSERT INTO users (username, email, password_hash, is_superadmin)
@@ -27,7 +26,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 		t.Fatalf("insert user: %v", err)
 	}
 
-	// Seed: one repository owned by that user.
 	var repoID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -38,9 +36,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// Clean up via the user cascade — commit_day_counts has
-	// ON DELETE CASCADE on both repo_id and user_id, and repositories
-	// cascades from users, so a single DELETE FROM users tears it all down.
 	t.Cleanup(func() {
 		testutil.Exec(t, db, `DELETE FROM users WHERE id = $1`, userID)
 	})
@@ -50,15 +45,12 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 
 	s := store.NewCommitStatsStore(db)
 
-	// First write for (repo, user, today) — 3 commits.
 	if err := s.UpsertCount(ctx, repoID, userID, today, 3); err != nil {
 		t.Fatalf("upsert today=3: %v", err)
 	}
-	// Yesterday — 5 commits.
 	if err := s.UpsertCount(ctx, repoID, userID, yesterday, 5); err != nil {
 		t.Fatalf("upsert yesterday=5: %v", err)
 	}
-	// Re-upsert today — must REPLACE (not add to) the existing row.
 	if err := s.UpsertCount(ctx, repoID, userID, today, 4); err != nil {
 		t.Fatalf("upsert today=4 (replace): %v", err)
 	}
@@ -71,7 +63,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 		t.Fatalf("want 2 rows, got %d (%+v)", len(rows), rows)
 	}
 
-	// Find today's row and assert count == 4 (replace, not add to 3+4=7).
 	var todayCount, yesterdayCount int
 	for _, r := range rows {
 		switch r.Day.UTC().Truncate(24 * time.Hour) {
@@ -89,8 +80,6 @@ func TestCommitStatsStore_UpsertAndListForUser(t *testing.T) {
 	}
 }
 
-// AddCount must accumulate across calls so successive pushes on a single day
-// don't overwrite one another (the bug fixed alongside #8).
 func TestCommitStatsStore_AddCount_Additive(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 
@@ -145,8 +134,6 @@ func TestCommitStatsStore_AddCount_Additive(t *testing.T) {
 		t.Errorf("HasRowsForRepoSince must return true after AddCount")
 	}
 
-	// Soft-deleted repos must drop out of the user heatmap query so the
-	// contribution grid stops counting work in deleted repositories.
 	if _, err := db.ExecContext(ctx,
 		`UPDATE repositories SET deleted_at = NOW() WHERE id = $1`, repoID,
 	); err != nil {

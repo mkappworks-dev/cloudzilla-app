@@ -25,15 +25,12 @@ var (
 	missing = plumbing.NewHash("1234567890123456789012345678901234567890")
 )
 
-// objects writes git objects to st: a client's store for what it pushes, or
-// the repo's for what the repo already holds.
 type objects struct {
 	t  *testing.T
 	st storer.EncodedObjectStorer
 }
 
-// clock dates each commit after the last, as real history is: the check walks
-// commits newest first.
+// Dates each commit after the last, as real history is: the check walks commits newest first.
 var clock int64
 
 func (o objects) put(encode func(plumbing.EncodedObject) error) plumbing.Hash {
@@ -78,7 +75,6 @@ func (o objects) tag(target plumbing.Hash, typ plumbing.ObjectType) plumbing.Has
 	return o.put((&object.Tag{Name: "v1", Tagger: sig, Message: "v1", TargetType: typ, Target: target}).Encode)
 }
 
-// pack is a pack of hs, which st must hold.
 func (o objects) pack(hs ...plumbing.Hash) []byte {
 	o.t.Helper()
 	var buf bytes.Buffer
@@ -100,15 +96,12 @@ func gitlink(name string, h plumbing.Hash) object.TreeEntry {
 	return object.TreeEntry{Name: name, Mode: filemode.Submodule, Hash: h}
 }
 
-// push is a push of one ref to a new value, carrying the objects in pack.
 type push struct {
 	ref  plumbing.ReferenceName
 	to   plumbing.Hash
 	pack []byte
 }
 
-// send pushes p from the ref's current value, or as a create, and returns the
-// ref's status and whether vet saw it.
 func (r *pushRepo) send(t *testing.T, p push) (status string, vetted bool) {
 	t.Helper()
 	vet := func(*packp.Command) error {
@@ -123,7 +116,6 @@ func (r *pushRepo) send(t *testing.T, p push) (status string, vetted bool) {
 	return refStatus(t, st, p.ref), vetted
 }
 
-// ref is name's value, or the zero hash if it doesn't exist.
 func (r *pushRepo) ref(t *testing.T, name plumbing.ReferenceName) plumbing.Hash {
 	t.Helper()
 	ref, err := r.repo.Storer.Reference(name)
@@ -136,7 +128,6 @@ func (r *pushRepo) ref(t *testing.T, name plumbing.ReferenceName) plumbing.Hash 
 	return ref.Hash()
 }
 
-// expectRefused sends p and checks it was refused with want before vet saw it.
 func (r *pushRepo) expectRefused(t *testing.T, p push, want error) {
 	t.Helper()
 	before := r.ref(t, p.ref)
@@ -162,8 +153,6 @@ func (r *pushRepo) expectApplied(t *testing.T, p push) {
 	}
 }
 
-// Every object reachable from the new value must be present, not just the
-// object itself.
 func TestNewServer_PushMissingObjects_Refused(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -254,8 +243,6 @@ func TestNewServer_PushMissingObjects_Refused(t *testing.T) {
 	}
 }
 
-// go-git stores a pack before it updates any ref, so a refused push leaves its
-// objects behind: that the repo has an object doesn't make it connected.
 func TestNewServer_PushOntoRefusedPushObjects_Refused(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -299,7 +286,6 @@ func TestNewServer_ConnectedPush_Applies(t *testing.T) {
 			tip := c.commit("tip", c.tree(dir("d", c.tree(file("a", c.blob("a")), file("b", c.blob("b"))))), parent)
 			return push{mainRef, tip, testutil.PackAll(c.t, c.st)}
 		}},
-		// A submodule's commit lives in another repo.
 		{"submodule", func(r *pushRepo, c objects) push {
 			root := c.tree(gitlink("sub", missing))
 			tip := c.commit("tip", root, r.base)
@@ -322,9 +308,6 @@ func TestNewServer_ConnectedPush_Applies(t *testing.T) {
 	}
 }
 
-// Like git, the check takes what the repo's refs already reach as connected
-// rather than walking all history, so a push costs what it adds. A repo whose
-// old history lost objects shows where the walk stops.
 func TestNewServer_CheckStopsAtWhatRefsReach(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -372,8 +355,6 @@ func TestNewServer_CheckStopsAtWhatRefsReach(t *testing.T) {
 	}
 }
 
-// A push usually builds on the ref it moves, so its check needn't read the
-// repo's other refs, of which there may be many thousands.
 func TestNewServer_PushOntoItsRef_ReadsNoOtherRef(t *testing.T) {
 	r := newPushRepo(t)
 	r.set(t, tagRef, r.base)
@@ -398,8 +379,6 @@ func TestNewServer_PushOntoItsRef_ReadsNoOtherRef(t *testing.T) {
 	}
 }
 
-// Only a value a ref holds vouches for history. A push names whatever old
-// value it likes, and what one ref's check finds informs the rest of the push.
 func TestNewServer_OldValueTheRefDoesNotHold_VouchesForNothing(t *testing.T) {
 	r := newPushRepo(t)
 	first := objects{t, memory.NewStorage()}

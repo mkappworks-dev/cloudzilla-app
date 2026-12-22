@@ -1146,8 +1146,6 @@ func ReleaseDetail(data view.ReleaseDetailData) templ.Component {
 	})
 }
 
-// releaseAssetUploadConfig is the x-data expression for the Add asset control. The names let
-// the component refuse a duplicate before it sends the file.
 func releaseAssetUploadConfig(data view.ReleaseDetailData) string {
 	names := make([]string, len(data.Assets))
 	for i, a := range data.Assets {
@@ -1170,8 +1168,6 @@ func releaseDetailTitle(data view.ReleaseDetailData) string {
 	return data.Release.TagName
 }
 
-// releaseStatus collapses the boolean release flags into a single keyword the
-// title fragment uses to pick a badge: "latest" / "prerelease" / "draft" / "".
 func releaseStatus(data view.ReleaseDetailData) string {
 	switch {
 	case data.IsLatest:

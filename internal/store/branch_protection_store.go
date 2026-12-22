@@ -12,10 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// BranchProtectionStore provides database operations for branch protection rules.
 type BranchProtectionStore struct{ db *sql.DB }
 
-// NewBranchProtectionStore creates a BranchProtectionStore backed by the given database.
 func NewBranchProtectionStore(db *sql.DB) *BranchProtectionStore {
 	return &BranchProtectionStore{db: db}
 }
@@ -97,8 +95,7 @@ func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.B
 	return bp, s.loadAllowances(ctx, []*model.BranchProtection{bp})
 }
 
-// Update writes bp's settings to the rule with bp.ID; the pattern and repo stay. An allowlist that is nil stays as
-// stored.
+// A nil allowlist stays as stored.
 func (s *BranchProtectionStore) Update(ctx context.Context, bp *model.BranchProtection) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -158,8 +155,8 @@ func replaceAllowances(ctx context.Context, tx *sql.Tx, protectionID int64, kind
 	return nil
 }
 
-// loadAllowances fills each rule's lists, in one query for all of them. Both lists end up non-nil so a rule read from
-// the store is never mistaken for "leave the lists alone" on update.
+// Both lists end up non-nil so a rule read from the store is never mistaken for "leave the lists alone" on
+// update.
 func (s *BranchProtectionStore) loadAllowances(ctx context.Context, rules []*model.BranchProtection) error {
 	if len(rules) == 0 {
 		return nil
@@ -211,7 +208,6 @@ func (s *BranchProtectionStore) loadAllowances(ctx context.Context, rules []*mod
 	return rows.Err()
 }
 
-// IsAllowed reports whether userID is listed on rule's allowlist of kind, directly or through a listed team.
 func (s *BranchProtectionStore) IsAllowed(ctx context.Context, protectionID int64, kind model.AllowanceKind, userID int64) (bool, error) {
 	var ok bool
 	err := s.db.QueryRowContext(ctx,
@@ -237,7 +233,6 @@ func (s *BranchProtectionStore) Delete(ctx context.Context, id, repoID int64) er
 // warnedPatterns dedupes the malformed-pattern warning: MatchForBranch runs on every push.
 var warnedPatterns sync.Map
 
-// MatchForBranch returns the first protection rule whose pattern matches branchName, or nil.
 func (s *BranchProtectionStore) MatchForBranch(ctx context.Context, repoID int64, branchName string) (*model.BranchProtection, error) {
 	rules, err := s.ListByRepo(ctx, repoID)
 	if err != nil {
@@ -246,7 +241,6 @@ func (s *BranchProtectionStore) MatchForBranch(ctx context.Context, repoID int64
 	return MatchProtection(rules, branchName), nil
 }
 
-// MatchProtection returns the first of rules whose pattern matches branchName, or nil.
 func MatchProtection(rules []*model.BranchProtection, branchName string) *model.BranchProtection {
 	for _, rule := range rules {
 		matched, err := filepath.Match(rule.Pattern, branchName)

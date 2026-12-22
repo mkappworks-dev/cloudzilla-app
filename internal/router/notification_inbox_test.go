@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for the inbox's Unsubscribe action through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"net/http"
 	"net/url"

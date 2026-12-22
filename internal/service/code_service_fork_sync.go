@@ -13,9 +13,7 @@ import (
 )
 
 var (
-	// ErrForkUpToDate marks a sync request when the parent branch has nothing the fork's lacks.
-	ErrForkUpToDate = errors.New("this branch already has everything on the parent branch")
-	// ErrForkSyncConflict marks a sync whose merge would conflict.
+	ErrForkUpToDate     = errors.New("this branch already has everything on the parent branch")
 	ErrForkSyncConflict = errors.New("can't sync: the fork and its parent changed the same files; merge the parent locally and push")
 )
 
@@ -24,8 +22,8 @@ type ForkDivergence struct {
 	Ahead, Behind int
 }
 
-// ForkDivergence compares a fork's branch with a branch of its parent. The two repositories keep separate object
-// stores, so the walks read the parent's objects through the fork's store without copying them.
+// The two repositories keep separate object stores, so the walks read the parent's objects through the fork's store
+// without copying them.
 func (s *CodeService) ForkDivergence(ctx context.Context, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch string) (ForkDivergence, error) {
 	fork, parent, err := s.openForkPair(ctx, forkOwner, forkName, parentOwner, parentName)
 	if err != nil {
@@ -64,9 +62,6 @@ func (s *CodeService) ForkDivergence(ctx context.Context, forkOwner, forkName, f
 	return ForkDivergence{Ahead: ahead, Behind: behind}, nil
 }
 
-// SyncFork brings the parent's branch into the fork's: a fast-forward when the fork has nothing of its own, else a
-// merge commit by author. A conflict returns ErrForkSyncConflict and leaves the fork as it was. check judges the ref
-// update once its commits are in the fork's store, and its error leaves the branch where it was.
 func (s *CodeService) SyncFork(ctx context.Context, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch string, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	fork, parent, err := s.openForkPair(ctx, forkOwner, forkName, parentOwner, parentName)
 	if err != nil {
@@ -155,7 +150,6 @@ func (s *CodeService) openForkPair(ctx context.Context, forkOwner, forkName, par
 	return fork, parent, nil
 }
 
-// withFallbackObjects is a read view of repo that finds an object the repo lacks in other.
 func withFallbackObjects(repo, other *gogit.Repository) (*gogit.Repository, error) {
 	return gogit.Open(fallbackStorer{repo.Storer, other.Storer}, nil)
 }

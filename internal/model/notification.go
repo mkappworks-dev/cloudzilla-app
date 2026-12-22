@@ -27,7 +27,7 @@ const (
 	NotifFollowed          NotificationType = "followed"
 )
 
-// AllNotificationTypes must list every NotificationType and stay in step with the notifications_type_check constraint.
+// Must list every NotificationType and stay in step with the notifications_type_check constraint.
 var AllNotificationTypes = []NotificationType{
 	NotifIssueComment,
 	NotifPRComment,
@@ -57,25 +57,25 @@ type Notification struct {
 	ActorID   int64            `db:"actor_id"    json:"actor_id"`
 	ActorName string           `db:"actor_name"  json:"actor_name"`
 	Type      NotificationType `db:"type"        json:"type"`
-	// RepoID is 0 for a notification about a person, not a repository (followed).
+	// 0 for a notification about a person, not a repository (followed).
 	RepoID     int64  `db:"repo_id"     json:"repo_id"`
 	RepoName   string `db:"repo_name"   json:"repo_name"`
 	OwnerName  string `db:"owner_name"  json:"owner_name"`
 	SubjectID  int64  `db:"subject_id"  json:"subject_id"`
 	SubjectURL string `db:"subject_url" json:"subject_url"`
-	// SubjectTitle is empty for mentions, transfers, follows and rows older than migration 112.
+	// Empty for mentions, transfers, follows and rows older than migration 112.
 	SubjectTitle string `db:"subject_title" json:"subject_title"`
-	// SubjectKind is a ThreadKind* value, or empty for repo transfers and follows.
+	// A ThreadKind* value, or empty for repo transfers and follows.
 	SubjectKind string    `db:"subject_kind" json:"subject_kind"`
 	Read        bool      `db:"read"        json:"read"`
 	CreatedAt   time.Time `db:"created_at"  json:"created_at"`
 }
 
-// NotificationGroup is one inbox row: the newest of a user's notifications on one thread. A
-// notification with no SubjectKind names no thread and is a group of its own.
+// One inbox row: the newest of a user's notifications on one thread. A notification with no SubjectKind names no thread
+// and is a group of its own.
 type NotificationGroup struct {
 	Notification
-	Count  int // notifications in the group
+	Count  int
 	Unread int
-	Saved  bool // the user starred the thread
+	Saved  bool
 }

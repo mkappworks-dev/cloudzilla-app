@@ -1,20 +1,19 @@
 package view
 
-// PalettePage is one row of the ⌘K palette's Pages group. Mode is the prefix Tab enters ("#" or "/");
-// Everywhere widens the scope first. Action "theme" clicks the theme toggle instead of navigating.
+// Mode is the prefix Tab enters ("#" or "/"); Everywhere widens the scope first. Action "theme" clicks the theme toggle
+// instead of navigating.
 type PalettePage struct {
 	Label, Href, Hint, Icon, Mode, Action string
 	Everywhere                            bool
 }
 
-// PaletteVisit is the page being viewed, for the palette's recents. Kind is "issue" or "pull".
+// Kind is "issue" or "pull".
 type PaletteVisit struct {
 	Kind, Title, URL string
 	Number           int
 }
 
-// PalettePages is navigation only. The repository tabs follow RepoSubnav's gates (fragments/repo_subnav.templ);
-// fragments' test keeps the two in step.
+// Navigation only. The repository tabs must follow RepoSubnav's gates (fragments/repo_subnav.templ).
 func (b BasePage) PalettePages() []PalettePage {
 	var pages []PalettePage
 	if r := b.RepoSubnav; r != nil {
@@ -62,7 +61,6 @@ func repoPalettePages(r *RepoSubnavInfo) []PalettePage {
 	return pages
 }
 
-// PaletteScope is the page's own scope: owner and repo, owner alone, or none. Your own pages have none.
 func (b BasePage) PaletteScope() (owner, repo string) {
 	if r := b.RepoSubnav; r != nil {
 		return r.OwnerName, r.RepoName
@@ -73,8 +71,6 @@ func (b BasePage) PaletteScope() (owner, repo string) {
 	return "", ""
 }
 
-// PaletteRecent is the visit to record from this page: an issue or pull request when the handler set one, else
-// the repository.
 func (b BasePage) PaletteRecent() *PaletteVisit {
 	if b.Visit != nil {
 		return b.Visit
@@ -85,7 +81,6 @@ func (b BasePage) PaletteRecent() *PaletteVisit {
 	return nil
 }
 
-// WithVisit marks the page as an issue or pull request for the palette's recents.
 func (b BasePage) WithVisit(kind, title, path string, number int) BasePage {
 	b.Visit = &PaletteVisit{Kind: kind, Title: title, URL: path, Number: number}
 	return b

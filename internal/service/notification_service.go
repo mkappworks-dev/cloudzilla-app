@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// NotificationService creates and delivers in-app and email notifications.
 type NotificationService struct {
 	notifs   *store.NotificationStore
 	watches  *store.WatchStore
@@ -23,20 +22,17 @@ type NotificationService struct {
 	unsub    unsubscribeKeys
 }
 
-// NewNotificationService creates a NotificationService backed by the given stores and services.
 func NewNotificationService(notifs *store.NotificationStore, watches *store.WatchStore, repos *RepoService, emailSvc *EmailService, userSvc *UserService) *NotificationService {
 	return &NotificationService{notifs: notifs, watches: watches, repos: repos, emailSvc: emailSvc, userSvc: userSvc}
 }
 
-// WithThreadSubscriptions makes fan-out honour per-thread subscriptions and mutes.
 func (s *NotificationService) WithThreadSubscriptions(t *ThreadSubscriptionService) *NotificationService {
 	s.threads = t
 	return s
 }
 
-// create stores n for n.UserID and reports whether it did. Read access is
-// checked here, not when the user watched or authored the subject: a watch or
-// an authorship outlives a revoked collaborator role or org ownership.
+// Read access is checked here, not when the user watched or authored the subject: a watch or an authorship outlives a
+// revoked collaborator role or org ownership.
 func (s *NotificationService) create(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
 	if !s.canSeeSubject(ctx, repo, n.UserID, n.SubjectKind, n.SubjectID) {
 		return false
@@ -48,7 +44,7 @@ func (s *NotificationService) create(ctx context.Context, repo *model.Repository
 	return true
 }
 
-// canSeeSubject is read access to the repo plus, for an issue, the private-issue rule: a row carries the issue's title.
+// A row carries the issue's title, so a private issue needs its own check.
 func (s *NotificationService) canSeeSubject(ctx context.Context, repo *model.Repository, userID int64, kind string, number int64) bool {
 	if !s.repos.CanRead(ctx, repo, &userID) {
 		return false
@@ -64,11 +60,7 @@ func (s *NotificationService) canSeeSubject(ctx context.Context, repo *model.Rep
 	return !hidden
 }
 
-// notifyThread sends n to everyone following one thread: its author, its
-// subscribed users and, if withWatchers, the repo's non-ignoring watchers. The
-// actor and users who muted the thread are left out. Email goes only to the
-// author and to users with a subscribed row, so a bare watcher gets the
-// in-app copy and the digest.
+// Email goes only to the author and to users with a subscribed row, so a bare watcher gets the in-app copy and the digest.
 func (s *NotificationService) notifyThread(ctx context.Context, repo *model.Repository, n *model.Notification, kind string, authorID int64, withWatchers bool) {
 	n.SubjectKind = kind
 	var muted, subscribed []int64
@@ -131,24 +123,21 @@ func (s *NotificationService) List(ctx context.Context, userID int64) ([]model.N
 
 const NotificationsPerPage = 25
 
-// NotificationPage is one page of inbox rows, one per thread, plus the thread counts the filter sidebar shows.
 type NotificationPage struct {
-	Items  []model.NotificationGroup
-	Filter string
-	Reason string // empty for any
-	Repo   string // "owner/name"; empty for any
-	Text   string
-	// Repos are the Repository menu's choices, most recently active first.
+	Items       []model.NotificationGroup
+	Filter      string
+	Reason      string
+	Repo        string
+	Text        string
 	Repos       []string
 	Page        int
 	TotalPages  int
-	Total       int // matching Filter and Reason
+	Total       int
 	InboxCount  int
 	UnreadCount int
 	ReadCount   int
 	SavedCount  int
-	// All is each tab's size without the reason, repository and text, so a search with no hits still says what it
-	// searched; it equals the counts above when nothing filters.
+	// All ignores the reason, repository and text, so a search with no hits still says what it searched.
 	All NotifTabCounts
 }
 
@@ -156,7 +145,6 @@ type NotifTabCounts struct {
 	Inbox, Unread, Read, Saved int
 }
 
-// Filtered reports whether a reason, repository or text narrows the tabs.
 func (p NotificationPage) Filtered() bool {
 	return p.Reason != "" || p.Repo != "" || p.Text != ""
 }
@@ -188,16 +176,13 @@ func inChunks(ids []int64, fn func([]int64) error) error {
 	return nil
 }
 
-// MatchingIDs returns one notification id per inbox row matching f, across all pages.
 func (s *NotificationService) MatchingIDs(ctx context.Context, userID int64, f store.NotifFilter) ([]int64, error) {
 	return s.notifs.ThreadHeadIDs(ctx, userID, normalizeInbox(f))
 }
 
 const MaxInboxRepos = 50
 
-// ListPage returns the requested page of userID's inbox rows. An unknown state means the inbox, an unknown reason means
-// any, and a page past the end clamps to the last page. The counts follow the reason, repository and text, and a thread
-// with read and unread notifications counts under both Unread and Read.
+// A thread with read and unread notifications counts under both Unread and Read.
 func (s *NotificationService) ListPage(ctx context.Context, userID int64, f store.NotifFilter, page int) (NotificationPage, error) {
 	f = normalizeInbox(f)
 	p := NotificationPage{Filter: f.State, Reason: f.Reason, Repo: f.Repo, Text: f.Text}
@@ -233,7 +218,6 @@ func (s *NotificationService) ListPage(ctx context.Context, userID int64, f stor
 	return p, nil
 }
 
-// tabCounts counts userID's inbox rows under each state tab for f's reason, repository and text.
 func (s *NotificationService) tabCounts(ctx context.Context, userID int64, f store.NotifFilter) (NotifTabCounts, error) {
 	var c NotifTabCounts
 	for state, n := range map[string]*int{store.NotifFilterInbox: &c.Inbox, store.NotifFilterUnread: &c.Unread, store.NotifFilterRead: &c.Read, store.NotifFilterSaved: &c.Saved} {
@@ -246,31 +230,23 @@ func (s *NotificationService) tabCounts(ctx context.Context, userID int64, f sto
 	return c, nil
 }
 
-// MarkDone marks userID's notifications among ids read, each with the older notifications on its
-// thread: the inbox row it stands for. Ids that aren't userID's are ignored.
+// Each id stands for an inbox row, so the older notifications on its thread are marked too.
 func (s *NotificationService) MarkDone(ctx context.Context, userID int64, ids []int64) error {
 	return inChunks(ids, func(c []int64) error { return s.notifs.MarkDone(ctx, userID, c) })
 }
 
-// MarkUnread marks userID's notifications among ids unread. Ids that aren't userID's are ignored.
 func (s *NotificationService) MarkUnread(ctx context.Context, userID int64, ids []int64) error {
 	return inChunks(ids, func(c []int64) error { return s.notifs.MarkUnread(ctx, userID, c) })
 }
 
-// SaveThreads stars the thread behind each of userID's notifications among ids, so the read-notification sweep keeps it.
-// Ids that aren't userID's, and rows with no thread, are ignored.
 func (s *NotificationService) SaveThreads(ctx context.Context, userID int64, ids []int64) error {
 	return inChunks(ids, func(c []int64) error { return s.notifs.SaveThreads(ctx, userID, c) })
 }
 
-// UnsaveThreads removes the star SaveThreads set.
 func (s *NotificationService) UnsaveThreads(ctx context.Context, userID int64, ids []int64) error {
 	return inChunks(ids, func(c []int64) error { return s.notifs.UnsaveThreads(ctx, userID, c) })
 }
 
-// MuteThreads mutes each thread behind userID's notifications among ids and marks all of those
-// threads' unread notifications read. Ids that aren't userID's, and rows with no thread, are ignored.
-// The repo watch is untouched.
 func (s *NotificationService) MuteThreads(ctx context.Context, userID int64, ids []int64) error {
 	if s.threads == nil {
 		return errors.New("mute threads: thread subscriptions not configured")
@@ -373,9 +349,7 @@ func (s *NotificationService) NotifyPRReview(ctx context.Context, repo model.Rep
 	s.notifyThread(ctx, &repo, n, model.ThreadKindPull, pr.AuthorID, true)
 }
 
-// NotifyMention fires a mention notification for mentionedUserID and
-// subscribes them to the thread. It ignores a mute: a mention is addressed to
-// the user. Silent if actorID == mentionedUserID.
+// Ignores a mute: a mention is addressed to the user.
 func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repository, actorID int64, actorName string, mentionedUserID int64, kind string, subjectNumber int, subjectURL, subjectTitle string) {
 	if actorID == mentionedUserID {
 		return
@@ -427,9 +401,7 @@ func (s *NotificationService) NotifyPRStateChange(ctx context.Context, repo mode
 	s.notifyThread(ctx, &repo, n, model.ThreadKindPull, pr.AuthorID, true)
 }
 
-// NotifyRepoTransfer tells t's recipient that a repository awaits their answer.
-// It skips create's read check: the recipient can't read a private repo until
-// they accept it.
+// Skips create's read check: the recipient can't read a private repo until they accept it.
 func (s *NotificationService) NotifyRepoTransfer(ctx context.Context, t model.RepoTransfer) {
 	n := &model.Notification{
 		UserID:     t.RecipientID,
@@ -449,8 +421,6 @@ func (s *NotificationService) NotifyRepoTransfer(ctx context.Context, t model.Re
 	}
 }
 
-// NotifyDiscussionReply tells the discussion's author and subscribers. Watchers
-// are not told: discussion replies never reached them.
 func (s *NotificationService) NotifyDiscussionReply(ctx context.Context, repo model.Repository, discussion model.Discussion, actorID int64, actorName string) {
 	n := &model.Notification{
 		ActorID:      actorID,
@@ -466,8 +436,7 @@ func (s *NotificationService) NotifyDiscussionReply(ctx context.Context, repo mo
 	s.notifyThread(ctx, &repo, n, model.ThreadKindDiscussion, discussion.AuthorID, false)
 }
 
-// notifyAddressed sends n to n.UserID alone, unless they are the actor. A review request or an assignment is
-// addressed to the user, like a mention, so it ignores a mute on the thread.
+// A review request or an assignment is addressed to the user, like a mention, so it ignores a mute on the thread.
 func (s *NotificationService) notifyAddressed(ctx context.Context, repo *model.Repository, n *model.Notification) {
 	if n.UserID == n.ActorID {
 		return
@@ -477,7 +446,6 @@ func (s *NotificationService) notifyAddressed(ctx context.Context, repo *model.R
 	}
 }
 
-// NotifyReviewRequested tells reviewerID that the actor asked for their review on pr.
 func (s *NotificationService) NotifyReviewRequested(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, reviewerID int64) {
 	s.notifyAddressed(ctx, &repo, &model.Notification{
 		UserID:       reviewerID,
@@ -494,7 +462,6 @@ func (s *NotificationService) NotifyReviewRequested(ctx context.Context, repo mo
 	})
 }
 
-// NotifyAutoMergeDisabled tells armerID that the actor's settings change turned off the auto-merge they armed on pr.
 func (s *NotificationService) NotifyAutoMergeDisabled(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, armerID int64) {
 	s.notifyAddressed(ctx, &repo, &model.Notification{
 		UserID:       armerID,
@@ -511,8 +478,6 @@ func (s *NotificationService) NotifyAutoMergeDisabled(ctx context.Context, repo 
 	})
 }
 
-// NotifyAssigned tells assigneeID that the actor assigned them to an issue or pull request; kind is
-// model.ThreadKindIssue or ThreadKindPull.
 func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Repository, kind string, number int, title string, actorID int64, actorName string, assigneeID int64) {
 	segment := "issues"
 	if kind == model.ThreadKindPull {
@@ -533,8 +498,7 @@ func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Rep
 	})
 }
 
-// NotifyFollowed tells followeeID that the follower started following them. It names a person, not a repository or a
-// thread, so it skips the read check and can't be unsubscribed from.
+// It names a person, not a repository or a thread, so it skips the read check and can't be unsubscribed from.
 func (s *NotificationService) NotifyFollowed(ctx context.Context, followeeID, followerID int64, followerName string) {
 	if followeeID == followerID {
 		return

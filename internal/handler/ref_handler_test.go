@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: branch deletion through the API. All tests require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"errors"
 	"net/http"
@@ -27,8 +24,6 @@ func requestDeleteBranch(api http.Handler, repo seededRepo, branch string, htmx 
 	return rr
 }
 
-// The HTMX case expects the JSON body too: the layout's htmx:response:error
-// handler shows its "error" field as a toast.
 func TestDeleteBranch_ForcePushBlocked_RefusedAndBranchKept(t *testing.T) {
 	for _, tc := range []struct {
 		name string

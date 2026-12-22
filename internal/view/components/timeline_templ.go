@@ -9,7 +9,6 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// TimelineVariant controls the ring color around a TimelineIcon.
 type TimelineVariant string
 
 const (
@@ -17,7 +16,7 @@ const (
 	TimelineSuccess     TimelineVariant = "success"
 	TimelineWarning     TimelineVariant = "warning"
 	TimelineDestructive TimelineVariant = "destructive"
-	TimelineMerged      TimelineVariant = "merged" // purple, for merged-PR events
+	TimelineMerged      TimelineVariant = "merged"
 )
 
 func timelineIconClass(v TimelineVariant) string {
@@ -35,26 +34,6 @@ func timelineIconClass(v TimelineVariant) string {
 	}
 }
 
-// Timeline renders an ordered list of events connected by a vertical line —
-// the pattern used on PR detail pages, issue activity, and audit logs.
-//
-// The connector line and circular icon positioning are driven by the
-// `cz-timeline` and `cz-timeline-icon` classes in tailwind/input.css.
-//
-// Example:
-//
-//	@components.Timeline("Pull request activity") {
-//	  @components.TimelineItem() {
-//	    @components.TimelineIcon(components.TimelineSuccess) {
-//	      <svg width="12" height="12" ...>check</svg>
-//	    }
-//	    <p>@bot ran 6 checks — all passed <time>2h ago</time></p>
-//	  }
-//	  @components.TimelineItem() {
-//	    @components.TimelineIcon(components.TimelineDefault) { … }
-//	    // a card-style article works too
-//	  }
-//	}
 func Timeline(ariaLabel string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -80,7 +59,7 @@ func Timeline(ariaLabel string) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ariaLabel).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 50, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 29, Col: 57}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -102,8 +81,7 @@ func Timeline(ariaLabel string) templ.Component {
 	})
 }
 
-// TimelineItem is one event in a Timeline. Its first child should be a
-// TimelineIcon — the rest is free-form (a <p>, an <article>, etc.).
+// The first child should be a TimelineIcon.
 func TimelineItem() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -138,8 +116,6 @@ func TimelineItem() templ.Component {
 	})
 }
 
-// TimelineIcon renders the circular badge that sits on the connector line.
-// The icon content (an SVG, usually 12px) is provided as children.
 func TimelineIcon(variant TimelineVariant) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -278,7 +254,7 @@ func TimelineEntry(kind TimelineEntryKind, actor string, when string) templ.Comp
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + actor)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 90, Col: 40}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 66, Col: 40}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -291,7 +267,7 @@ func TimelineEntry(kind TimelineEntryKind, actor string, when string) templ.Comp
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(actor)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 90, Col: 105}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 66, Col: 105}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -304,7 +280,7 @@ func TimelineEntry(kind TimelineEntryKind, actor string, when string) templ.Comp
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(" " + timelineEntryVerb(kind) + " ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 91, Col: 77}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 67, Col: 77}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
@@ -317,7 +293,7 @@ func TimelineEntry(kind TimelineEntryKind, actor string, when string) templ.Comp
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(when)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 92, Col: 54}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/timeline.templ`, Line: 68, Col: 54}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 			if templ_7745c5c3_Err != nil {

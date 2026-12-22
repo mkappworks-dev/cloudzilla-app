@@ -9,31 +9,29 @@ import (
 type BulkOption struct {
 	Value string
 	Label string
-	Color string // label hex; empty draws no swatch
+	Color string
 }
 
-// BulkRowState is what a row already has, so the Label and Assignee menus can show all, some or none of the selection.
 type BulkRowState struct {
 	LabelIDs  []int64
-	Assignees []string // usernames
+	Assignees []string
 }
 
 type BulkSelectData struct {
-	Action    string // POST address of the bulk route
-	ReturnURL string // the list address the response redraws
-	Noun      string // plural, for the select-all label: "issues"
-	Rows      int    // rows on the page
-	// StateAction is "close", "reopen" or "": the one state change that fits the rows' state.
+	Action      string
+	ReturnURL   string
+	Noun        string // plural, for the select-all label: "issues"
+	Rows        int
 	StateAction string
 	Labels      []BulkOption
 	Milestones  []BulkOption
 	People      []string
 }
 
-// bulkMenuFilterThreshold is the option count above which a menu gets a filter box; the assignee menu always has one.
+// The assignee menu always has a filter box, whatever its option count.
 const bulkMenuFilterThreshold = 8
 
-// BulkSelectScript defines the Alpine components BulkSelect uses. Render it once per page, outside the swapped list.
+// Render once per page, outside the swapped list.
 templ BulkSelectScript() {
 	<script>
 		window.czBulkSelect = function (total) {
@@ -58,15 +56,13 @@ templ BulkSelectScript() {
 					const c = (kind === 'label' ? this.labels : this.assignees)[value] || 0;
 					return c === 0 ? 'none' : c === this.n ? 'all' : 'some';
 				},
-				// A row some or all of the selection has removes it; otherwise it adds.
 				act(kind, value) {
 					const add = this.state(kind, value) === 'none';
 					return kind === 'label' ? (add ? 'add_label' : 'remove_label') : (add ? 'assign' : 'unassign');
 				},
 			};
 		};
-		// The popover is fixed so the list's overflow-hidden frame cannot clip it. It opens above the trigger when below is
-		// too short, and is clamped inside the viewport.
+		// Fixed so the list's overflow-hidden frame cannot clip the popover.
 		window.czBulkMenu = function () {
 			const WIDTH = 256, EDGE = 8, GAP = 6;
 			return {
@@ -97,7 +93,7 @@ templ BulkSelectScript() {
 	</script>
 }
 
-// BulkRowCheckbox is the selection box of one list row. It sits beside the row's link, not inside it.
+// It sits beside the row's link, not inside it.
 templ BulkRowCheckbox(id int64, label string, s BulkRowState) {
 	<span class="shrink-0 pl-4 pt-[14px] transition-[padding] group-hover/row:pl-[18px] group-has-[a:focus-visible]/row:pl-[18px]">
 		<input
@@ -124,7 +120,6 @@ func bulkLabelIDs(ids []int64) string {
 const bulkBtn = "h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 const bulkMenuItem = "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
 
-// BulkSelectHead is the bar above a selectable list: select-all and the row count, or the actions once rows are ticked.
 // Enter in a menu's filter box is swallowed: it would otherwise press the first button, Close.
 // Place it first inside the <form> that carries x-data="czBulkSelect(rows)" and the list.
 templ BulkSelectHead(d BulkSelectData) {
@@ -193,7 +188,6 @@ templ bulkSubmit(d BulkSelectData, action, label string) {
 	>{ label }</button>
 }
 
-// bulkMenu is a trigger and a popover of menu items in the look of the filter bar's menus.
 templ bulkMenu(title string, filter bool) {
 	<div
 		class="relative"
@@ -220,8 +214,6 @@ templ bulkMenu(title string, filter bool) {
 	</div>
 }
 
-// bulkTriItem is one row of the Label or Assignee menu. Its button submits at once: the action flips between add and
-// remove with the selection (act in czBulkSelect), and the field carries the row's own value.
 templ bulkTriItem(d BulkSelectData, kind, action, field, value, label, color string, avatar bool) {
 	<li role="none" data-name={ label } x-show="!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())">
 		<button
@@ -287,10 +279,8 @@ func bulkVals(action, field, value string) string {
 	return string(b)
 }
 
-// rowHoverBar is the list-row hover: an accent background and a bar at the row's left edge.
 const rowHoverBar = "relative before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity"
 
-// rowHoverLink puts the hover on a row that is a single link.
 const rowHoverLink = rowHoverBar + " transition-[padding] hover:bg-accent hover:pl-[18px] hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100"
 
 // SelectableRowHover puts it on the <li> of a row that starts with a checkbox, so the bar sits at the row's left edge

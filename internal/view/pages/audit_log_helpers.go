@@ -13,16 +13,13 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// auditDetailMax keeps one long value (a request path, a reason) from stretching a row.
 const auditDetailMax = 120
 
-// auditDetail is one metadata pair. At is set when the value is an RFC 3339 instant, which renders as a <time>.
 type auditDetail struct {
 	Key, Value string
 	At         time.Time
 }
 
-// auditDetails lists an entry's metadata as key/value pairs in key order.
 func auditDetails(meta map[string]any) []auditDetail {
 	keys := make([]string, 0, len(meta))
 	for k, v := range meta {
@@ -96,7 +93,6 @@ func auditPageURL(f model.AuditFilter, page int) string {
 	return "/admin/audit-log?" + q.Encode()
 }
 
-// auditSortURL is the header link for key: page 1 of the same filter, sorted by key.
 func auditSortURL(f model.AuditFilter, key string) string {
 	cur, desc := auditSortState(f)
 	f.Desc = model.AuditSort.Toggle(cur, desc, key)
@@ -104,7 +100,6 @@ func auditSortURL(f model.AuditFilter, key string) string {
 	return auditPageURL(f, 1)
 }
 
-// auditSortState is the sorted column and direction, which a filter built outside the handler leaves empty.
 func auditSortState(f model.AuditFilter) (string, bool) {
 	if f.Sort == "" {
 		return model.AuditSort[0].Key, model.AuditSort[0].DescFirst
@@ -117,7 +112,6 @@ func auditAriaSort(f model.AuditFilter, key string) string {
 	return ariaSort(cur, key, desc)
 }
 
-// auditSortLinks is every column to sort by, for phones, where the columns fold into one.
 func auditSortLinks(f model.AuditFilter) []components.SortStripLink {
 	labels := map[string]string{"time": "Time", "actor": "Actor", "action": "Action", "target": "Target"}
 	links := make([]components.SortStripLink, len(model.AuditSort))
@@ -127,8 +121,8 @@ func auditSortLinks(f model.AuditFilter) []components.SortStripLink {
 	return links
 }
 
-// auditChoices is the known values plus the filter's own when it is none of them, so a bookmarked URL keeps its
-// selection instead of silently widening to every entry.
+// Adds the filter's own value when it is none of the known ones, so a bookmarked URL keeps its selection instead of silently
+// widening to every entry.
 func auditChoices(known []model.AuditChoice, current string) []model.AuditChoice {
 	if current == "" || slices.ContainsFunc(known, func(c model.AuditChoice) bool { return c.Value == current }) {
 		return known
@@ -150,7 +144,6 @@ func auditTargetName(target string) string {
 	return target
 }
 
-// auditActiveFilters names each filter in force, for the empty result to say why it is empty.
 func auditActiveFilters(f model.AuditFilter) []string {
 	var out []string
 	if f.ActorName != "" {

@@ -22,7 +22,6 @@ func ctx(oldNum, newNum int) service.DiffLine {
 	return service.DiffLine{Type: "ctx", Content: "x", OldNum: oldNum, NewNum: newNum}
 }
 
-// expandableFile has 7 hidden lines above its first hunk, 23 between its hunks and 7 after its last.
 func expandableFile() service.FileDiff {
 	return service.FileDiff{
 		OldPath: "app.go", NewPath: "app.go", NewLines: 51,

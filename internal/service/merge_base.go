@@ -10,8 +10,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// isAncestor reports whether b reaches a, as `git merge-base --is-ancestor a b`
-// does.
+// isAncestor reports whether b reaches a, as `git merge-base --is-ancestor a b` does.
 func isAncestor(repo *gogit.Repository, a, b *object.Commit) (bool, error) {
 	if a.Hash == b.Hash {
 		return true, nil
@@ -32,8 +31,7 @@ func isAncestor(repo *gogit.Repository, a, b *object.Commit) (bool, error) {
 	return true, nil
 }
 
-// findMergeBase returns the best common ancestor of a and b, as `git merge-base`
-// does. Criss-cross histories have several; the newest is returned.
+// Criss-cross histories have several merge bases; the newest is returned, as `git merge-base` does.
 func findMergeBase(repo *gogit.Repository, a, b *object.Commit) (*object.Commit, error) {
 	bases, err := mergeBases(repo, a, b)
 	if err != nil {
@@ -66,8 +64,6 @@ func findMergeBase(repo *gogit.Repository, a, b *object.Commit) (*object.Commit,
 	return bases[0], nil
 }
 
-// mergeBases returns the common ancestors of a and b that no other one reaches,
-// as git's get_merge_bases does.
 func mergeBases(repo *gogit.Repository, a, b *object.Commit) ([]*object.Commit, error) {
 	if a.Hash == b.Hash {
 		return []*object.Commit{a}, nil
@@ -101,8 +97,6 @@ func mergeBases(repo *gogit.Repository, a, b *object.Commit) ([]*object.Commit, 
 	return independent(repo, bases)
 }
 
-// independent returns the commits that none of the others reaches, as git's
-// remove_redundant does.
 func independent(repo *gogit.Repository, commits []*object.Commit) ([]*object.Commit, error) {
 	redundant := make([]bool, len(commits))
 	for i, c := range commits {
@@ -146,17 +140,15 @@ const (
 	stale // below a commit both sides reach
 )
 
-// paintWalk is git's paint_down_to_common: it walks both sides newest first,
-// marking the commits each reaches, until every queued commit is below one
-// both reach. Unlike commitRange it never stops on a date, so commits dated
-// before their parents only make it read further. Like git without a
-// commit-graph, it can read history made within one second to the root.
+// paintWalk is git's paint_down_to_common. Unlike commitRange it never stops on a date, so commits dated before their
+// parents only make it read further. Like git without a commit-graph, it can read history made within one second to the
+// root.
 type paintWalk struct {
 	repo   *gogit.Repository
 	nodes  map[plumbing.Hash]*paintNode
 	queue  paintQueue
 	pushes int
-	common []*paintNode // popped as reached from both sides, in that order
+	common []*paintNode
 }
 
 type paintNode struct {
@@ -181,8 +173,8 @@ func (w *paintWalk) start(c *object.Commit, f uint8) *paintNode {
 	return n
 }
 
-// mark gives n the flags f. A commit is queued once at a time, and its pop
-// reads the flags it has by then, which is what git's duplicate entries do.
+// A commit is queued once at a time, and its pop reads the flags it has by then, which is what git's duplicate entries
+// do.
 func (w *paintWalk) mark(n *paintNode, f uint8) {
 	if n.flags&f == f {
 		return
@@ -196,13 +188,11 @@ func (w *paintWalk) mark(n *paintNode, f uint8) {
 	}
 }
 
-// step pops the newest queued commit and passes its flags to its parents.
 func (w *paintWalk) step() error {
 	_, err := w.next()
 	return err
 }
 
-// next is step, returning the popped commit with the flags it was popped with.
 func (w *paintWalk) next() (*paintNode, error) {
 	n := heap.Pop(&w.queue).(*paintNode)
 	n.queued = false
@@ -229,11 +219,8 @@ func (w *paintWalk) next() (*paintNode, error) {
 	return n, nil
 }
 
-// busy reports whether a queued commit isn't known to be below one both sides
-// reach.
 func (w *paintWalk) busy() bool { return w.hasLive(fromA | fromB) }
 
-// hasLive reports whether a queued commit that isn't stale has any of flags f.
 func (w *paintWalk) hasLive(f uint8) bool {
 	for _, n := range w.queue {
 		if n.flags&f != 0 && n.flags&stale == 0 {
@@ -243,7 +230,6 @@ func (w *paintWalk) hasLive(f uint8) bool {
 	return false
 }
 
-// downTo steps until every queued commit is older than when.
 func (w *paintWalk) downTo(ctx context.Context, when time.Time) error {
 	for len(w.queue) > 0 && !w.queue[0].commit.Committer.When.Before(when) {
 		if err := ctx.Err(); err != nil {
@@ -256,8 +242,7 @@ func (w *paintWalk) downTo(ctx context.Context, when time.Time) error {
 	return nil
 }
 
-// paintQueue pops the newest commit first, and commits from the same second in
-// the order they were queued, as git's commit-date queue does.
+// Commits from the same second pop in the order they were queued, as git's commit-date queue does.
 type paintQueue []*paintNode
 
 func (q paintQueue) Len() int { return len(q) }

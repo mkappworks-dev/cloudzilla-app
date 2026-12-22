@@ -1,14 +1,11 @@
 package store_test
 
-// Integration test for the folded PullStore.CountsForUser;
-// skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"fmt"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -64,14 +61,14 @@ func TestPullStore_CountsForUser(t *testing.T) {
 		}
 	}
 
-	mkPull(1, aliceID, "open")                // created:open
-	mkPull(2, aliceID, "closed")              // created:closed
-	assign(mkPull(3, bobID, "open"))          // assigned:open
-	assign(mkPull(4, bobID, "closed"))        // assigned:closed
-	requestReview(mkPull(5, bobID, "open"))   // review_requested:open
-	requestReview(mkPull(6, bobID, "closed")) // review_requested:closed
-	mention(mkPull(7, bobID, "open"))         // mentioned:open
-	mention(mkPull(8, bobID, "closed"))       // mentioned:closed
+	mkPull(1, aliceID, "open")
+	mkPull(2, aliceID, "closed")
+	assign(mkPull(3, bobID, "open"))
+	assign(mkPull(4, bobID, "closed"))
+	requestReview(mkPull(5, bobID, "open"))
+	requestReview(mkPull(6, bobID, "closed"))
+	mention(mkPull(7, bobID, "open"))
+	mention(mkPull(8, bobID, "closed"))
 
 	got, err := store.NewPullStore(db).CountsForUser(ctx, aliceID)
 	if err != nil {

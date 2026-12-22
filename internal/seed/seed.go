@@ -1,5 +1,3 @@
-// Package seed fills a fresh Cloudzilla instance with realistic test data
-// through the same services the handlers use.
 package seed
 
 import (
@@ -21,8 +19,6 @@ const (
 	DefaultPassword = "cloudzilla-seed"
 )
 
-// ErrNotFresh is returned when the target already holds accounts or repositories:
-// the seed never mixes its rows with real data.
 var ErrNotFresh = errors.New("seed only runs against a fresh instance")
 
 type Options struct {
@@ -52,7 +48,6 @@ type seeder struct {
 	repos  []*seedRepo
 }
 
-// Run seeds svcs' database and reposRoot. Both must be empty.
 func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Options) (Report, error) {
 	if svcs.SiteSetting.IsSetupComplete(ctx) {
 		return Report{}, fmt.Errorf("%w: the database already has accounts", ErrNotFresh)
@@ -103,15 +98,13 @@ func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Opt
 	return s.report, nil
 }
 
-// skewed returns an index in [0, n) biased toward 0, so a few people and repos
-// carry most of the activity, as on a real forge.
+// Biased toward 0, so a few people and repos carry most of the activity, as on a real forge.
 func (s *seeder) skewed(n int) int {
 	return int(math.Pow(s.rng.Float64(), 2) * float64(n))
 }
 
 func (s *seeder) person() *person { return s.people[s.skewed(len(s.people))] }
 
-// sample returns up to n distinct people from pool, excluding skip.
 func (s *seeder) sample(pool []*person, n int, skip ...*person) []*person {
 	out := make([]*person, 0, n)
 	for _, i := range s.rng.Perm(len(pool)) {

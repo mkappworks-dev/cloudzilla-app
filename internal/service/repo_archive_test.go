@@ -12,7 +12,6 @@ func TestArchiveBlocksWrite(t *testing.T) {
 	}{
 		{name: "owner can archive", isOwner: true, wantErr: false},
 		{name: "non-owner cannot archive", isOwner: false, wantErr: true},
-		// Idempotent: calling archive guard for an already-archived repo is fine when owner
 		{name: "owner can archive already-archived (idempotent)", isOwner: true, wantErr: false},
 	}
 	for _, tt := range tests {

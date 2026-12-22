@@ -9,13 +9,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// packageSize is the bytes a package row shows: its distinct linked blobs, or its generic files.
 const packageSize = `CASE p.type
 	WHEN 'container' THEN (SELECT COALESCE(SUM(b.size), 0) FROM package_blobs pb JOIN registry_blobs b ON b.digest = pb.digest WHERE pb.package_id = p.id)
 	ELSE (SELECT COALESCE(SUM(f.size), 0) FROM package_files f JOIN package_versions v ON v.id = f.version_id WHERE v.package_id = p.id)
 END`
 
-// manifestSize is the distinct blob bytes of manifest m, adding those of every child when m is an index.
 const manifestSize = `COALESCE((SELECT SUM(b.size) FROM registry_blobs b WHERE b.digest IN (
 	SELECT mb.digest FROM package_manifest_blobs mb WHERE mb.manifest_id = m.id
 	UNION
@@ -65,12 +63,10 @@ func (s *PackageStore) listSummaries(ctx context.Context, where string, args ...
 	return out, rows.Err()
 }
 
-// ListByRepo returns the packages linked to repoID. A pending package has no Repository, so it never appears.
 func (s *PackageStore) ListByRepo(ctx context.Context, repoID int64) ([]model.PackageSummary, error) {
 	return s.listSummaries(ctx, `p.repo_id = $1`, repoID)
 }
 
-// CountByRepo counts the packages linked to repoID.
 func (s *PackageStore) CountByRepo(ctx context.Context, repoID int64) (int, error) {
 	var n int
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM packages WHERE repo_id = $1`, repoID).Scan(&n); err != nil {
@@ -79,7 +75,6 @@ func (s *PackageStore) CountByRepo(ctx context.Context, repoID int64) (int, erro
 	return n, nil
 }
 
-// ListByPathOwner returns the linked packages under a path owner, whatever Repository they now sit in.
 func (s *PackageStore) ListByPathOwner(ctx context.Context, userID, orgID int64) ([]model.PackageSummary, error) {
 	col, id := "owner_user_id", userID
 	if orgID != 0 {
@@ -88,12 +83,10 @@ func (s *PackageStore) ListByPathOwner(ctx context.Context, userID, orgID int64)
 	return s.listSummaries(ctx, `p.`+col+` = $1`, id)
 }
 
-// PackageByID returns sql.ErrNoRows for an unknown package.
 func (s *PackageStore) PackageByID(ctx context.Context, id int64) (*model.Package, error) {
 	return s.onePackage(ctx, `p.id = $1`, id)
 }
 
-// LinkedPackage returns the linked package of the type at the path, or sql.ErrNoRows.
 func (s *PackageStore) LinkedPackage(ctx context.Context, userID, orgID int64, typ, name string) (*model.Package, error) {
 	return s.onePackage(ctx, `p.type = $3 AND p.name = $4 AND p.repo_id IS NOT NULL
 		AND (($1::bigint <> 0 AND p.owner_user_id = $1) OR ($2::bigint <> 0 AND p.owner_org_id = $2))`, userID, orgID, typ, name)
@@ -134,7 +127,6 @@ func splitPlatforms(s string) []string {
 	return strings.Split(s, ",")
 }
 
-// Tags lists the package's tags by name with the manifest each points at.
 func (s *PackageStore) Tags(ctx context.Context, packageID int64) ([]model.TagRow, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT t.name, m.digest, m.media_type, `+manifestSize+`, m.platforms, COALESCE(u.username, ''), t.pull_count, t.updated_at
@@ -157,9 +149,8 @@ func (s *PackageStore) Tags(ctx context.Context, packageID int64) ([]model.TagRo
 	return out, rows.Err()
 }
 
-// UntaggedManifests lists the manifests no tag points at, newest first. A manifest with a subject is a referrer
-// (a signature, an SBOM), reachable through its subject, and an index's child can't be deleted on its own, so both are
-// left out.
+// A manifest with a subject is a referrer (a signature, an SBOM), reachable through its subject, and an index's
+// child can't be deleted on its own, so both are left out.
 func (s *PackageStore) UntaggedManifests(ctx context.Context, packageID int64) ([]model.ManifestRow, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT m.digest, m.media_type, `+manifestSize+`, COALESCE(m.artifact_type, ''), m.platforms, m.pull_count, m.created_at
@@ -185,8 +176,7 @@ func (s *PackageStore) UntaggedManifests(ctx context.Context, packageID int64) (
 	return out, rows.Err()
 }
 
-// DeletePackage removes the package row, which cascades to its links, manifests, tags, sessions, versions and files,
-// and returns the storage keys of its generic files for the caller to delete. Registry blobs are left to the sweep.
+// Returns the storage keys of its generic files for the caller to delete. Registry blobs are left to the sweep.
 func (s *PackageStore) DeletePackage(ctx context.Context, id int64) ([]string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -223,7 +213,6 @@ func (s *PackageStore) DeletePackage(ctx context.Context, id int64) ([]string, e
 	return keys, tx.Commit()
 }
 
-// RelinkPackage points a linked package at another Repository; it returns sql.ErrNoRows for a pending or missing one.
 func (s *PackageStore) RelinkPackage(ctx context.Context, id, repoID int64) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE packages SET repo_id = $2, updated_at = NOW() WHERE id = $1 AND repo_id IS NOT NULL`, id, repoID)
 	if err != nil {

@@ -16,12 +16,10 @@ type MilestonesData struct {
 
 type MilestoneNewData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	CanWrite bool
-	// Error and the field values below are populated when a submission fails
-	// validation so the form re-renders with the user's input intact.
+	Repo        model.Repository
+	Owner       string
+	RepoName    string
+	CanWrite    bool
 	Error       string
 	Title       string
 	Description string
@@ -38,8 +36,6 @@ type MilestoneSidebarFragData struct {
 	CanWrite      bool
 }
 
-// MilestoneDetailData backs the milestone detail page. The Tab/State/Page
-// fields come from the query string and select which slice of items renders.
 type MilestoneDetailData struct {
 	BasePage
 	Repo      model.Repository
@@ -48,25 +44,24 @@ type MilestoneDetailData struct {
 	Milestone model.Milestone
 	CanWrite  bool
 
-	Tab   string // "issues" or "pulls"
-	State string // "open" or "closed"
+	Tab   string
+	State string
 	Page  int
 
-	Issues []model.Issue       // populated when Tab == "issues"
-	Pulls  []model.PullRequest // populated when Tab == "pulls"
+	Issues []model.Issue
+	Pulls  []model.PullRequest
 
 	IssueOpenCount   int
 	IssueClosedCount int
 	PullOpenCount    int
 	PullClosedCount  int
 
-	TotalCount int // items matching the current Tab+State
+	TotalCount int
 	TotalPages int
 	PerPage    int
 
 	DescriptionHTML string
-	// Editing opens the title and description editors on load: the list's Edit action links here with ?edit=1.
-	Editing bool
+	Editing         bool
 }
 
 type MilestoneBodyCardData struct {

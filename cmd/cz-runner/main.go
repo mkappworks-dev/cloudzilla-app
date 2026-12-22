@@ -1,5 +1,3 @@
-// Command cz-runner claims workflow Jobs from a Cloudzilla server and runs each Step in a hardened Docker container.
-// It only ever makes outbound HTTPS requests, so it works behind NAT.
 package main
 
 import (

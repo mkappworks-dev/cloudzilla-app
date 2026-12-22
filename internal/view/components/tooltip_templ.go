@@ -9,7 +9,6 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// TooltipSide picks which edge of the trigger the tooltip pops out from.
 type TooltipSide string
 
 const (
@@ -32,18 +31,6 @@ func tooltipSideClass(s TooltipSide) string {
 	}
 }
 
-// Tooltip wraps any element and shows a small label on hover / focus.
-// The wrapped child is the trigger; the tooltip text is shown via a portal-less
-// absolutely-positioned span.
-//
-// Example:
-//
-//	@components.Tooltip("Copy SHA", components.TooltipTop) {
-//	  @components.Button(components.ButtonGhost, components.ButtonSizeIcon, nil) { … }
-//	}
-//
-// Accessibility: the text is rendered with role="tooltip" and the trigger gets
-// aria-describedby wired up via a generated id, so screen readers announce it.
 func Tooltip(text string, side TooltipSide) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -113,7 +100,7 @@ func Tooltip(text string, side TooltipSide) templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/tooltip.templ`, Line: 55, Col: 9}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/tooltip.templ`, Line: 42, Col: 9}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {

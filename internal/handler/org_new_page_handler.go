@@ -35,7 +35,6 @@ func (h *Handler) CreateOrganization(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.FormValue("name"))
 	description := strings.TrimSpace(r.FormValue("description"))
 
-	// TOS must be accepted — enforced server-side, not just client-side.
 	if r.FormValue("accept_tos") != "on" {
 		h.renderNewOrgError(w, r, name, description, "You must accept the terms of service.")
 		return

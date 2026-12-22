@@ -19,8 +19,6 @@ import (
 	"github.com/go-git/go-git/v5/storage/memory"
 )
 
-// PushClient is a git client for tests: it commits in a scratch store that holds the remote's objects, and encodes
-// the receive-pack request that pushes what it made, pack included.
 type PushClient struct {
 	t       *testing.T
 	st      *memory.Storage
@@ -46,14 +44,13 @@ func NewPushClient(t *testing.T, remote *gogit.Repository) *PushClient {
 	return c
 }
 
-// NewPushClientOn is a client whose scratch store is st, which must hold the trees of the commits it builds on.
+// st must hold the trees of the commits the client builds on.
 func NewPushClientOn(t *testing.T, remote *gogit.Repository, st *memory.Storage) *PushClient {
 	t.Helper()
 	return &PushClient{t: t, st: st, remote: remote}
 }
 
-// Commit makes a commit on parent (zero for a root) that sets files, a map of path to content; an empty content
-// removes the path.
+// A zero parent makes a root commit. files maps path to content; an empty content removes the path.
 func (c *PushClient) Commit(parent plumbing.Hash, files map[string]string, msg string) plumbing.Hash {
 	c.t.Helper()
 	flat := map[string]object.TreeEntry{}
@@ -89,7 +86,6 @@ func (c *PushClient) Commit(parent plumbing.Hash, files map[string]string, msg s
 	return c.write(&object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: parents})
 }
 
-// Tag makes an annotated tag of target.
 func (c *PushClient) Tag(target plumbing.Hash, name string) plumbing.Hash {
 	c.t.Helper()
 	sig := object.Signature{Name: "Tester", Email: "tester@example.com", When: time.Unix(1_700_000_000, 0).UTC()}
@@ -124,7 +120,6 @@ func (c *PushClient) write(o object.Object) plumbing.Hash {
 	return h
 }
 
-// buildTree writes the tree of the files under dir, bottom up.
 func (c *PushClient) buildTree(flat map[string]object.TreeEntry, dir string) plumbing.Hash {
 	byName := map[string]object.TreeEntry{}
 	subdirs := map[string]bool{}
@@ -154,7 +149,6 @@ func (c *PushClient) buildTree(flat map[string]object.TreeEntry, dir string) plu
 	return c.write(&object.Tree{Entries: entries})
 }
 
-// Pack is a pack of what the client made that the remote lacks.
 func (c *PushClient) Pack() []byte {
 	c.t.Helper()
 	var hs []plumbing.Hash
@@ -170,7 +164,6 @@ func (c *PushClient) Pack() []byte {
 	return buf.Bytes()
 }
 
-// Request is the receive-pack request body pushing cmds with the client's pack, asking for report-status.
 func (c *PushClient) Request(cmds ...*packp.Command) []byte {
 	c.t.Helper()
 	req := packp.NewReferenceUpdateRequest()

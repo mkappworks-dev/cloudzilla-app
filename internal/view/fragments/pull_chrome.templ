@@ -9,13 +9,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// AuthorUsername empty falls back to Pull.AuthorName; a zero count field hides its tab badge.
 type PullChromeData struct {
 	OwnerName      string
 	Repo           *model.Repository
 	Pull           *model.PullRequest
 	AuthorUsername string
-	Active         string // "conversation", "commits", "checks", "files"
+	Active         string
 	CanWrite       bool
 	ConvCount      int
 	CommitsCount   int
@@ -227,7 +226,6 @@ func chromeAuthor(d PullChromeData) string {
 	return d.Pull.AuthorName
 }
 
-// chromeActor is who the header's sentence is about: whoever merged a merged PR, otherwise its author.
 func chromeActor(d PullChromeData) string {
 	if d.Pull.State == model.PRStateMerged && d.MergedBy != "" {
 		return d.MergedBy

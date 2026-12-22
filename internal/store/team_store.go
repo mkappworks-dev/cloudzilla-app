@@ -15,7 +15,6 @@ var (
 	ErrNotOrgMember  = errors.New("user is not a member of the organization")
 )
 
-// TeamStore provides database operations for teams and their members.
 type TeamStore struct{ db *sql.DB }
 
 func NewTeamStore(db *sql.DB) *TeamStore { return &TeamStore{db: db} }
@@ -74,7 +73,6 @@ func (s *TeamStore) ListByOrg(ctx context.Context, orgID int64) ([]model.Team, e
 	return teams, rows.Err()
 }
 
-// Update returns sql.ErrNoRows when the team isn't in orgID.
 func (s *TeamStore) Update(ctx context.Context, orgID, id int64, name, slug, description string) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE teams SET name = $3, slug = $4, description = $5 WHERE id = $2 AND org_id = $1`,
@@ -102,8 +100,8 @@ func (s *TeamStore) Delete(ctx context.Context, orgID, id int64) error {
 	return nil
 }
 
-// AddMember share-locks the org row, which OrgStore.changeMember locks exclusively: a concurrent removal from the
-// org either finishes first (and the membership check fails) or waits until this row exists to delete it.
+// Share-locks the org row, which OrgStore.changeMember locks exclusively: a concurrent removal from the org either
+// finishes first (and the membership check fails) or waits until this row exists to delete it.
 func (s *TeamStore) AddMember(ctx context.Context, orgID, teamID, userID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -166,7 +164,6 @@ func (s *TeamStore) ListMembers(ctx context.Context, teamID int64) ([]model.Team
 
 var ErrRepoNotInOrg = errors.New("repository does not belong to the team's organization")
 
-// SetRepoGrant inserts or changes the team's role on repoID, which must be a live repo of orgID.
 func (s *TeamStore) SetRepoGrant(ctx context.Context, orgID, teamID, repoID int64, role string) error {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO team_repos (team_id, repo_id, role)
@@ -193,13 +190,11 @@ func (s *TeamStore) RemoveRepoGrant(ctx context.Context, orgID, teamID, repoID i
 	return nil
 }
 
-// ListRepoGrants returns the team's grants on live repositories, by repo name.
 func (s *TeamStore) ListRepoGrants(ctx context.Context, teamID int64) ([]model.TeamRepoGrant, error) {
 	return s.queryGrants(ctx,
 		`WHERE tr.team_id = $1 AND r.deleted_at IS NULL ORDER BY r.name ASC`, teamID)
 }
 
-// ListGrantsByRepo returns every team grant on repoID, by team name.
 func (s *TeamStore) ListGrantsByRepo(ctx context.Context, repoID int64) ([]model.TeamRepoGrant, error) {
 	return s.queryGrants(ctx, `WHERE tr.repo_id = $1 ORDER BY t.name ASC`, repoID)
 }

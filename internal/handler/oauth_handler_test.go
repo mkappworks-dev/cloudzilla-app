@@ -25,8 +25,6 @@ func fakeGoogle(t *testing.T, userinfo map[string]any) {
 	fakeGoogleServing(t, &userinfo)
 }
 
-// fakeGoogleServing answers userinfo requests with *userinfo, which the test may
-// change between calls, and returns the fake's base URL.
 func fakeGoogleServing(t *testing.T, userinfo *map[string]any) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -261,7 +259,6 @@ func TestGoogleOAuthCallback_RefusesAnAccountLinkedToAnotherGoogleID(t *testing.
 	}
 }
 
-// verifyTOTP submits form to /auth/2fa/verify with the pending cookie from a Google callback.
 func verifyTOTP(t *testing.T, db *sql.DB, pending *http.Cookie, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: testJWTSecret, JWTExpiry: time.Hour, CookieName: testCookieName}}
@@ -274,8 +271,6 @@ func verifyTOTP(t *testing.T, db *sql.DB, pending *http.Cookie, form url.Values)
 	return rr
 }
 
-// seedTOTPEmailMatch gives a verified, TOTP-enabled account a Google identity
-// that matches it by email.
 func seedTOTPEmailMatch(t *testing.T, db *sql.DB, suffix string) (userID int64, googleID string) {
 	t.Helper()
 	userID, email := testutil.SeedUserWithPassword(t, db, suffix, "password1")
@@ -303,8 +298,7 @@ func pendingCookie(t *testing.T, rr *httptest.ResponseRecorder) *http.Cookie {
 	return nil
 }
 
-// A link made before the second factor would outlast a failed or abandoned
-// code, so the identity is linked only once the code checks out.
+// A link made before the second factor would outlast a failed or abandoned code.
 func TestGoogleOAuthCallback_EmailLinkWaitsForTheSecondFactor(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	userID, googleID := seedTOTPEmailMatch(t, db, testutil.UniqueSuffix(t))

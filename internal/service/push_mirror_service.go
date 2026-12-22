@@ -26,10 +26,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// MaxPushMirrorsPerRepo caps how many remotes one repo pushes to.
 const MaxPushMirrorsPerRepo = 10
 
-// divergedNamesShown keeps the note in last_error short for a repo that diverged everywhere.
 // go-git insists the options name the remote it was built with.
 const pushMirrorRemoteName = "push-mirror"
 
@@ -45,7 +43,6 @@ type PushMirrorURLError struct{ Reason string }
 
 func (e *PushMirrorURLError) Error() string { return e.Reason }
 
-// PushMirrorService copies repos' branches and tags to remotes.
 type PushMirrorService struct {
 	mirrors   *store.PushMirrorStore
 	repoStore *store.RepoStore
@@ -54,7 +51,6 @@ type PushMirrorService struct {
 	cfg       config.MirrorConfig
 	wake      chan struct{}
 
-	// Shutdown cancels stopCtx, under which syncs run, and waits on inflight.
 	stopCtx  context.Context
 	stop     context.CancelFunc
 	stopping atomic.Bool
@@ -68,7 +64,6 @@ func NewPushMirrorService(mirrors *store.PushMirrorStore, repoStore *store.RepoS
 		wake: make(chan struct{}, 1), stopCtx: stopCtx, stop: stop}
 }
 
-// Enabled reports whether mirror.enabled is set, which runs the push loop too.
 func (s *PushMirrorService) Enabled() bool { return s.cfg.Enabled }
 
 func (s *PushMirrorService) Interval(requested time.Duration) (time.Duration, error) {
@@ -83,7 +78,6 @@ func (s *PushMirrorService) List(ctx context.Context, repoID int64) ([]model.Pus
 	return s.mirrors.ListByRepo(ctx, repoID)
 }
 
-// Get returns ErrPushMirrorNotFound when repoID has no push mirror id.
 func (s *PushMirrorService) Get(ctx context.Context, repoID, id int64) (*model.PushMirror, error) {
 	m, err := s.mirrors.Get(ctx, repoID, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -92,14 +86,12 @@ func (s *PushMirrorService) Get(ctx context.Context, repoID, id int64) (*model.P
 	return m, err
 }
 
-// PushMirrorInput is a new push mirror; a zero Interval means mirror.default_interval.
 type PushMirrorInput struct {
 	RemoteURL, AuthUsername, AuthToken string
 	KeepDivergentRefs, SyncOnPush      bool
 	Interval                           time.Duration
 }
 
-// Create adds a push mirror, due at once.
 func (s *PushMirrorService) Create(ctx context.Context, repoID, actorID int64, in PushMirrorInput) (*model.PushMirror, error) {
 	remote, err := s.checkRemote(ctx, in.RemoteURL)
 	if err != nil {
@@ -133,8 +125,6 @@ func (s *PushMirrorService) Create(ctx context.Context, repoID, actorID int64, i
 	return m, nil
 }
 
-// checkRemote parses the URL and, unless local networks are allowed, refuses a
-// host that resolves to a private address; dialing re-checks every connection.
 func (s *PushMirrorService) checkRemote(ctx context.Context, raw string) (string, error) {
 	remote, err := ParseImportURL(raw)
 	if err != nil {
@@ -164,7 +154,7 @@ func (s *PushMirrorService) checkTokenTransport(remote string, hasToken bool) er
 	return &PushMirrorURLError{Reason: "A token is sent only over https: use an https:// URL."}
 }
 
-// PushMirrorUpdate changes a push mirror's settings; a nil field keeps its value, and so does an empty AuthToken.
+// An empty AuthToken keeps the stored one, since a stored token is never shown to edit.
 type PushMirrorUpdate struct {
 	RemoteURL, AuthUsername, AuthToken *string
 	ClearToken                         bool
@@ -172,8 +162,6 @@ type PushMirrorUpdate struct {
 	Interval                           *time.Duration
 }
 
-// Update saves u and returns the fields it changed. A new remote or new
-// credentials are tried at once; a new interval counts from the last sync.
 func (s *PushMirrorService) Update(ctx context.Context, repoID, id int64, u PushMirrorUpdate) (*model.PushMirror, []string, error) {
 	m, err := s.Get(ctx, repoID, id)
 	if err != nil {
@@ -253,7 +241,6 @@ func (s *PushMirrorService) Delete(ctx context.Context, repoID, id int64) error 
 	return nil
 }
 
-// SyncNow makes one push mirror due and wakes the loop.
 func (s *PushMirrorService) SyncNow(ctx context.Context, repoID, id int64) error {
 	found, err := s.mirrors.MarkDue(ctx, repoID, id)
 	if err != nil {
@@ -266,8 +253,7 @@ func (s *PushMirrorService) SyncNow(ctx context.Context, repoID, id int64) error
 	return nil
 }
 
-// OnRefsChanged makes the repo's sync_on_push mirrors due. It only writes the
-// schedule, so a push never waits on a remote; the loop does the push.
+// Only writes the schedule, so a push never waits on a remote; the loop does the push.
 func (s *PushMirrorService) OnRefsChanged(ctx context.Context, repoID int64) {
 	n, err := s.mirrors.MarkDueOnPush(ctx, repoID)
 	if err != nil {
@@ -279,7 +265,6 @@ func (s *PushMirrorService) OnRefsChanged(ctx context.Context, repoID int64) {
 	}
 }
 
-// OnRefsChangedAsync is OnRefsChanged off the caller's goroutine, for request paths.
 func (s *PushMirrorService) OnRefsChangedAsync(repoID int64) {
 	concurrency.Go("push_mirror.on_push", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -288,9 +273,7 @@ func (s *PushMirrorService) OnRefsChangedAsync(repoID int64) {
 	})
 }
 
-// Sync pushes the repo's branches and tags to the remote. note is "" or the
-// diverged refs a keep-divergent mirror left alone, which is not a failure.
-// Failures the admins can act on are a *MirrorSyncError.
+// note names the diverged refs a keep-divergent mirror left alone, which is not a failure.
 func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note string, err error) {
 	installImportTransport()
 	repo, err := s.repoStore.GetByID(ctx, m.RepoID)
@@ -348,15 +331,12 @@ type pushPlan struct {
 	diverged []string
 }
 
-// planPush spells out every ref to write or delete rather than using go-git's
-// wildcard refspecs with Prune: with a "+" refspec its prune reverses the spec
-// into a destination that starts with "+", matches no local ref, and deletes
-// every remote branch and tag it also pushes.
+// planPush spells out every ref to write or delete rather than using go-git's wildcard refspecs with Prune: with a "+"
+// refspec its prune reverses the spec into a destination that starts with "+", matches no local ref, and deletes every
+// remote branch and tag it also pushes.
 //
-// Overwriting forces each changed ref and deletes remote refs we lack. Keeping
-// pushes new refs and fast-forwards only, leaves remote-only refs alone, and
-// reports the rest as diverged: a remote tip we don't hold can't be proven an
-// ancestor, and a tag that exists elsewhere never moves.
+// When keeping, a remote tip we don't hold counts as diverged, since it can't be proven an ancestor, and a tag that
+// exists elsewhere never moves.
 func planPush(local *gogit.Repository, localRefs, remoteRefs map[plumbing.ReferenceName]plumbing.Hash, keep bool) pushPlan {
 	var plan pushPlan
 	for name, hash := range localRefs {

@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Builds <reposRoot>/<owner>/<repo>.git with two commits on main and one more on a feature branch forked from it.
 func buildMultiBranchRepo(t *testing.T, owner, repoName string) string {
 	t.Helper()
 	reposRoot := t.TempDir()

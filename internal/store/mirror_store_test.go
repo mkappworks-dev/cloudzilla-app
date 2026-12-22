@@ -29,7 +29,6 @@ func newMirrorFixture(t *testing.T) mirrorFixture {
 	return mirrorFixture{db: db, store: store.NewMirrorStore(db), userID: testutil.SeedUser(t, db, suffix), owner: "testuser_" + suffix}
 }
 
-// seed creates a repo and its mirror, due at next.
 func (f mirrorFixture) seed(t *testing.T, interval time.Duration, next time.Time) int64 {
 	t.Helper()
 	repoID := testutil.SeedRepo(t, f.db, f.userID, f.owner, testutil.UniqueSuffix(t))
@@ -159,7 +158,6 @@ func TestMirrorStore_RecordSuccessAndFailure(t *testing.T) {
 		t.Fatalf("ClaimDue: %v", err)
 	}
 
-	// The first failure keeps the interval; each further one doubles it, up to 24h.
 	for i, wantGap := range []time.Duration{interval, 2 * interval, 4 * interval, 8 * interval, 16 * interval, 24 * time.Hour, 24 * time.Hour} {
 		if _, err := f.store.RecordFailure(ctx, repoID, "upstream said no"); err != nil {
 			t.Fatalf("RecordFailure: %v", err)

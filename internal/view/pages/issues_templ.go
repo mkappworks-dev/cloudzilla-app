@@ -478,7 +478,6 @@ type issueStampData struct {
 	Verb string
 }
 
-// issueStamp is the moment a row reports: when a closed issue closed, otherwise when it opened.
 func issueStamp(issue model.Issue) issueStampData {
 	if issue.State == model.IssueStateClosed && issue.ClosedAt != nil {
 		return issueStampData{*issue.ClosedAt, closedVerb(issue.CloseReason)}

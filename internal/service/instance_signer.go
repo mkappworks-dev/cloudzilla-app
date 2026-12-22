@@ -24,7 +24,6 @@ const (
 	sshSigLineLen = 70
 )
 
-// ErrNoSecretKey means the server can't seal an instance signing key because security.secret_key is not set.
 var ErrNoSecretKey = errors.New("instance signing needs security.secret_key")
 
 type instanceKeyStore interface {
@@ -33,29 +32,21 @@ type instanceKeyStore interface {
 	Rotate(ctx context.Context, key *model.InstanceSigningKey) error
 }
 
-// InstanceSigner holds the key the server signs its own commits with. The private half is sealed under
-// security.secret_key and generated the first time something needs to sign.
 type InstanceSigner struct {
 	keys instanceKeyStore
 	box  *secretbox.Box
 }
 
-// NewInstanceSigner returns a signer; a nil box makes every operation fail with ErrNoSecretKey.
 func NewInstanceSigner(keys instanceKeyStore, box *secretbox.Box) *InstanceSigner {
 	return &InstanceSigner{keys: keys, box: box}
 }
 
-// InstanceKeyState is what the admin page shows about the signing key.
 type InstanceKeyState struct {
-	// Sealable is false when security.secret_key is unset.
-	Sealable bool
-	// Key is the active key, nil when none has been generated.
-	Key *model.InstanceSigningKey
-	// Unreadable means the active key was sealed under a different security.secret_key.
+	Sealable   bool
+	Key        *model.InstanceSigningKey
 	Unreadable bool
 }
 
-// State reports the active key without generating one.
 func (s *InstanceSigner) State(ctx context.Context) (InstanceKeyState, error) {
 	key, err := s.keys.Active(ctx)
 	if err != nil {
@@ -69,7 +60,6 @@ func (s *InstanceSigner) State(ctx context.Context) (InstanceKeyState, error) {
 	return st, nil
 }
 
-// Sign returns the armored SSHSIG, namespace git, that git stores in a commit's gpgsig header.
 func (s *InstanceSigner) Sign(ctx context.Context, payload []byte) (string, error) {
 	if s.box == nil {
 		return "", ErrNoSecretKey
@@ -94,7 +84,6 @@ func (s *InstanceSigner) Sign(ctx context.Context, payload []byte) (string, erro
 	return signSSHSig(signer, sshSigNamespace, payload)
 }
 
-// Rotate retires the active key and makes a new one active.
 func (s *InstanceSigner) Rotate(ctx context.Context) (*model.InstanceSigningKey, error) {
 	if s.box == nil {
 		return nil, ErrNoSecretKey
@@ -109,7 +98,6 @@ func (s *InstanceSigner) Rotate(ctx context.Context) (*model.InstanceSigningKey,
 	return key, nil
 }
 
-// generateFirst stores a new key unless a concurrent caller stored one first, in which case that key wins.
 func (s *InstanceSigner) generateFirst(ctx context.Context) (*model.InstanceSigningKey, error) {
 	key, err := s.newKey()
 	if err != nil {

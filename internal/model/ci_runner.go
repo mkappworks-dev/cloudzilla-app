@@ -8,7 +8,6 @@ const (
 	RunnerScopeOrganization = "organization"
 )
 
-// CIRunner is a registered cz-runner. Its token is kept only as a hash.
 type CIRunner struct {
 	ID            int64      `db:"id"`
 	Scope         string     `db:"scope"`
@@ -23,7 +22,6 @@ type CIRunner struct {
 	CreatedAt     time.Time  `db:"created_at"`
 }
 
-// CIRegistrationToken is a one-time token that a runner trades for its own token.
 type CIRegistrationToken struct {
 	ID        int64      `db:"id"`
 	Scope     string     `db:"scope"`
@@ -35,7 +33,6 @@ type CIRegistrationToken struct {
 	UsedAt    *time.Time `db:"used_at"`
 }
 
-// CIRunnerJob is the Job a runner is running now, for the runner lists.
 type CIRunnerJob struct {
 	RunnerID  int64
 	JobName   string

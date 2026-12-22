@@ -16,7 +16,6 @@ import (
 
 const secretFormError = "#secret-form-error"
 
-// settingsCI is nil when ci.enabled is off, which hides the CI/CD section.
 func (h *Handler) settingsCI(ctx context.Context, repo *model.Repository) *view.CISettings {
 	if !h.Cfg.CI.Enabled {
 		return nil
@@ -39,7 +38,6 @@ func (h *Handler) settingsCI(ctx context.Context, repo *model.Repository) *view.
 	}
 }
 
-// UpdateRepoCI handles POST /{owner}/{repo}/settings/ci: the repo's CI switch.
 func (h *Handler) UpdateRepoCI(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.manageableRepo(w, r)
 	if !ok {
@@ -62,8 +60,7 @@ func (h *Handler) secretsCard(w http.ResponseWriter, r *http.Request, repo *mode
 	h.render(w, r, fragments.CISecretsCard(*ci))
 }
 
-// SaveCISecret handles POST /{owner}/{repo}/settings/secrets: add a secret or replace its value. The value is never
-// sent back, not even on an error.
+// The value is never sent back, not even on an error.
 func (h *Handler) SaveCISecret(w http.ResponseWriter, r *http.Request) {
 	repo, userID, ok := h.manageableRepo(w, r)
 	if !ok {
@@ -84,7 +81,6 @@ func (h *Handler) SaveCISecret(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// DeleteCISecret handles POST /{owner}/{repo}/settings/secrets/{name}/delete.
 func (h *Handler) DeleteCISecret(w http.ResponseWriter, r *http.Request) {
 	repo, userID, ok := h.manageableRepo(w, r)
 	if !ok {

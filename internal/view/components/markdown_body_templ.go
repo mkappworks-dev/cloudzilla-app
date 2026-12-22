@@ -9,12 +9,7 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// MarkdownBody renders trusted rendered HTML inside a styled prose container.
 // html MUST come from the internal markdown renderer — never pass raw user input.
-//
-// `dark:prose-invert` flips the Tailwind Typography color stack for dark mode;
-// the surrounding `bg-muted` / `border-border` ties the panel into the
-// design-system tokens so it matches the rest of the page chrome.
 func MarkdownBody(html string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

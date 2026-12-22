@@ -10,7 +10,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
-// ContributorStat holds commit and diff statistics for a single contributor.
 type ContributorStat struct {
 	Name      string
 	Email     string
@@ -19,20 +18,17 @@ type ContributorStat struct {
 	Deletions int
 }
 
-// WeeklyActivity holds the total commit count for a calendar week.
 type WeeklyActivity struct {
 	WeekStart time.Time
 	Total     int
 }
 
-// CodeFrequencyWeek holds line addition and deletion counts for a calendar week.
 type CodeFrequencyWeek struct {
 	WeekStart time.Time
 	Additions int
 	Deletions int
 }
 
-// weekStart truncates t to the Monday of its ISO week at midnight UTC.
 func weekStart(t time.Time) time.Time {
 	t = t.UTC()
 	weekday := int(t.Weekday())
@@ -71,7 +67,7 @@ func (s *CodeService) GetContributors(ctx context.Context, owner, repoName, ref 
 		stat.Commits++
 		fileStats, err := c.Stats()
 		if err != nil {
-			return nil // skip diff errors
+			return nil
 		}
 		for _, fs := range fileStats {
 			stat.Additions += fs.Addition
@@ -94,7 +90,6 @@ func (s *CodeService) GetContributors(ctx context.Context, owner, repoName, ref 
 	return out, nil
 }
 
-// GetCommitActivity returns last 52 weeks of commit totals, newest last.
 func (s *CodeService) GetCommitActivity(ctx context.Context, owner, repoName string) ([]WeeklyActivity, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -133,7 +128,6 @@ func (s *CodeService) GetCommitActivity(ctx context.Context, owner, repoName str
 	return out, nil
 }
 
-// GetCodeFrequency returns last 52 weeks of additions and deletions, newest last.
 func (s *CodeService) GetCodeFrequency(ctx context.Context, owner, repoName string) ([]CodeFrequencyWeek, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

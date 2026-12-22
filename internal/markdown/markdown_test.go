@@ -62,9 +62,9 @@ func TestRender_Blocks(t *testing.T) {
 			src: "# Title\n" +
 				"## Sub heading\n" +
 				"###### Six",
-			want: "<h1 id=\"title\">Title</h1>\n" +
-				"<h2 id=\"sub-heading\">Sub heading</h2>\n" +
-				"<h6 id=\"six\">Six</h6>\n",
+			want: "<h1 id=\"user-content-title\">Title</h1>\n" +
+				"<h2 id=\"user-content-sub-heading\">Sub heading</h2>\n" +
+				"<h6 id=\"user-content-six\">Six</h6>\n",
 		},
 		{
 			name: "setext headings",
@@ -73,36 +73,36 @@ func TestRender_Blocks(t *testing.T) {
 				"\n" +
 				"Sub\n" +
 				"---",
-			want: "<h1 id=\"title\">Title</h1>\n" +
-				"<h2 id=\"sub\">Sub</h2>\n",
+			want: "<h1 id=\"user-content-title\">Title</h1>\n" +
+				"<h2 id=\"user-content-sub\">Sub</h2>\n",
 		},
 		{
 			name: "duplicate heading ids",
 			src: "# Intro\n" +
 				"# Intro\n" +
 				"## Intro",
-			want: "<h1 id=\"intro\">Intro</h1>\n" +
-				"<h1 id=\"intro-1\">Intro</h1>\n" +
-				"<h2 id=\"intro-2\">Intro</h2>\n",
+			want: "<h1 id=\"user-content-intro\">Intro</h1>\n" +
+				"<h1 id=\"user-content-intro-1\">Intro</h1>\n" +
+				"<h2 id=\"user-content-intro-2\">Intro</h2>\n",
 		},
 		{
 			name: "heading ids from punctuation and unicode",
 			src: "# Hello, World! (v2)\n" +
 				"## Café über naïve\n" +
 				"## 日本語",
-			want: "<h1 id=\"hello-world-v2\">Hello, World! (v2)</h1>\n" +
-				"<h2 id=\"caf-ber-nave\">Café über naïve</h2>\n" +
-				"<h2 id=\"heading\">日本語</h2>\n",
+			want: "<h1 id=\"user-content-hello-world-v2\">Hello, World! (v2)</h1>\n" +
+				"<h2 id=\"user-content-caf-ber-nave\">Café über naïve</h2>\n" +
+				"<h2 id=\"user-content-heading\">日本語</h2>\n",
 		},
 		{
 			name: "heading with inline markup",
 			src:  "## *em* `code` [link](https://example.com) &amp; <b>raw</b>",
-			want: "<h2 id=\"em-code-linkhttpsexamplecom-amp-brawb\"><em>em</em> <code>code</code> <a href=\"https://example.com\">link</a> &amp; <!-- raw HTML omitted -->raw<!-- raw HTML omitted --></h2>\n",
+			want: "<h2 id=\"user-content-em-code-linkhttpsexamplecom-amp-brawb\"><em>em</em> <code>code</code> <a href=\"https://example.com\">link</a> &amp; <!-- raw HTML omitted -->raw<!-- raw HTML omitted --></h2>\n",
 		},
 		{
 			name: "heading attribute syntax stays literal",
 			src:  "## Heading {#custom .cls}",
-			want: "<h2 id=\"heading-custom-cls\">Heading {#custom .cls}</h2>\n",
+			want: "<h2 id=\"user-content-heading-custom-cls\">Heading {#custom .cls}</h2>\n",
 		},
 		{
 			name: "emphasis and strikethrough",
@@ -328,6 +328,12 @@ func TestRender_Links(t *testing.T) {
 			name: "relative and fragment links",
 			src:  "[rel](docs/README.md) [frag](#section) [root](/owner/repo) [query](?tab=1)",
 			want: "<p><a href=\"docs/README.md\">rel</a> <a href=\"#section\">frag</a> <a href=\"/owner/repo\">root</a> <a href=\"?tab=1\">query</a></p>\n",
+		},
+		{
+			name: "fragment links to this document's headings",
+			src:  "# Cz confirm ok\n\n[own](#cz-confirm-ok) [page](#thread-12)",
+			want: "<h1 id=\"user-content-cz-confirm-ok\">Cz confirm ok</h1>\n" +
+				"<p><a href=\"#user-content-cz-confirm-ok\">own</a> <a href=\"#thread-12\">page</a></p>\n",
 		},
 		{
 			name: "link destinations needing escapes",
@@ -592,7 +598,6 @@ func TestRender_HighlightsFencedCodeInAKnownLanguage(t *testing.T) {
 
 func TestRender_HighlightingSharesOneBudgetPerDocument(t *testing.T) {
 	markdown.SetHighlightCap(t, 4<<10)
-	// Each fence is under the document cap; together they are over it.
 	fence := "```go\n" + strings.Repeat("// "+strings.Repeat("x", 97)+"\n", 30) + "```\n\n"
 	got := markdown.Render(fence + fence)
 	if n := strings.Count(got, `<pre class="hl"><code class="language-go">`); n != 1 {

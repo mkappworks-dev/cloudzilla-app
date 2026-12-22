@@ -33,13 +33,11 @@ func (s *ContributorStatsStore) UpsertStats(ctx context.Context, repoID, userID 
 	return err
 }
 
-// dbtx lets one query body serve both autocommit (*sql.DB) and transactional (*sql.Tx) callers.
 type dbtx interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// Reports whether this caller claimed the SHA; a false return means another writer already counted it.
 func attemptIngest(ctx context.Context, db dbtx, repoID, userID int64, sha string, week time.Time, additions, deletions int) (bool, error) {
 	const q = `
 		INSERT INTO commits_ingested (repo_id, sha, user_id, week, additions, deletions)
@@ -58,7 +56,6 @@ func attemptIngest(ctx context.Context, db dbtx, repoID, userID int64, sha strin
 	return true, nil
 }
 
-// Additive on conflict so concurrent pushes to the same week accumulate without a read-modify-write race.
 func addDelta(ctx context.Context, db dbtx, repoID, userID int64, week time.Time, commits, additions, deletions int) error {
 	const q = `
 		INSERT INTO contributor_week_stats (repo_id, user_id, week, commits, additions, deletions, updated_at)

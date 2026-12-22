@@ -19,16 +19,13 @@ var (
 
 const secretAlertsPerPage = 25
 
-// SecretAlertService records and resolves secret scan alerts. It records the actor and checks nothing about them:
-// authorisation is the handler's.
+// Records the actor and checks nothing about them: authorisation is the handler's.
 type SecretAlertService struct{ alerts *store.SecretAlertStore }
 
 func NewSecretAlertService(alerts *store.SecretAlertStore) *SecretAlertService {
 	return &SecretAlertService{alerts: alerts}
 }
 
-// Record stores one sighting of a finding: a new alert, or a location and event on the alert for the same value.
-// kind is model.SecretEventFound or model.SecretEventBlocked; the bool reports a new alert.
 func (s *SecretAlertService) Record(ctx context.Context, repoID int64, f secretscan.Finding, loc model.SecretSighting, kind string) (*model.SecretScanAlert, bool, error) {
 	if kind != model.SecretEventFound && kind != model.SecretEventBlocked {
 		return nil, false, errors.New("secret alert record: kind must be found or blocked")
@@ -37,7 +34,6 @@ func (s *SecretAlertService) Record(ctx context.Context, repoID int64, f secrets
 	return s.alerts.Record(ctx, repoID, f.Type, secretscan.Hash(repoID, f.Value), secretscan.Mask(f.Value), kind, loc)
 }
 
-// AppendLocation adds a location to f's alert with no event; see PushScan.noteClosed.
 func (s *SecretAlertService) AppendLocation(ctx context.Context, repoID int64, f secretscan.Finding, loc model.SecretSighting) error {
 	loc.Line = f.Line
 	return s.alerts.AppendLocation(ctx, repoID, secretscan.Hash(repoID, f.Value), loc)
@@ -54,7 +50,6 @@ func (s *SecretAlertService) Reopen(ctx context.Context, alertID, actorID int64)
 	return s.alerts.Reopen(ctx, alertID, actorID)
 }
 
-// Allow closes an alert so its value stops being blocked. A live Cloudzilla token cannot be allowed.
 func (s *SecretAlertService) Allow(ctx context.Context, alertID, actorID int64, resolution string) error {
 	if resolution != model.SecretResolutionFalsePositive && resolution != model.SecretResolutionUsedInTests {
 		return ErrSecretAllowRefused
@@ -69,7 +64,6 @@ func (s *SecretAlertService) Allow(ctx context.Context, alertID, actorID int64, 
 	return s.alerts.Close(ctx, alertID, actorID, resolution, model.SecretEventAllowed, false)
 }
 
-// AutoRevoke closes the alert of a token the instance just deleted; there is no acting user.
 func (s *SecretAlertService) AutoRevoke(ctx context.Context, alertID int64) error {
 	return s.alerts.Close(ctx, alertID, 0, model.SecretResolutionRevoked, model.SecretEventAutoRevoked, true)
 }
@@ -82,12 +76,10 @@ func (s *SecretAlertService) MarkReached(ctx context.Context, repoID int64, comm
 	return s.alerts.MarkReached(ctx, repoID, commitSHAs)
 }
 
-// IsClosed is what keeps a value from being blocked or alerted again: its alert is closed under any resolution.
 func (s *SecretAlertService) IsClosed(ctx context.Context, repoID int64, hash string) (bool, error) {
 	return s.alerts.IsClosed(ctx, repoID, hash)
 }
 
-// List pages are 1-based; an empty state or secretType matches all.
 func (s *SecretAlertService) List(ctx context.Context, repoID int64, state, secretType string, page int) ([]model.SecretScanAlert, int, error) {
 	return s.alerts.List(ctx, repoID, state, secretType, page, secretAlertsPerPage)
 }

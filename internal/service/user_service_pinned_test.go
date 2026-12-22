@@ -88,7 +88,6 @@ func TestUserService_PinUnpin(t *testing.T) {
 	}
 }
 
-// runTogether starts every call at once and returns their errors in order.
 func runTogether(calls ...func() error) []error {
 	errs := make([]error, len(calls))
 	start := make(chan struct{})
@@ -114,7 +113,6 @@ func sortedPins(t *testing.T, users *store.UserStore, userID int64) []int64 {
 	return ids
 }
 
-// The pin modal fires one request per checkbox without waiting for the last.
 func TestUserService_PinRepo_ConcurrentPinsAreNotLost(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
@@ -175,7 +173,6 @@ func TestUserService_ConcurrentPinAndUnpin(t *testing.T) {
 	}
 }
 
-// The profile only counts pins the owner can still see, so the limit must too.
 func TestUserService_PinRepo_StalePinsFreeTheirSlots(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()

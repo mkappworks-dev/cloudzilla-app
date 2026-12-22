@@ -10,7 +10,6 @@ templ CodeText(text string, html template.HTML) {
 	}
 }
 
-// Highlighted code keeps the marker's add/delete color while its tokens take the code theme's.
 templ DiffCode(lineType, content string, html template.HTML) {
 	switch {
 		case html == "":

@@ -1,6 +1,5 @@
 package components
 
-// SeparatorOrientation controls whether the separator is a horizontal or vertical rule.
 type SeparatorOrientation string
 
 const (
@@ -8,13 +7,7 @@ const (
 	SeparatorVertical   SeparatorOrientation = "vertical"
 )
 
-// Separator renders a thin divider. Horizontal separators use a semantic <hr>;
-// vertical separators use a <div role="separator" aria-orientation="vertical">
-// because HTML's <hr> can't be rotated in a flex/inline context.
-//
-// When `decorative` is true the separator is hidden from assistive tech (role=none)
-// — use this for purely visual dividers between unrelated regions where the
-// surrounding markup already conveys structure.
+// Vertical separators use a <div> because an <hr> can't be rotated in a flex/inline context.
 templ Separator(orientation SeparatorOrientation, decorative bool) {
 	if orientation == SeparatorVertical {
 		if decorative {

@@ -6,12 +6,11 @@ import (
 	"github.com/alecthomas/chroma/v2"
 )
 
-// minContrast is WCAG AA for body text. Several catalog themes ship comments and keywords well under it (Solarized
-// Light's keywords are 3:1), so the stylesheet lifts those colours to it.
+// WCAG AA for body text. Several catalog themes ship comments and keywords well under it (Solarized Light's keywords
+// are 3:1), so the stylesheet lifts those colours to it.
 const minContrast = 4.5
 
-// diffTints are the add and delete row backgrounds the diff tables lay over a theme's background. They must follow
-// --diff-add and --diff-del in tailwind/input.css.
+// These must follow --diff-add and --diff-del in tailwind/input.css.
 var diffTints = map[bool][]struct {
 	colour chroma.Colour
 	alpha  float64
@@ -20,8 +19,7 @@ var diffTints = map[bool][]struct {
 	true:  {{hsl(142, 0.71, 0.56), 0.10}, {hsl(0, 0.89, 0.73), 0.10}},
 }
 
-// readable returns fg, or fg moved in lightness only, so it reaches minContrast against bg and against bg under each
-// diff tint. Hue and saturation stay, so a theme keeps its palette.
+// Moves fg in lightness only: hue and saturation stay, so a theme keeps its palette.
 func readable(fg, bg chroma.Colour, dark bool) chroma.Colour {
 	grounds := []chroma.Colour{bg}
 	for _, t := range diffTints[dark] {

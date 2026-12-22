@@ -91,7 +91,6 @@ func TestSigningKeyService_UpsertGPGKey(t *testing.T) {
 		t.Fatalf("stale copy of a removed key: %+v (%v), want it restored", got, err)
 	}
 
-	// A compromised certificate is final.
 	e2 := gpgFixture{created: time.Now().Add(-time.Hour), signSub: true}.entity(t, "rhea@example.com")
 	if err := e2.RevokeKey(packet.KeyCompromised, "stolen", nil); err != nil {
 		t.Fatal(err)
@@ -162,8 +161,6 @@ func TestSigningKeyService_UpsertSSHKey(t *testing.T) {
 	}
 }
 
-// TestSignatureService_RemoveAndRevokeStates is the state matrix of decision 13: a removed key binds only commits dated
-// at or after its removal, a revoked key binds all of them.
 func TestSignatureService_RemoveAndRevokeStates(t *testing.T) {
 	keys, sigs, _, uid := signingStack(t)
 	ctx := context.Background()

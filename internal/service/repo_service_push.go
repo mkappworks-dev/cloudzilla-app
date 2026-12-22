@@ -69,7 +69,7 @@ type postReceiveCommit struct {
 	SHA         string
 }
 
-// Dedupes commits shared across multiple updated branches; returns an aggregate error only when every walk fails so a stuck repo doesn't go silent.
+// Returns an aggregate error only when every walk fails, so a stuck repo doesn't go silent.
 func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) error {
 	s.quota.Recompute(repo)
 	s.syncForkPulls(ctx, repo, commands)
@@ -169,12 +169,10 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 }
 
 const (
-	pushSummaryCommitCap = 3  // commits listed per push activity row
+	pushSummaryCommitCap = 3
 	pushSummaryWalkCap   = 50 // bounds the walk so a new-branch push doesn't count all of history
 )
 
-// PushSummaries walks the commits introduced by each updated branch and returns
-// one summary per branch, for recording push activity-feed events.
 func (s *RepoService) PushSummaries(gitRepo *gogit.Repository, commands []*packp.Command) []model.PushSummary {
 	if gitRepo == nil {
 		return nil
@@ -215,9 +213,7 @@ func (s *RepoService) PushSummaries(gitRepo *gogit.Repository, commands []*packp
 	return summaries
 }
 
-// forEachPushedCommit calls fn for each commit cmd adds to its branch until fn
-// returns storer.ErrStop. A new branch has no old tip to stop at, so fn sees
-// all of its history.
+// fn returns storer.ErrStop to end the walk. A new branch has no old tip to stop at, so fn sees all of its history.
 func forEachPushedCommit(gitRepo *gogit.Repository, cmd *packp.Command, fn func(*object.Commit) error) error {
 	if cmd.Action() == packp.Create {
 		iter, err := gitRepo.Log(&gogit.LogOptions{From: cmd.New})
@@ -248,9 +244,7 @@ func commitSubject(message string) string {
 	return strings.TrimSpace(line)
 }
 
-// syncForkPulls follows a push to a head branch into the open pull requests of other repositories (a delete closes them): the new commit is
-// copied into each base, its refs/pull ref moves and the PR's head sha follows. A failure leaves that PR on its old
-// head, which is still a consistent one.
+// A failure leaves that PR on its old head, which is still a consistent one.
 func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
 	if s.pulls == nil || s.code == nil || repo == nil {
 		return
@@ -293,7 +287,6 @@ func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, 
 	}
 }
 
-// CloseForkPullsOfBranch closes the open pull requests of other repositories whose head is the deleted branch.
 func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Repository, branch string) {
 	if s.pulls == nil || repo == nil {
 		return
@@ -303,7 +296,6 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 	}
 }
 
-// OpenPullsByHead finds the open pull requests that use each of branches of repo as their head, as viewerID may see them.
 func (s *RepoService) OpenPullsByHead(ctx context.Context, repo *model.Repository, branches []string, viewerID *int64) (map[string]HeadPulls, error) {
 	out := map[string]HeadPulls{}
 	if s.pulls == nil {
@@ -338,14 +330,11 @@ func (s *RepoService) OpenPullsByHead(ctx context.Context, repo *model.Repositor
 	return out, nil
 }
 
-// PullAtBase is an open pull request with the repository it merges into.
 type PullAtBase struct {
 	Pull model.PullRequest
 	Base model.Repository
 }
 
-// OpenPullsFromHead lists the open pull requests whose head is branch of repo, in repo itself or in another
-// repository.
 func (s *RepoService) OpenPullsFromHead(ctx context.Context, repo *model.Repository, branch string) ([]PullAtBase, error) {
 	if s.pulls == nil {
 		return nil, nil

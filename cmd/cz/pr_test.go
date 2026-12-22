@@ -111,7 +111,7 @@ func created(ctype *string) func(http.ResponseWriter, *http.Request) {
 	}
 }
 
-// sent decodes the body of the last request that matched "METHOD /path"; the harness has already drained r.Body.
+// Reads the recorded body: the harness has already drained r.Body.
 func sent(t *testing.T, h *repoHarness, req string) map[string]any {
 	t.Helper()
 	for i := len(h.reqs) - 1; i >= 0; i-- {

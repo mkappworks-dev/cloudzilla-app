@@ -11,19 +11,14 @@ import (
 )
 
 var (
-	// ErrLastSuperadmin is returned by any change that would leave the instance
-	// with no active superadmin, and so with no way back short of SQL.
 	ErrLastSuperadmin = errors.New("no active superadmin would remain")
 	ErrUserSuspended  = errors.New("user is suspended")
 )
 
 const activeSuperadminCond = `is_superadmin AND suspended_at IS NULL AND ` + notGhost
 
-// keepActiveSuperadmin locks every active superadmin row and fails with
-// ErrLastSuperadmin when userID is the only one. Concurrent removals queue on
-// the locks, and the loser re-reads the rows the winner changed, so two admins
-// demoting each other can't both succeed. NO KEY UPDATE still lets rows that
-// reference these users be written meanwhile.
+// Locks every active superadmin row, so two admins demoting each other can't both succeed. NO KEY UPDATE still lets rows
+// that reference these users be written meanwhile.
 func keepActiveSuperadmin(ctx context.Context, tx *sql.Tx, userID int64) error {
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM users WHERE `+activeSuperadminCond+` ORDER BY id FOR NO KEY UPDATE`)
 	if err != nil {
@@ -52,7 +47,6 @@ func keepActiveSuperadmin(ctx context.Context, tx *sql.Tx, userID int64) error {
 	return nil
 }
 
-// inTx runs fn in a transaction that commits only if fn succeeds.
 func (s *UserStore) inTx(ctx context.Context, op string, fn func(*sql.Tx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -68,8 +62,7 @@ func (s *UserStore) inTx(ctx context.Context, op string, fn func(*sql.Tx) error)
 	return nil
 }
 
-// Suspend suspends userID and ends their sessions in one statement, so
-// unsuspending doesn't revive them. It reports false when already suspended.
+// Ends the user's sessions in the same statement, so unsuspending doesn't revive them.
 func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 	var changed bool
 	err := s.inTx(ctx, "user suspend", func(tx *sql.Tx) error {
@@ -89,7 +82,6 @@ func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 	return changed, err
 }
 
-// Unsuspend reports false when the user wasn't suspended.
 func (s *UserStore) Unsuspend(ctx context.Context, userID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET suspended_at = NULL, updated_at = NOW() WHERE id = $1 AND suspended_at IS NOT NULL`, userID)
@@ -100,8 +92,7 @@ func (s *UserStore) Unsuspend(ctx context.Context, userID int64) (bool, error) {
 	return n == 1, err
 }
 
-// Promote fails with ErrUserSuspended for a suspended user. The check is in
-// the UPDATE itself, so a suspension that lands first wins.
+// The suspension check is in the UPDATE itself, so a suspension that lands first wins.
 func (s *UserStore) Promote(ctx context.Context, userID int64) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET is_superadmin = TRUE, updated_at = NOW() WHERE id = $1 AND suspended_at IS NULL AND `+notGhost, userID)
@@ -129,9 +120,7 @@ func (s *UserStore) Demote(ctx context.Context, userID int64) error {
 	})
 }
 
-// RevokeCredentials deletes userID's personal access tokens, SSH keys, signing keys and
-// OAuth app authorizations and ends their sessions. Deploy keys stay: they
-// belong to repositories, not to the user.
+// Deploy keys stay: they belong to repositories, not to the user.
 func (s *UserStore) RevokeCredentials(ctx context.Context, userID int64) (model.RevokedCredentials, error) {
 	var out model.RevokedCredentials
 	err := s.inTx(ctx, "user revoke credentials", func(tx *sql.Tx) error {
@@ -162,7 +151,6 @@ func (s *UserStore) RevokeCredentials(ctx context.Context, userID int64) (model.
 	return out, err
 }
 
-// SoleOwnedOrgNames lists, by name, the orgs userID is the only owner of.
 func (s *UserStore) SoleOwnedOrgNames(ctx context.Context, userID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT o.name FROM organizations o WHERE EXISTS (`+soleOwnedOrgs+` AND om.org_id = o.id) ORDER BY o.name`, userID)
@@ -181,12 +169,11 @@ func (s *UserStore) SoleOwnedOrgNames(ctx context.Context, userID int64) ([]stri
 	return names, rows.Err()
 }
 
-// likePrefix escapes LIKE's wildcards so q matches only as a literal prefix.
 func likePrefix(q string) string {
 	return escapeLike(strings.ToLower(q)) + "%"
 }
 
-// adminUserOrder maps f's sort key to a whitelisted ORDER BY, ending in id so pages never overlap.
+// Only whitelisted columns, ending in id so pages never overlap.
 func adminUserOrder(f model.AdminUserFilter) string {
 	dir, col := "ASC", "created_at"
 	if f.Desc || f.Sort == "" {
@@ -201,8 +188,6 @@ func adminUserOrder(f model.AdminUserFilter) string {
 	return col + " " + dir + ", id " + dir
 }
 
-// ListForAdmin returns one page of accounts, newest first unless f sorts otherwise, and the total that
-// match f. The ghost is never listed.
 func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, page, perPage int) ([]model.AdminUserRow, int, error) {
 	where := []string{notGhost}
 	var args []any
@@ -261,7 +246,6 @@ func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, p
 	return out, total, rows.Err()
 }
 
-// GetForAdmin loads one account for the admin user page; the ghost is a not-found.
 func (s *UserStore) GetForAdmin(ctx context.Context, username string) (*model.AdminUserRow, error) {
 	var r model.AdminUserRow
 	err := scanUser(s.db.QueryRowContext(ctx,
@@ -287,7 +271,6 @@ func (s *UserStore) IsLastActiveSuperadmin(ctx context.Context, userID int64) (b
 	return last, nil
 }
 
-// ListActiveSuperadminUsernames returns up to limit active superadmins, oldest account first.
 func (s *UserStore) ListActiveSuperadminUsernames(ctx context.Context, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT username FROM users WHERE `+activeSuperadminCond+` ORDER BY id LIMIT $1`, limit)

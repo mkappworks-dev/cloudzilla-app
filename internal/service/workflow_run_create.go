@@ -19,25 +19,21 @@ import (
 
 var ErrCIDisabled = errors.New("CI is off for this repository")
 
-// runTrigger is what started a Run.
 type runTrigger struct {
 	event  string
 	ref    string
 	sha    string
 	action string
 	pull   *model.PullRequest
-	// userID is zero when no user acted, as with a deploy-key push.
+	// Zero when no user acted, as with a deploy-key push.
 	userID int64
-	// fork marks a pull request from another repository: its Run waits for approval and gets no secrets.
+	// A pull request from another repository: its Run waits for approval and gets no secrets.
 	fork bool
-	// source is the repository whose git holds sha; it is the head repository for a fork pull request.
-	source *model.Repository
-	// onlyPath limits the Run to one workflow file, for a dispatch.
+	// The repository whose git holds sha; the head repository for a fork pull request.
+	source   *model.Repository
 	onlyPath string
 }
 
-// OnPush creates Runs for each branch or tag the push created or moved, and for the open pull requests whose head
-// branch moved. Deleting refs creates none.
 func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command) {
 	if s.pushDone != nil {
 		defer s.pushDone()
@@ -70,8 +66,7 @@ func (s *WorkflowRunService) onBranchMoved(ctx context.Context, repo *model.Repo
 	s.onForkBranchMoved(ctx, repo, userID, branch, sha)
 }
 
-// onForkBranchMoved makes a waiting Run for each open pull request into another repository whose head is branch of
-// repo, the fork that was pushed to.
+// fork is the repository that was pushed to; the Runs belong to the ones its pull requests target.
 func (s *WorkflowRunService) onForkBranchMoved(ctx context.Context, fork *model.Repository, userID int64, branch, sha string) {
 	forkPulls, err := s.pulls.ListOpenFromHead(ctx, fork.ID, branch)
 	if err != nil {
@@ -94,9 +89,7 @@ func (s *WorkflowRunService) onForkBranchMoved(ctx context.Context, fork *model.
 	}
 }
 
-// OnPullRequest creates Runs for a pull request that was opened, reopened or got new commits (action "opened",
-// "reopened" or "synchronize"). head is the head repository, or nil when it is base; a different one makes the Runs
-// of a fork pull request, which wait for approval.
+// head is nil when it is base; a different one is a fork, whose Runs wait for approval.
 func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *model.Repository, pr *model.PullRequest, action string, userID int64) {
 	source := base
 	if head != nil && head.ID != base.ID {
@@ -124,7 +117,6 @@ func (s *WorkflowRunService) logCreate(repo *model.Repository, err error) {
 	}
 }
 
-// Dispatch starts the workflow file at workflowPath on ref, which must have a workflow_dispatch trigger.
 func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repository, userID int64, workflowPath, ref string) (*model.WorkflowRun, error) {
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return nil, ErrWorkflowForbidden
@@ -152,7 +144,6 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	return nil, ErrWorkflowNotFound
 }
 
-// createRuns makes one Run per workflow file at the trigger's commit that the trigger matches.
 func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Repository, t runTrigger) ([]*model.WorkflowRun, error) {
 	repo, ok, err := s.eligible(ctx, repo)
 	if err != nil || !ok {
@@ -178,7 +169,7 @@ func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Reposit
 	return runs, nil
 }
 
-// eligible reloads the repo, so a deleted, archived or CI-off repo creates nothing whatever the caller held.
+// Reloads the repo, so a deleted, archived or CI-off repo creates nothing whatever the caller held.
 func (s *WorkflowRunService) eligible(ctx context.Context, repo *model.Repository) (*model.Repository, bool, error) {
 	if !s.cfg.Enabled {
 		return nil, false, nil
@@ -197,8 +188,8 @@ func (s *WorkflowRunService) eligible(ctx context.Context, repo *model.Repositor
 	return fresh, on, err
 }
 
-// requireEligible gates the paths that start Jobs for an existing Run, which would otherwise hand out secrets in a
-// repository that may no longer run CI.
+// Gates the paths that start Jobs for an existing Run, which would otherwise hand out secrets in a repository that may
+// no longer run CI.
 func (s *WorkflowRunService) requireEligible(ctx context.Context, repo *model.Repository) error {
 	_, ok, err := s.eligible(ctx, repo)
 	if err != nil {
@@ -214,7 +205,6 @@ func (s *WorkflowRunService) limits() workflow.Limits {
 	return workflow.Limits{MaxJobs: s.cfg.MaxJobsPerRun, MaxSteps: s.cfg.MaxStepsPerRun, MaxJobMinutes: s.cfg.MaxJobMinutes}
 }
 
-// parseWorkflow returns the parsed file, or the error text to show on a failed Run.
 func (s *WorkflowRunService) parseWorkflow(file string, content []byte, readErr string) (*workflow.Workflow, string) {
 	if readErr != "" {
 		return nil, file + ": " + readErr
@@ -297,7 +287,6 @@ func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowR
 	return s.applyConcurrency(ctx, tx, repo, run)
 }
 
-// upsertParseFailure posts the one failing status a broken workflow file gets, named for the file.
 func (s *WorkflowRunService) upsertParseFailure(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
 	creator, err := s.statusCreator(run, repo)
 	if err != nil {
@@ -311,8 +300,7 @@ func (s *WorkflowRunService) upsertParseFailure(ctx context.Context, tx *store.W
 	})
 }
 
-// insertJobs writes the Jobs of wf for the Run's current attempt, in waiting status; only limits them to the named
-// Jobs when it is not nil.
+// A nil only means every Job.
 func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, wf *workflow.Workflow, only map[string]bool) error {
 	for _, j := range wf.Jobs {
 		if only != nil && !only[j.Name] {
@@ -354,7 +342,6 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 	return row
 }
 
-// statusContext is ci/<job id>, with the matrix values appended for one combination of a matrix.
 func statusContext(j *workflow.Job) string {
 	if len(j.Matrix) == 0 {
 		return "ci/" + j.ID
@@ -381,7 +368,6 @@ func stepRow(jobID int64, pos int, st workflow.Step) *model.WorkflowStep {
 	return row
 }
 
-// applyConcurrency cancels the Runs the new Run supersedes, then the oldest queued Runs over the repo's cap.
 func (s *WorkflowRunService) applyConcurrency(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
 	if run.Status == model.CIStatusWaiting {
 		return nil
@@ -415,7 +401,6 @@ func (s *WorkflowRunService) applyConcurrency(ctx context.Context, tx *store.Wor
 	return nil
 }
 
-// cancelAll cancels each Run that is still unfinished once its lock is held.
 func (s *WorkflowRunService) cancelAll(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, runs []model.WorkflowRun, msg string) error {
 	done := map[int64]bool{}
 	for _, r := range runs {
@@ -437,8 +422,6 @@ func (s *WorkflowRunService) cancelAll(ctx context.Context, tx *store.WorkflowRu
 	return nil
 }
 
-// Rerun starts the next attempt of a finished Run from its stored workflow file and SHA: every Job, or with failedOnly
-// the Jobs that failed, were cancelled or were skipped by fail-fast, and the Jobs that need them. The earlier attempt's rows are kept.
 func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, number int, userID int64, failedOnly bool) error {
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return ErrWorkflowForbidden
@@ -476,13 +459,13 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 	})
 }
 
-// skippedByFailFast marks the Jobs failFast ended before they started; they never ran, so a failed-only re-run runs them.
+// They never ran, so a failed-only re-run runs them.
 func skippedByFailFast(j model.WorkflowJob) bool {
 	return j.Status == model.CIStatusSkipped && strings.HasPrefix(j.Message, failFastPrefix)
 }
 
-// rerunSet names the Jobs to run again. With failedOnly it is the failed or cancelled Jobs plus, transitively, every
-// Job that needs one of them, since those were skipped or never ran on the broken result.
+// failedOnly adds, transitively, every Job that needs a failed one, since those were skipped or never ran on the broken
+// result.
 func rerunSet(current []model.WorkflowJob, failedOnly bool) map[string]bool {
 	redo := map[string]bool{}
 	keys := map[string]bool{}

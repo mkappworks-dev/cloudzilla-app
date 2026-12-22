@@ -28,7 +28,7 @@ type addOrgMemberRequest struct {
 	Password  string `json:"password"`
 	Code      string `json:"code"`
 	EmailCode string `json:"email_code"`
-	Team      string `json:"team"` // optional team slug to add the new member to
+	Team      string `json:"team"`
 }
 
 const (
@@ -37,14 +37,11 @@ const (
 	deleteOrgFormError    = "#delete-org-form-error"
 )
 
-// orgPromoteFormError is the error slot of the dialog that makes userID an owner.
 func orgPromoteFormError(userID int64) string {
 	return "#org-promote-error-" + strconv.FormatInt(userID, 10)
 }
 
-// confirmOwnerGrant confirms an action that makes someone an owner of orgID:
-// owners get every repository in the org, members none until added to one. It
-// checks the caller is an owner first, so only an owner's attempt is counted.
+// Checks the caller is an owner first, so only an owner's attempt is counted.
 func (h *Handler) confirmOwnerGrant(w http.ResponseWriter, r *http.Request, orgID, userID int64, c service.Confirmation, slot string) bool {
 	if !h.Services.Org.IsOwner(r.Context(), orgID, userID) {
 		writeError(w, http.StatusForbidden, "only org owners can do this")
@@ -208,7 +205,6 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 
 const memberCandidateLimit = 8
 
-// OrgMemberCandidates fills the Add member dialog's handle suggestions with people not yet in the org.
 func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -244,8 +240,6 @@ func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, fragments.UsernameOptions(names))
 }
 
-// renderOrgMemberList answers a member change with the list that sent it: the People tab's, filtered as it was
-// (view=people, q, filter_role), or the settings card's.
 func (h *Handler) renderOrgMemberList(w http.ResponseWriter, r *http.Request, org *model.Organization, viewerID int64, canManage bool) {
 	data := view.OrgMembersFragData{OrgName: org.Name, CanManage: canManage, ViewerID: viewerID}
 	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
@@ -400,7 +394,6 @@ const (
 	orgRepoDefaultsFormError = "#org-repo-defaults-form-error"
 )
 
-// orgSettingsFormError shows a refused org settings save next to the form's fields.
 func orgSettingsFormError(w http.ResponseWriter, r *http.Request, slot, msg string) {
 	if r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, msg)
@@ -450,8 +443,7 @@ func (h *Handler) DeleteOrg(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Record after delete: the org row is gone, so target_id refers to a no-longer-
-	// existing row. That's intentional — the audit row still names what was deleted.
+	// Recorded after the delete on purpose: target_id names a row that is gone, but the entry still says what was deleted.
 	h.Services.AuditLog.Record(
 		r.Context(), r,
 		claims.UserID, claims.Username,
@@ -469,7 +461,6 @@ func (h *Handler) DeleteOrg(w http.ResponseWriter, r *http.Request) {
 
 const orgRenameFormError = "#org-rename-form-error"
 
-// RenameOrg handles POST /api/orgs/{org}/rename, the settings page's Rename form.
 func (h *Handler) RenameOrg(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

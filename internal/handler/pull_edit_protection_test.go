@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// protectHead adds a rule on pattern; with allowedUser > 0 only that user may push.
 func protectHead(t *testing.T, db *sql.DB, repoID int64, pattern string, signed bool, allowedUser int64) {
 	t.Helper()
 	var ruleID int64

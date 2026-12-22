@@ -18,8 +18,7 @@ type suggestRow struct {
 	Private bool
 }
 
-// suggestRows flattens the groups in display order; a row's position is its
-// option id, which the combobox's arrow keys walk.
+// A row's position is its option id, which the combobox's arrow keys walk.
 func suggestRows(s *service.Suggestions) []suggestRow {
 	rows := make([]suggestRow, 0, len(s.Repos)+len(s.Users)+len(s.Orgs))
 	for _, r := range s.Repos {
@@ -56,8 +55,7 @@ func suggestKindLabel(kind string) string {
 	}
 }
 
-// SearchSuggestions is the body of the topnav dropdown. Below the minimum query
-// length it renders nothing, which closes the dropdown.
+// Below the minimum query length it renders nothing, which closes the dropdown.
 templ SearchSuggestions(data view.SearchSuggestionsData) {
 	if utf8.RuneCountInString(data.Suggestions.Query) >= service.SuggestMinQuery {
 		{{ rows := suggestRows(data.Suggestions) }}

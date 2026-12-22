@@ -9,23 +9,17 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 )
 
-// Poller claims Jobs one at a time and hands each to its Executor. A runner takes one Job at a time; run several
-// runners for parallelism.
 type Poller struct {
-	Client *Client
-	Labels []string
-	Exec   *Executor
-	// Once makes Loop return after the first Job.
-	Once bool
-	// Wait is the claim long-poll length.
-	Wait time.Duration
-	// SweepEvery is how often leftover Docker resources are removed while polling; defaultSweepEvery when zero.
+	Client     *Client
+	Labels     []string
+	Exec       *Executor
+	Once       bool
+	Wait       time.Duration
 	SweepEvery time.Duration
 }
 
 const defaultSweepEvery = 10 * time.Minute
 
-// Loop polls until ctx ends, the token is revoked, or (with Once) a Job has run.
 func (p *Poller) Loop(ctx context.Context) error {
 	wait := p.Wait
 	if wait == 0 {

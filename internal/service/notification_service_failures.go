@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// NotifyMirrorFailed tells repo's admins that its mirror, healthy until now, failed to sync with msg.
 func (s *NotificationService) NotifyMirrorFailed(ctx context.Context, repo model.Repository, msg string) {
 	managers, err := s.repos.ListManagers(ctx, &repo)
 	if err != nil {
@@ -28,8 +27,7 @@ func (s *NotificationService) NotifyMirrorFailed(ctx context.Context, repo model
 	s.notifySystem(ctx, &repo, n, managers, 0)
 }
 
-// NotifyRunFailed tells whoever triggered run, and the repo's watchers who turned on notify_run_failures, that it
-// failed. run.Ref names a branch, not a pull request's merge ref.
+// run.Ref names a branch, not a pull request's merge ref.
 func (s *NotificationService) NotifyRunFailed(ctx context.Context, repo model.Repository, run model.WorkflowRun) {
 	var recipients []int64
 	if run.TriggerUserID != nil {

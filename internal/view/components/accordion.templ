@@ -6,9 +6,6 @@ templ Accordion(attrs templ.Attributes) {
 	</div>
 }
 
-// Native <details>/<summary> gives keyboard access with no JS. Items open
-// independently; give siblings the same `name` via attrs for single-open
-// (native in Chrome 120+, Safari 17.2+, Firefox 130+).
 templ AccordionItem(attrs templ.Attributes) {
 	<details { withClass(attrs, "group")... }>
 		{ children... }

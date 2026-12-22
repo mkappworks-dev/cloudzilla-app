@@ -12,9 +12,7 @@ type IssueEventStore struct{ db *sql.DB }
 
 func NewIssueEventStore(db *sql.DB) *IssueEventStore { return &IssueEventStore{db: db} }
 
-// ClaimClose closes an open issue and records e, its closed event, in one
-// transaction. It reports false, changing nothing, when the issue isn't open or
-// e's PR or commit already closed it once.
+// Reports false, changing nothing, when the issue isn't open or e's PR or commit already closed it once.
 func (s *IssueEventStore) ClaimClose(ctx context.Context, e *model.IssueEvent) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -54,9 +52,6 @@ func (s *IssueEventStore) ClaimClose(ctx context.Context, e *model.IssueEvent) (
 	return true, nil
 }
 
-// SetState opens or closes an issue by hand, recording e as its event, in one
-// transaction. It reports false, recording nothing, when the issue is already
-// in that state.
 func (s *IssueEventStore) SetState(ctx context.Context, state model.IssueState, e *model.IssueEvent) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -97,8 +92,7 @@ func (s *IssueEventStore) SetState(ctx context.Context, state model.IssueState, 
 	return true, nil
 }
 
-// ListByIssue returns an issue's events, oldest first. The PR or commit behind a
-// close is left out when viewer can't read the repo it came from.
+// The PR or commit behind a close is left out when viewer can't read the repo it came from.
 func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer *int64) ([]model.IssueEvent, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT e.id, e.issue_id, e.actor_id, e.actor_name, e.event_type,

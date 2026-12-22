@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// privateCardEnv is a board whose private issue #embargoNumber, authored by the
-// owner, carries a label and an assignee; otherID cannot see it, writerID can.
 type privateCardEnv struct {
 	*projBoardEnv
 	projectID, columnID, issueID int64

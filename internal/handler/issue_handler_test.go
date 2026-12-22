@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for issue handler. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"database/sql"
@@ -24,8 +22,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newIssueHandler builds a Handler with the full set of services required by the
-// issue handler: Issue, Repo, Webhook, Event, Notification, and SiteSetting.
 func newIssueHandler(db *sql.DB) *handler.Handler {
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
@@ -63,8 +59,6 @@ func newIssueHandler(db *sql.DB) *handler.Handler {
 	return handler.New(svc, cfg)
 }
 
-// makeIssueJWT creates a signed HS256 JWT for the given user, used to authenticate
-// issue handler requests by injecting claims via the Auth middleware.
 func makeIssueJWT(t *testing.T, userID int64, username string) string {
 	t.Helper()
 	claims := jwt.MapClaims{
@@ -80,8 +74,6 @@ func makeIssueJWT(t *testing.T, userID int64, username string) string {
 	return s
 }
 
-// issueRouter wraps individual issue handler methods in a chi.Mux so that chi URL
-// parameters ({owner}, {repo}, {number}) are populated correctly during tests.
 func issueRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Get("/api/repos/{owner}/{repo}/issues", h.ListIssues)
@@ -91,22 +83,17 @@ func issueRouter(h *handler.Handler) *chi.Mux {
 	return r
 }
 
-// issueRouterWithAuth wraps the issue router in the Auth middleware so that a valid
-// JWT in the Authorization header is decoded and claims are set in the request context.
 func issueRouterWithAuth(h *handler.Handler) http.Handler {
 	r := issueRouter(h)
 	authMW := middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })
 	return authMW(r)
 }
 
-// createIssueBody serializes title, body, and visibility into a JSON request body.
 func createIssueBody(title, body, visibility string) *bytes.Buffer {
 	b, _ := json.Marshal(map[string]string{"title": title, "body": body, "visibility": visibility})
 	return bytes.NewBuffer(b)
 }
 
-// TestCreateIssue_NoAuth_401 verifies that POST /api/repos/{owner}/{repo}/issues
-// returns HTTP 401 when no Authorization header is provided.
 func TestCreateIssue_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newIssueHandler(db)
@@ -123,8 +110,6 @@ func TestCreateIssue_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestCreateIssue_ValidAuth_201 verifies that an authenticated user can create an issue
-// and receives HTTP 201 with the created issue body (non-zero ID, open state).
 func TestCreateIssue_ValidAuth_201(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -161,8 +146,6 @@ func TestCreateIssue_ValidAuth_201(t *testing.T) {
 	}
 }
 
-// TestListIssues_PublicRepo_NoAuth_200 verifies that listing issues on a public
-// repository requires no authentication and returns HTTP 200 with a JSON array.
 func TestListIssues_PublicRepo_NoAuth_200(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -172,7 +155,6 @@ func TestListIssues_PublicRepo_NoAuth_200(t *testing.T) {
 	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 
 	h := newIssueHandler(db)
-	// ListIssues does not require auth — use the router without auth middleware.
 	router := issueRouter(h)
 
 	req := httptest.NewRequest(http.MethodGet,
@@ -183,15 +165,12 @@ func TestListIssues_PublicRepo_NoAuth_200(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d: %s", rr.Code, rr.Body.String())
 	}
-	// Response must be a JSON array (possibly empty).
 	body := rr.Body.String()
 	if !strings.HasPrefix(strings.TrimSpace(body), "[") {
 		t.Errorf("want JSON array, got: %s", body)
 	}
 }
 
-// TestUpdateIssue_NoAuth_401 verifies that PATCH /api/repos/{owner}/{repo}/issues/{number}
-// returns HTTP 401 when no Authorization header is present.
 func TestUpdateIssue_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newIssueHandler(db)
@@ -208,8 +187,6 @@ func TestUpdateIssue_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestUpdateIssue_InvalidState_400 verifies that an authenticated request with an
-// unrecognized state value returns HTTP 400 (only "open" and "closed" are valid).
 func TestUpdateIssue_InvalidState_400(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -235,8 +212,6 @@ func TestUpdateIssue_InvalidState_400(t *testing.T) {
 	}
 }
 
-// TestUpdateIssue_CloseIssue_200 verifies the full close-issue flow: create an issue,
-// then close it via PATCH; the response must return HTTP 200 with state "closed".
 func TestUpdateIssue_CloseIssue_200(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -249,7 +224,6 @@ func TestUpdateIssue_CloseIssue_200(t *testing.T) {
 	router := issueRouterWithAuth(h)
 	token := makeIssueJWT(t, ownerID, ownerName)
 
-	// Step 1: Create an issue.
 	createReq := httptest.NewRequest(http.MethodPost,
 		"/api/repos/"+ownerName+"/"+repoName+"/issues",
 		createIssueBody("Closeable Issue", "body", "public"))
@@ -267,7 +241,6 @@ func TestUpdateIssue_CloseIssue_200(t *testing.T) {
 	}
 	number := int(created["number"].(float64))
 
-	// Step 2: Close the issue.
 	closeReq := httptest.NewRequest(http.MethodPatch,
 		"/api/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(number),
 		strings.NewReader(`{"state":"closed"}`))
@@ -337,8 +310,6 @@ func TestUpdateIssue_CloseReasonIsReturned(t *testing.T) {
 	}
 }
 
-// itoa converts an int to its decimal string representation.
-// Used to build URL paths in tests without importing strconv.
 func itoa(n int) string {
 	if n == 0 {
 		return "0"

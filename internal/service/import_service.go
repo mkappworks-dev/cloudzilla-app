@@ -53,30 +53,27 @@ const (
 )
 
 type ImportRequest struct {
-	CloneURL     string
-	AuthUsername string
-	AuthToken    string
-	Owner        string
-	Name         string
-	Description  string
-	Private      bool
-	// Mirror keeps the new repo in sync with the source, every MirrorInterval
-	// (zero: mirror.default_interval), and stores the token sealed.
+	CloneURL       string
+	AuthUsername   string
+	AuthToken      string
+	Owner          string
+	Name           string
+	Description    string
+	Private        bool
 	Mirror         bool
 	MirrorInterval time.Duration
 }
 
-// ImportJob is a snapshot of one import. It never holds credentials.
+// It never holds credentials.
 type ImportJob struct {
-	ID        string
-	UserID    int64
-	SourceURL string
-	Owner     string
-	Name      string
-	Status    ImportStatus
-	Progress  string
-	Error     string
-	// Warning is a part of a done import that failed.
+	ID         string
+	UserID     int64
+	SourceURL  string
+	Owner      string
+	Name       string
+	Status     ImportStatus
+	Progress   string
+	Error      string
 	Warning    string
 	FinishedAt time.Time
 }
@@ -92,8 +89,7 @@ type importJob struct {
 	progress *importProgress
 }
 
-// ImportService runs imports in the background. Jobs live in memory: a
-// restart drops imports in flight, and RemoveStaleTemp clears their clones.
+// Jobs live in memory: a restart drops imports in flight, and RemoveStaleTemp clears their clones.
 type ImportService struct {
 	lfs          *LFSService
 	repo         *RepoService
@@ -125,7 +121,6 @@ func (s *ImportService) WithMirrors(m *MirrorService) *ImportService {
 	return s
 }
 
-// WithSecretScans queues a history scan once an import has published its repository.
 func (s *ImportService) WithSecretScans(q secretScanQueue) *ImportService {
 	s.scans = q
 	return s
@@ -196,7 +191,6 @@ func (s *ImportService) RemoveStaleTemp() error {
 	return os.RemoveAll(filepath.Join(s.root, importTmpDirName))
 }
 
-// mirrorSpec is nil for a plain import.
 func (s *ImportService) mirrorSpec(src string, actorID int64, req ImportRequest) (*mirrorSpec, error) {
 	if !req.Mirror {
 		return nil, nil
@@ -291,7 +285,6 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, job *im
 	return nil
 }
 
-// WithLFS makes an import copy the LFS objects its history points to.
 func (s *ImportService) WithLFS(lfs *LFSService) *ImportService {
 	s.lfs = lfs
 	return s
@@ -375,7 +368,6 @@ func (s *ImportService) finish(job *importJob, failure string) {
 	metrics.Imports.WithLabelValues(result).Inc()
 }
 
-// JobCounts reports the jobs not yet finished, by state.
 func (s *ImportService) JobCounts() (queued, running int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

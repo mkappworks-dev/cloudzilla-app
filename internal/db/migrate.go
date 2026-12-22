@@ -92,9 +92,8 @@ func appliedVersions(ctx context.Context, conn *sql.Conn) (map[string]bool, erro
 	return applied, nil
 }
 
-// applyMigration runs a migration and records it in one transaction, so a crash
-// can't leave the schema ahead of schema_migrations. No migration may use
-// statements Postgres refuses inside a transaction, such as CREATE INDEX CONCURRENTLY.
+// The migration and its record share one transaction, so a crash can't leave the schema ahead of schema_migrations. No
+// migration may use statements Postgres refuses inside a transaction, such as CREATE INDEX CONCURRENTLY.
 func applyMigration(ctx context.Context, conn *sql.Conn, version, content string) error {
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
@@ -113,8 +112,6 @@ func applyMigration(ctx context.Context, conn *sql.Conn, version, content string
 	return nil
 }
 
-// Pending lists the embedded migrations not yet recorded in schema_migrations,
-// oldest first. Without that table every migration is pending.
 func Pending(ctx context.Context, db *sql.DB) ([]string, error) {
 	files, err := migrationFiles(migrationsFS)
 	if err != nil {
@@ -168,7 +165,6 @@ func migrationFiles(migFS fs.FS) ([]string, error) {
 	return files, nil
 }
 
-// MigrationKnown reports whether version is one of the embedded migrations.
 func MigrationKnown(version string) (bool, error) {
 	files, err := migrationFiles(migrationsFS)
 	if err != nil {
@@ -182,9 +178,7 @@ func MigrationKnown(version string) (bool, error) {
 	return false, nil
 }
 
-// NewestApplied is the highest version in schema_migrations, "" when the table
-// is missing or empty. The comparison is Go's, like the file sort in
-// migrationFiles; Postgres would apply the database's collation.
+// Compared in Go, like the file sort in migrationFiles; Postgres would apply the database's collation.
 func NewestApplied(ctx context.Context, db *sql.DB) (string, error) {
 	var exists bool
 	if err := db.QueryRowContext(ctx, `SELECT to_regclass('schema_migrations') IS NOT NULL`).Scan(&exists); err != nil {

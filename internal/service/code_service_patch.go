@@ -18,13 +18,10 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// PatchFormat picks what WriteCommitPatch writes.
 type PatchFormat int
 
 const (
-	// PatchFormatMail is the `git format-patch` mail shape, for `git am`.
 	PatchFormatMail PatchFormat = iota
-	// PatchFormatDiff is the unified diff alone, for `git apply`.
 	PatchFormatDiff
 )
 
@@ -37,8 +34,8 @@ var maxPatchSourceBytes int64 = 50 << 20
 // ErrPatchTooLarge is returned before anything is written when a commit's changed blobs exceed maxPatchSourceBytes.
 var ErrPatchTooLarge = errors.New("commit is too large to download as a patch")
 
-// WriteCommitPatch writes the commit's first-parent diff (a root commit's against the empty tree) to w. sha must be a
-// full hash; an abbreviated, unknown or non-commit one is ErrRefNotFound, returned before anything is written.
+// sha must be a full hash; an abbreviated, unknown or non-commit one is ErrRefNotFound, returned before anything is
+// written.
 func (s *CodeService) WriteCommitPatch(ctx context.Context, owner, repoName, sha string, format PatchFormat, w io.Writer) error {
 	if !plumbing.IsHash(sha) {
 		return ErrRefNotFound

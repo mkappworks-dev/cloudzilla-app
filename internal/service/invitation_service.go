@@ -21,7 +21,6 @@ var (
 	ErrInvalidOrgRole        = errors.New("role must be owner or member")
 )
 
-// InvitationService manages invite tokens for user registration.
 type InvitationService struct {
 	store *store.InvitationStore
 	orgs  *store.OrgStore
@@ -32,19 +31,14 @@ func (s *InvitationService) WithOrgs(orgs *store.OrgStore) *InvitationService {
 	return s
 }
 
-// NewInvitationService creates an InvitationService backed by the given store.
 func NewInvitationService(s *store.InvitationStore) *InvitationService {
 	return &InvitationService{store: s}
 }
 
-// Create returns ErrInvalidEmail for a malformed address and ErrEmailTaken for
-// one an account already has.
 func (s *InvitationService) Create(ctx context.Context, invitedByID int64, email string) (*model.Invitation, error) {
 	return s.CreateWithOrg(ctx, invitedByID, email, "", "")
 }
 
-// CreateWithOrg also makes the new account a member of orgName with role (member when empty) on sign-up; an empty
-// orgName names none and ignores role. It returns ErrInvitationOrgNotFound and ErrInvalidOrgRole besides Create's.
 // No owner check: only a confirmed superadmin creates invitations, and they can already add owners.
 func (s *InvitationService) CreateWithOrg(ctx context.Context, invitedByID int64, email, orgName string, role model.OrgRole) (*model.Invitation, error) {
 	email = strings.TrimSpace(email)

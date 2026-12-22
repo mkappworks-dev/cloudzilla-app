@@ -1,16 +1,5 @@
-// kanban.js — Alpine components for the project board.
-//
-// The board root declares x-data="kanbanBoard" with data-owner, data-repo-name,
-// data-project-id and data-can-write. Cards carry data-drag="kanban-card" and
-// data-card-id; columns carry data-drop="kanban-column", data-column-id and a
-// [data-cards] list. Cards that open the card dialog carry data-card-open and
-// data-card-json; a click anywhere on one opens it, and its title is the
-// data-card-open-trigger button keyboard users reach. The button doesn't cover
-// the card, since Firefox won't start a drag from a button. Each column's "+ Add item" button carries data-add-card and
-// data-column-name.
-//
-// The dialog creates a card in one POST, or shows a card whose fields a writer edits and
-// saves one at a time through PATCH .../fields.
+// A click anywhere on a [data-card-open] card opens it, and its title is the data-card-open-trigger button keyboard users
+// reach. The button doesn't cover the card, since Firefox won't start a drag from a button.
 document.addEventListener('alpine:init', () => {
   const projectURL = (el, path) => {
     const root = el.closest('[data-project-id]');
@@ -94,7 +83,6 @@ document.addEventListener('alpine:init', () => {
     saved: blankSaved(),
     fields: Object.fromEntries(FIELDS.map((f) => [f, blankField()])),
     lastEdited: '',
-    // Close was asked for while a field saved; the dialog closes once every save has succeeded.
     closeWhenSaved: false,
     error: '',
     notice: '',
@@ -104,7 +92,6 @@ document.addEventListener('alpine:init', () => {
 
   const linkFromJSON = (kind, id, number, title, state) => (kind ? { kind, id, number, title, state } : null);
 
-  // savedFromResponse reads the PATCH .../fields reply, which describes the whole card.
   const savedFromResponse = (card) => ({
     title: card.title,
     description: card.note,
@@ -121,7 +108,6 @@ document.addEventListener('alpine:init', () => {
 
   Alpine.data('kanbanBoard', () => ({
     dragged: null,
-    // Where the dragged card came from, until it is dropped.
     dragHome: null,
     opener: null,
     editor: blankEditor(),
@@ -129,11 +115,9 @@ document.addEventListener('alpine:init', () => {
     inflight: false,
     // The card was changed server-side while the dialog stayed open, so the board behind it is stale.
     changed: false,
-    // Says where a card landed, for the board's live region.
     moved: '',
     // Position writes run one after another: each is absolute, so two sent at once could land in the wrong order.
     moves: Promise.resolve(),
-    // The column a phone shows (boardStagePicker); every column shows from sm up.
     stage: '',
 
     // The board element for methods a nested component calls: there $root is that component's own root.
@@ -227,8 +211,6 @@ document.addEventListener('alpine:init', () => {
       return '';
     },
 
-    // Assignees and labels save when their dropdown closes, the due date and the link when picked; the title and
-    // description wait for their Save.
     get saveSummary() {
       const fields = this.editor.fields;
       if (this.anySaving) return 'Saving…';
@@ -296,8 +278,6 @@ document.addEventListener('alpine:init', () => {
       });
     },
 
-    // close saves a dropdown left open first, as closing its popover would, and then waits for
-    // that save: the dialog closes when it succeeds and stays open on its error.
     close() {
       if (this.closeBlocked) return;
       this.commitOpenDropdowns();
@@ -308,8 +288,7 @@ document.addEventListener('alpine:init', () => {
       this.$refs.cardDialog.close();
     },
 
-    // commitOpenDropdowns closes any open dropdown, whose multiselect-closed starts its save
-    // synchronously; a click outside it would close it only after this click's own handler.
+    // Must run synchronously: a click outside an open dropdown closes it only after this click's own handler.
     commitOpenDropdowns() {
       for (const el of this.$refs.cardDialog.querySelectorAll('[x-data="multiSelect"]')) {
         const dropdown = Alpine.$data(el);
@@ -317,9 +296,8 @@ document.addEventListener('alpine:init', () => {
       }
     },
 
-    // Escape (keydown, or the cancel event where keydown is not the trigger) backs out of a field
-    // edited in place, then the delete/convert confirmation, and never closes the dialog
-    // mid-request. Popovers and the picker list stop their own Escape before it gets here.
+    // Runs from keydown, or from the cancel event where keydown is not the trigger. Popovers and the picker list stop their
+    // own Escape before it gets here.
     onEscape(e) {
       if (this.closeBlocked) {
         e.preventDefault();
@@ -335,7 +313,6 @@ document.addEventListener('alpine:init', () => {
       }
     },
 
-    // editingField is the field Escape cancels: the one holding focus, else the last one opened.
     editingField(target) {
       const open = FIELDS.filter((f) => this.editor.fields[f].editing);
       if (!open.length) return '';
@@ -358,7 +335,6 @@ document.addEventListener('alpine:init', () => {
       return document.getElementById(DESCRIPTION_ID);
     },
 
-    // setDescription fills the shared markdown editor and shows its Write tab with an empty preview.
     setDescription(text) {
       const ta = this.descriptionTextarea();
       if (!ta) return;
@@ -409,7 +385,6 @@ document.addEventListener('alpine:init', () => {
       this.$nextTick(() => focusWhenShown(this.editButton(name)));
     },
 
-    // finishEdit closes a field edited in place once its save is done.
     finishEdit(name) {
       this.editor.fields[name].editing = false;
       this.$nextTick(() => focusWhenShown(this.editButton(name)));
@@ -433,8 +408,7 @@ document.addEventListener('alpine:init', () => {
       this.saveField('description', { description: text }, () => this.finishEdit('description'));
     },
 
-    // commitField saves a dropdown or the due date when the user is done choosing; the value
-    // comes with the event because x-model catches up a tick later.
+    // The value comes with the event because x-model catches up a tick later.
     commitField(name, value) {
       const e = this.editor;
       if (!this.canWrite || e.mode !== 'edit') return;
@@ -453,8 +427,7 @@ document.addEventListener('alpine:init', () => {
       }
     },
 
-    // saveField sends one field and, on success, takes only that field from the reply: a reply
-    // to another field's save that lands later must not roll this one back.
+    // Takes only the saved field from the reply: a reply to another field's save that lands later must not roll this one back.
     async saveField(name, body, onSaved) {
       const editor = this.editor;
       const f = editor.fields[name];
@@ -492,7 +465,6 @@ document.addEventListener('alpine:init', () => {
         f.error = err.message;
         // A field edited in place keeps the typed text to retry; the others show the stored value again.
         if (!f.editing) this.resetDraft(editor, name);
-        // Stay open on the error.
         editor.closeWhenSaved = false;
       }
       this.closeIfSaved(editor);
@@ -545,7 +517,6 @@ document.addEventListener('alpine:init', () => {
       return body;
     },
 
-    // afterSteps keeps the dialog open instead of reloading the page.
     async run(steps, afterSteps) {
       if (this.editor.busy || this.inflight) return;
       const editor = this.editor;
@@ -572,7 +543,6 @@ document.addEventListener('alpine:init', () => {
       }
     },
 
-    // submit creates a card; in edit mode each field saves on its own.
     submit() {
       if (!this.canWrite || !this.canSubmit) return;
       const e = this.editor;
@@ -583,8 +553,6 @@ document.addEventListener('alpine:init', () => {
       return this.run([() => send('POST', projectURL(this.$root, '/cards'), { column_id: e.columnID, ...payload })]);
     },
 
-    // ask swaps the footer for an inline confirmation of a convert or delete. A dropdown left
-    // open is saved first, and the action waits: it is refused until every field save is done.
     ask(action) {
       if (!this.canWrite) return;
       this.commitOpenDropdowns();
@@ -606,9 +574,6 @@ document.addEventListener('alpine:init', () => {
       this.$nextTick(() => focusWhenShown(action === 'convert' ? this.$refs.convertButton : this.$refs.deleteButton));
     },
 
-    // Every field is saved on its own and Convert is disabled while one is edited or saving, so
-    // the new issue gets the stored card. The dialog stays open on the new link; the page behind
-    // it reloads when the dialog closes.
     convertCard() {
       if (!this.canWrite || this.editor.confirm !== 'convert') return;
       this.commitOpenDropdowns();
@@ -696,7 +661,6 @@ document.addEventListener('alpine:init', () => {
       this.dragged = this.dragHome = null;
     },
 
-    // The keyboard and touch twin of dragging: the card's Move menu names the target column.
     moveCard(item, columnID) {
       const col = this.boardEl.querySelector(`[data-drop="kanban-column"][data-column-id="${columnID}"]`);
       const card = item.closest('[data-drag="kanban-card"]');
@@ -730,7 +694,6 @@ document.addEventListener('alpine:init', () => {
       return placed;
     },
 
-    // placeCard puts the card before another one, or last in the column.
     async placeCard(card, col, before = null) {
       const list = col.querySelector('[data-cards]') || col;
       list.insertBefore(card, before);
@@ -754,7 +717,7 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // A card's actions menu. It sits inside kanbanBoard, whose moveCard and reorderCard its items call.
+  // It sits inside kanbanBoard, whose moveCard and reorderCard its items call.
   Alpine.data('cardMenu', () => ({
     moveOpen: false,
     // The moves that would change nothing. Top and bottom are the column's own; up and down count shown cards only.
@@ -786,10 +749,9 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // The board filter. Search, Assignee, Label and Type narrow every column at once, in the browser, over the cards the
-  // page already holds. A card must match every menu that is set, and any one of the choices in a menu. The state is the
-  // URL hash (#q=assignee:daisy label:bug type:pull text), so a filtered board can be shared. Dragging is paused while
-  // a filter is active: a drop position counts the whole column, which a filtered column hides.
+  // A card must match every menu that is set, and any one of the choices in a menu. The state is the URL hash
+  // (#q=assignee:daisy label:bug type:pull text), so a filtered board can be shared. Dragging is paused while a filter is
+  // active: a drop position counts the whole column, which a filtered column hides.
   Alpine.data('boardFilter', () => ({
     options: { assignees: [], labels: [] },
     text: '',
@@ -875,7 +837,6 @@ document.addEventListener('alpine:init', () => {
       this.sync();
     },
 
-    // The search field takes qualifiers; what it sets joins the menus' choices, and the rest is the text.
     submitSearch() {
       const q = this.parse(this.draft);
       this.assignee = [...new Set(this.assignee.concat(q.assignee))];
@@ -1013,8 +974,6 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // columnMenu is a column header's ⋯ popover. Delete column swaps the menu for an inline
-  // confirmation in the same popover; a failed delete keeps it open with the error.
   Alpine.data('columnMenu', () => ({
     open: false,
     confirming: false,
@@ -1076,8 +1035,6 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // linkPicker searches the repo's issues and PRs by title fragment or #number and
-  // dispatches card-link-picked with the pick.
   Alpine.data('linkPicker', () => ({
     text: '',
     results: [],
@@ -1122,8 +1079,6 @@ document.addEventListener('alpine:init', () => {
       if (!this.$el.contains(e.relatedTarget)) this.reset();
     },
 
-    // The list opens below the input unless that leaves too little room and more fits above;
-    // it scrolls within the room it has, so it is never cut off by the viewport.
     place() {
       const r = this.$refs.input.getBoundingClientRect();
       const below = window.innerHeight - r.bottom - LIST_EDGE;

@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newAdminedRepo seeds a personal repo with one admin collaborator.
 func newAdminedRepo(t *testing.T, env repoDirsEnv) (repo *model.Repository, adminID int64) {
 	t.Helper()
 	ownerID, ownerName := env.seedUser(t)
@@ -140,8 +139,6 @@ func TestRepoService_Collaborators_OwnerManagesAdmins(t *testing.T) {
 	wantRole(t, env, repo.ID, adminID, "")
 }
 
-// An org member made repo admin manages the repo but appoints no admins; org
-// owners do.
 func TestRepoService_AddCollaborator_OrgRepo_OnlyOrgOwnersAppointAdmins(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

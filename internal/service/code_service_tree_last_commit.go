@@ -17,8 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// TreeEntryWithLastCommit is a directory listing entry enriched with the
-// most recent commit that touched it. Used by the tree page.
 type TreeEntryWithLastCommit struct {
 	Name       string
 	Path       string
@@ -48,14 +46,10 @@ type treeCacheEntry struct {
 
 const (
 	treeCacheTTL = 60 * time.Second
-	// treeCacheMaxKeys: insert counter at which the eviction sweep fires.
-	// Caps cache memory under unbounded SHA enumeration.
+	// Insert count at which the eviction sweep fires. Caps cache memory under unbounded SHA enumeration.
 	treeCacheMaxKeys = 1024
 )
 
-// ListEntriesWithLastCommit returns the entries at `dir` enriched with the
-// most recent commit that touched each entry. Results are cached per
-// (repo ID, commit, dir) for treeCacheTTL.
 func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Repository, ref, dir string) ([]TreeEntryWithLastCommit, error) {
 	// resolveRef treats "" as HEAD; the literal "HEAD" would be tried as a branch/tag/SHA and fail.
 	if ref == "HEAD" {
@@ -141,8 +135,7 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 	return out, nil
 }
 
-// cacheTreeEntries stores entries and triggers an expired-entry sweep once
-// inserts cross treeCacheMaxKeys. Best-effort counter — sync.Map has no Len.
+// The counter is best-effort: sync.Map has no Len.
 func (s *CodeService) cacheTreeEntries(ctx context.Context, key treeCacheKey, entries []TreeEntryWithLastCommit) {
 	s.treeCache.Store(key, treeCacheEntry{entries: entries, cachedAt: time.Now()})
 	if atomic.AddInt64(&s.treeCacheKeys, 1) > treeCacheMaxKeys {
@@ -162,8 +155,6 @@ func (s *CodeService) cacheTreeEntries(ctx context.Context, key treeCacheKey, en
 	}
 }
 
-// LastCommitForPath returns the most recent commit that touched path reachable from ref; for the root ("") that is
-// ref's own commit.
 func (s *CodeService) LastCommitForPath(ctx context.Context, owner, repoName, ref, path string) (*object.Commit, error) {
 	if ref == "HEAD" {
 		ref = ""
@@ -262,7 +253,6 @@ func joinPath(dir, name string) string {
 	return dir + "/" + name
 }
 
-// FirstLine returns the subject line (first \n-terminated segment) of s.
 func FirstLine(s string) string {
 	if i := strings.IndexByte(s, '\n'); i >= 0 {
 		return s[:i]

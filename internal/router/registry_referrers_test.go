@@ -1,7 +1,5 @@
 package router_test
 
-// The referrers API over the /v2 wire protocol. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"encoding/json"
@@ -26,7 +24,6 @@ type referrerIndex struct {
 	} `json:"manifests"`
 }
 
-// pushReferrer pushes a manifest whose subject is the given digest, with artifactType set, under tag ("" for none).
 func (e *registryEnv) pushReferrer(t *testing.T, auth, name, subject, artifactType, tag string) (digest string, put *httptest.ResponseRecorder) {
 	t.Helper()
 	layer := payload(t, "sig")

@@ -25,10 +25,9 @@ func TestValidateName(t *testing.T) {
 		{name: "contains space", input: "repo name", wantErr: true},
 		{name: "path traversal attempt", input: "../../etc", wantErr: true},
 		{name: "unicode characters", input: "répo", wantErr: true},
-		{name: "max length (100 chars)", input: "a" + string(make([]byte, 99)), wantErr: true}, // 100 null bytes = invalid chars
+		{name: "max length (100 chars)", input: "a" + string(make([]byte, 99)), wantErr: true}, // null bytes are invalid characters
 	}
 
-	// Manually create a valid 100-char name
 	validLong := make([]byte, 100)
 	for i := range validLong {
 		validLong[i] = 'a'

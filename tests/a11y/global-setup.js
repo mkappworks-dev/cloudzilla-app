@@ -81,7 +81,6 @@ export default async function globalSetup() {
     maxRedirects: 0,
   });
 
-  // The busiest public repo carries the issue, PR and discussion pages.
   const publicRepos = repos.filter(r => !r.private && !r.is_archived && r.name !== 'a11y-fixture').map(r => `/${r.owner_name}/${r.name}`);
   const counts = await Promise.all(
     publicRepos.map(async p => (await (await api('GET', `/api/repos${p}/issues/`)).json()).length),

@@ -14,8 +14,7 @@ import (
 
 const tmpPrefix = ".tmp-"
 
-// LocalBackend keeps objects as files under a root directory. Every access
-// goes through an os.Root, so no key can resolve outside it, symlinks included.
+// Every access goes through an os.Root, so no key can resolve outside it, symlinks included.
 type LocalBackend struct {
 	root *os.Root
 }
@@ -33,8 +32,8 @@ func NewLocal(dir string) (*LocalBackend, error) {
 
 func (b *LocalBackend) Close() error { return b.root.Close() }
 
-// Put writes a temp file beside the target and renames it into place, so a
-// reader sees either the old object or the whole new one.
+// Writes a temp file beside the target and renames it into place, so a reader sees either the old object or the whole
+// new one.
 func (b *LocalBackend) Put(_ context.Context, key string, r io.Reader, _ int64) error {
 	if err := checkKey(key); err != nil {
 		return err

@@ -12,8 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// runnerOnlineWindow is how recently a runner must have contacted the server to show as online: a polling runner
-// calls at least every claim wait (about 25 s) plus its backoff.
+// A polling runner calls at least every claim wait (about 25 s) plus its backoff.
 const runnerOnlineWindow = 2 * time.Minute
 
 func runnerStatus(r model.CIRunner, now time.Time) string {
@@ -26,7 +25,6 @@ func runnerStatus(r model.CIRunner, now time.Time) string {
 	return "offline"
 }
 
-// runnersFrag builds the runners card. Fleet adds the version and current Job columns.
 func (h *Handler) runnersFrag(ctx context.Context, runners []model.CIRunner, base, desc string, fleet bool) view.RunnersFragData {
 	jobs, err := h.Services.CIRunner.CurrentJobs(ctx, runners)
 	if err != nil {
@@ -66,7 +64,6 @@ func (h *Handler) repoRunnersFrag(ctx context.Context, repo *model.Repository) (
 	return h.runnersFrag(ctx, runners, "/"+repo.OwnerName+"/"+repo.Name+"/settings/runners", repoRunnersDesc, false), nil
 }
 
-// PageAdminRunners renders GET /admin/runners; the route is superadmin-only.
 func (h *Handler) PageAdminRunners(w http.ResponseWriter, r *http.Request) {
 	frag, err := h.adminRunnersFrag(r.Context())
 	if err != nil {
@@ -87,7 +84,6 @@ func (h *Handler) PageAdminRunners(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// settingsRunners is nil when CI is off, which hides the section.
 func (h *Handler) settingsRunners(ctx context.Context, repo *model.Repository) *view.RunnersFragData {
 	if !h.Cfg.CI.Enabled {
 		return nil

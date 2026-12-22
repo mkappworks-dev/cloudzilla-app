@@ -15,7 +15,6 @@ var (
 	pickerTags     = []service.TagInfo{{Name: "v1.0"}}
 )
 
-// Switching refs from a code-browser page keeps the viewer on the same path.
 func TestCodeBrowserPages_RefPickerKeepsPath(t *testing.T) {
 	tests := []struct {
 		name string

@@ -18,8 +18,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// historySpec describes one repository's backdated history. CodeService.CommitFile
-// and the PR merge helpers stamp time.Now, so the seed writes objects itself.
+// CodeService.CommitFile and the PR merge helpers stamp time.Now, so the seed writes backdated objects itself.
 type historySpec struct {
 	Module      string
 	Name        string
@@ -30,7 +29,7 @@ type historySpec struct {
 	MainCommits int
 	Features    []featureSpec
 	Tags        int
-	// Files are added verbatim to the first commit, so every branch carries them.
+	// Added verbatim to the first commit, so every branch carries them.
 	Files map[string]string
 }
 
@@ -52,11 +51,11 @@ type featureResult struct {
 	Tip   plumbing.Hash
 	Title string
 	Hunks []hunk
-	// MergeBase is main's tip just before the merge and MergeCommit the merge commit; both zero unless Merge.
+	// MergeBase is main's tip just before the merge; both are zero unless Merge.
 	MergeBase, MergeCommit plumbing.Hash
 }
 
-// hunk is a run of lines a branch added, numbered as in the branch tip's file.
+// A run of lines a branch added, numbered as in the branch tip's file.
 type hunk struct {
 	Path       string
 	Start, End int
@@ -194,7 +193,6 @@ func (s *repoState) sourceFiles(lang *language) []string {
 	return out
 }
 
-// appendBlock adds a block to an existing file of lang, or creates one, and returns the added lines.
 func (s *repoState) appendBlock(rng *rand.Rand, lang *language, id identifier, newFile bool) (string, hunk) {
 	existing := s.sourceFiles(lang)
 	p := lang.fileName(id)
@@ -269,7 +267,6 @@ func initialState(rng *rand.Rand, spec historySpec) *repoState {
 	return s
 }
 
-// sortedTimes returns n ascending times in [from, to), nudging most weekend picks onto weekdays.
 func sortedTimes(rng *rand.Rand, from, to time.Time, n int) []time.Time {
 	span := to.Sub(from)
 	out := make([]time.Time, n)
@@ -306,8 +303,6 @@ func (seen branchNamer) name(rng *rand.Rand, id identifier) string {
 	return name
 }
 
-// buildHistory writes spec's history into the bare repository at dir and points
-// main, the feature branches and the tags at it.
 func buildHistory(dir string, rng *rand.Rand, spec historySpec) (historyResult, error) {
 	repo, err := gogit.PlainOpen(dir)
 	if err != nil {

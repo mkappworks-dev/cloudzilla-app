@@ -9,8 +9,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// BrowseAtCommit links to the tree at a commit. The caption shows on keyboard focus too, since the glyph alone does
-// not say what the link does and title appears only on hover.
+// The caption shows on keyboard focus too, since the glyph alone does not say what the link does and title appears only on
+// hover.
 func BrowseAtCommit(href string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

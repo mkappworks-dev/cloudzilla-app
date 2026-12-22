@@ -153,7 +153,6 @@ func TestTeamService_SlugNormalisationAndUniqueness(t *testing.T) {
 		t.Errorf("old slug still resolves: %v", err)
 	}
 
-	// The slug is unique per organization, not globally.
 	otherOrg := newTeamEnv(t)
 	if _, err := otherOrg.teams.Create(ctx, otherOrg.orgID, otherOrg.ownerID, "Core Team", ""); err != nil {
 		t.Errorf("same name in another org: %v", err)
@@ -170,7 +169,6 @@ func TestTeamService_OnlyOrgMembersJoin(t *testing.T) {
 	if n := e.teamMemberRows(t, e.outsiderID); n != 0 {
 		t.Errorf("outsider has %d team_members rows", n)
 	}
-	// Adding twice is a no-op.
 	for range 2 {
 		if _, err := e.teams.AddMember(ctx, e.orgID, e.ownerID, team.Slug, e.memberID); err != nil {
 			t.Fatal(err)

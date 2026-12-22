@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Issue 2 is public, issue 3 private and pull request 1 open; nothing has number 99.
 func TestBodies_LinkIssueAndPullNumbers(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newAPIRouter(t, db)

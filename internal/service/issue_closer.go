@@ -20,10 +20,7 @@ type closingRefResolver struct {
 	repoSvc *RepoService
 }
 
-// resolve returns the issues refs name that viewerID can see, once each, in
-// repos targets cover when targets are set. A bare "#N" names an issue in
-// contextRepo. A reference viewerID can't follow is dropped, so whether its
-// repo or issue exists isn't revealed.
+// A reference viewerID can't follow is dropped, so whether its repo or issue exists isn't revealed.
 func (r closingRefResolver) resolve(ctx context.Context, refs []ClosingRef, contextRepo *model.Repository, viewerID int64, targets []string) []model.Issue {
 	var out []model.Issue
 	for _, ref := range refs {
@@ -49,16 +46,13 @@ func (r closingRefResolver) resolve(ctx context.Context, refs []ClosingRef, cont
 	return out
 }
 
-// CloseActor is who an automatic close acts as. Targets, when set, are the
-// repositories and organizations the actor's token is limited to.
+// Targets, when set, are the repositories and organizations the actor's token is limited to.
 type CloseActor struct {
 	UserID   int64
 	Username string
 	Targets  []string
 }
 
-// IssueCloser closes issues that a merged PR or a pushed commit closes, with the
-// same side effects as a manual close.
 type IssueCloser struct {
 	resolver closingRefResolver
 	issues   *store.IssueStore
@@ -79,9 +73,6 @@ func NewIssueCloser(issues *store.IssueStore, events *store.IssueEventStore, rep
 	}
 }
 
-// CloseForPull closes the issues pr closes on merging into repo's default
-// branch: every linked issue and those commitRefs, the closing references in
-// the merged commits, name. It does nothing for a merge into another branch.
 func (c *IssueCloser) CloseForPull(ctx context.Context, actor CloseActor, repo *model.Repository, pr *model.PullRequest, commitRefs []ClosingRef) {
 	if pr.BaseBranch != repo.DefaultBranch {
 		return
@@ -101,9 +92,7 @@ func (c *IssueCloser) CloseForPull(ctx context.Context, actor CloseActor, repo *
 	}
 }
 
-// CloseForPush closes the issues named in the commits a push fast-forwarded the
-// default branch by, oldest first. Branch creation and force-pushes would replay
-// old or foreign history, so they close nothing.
+// Branch creation and force-pushes would replay old or foreign history, so they close nothing.
 func (c *IssueCloser) CloseForPush(ctx context.Context, actor CloseActor, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) {
 	for _, cmd := range commands {
 		if cmd == nil || cmd.Name.String() != "refs/heads/"+repo.DefaultBranch || cmd.Action() != packp.Update {
@@ -123,8 +112,7 @@ func (c *IssueCloser) CloseForPush(ctx context.Context, actor CloseActor, repo *
 	}
 }
 
-// fastForwardCommits returns the commits cmd adds, oldest first, or none when
-// cmd isn't a fast-forward.
+// Oldest first, or none when cmd isn't a fast-forward.
 func fastForwardCommits(gitRepo *gogit.Repository, cmd *packp.Command) ([]*object.Commit, error) {
 	oldCommit, err := gitRepo.CommitObject(cmd.Old)
 	if err != nil {
@@ -145,8 +133,6 @@ func fastForwardCommits(gitRepo *gogit.Repository, cmd *packp.Command) ([]*objec
 	return commits, nil
 }
 
-// close closes issueID as actor, recording ev as its closed event, when actor
-// may and the issue is open and not already closed once by ev's PR or commit.
 func (c *IssueCloser) close(ctx context.Context, actor CloseActor, issueID int64, ev model.IssueEvent) {
 	issue, err := c.issues.GetByID(ctx, issueID)
 	if err != nil {

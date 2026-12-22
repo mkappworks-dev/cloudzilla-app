@@ -2,7 +2,6 @@ package components
 
 import "github.com/a-h/templ"
 
-// Invalid marks the control id as failing with msg, keeping any aria-describedby hint it already has.
 func Invalid(attrs templ.Attributes, id, msg string) templ.Attributes {
 	if msg == "" {
 		return attrs

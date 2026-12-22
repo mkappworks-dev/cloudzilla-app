@@ -19,9 +19,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedCodeRepo commits README.md at the root and in lib/, so a sidebar that
-// matched the active file by name would mark both, and lib/util/helper.js for
-// a folder inside a folder.
+// README.md is at the root and in lib/, so a sidebar that matched the active file by name would mark both.
 func seedCodeRepo(t *testing.T) (http.Handler, seededRepo, string) {
 	t.Helper()
 	h, r, _, sha := seedCodeRepoWith(t)
@@ -32,8 +30,6 @@ func seedCodeRepo(t *testing.T) (http.Handler, seededRepo, string) {
 // browsers don't, # and ? would cut the URL, and % would decode into another name.
 var oddPaths = []string{`odd "q'uote"/note.txt`, "hash#q?/n.txt", "pct%41/n.txt"}
 
-// seedCodeRepoWith is seedCodeRepo plus extra files on main, returning the
-// CodeService so a test can add refs.
 func seedCodeRepoWith(t *testing.T, extra ...string) (http.Handler, seededRepo, *service.CodeService, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

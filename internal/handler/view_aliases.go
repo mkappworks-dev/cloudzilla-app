@@ -1,8 +1,5 @@
 package handler
 
-// Type aliases for the view-model structs defined in internal/view/viewmodels*.go,
-// so handler code can name them without a package qualifier.
-
 import "github.com/mkappworks-dev/cloudzilla-app/internal/view"
 
 type (

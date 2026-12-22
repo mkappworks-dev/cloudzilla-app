@@ -12,8 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// advance releases every Job whose needs have finished (queued, or skipped when its if is false) and sets the Run's
-// status from its Jobs. A waiting Run holds all its Jobs until it is approved.
 func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository) error {
 	if run.Status == model.CIStatusWaiting {
 		return nil
@@ -46,8 +44,7 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 
 const failFastPrefix = "fail-fast: "
 
-// failFast ends the unfinished siblings of a failed matrix Job whose strategy has fail-fast: Jobs that have not started
-// are skipped and a running one is cancelled, which the runner learns from its next heartbeat. Other Jobs are left alone.
+// A running sibling is cancelled, which the runner learns from its next heartbeat.
 func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, jobs []model.WorkflowJob) error {
 	failed := map[string]string{}
 	for _, j := range jobs {
@@ -72,7 +69,6 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 	return nil
 }
 
-// release decides what a waiting Job becomes; ready is false while a Job it needs is unfinished.
 func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, all []model.WorkflowJob) (status model.CIStatus, msg string, ready bool) {
 	needs := map[string]string{}
 	overall := "success"
@@ -101,7 +97,7 @@ func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun
 	return model.CIStatusSkipped, "", true
 }
 
-// needResult folds the Jobs sharing a key, a matrix being several, into one result.
+// Several Jobs share a key when it is a matrix.
 func needResult(key string, all []model.WorkflowJob) (result string, done bool) {
 	result = string(model.CIStatusSkipped)
 	for _, j := range all {
@@ -123,7 +119,6 @@ func needResult(key string, all []model.WorkflowJob) (result string, done bool) 
 	return result, true
 }
 
-// worseNeed ranks needs results failure > cancelled > skipped > success.
 func worseNeed(a, b string) string {
 	rank := map[string]int{"success": 0, "skipped": 1, "cancelled": 2, "failure": 3}
 	if rank[b] > rank[a] {
@@ -146,7 +141,6 @@ func (s *WorkflowRunService) githubContext(ctx context.Context, run *model.Workf
 	}
 }
 
-// syncRunStatus sets the Run's status from its Jobs: running once any has started, final once all have finished.
 func (s *WorkflowRunService) syncRunStatus(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, jobs []model.WorkflowJob) error {
 	next := runStatusOf(jobs)
 	if next == "" || next == run.Status {
@@ -195,7 +189,6 @@ func runStatusOf(jobs []model.WorkflowJob) model.CIStatus {
 	return model.CIStatusSuccess
 }
 
-// setJobStatus moves a Job and posts the matching commit status.
 func (s *WorkflowRunService) setJobStatus(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, status model.CIStatus, msg string) error {
 	if err := tx.SetJobStatus(ctx, job.ID, status, msg); err != nil {
 		return err
@@ -229,8 +222,7 @@ func (s *WorkflowRunService) upsertJobStatus(ctx context.Context, tx *store.Work
 	})
 }
 
-// commitStateOf maps a Job status onto the four commit status states. A cancelled Job is an error so a required
-// check never passes by being cancelled; a skipped one passes, as on GitHub.
+// A cancelled Job is an error so a required check never passes by being cancelled; a skipped one passes, as on GitHub.
 func commitStateOf(st model.CIStatus, awaitingApproval bool) (model.CommitStatusState, string) {
 	switch st {
 	case model.CIStatusSuccess:
@@ -254,8 +246,6 @@ func (s *WorkflowRunService) runURL(repo *model.Repository, run *model.WorkflowR
 	return fmt.Sprintf("%s/%s/%s/actions/runs/%d", strings.TrimRight(s.baseURL, "/"), repo.OwnerName, repo.Name, run.Number)
 }
 
-// statusCreator is the user a Run's statuses are attributed to: whoever triggered it, or the repo owner when no user
-// did, as with a deploy-key push.
 func (s *WorkflowRunService) statusCreator(run *model.WorkflowRun, repo *model.Repository) (int64, error) {
 	switch {
 	case run.TriggerUserID != nil:
@@ -268,7 +258,6 @@ func (s *WorkflowRunService) statusCreator(run *model.WorkflowRun, repo *model.R
 	return 0, fmt.Errorf("repo %d has no user to attribute workflow statuses to", repo.ID)
 }
 
-// cancelRun cancels every unfinished Job of the Run and then the Run itself.
 func (s *WorkflowRunService) cancelRun(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, by *int64, msg string) error {
 	jobs, err := tx.CurrentJobs(ctx, run.ID)
 	if err != nil {

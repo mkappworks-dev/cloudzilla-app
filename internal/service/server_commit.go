@@ -13,9 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 )
 
-// serverCommitter stores the commits the server writes itself: the author stays the acting user, the committer is
-// the instance, and the commit is signed with the instance key when one is available (ADR 0002). The zero value
-// stores instance-committed, unsigned commits.
+// The committer is the instance, never the acting user, who stays the author (ADR 0002).
 type serverCommitter struct {
 	signer *InstanceSigner
 	host   string
@@ -33,10 +31,9 @@ func (c serverCommitter) identity(when time.Time) object.Signature {
 	return object.Signature{Name: instanceSignerName, Email: "noreply@" + host, When: when}
 }
 
-// undecryptableWarned keeps a sealed-under-another-key instance key from logging on every server-made commit.
+// Keeps a sealed-under-another-key instance key from logging on every server-made commit.
 var undecryptableWarned atomic.Bool
 
-// noteInstanceKeyOutcome warns once per outage; a readable key re-arms the warning.
 func noteInstanceKeyOutcome(err error) {
 	if !errors.Is(err, secretbox.ErrUndecryptable) {
 		undecryptableWarned.Store(false)
@@ -47,8 +44,8 @@ func noteInstanceKeyOutcome(err error) {
 	}
 }
 
-// store sets commit's committer, signs it and writes it to st. Without a usable key the commit is stored unsigned,
-// so a missing or foreign security.secret_key never blocks a merge or an edit.
+// Without a usable key the commit is stored unsigned, so a missing or foreign security.secret_key never blocks a merge
+// or an edit.
 func (c serverCommitter) store(ctx context.Context, st storer.EncodedObjectStorer, commit *object.Commit) (plumbing.Hash, error) {
 	commit.Committer = c.identity(commit.Author.When)
 	commit.PGPSignature = ""

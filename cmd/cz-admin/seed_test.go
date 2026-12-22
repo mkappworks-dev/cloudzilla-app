@@ -1,7 +1,5 @@
 package main
 
-// Tests for the seed command. They need TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"errors"

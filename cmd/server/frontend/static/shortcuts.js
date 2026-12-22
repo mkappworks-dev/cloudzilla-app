@@ -30,7 +30,6 @@
     else location.href = '/' + kind;
   }
 
-  // j/k walk the first link of each row; the link itself is what Enter opens.
   function moveInList(delta) {
     var list = document.querySelector('[data-shortcut-list]');
     if (!list) return false;
@@ -44,7 +43,7 @@
     return true;
   }
 
-  // x ticks the focused row's selection box, which czBulkSelect counts through the change event.
+  // czBulkSelect counts the ticks through the change event.
   function toggleRow() {
     var li = document.activeElement && document.activeElement.closest('[data-shortcut-list] > li');
     var box = li && li.querySelector('input[name=ids]');

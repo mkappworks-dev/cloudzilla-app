@@ -49,7 +49,6 @@ func TestLanguageService_Composition(t *testing.T) {
 
 func TestLanguageService_Percentages_SortedDesc(t *testing.T) {
 	t.Parallel()
-	// Skew so Go is the clear majority.
 	bigGo := make([]byte, 1000)
 	for i := range bigGo {
 		bigGo[i] = 'a'
@@ -183,7 +182,6 @@ func TestLanguageService_TopLanguageFor(t *testing.T) {
 		t.Errorf("top language: want Go, got %q", top)
 	}
 
-	// Empty repo (no detected code) → "" with nil error.
 	emptyFiles := map[string]string{
 		"README.md": "just docs\n",
 	}

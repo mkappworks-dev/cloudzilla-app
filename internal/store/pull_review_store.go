@@ -11,10 +11,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// PullReviewStore provides database operations for pull request reviews.
 type PullReviewStore struct{ db *sql.DB }
 
-// NewPullReviewStore creates a PullReviewStore backed by the given database.
 func NewPullReviewStore(db *sql.DB) *PullReviewStore { return &PullReviewStore{db: db} }
 
 // A 'commented' review never replaces a standing verdict: the row keeps its state and body, and r comes back as stored,
@@ -44,13 +42,10 @@ RETURNING id, state, body, submitted_at, commit_sha, created_at, updated_at`
 	).Scan(&r.ID, &r.State, &r.Body, &r.SubmittedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt)
 }
 
-// ErrEmptyReview is returned by Submit for a Comment with neither a summary nor pending comments.
 var ErrEmptyReview = errors.New("review has no summary and no pending comments")
 
-// Submit upserts the review and publishes the author's pending comments with it, in one transaction: each takes the
-// stored review's ID, loses its pending mark and is stamped with the publish time, and the pending review goes. A
-// Comment over a standing verdict leaves the verdict, so the comments take that row's ID. It returns the
-// comments it published, in order. The pending review is locked first, so a comment being added waits and lands in the next one.
+// A Comment over a standing verdict leaves the verdict, so the comments take that row's ID. The pending review is locked
+// first, so a comment being added waits and lands in the next one.
 func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (published []model.PullLineComment, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -104,7 +99,6 @@ func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (publ
 	return published, nil
 }
 
-// CountPending returns how many comments the user holds in their pending review of the pull request.
 func (s *PullReviewStore) CountPending(ctx context.Context, pullID, userID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -116,7 +110,6 @@ func (s *PullReviewStore) CountPending(ctx context.Context, pullID, userID int64
 	return n, nil
 }
 
-// DiscardPending deletes the user's pending review, its comments and the threads that held nothing else.
 func (s *PullReviewStore) DiscardPending(ctx context.Context, pullID, userID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -133,8 +126,7 @@ type execer interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
 
-// deletePendingReviews deletes the pending reviews matching where, their comments, and the threads left empty. Only
-// the starter of a thread can have been its sole commenter, since nobody else sees a pending comment to reply to it.
+// Only the starter of a thread can have been its sole commenter, since nobody else sees a pending comment to reply to it.
 func deletePendingReviews(ctx context.Context, tx execer, where string, args ...any) error {
 	const owned = `SELECT id FROM pull_pending_reviews WHERE `
 	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_line_comments WHERE pending_review_id IN (`+owned+where+`)`, args...); err != nil {
@@ -227,9 +219,8 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 // NoCommit names no commit, so CountApprovals counts nothing for it.
 const NoCommit = "-"
 
-// CountApprovals counts approvals given on commitSHA, or on any commit when it is empty.
-// The ghost's reviews count toward neither gate: a deleted account's approval
-// is no longer backed by anyone, and nobody can withdraw its request for changes.
+// Empty commitSHA counts approvals on any commit. The ghost's reviews count toward neither gate: a deleted
+// account's approval is no longer backed by anyone, and nobody can withdraw its request for changes.
 func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, commitSHA string) (int, error) {
 	var count int
 	err := s.db.QueryRowContext(ctx,
@@ -240,7 +231,7 @@ func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, comm
 	return count, err
 }
 
-// ApproverIDs lists the users whose approval counts under the same commit rule as CountApprovals.
+// The same rules as CountApprovals.
 func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitSHA string) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()
@@ -292,7 +283,6 @@ func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, revie
 	return ids, rows.Err()
 }
 
-// ListReviewRequestsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
 func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pull_id, MIN(created_at) FROM (
@@ -317,8 +307,6 @@ func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, rev
 	return m, rows.Err()
 }
 
-// RequestReview stores the reviewer in the author_id column with state 'requested'; submitting replaces it. It reports
-// whether a request was stored: a reviewer already requested, or with a submitted review, is left as is.
 func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) (bool, error) {
 	const q = `
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body)
@@ -332,8 +320,6 @@ ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
 	return n > 0, err
 }
 
-// RemoveReviewRequest reports whether a request was there to remove; a review already submitted
-// (state != 'requested') is left intact.
 func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'requested'`,
@@ -345,7 +331,6 @@ func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, revie
 	return n > 0, err
 }
 
-// GetInPull returns sql.ErrNoRows when reviewID belongs to another pull.
 func (s *PullReviewStore) GetInPull(ctx context.Context, pullID, reviewID int64) (*model.PullReview, error) {
 	r, err := scanPullReview(s.db.QueryRowContext(ctx, `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
@@ -357,8 +342,7 @@ FROM pull_reviews WHERE id = $1 AND pull_id = $2`, reviewID, pullID))
 	return &r, nil
 }
 
-// Dismiss reports false when the review no longer holds a request for changes, so two admins dismissing at once
-// record one dismissal.
+// False when it no longer holds a request for changes, so two admins dismissing at once record one dismissal.
 func (s *PullReviewStore) Dismiss(ctx context.Context, pullID, reviewID int64, byName, reason string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `
 UPDATE pull_reviews

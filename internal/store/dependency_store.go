@@ -10,13 +10,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// DependencyStore provides database operations for repository dependency manifests.
 type DependencyStore struct{ db *sql.DB }
 
-// NewDependencyStore creates a DependencyStore backed by the given database.
 func NewDependencyStore(db *sql.DB) *DependencyStore { return &DependencyStore{db: db} }
 
-// Replace atomically replaces all dependencies for a repo, and the scan that read them, in a single transaction.
 // A nil scan deletes the repo's scan row.
 func (s *DependencyStore) Replace(ctx context.Context, repoID int64, scan *model.DependencyScan, deps []model.RepoDependency) error {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -67,7 +64,6 @@ ON CONFLICT (repo_id) DO UPDATE SET commit_sha = EXCLUDED.commit_sha, branch = E
 	return tx.Commit()
 }
 
-// GetScan returns the repo's last recorded scan, or nil when none is recorded.
 func (s *DependencyStore) GetScan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
 	var sc model.DependencyScan
 	err := s.db.QueryRowContext(ctx,
@@ -82,7 +78,6 @@ func (s *DependencyStore) GetScan(ctx context.Context, repoID int64) (*model.Dep
 	return &sc, nil
 }
 
-// ListByRepo returns all dependencies for a repository, ordered by package manager then package name.
 func (s *DependencyStore) ListByRepo(ctx context.Context, repoID int64) ([]model.RepoDependency, error) {
 	const q = `
 SELECT id, repo_id, package_mgr, package, version, is_dev, pinned, updated_at

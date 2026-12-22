@@ -1,7 +1,5 @@
 package service_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -29,7 +27,7 @@ type notifyEnv struct {
 	webhooks    *service.WebhookService
 	repoID      int64
 	owner, repo string
-	authorID    int64 // owns the repo and the pull request
+	authorID    int64
 	reviewerID  int64
 	followerID  int64
 	reviewer    string

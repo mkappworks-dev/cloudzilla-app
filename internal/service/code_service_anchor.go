@@ -47,7 +47,6 @@ func (s *CodeService) PullAnchorBlob(ctx context.Context, owner, repoName string
 	return f.Hash.String(), nil
 }
 
-// BlobText reads a blob as text for re-anchoring.
 func (s *CodeService) BlobText(ctx context.Context, owner, repoName, sha string) (string, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

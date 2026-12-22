@@ -13,8 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// notificationsData builds the inbox view for the ?filter, ?reason and ?page in r.
-// The mark-read endpoints reuse it so the re-rendered view stays on the caller's page.
 // The returned request carries the actors' avatars and is the one to render with.
 func (h *Handler) notificationsData(r *http.Request, userID int64) (view.NotificationsData, *http.Request, error) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
@@ -47,10 +45,9 @@ func (h *Handler) notificationsData(r *http.Request, userID int64) (view.Notific
 	}, r, nil
 }
 
-// maxBulkNotifications bounds one bulk request; a page holds 25 rows.
+// A page holds 25 rows.
 const maxBulkNotifications = 100
 
-// bulkNotificationIDs reads the repeated "ids" form values, dropping anything that isn't a positive integer.
 func bulkNotificationIDs(r *http.Request) []int64 {
 	if err := r.ParseForm(); err != nil {
 		return nil
@@ -67,17 +64,15 @@ func bulkNotificationIDs(r *http.Request) []int64 {
 	return ids
 }
 
-// MarkNotificationsDone marks the selected inbox rows read, each with the older notifications on its thread.
+// Each selected row is marked read with the older notifications on its thread.
 func (h *Handler) MarkNotificationsDone(w http.ResponseWriter, r *http.Request) {
 	h.bulkNotificationAction(w, r, "failed to mark done", h.Services.Notification.MarkDone)
 }
 
-// MarkNotificationsUnread marks the selected inbox rows unread.
 func (h *Handler) MarkNotificationsUnread(w http.ResponseWriter, r *http.Request) {
 	h.bulkNotificationAction(w, r, "failed to mark unread", h.Services.Notification.MarkUnread)
 }
 
-// UnsubscribeNotifications mutes the threads behind the selected notifications.
 func (h *Handler) UnsubscribeNotifications(w http.ResponseWriter, r *http.Request) {
 	h.bulkNotificationAction(w, r, "failed to unsubscribe", h.Services.Notification.MuteThreads)
 }
@@ -117,7 +112,6 @@ func (h *Handler) bulkNotificationAction(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// renderNotificationsInbox renders the HTMX swap target, or a 500 when the list can't load.
 func (h *Handler) renderNotificationsInbox(w http.ResponseWriter, r *http.Request, userID int64) {
 	data, r, err := h.notificationsData(r, userID)
 	if err != nil {

@@ -2,8 +2,7 @@ package model
 
 import "time"
 
-// IPAllowlistRule is one address range allowed to reach the Instance. With no
-// enabled rule, every address may.
+// With no enabled rule, every address may reach the Instance.
 type IPAllowlistRule struct {
 	ID        int64     `json:"id"`
 	CIDR      string    `json:"cidr"`

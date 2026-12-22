@@ -40,8 +40,7 @@ var (
 
 const MaxPinnedRepos = 6
 
-// MaxPasswordBytes is bcrypt's input limit. Hashing longer passwords fails with
-// bcrypt.ErrPasswordTooLong, so forms check this first to give a clear message.
+// bcrypt's input limit: hashing a longer password fails, so forms check this first to give a clear message.
 const MaxPasswordBytes = 72
 
 const MinPasswordLen = 8
@@ -60,7 +59,6 @@ var dummyPasswordHash = func() []byte {
 	return h
 }()
 
-// UserService manages user account operations including authentication and profile updates.
 type UserService struct {
 	store        *store.UserStore
 	repos        *RepoService
@@ -75,7 +73,6 @@ type UserService struct {
 	packages     *PackageService
 }
 
-// NewUserService creates a UserService backed by the given user store and auth config.
 func NewUserService(s *store.UserStore, cfg config.AuthConfig) *UserService {
 	return &UserService{store: s, cfg: cfg, noreplyHost: defaultNoreplyHost, reauth: NewReauthService(s, NewTOTPService(s))}
 }
@@ -85,27 +82,23 @@ func (s *UserService) WithNoreplyHostFrom(baseURL string) *UserService {
 	return s
 }
 
-// WithReauth confirms email changes with r, which can email a code to accounts
-// with no password or 2FA.
 func (s *UserService) WithReauth(r *ReauthService) *UserService {
 	s.reauth = r
 	return s
 }
 
-// Without it, a password change mails no notice.
 func (s *UserService) WithSecurityNotices(e *EmailService) *UserService {
 	s.notices = e
 	return s
 }
 
-// Without it, new and changed addresses get no verification email.
 func (s *UserService) WithEmailVerification(v *EmailVerificationService) *UserService {
 	s.verifier = v
 	return s
 }
 
-// The address change or sign-up already succeeded, so a link that can't be
-// issued now is left for the user to request from settings.
+// The address change or sign-up already succeeded, so a link that can't be issued now is left for the user to request
+// from settings.
 func (s *UserService) sendVerification(ctx context.Context, userID int64) {
 	if s.verifier == nil {
 		return
@@ -174,9 +167,6 @@ func (s *UserService) GetByUsername(ctx context.Context, username string) (*mode
 	return s.store.GetByUsername(ctx, username)
 }
 
-// CreateFromInvitation creates the invitee's account and redeems inv atomically.
-// It returns ErrInvitationUnusable if inv was redeemed, expired, or its email
-// registered since it was loaded.
 func (s *UserService) CreateFromInvitation(ctx context.Context, inv *model.Invitation, username, password string) (*model.User, error) {
 	if err := ValidateOwnerName(username); err != nil {
 		return nil, err
@@ -199,7 +189,6 @@ func (s *UserService) CreateFromInvitation(ctx context.Context, inv *model.Invit
 	return u, nil
 }
 
-// CreateByAdmin creates a local account nobody knows the password of; the admin hands over a reset link instead.
 // The hash is of random bytes, not empty: an empty hash marks a single sign-on account, which IssueLink refuses.
 // is_invited keeps allow_login = false from locking out an account an admin just made.
 func (s *UserService) CreateByAdmin(ctx context.Context, username, email, name string) (*model.User, error) {
@@ -233,7 +222,6 @@ func (s *UserService) CreateByAdmin(ctx context.Context, username, email, name s
 	return u, nil
 }
 
-// OAuthIdentity is what an OAuth provider asserts about the person signing in.
 type OAuthIdentity struct {
 	Provider      string
 	ID            string
@@ -243,18 +231,16 @@ type OAuthIdentity struct {
 	AvatarURL     string
 }
 
-// OAuthLogin is who an OAuth sign-in authenticated. Callers still apply the
-// account's second factor before issuing Token.
+// Callers still apply the account's second factor before issuing Token.
 type OAuthLogin struct {
 	User  *model.User
 	Token string
-	// Link is set when the identity matched an existing account by email. The
-	// account isn't linked until OAuthLinkService.LinkByVerifiedEmail, which callers run only once
-	// every other factor has passed: a link made earlier would outlast a failed one.
+	// Set when the identity matched an existing account by email. The account isn't linked until
+	// OAuthLinkService.LinkByVerifiedEmail, which callers run only once every other factor has passed: a link made
+	// earlier would outlast a failed one.
 	Link *OAuthLink
 }
 
-// OAuthLink is an identity waiting to be linked to the account UserID.
 type OAuthLink struct {
 	UserID   int64
 	Email    string
@@ -293,17 +279,16 @@ func (s *UserService) AuthenticateOAuth(ctx context.Context, id OAuthIdentity, a
 	return s.oauthLogin(u, true, nil)
 }
 
-// Both sides must have proven the address: the provider's word alone would
-// hand over an account whose owner typed someone else's email, and an
-// unverified local address may belong to whoever registered it first.
+// Both sides must have proven the address: the provider's word alone would hand over an account whose owner typed
+// someone else's email, and an unverified local address may belong to whoever registered it first.
 func (s *UserService) linkOAuth(u *model.User, id OAuthIdentity, allowLogin bool) (*OAuthLogin, error) {
 	switch {
 	case u.OAuthProvider != "":
 		return nil, ErrOAuthAlreadyLinked
 	case !u.EmailVerified():
 		return nil, ErrOAuthAccountExists
-	// Without a password nothing guards the account's email, so a stolen session
-	// could set its own address, verify it, and pull in its own Google account.
+	// Without a password nothing guards the account's email, so a stolen session could set its own address, verify it,
+	// and pull in its own Google account.
 	case u.PasswordHash == "":
 		return nil, ErrOAuthAccountExists
 	}
@@ -332,7 +317,6 @@ func (s *UserService) uniqueUsername(ctx context.Context, email, name string) st
 	return freeOwnerName(ctx, s.store, fitOwnerName(fromName, fitOwnerName(fromEmail, "user")))
 }
 
-// GetByID returns a user by their numeric ID.
 func (s *UserService) GetByID(ctx context.Context, id int64) (*model.User, error) {
 	return s.store.GetByID(ctx, id)
 }
@@ -349,8 +333,6 @@ func (s *UserService) UpdateNotificationPrefs(ctx context.Context, userID int64,
 	return s.store.UpdateNotificationPrefs(ctx, userID, p)
 }
 
-// UpdateCodeThemes saves the user's code theme for each site mode; an ID
-// outside that mode's catalog saves the default.
 func (s *UserService) UpdateCodeThemes(ctx context.Context, userID int64, light, dark string) error {
 	return s.store.UpdateCodeThemes(ctx, userID, highlight.NormalizeLight(light), highlight.NormalizeDark(dark))
 }
@@ -373,9 +355,8 @@ func (s *UserService) UpdateKeyboardShortcuts(ctx context.Context, userID int64,
 	return s.store.UpdateKeyboardShortcuts(ctx, userID, on)
 }
 
-// Username is deliberately not editable: repo owner names, on-disk repo paths, and JWT claims key off it.
-// A new email needs confirm: the address decides who can verify it, and so who
-// can link a Google account to this one.
+// Username is deliberately not editable: repo owner names, on-disk repo paths, and JWT claims key off it. A new email
+// needs confirm: the address decides who can verify it, and so who can link a Google account to this one.
 func (s *UserService) UpdateProfile(ctx context.Context, userID int64, name, email, bio, company, location string, confirm Confirmation) error {
 	if !emailRe.MatchString(email) {
 		return ErrInvalidEmail
@@ -475,13 +456,11 @@ func (s *UserService) CommitAuthor(ctx context.Context, userID int64) (GitAuthor
 	return commitAuthorFor(s.noreplyHost, u), nil
 }
 
-// ListUsersForDigest returns users with email notifications enabled for the given digest mode.
 func (s *UserService) ListUsersForDigest(ctx context.Context, digestMode string) ([]model.User, error) {
 	return s.store.ListUsersForDigest(ctx, digestMode)
 }
 
-// GenerateTokenForUser generates a JWT for an existing user by ID.
-// Used by the TOTP verification flow after a successful 2FA check.
+// The caller has already authenticated the user, 2FA included.
 func (s *UserService) GenerateTokenForUser(ctx context.Context, userID int64) (string, error) {
 	u, err := s.store.GetByID(ctx, userID)
 	if err != nil {
@@ -490,39 +469,33 @@ func (s *UserService) GenerateTokenForUser(ctx context.Context, userID int64) (s
 	return s.generateJWT(u)
 }
 
-// WithAvatars removes a deleted user's avatar object.
 func (s *UserService) WithAvatars(a *AvatarService) *UserService {
 	s.avatars = a
 	return s
 }
 
-// WithWorkflowLogs removes the CI logs and artifacts of a deleted user's repos.
 func (s *UserService) WithWorkflowLogs(l *WorkflowLogService) *UserService {
 	s.workflowLogs = l
 	return s
 }
 
-// WithPackages removes the generic package objects under a deleted user's path.
 func (s *UserService) WithPackages(p *PackageService) *UserService {
 	s.packages = p
 	return s
 }
 
-// WithExports removes a deleted user's export objects.
 func (s *UserService) WithExports(e *ExportService) *UserService {
 	s.exports = e
 	return s
 }
 
-// Required by PinRepo and PinnedRepos, which apply repo visibility, and by
-// DeleteUser, which removes the user's repo directories.
+// Required by PinRepo, PinnedRepos and DeleteUser.
 func (s *UserService) WithRepoService(repos *RepoService) *UserService {
 	s.repos = repos
 	return s
 }
 
-// PinnedRepos returns the pins viewerID can read, in pin order. Stored IDs of
-// deleted repos are skipped rather than erroring, since deletion doesn't unpin.
+// Stored IDs of deleted repos are skipped rather than erroring, since deletion doesn't unpin.
 func (s *UserService) PinnedRepos(ctx context.Context, userID int64, viewerID *int64) ([]model.Repository, error) {
 	ids, err := s.store.GetPinnedRepoIDs(ctx, userID)
 	if err != nil {
@@ -532,8 +505,6 @@ func (s *UserService) PinnedRepos(ctx context.Context, userID int64, viewerID *i
 	return visible, err
 }
 
-// splitPins returns the pins viewerID can read, in pin order, and the IDs of
-// the rest.
 func (s *UserService) splitPins(ctx context.Context, ids []int64, viewerID *int64) ([]model.Repository, []int64, error) {
 	visible := make([]model.Repository, 0, len(ids))
 	var hidden []int64
@@ -555,9 +526,8 @@ func (s *UserService) splitPins(ctx context.Context, ids []int64, viewerID *int6
 	return visible, hidden, nil
 }
 
-// PinRepo is idempotent. The limit counts only pins the user can still see —
-// the same set their profile shows — and pinning prunes the rest, so deleted
-// or now-unreadable repos don't hold slots the UI reports as free.
+// Idempotent. The limit counts only pins the user can still see, the same set their profile shows, and pinning prunes
+// the rest, so deleted or now-unreadable repos don't hold slots the UI reports as free.
 func (s *UserService) PinRepo(ctx context.Context, userID, repoID int64) error {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -573,8 +543,8 @@ func (s *UserService) PinRepo(ctx context.Context, userID, repoID int64) error {
 	if err != nil {
 		return err
 	}
-	// Checked before the store locks the row so the lock never waits on repo
-	// lookups; a pin landing in between was checked by its own request.
+	// Checked before the store locks the row so the lock never waits on repo lookups; a pin landing in between was
+	// checked by its own request.
 	_, stale, err := s.splitPins(ctx, ids, &userID)
 	if err != nil {
 		return err
@@ -589,13 +559,11 @@ func (s *UserService) PinRepo(ctx context.Context, userID, repoID int64) error {
 	return nil
 }
 
-// UnpinRepo is a no-op when repoID is not pinned.
 func (s *UserService) UnpinRepo(ctx context.Context, userID, repoID int64) error {
 	return s.store.RemovePinnedRepo(ctx, userID, repoID)
 }
 
-// RevokeSessions ends every session userID has, including the caller's, and
-// returns a token for a fresh one.
+// Ends the caller's session too, and returns a token for a fresh one.
 func (s *UserService) RevokeSessions(ctx context.Context, userID int64) (string, error) {
 	if _, err := s.store.BumpSessionVersion(ctx, userID); err != nil {
 		return "", err
@@ -607,9 +575,7 @@ func (s *UserService) RevokeSessions(ctx context.Context, userID int64) (string,
 	return s.generateJWT(u)
 }
 
-// ChangePassword replaces userID's password once the current one (and the
-// two-factor code, when 2FA is on) confirms it, and ends every session,
-// including the caller's; the returned token starts a new one.
+// Every session ends, including the caller's; the returned token starts a new one.
 func (s *UserService) ChangePassword(ctx context.Context, userID int64, c Confirmation, newPassword string) (string, error) {
 	switch {
 	case len(newPassword) < MinPasswordLen:
@@ -641,18 +607,16 @@ func (s *UserService) ChangePassword(ctx context.Context, userID int64, c Confir
 	return s.generateJWT(u)
 }
 
-// SessionState is what a live session's JWT must carry, and the user's current role.
 func (s *UserService) SessionState(ctx context.Context, userID int64) (model.SessionState, error) {
 	return s.store.SessionState(ctx, userID)
 }
 
-// SessionVersion is what a live session's JWT must carry; see RevokeSessions.
 func (s *UserService) SessionVersion(ctx context.Context, userID int64) (int, error) {
 	return s.store.SessionVersion(ctx, userID)
 }
 
-// Every session is minted here or in SSOService.generateJWT, so refusing a
-// suspended account here covers every way to sign in.
+// Every session is minted here or in SSOService.generateJWT, so refusing a suspended account here covers every way to
+// sign in.
 func (s *UserService) generateJWT(u *model.User) (string, error) {
 	if u.Suspended() {
 		return "", ErrAccountSuspended

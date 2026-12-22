@@ -79,9 +79,8 @@ func (h *Handler) setPullIssueLink(w http.ResponseWriter, r *http.Request, link 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// renderLinkedIssuesFragment re-renders the sidebar. When successToast is set it
-// emits a "success" toast only if the linked-issue reload succeeded — otherwise a
-// "warning" toast, so the toast never claims a state the sidebar does not show.
+// successToast becomes a warning toast when the linked-issue reload failed, so it never claims a state the sidebar does not
+// show.
 func (h *Handler) renderLinkedIssuesFragment(w http.ResponseWriter, r *http.Request, owner, repoName string, pullID int64, pullNumber int, userID int64, successToast string) {
 	linked, err := h.Services.Issue.LinkedForPull(r.Context(), pullID, &userID)
 	reloadFailed := err != nil

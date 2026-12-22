@@ -9,8 +9,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// suggestListID is the id of the element a suggestion list lives in; it prefixes the option ids,
-// so two lists on one page (topnav and results page) never share an id.
+// Prefixes the option ids, so two lists on one page (topnav and results page) never share an id.
 var suggestListID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,40}$`)
 
 func (h *Handler) SearchSuggest(w http.ResponseWriter, r *http.Request) {

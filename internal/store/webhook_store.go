@@ -9,10 +9,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// WebhookStore provides database operations for webhooks and delivery history.
 type WebhookStore struct{ db *sql.DB }
 
-// NewWebhookStore creates a WebhookStore backed by the given database.
 func NewWebhookStore(db *sql.DB) *WebhookStore { return &WebhookStore{db: db} }
 
 const webhookColumns = `id, repo_id, org_id, url, secret, events, active, created_at, updated_at`
@@ -45,7 +43,6 @@ func (s *WebhookStore) list(ctx context.Context, what, where string, arg int64) 
 	return hooks, rows.Err()
 }
 
-// Create stores wh under its RepoID or its OrgID, whichever is set; the table's CHECK refuses both or neither.
 func (s *WebhookStore) Create(ctx context.Context, wh *model.Webhook) error {
 	var repoID, orgID sql.NullInt64
 	if wh.RepoID != 0 {
@@ -72,8 +69,8 @@ func (s *WebhookStore) ListByOrg(ctx context.Context, orgID int64) ([]model.Webh
 	return s.list(ctx, "by org", "org_id = $1", orgID)
 }
 
-// ListForRepoEvents returns the repository's own hooks and those of the organization that owns it now, so a
-// transfer changes which hooks fire without moving any rows.
+// Includes the hooks of the organization that owns the repository now, so a transfer changes which hooks fire without
+// moving any rows.
 func (s *WebhookStore) ListForRepoEvents(ctx context.Context, repoID int64) ([]model.Webhook, error) {
 	return s.list(ctx, "for repo events",
 		"repo_id = $1 OR org_id = (SELECT org_id FROM repositories WHERE id = $1)", repoID)
@@ -147,7 +144,6 @@ func (s *WebhookStore) ListDeliveries(ctx context.Context, webhookID int64) ([]m
 	return deliveries, rows.Err()
 }
 
-// ListPendingRetry returns deliveries whose next_retry_at is due and attempt_count < 5.
 func (s *WebhookStore) ListPendingRetry(ctx context.Context) ([]model.WebhookDelivery, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, webhook_id, event, payload, response_code, response_body, error, delivered_at, attempt_count, next_retry_at
@@ -179,8 +175,6 @@ func (s *WebhookStore) ListPendingRetry(ctx context.Context) ([]model.WebhookDel
 	return deliveries, rows.Err()
 }
 
-// UpdateDeliveryRetry updates retry tracking columns after an attempt.
-// Pass nextRetryAt=nil to clear the retry (success or max attempts reached).
 func (s *WebhookStore) UpdateDeliveryRetry(ctx context.Context, deliveryID int64, nextRetryAt *time.Time, attemptCount int, responseCode int, errMsg string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE webhook_deliveries
@@ -191,7 +185,6 @@ func (s *WebhookStore) UpdateDeliveryRetry(ctx context.Context, deliveryID int64
 	return err
 }
 
-// UpdateWebhookEvents updates the events filter string for a webhook.
 func (s *WebhookStore) UpdateWebhookEvents(ctx context.Context, webhookID, repoID int64, events string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE webhooks SET events=$1, updated_at=NOW() WHERE id=$2 AND repo_id=$3`,
@@ -200,7 +193,6 @@ func (s *WebhookStore) UpdateWebhookEvents(ctx context.Context, webhookID, repoI
 	return err
 }
 
-// UpdateWebhookEventsForOrg is UpdateWebhookEvents for an organization webhook.
 func (s *WebhookStore) UpdateWebhookEventsForOrg(ctx context.Context, webhookID, orgID int64, events string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE webhooks SET events=$1, updated_at=NOW() WHERE id=$2 AND org_id=$3`,
@@ -209,7 +201,6 @@ func (s *WebhookStore) UpdateWebhookEventsForOrg(ctx context.Context, webhookID,
 	return err
 }
 
-// ListDeliveriesWithRetry returns deliveries including retry columns.
 func (s *WebhookStore) ListDeliveriesWithRetry(ctx context.Context, webhookID int64) ([]model.WebhookDelivery, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, webhook_id, event, payload, response_code, response_body, error, delivered_at, attempt_count, next_retry_at
@@ -239,7 +230,6 @@ func (s *WebhookStore) ListDeliveriesWithRetry(ctx context.Context, webhookID in
 	return deliveries, rows.Err()
 }
 
-// GetDeliveryByID returns a single webhook delivery by ID.
 func (s *WebhookStore) GetDeliveryByID(ctx context.Context, id int64) (*model.WebhookDelivery, error) {
 	d := &model.WebhookDelivery{}
 	var nextRetryAt sql.NullTime
@@ -261,8 +251,6 @@ func (s *WebhookStore) GetDeliveryByID(ctx context.Context, id int64) (*model.We
 	return d, nil
 }
 
-// DeleteDeliveriesBefore deletes up to limit deliveries made before cutoff,
-// keeping any still due a retry, and returns how many it deleted.
 func (s *WebhookStore) DeleteDeliveriesBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM webhook_deliveries WHERE id IN (

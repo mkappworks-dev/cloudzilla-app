@@ -1,7 +1,5 @@
 package handler_test
 
-// Router-level tests for avatar upload and serving. They require TEST_DATABASE_DSN.
-
 import (
 	"bytes"
 	"context"
@@ -72,8 +70,6 @@ func avatarPNG(t *testing.T, c color.Color) []byte {
 	return buf.Bytes()
 }
 
-// multipartBody builds a form with the file under "avatar", declared with the
-// given filename and Content-Type, plus any extra fields.
 func multipartBody(t *testing.T, filename, contentType string, data []byte, fields map[string]string) (*bytes.Buffer, string) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -98,7 +94,7 @@ func multipartBody(t *testing.T, filename, contentType string, data []byte, fiel
 type uploadOpts struct {
 	token       string
 	htmx        bool
-	cookieAuth  bool // cookie session with the CSRF token as a form field, as a plain HTML form sends it
+	cookieAuth  bool
 	filename    string
 	contentType string
 }
@@ -265,7 +261,6 @@ func TestUserAvatar_RejectsNonImages(t *testing.T) {
 			t.Errorf("body %.200s", rr.Body.String())
 		}
 	})
-	// A real PNG is accepted whatever its name and declared type.
 	if rr := e.upload(t, "/settings/avatar", avatarPNG(t, color.White), uploadOpts{token: user.token, filename: "me.svg", contentType: "image/svg+xml"}); rr.Code != http.StatusSeeOther {
 		t.Errorf("png named .svg: got %d, want 303", rr.Code)
 	}
@@ -407,14 +402,13 @@ func TestAvatar_RendersOnIdentitySurfaces(t *testing.T) {
 		t.Error("settings: want the avatar in both the nav and the profile block")
 	}
 	assertContains(t, e.page(t, "/"+user.name, other.token), userSrc)
-	assertContains(t, e.page(t, "/"+user.name, ""), orgSrc) // org list on the profile
+	assertContains(t, e.page(t, "/"+user.name, ""), orgSrc)
 	orgPage := e.page(t, "/"+org.Name, other.token)
 	assertContains(t, orgPage, orgSrc)
-	assertContains(t, orgPage, userSrc) // member list
+	assertContains(t, orgPage, userSrc)
 	assertContains(t, e.page(t, "/orgs/"+org.Name+"/settings", user.token), orgSrc)
 	assertContains(t, e.page(t, "/organizations", user.token), orgSrc)
 
-	// The other user has none and keeps initials.
 	if strings.Contains(e.page(t, "/"+other.name, other.token), `src="/avatars/user/`+strconv.FormatInt(other.id, 10)) {
 		t.Error("a user without an avatar rendered an image")
 	}
@@ -474,8 +468,8 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 
 	repoPath := "/" + author.name + "/" + repo.Name
 	issuePage := e.page(t, repoPath+"/issues/"+strconv.Itoa(issue.Number), viewer.token)
-	assertContains(t, issuePage, authorSrc)    // issue author and assignee
-	assertContains(t, issuePage, commenterSrc) // comment author
+	assertContains(t, issuePage, authorSrc)
+	assertContains(t, issuePage, commenterSrc)
 	pullPage := e.page(t, repoPath+"/pulls/"+strconv.Itoa(pull.Number), viewer.token)
 	assertContains(t, pullPage, authorSrc)
 	assertContains(t, pullPage, commenterSrc)
@@ -483,7 +477,6 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	assertContains(t, e.page(t, repoPath+"/discussions", viewer.token), commenterSrc)
 	assertContains(t, e.page(t, "/gists", viewer.token), authorSrc)
 
-	// The htmx comment fragment carries the new comment's avatar too.
 	form := strings.NewReader("body=more")
 	req := httptest.NewRequest(http.MethodPost, "/api/repos"+repoPath+"/issues/"+strconv.Itoa(issue.Number)+"/comments", form)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -496,7 +489,6 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	}
 	assertContains(t, rr.Body.String(), commenterSrc)
 
-	// So does the htmx discussion reply fragment.
 	req = httptest.NewRequest(http.MethodPost, "/api/repos"+repoPath+"/discussions/"+strconv.Itoa(discussion.Number)+"/replies", strings.NewReader("body=me+too"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+commenter.token)
@@ -509,8 +501,6 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	assertContains(t, rr.Body.String(), commenterSrc)
 }
 
-// An object no row points at, such as one left behind by a failed delete, is
-// not served, and the backend is never asked for it.
 func TestServeAvatar_OrphanedObjectIs404(t *testing.T) {
 	e := newAvatarRouterEnv(t)
 	user := seedSignedInUser(t, e.db)

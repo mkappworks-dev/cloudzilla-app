@@ -18,10 +18,8 @@ import (
 )
 
 const (
-	// ExportRetention is how long a finished or failed export stays before the sweep deletes it.
 	ExportRetention = 7 * 24 * time.Hour
-	// ExportMinGap is the least time between two requests from one user.
-	ExportMinGap = 24 * time.Hour
+	ExportMinGap    = 24 * time.Hour
 
 	// exportStale outlives any plausible build, so only an export whose worker died is claimed twice.
 	exportStale        = time.Hour
@@ -37,8 +35,7 @@ var (
 	ErrExportNotFound   = errors.New("export not found")
 )
 
-// ExportService builds a zip of a user's own content in the background and keeps it for ExportRetention. It does
-// not confirm the user: callers re-authenticate before Open.
+// It does not confirm the user: callers re-authenticate before Open.
 type ExportService struct {
 	exports *store.ExportStore
 	users   *store.UserStore
@@ -63,7 +60,6 @@ func exportKey(e model.AccountExport) string {
 	return fmt.Sprintf("exports/%d/%d.zip", e.UserID, e.ID)
 }
 
-// Request queues an export for userID and drops their earlier ones, so the page has one to show.
 func (s *ExportService) Request(ctx context.Context, userID int64) (*model.AccountExport, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -85,7 +81,6 @@ func (s *ExportService) Request(ctx context.Context, userID int64) (*model.Accou
 	return e, nil
 }
 
-// Wake makes Run look for queued exports now rather than at its next poll.
 func (s *ExportService) Wake() {
 	select {
 	case s.wake <- struct{}{}:
@@ -93,7 +88,6 @@ func (s *ExportService) Wake() {
 	}
 }
 
-// Latest is nil when userID has never requested an export.
 func (s *ExportService) Latest(ctx context.Context, userID int64) (*model.AccountExport, error) {
 	e, err := s.exports.Latest(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -102,8 +96,7 @@ func (s *ExportService) Latest(ctx context.Context, userID int64) (*model.Accoun
 	return e, err
 }
 
-// Open returns the zip of userID's export id. An export that is another user's, not ready, past its expiry or
-// missing its object is the same ErrExportNotFound.
+// An export that is another user's, not ready, past its expiry or missing its object is the same ErrExportNotFound.
 func (s *ExportService) Open(ctx context.Context, userID, id int64) (io.ReadCloser, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -138,7 +131,6 @@ func (s *ExportService) ObjectKeys(ctx context.Context, userID int64) ([]string,
 	return keys, nil
 }
 
-// DeleteObjects removes objects whose rows are already gone; a failure leaves an orphan under exports/ that is safe to delete.
 func (s *ExportService) DeleteObjects(ctx context.Context, keys []string) {
 	if s.backend == nil {
 		return
@@ -150,7 +142,6 @@ func (s *ExportService) DeleteObjects(ctx context.Context, keys []string) {
 	}
 }
 
-// Run builds queued exports and sweeps expired ones until ctx ends.
 func (s *ExportService) Run(ctx context.Context) {
 	ticker := time.NewTicker(exportPollInterval)
 	defer ticker.Stop()
@@ -312,7 +303,6 @@ func (s *ExportService) writeProfile(ctx context.Context, zw *zip.Writer, userID
 	}{p, emails})
 }
 
-// writeArray writes one JSON array into the zip entry name, one element per line, as each row arrives.
 func writeArray[T any](zw *zip.Writer, name string, each func(func(T) error) error) error {
 	w, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate, Modified: time.Now()})
 	if err != nil {

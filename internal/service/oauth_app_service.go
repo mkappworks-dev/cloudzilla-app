@@ -18,27 +18,20 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// OAuthAppService manages OAuth 2.0 application registration and authorization code flow.
 type OAuthAppService struct {
 	apps  *store.OAuthAppStore
 	auths *store.OAuthAuthorizationStore
 	users *store.UserStore
 }
 
-// ErrInvalidScope is returned when an authorization request names a scope that cannot be granted.
 var ErrInvalidScope = errors.New("invalid scope")
 
-// ErrInvalidRedirectURI is returned when an app is registered without a usable redirect URI.
 var ErrInvalidRedirectURI = errors.New("invalid redirect_uri")
 
-// ErrInvalidClient is returned when a token request's client_id is unknown or its secret is wrong.
 var ErrInvalidClient = errors.New("invalid client credentials")
 
-// ErrInvalidGrant is returned when an authorization code is unknown, expired, already
-// redeemed, or was issued to another app or redirect_uri.
 var ErrInvalidGrant = errors.New("invalid or expired authorization code")
 
-// NewOAuthAppService creates an OAuthAppService backed by the given stores.
 func NewOAuthAppService(apps *store.OAuthAppStore, auths *store.OAuthAuthorizationStore, users *store.UserStore) *OAuthAppService {
 	return &OAuthAppService{apps: apps, auths: auths, users: users}
 }
@@ -105,14 +98,10 @@ func validateRedirectURIs(uris []string) error {
 	return nil
 }
 
-// IsRedirectURIAllowed reports whether redirectURI exactly matches one the app
-// registered; an app with none registered allows none.
 func (s *OAuthAppService) IsRedirectURIAllowed(app *model.OAuthApp, redirectURI string) bool {
 	return redirectURI != "" && slices.Contains(app.RedirectURIs, redirectURI)
 }
 
-// ParseScopes splits a space-delimited OAuth scope parameter, dropping duplicates.
-// It returns ErrInvalidScope if any scope is unknown.
 func (s *OAuthAppService) ParseScopes(_ context.Context, param string) ([]string, error) {
 	return validateScopes(strings.Fields(param))
 }
@@ -121,7 +110,6 @@ func validateScopes(requested []string) ([]string, error) {
 	return validateScopesBy(requested, model.IsKnownScope)
 }
 
-// validateDeviceScopes is validateScopes for a device login, which can also hold the registry scopes.
 func validateDeviceScopes(requested []string) ([]string, error) {
 	return validateScopesBy(requested, model.IsDeviceScope)
 }
@@ -139,8 +127,6 @@ func validateScopesBy(requested []string, valid func(string) bool) ([]string, er
 	return scopes, nil
 }
 
-// Authorize creates an authorization code for the given user + app + scopes.
-// It validates that redirectURI is in the app's allowed list and that every scope is known.
 func (s *OAuthAppService) Authorize(ctx context.Context, appID, userID int64, redirectURI string, scopes []string, app *model.OAuthApp) (code string, err error) {
 	if !s.IsRedirectURIAllowed(app, redirectURI) {
 		return "", fmt.Errorf("redirect_uri not allowed")
@@ -160,8 +146,6 @@ func (s *OAuthAppService) Authorize(ctx context.Context, appID, userID int64, re
 	return codeHex, nil
 }
 
-// ExchangeCode redeems a code issued to clientID for redirectURI and returns a raw bearer token.
-// It returns ErrInvalidClient or ErrInvalidGrant for the caller's mistakes; any other error is internal.
 func (s *OAuthAppService) ExchangeCode(ctx context.Context, clientID, clientSecret, code, redirectURI string) (token string, err error) {
 	app, err := s.apps.GetByClientID(ctx, clientID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -193,8 +177,6 @@ func (s *OAuthAppService) ExchangeCode(ctx context.Context, clientID, clientSecr
 	return rawToken, nil
 }
 
-// ResolveOAuthToken resolves a raw OAuth bearer token to its user and granted scopes.
-// Implements middleware.OAuthTokenResolver.
 func (s *OAuthAppService) ResolveOAuthToken(ctx context.Context, rawToken string) (*model.User, []string, error) {
 	a, err := s.auths.GetByTokenHash(ctx, sha256HexOf(rawToken))
 	if err != nil {

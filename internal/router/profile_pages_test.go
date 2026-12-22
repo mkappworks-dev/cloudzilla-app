@@ -131,7 +131,6 @@ func TestProfilePages_RepositoriesTabPaginates(t *testing.T) {
 	if p2 >= p1 || p2 < 3 {
 		t.Errorf("page 1 lists %d repos and page 2 lists %d; want 20 then the remaining 3 (counts include repeated links)", p1, p2)
 	}
-	// An out-of-range page clamps to the last page instead of rendering nothing.
 	if beyond := count("&page=99"); beyond != p2 {
 		t.Errorf("page 99 lists %d links, want the last page's %d", beyond, p2)
 	}
@@ -216,7 +215,6 @@ func TestProfilePages_OrgProfileHidesPrivateReposAndGatesManagement(t *testing.T
 	if strings.Contains(anon.Body.String(), privRepo.Name) {
 		t.Error("anonymous visitor sees a private org repo")
 	}
-	// Org membership alone grants nothing on a private repo; a collaborator role does.
 	if strings.Contains(e.get(t, path+"?tab=repositories", e.viewer.token).Body.String(), privRepo.Name) {
 		t.Error("a plain org member sees a private repo they have no role on")
 	}

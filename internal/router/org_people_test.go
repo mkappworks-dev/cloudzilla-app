@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newOrgPeopleEnv makes an org that owner owns, with viewer and other as members.
 func newOrgPeopleEnv(t *testing.T) (profileEnv, *model.Organization) {
 	t.Helper()
 	e := newProfileEnv(t)
@@ -30,7 +29,6 @@ func newOrgPeopleEnv(t *testing.T) (profileEnv, *model.Organization) {
 	return e, org
 }
 
-// peopleList is the People tab's list, without the sidebar's avatars.
 func peopleList(t *testing.T, body string) string {
 	t.Helper()
 	i := strings.Index(body, `id="org-people-list"`)
@@ -59,7 +57,6 @@ func TestOrgPeople_Search(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			// Anyone who can see the org can search its members.
 			for _, token := range []string{"", e.viewer.token} {
 				rr := e.get(t, base+c.query, token)
 				wantStatus(t, rr, http.StatusOK)
@@ -79,7 +76,6 @@ func TestOrgPeople_Search(t *testing.T) {
 	}
 }
 
-// peopleVals is what the People tab's row actions send besides their own fields.
 func peopleVals(q, role string) url.Values {
 	return url.Values{"view": {"people"}, "q": {q}, "filter_role": {role}}
 }
@@ -119,14 +115,12 @@ func TestOrgPeople_ChangeRoleFromPeopleTab(t *testing.T) {
 		return e.do(t, metaReq{method: "POST", target: e.orgPath("/members/%s/role", username), token: token, form: form, htmx: true})
 	}
 
-	// A member can't change roles, the owner's or anyone's.
 	if rr := setRole(e.writer.token, e.owner.name, "member", peopleVals("", "")); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("member demoting the owner = %d, want 422", rr.Code)
 	}
 	if rr := setRole(e.outsider.token, e.writer.name, "member", peopleVals("", "")); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("outsider = %d, want 422", rr.Code)
 	}
-	// The last owner can't be demoted, by themselves either.
 	if rr := setRole(e.owner.token, e.owner.name, "member", peopleVals("", "")); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("demoting the last owner = %d, want 422", rr.Code)
 	}
@@ -134,7 +128,6 @@ func TestOrgPeople_ChangeRoleFromPeopleTab(t *testing.T) {
 		t.Fatal("a refusal changed a role")
 	}
 
-	// Promoting still needs the owner's confirmation.
 	if rr := setRole(e.owner.token, e.writer.name, "owner", peopleVals("", "member")); rr.Code != http.StatusForbidden && rr.Header().Get("HX-Retarget") == "" {
 		t.Errorf("promotion without confirmation = %d", rr.Code)
 	}
@@ -156,7 +149,6 @@ func TestOrgPeople_ChangeRoleFromPeopleTab(t *testing.T) {
 		t.Error("the swapped list ignored its role filter")
 	}
 
-	// With a second owner, the first can step down; the list comes back filtered to owners.
 	rr = setRole(e.owner.token, e.owner.name, "member", peopleVals(e.writer.name, "owner"))
 	wantStatus(t, rr, http.StatusOK)
 	bodyHas(t, rr, `href="/`+e.writer.name+`"`)

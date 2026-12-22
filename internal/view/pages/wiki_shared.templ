@@ -7,7 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// wikiNamingRule is the one rule for a page title, shown on the new and edit forms.
 const wikiNamingRule = "Letters, numbers, spaces, hyphens and underscores, up to 100 characters. “Deployment checklist” gets the URL /wiki/Deployment-checklist."
 
 func wikiHistoryURL(owner, repoName, slug string) string {
@@ -21,7 +20,6 @@ func wikiRevisionAuthor(rev view.WikiRevisionView) string {
 	return rev.AuthorName
 }
 
-// wikiAuthorName links the author to their profile, or shows the git name when the address matches no account.
 templ wikiAuthorName(rev view.WikiRevisionView, class string) {
 	if rev.AuthorUsername != "" {
 		<a href={ templ.SafeURL("/" + rev.AuthorUsername) } title={ rev.AuthorName } class={ class + " hover:underline" }>{ rev.AuthorUsername }</a>
@@ -43,12 +41,10 @@ type wikiSidebarProps struct {
 	CanWrite   bool
 	CanReorder bool
 	// OnForm folds search away with the page list below lg, where a search box above a form reads as its field.
-	OnForm bool
-	// NoSearch is set on the search page, which has the one box itself.
+	OnForm   bool
 	NoSearch bool
 }
 
-// Below lg the sidebar comes before the page with its list folded behind a Pages button.
 templ wikiSidebar(p wikiSidebarProps) {
 	<aside aria-label="Wiki pages" x-data="{ open: false }" class="min-w-0">
 		<noscript><style>#wiki-pages { display: block; }</style></noscript>

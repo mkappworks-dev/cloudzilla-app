@@ -15,8 +15,7 @@ import (
 
 const ssoTestJWTSecret = "test-secret-32bytes-minimum-len!"
 
-// newSSOTestService backs the service with a fresh schema, so configs, replay
-// records and provisioned users never leak between tests.
+// A fresh schema, so configs, replay records and provisioned users never leak between tests.
 func newSSOTestService(t *testing.T) (*SSOService, *sql.DB) {
 	t.Helper()
 	db := testutil.OpenFreshTestDB(t)
@@ -101,8 +100,6 @@ func TestSSOService_SaveSettings_KeepsTheProviderOnOrOff(t *testing.T) {
 	}
 }
 
-// Clearing a required setting while the provider is on would leave a login
-// button that can only fail.
 func TestSSOService_SaveSettings_RefusesToBlankAnEnabledProvider(t *testing.T) {
 	svc, _ := newSSOTestService(t)
 	ctx := context.Background()
@@ -192,7 +189,6 @@ func TestSSOService_FindOrProvisionUser(t *testing.T) {
 		t.Errorf("returning sign-in: user %v, err %v; want user %d even with registration closed", again, err, u.ID)
 	}
 
-	// A different provider's identical ID must not resolve to the same account.
 	if _, _, err := svc.findOrProvisionUser(ctx, "saml", "uid=ann", "x", "x@example.test", false); !errors.Is(err, ErrRegistrationDisabled) {
 		t.Errorf("same ID on another provider: got %v, want ErrRegistrationDisabled", err)
 	}

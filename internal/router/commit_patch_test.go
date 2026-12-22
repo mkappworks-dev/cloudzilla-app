@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newPatchRepo is a public repo whose main tip adds page.html on top of the README commit.
 func newPatchRepo(t *testing.T) (h http.Handler, commitPath, sha string) {
 	t.Helper()
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})

@@ -37,15 +37,12 @@ type autoSubEnv struct {
 	assignees  *service.AssigneeService
 	notifs     *service.NotificationService
 
-	// Threads opened by author before the action under test.
 	issueN, pullN, discussionN int
 	issueID, pullID            int64
 	seededDiscussion           model.Discussion
 	categoryID                 int64
 }
 
-// newAutoSubEnv wires every participation service to sub, or to the real
-// thread service when sub is nil.
 func newAutoSubEnv(t *testing.T, sub autoSubscriber) *autoSubEnv {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -105,7 +102,7 @@ func (e *autoSubEnv) repo() model.Repository {
 	return model.Repository{ID: e.repoID, OwnerName: e.ownerName, Name: e.repoName}
 }
 
-// action is one participation. run returns the number of the thread it touched.
+// run returns the number of the thread it touched.
 type action struct {
 	name   string
 	user   func(*autoSubEnv) int64

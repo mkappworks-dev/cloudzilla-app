@@ -324,8 +324,8 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// pullDiffRefs are the refs a PR's commits and diff are read from: its branches, or for a merged PR the tips the merge
-// saw, since afterwards the branches show nothing. known is false for a merged PR with no recorded range.
+// A merged PR reads the tips the merge saw, since afterwards the branches show nothing. known is false for a merged PR with
+// no recorded range.
 func pullDiffRefs(pull *model.PullRequest) (base, head string, known bool) {
 	if pull.State != model.PRStateMerged {
 		return pull.BaseBranch, pull.HeadRef(), true
@@ -342,9 +342,8 @@ const (
 	filesBadge
 )
 
-// pullChromeCounts loads the tab badges not in own. A tab counts its own
-// badges from the data its body renders, so the header can't contradict the
-// body (or its error banner) and nothing is loaded twice.
+// Loads only the badges not in own. A tab counts its own badges from the data its body renders, so the header can't
+// contradict the body (or its error banner) and nothing is loaded twice.
 func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, own pullBadge) view.PullChromeCounts {
 	var c view.PullChromeCounts
 	logFail := func(what string, err error) {

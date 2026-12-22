@@ -1,7 +1,5 @@
 package service_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -18,7 +16,6 @@ import (
 
 var anchorAuthor = service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
 
-// anchorFixture is a pull request from feature into main, with a bare repository behind it.
 type anchorFixture struct {
 	threadFixture
 	t  *testing.T
@@ -50,7 +47,6 @@ func (f anchorFixture) commit(branch, path, content string) {
 	}
 }
 
-// reload loads the Files tab's re-anchoring for the pull request and returns its only thread.
 func (f anchorFixture) reload() model.PullReviewThread {
 	f.t.Helper()
 	diff, err := f.code.GetPullDiff(context.Background(), f.owner, f.repo, "main", "feature")

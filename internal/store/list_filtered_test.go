@@ -1,8 +1,5 @@
 package store_test
 
-// Integration test for IssueStore.ListFiltered and PullStore.ListFiltered;
-// skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"database/sql"
@@ -320,7 +317,6 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 		t.Errorf("ReviewStates = %v, want %v", states, want)
 	}
 
-	// Without a protection rule the same release PR with one approval reads as approved.
 	got, _, _ := s.ListFiltered(ctx, f.repoID, store.ListFilter{Review: "approved", Sort: "oldest"})
 	var nums []int
 	for _, p := range got {

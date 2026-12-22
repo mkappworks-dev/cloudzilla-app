@@ -2,8 +2,6 @@ package model
 
 import "time"
 
-// Project represents a Kanban project board associated with a repository.
-// ClosedAt is nil while the board is open.
 type Project struct {
 	ID          int64      `db:"id"          json:"id"`
 	RepoID      int64      `db:"repo_id"     json:"repo_id"`
@@ -14,7 +12,6 @@ type Project struct {
 	ClosedAt    *time.Time `db:"closed_at"   json:"closed_at,omitempty"`
 }
 
-// ProjectColumn represents a column (e.g. To Do, In Progress) within a project board.
 type ProjectColumn struct {
 	ID        int64     `db:"id"         json:"id"`
 	ProjectID int64     `db:"project_id" json:"project_id"`
@@ -23,10 +20,8 @@ type ProjectColumn struct {
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
 
-// ProjectCard is a card in a column. IssueID and PullID are mutually exclusive,
-// and a card with neither needs a Title (DB CHECK). Note holds the description.
-// IssueTitle, IssueState, PullTitle, and PullState are populated via JOIN when
-// listing cards.
+// IssueID and PullID are mutually exclusive, and a card with neither needs a Title (DB CHECK). Note holds the
+// description.
 type ProjectCard struct {
 	ID        int64      `db:"id"          json:"id"`
 	ColumnID  int64      `db:"column_id"   json:"column_id"`
@@ -38,7 +33,7 @@ type ProjectCard struct {
 	Position  int        `db:"position"    json:"position"`
 	CreatedAt time.Time  `db:"created_at"  json:"created_at"`
 
-	// Populated via JOIN — not stored columns
+	// Populated via JOIN, not stored columns.
 	IssueTitle       string `db:"issue_title"  json:"issue_title,omitempty"`
 	IssueNumber      int    `db:"issue_number" json:"issue_number,omitempty"`
 	IssueState       string `db:"issue_state"  json:"issue_state,omitempty"`
@@ -47,8 +42,8 @@ type ProjectCard struct {
 	PullNumber       int    `db:"pull_number"  json:"pull_number,omitempty"`
 	PullState        string `db:"pull_state"   json:"pull_state,omitempty"`
 
-	// IssueHidden marks a card whose private issue the viewer may not see; its
-	// IssueTitle, IssueNumber, IssueState and IssueCloseReason are then left empty.
+	// Marks a card whose private issue the viewer may not see; its IssueTitle, IssueNumber, IssueState and
+	// IssueCloseReason are then left empty.
 	IssueHidden bool `db:"-" json:"issue_hidden,omitempty"`
 }
 
@@ -57,7 +52,7 @@ type CardUser struct {
 	Username string `json:"username"`
 }
 
-// CardDetails is the full editable state of a card; SetCardDetails replaces all of it.
+// SetCardDetails replaces all of it.
 type CardDetails struct {
 	Title, Description string
 	DueDate            *time.Time
@@ -66,13 +61,12 @@ type CardDetails struct {
 	LabelIDs           []int64
 }
 
-// Optional is one field of a partial update: Set means the request named it, even to clear it.
+// Set means the request named the field, even to clear it.
 type Optional[T any] struct {
 	Set   bool
 	Value T
 }
 
-// CardPatch is a partial card update: fields that are not Set keep their stored value.
 type CardPatch struct {
 	Title, Description Optional[string]
 	DueDate            Optional[*time.Time]
@@ -81,13 +75,11 @@ type CardPatch struct {
 	LabelIDs           Optional[[]int64]
 }
 
-// Empty reports whether the patch names no field.
 func (p CardPatch) Empty() bool {
 	return !p.Title.Set && !p.Description.Set && !p.DueDate.Set && !p.IssueID.Set && !p.PullID.Set &&
 		!p.AssigneeIDs.Set && !p.LabelIDs.Set
 }
 
-// Apply returns d with every Set field of the patch replaced.
 func (p CardPatch) Apply(d CardDetails) CardDetails {
 	if p.Title.Set {
 		d.Title = p.Title.Value
@@ -113,7 +105,6 @@ func (p CardPatch) Apply(d CardDetails) CardDetails {
 	return d
 }
 
-// CardTarget is an issue or pull request a board card can link to.
 type CardTarget struct {
 	ID     int64  `json:"id"`
 	Kind   string `json:"kind"` // "issue" | "pull"

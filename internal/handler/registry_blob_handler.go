@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// registryBlobOp serves the blob and upload operations and reports false for any other.
 func (h *Handler) registryBlobOp(w http.ResponseWriter, r *http.Request, route service.RegistryRoute) bool {
 	switch route.Op {
 	case service.RegistryOpBlob:
@@ -153,8 +152,8 @@ func (h *Handler) registryCancelUpload(w http.ResponseWriter, r *http.Request, r
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// contentRange reads the optional Content-Range of a chunk, "<start>-<end>" or "bytes <start>-<end>". It writes the
-// 400 itself and reports false when the header is present but unreadable.
+// Accepts "<start>-<end>" or "bytes <start>-<end>". Writes the 400 itself and returns false when the header is present but
+// unreadable.
 func contentRange(w http.ResponseWriter, r *http.Request) (*service.ContentRange, bool) {
 	raw := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Content-Range"), "bytes "))
 	if raw == "" {
@@ -218,7 +217,6 @@ func (h *Handler) registryGetBlob(w http.ResponseWriter, r *http.Request, route 
 	_, _ = io.CopyN(w, rc, end-start+1)
 }
 
-// parseByteRange reads a single "bytes=a-b", "bytes=a-" or "bytes=-n" range against size.
 func parseByteRange(spec string, size int64) (start, end int64, ok bool) {
 	rest, found := strings.CutPrefix(spec, "bytes=")
 	if !found || strings.Contains(rest, ",") {

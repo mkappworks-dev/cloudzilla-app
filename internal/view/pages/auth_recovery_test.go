@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -52,7 +53,7 @@ func TestVerifyEmail_DeadLinkOffersResendWhenSignedIn(t *testing.T) {
 }
 
 func TestRegister_KeepsRulesBesideErrorsAndOffersGoogle(t *testing.T) {
-	out := render(t, pages.Register(view.RegisterData{FieldErrors: map[string]string{"password": "Password is required.", "username": "Username is required."}}))
+	out := render(t, pages.Register(view.RegisterData{GoogleConfigured: true, FieldErrors: map[string]string{"password": "Password is required.", "username": "Username is required."}}))
 	for _, want := range []string{`id="username-hint"`, `id="password-hint"`, "At least 8 characters.", "Continue with Google", `href="/auth/google"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("register page lacks %q", want)
@@ -61,8 +62,24 @@ func TestRegister_KeepsRulesBesideErrorsAndOffersGoogle(t *testing.T) {
 	if strings.Contains(out, "data-field-hint") {
 		t.Errorf("a data-field-hint is hidden by an error, which removes the rule the error needs")
 	}
-	if email := render(t, pages.RegisterEmail(view.RegisterEmailData{})); !strings.Contains(email, "Continue with Google") {
+	if email := render(t, pages.RegisterEmail(view.RegisterEmailData{GoogleConfigured: true})); !strings.Contains(email, "Continue with Google") {
 		t.Errorf("the email-first sign-up card needs the Google option too")
+	}
+}
+
+func TestAuthPages_HideGoogleUntilItIsConfigured(t *testing.T) {
+	for name, page := range map[string]func(bool) templ.Component{
+		"login":    func(on bool) templ.Component { return pages.Login(view.LoginData{GoogleConfigured: on}) },
+		"register": func(on bool) templ.Component { return pages.Register(view.RegisterData{GoogleConfigured: on}) },
+		"register email": func(on bool) templ.Component {
+			return pages.RegisterEmail(view.RegisterEmailData{GoogleConfigured: on})
+		},
+	} {
+		for _, on := range []bool{true, false} {
+			if got := strings.Contains(render(t, page(on)), "/auth/google"); got != on {
+				t.Errorf("%s with Google configured=%v: link shown=%v", name, on, got)
+			}
+		}
 	}
 }
 

@@ -62,7 +62,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count")) // defaults to 0 (disabled) on invalid input
+	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count"))
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
@@ -143,7 +143,7 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count")) // defaults to 0 (disabled) on invalid input
+	requireReviewCount, _ := strconv.Atoi(r.FormValue("require_review_count"))
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
@@ -245,8 +245,7 @@ func formFlag(r *http.Request, name string, def bool) bool {
 	return vs[len(vs)-1] == "true"
 }
 
-// resolveAllowlists reads the push and merge allowlists a request carries into bp, answering 422 and returning false
-// for a name that is no user or team. A list the request leaves out stays nil: unchanged on update, empty on create.
+// A list the request leaves out stays nil: unchanged on update, empty on create.
 func (h *Handler) resolveAllowlists(w http.ResponseWriter, r *http.Request, repo *model.Repository, bp *model.BranchProtection) bool {
 	for _, f := range []struct {
 		field string

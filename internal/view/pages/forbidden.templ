@@ -12,8 +12,6 @@ templ Forbidden(base view.BasePage) {
 	@forbiddenPage(base, "")
 }
 
-// ForbiddenAdminMode is Forbidden for a superadmin who could open the page in
-// admin mode; next is the page to return to once they have.
 templ ForbiddenAdminMode(base view.BasePage, next string) {
 	@forbiddenPage(base, next)
 }

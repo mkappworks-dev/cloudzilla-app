@@ -107,7 +107,6 @@ func TestListFilterDataChipsAndMenus(t *testing.T) {
 	for _, c := range d.Chips {
 		chips = append(chips, c.Label)
 	}
-	// The order shows on the Sort button, not as a chip.
 	if want := []string{"author:priya", "label:bug", "label:ui", "no:milestone"}; !reflect.DeepEqual(chips, want) {
 		t.Errorf("chips = %v, want %v", chips, want)
 	}
@@ -180,7 +179,6 @@ func TestListFilterDataReviewMenuIsPullOnly(t *testing.T) {
 	}
 }
 
-// An unknown word key is ordinary text, so it is only called out when the list came back empty.
 func TestListFilterDataUnknownKeyNoticeOnlyWhenEmpty(t *testing.T) {
 	q := listquery.Parse("bogus:value std::vector")
 	if d := listFilterData("/o/r/issues", "issue", false, q, 3, nil, false, nil, nil); len(d.Notices) != 0 {

@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for the require_pull_request rule flag.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"
@@ -117,7 +114,6 @@ func TestRequirePullRequest_RefusesBranchDeletes(t *testing.T) {
 	}
 }
 
-// A pull request merge is how changes reach a branch that requires one.
 func TestRequirePullRequest_MergesStillPass(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	seedBranchProtection(t, svc, &model.BranchProtection{RepoID: repoID, Pattern: "main", RequirePullRequest: true})

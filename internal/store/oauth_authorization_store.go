@@ -10,15 +10,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// OAuthAuthorizationStore provides database operations for OAuth authorization grants.
 type OAuthAuthorizationStore struct{ db *sql.DB }
 
-// NewOAuthAuthorizationStore creates an OAuthAuthorizationStore backed by the given database.
 func NewOAuthAuthorizationStore(db *sql.DB) *OAuthAuthorizationStore {
 	return &OAuthAuthorizationStore{db: db}
 }
 
-// Upsert creates or updates an authorization record, setting a fresh authorization code.
 func (s *OAuthAuthorizationStore) Upsert(ctx context.Context, appID, userID int64, code, redirectURI string, expiresAt time.Time, scopes []string) (*model.OAuthAuthorization, error) {
 	auth := &model.OAuthAuthorization{}
 	scopesRaw := strings.Join(scopes, ",")
@@ -39,8 +36,7 @@ func (s *OAuthAuthorizationStore) Upsert(ctx context.Context, appID, userID int6
 	return auth, nil
 }
 
-// ExchangeCode redeems a live code issued to appID for redirectURI: it clears the
-// code and sets the token_hash. A mismatch leaves the code redeemable by its own app.
+// A mismatch leaves the code redeemable by its own app.
 func (s *OAuthAuthorizationStore) ExchangeCode(ctx context.Context, appID int64, code, redirectURI, tokenHash string) (*model.OAuthAuthorization, error) {
 	auth := &model.OAuthAuthorization{}
 	err := s.db.QueryRowContext(ctx,
@@ -59,7 +55,6 @@ func (s *OAuthAuthorizationStore) ExchangeCode(ctx context.Context, appID int64,
 	return auth, nil
 }
 
-// GetByTokenHash looks up an active authorization by its hashed bearer token.
 func (s *OAuthAuthorizationStore) GetByTokenHash(ctx context.Context, hash string) (*model.OAuthAuthorization, error) {
 	auth := &model.OAuthAuthorization{}
 	err := s.db.QueryRowContext(ctx,
@@ -76,13 +71,11 @@ func (s *OAuthAuthorizationStore) GetByTokenHash(ctx context.Context, hash strin
 	return auth, nil
 }
 
-// RevokeByID deletes the authorization entirely.
 func (s *OAuthAuthorizationStore) RevokeByID(ctx context.Context, id int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM oauth_authorizations WHERE id = $1`, id)
 	return err
 }
 
-// ListByUser returns all authorizations belonging to a user (for the settings revoke UI).
 func (s *OAuthAuthorizationStore) ListByUser(ctx context.Context, userID int64) ([]model.OAuthAuthorization, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, app_id, user_id, code, token_hash, scopes, code_expires_at, created_at

@@ -21,8 +21,6 @@ func (s *AdminModeStore) Create(ctx context.Context, userID int64, tokenHash str
 	return nil
 }
 
-// Live returns when the admin mode for tokenHash ends, if it is still running for a
-// superadmin who is not suspended and whose session is the one it was entered from.
 func (s *AdminModeStore) Live(ctx context.Context, tokenHash string, userID int64, sessionVersion int, now time.Time) (time.Time, bool, error) {
 	var expiresAt time.Time
 	err := s.db.QueryRowContext(ctx,
@@ -40,8 +38,6 @@ func (s *AdminModeStore) Live(ctx context.Context, tokenHash string, userID int6
 	return expiresAt, true, nil
 }
 
-// End stamps userID's admin mode for tokenHash as over. ended is false when
-// there was nothing running to end, so a repeat records nothing twice.
 func (s *AdminModeStore) End(ctx context.Context, tokenHash string, userID int64, now time.Time) (expiresAt time.Time, ended bool, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`UPDATE admin_modes SET ended_at = $3

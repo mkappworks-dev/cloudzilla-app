@@ -1,21 +1,16 @@
 package store_test
 
-// Integration test guarding the activity feed against leaking private-repo
-// events to users without read access; skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"encoding/json"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A user assigned to an issue is "involved" in it, so its events reach their
-// feed — but only when they can actually read the hosting repository.
 func TestEventStore_FeedExcludesUnreadablePrivateRepos(t *testing.T) {
 	db := openTestDB(t)
 	defer db.Close()
@@ -49,7 +44,6 @@ func TestEventStore_FeedExcludesUnreadablePrivateRepos(t *testing.T) {
 
 	es := store.NewEventStore(db)
 	issueNo := 0
-	// Records, in repoID, an issue assigned to alice plus a comment event on it.
 	mkInvolvementEvent := func(repoID int64, repoName string) {
 		issueNo++
 		var issueID int64

@@ -14,8 +14,8 @@ import (
 	"strings"
 )
 
-// Sparkline draws values as a line. label is its text equivalent; "" hides it from assistive tech, for a chart whose
-// numbers are already on the page. peak is the value at the top edge, shared by lines meant to be compared.
+// label is the text equivalent; "" hides the chart from assistive tech, for one whose numbers are already on the page. peak
+// is the value at the top edge, shared by lines meant to be compared.
 func Sparkline(values []int, peak, width, height int, label string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

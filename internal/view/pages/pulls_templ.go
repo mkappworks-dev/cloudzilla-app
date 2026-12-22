@@ -451,7 +451,6 @@ func Pulls(data view.PullsData) templ.Component {
 	})
 }
 
-// pullsOpenTab reports whether the Open tab is the active one: ready for review and draft narrow it.
 func pullsOpenTab(state string) bool {
 	return state == "open" || state == "ready" || state == "draft"
 }
@@ -468,8 +467,6 @@ type pullStateLink struct {
 	URL   string
 }
 
-// pullsInOtherStates names the states other than the one shown that hold pull requests, so an empty tab points at where
-// they are.
 func pullsInOtherStates(data view.PullsData) []pullStateLink {
 	var links []pullStateLink
 	for _, s := range []struct {

@@ -33,7 +33,7 @@ func notifIcon(t model.NotificationType) string {
 	}
 }
 
-// notifSubject spells a secret alert's stored type id for people; the id stays in the row for the email and the API.
+// The stored type id stays in the row for the email and the API.
 func notifSubject(n model.Notification) string {
 	switch n.Type {
 	case model.NotifSecretAlert, model.NotifSecretAllowed:
@@ -61,8 +61,7 @@ func notifThreadKind(kind string) string {
 	return ""
 }
 
-// notifNumber is the issue or pull request number a phone keeps beside the truncated subject; wider rows show it in
-// the reason that follows.
+// A phone keeps this number beside the truncated subject; wider rows show it in the reason that follows.
 func notifNumber(n model.Notification) string {
 	if n.SubjectTitle == "" {
 		return ""
@@ -136,8 +135,8 @@ func notifTitle(n model.Notification) string {
 	}
 }
 
-// notifTypeIcon draws the thread's subject, as its list row does, so a closed pull request and a closed issue each keep
-// their own shape; only notifications that name no thread get an icon for the event.
+// Draws the thread's subject, as its list row does, so a closed pull request and a closed issue each keep their own shape;
+// only notifications that name no thread get an icon for the event.
 templ notifTypeIcon(n model.Notification) {
 	switch n.SubjectKind {
 	case model.ThreadKindPull:
@@ -216,10 +215,8 @@ type notifRepoGroup struct {
 	Items []model.NotificationGroup
 }
 
-// notifNoRepoGroup heads the rows that name no repository.
 const notifNoRepoGroup = "People"
 
-// notifRepoGroups buckets a page's rows under their repo, repos in order of first appearance.
 func notifRepoGroups(items []model.NotificationGroup) []notifRepoGroup {
 	var groups []notifRepoGroup
 	idx := map[string]int{}
@@ -239,8 +236,7 @@ func notifRepoGroups(items []model.NotificationGroup) []notifRepoGroup {
 	return groups
 }
 
-// notifQuery is what the inbox shows: the state tab, the filters and the search text. Every link and action carries it
-// so a click or an HTMX swap stays on the same view.
+// Every link and action carries it so a click or an HTMX swap stays on the same view.
 type notifQuery struct {
 	Filter, Reason, Repo, Text string
 }
@@ -253,12 +249,10 @@ func (n notifQuery) filtered() bool {
 	return n.Reason != "" || n.Repo != "" || n.Text != ""
 }
 
-// unfiltered is the same tab with the reason, repository and text dropped.
 func (n notifQuery) unfiltered() notifQuery {
 	return notifQuery{Filter: n.Filter}
 }
 
-// in is the same view on another state tab.
 func (n notifQuery) in(filter string) notifQuery {
 	n.Filter = filter
 	return n
@@ -287,7 +281,6 @@ func (n notifQuery) url(page int) string {
 	return "/notifications?" + q.Encode()
 }
 
-// api is the query string the HTMX endpoints take so the re-rendered view stays put.
 func (n notifQuery) api(page int) string {
 	return strings.TrimPrefix(n.url(page), "/notifications")
 }
@@ -300,7 +293,6 @@ func notifRange(page, perPage, shown int) string {
 	return strconv.Itoa(first) + "–" + strconv.Itoa(first+shown-1)
 }
 
-// notifEmpty is the empty-list message for the view.
 func notifEmpty(n notifQuery) string {
 	if n.Reason != "" || n.Repo != "" || n.Text != "" {
 		return "No notifications match these filters."
@@ -350,12 +342,10 @@ templ notifPager(nq notifQuery, page, total int) {
 	@components.Pager(page, total, prevURL, nextURL)
 }
 
-// notifMutable reports whether the row names a thread the Unsubscribe button can mute.
 func notifMutable(n model.Notification) bool {
 	return n.Type != model.NotifRepoTransfer && n.SubjectKind != ""
 }
 
-// notifSaveBlocked is the tooltip on a disabled Save button.
 func notifSaveBlocked(n model.Notification) string {
 	if n.Type == model.NotifRepoTransfer {
 		return "A repository transfer has no thread to save"
@@ -363,7 +353,6 @@ func notifSaveBlocked(n model.Notification) string {
 	return "This notification has no thread to save"
 }
 
-// notifUnsubscribeBlocked is the tooltip on a disabled Unsubscribe button.
 func notifUnsubscribeBlocked(n model.Notification) string {
 	if n.Type == model.NotifRepoTransfer {
 		return "A repository transfer has no thread to unsubscribe from"
@@ -373,7 +362,7 @@ func notifUnsubscribeBlocked(n model.Notification) string {
 
 const notifIconBtnClass = "size-7 grid place-items-center border border-border rounded-md bg-card text-muted-foreground hover:text-foreground hover:bg-accent"
 
-// notifRowIDs posts one row's id; the server widens it to the row's thread.
+// The server widens the id to the row's thread.
 func notifRowIDs(g model.NotificationGroup) string {
 	return `{"ids":"` + strconv.FormatInt(g.ID, 10) + `"}`
 }
@@ -381,7 +370,7 @@ func notifRowIDs(g model.NotificationGroup) string {
 templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 	{{ read := g.Unread == 0 }}
 	<li class="group border-b border-border last:border-b-0" data-notif-row>
-		<div class={ components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] transition-colors has-[:checked]:bg-ring/10" }>
+		<div class={ components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] max-sm:touch:flex-wrap max-sm:touch:gap-y-1 transition-colors has-[:checked]:bg-ring/10" }>
 			if !read {
 				<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" role="img" aria-label="Unread"></span>
 			} else {
@@ -422,11 +411,11 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>
 				</span>
 			}
-			<div class="group/right relative shrink-0 sm:w-[150px] touch:w-auto! h-7 flex items-center justify-end gap-3">
+			<div class="group/right relative shrink-0 sm:w-[150px] touch:w-auto! max-sm:touch:basis-full h-7 flex items-center justify-end gap-3">
 				<span class="max-sm:hidden max-lg:touch:hidden inline-flex">
 					@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
 				</span>
-				<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) } title={ timefmt.DateTime(g.CreatedAt) }>
+				<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) } title={ timefmt.DateTime(g.CreatedAt) }>
 					<span class="max-sm:hidden">{ timefmt.Relative(g.CreatedAt) }</span>
 					<span class="sm:hidden">{ timefmt.Short(g.CreatedAt) }</span>
 				</time>
@@ -519,7 +508,6 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 	</li>
 }
 
-// NotificationsInbox is the HTMX swap target for the row and bulk actions: filter sidebar, reason chips, list and pager.
 templ NotificationsInbox(data view.NotificationsData) {
 	{{ nq := notifQueryOf(data) }}
 	<div id="notifications-view" class="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[210px_1fr]" x-data={ "czNotifInbox(" + strconv.Itoa(len(data.Groups)) + ")" } @keydown.window="key($event)">
@@ -684,7 +672,6 @@ templ Notifications(data view.NotificationsData) {
 				return {
 					n: 0,
 					total: total,
-					// Unsave replaces Save only when every selected thread is already saved
 					allSaved: false,
 					// the server resolves the ids when the selection spans every page
 					everything: false,

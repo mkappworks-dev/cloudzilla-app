@@ -12,8 +12,7 @@ import (
 
 const orgOwnedReposMigration = "migrations/085_org_owned_repos.sql"
 
-// legacyRepoSchema puts repositories back in its pre-085 shape, where an org
-// repo's owner_id named its creator.
+// Puts repositories back in its pre-085 shape, where an org repo's owner_id named its creator.
 func legacyRepoSchema(t *testing.T, db *sql.DB) (userID, orgID int64) {
 	t.Helper()
 	testutil.Exec(t, db, `DROP INDEX idx_repos_org_name_live`)
@@ -67,7 +66,6 @@ func TestOrgOwnedReposMigration_MovesOrgReposOffTheirCreator(t *testing.T) {
 		}
 	}
 
-	// Deleting the creator now leaves the org repo alone.
 	testutil.Exec(t, db, `DELETE FROM users WHERE id = $1`, userID)
 	var left int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM repositories WHERE id = $1 AND created_by IS NULL`, orgRepo).Scan(&left); err != nil || left != 1 {
@@ -75,8 +73,7 @@ func TestOrgOwnedReposMigration_MovesOrgReposOffTheirCreator(t *testing.T) {
 	}
 }
 
-// Before claimRepo, a second org owner could create a live name that
-// already existed; only a person can tell which of those rows to keep.
+// Only a person can tell which of two live rows with one name to keep.
 func TestOrgOwnedReposMigration_DuplicateLiveOrgRepos_FailsNamingRepoIDs(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 	userID, orgID := legacyRepoSchema(t, db)

@@ -8,28 +8,24 @@ import (
 )
 
 type IssueListRowData struct {
-	Href     string
-	Repo     string // "owner/name"; set where the list spans repos
-	Number   int
-	Title    string
-	Author   string
-	State    string // "open" or "closed"
-	// CloseReason is "not_planned" for an issue closed as not planned; anything else draws as completed.
+	Href        string
+	Repo        string
+	Number      int
+	Title       string
+	Author      string
+	State       string
 	CloseReason string
-	// HideState drops the state badge where the list is already filtered to this row's state.
-	HideState bool
-	Private  bool
-	// At is the moment the row reports; AtVerb says which ("opened", "closed", "updated").
-	At       time.Time
-	AtVerb   string
-	Labels   []LabelChipData
-	Priority string
-	Comments int
-	Query    string // highlights matching words in the title
-	LiAttrs  templ.Attributes
-	// SelectID, when set, adds a selection checkbox for the bulk actions.
-	SelectID int64
-	Bulk     BulkRowState
+	HideState   bool
+	Private     bool
+	At          time.Time
+	AtVerb      string
+	Labels      []LabelChipData
+	Priority    string
+	Comments    int
+	Query       string
+	LiAttrs     templ.Attributes
+	SelectID    int64
+	Bulk        BulkRowState
 }
 
 templ IssueListRow(d IssueListRowData) {

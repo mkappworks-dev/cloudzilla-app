@@ -9,20 +9,14 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrMilestoneRepoMismatch is returned when a caller tries to attach an
-// issue/PR to a milestone that belongs to a different repository.
 var ErrMilestoneRepoMismatch = errors.New("milestone belongs to a different repository")
 
-// ErrMilestoneNotFound is returned when a SetIssue/SetPull RowsAffected==0
-// turns out to be a missing milestone rather than a cross-repo attempt.
 var ErrMilestoneNotFound = errors.New("milestone not found")
 
 type MilestoneStore struct{ db *sql.DB }
 
 func NewMilestoneStore(db *sql.DB) *MilestoneStore { return &MilestoneStore{db: db} }
 
-// milestoneCountsSQL selects milestones with counts of the issues
-// issueVisibleTo lets the user in placeholder u see.
 func milestoneCountsSQL(u string) string {
 	return `
 SELECT m.id, m.repo_id, m.number, m.title, m.description, m.state,
@@ -112,7 +106,6 @@ func (s *MilestoneStore) Delete(ctx context.Context, repoID int64, number int) e
 	return err
 }
 
-// scanMilestone scans a single milestone row including computed open/closed counts.
 func scanMilestone(row *sql.Row) (*model.Milestone, error) {
 	var m model.Milestone
 	var dueDate, closedAt sql.NullTime
@@ -159,11 +152,8 @@ func scanMilestones(rows *sql.Rows) ([]model.Milestone, error) {
 	return milestones, rows.Err()
 }
 
-// SetIssue attaches (or clears) a milestone on an issue. When milestoneID is
-// non-nil the SQL guard requires the milestone to share the issue's repo_id,
-// closing the cross-repo IDOR where a writer on repo A could attach an issue
-// to a milestone in repo B by guessing the id. When the update affects no rows
-// the helper disambiguates "milestone missing" from "wrong repo".
+// The SQL guard requires the milestone to share the issue's repo_id, closing the cross-repo IDOR where a writer
+// on repo A could attach an issue to a milestone in repo B by guessing the id.
 func (s *MilestoneStore) SetIssue(ctx context.Context, issueID int64, milestoneID *int64) error {
 	if milestoneID == nil {
 		_, err := s.db.ExecContext(ctx,
@@ -191,7 +181,6 @@ func (s *MilestoneStore) SetIssue(ctx context.Context, issueID int64, milestoneI
 	return nil
 }
 
-// SetPull is SetIssue for pull requests.
 func (s *MilestoneStore) SetPull(ctx context.Context, pullID int64, milestoneID *int64) error {
 	if milestoneID == nil {
 		_, err := s.db.ExecContext(ctx,
@@ -219,9 +208,6 @@ func (s *MilestoneStore) SetPull(ctx context.Context, pullID int64, milestoneID 
 	return nil
 }
 
-// classifyMilestoneSetFailure picks the right sentinel for a SetIssue/SetPull
-// that affected zero rows: ErrMilestoneNotFound when the milestone id doesn't
-// match any row, ErrMilestoneRepoMismatch otherwise.
 func (s *MilestoneStore) classifyMilestoneSetFailure(ctx context.Context, milestoneID int64) error {
 	var exists bool
 	if err := s.db.QueryRowContext(ctx,
@@ -236,7 +222,6 @@ func (s *MilestoneStore) classifyMilestoneSetFailure(ctx context.Context, milest
 	return ErrMilestoneRepoMismatch
 }
 
-// GetIssueID returns the milestone_id for an issue (nil if unset).
 func (s *MilestoneStore) GetIssueID(ctx context.Context, issueID int64) (*int64, error) {
 	var mid sql.NullInt64
 	err := s.db.QueryRowContext(ctx,
@@ -252,7 +237,6 @@ func (s *MilestoneStore) GetIssueID(ctx context.Context, issueID int64) (*int64,
 	return &v, nil
 }
 
-// GetPullID returns the milestone_id for a pull request (nil if unset).
 func (s *MilestoneStore) GetPullID(ctx context.Context, pullID int64) (*int64, error) {
 	var mid sql.NullInt64
 	err := s.db.QueryRowContext(ctx,
@@ -268,7 +252,6 @@ func (s *MilestoneStore) GetPullID(ctx context.Context, pullID int64) (*int64, e
 	return &v, nil
 }
 
-// ListIssuesByMilestone returns issues belonging to a milestone.
 func (s *MilestoneStore) ListIssuesByMilestone(ctx context.Context, milestoneID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id FROM issues WHERE milestone_id=$1`, milestoneID,
@@ -311,7 +294,6 @@ func (s *MilestoneStore) ListIssuesPaged(ctx context.Context, milestoneID int64,
 	return scanIssueRows(rows)
 }
 
-// ListPullsPaged: state="closed" includes merged PRs.
 func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, state string, page, pageSize int) ([]model.PullRequest, error) {
 	offset := (page - 1) * pageSize
 	stateClause := `pr.state = 'open'`
@@ -337,7 +319,6 @@ func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, 
 	return scanPullRows(rows)
 }
 
-// PullCounts: merged counts as closed.
 func (s *MilestoneStore) PullCounts(ctx context.Context, milestoneID int64) (open, closed int, err error) {
 	err = s.db.QueryRowContext(ctx, `
 		SELECT

@@ -150,7 +150,6 @@ func TestEditFile_ProtectedBranchDisablesTheDirectChoice(t *testing.T) {
 		t.Error("main moved")
 	}
 
-	// A forged direct choice is still refused server-side.
 	rr = send(t, r.api, http.MethodPost, r.owner.token, r.path+"/edit/main/a.txt", url.Values{
 		"path": {"a.txt"}, "content": {crlf("x\n")}, "blob_sha": {r.blobSHA(t, "a.txt")}, "target": {"direct"},
 	}, false)

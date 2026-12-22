@@ -5,7 +5,6 @@ import (
 	"strconv"
 )
 
-// Color may be an HSL string or hex; whichever the caller passes is set as inline background-color.
 type LangBarItem struct {
 	Name    string
 	Percent int
@@ -31,7 +30,7 @@ templ LanguagesBar(items []LangBarItem) {
 	</div>
 }
 
-// LangColor is the one language colour map, GitHub Linguist's, for every language dot and bar.
+// The colours are GitHub Linguist's.
 func LangColor(name string) string {
 	if c, ok := langColors[name]; ok {
 		return c

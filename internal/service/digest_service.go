@@ -15,7 +15,6 @@ import (
 
 const digestHourUTC = 8
 
-// DigestService mails daily digests at 08:00 UTC, and weekly ones on Mondays.
 type DigestService struct {
 	users  *store.UserStore
 	notifs *NotificationService
@@ -26,7 +25,6 @@ func NewDigestService(users *store.UserStore, notifs *NotificationService, email
 	return &DigestService{users: users, notifs: notifs, email: email}
 }
 
-// DigestResult counts one slot's digests.
 type DigestResult struct {
 	Sent, Failed int
 }

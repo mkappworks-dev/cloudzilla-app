@@ -319,8 +319,6 @@ const (
 	transferRepoFormError = "#transfer-repo-form-error"
 )
 
-// RenameRepoSettings handles POST /{owner}/{repo}/settings/rename, the settings
-// page's Rename form. PATCH /api/repos/{owner}/{repo} is the JSON counterpart.
 func (h *Handler) RenameRepoSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

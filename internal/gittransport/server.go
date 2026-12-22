@@ -136,8 +136,7 @@ func (c *casStorer) expect(cmds []*packp.Command) {
 	}
 }
 
-// SetEncodedObject notes the commits the pack stores: go-git's pack parser
-// stores each object through it.
+// go-git's pack parser stores each object through here, which is how the pushed commits are noted.
 func (c *casStorer) SetEncodedObject(obj plumbing.EncodedObject) (plumbing.Hash, error) {
 	h, err := c.Storer.SetEncodedObject(obj)
 	if err == nil && obj.Type() == plumbing.CommitObject {
@@ -182,8 +181,6 @@ func (c *casStorer) move(name plumbing.ReferenceName, to plumbing.Hash) error {
 	}
 }
 
-// accept refuses what git's receive-pack would: a branch at anything but a
-// commit, or a value whose history the repo doesn't wholly hold.
 func (c *casStorer) accept(name plumbing.ReferenceName, to plumbing.Hash) error {
 	obj, err := c.EncodedObject(plumbing.AnyObject, to)
 	if err != nil {

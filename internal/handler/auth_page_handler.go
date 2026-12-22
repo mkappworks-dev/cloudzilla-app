@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageLogin renders the login form page.
 func (h *Handler) PageLogin(w http.ResponseWriter, r *http.Request) {
 	next := r.URL.Query().Get("next")
 	if _, ok := middleware.ClaimsFromContext(r.Context()); ok {
@@ -26,6 +25,7 @@ func (h *Handler) PageLogin(w http.ResponseWriter, r *http.Request) {
 		BasePage:          basePage(r, h.Services),
 		LDAPEnabled:       ldapEnabled,
 		SAMLEnabled:       samlEnabled,
+		GoogleConfigured:  h.googleConfigured(),
 		AllowRegistration: h.Services.SiteSetting.AllowRegistration(r.Context()),
 		Next:              next,
 	}
@@ -35,7 +35,6 @@ func (h *Handler) PageLogin(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.Login(data))
 }
 
-// PageLoginSubmit handles form login, sets the auth cookie, and redirects on success.
 func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	password := r.FormValue("password")
@@ -47,6 +46,7 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		data.BasePage = basePage(r, h.Services)
 		data.LDAPEnabled = ldapEnabled
 		data.SAMLEnabled = samlEnabled
+		data.GoogleConfigured = h.googleConfigured()
 		data.AllowRegistration = allowReg
 		data.Email = email
 		data.Next = next
@@ -74,20 +74,14 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// accountSuspendedMessage is shown only once the first factor has passed, so it
-// doesn't tell a stranger the account exists.
+// Shown only once the first factor has passed, so it doesn't tell a stranger the account exists.
 const accountSuspendedMessage = "This account is suspended. Contact your administrator."
 
-// signIn finishes a sign-in whose first factor has passed. Every web sign-in
-// route ends here so none of them can skip TOTP: a user who enabled it gets a
-// short-lived pending cookie and is sent to /auth/2fa, and VerifyTOTP starts
-// the session.
+// Every web sign-in route ends here so none of them can skip TOTP.
 func (h *Handler) signIn(w http.ResponseWriter, r *http.Request, user *model.User, token, next string) error {
 	return h.signInLinking(w, r, user, token, next, nil)
 }
 
-// signInLinking is signIn for an OAuth sign-in that also links the identity
-// to the account. The link waits in the pending cookie until VerifyTOTP.
 func (h *Handler) signInLinking(w http.ResponseWriter, r *http.Request, user *model.User, token, next string, link *service.OAuthLink) error {
 	totpEnabled, _, err := h.Services.TOTP.GetUserTOTPState(r.Context(), user.ID)
 	if err != nil {
@@ -144,10 +138,8 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, user *mod
 	http.Redirect(w, r, safeNextPath(next), http.StatusSeeOther)
 }
 
-// safeNextPath returns the next= query value if it is a safe same-site path, else "/".
-// Rejects schemed URLs, protocol-relative URLs, and non-rooted paths to prevent open redirects.
-// Browsers read "/\host" as "//host" and strip tabs and newlines before parsing,
-// so both are refused too. A backslash anywhere in the path is refused because
+// Rejects schemed, protocol-relative and non-rooted URLs to prevent open redirects. Browsers read "/\host" as "//host" and
+// strip tabs and newlines before parsing, so both are refused too. A backslash anywhere in the path is refused because
 // http.Redirect cleans the path, turning "/./\host" into "/\host".
 func safeNextPath(next string) string {
 	nextPath, _, _ := strings.Cut(next, "?")

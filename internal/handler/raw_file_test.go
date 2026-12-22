@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: the raw file route. All tests require TEST_DATABASE_DSN
-// and skip otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -134,8 +131,6 @@ func TestRawFile_MissingFileOrRef_NotFound(t *testing.T) {
 	}
 }
 
-// A 403 for a private repo against a 404 for a missing one would confirm that
-// the private repo exists, so the two responses must be identical.
 func TestRawFile_PrivateRepoNonReader_LooksLikeMissingRepo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()

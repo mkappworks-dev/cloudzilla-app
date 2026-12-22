@@ -27,8 +27,7 @@ func commitDays(commits []service.CommitSummary) []CommitDayGroup {
 	return groups
 }
 
-// codeRefHref keeps the viewer on path when switching refs, accepting a 404
-// when the path doesn't exist on the target ref.
+// Keeps the viewer on path when switching refs, accepting a 404 when the path doesn't exist on the target ref.
 func codeRefHref(owner, repoName, kind, path string) func(string) templ.SafeURL {
 	return func(ref string) templ.SafeURL {
 		return templ.SafeURL(codeurl.Path(owner, repoName, kind, ref, path))

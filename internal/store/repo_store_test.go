@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for RepoStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -13,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// TestRepoStore_GetByOwnerName_ReturnsRepo verifies that GetByOwnerName finds a repository
-// by its owner username and repository name.
 func TestRepoStore_GetByOwnerName_ReturnsRepo(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -35,8 +31,6 @@ func TestRepoStore_GetByOwnerName_ReturnsRepo(t *testing.T) {
 	}
 }
 
-// TestRepoStore_GetByOwnerName_UnknownRepo_Error verifies that GetByOwnerName returns
-// an error when no repository with that owner/name pair exists.
 func TestRepoStore_GetByOwnerName_UnknownRepo_Error(t *testing.T) {
 	db := openStoreDB(t)
 	s := store.NewRepoStore(db)
@@ -46,9 +40,7 @@ func TestRepoStore_GetByOwnerName_UnknownRepo_Error(t *testing.T) {
 	}
 }
 
-// TestRepoStore_GetPermission_Owner_NoRow verifies that a repo's owner holds no
-// permissions row: ownership lives in owner_id, so permission lookups must not
-// stand in for RepoService.IsOwner.
+// Ownership lives in owner_id, so permission lookups must not stand in for RepoService.IsOwner.
 func TestRepoStore_GetPermission_Owner_NoRow(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -63,8 +55,6 @@ func TestRepoStore_GetPermission_Owner_NoRow(t *testing.T) {
 	}
 }
 
-// TestRepoStore_GetPermission_NoRow_Error verifies that GetPermission returns an error
-// when no permission row exists for the given user/repo pair.
 func TestRepoStore_GetPermission_NoRow_Error(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -80,8 +70,6 @@ func TestRepoStore_GetPermission_NoRow_Error(t *testing.T) {
 	}
 }
 
-// TestRepoStore_AddPermission_ThenGet verifies that AddPermission upserts the role and
-// GetPermission reads it back correctly.
 func TestRepoStore_AddPermission_ThenGet(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -108,8 +96,6 @@ func TestRepoStore_AddPermission_ThenGet(t *testing.T) {
 	}
 }
 
-// TestRepoStore_AddPermission_Upsert verifies that AddPermission updates the role
-// when a permission row already exists (ON CONFLICT DO UPDATE).
 func TestRepoStore_AddPermission_Upsert(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -123,7 +109,6 @@ func TestRepoStore_AddPermission_Upsert(t *testing.T) {
 	})
 
 	s := store.NewRepoStore(db)
-	// Insert "reader" first, then upsert to "admin".
 	_ = s.AddPermission(context.Background(), repoID, collaboratorID, "reader")
 	if err := s.AddPermission(context.Background(), repoID, collaboratorID, "admin"); err != nil {
 		t.Fatalf("AddPermission upsert: %v", err)
@@ -138,8 +123,6 @@ func TestRepoStore_AddPermission_Upsert(t *testing.T) {
 	}
 }
 
-// TestRepoStore_CreateWithOwnerName_AssignsID verifies that CreateWithOwnerName inserts
-// a repository and populates its ID from the RETURNING clause.
 func TestRepoStore_CreateWithOwnerName_AssignsID(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)

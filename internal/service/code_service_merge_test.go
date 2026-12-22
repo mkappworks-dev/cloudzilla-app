@@ -93,8 +93,6 @@ func filesUnder(t *testing.T, dir string) map[string]bool {
 	return paths
 }
 
-// pullRepo is a bare repo whose branches the tests grow through CodeService's
-// own commit, branch and merge methods.
 type pullRepo struct {
 	svc  *CodeService
 	repo *gogit.Repository
@@ -117,8 +115,6 @@ func (r *pullRepo) commit(t *testing.T, branch, path, content string) {
 	}
 }
 
-// newDivergedPull is a repo where feature added a line to a.txt after
-// branching from main, and main then added b.txt.
 func newDivergedPull(t *testing.T) *pullRepo {
 	t.Helper()
 	r := newPullRepo(t)
@@ -131,9 +127,6 @@ func newDivergedPull(t *testing.T) *pullRepo {
 	return r
 }
 
-// mergeMainIntoFeature brings feature up to date the way a PR author does,
-// with a merge commit whose first parent is feature, and returns the main
-// commit it merged.
 func (r *pullRepo) mergeMainIntoFeature(t *testing.T) plumbing.Hash {
 	t.Helper()
 	merged := branchTip(t, r.repo, "main")

@@ -14,9 +14,9 @@ import "strconv"
 type StatItem struct {
 	Label       string
 	Value       int
-	Subtitle    string // qualifier shown next to the value (e.g. "open")
-	Detail      string // smaller detail line shown below (e.g. "3 private, 11 public")
-	Unavailable bool   // stat query failed; render "—" instead of a misleading 0
+	Subtitle    string
+	Detail      string
+	Unavailable bool
 }
 
 func StatStrip(items []StatItem) templ.Component {

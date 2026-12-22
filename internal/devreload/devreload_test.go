@@ -18,8 +18,6 @@ type stream struct {
 	close func()
 }
 
-// subscribe opens the event stream and pumps its lines into a channel, since
-// reading a stream that stays open cannot block the test.
 func subscribe(t *testing.T, url string) *stream {
 	t.Helper()
 	resp, err := http.Get(url)
@@ -42,7 +40,6 @@ func subscribe(t *testing.T, url string) *stream {
 	return s
 }
 
-// await returns the data of the next line naming the wanted event.
 func (s *stream) await(t *testing.T, event string, timeout time.Duration) string {
 	t.Helper()
 	deadline := time.After(timeout)
@@ -103,8 +100,6 @@ func TestEvents_HelloCarriesTheInstanceID(t *testing.T) {
 	}
 }
 
-// The client reloads when the id changes, so a reconnect to the same server has
-// to report the same id — that is what stops a reload looping forever.
 func TestEvents_SameServerReportsTheSameIDOnReconnect(t *testing.T) {
 	srv := serve(t, devreload.New("instance-abc"))
 	first := subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 2*time.Second)
@@ -138,8 +133,6 @@ func TestReload_ReachesEverySubscriber(t *testing.T) {
 	two.await(t, "reload", 2*time.Second)
 }
 
-// A browser tab that has stopped reading must not stall the broadcast for the
-// tab the developer is actually looking at.
 func TestReload_ASubscriberThatNeverReadsDoesNotBlockAnother(t *testing.T) {
 	hub := devreload.New("instance-abc")
 	srv := serve(t, hub)
@@ -153,18 +146,14 @@ func TestReload_ASubscriberThatNeverReadsDoesNotBlockAnother(t *testing.T) {
 	reader := subscribe(t, srv.URL+"/_dev/reload")
 	reader.await(t, "hello", 2*time.Second)
 
-	// Enough events to overrun the socket and transport buffers, so the stalled
-	// subscriber's handler really does stop draining. Below that the client
-	// buffers everything and nothing is being tested.
+	// Enough events to overrun the socket and transport buffers, so the stalled subscriber's handler really does stop
+	// draining. Below that the client buffers everything and nothing is being tested.
 	for range 50_000 {
 		hub.Reload()
 	}
 	reader.await(t, "reload", 5*time.Second)
 }
 
-// http.Server.Shutdown waits for in-flight requests, and a stream never
-// finishes on its own, so an open tab would hold every restart open until the
-// reloader's watchdog killed the process.
 func TestClose_EndsOpenStreamsSoShutdownIsNotHeldUp(t *testing.T) {
 	hub := devreload.New("instance-abc")
 	srv := serve(t, hub)
@@ -178,7 +167,7 @@ func TestClose_EndsOpenStreamsSoShutdownIsNotHeldUp(t *testing.T) {
 		select {
 		case _, ok := <-s.lines:
 			if !ok {
-				return // the stream ended, which is what lets Shutdown return
+				return
 			}
 		case <-deadline:
 			t.Fatal("stream still open 2s after Close")
@@ -227,8 +216,6 @@ func TestWatch_AnAssetWriteBroadcastsOneReload(t *testing.T) {
 	}()
 	time.Sleep(300 * time.Millisecond)
 
-	// Two writes in quick succession: a Tailwind build emits several events, and
-	// the developer wants one reload, not one per event.
 	if err := os.WriteFile(filepath.Join(dir, "main.css"), []byte("b{}"), 0o644); err != nil {
 		t.Fatal(err)
 	}

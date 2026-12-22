@@ -15,7 +15,6 @@ var (
 	ErrExportTooSoon = errors.New("an export was requested in the last day")
 )
 
-// ExportStore keeps the account_exports rows and reads the user-authored data an export holds.
 type ExportStore struct{ db *sql.DB }
 
 func NewExportStore(db *sql.DB) *ExportStore { return &ExportStore{db: db} }
@@ -30,8 +29,8 @@ func scanExport(row interface{ Scan(...any) error }) (*model.AccountExport, erro
 	return &e, nil
 }
 
-// Create queues an export for userID. The users row lock serializes one user's requests, so the active check and
-// the daily limit cannot be raced past. A failed export does not count against the limit, so the user can retry.
+// The users row lock serializes one user's requests, so the active check and the daily limit cannot be raced
+// past. A failed export does not count against the limit, so the user can retry.
 func (s *ExportStore) Create(ctx context.Context, userID int64, gap time.Duration) (*model.AccountExport, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -68,7 +67,6 @@ func (s *ExportStore) Create(ctx context.Context, userID int64, gap time.Duratio
 	return e, nil
 }
 
-// Latest is sql.ErrNoRows when userID has never asked.
 func (s *ExportStore) Latest(ctx context.Context, userID int64) (*model.AccountExport, error) {
 	return scanExport(s.db.QueryRowContext(ctx,
 		`SELECT `+exportColumns+` FROM account_exports WHERE user_id = $1 ORDER BY requested_at DESC, id DESC LIMIT 1`, userID))
@@ -80,8 +78,7 @@ func (s *ExportStore) Get(ctx context.Context, userID, id int64) (*model.Account
 		`SELECT `+exportColumns+` FROM account_exports WHERE id = $1 AND user_id = $2`, id, userID))
 }
 
-// ClaimNext takes the oldest queued export, or a running one whose lease is older than stale (its worker died).
-// It returns sql.ErrNoRows when there is nothing to do.
+// A running export whose lease is older than stale is claimed again: its worker died.
 func (s *ExportStore) ClaimNext(ctx context.Context, stale time.Duration) (*model.AccountExport, error) {
 	return scanExport(s.db.QueryRowContext(ctx,
 		`UPDATE account_exports SET status = 'running', started_at = NOW()
@@ -122,7 +119,6 @@ func (s *ExportStore) ListExpired(ctx context.Context, limit int) ([]model.Accou
 		`SELECT `+exportColumns+` FROM account_exports WHERE expires_at < NOW() ORDER BY expires_at LIMIT $1`, limit)
 }
 
-// ListByUser returns every export of userID, including ones still running.
 func (s *ExportStore) ListByUser(ctx context.Context, userID int64) ([]model.AccountExport, error) {
 	return s.list(ctx, `SELECT `+exportColumns+` FROM account_exports WHERE user_id = $1 ORDER BY id`, userID)
 }

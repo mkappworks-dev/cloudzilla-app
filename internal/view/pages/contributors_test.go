@@ -21,7 +21,6 @@ func TestContributors_NoLineChangesShowsDash(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := sb.String()
-	// The lines column and the phone row below the name each carry one; CSS shows one at a time.
 	if n := strings.Count(out, `aria-label="No line changes"`); n != 2 {
 		t.Errorf("want one 'No line changes' dash per layout, got %d", n)
 	}

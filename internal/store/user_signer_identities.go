@@ -5,17 +5,14 @@ import (
 	"fmt"
 )
 
-// SignerIdentity is what commit-signature verification needs to know about an account.
 type SignerIdentity struct {
 	ID       int64
 	Username string
-	// Email is the primary address, set only when it is verified.
-	Email string
-	// ExtraEmails are the verified addresses in user_emails.
+	// The primary address, set only when it is verified.
+	Email       string
 	ExtraEmails []string
 }
 
-// SignerIdentities loads the accounts with the given IDs and their verified addresses in two queries.
 func (s *UserStore) SignerIdentities(ctx context.Context, ids []int64) (map[int64]*SignerIdentity, error) {
 	out := map[int64]*SignerIdentity{}
 	if len(ids) == 0 {

@@ -14,8 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// The switch in a provider's card turns it on only once the settings sign-in
-// needs are saved, and saving settings never flips it.
 func TestSSOSwitch_OnlyWithWhatSignInNeeds(t *testing.T) {
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
 	ctx := context.Background()

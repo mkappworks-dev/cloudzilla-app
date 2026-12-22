@@ -1,6 +1,4 @@
-// The commit page's diff controls (fragments.CommitFileDiff, pages.Commit): Collapse all / Expand all, the Unified |
-// Split layout (remembered in localStorage cz:diff-view, which the PR Files tab shares), Viewed ticks (localStorage
-// cz:commit-viewed:<sha>), and opening a collapsed file that a #diff-N link jumps to. Each file collapses as a native <details> without this script.
+// The PR Files tab shares the layout choice in localStorage cz:diff-view.
 (function () {
   var files = Array.prototype.slice.call(document.querySelectorAll('#diff-root details.diff-file'));
   if (!files.length) return;

@@ -1,7 +1,5 @@
 package router_test
 
-// What a Repository purge and an owner deletion take with them. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"bytes"
 	"net/http"
@@ -21,8 +19,6 @@ func (e *genericEnv) packagesNamed(t *testing.T, names ...string) int {
 	return n
 }
 
-// seedGeneric adds a generic package at ownerUserID's or ownerOrgID's path linked to repoID, with one
-// stored object.
 func (e *genericEnv) seedGeneric(t *testing.T, ownerUserID, ownerOrgID, repoID int64, name string) {
 	t.Helper()
 	backend, err := storage.NewLocal(e.root)

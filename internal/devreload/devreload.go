@@ -1,6 +1,4 @@
-// Package devreload refreshes a developer's browser when the dev server
-// restarts or an asset changes. It is wired up only by a dev build, but carries
-// no build tag itself so that it can be tested.
+// Package devreload is wired up only by a dev build, but carries no build tag itself so that it can be tested.
 package devreload
 
 import (
@@ -14,18 +12,15 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// debounce coalesces the several filesystem events one Tailwind build emits.
+// One Tailwind build emits several filesystem events.
 const defaultDebounce = 100 * time.Millisecond
 
-// keepalive keeps intermediaries from closing an idle stream.
+// Keeps intermediaries from closing an idle stream.
 const keepalive = 20 * time.Second
 
-// retryAfter is how long the browser waits before reconnecting a dropped
-// stream, and so most of the delay between the new server listening and the
-// page refreshing. EventSource defaults to several seconds.
+// Most of the delay between the new server listening and the page refreshing. EventSource defaults to several seconds.
 const retryAfter = 500 * time.Millisecond
 
-// Hub broadcasts reload events to the browsers watching this server.
 type Hub struct {
 	instanceID string
 	closed     chan struct{}
@@ -45,17 +40,14 @@ func New(instanceID string) *Hub {
 	}
 }
 
-// Close ends every open stream. A stream never finishes by itself, and
-// http.Server.Shutdown waits for in-flight requests, so without this an open
-// tab holds each restart open until the reloader's kill_delay expires.
+// A stream never finishes by itself, and http.Server.Shutdown waits for in-flight requests, so without this an open tab
+// holds each restart open until the reloader's kill_delay expires.
 func (h *Hub) Close() {
 	h.closeOnce.Do(func() { close(h.closed) })
 }
 
-// Events streams reload events. The hello event carries this server's instance
-// id: the client reloads when the id it sees differs from the last one, so a
-// restart refreshes the page exactly once and a refresh cannot arrive before
-// the server that served it.
+// The hello event carries this server's instance id: the client reloads when the id it sees differs from the last one,
+// so a restart refreshes the page exactly once and a refresh cannot arrive before the server that served it.
 func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -71,7 +63,6 @@ func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	ch := h.subscribe()
 	defer h.unsubscribe(ch)
 
-	// A write that fails means the tab is gone, so stop rather than stream on.
 	send := func(format string, args ...any) bool {
 		if _, err := fmt.Fprintf(w, format, args...); err != nil {
 			return false
@@ -106,13 +97,12 @@ func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Reload asks every browser to refresh.
 func (h *Hub) Reload() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for ch := range h.subs {
-		// Each subscriber holds one slot, so a tab that has stopped reading
-		// neither blocks this loop nor queues a refresh per event.
+		// Each subscriber holds one slot, so a tab that has stopped reading neither blocks this loop nor queues a
+		// refresh per event.
 		select {
 		case ch <- struct{}{}:
 		default:
@@ -120,9 +110,6 @@ func (h *Hub) Reload() {
 	}
 }
 
-// Watch broadcasts a reload when anything under dir changes, which is what
-// makes a Tailwind or JS edit visible without rebuilding the server. It returns
-// when stop is closed; a nil stop means run for the life of the process.
 func (h *Hub) Watch(stop <-chan struct{}, dir string) error {
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -196,9 +183,6 @@ func (h *Hub) unsubscribe(ch chan struct{}) {
 	delete(h.subs, ch)
 }
 
-// Script serves the client. It compares instance ids rather than counting
-// connections: after a reload the page reconnects to the same server, sees the
-// same id and stops, so a reload cannot loop.
 func (h *Hub) Script(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -226,7 +210,6 @@ const clientJS = `(function () {
 })();
 `
 
-// InstanceID is a value that changes every time the process starts.
 func InstanceID() string {
 	return fmt.Sprintf("%d", time.Now().UnixNano())
 }

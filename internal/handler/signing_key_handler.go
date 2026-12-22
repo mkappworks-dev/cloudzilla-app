@@ -28,7 +28,6 @@ type signingKeyRequest struct {
 	EmailCode string `json:"email_code"`
 }
 
-// readSigningKeyRequest decodes the body and runs the step-up; false means the response is written.
 func (h *Handler) readSigningKeyRequest(w http.ResponseWriter, r *http.Request, claims middleware.Claims, needTitle bool) (signingKeyRequest, bool) {
 	var req signingKeyRequest
 	if isFormEncoded(r) {
@@ -58,7 +57,6 @@ func (h *Handler) readSigningKeyRequest(w http.ResponseWriter, r *http.Request, 
 	return req, true
 }
 
-// signingKeyFormError answers an HTMX add with the message in the dialog's error slot, anything else with JSON.
 func signingKeyFormError(w http.ResponseWriter, r *http.Request, status int, msg string) {
 	if r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, signingKeyErrorSlot, msg)
@@ -86,7 +84,6 @@ func signingKeyError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// signingKeysFragData loads what the signing keys list renders; the email and auth-key sets drive its badges.
 func (h *Handler) signingKeysFragData(ctx context.Context, userID int64) (view.SigningKeysFragData, error) {
 	var data view.SigningKeysFragData
 	var err error
@@ -127,7 +124,6 @@ func (h *Handler) signingKeysFragData(ctx context.Context, userID int64) (view.S
 	return data, nil
 }
 
-// renderSigningKeys answers an HTMX add or delete with the refreshed list.
 func (h *Handler) renderSigningKeys(w http.ResponseWriter, r *http.Request, userID int64) {
 	data, err := h.signingKeysFragData(r.Context(), userID)
 	if err != nil {
@@ -230,11 +226,9 @@ func (h *Handler) ListSSHSigningKeys(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, keys)
 }
 
-// includeRemoved is true for ?include=removed, the only way the JSON lists show removed keys.
 func includeRemoved(r *http.Request) bool { return r.URL.Query().Get("include") == "removed" }
 
-// signingKeyAction runs one change to a key of the signed-in user: Remove, Revoke or Restore. Restore re-arms a key,
-// so it takes the add step-up.
+// Restore re-arms a key, so it takes the add step-up.
 func (h *Handler) signingKeyAction(w http.ResponseWriter, r *http.Request, action string, stepUp bool, do func(ctx context.Context, keyID, userID int64) error) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -261,7 +255,6 @@ func (h *Handler) signingKeyAction(w http.ResponseWriter, r *http.Request, actio
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// readSigningKeyStepUp runs the add step-up for a request that carries no key; false means the response is written.
 func (h *Handler) readSigningKeyStepUp(w http.ResponseWriter, r *http.Request, claims middleware.Claims) bool {
 	var req signingKeyRequest
 	if isFormEncoded(r) {

@@ -129,7 +129,6 @@ func TestProcess_RejectsNonImages(t *testing.T) {
 	}
 }
 
-// pngHeader is a PNG signature and IHDR chunk declaring w x h, with no pixel data.
 func pngHeader(w, h uint32) []byte {
 	var buf bytes.Buffer
 	buf.WriteString("\x89PNG\r\n\x1a\n")
@@ -170,7 +169,6 @@ func TestProcess_RejectsOverSizeLimit(t *testing.T) {
 	}
 }
 
-// withEXIF inserts an APP1 Exif segment carrying a GPS tag after the JPEG SOI.
 func withEXIF(jpg []byte) []byte {
 	payload := []byte("Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08GPSLatitude=51.5074N")
 	seg := []byte{0xFF, 0xE1, 0, 0}
@@ -225,8 +223,6 @@ func TestProcess_CropsAndScales(t *testing.T) {
 	}
 }
 
-// The crop keeps the centre: a wide image with red edges and a blue centre
-// comes out blue.
 func TestProcess_CropKeepsCentre(t *testing.T) {
 	img := solid(300, 100, color.NRGBA{255, 0, 0, 255})
 	for y := range 100 {

@@ -1,12 +1,10 @@
 package store_test
 
-// Integration tests for the MentionStore lookup helpers; skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"

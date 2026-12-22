@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for linking a Google sign-in to an existing account by email.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"
@@ -83,8 +80,7 @@ func TestUserService_AuthenticateOAuth_LinksOnlyWhenBothSidesVerified(t *testing
 	}
 }
 
-// Google normalizes addresses to lower case; a verified local address that
-// differs only in case is the same mailbox.
+// Google lower-cases addresses, so a verified local one that differs only in case is the same mailbox.
 func TestUserService_AuthenticateOAuth_MatchesEmailCaseInsensitively(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	svc := newOAuthUserSvc(t)
@@ -132,8 +128,7 @@ func TestOAuthLinkService_LinkByVerifiedEmail_RefusesAChangedAccount(t *testing.
 	}
 }
 
-// A link made without re-authentication must still reach the account's inbox,
-// as a connect from settings does.
+// A link made without re-authentication must still reach the account's inbox.
 func TestOAuthLinkService_LinkByVerifiedEmail_EmailsTheAccount(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	db := testutil.OpenTestDB(t)

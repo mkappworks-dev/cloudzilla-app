@@ -41,7 +41,6 @@ func dependencyPage(t *testing.T, h *handler.Handler, path, token string) string
 	return rr.Body.String()
 }
 
-// commitManifests writes files on main of the seeded repo's bare repository under reposRoot and returns the tip.
 func commitManifests(t *testing.T, reposRoot string, repo seededRepo, files map[string]string) string {
 	t.Helper()
 	gitDir := filepath.Join(reposRoot, repo.owner.name, repo.name+".git")
@@ -76,7 +75,6 @@ func TestPageDependencies_ShowsTheRevisionItWasReadFrom(t *testing.T) {
 	root := t.TempDir()
 	repo := seedOwnedRepo(t, db, false)
 	sha := commitManifests(t, root, repo, map[string]string{"go.mod": "module x\n\nrequire github.com/a/b v1.0.0\n"})
-	// Rows with no scan predate the revision record: the page reads the repository again to learn it.
 	seedDependencyRow(t, db, repo.id, "go", "github.com/a/b", "v0.9.0")
 
 	body := dependencyPage(t, newPageHandlerAt(t, db, root), repo.path, "")
@@ -107,7 +105,7 @@ func advisoryRepoFiles() map[string]string {
 	}
 }
 
-// advisoryPageHandler serves a fresh schema, so the instance-wide advisory feed it loads is seen by no other test.
+// A fresh schema, so the instance-wide advisory feed it loads is seen by no other test.
 func advisoryPageHandler(t *testing.T, db *sql.DB, root string, adv config.AdvisoriesConfig) *handler.Handler {
 	t.Helper()
 	cfg := &config.Config{

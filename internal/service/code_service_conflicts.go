@@ -32,8 +32,8 @@ const (
 	maxResolvableFiles = 50
 )
 
-// ConflictFile is one path both branches changed, as the resolver offers it. Head is the pull request's head branch and
-// Base the branch it merges into; their blobs are the zero hash where the side deleted the path.
+// Head is the pull request's head branch and Base the branch it merges into; their blobs are the zero hash where the
+// side deleted the path.
 type ConflictFile struct {
 	Path                string
 	Kind                ConflictKind
@@ -41,23 +41,20 @@ type ConflictFile struct {
 	HeadBlob, BaseBlob  plumbing.Hash
 	HeadMode, BaseMode  filemode.FileMode
 	HeadSize, BaseSize  int64
-	Chunks              []Merge3Chunk // text only
-	MergedAutomatically bool          // no overlapping hunk, or both sides made the same change
-	DeletedOn           string        // "head" or "base" for ConflictModifyDelete
+	Chunks              []Merge3Chunk
+	MergedAutomatically bool
+	DeletedOn           string // "head" or "base" for ConflictModifyDelete
 }
 
-// Unresolvable names the first conflict the browser can't express, empty when there is none.
 type Unresolvable struct{ Path, Cause string }
 
-// PullConflicts is the conflict set of merging base into head, at the tips it was read from.
 type PullConflicts struct {
 	BaseTip, HeadTip plumbing.Hash
 	Files            []ConflictFile
 	Unresolvable     Unresolvable
 }
 
-// PullConflicts classifies each path both branches changed, the set Mergeability.ConflictPaths counts. It writes
-// nothing.
+// The paths classified are the set Mergeability.ConflictPaths counts.
 func (s *CodeService) PullConflicts(ctx context.Context, owner, repoName, base, head string) (PullConflicts, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -206,8 +203,6 @@ func blobSize(repo *gogit.Repository, h plumbing.Hash) (int64, error) {
 	return blob.Size, nil
 }
 
-// readTexts reads the three blobs, reporting binary when any holds a NUL in its first 8000 bytes. A blob over 1 MiB is
-// only sniffed, and comes back empty: the caller refuses it by size.
 func readTexts(repo *gogit.Repository, mbHash plumbing.Hash, inMB bool, headHash, baseHash plumbing.Hash) (mb, head, base string, binary bool, err error) {
 	read := func(h plumbing.Hash, ok bool) (string, bool, error) {
 		if !ok {
@@ -246,33 +241,27 @@ func readTexts(repo *gogit.Repository, mbHash plumbing.Hash, inMB bool, headHash
 	return mb, head, base, bm || bh || bb, nil
 }
 
-// Choice names how one conflicting path is resolved.
 type Choice string
 
 const (
-	ChoiceHead    Choice = "head"    // the head branch's version, or its deletion
-	ChoiceBase    Choice = "base"    // the base branch's version, or its deletion
-	ChoiceDelete  Choice = "delete"  // remove the file; only for a modify/delete conflict
-	ChoiceContent Choice = "content" // the supplied text; only for a text conflict
+	ChoiceHead    Choice = "head"
+	ChoiceBase    Choice = "base"
+	ChoiceDelete  Choice = "delete"
+	ChoiceContent Choice = "content"
 )
 
-// ConflictResolution settles one path of PullConflicts.
 type ConflictResolution struct {
 	Path    string
 	Choice  Choice
 	Content string
 }
 
-// ErrResolutionMismatch means the resolutions don't match the conflicts at the tips they were made against.
 var ErrResolutionMismatch = errors.New("the resolutions don't match the conflicting files")
 
-// ErrConflictsUnresolvable means a conflict the browser can't express; its message names the cause.
 var ErrConflictsUnresolvable = errors.New("these conflicts can't be resolved in the browser")
 
-// ResolvePullConflicts merges base into head as one commit on head: the files only head changed carry over, and each
-// conflicting path takes its resolution. It is refused with ErrRefMoved when either tip is no longer the one the
-// resolutions were made against, and with ErrResolutionMismatch unless every conflicting path, and only those, is
-// resolved by a choice its kind allows. A refusal moves no ref.
+// ResolvePullConflicts merges base into head as one commit on head. It is refused with ErrRefMoved when either tip is
+// no longer the one the resolutions were made against. A refusal moves no ref.
 func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName, base, head string, baseTip, headTip plumbing.Hash, author GitAuthor, message string, resolutions []ConflictResolution, check RefCheck) (RefUpdate, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -355,7 +344,6 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName,
 	return RefUpdate{Branch: head, Old: headCommit.Hash, New: newHash}, nil
 }
 
-// applyResolutions writes each resolution into merged, refusing a set that isn't exactly the conflicting files.
 func applyResolutions(repo *gogit.Repository, merged map[string]mergeFile, sides conflictSides, files []ConflictFile, resolutions []ConflictResolution) error {
 	byPath := make(map[string]ConflictResolution, len(resolutions))
 	for _, r := range resolutions {

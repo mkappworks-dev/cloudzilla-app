@@ -1,5 +1,4 @@
-// release-new.js — the `releaseNewForm` Alpine component on the new-release page: creates the release,
-// then uploads the queued files one by one through window.CzReleaseAssets (release-assets.js).
+// Needs release-assets.js: the queued files upload through window.CzReleaseAssets.
 (() => {
   const csrf = () => (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 

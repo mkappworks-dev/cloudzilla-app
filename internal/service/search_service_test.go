@@ -37,7 +37,6 @@ func TestSearch_TypeSelectsEntityKinds(t *testing.T) {
 
 	svc := service.NewSearchService(store.NewSearchStore(db))
 
-	// SearchUsers matches username prefixes, so the user query is the seeded username.
 	cases := []struct {
 		typ                           string
 		repos, issues, pulls, userHit bool
@@ -151,7 +150,6 @@ func seedSearchRepos(t *testing.T, word string, n int) (*sql.DB, []int64) {
 	var ids []int64
 	for i := range n {
 		var id int64
-		// Older first, so the newest repo is the last one seeded.
 		if err := db.QueryRow(
 			`INSERT INTO repositories (owner_id, owner_name, name, private, created_at)
 			 VALUES ($1, $2, $3, false, NOW() - make_interval(hours => $4)) RETURNING id`,

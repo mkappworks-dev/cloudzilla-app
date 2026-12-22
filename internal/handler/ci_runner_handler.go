@@ -18,8 +18,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// A waiting claim first looks for a Job every claimPollEvery and backs off to claimPollMax, so a Job is picked up
-// within claimPollMax of being queued while an idle runner costs the database little.
+// Backs off so an idle runner costs the database little, while a Job still waits at most claimPollMax.
 const (
 	claimPollEvery = time.Second
 	claimPollMax   = 5 * time.Second
@@ -32,7 +31,6 @@ func bearerToken(r *http.Request) string {
 	return ""
 }
 
-// runnerAuth resolves the runner behind the request's token. A bad or revoked token is a 401 with no detail.
 func (h *Handler) runnerAuth(w http.ResponseWriter, r *http.Request) (*model.CIRunner, bool) {
 	runner, err := h.Services.CIRunner.Authenticate(r.Context(), bearerToken(r))
 	if errors.Is(err, service.ErrRunnerUnauthorized) {
@@ -54,7 +52,6 @@ func decodeRunnerBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-// RunnerRegister trades a one-time registration token, sent as the bearer, for a runner token.
 func (h *Handler) RunnerRegister(w http.ResponseWriter, r *http.Request) {
 	var req runnerapi.RegisterRequest
 	if !decodeRunnerBody(w, r, &req) {
@@ -73,8 +70,7 @@ func (h *Handler) RunnerRegister(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// RunnerClaim long-polls for a Job: 200 with the Job, or 204 when none turned up within ?wait= seconds. The runner
-// is authenticated again on every poll so a revoke ends the wait.
+// The runner is authenticated again on every poll so a revoke ends the wait.
 func (h *Handler) RunnerClaim(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerAuth(w, r)
 	if !ok {
@@ -137,7 +133,6 @@ func runnerJobID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
-// RunnerHeartbeat renews the Job's lease. continue=false tells the runner to stop: the Job was cancelled or finished.
 func (h *Handler) RunnerHeartbeat(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerAuth(w, r)
 	if !ok {
@@ -155,7 +150,6 @@ func (h *Handler) RunnerHeartbeat(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, runnerapi.HeartbeatResponse{Continue: cont})
 }
 
-// RunnerStep records the status of one Step of a Job.
 func (h *Handler) RunnerStep(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerAuth(w, r)
 	if !ok {
@@ -187,7 +181,6 @@ func (h *Handler) RunnerStep(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// RunnerFinish records the result of a Job.
 func (h *Handler) RunnerFinish(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerAuth(w, r)
 	if !ok {
@@ -214,7 +207,7 @@ func (h *Handler) RunnerFinish(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// registerCommand is what the runner host runs; labels were checked, so it is safe to paste.
+// labels were checked, so the command is safe to paste.
 func (h *Handler) registerCommand(token string, labels []string) string {
 	return "cz-runner register --server " + h.Cfg.Server.BaseURL + " --token " + token + " --labels " + strings.Join(labels, ",")
 }
@@ -225,7 +218,6 @@ func (h *Handler) issueRunnerToken(w http.ResponseWriter, r *http.Request, repo 
 	})
 }
 
-// registerRunnerToken parses the labels, mints a token with create and shows it once.
 func (h *Handler) registerRunnerToken(w http.ResponseWriter, r *http.Request, instance bool, org string, create func() (string, error)) {
 	labels, err := service.ParseRunnerLabels(r.FormValue("labels"))
 	if err != nil {
@@ -241,13 +233,11 @@ func (h *Handler) registerRunnerToken(w http.ResponseWriter, r *http.Request, in
 	h.render(w, r, fragments.RunnerToken(view.RunnerTokenFragData{Token: token, Command: h.registerCommand(token, labels), Instance: instance, Org: org}))
 }
 
-// CreateAdminRunnerToken handles POST /admin/runners/tokens: a one-time token for an instance runner.
 func (h *Handler) CreateAdminRunnerToken(w http.ResponseWriter, r *http.Request) {
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	h.issueRunnerToken(w, r, nil, claims.UserID)
 }
 
-// RevokeAdminRunner handles POST /admin/runners/{id}/revoke.
 func (h *Handler) RevokeAdminRunner(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerToRevoke(w, r)
 	if !ok || runner.Scope != model.RunnerScopeInstance {
@@ -282,7 +272,6 @@ func (h *Handler) runnerToRevoke(w http.ResponseWriter, r *http.Request) (*model
 	return runner, true
 }
 
-// manageableRepo resolves the settings repo for a runner action: unreadable looks missing, a non-manager gets 403.
 func (h *Handler) manageableRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, int64, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -300,8 +289,6 @@ func (h *Handler) manageableRepo(w http.ResponseWriter, r *http.Request) (*model
 	return repo, claims.UserID, true
 }
 
-// CreateRepoRunnerToken handles POST /{owner}/{repo}/settings/runners/tokens: a one-time token for a runner that
-// serves this repository only.
 func (h *Handler) CreateRepoRunnerToken(w http.ResponseWriter, r *http.Request) {
 	repo, userID, ok := h.manageableRepo(w, r)
 	if !ok {
@@ -310,7 +297,6 @@ func (h *Handler) CreateRepoRunnerToken(w http.ResponseWriter, r *http.Request) 
 	h.issueRunnerToken(w, r, repo, userID)
 }
 
-// RevokeRepoRunner handles POST /{owner}/{repo}/settings/runners/{id}/revoke.
 func (h *Handler) RevokeRepoRunner(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.manageableRepo(w, r)
 	if !ok {

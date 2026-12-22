@@ -139,7 +139,6 @@ func dependencyRevision(scan *model.DependencyScan, repo *model.Repository) view
 	}
 }
 
-// groupDependencies groups rows by manager; verdicts, aligned with deps, is nil while no advisory feed is loaded.
 func groupDependencies(deps []model.RepoDependency, verdicts []service.AdvisoryVerdict, manifests map[string]string, repo *model.Repository, cfg config.AdvisoriesConfig) []components.DependencyGroupData {
 	byMgr := map[string][]components.DependencyRow{}
 	for i, d := range deps {
@@ -206,7 +205,7 @@ func dependencyAdvisory(mgr string, v service.AdvisoryVerdict, cfg config.Adviso
 
 var severityOrder = []string{model.SeverityCritical, model.SeverityHigh, model.SeverityModerate, model.SeverityLow, model.SeverityUnknown}
 
-// advisorySummary counts over every dependency, before any filter; advisories are counted once each by OSV id.
+// Counts over every dependency, before any filter.
 func advisorySummary(deps []model.RepoDependency, verdicts []service.AdvisoryVerdict, feeds []model.AdvisoryFeed, cfg config.AdvisoriesConfig) view.DependencyAdvisorySummary {
 	s := view.DependencyAdvisorySummary{FeedLoaded: len(feeds) > 0, StaleAfter: cfg.StaleAfter}
 	severityOf := map[string]string{}
@@ -249,7 +248,6 @@ func advisorySummary(deps []model.RepoDependency, verdicts []service.AdvisoryVer
 	return s
 }
 
-// vulnerableGroups keeps only rows with a matched advisory, and drops groups left empty.
 func vulnerableGroups(groups []components.DependencyGroupData) []components.DependencyGroupData {
 	out := groups[:0]
 	for _, g := range groups {

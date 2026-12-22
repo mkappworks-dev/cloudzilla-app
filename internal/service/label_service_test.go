@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for LabelService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -11,8 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newLabelSvc builds a LabelService backed by the test database and seeds an owner
-// and public repo. Returns the service, ownerName, and repoName.
 func newLabelSvc(t *testing.T) (*service.LabelService, string, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -31,8 +27,6 @@ func newLabelSvc(t *testing.T) (*service.LabelService, string, string) {
 	return svc, ownerName, repoName
 }
 
-// TestLabelService_Create_AssignsID verifies that Create inserts a label for a
-// repository and returns it with a non-zero ID.
 func TestLabelService_Create_AssignsID(t *testing.T) {
 	svc, owner, repo := newLabelSvc(t)
 
@@ -48,8 +42,6 @@ func TestLabelService_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestLabelService_ListByRepo_ReturnsCreatedLabel verifies that ListByRepo returns all
-// labels that were created for the repository.
 func TestLabelService_ListByRepo_ReturnsCreatedLabel(t *testing.T) {
 	svc, owner, repo := newLabelSvc(t)
 
@@ -66,8 +58,6 @@ func TestLabelService_ListByRepo_ReturnsCreatedLabel(t *testing.T) {
 	}
 }
 
-// TestLabelService_Delete_RemovesLabel verifies that Delete removes a label so that
-// it no longer appears in ListByRepo.
 func TestLabelService_Delete_RemovesLabel(t *testing.T) {
 	svc, owner, repo := newLabelSvc(t)
 
@@ -91,8 +81,6 @@ func TestLabelService_Delete_RemovesLabel(t *testing.T) {
 	}
 }
 
-// TestLabelService_Create_DuplicateName_Error verifies that creating two labels with
-// the same name in the same repository returns an error (labels must be unique per repo).
 func TestLabelService_Create_DuplicateName_Error(t *testing.T) {
 	svc, owner, repo := newLabelSvc(t)
 

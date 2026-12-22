@@ -6,30 +6,29 @@ import (
 	"strings"
 )
 
-// CommitLine is one commit shown in a push activity row.
 type CommitLine struct {
 	SHA     string
 	Message string
 }
 
 type ActivityRowData struct {
-	Kind        string // "pr_opened", "pr_merged", "pr_closed", "issue_opened", "issue_closed", "comment", "push", "star", "release", "fork", "member_added"
+	Kind        string
 	Actor       string
-	RepoName    string // "owner/repo"
-	Ref         string // "#341" — inline on line 1; empty for star/fork/member/push
-	RefURL      string // link target for Ref
-	Title       string // line-2 subject text; empty when unavailable
-	When        string // pre-formatted relative
-	Branch      string       // push: branch name
-	Commits     []CommitLine // push: up to 3 commit summaries
-	CommitTotal int          // push: total commits in the push
-	Quote       string       // comment: body snippet
-	Grouped     bool         // push: several pushes folded into one row
-	Compact     bool         // narrow rail: no card padding, hover or trailing icon
-	Count       int          // identical adjacent events folded into this row; 0 or 1 shows no count
-	MoreRepos   []string     // star: the actor's other repositories starred in the same run
-	WhenISO     string       // machine-readable newest time for <time datetime>
-	WhenTitle   string       // tooltip: the oldest time of a folded run
+	RepoName    string
+	Ref         string
+	RefURL      string
+	Title       string
+	When        string
+	Branch      string
+	Commits     []CommitLine
+	CommitTotal int
+	Quote       string
+	Grouped     bool
+	Compact     bool
+	Count       int
+	MoreRepos   []string
+	WhenISO     string
+	WhenTitle   string
 }
 
 templ ActivityRow(a ActivityRowData) {
@@ -142,7 +141,6 @@ func activityVerb(kind string) string {
 	return "updated"
 }
 
-// A star or fork acts on the repo itself: "starred acme/bar", not "starred in".
 func activityRepoJoin(kind string) string {
 	if kind == "star" || kind == "fork" {
 		return " "

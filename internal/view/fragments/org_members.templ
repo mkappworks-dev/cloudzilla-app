@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// OrgPeopleTotal is the People heading's count; a member change on that tab sends it out of band.
 templ OrgPeopleTotal(n int, oob bool) {
 	<span id="org-people-total" class="font-normal text-muted-foreground" if oob { hx-swap-oob="true" }>· { strconv.Itoa(n) }</span>
 }
@@ -135,7 +134,6 @@ templ orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) {
 	}
 }
 
-// OrgInviteMemberDialog adds a member by username; the added member appears in list, which the response replaces.
 templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, list view.OrgMembersFragData, teams []model.Team) {
 	@components.Dialog("invite-member-dialog") {
 		<form
@@ -219,7 +217,6 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 	}
 }
 
-// UsernameOptions is the body of a handle field's <datalist>.
 templ UsernameOptions(names []string) {
 	for _, n := range names {
 		<option value={ n }></option>

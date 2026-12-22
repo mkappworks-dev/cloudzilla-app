@@ -13,8 +13,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport"
 )
 
-// defaultImportBranch prefers the source's HEAD target, then main, then the
-// first branch by name.
 func defaultImportBranch(refs []*plumbing.Reference) (string, error) {
 	var head plumbing.ReferenceName
 	branches := map[plumbing.ReferenceName]bool{}
@@ -43,8 +41,6 @@ func defaultImportBranch(refs []*plumbing.Reference) (string, error) {
 	return names[0], nil
 }
 
-// cloneForImport fetches src's branches and tags into a new bare repo at dir,
-// points HEAD at the source's default branch and returns that branch.
 func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMethod, progress io.Writer) (string, error) {
 	repo, err := gogit.PlainInit(dir, true)
 	if err != nil {

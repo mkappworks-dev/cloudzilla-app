@@ -14,8 +14,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Account creation is rate limited per client IP so /register can't be used to
-// probe many emails for existing accounts.
+// Per client IP, so /register can't be used to probe many emails for existing accounts.
 const (
 	accountCreationLimit  = 10
 	accountCreationWindow = 15 * time.Minute
@@ -55,7 +54,6 @@ const (
 	requestHighlightTime  = time.Second
 )
 
-// New registers all application routes and returns the configured chi router.
 func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.Handler, error) {
 	trustedProxies, err := middleware.ParseTrustedProxies(cfg.Server.TrustedProxies)
 	if err != nil {
@@ -64,7 +62,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r := chi.NewRouter()
 	h := handler.New(services, cfg)
 
-	// Global middleware
 	r.Use(middleware.Metrics)
 	r.Use(chiMiddleware.RequestID)
 	// One instance, so the page and API search routes draw on the same per-client budget.
@@ -109,24 +106,20 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	optAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, adminMode)
 	// Git transport never honours admin mode: it is for the web UI only.
 	gitAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions)
-	apiBodyLimit := middleware.MaxBodySize(1 << 20) // 1 MB
+	apiBodyLimit := middleware.MaxBodySize(1 << 20)
 	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
 	r.Use(middleware.RepoAlias(services.Repo, optAuthMW))
 
 	superadminMW := middleware.RequireSuperadmin(h.Forbidden)
 
-	// Custom 404 handler — branded HTML page for site requests, JSON for API.
 	r.NotFound(h.NotFound)
 
-	// Setup route (first-run wizard)
 	r.Get("/setup", h.PageSetup)
 	r.Post("/setup", h.PageSetupSubmit)
 
-	// Invite routes
 	r.Get("/invite/{token}", h.PageInvite)
 	r.With(middleware.RateLimit(accountCreationLimit, accountCreationWindow)).Post("/invite/{token}", h.PageInviteSubmit)
 
-	// Admin routes
 	r.With(authMW, superadminMW).Get("/admin/settings", h.PageAdminSettings)
 	r.With(authMW, superadminMW).Get("/admin/users", h.PageAdminUsers)
 	r.With(authMW, superadminMW).Get("/admin/users/{username}", h.PageAdminUser)
@@ -145,14 +138,12 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/admin/mode", h.EnterAdminMode)
 	r.With(authMW).Post("/admin/mode/leave", h.LeaveAdminMode)
 
-	// Search
 	r.With(optAuthMW).Get("/search", h.PageSearch)
 	r.With(optAuthMW).Get("/search/code", h.PageCodeSearch)
 	r.With(optAuthMW).Get("/search/suggest", h.SearchSuggest)
 	r.With(optAuthMW).Get("/search/palette", h.PaletteResults)
 	r.With(optAuthMW).Get("/search/palette/files", h.PaletteFiles)
 
-	// Page routes
 	r.With(optAuthMW).Get("/", h.PageHome)
 	r.With(optAuthMW).Get("/explore", h.PageExplore)
 	r.With(optAuthMW).Get("/terms", h.PageTerms)
@@ -210,7 +201,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Get("/{owner}/gists", handler.MovedToProfileTab("gists"))
 	r.Get("/{owner}/stars", handler.MovedToProfileTab("stars"))
 
-	// OAuth 2.0 authorization code flow
 	r.With(optAuthMW).Get("/oauth/authorize", h.PageOAuthAuthorize)
 	r.With(authMW).Post("/oauth/authorize", h.ConfirmAuthorize)
 	r.Post("/oauth/token", h.TokenEndpoint)
@@ -222,7 +212,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/login/device/approve", h.PageDeviceApproveRedirect)
 	r.With(authMW).Post("/login/device/approve", h.DeviceApprove)
 
-	// Gist page routes
 	r.With(optAuthMW).Get("/gists", h.PageGists)
 	r.With(authMW).Get("/gists/new", h.PageGistNew)
 	r.With(optAuthMW).Get("/gists/{id}", h.PageGistDetail)
@@ -230,7 +219,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/gists/{id}/raw/*", h.RawGistFile)
 	r.With(optAuthMW).Get("/gists/{id}/archive.zip", h.GistArchive)
 
-	// Gist API routes
 	r.Route("/api/gists", func(r chi.Router) {
 		r.Use(apiBodyLimit)
 		r.With(authMW).Post("/", h.CreateGist)
@@ -243,7 +231,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Post("/{id}/comments", h.CreateGistComment)
 	})
 
-	// Account-level cross-repo pages
 	r.With(authMW).Get("/repos", h.PageAccountRepos)
 	r.With(authMW).Get("/repos/new", h.PageNewRepo)
 	r.With(authMW).Get("/repos/import", h.PageImportRepo)
@@ -254,7 +241,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/attention", h.PageAttention)
 	r.With(authMW).Get("/stars", h.PageAccountStars)
 
-	// Topic explore page
 	r.With(optAuthMW).Get("/topic/{name}", h.PageTopic)
 
 	r.With(optAuthMW).Get("/{owner}", h.PageUser)
@@ -328,7 +314,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/milestones/{number}", h.PageMilestoneDetail)
 	r.With(authMW).Post("/{owner}/{repo}/milestones/{number}", h.PageMilestoneDetailAction)
 	r.With(optAuthMW).Get("/{owner}/{repo}/issues", h.PageIssues)
-	// Issue and PR creation pages
 	r.With(authMW).Get("/{owner}/{repo}/issues/new", h.PageNewIssue)
 	r.With(authMW).Post("/{owner}/{repo}/issues/new", h.PageNewIssueSubmit)
 	r.With(authMW).Post("/{owner}/{repo}/issues/bulk", h.BulkIssues)
@@ -398,19 +383,16 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Post("/{owner}/{repo}/security/secrets/{number}/reopen", h.ReopenSecretAlert)
 	r.With(optAuthMW).Post("/{owner}/{repo}/security/secrets/{number}/allow", h.AllowSecretAlert)
 
-	// OAuth routes
 	r.Get("/auth/google", h.GoogleOAuthBegin)
 	// Link mode needs the session; login mode ignores it.
 	r.With(optAuthMW).Get("/auth/google/callback", h.GoogleOAuthCallback)
 
-	// SSO auth endpoints
 	r.With(middleware.RateLimit(loginAttemptLimit, loginAttemptWindow)).Post("/auth/ldap", h.LDAPLogin)
 	r.Get("/auth/saml", h.InitiateSAML)
 	r.Post("/auth/saml/callback", h.SAMLCallback)
 	r.Get("/auth/saml/metadata", h.SAMLMetadata)
 	r.Get("/auth/saml/return", h.SAMLReturn)
 
-	// Auth routes
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apiBodyLimit)
 		r.With(middleware.RateLimit(loginAttemptLimit, loginAttemptWindow)).Post("/login", h.Login)
@@ -421,7 +403,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 
 	r.With(authMW).Get("/api/user", h.GetCurrentUser)
 
-	// User routes
 	r.Route("/api/users", func(r chi.Router) {
 		r.Use(optAuthMW)
 		r.Get("/{username}", h.GetUser)
@@ -432,7 +413,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Delete("/{username}/follow", h.UnfollowUser)
 	})
 
-	// Org routes
 	r.Route("/api/orgs", func(r chi.Router) {
 		r.Use(optAuthMW, apiBodyLimit)
 		r.With(authMW).Post("/", h.CreateOrg)
@@ -483,7 +463,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW, middleware.MaxBodySize(cfg.Packages.MaxFileBytes+handler.GenericUploadBodyOverhead)).
 		Put("/api/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.UploadGenericFile)
 
-	// Repo routes
 	r.Route("/api/repos", func(r chi.Router) {
 		r.Use(optAuthMW, apiBodyLimit)
 		r.Get("/{owner}/{repo}/packages", h.ListPackages)
@@ -509,7 +488,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.Get("/{owner}/{repo}/actions/runs/{number}/artifacts", h.ListWorkflowArtifacts)
 		}
 
-		// Issues
 		r.Route("/{owner}/{repo}/issues", func(r chi.Router) {
 			r.Get("/", h.ListIssues)
 			r.With(authMW).Post("/", h.CreateIssue)
@@ -532,47 +510,38 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{number}/comments/{commentID}", h.DeleteComment)
 		})
 
-		// Labels
 		r.Route("/{owner}/{repo}/labels", func(r chi.Router) {
 			r.Get("/", h.ListLabels)
 			r.With(authMW).Post("/", h.CreateLabel)
 			r.With(authMW).Delete("/{id}", h.DeleteLabel)
 		})
 
-		// Issue labels
 		r.With(authMW).Post("/{owner}/{repo}/issues/{number}/labels/{labelID}", h.AddIssueLabel)
 		r.With(authMW).Delete("/{owner}/{repo}/issues/{number}/labels/{labelID}", h.RemoveIssueLabel)
 
-		// Pull request labels
 		r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/labels/{labelID}", h.AddPullLabel)
 		r.With(authMW).Delete("/{owner}/{repo}/pulls/{number}/labels/{labelID}", h.RemovePullLabel)
 
-		// Thread subscriptions
 		r.With(authMW).Put("/{owner}/{repo}/issues/{number}/subscription", h.SetIssueSubscription)
 		r.With(authMW).Put("/{owner}/{repo}/pulls/{number}/subscription", h.SetPullSubscription)
 		r.With(authMW).Put("/{owner}/{repo}/discussions/{number}/subscription", h.SetDiscussionSubscription)
 
-		// Pull request ↔ issue links
 		r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/linked-issues/{issueNumber}", h.LinkPullIssue)
 		r.With(authMW).Delete("/{owner}/{repo}/pulls/{number}/linked-issues/{issueNumber}", h.UnlinkPullIssue)
 
-		// Assignees
 		r.With(authMW).Post("/{owner}/{repo}/issues/{number}/assignees", h.AddIssueAssignee)
 		r.With(authMW).Delete("/{owner}/{repo}/issues/{number}/assignees", h.RemoveIssueAssignee)
 		r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/assignees", h.AddPullAssignee)
 		r.With(authMW).Delete("/{owner}/{repo}/pulls/{number}/assignees", h.RemovePullAssignee)
 
-		// Stars
 		r.With(authMW).Post("/{owner}/{repo}/star", h.StarRepo)
 		r.With(authMW).Delete("/{owner}/{repo}/star", h.UnstarRepo)
 		r.With(optAuthMW).Get("/{owner}/{repo}/stargazers", h.ListStargazers)
 
-		// Watch
 		r.With(authMW).Put("/{owner}/{repo}/watch", h.WatchRepo)
 		r.With(authMW).Delete("/{owner}/{repo}/watch", h.UnwatchRepo)
 		r.With(optAuthMW).Get("/{owner}/{repo}/watch", h.GetWatchButton)
 
-		// Branches and tags
 		r.With(authMW).Get("/{owner}/{repo}/mirror", h.GetMirror)
 		r.With(authMW).Patch("/{owner}/{repo}/mirror", h.UpdateMirror)
 		r.With(authMW).Delete("/{owner}/{repo}/mirror", h.StopMirror)
@@ -595,7 +564,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Post("/{owner}/{repo}/tags", h.CreateTag)
 		r.With(authMW).Delete("/{owner}/{repo}/tags", h.DeleteTag)
 
-		// Pull requests
 		r.Route("/{owner}/{repo}/pulls", func(r chi.Router) {
 			r.Get("/", h.ListPulls)
 			r.With(authMW).Post("/", h.CreatePull)
@@ -616,7 +584,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{number}/comments/{commentID}", h.DeleteComment)
 			r.Get("/{number}/line_comments", h.ListLineComments)
 			r.With(authMW).Post("/{number}/line_comments", h.CreateLineComment)
-			// /form must be before /{id} to avoid chi wildcard conflict
 			r.With(authMW).Get("/{number}/line_comments/form", h.GetLineCommentForm)
 			r.With(authMW).Patch("/{number}/line_comments/{id}", h.UpdateLineComment)
 			r.With(authMW).Delete("/{number}/line_comments/{id}", h.DeleteLineComment)
@@ -628,7 +595,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{number}/viewed_files", h.UnmarkFileViewed)
 		})
 
-		// Webhooks
 		r.Route("/{owner}/{repo}/hooks", func(r chi.Router) {
 			r.Use(optAuthMW)
 			r.Get("/", h.ListWebhooks)
@@ -639,7 +605,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Post("/{id}/redeliver", h.RedeliverWebhook)
 		})
 
-		// Collaborators
 		r.Route("/{owner}/{repo}/collaborators", func(r chi.Router) {
 			r.Use(optAuthMW)
 			r.Get("/", h.ListCollaborators)
@@ -647,7 +612,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/", h.RemoveCollaborator)
 		})
 
-		// Releases — /releases/latest must be before /releases/{id}
 		r.Route("/{owner}/{repo}/releases", func(r chi.Router) {
 			r.Get("/", h.ListReleases)
 			r.With(authMW).Post("/", h.CreateRelease)
@@ -664,12 +628,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{id}/assets/{assetID}", h.DeleteReleaseAsset)
 		})
 
-		// Commit statuses
 		r.With(authMW).Post("/{owner}/{repo}/statuses/{sha}", h.CreateStatus)
 		r.Get("/{owner}/{repo}/statuses/{sha}", h.ListStatuses)
 		r.Get("/{owner}/{repo}/commits/{sha}/status", h.GetCombinedStatus)
 
-		// Milestones
 		r.Route("/{owner}/{repo}/milestones", func(r chi.Router) {
 			r.Get("/", h.ListMilestones)
 			r.With(authMW).Post("/", h.CreateMilestone)
@@ -684,34 +646,25 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Patch("/{number}/due", h.EditMilestoneDue)
 		})
 
-		// Milestone sidebar for issues and PRs
 		r.With(authMW).Post("/{owner}/{repo}/issues/{number}/milestone", h.SetIssueMilestone)
 		r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/milestone", h.SetPullMilestone)
 
-		// Fork
 		r.With(authMW).Post("/{owner}/{repo}/fork", h.ForkRepo)
 
-		// Ownership transfer
 		r.With(authMW).Post("/{owner}/{repo}/transfer", h.TransferRepo)
 		r.With(authMW).Delete("/{owner}/{repo}/transfer", h.CancelRepoTransfer)
 
-		// Soft-delete restore
 		r.With(authMW).Post("/{owner}/{repo}/restore", h.RestoreRepo)
 
-		// Archive / unarchive
 		r.With(authMW).Post("/{owner}/{repo}/archive", h.ArchiveRepo)
 		r.With(authMW).Post("/{owner}/{repo}/unarchive", h.UnarchiveRepo)
 
-		// Delete
 		r.With(authMW).Post("/{owner}/{repo}/delete", h.DeleteRepo)
 
-		// Template
 		r.With(authMW).Patch("/{owner}/{repo}/template", h.SetRepoTemplate)
 
-		// Create from template
 		r.With(authMW).Post("/from-template", h.CreateFromTemplate)
 
-		// Deploy keys
 		r.Route("/{owner}/{repo}/keys", func(r chi.Router) {
 			r.Use(optAuthMW)
 			r.Get("/", h.ListDeployKeys)
@@ -719,11 +672,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{id}", h.DeleteDeployKey)
 		})
 
-		// Reactions
 		r.With(optAuthMW).Get("/{owner}/{repo}/comments/{id}/reactions", h.ListReactions)
 		r.With(authMW).Post("/{owner}/{repo}/comments/{id}/reactions", h.ToggleReaction)
 
-		// Branch protections
 		r.Route("/{owner}/{repo}/branches/protections", func(r chi.Router) {
 			r.Use(optAuthMW)
 			r.Get("/", h.ListBranchProtections)
@@ -732,7 +683,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{id}", h.DeleteBranchProtection)
 		})
 
-		// Projects
 		r.Route("/{owner}/{repo}/projects", func(r chi.Router) {
 			r.With(authMW).Post("/", h.CreateProject)
 			r.With(authMW).Patch("/{id}", h.UpdateProject)
@@ -748,16 +698,13 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Get("/{id}/card-targets", h.SearchCardTargets)
 		})
 
-		// Wiki
 		r.With(authMW).Post("/{owner}/{repo}/wiki/order", h.WikiSetPageOrder)
 		r.With(authMW).Post("/{owner}/{repo}/wiki/{slug}", h.CreateOrUpdateWikiPage)
 		r.With(authMW).Delete("/{owner}/{repo}/wiki/{slug}", h.DeleteWikiPage)
 
-		// Topics
 		r.With(authMW).Put("/{owner}/{repo}/topics", h.SetTopics)
 		r.With(optAuthMW).Get("/{owner}/{repo}/topics", h.GetTopicsFragment)
 
-		// Discussions
 		r.Route("/{owner}/{repo}/discussions", func(r chi.Router) {
 			r.With(authMW).Post("/", h.CreateDiscussion)
 			r.With(authMW).Post("/{number}/replies", h.CreateReply)
@@ -770,7 +717,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	// Admin API routes
 	r.Route("/api/admin", func(r chi.Router) {
 		r.Use(authMW, superadminMW, apiBodyLimit)
 		r.Post("/settings", h.UpdateSiteSetting)
@@ -797,7 +743,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/ip-allowlist/{id}/delete", h.DeleteIPAllowlistRule)
 	})
 
-	// Notification routes
 	r.Route("/api/notifications", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/read-all", h.MarkAllNotificationsRead)
@@ -810,7 +755,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/unread-count", h.GetUnreadCount)
 	})
 
-	// HTMX fragment endpoints
 	r.Route("/fragments", func(r chi.Router) {
 		r.Use(optAuthMW)
 		r.Get("/{owner}/{repo}/issues/{number}/comments", h.IssueCommentsFragment)
@@ -818,10 +762,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
 	})
 
-	// Markdown preview for editor Preview tabs
 	r.With(authMW, apiBodyLimit).Post("/api/markdown/preview", h.MarkdownPreview)
 
-	// SSH Key routes
 	r.Route("/api/user/keys", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListSSHKeys)
@@ -846,7 +788,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/{id}/restore", h.RestoreSSHSigningKey)
 	})
 
-	// Repository transfers offered to the signed-in user
 	r.Route("/api/user/transfers", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListRepoTransfers)
@@ -854,14 +795,12 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/{id}/decline", h.DeclineRepoTransfer)
 	})
 
-	// Personal Access Token routes
 	r.Route("/api/user/tokens", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/", h.CreateToken)
 		r.Delete("/{id}", h.DeleteToken)
 	})
 
-	// OAuth app API routes
 	r.Route("/api/oauth", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/apps", h.CreateOAuthApp)
@@ -877,12 +816,11 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Delete("/{id}", h.DeleteSavedReply)
 	})
 
-	// Security / TOTP routes
 	r.With(authMW).Post("/settings/security/setup", h.SetupTOTP)
 	r.With(authMW).Post("/api/user/totp/enable", h.EnableTOTP)
 	r.With(authMW).Post("/api/user/totp/disable", h.DisableTOTP)
 
-	// TOTP verification (no auth — reads cz_totp_pending cookie)
+	// No auth: these read the cz_totp_pending cookie.
 	r.Get("/auth/2fa", h.PageTOTPVerify)
 	r.Post("/auth/2fa/verify", h.VerifyTOTP)
 
@@ -934,8 +872,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.HandleFunc("/v2/*", h.RegistryDisabled)
 	}
 
-	// Static file serving — registered on explicit prefixes so chi's radix
-	// tree prefers these over the parameterized /{owner}/{repo} routes.
+	// Explicit prefixes, so chi's radix tree prefers these over the parameterized /{owner}/{repo} routes.
 	staticFS, _ := fs.Sub(frontend, "frontend")
 	staticAssets, err := assets.New(staticFS)
 	if err != nil {
@@ -946,8 +883,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Handle("/htmx.min.js", staticAssets)
 	r.Handle("/alpine.min.js", staticAssets)
 
-	// Serve the SVG favicon for the legacy /favicon.ico path that some browsers
-	// and bots auto-request even when <link rel="icon"> is declared.
+	// Some browsers and bots request /favicon.ico even when <link rel="icon"> is declared.
 	faviconBytes, _ := fs.ReadFile(staticFS, "static/favicon.svg")
 	r.Get("/favicon.ico", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
@@ -969,7 +905,7 @@ const (
 // ProbePaths are answered outside chi, so the route walk can't see them to check they're reserved.
 func ProbePaths() []string { return []string{HealthzPath, ReadyzPath} }
 
-// probeMux answers probes ahead of all middleware: no log line, cookie, setup redirect, auth or rate limit.
+// Answers probes ahead of all middleware: no log line, cookie, setup redirect, auth or rate limit.
 type probeMux struct {
 	*chi.Mux
 	probes map[string]http.HandlerFunc

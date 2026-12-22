@@ -14,14 +14,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ListRefs returns all branches and tags for a repository. An annotated tag's
-// Hash is its tag object's: peeling costs an object read per tag, and most
-// callers only want names.
+// An annotated tag's Hash is its tag object's: peeling costs an object read per tag, and most callers only want names.
 func (s *CodeService) ListRefs(ctx context.Context, owner, repoName, defaultBranch string) (*RefsResult, error) {
 	return s.listRefs(ctx, owner, repoName, defaultBranch, false)
 }
 
-// ListRefsPeeled is ListRefs with each tag's Hash peeled to the commit it tags.
 func (s *CodeService) ListRefsPeeled(ctx context.Context, owner, repoName, defaultBranch string) (*RefsResult, error) {
 	return s.listRefs(ctx, owner, repoName, defaultBranch, true)
 }
@@ -89,7 +86,6 @@ func (s *CodeService) listRefs(ctx context.Context, owner, repoName, defaultBran
 	return &RefsResult{Branches: branches, Tags: tags}, nil
 }
 
-// HasBranch reports whether name is a branch; unlike ResolveRef, a tag or SHA doesn't count.
 func (s *CodeService) HasBranch(ctx context.Context, owner, repoName, name string) bool {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -99,10 +95,8 @@ func (s *CodeService) HasBranch(ctx context.Context, owner, repoName, name strin
 	return err == nil
 }
 
-// SplitRefPath splits a URL's "<ref>/<path>" tail, where a ref like feature/x
-// spans several segments. The longest branch or tag ending at a segment
-// boundary wins; otherwise the first segment is the ref, so SHAs and unknown
-// refs resolve (or fail) as before.
+// The longest branch or tag ending at a segment boundary wins, since a ref like feature/x spans segments. Otherwise the
+// first segment is the ref, so SHAs and unknown refs still resolve (or fail).
 func (s *CodeService) SplitRefPath(ctx context.Context, owner, repoName, refPath string) (ref, path string) {
 	ref, path, _ = strings.Cut(refPath, "/")
 	if path == "" {
@@ -131,7 +125,6 @@ func (s *CodeService) SplitRefPath(ctx context.Context, owner, repoName, refPath
 	return ref, path
 }
 
-// CreateBranch creates a new branch pointing to the resolved fromRef commit.
 func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, fromRef string) error {
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return err
@@ -151,7 +144,7 @@ func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, f
 	return repo.Storer.SetReference(ref)
 }
 
-// CreateBranchAt creates branch name at hash, which must name a commit already in the repository.
+// hash must name a commit already in the repository.
 func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name string, hash plumbing.Hash) error {
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return err
@@ -169,7 +162,6 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name 
 	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
 }
 
-// RefHash returns what the full ref name points at, or "" when it is missing.
 func (s *CodeService) RefHash(ctx context.Context, owner, repoName string, name plumbing.ReferenceName) string {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -182,7 +174,6 @@ func (s *CodeService) RefHash(ctx context.Context, owner, repoName string, name 
 	return ref.Hash().String()
 }
 
-// DeleteBranch removes the named branch reference.
 func (s *CodeService) DeleteBranch(ctx context.Context, owner, repoName, name string) error {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -201,7 +192,6 @@ func (s *CodeService) DeleteBranchAt(ctx context.Context, owner, repoName, name 
 	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(name), at, plumbing.ZeroHash)
 }
 
-// CreateTag creates a new lightweight tag pointing to the resolved fromRef commit.
 func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, fromRef string) error {
 	if err := gitref.ValidateName(name); err != nil {
 		return err
@@ -221,7 +211,6 @@ func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, from
 	return repo.Storer.SetReference(ref)
 }
 
-// DeleteTag removes the named tag reference.
 func (s *CodeService) DeleteTag(ctx context.Context, owner, repoName, name string) error {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -230,8 +219,6 @@ func (s *CodeService) DeleteTag(ctx context.Context, owner, repoName, name strin
 	return repo.Storer.RemoveReference(plumbing.NewTagReferenceName(name))
 }
 
-// GetCodeOwners reads the CODEOWNERS file from the default branch and returns parsed rules.
-// Returns an empty slice (not an error) when no CODEOWNERS file exists.
 func (s *CodeService) GetCodeOwners(ctx context.Context, owner, repoName, defaultBranch string) ([]model.CodeOwnerRule, error) {
 	var raw []byte
 	var err error
@@ -263,8 +250,6 @@ func (s *CodeService) GetCodeOwners(ctx context.Context, owner, repoName, defaul
 	return rules, nil
 }
 
-// MatchCodeOwners returns a de-duplicated list of owner usernames whose patterns
-// match any of the given changed files.
 func (s *CodeService) MatchCodeOwners(ctx context.Context, rules []model.CodeOwnerRule, changedFiles []string) []string {
 	seen := make(map[string]bool)
 	var owners []string
@@ -320,7 +305,6 @@ func codeOwnerMatches(pattern, file string) bool {
 	return err == nil && ok
 }
 
-// parentDirs lists file's parent directories, outermost first: a/b/c.go gives a and a/b.
 func parentDirs(file string) []string {
 	parts := strings.Split(file, "/")
 	var out []string

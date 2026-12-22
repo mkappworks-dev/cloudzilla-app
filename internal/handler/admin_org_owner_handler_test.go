@@ -81,7 +81,6 @@ func TestAdminOrgOwner_AddNeedsSuperadminAndPassword(t *testing.T) {
 		t.Errorf("audit username = %q", username)
 	}
 
-	// The user page offers the action for each org the user solely owns.
 	testutil.Exec(t, db, `DELETE FROM org_members WHERE org_id = $1 AND user_id = $2`, orgID, newOwner)
 	page := adminRequest(t, h, http.MethodGet, "/admin/users/testuser_old_"+sfx, adminToken, nil)
 	if !strings.Contains(page.Body.String(), "/api/admin/orgs/testorg_"+sfx+"/owners") {

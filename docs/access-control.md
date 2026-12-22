@@ -911,10 +911,10 @@ matching emails. `OAuthLinkService` holds the rules; `ConnectGoogle`, `Disconnec
 
 **Connect** (`POST /settings/connected-accounts/google`, form `password` and `code`):
 
-1. Refused unless `oauth.google_client_id` is set, and unless the password (plus the TOTP code, when TOTP is on; backup
-   codes aren't accepted) is correct. A session alone is not enough, so a stolen session cannot plant a Google sign-in
-   that outlives it. Accounts without a password (created by Google, LDAP or SAML sign-up) cannot re-authenticate, so
-   they cannot connect.
+1. Refused unless `oauth.google_client_id` and `oauth.google_client_secret` are set, and unless the password (plus the
+   TOTP code, when TOTP is on; backup codes aren't accepted) is correct. A session alone is not enough, so a stolen
+   session cannot plant a Google sign-in that outlives it. Accounts without a password (created by Google, LDAP or SAML
+   sign-up) cannot re-authenticate, so they cannot connect.
 2. `BeginLink` stores a random 32-byte state for 5 minutes in `oauth_states` (migration 088), bound to the user and the
    purpose `link`. Only its SHA-256 is stored, and a newer connect replaces the user's pending one. The raw state goes
    into the `oauth_link_state` cookie (HttpOnly, `Path=/auth/google/callback`) and into Google's authorization URL,

@@ -2,19 +2,15 @@ package fragments
 
 import "github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 
-// AvatarControlData drives the upload and remove buttons beside an avatar on
-// a settings page.
 type AvatarControlData struct {
-	Name      string // initials fallback and alt text
+	Name      string
 	AvatarKey string
 	UploadURL string
 	RemoveURL string
-	// ErrorSlot is the id of the element that shows upload errors.
 	ErrorSlot string
 }
 
-// AvatarControl uploads as soon as a file is picked. It is its own form, so it
-// must sit outside the profile form: forms can't nest.
+// Its own form, so it must sit outside the profile form: forms can't nest.
 templ AvatarControl(d AvatarControlData) {
 	<div class="flex items-start gap-4" data-avatar-control>
 		@components.AvatarImage(d.Name, components.AvatarURL(d.AvatarKey), components.AvatarSizeXL, d.Name)

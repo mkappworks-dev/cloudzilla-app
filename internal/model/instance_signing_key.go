@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// InstanceSigningKey is a key the server signs its own commits with. Retired keys stay so older commits verify.
+// Retired keys stay so older commits verify.
 type InstanceSigningKey struct {
 	ID            int64      `db:"id"`
 	PublicKey     string     `db:"public_key"`

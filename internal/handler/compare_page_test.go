@@ -86,7 +86,6 @@ func TestComparePage_UnavailableHeadsAreIndistinguishable(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	f := forkWithBranch(t, db, api, reposRoot)
 	stranger := seedSignedInUser(t, db)
-	// The same fork, once private, must look exactly like one that was never there.
 	testutil.Exec(t, db, `UPDATE repositories SET private = true WHERE owner_name = $1 AND name = $2`, f.forker.name, f.forkName)
 
 	cases := map[string]string{

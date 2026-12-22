@@ -79,7 +79,6 @@ func newSSHPushEnv(t *testing.T, protection bool) *sshPushEnv {
 	return e
 }
 
-// push sends cmds and the client's pack, and returns the status of each ref.
 func (e *sshPushEnv) push(t *testing.T, c *testutil.PushClient, cmds ...*packp.Command) map[plumbing.ReferenceName]string {
 	t.Helper()
 	got := runSSH(t, e.addr, e.key, e.command, string(c.Request(cmds...)))

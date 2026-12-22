@@ -20,8 +20,8 @@ import (
 
 type RepoInitOptions struct {
 	AddREADME bool
-	Gitignore string // gitignore template name, "" = none
-	License   string // license key, "" = none
+	Gitignore string
+	License   string
 }
 
 func (o RepoInitOptions) any() bool {
@@ -41,8 +41,7 @@ func (s *RepoService) personalOwner(ctx context.Context, id int64, username stri
 	return owner, nil
 }
 
-// RepoTarget is the namespace a new repo lands in: OwnerID for a personal
-// repo, OrgID for an org repo.
+// OwnerID is set for a personal repo, OrgID for an org repo.
 type RepoTarget struct {
 	ActorID   int64
 	OwnerName string
@@ -52,8 +51,6 @@ type RepoTarget struct {
 
 var errTargetOwner = fmt.Errorf("you can create repositories only in your account or an organization you own: %w", ErrForbidden)
 
-// ResolveRepoTarget maps ownerName to the actor's own account (also for "")
-// or to an org the actor owns.
 func (s *RepoService) ResolveRepoTarget(ctx context.Context, actorID int64, actorUsername, ownerName string) (RepoTarget, error) {
 	if ownerName == "" || ownerName == actorUsername {
 		if _, err := s.personalOwner(ctx, actorID, actorUsername); err != nil {
@@ -124,8 +121,7 @@ func (s *RepoService) Create(ctx context.Context, ownerID int64, ownerUsername, 
 	return r, nil
 }
 
-// initBareRepo creates an empty bare repo whose HEAD names defaultBranch;
-// go-git would otherwise point it at master, which readers of HEAD then miss.
+// go-git would otherwise point HEAD at master, which readers of HEAD then miss.
 func initBareRepo(path, defaultBranch string) error {
 	_, err := gogit.PlainInitWithOptions(path, &gogit.PlainInitOptions{
 		Bare:        true,

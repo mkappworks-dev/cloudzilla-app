@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// Milestone represents an issue/PR milestone with a due date and progress tracking.
 type Milestone struct {
 	ID          int64      `db:"id"          json:"id"`
 	RepoID      int64      `db:"repo_id"     json:"repo_id"`
@@ -18,7 +17,7 @@ type Milestone struct {
 	ClosedCount int        `db:"-"           json:"closed_count"`
 }
 
-// Overdue reports whether an open milestone's due day has passed by now, both taken in UTC.
+// Both days are taken in UTC.
 func (m Milestone) Overdue(now time.Time) bool {
 	if m.State != "open" || m.DueDate == nil {
 		return false

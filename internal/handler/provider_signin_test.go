@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests for confirming with a fresh Google sign-in. They require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"net/http"
 	"net/http/httptest"
@@ -13,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// startSignIn posts the confirm button for u and returns the state, with the
-// cookies the browser now holds.
 func (e *linkEnv) startSignIn(u linkUser, returnTo string) (string, []*http.Cookie) {
 	e.t.Helper()
 	rr := e.post("/settings/reauth/google", u.session, url.Values{"return_to": {returnTo}})
@@ -51,8 +46,6 @@ func (e *linkEnv) createToken(u linkUser, cookies ...*http.Cookie) *httptest.Res
 	return rr
 }
 
-// An account that signs in with Google confirms by signing in there again; the
-// sign-in leaves a code that only this browser holds and that works once.
 func TestProviderSignIn_GoogleConfirmsOneChangeInThisBrowser(t *testing.T) {
 	e := newLinkEnv(t)
 	googleID := "g_signin_" + testutil.UniqueSuffix(t)
@@ -82,8 +75,6 @@ func TestProviderSignIn_GoogleConfirmsOneChangeInThisBrowser(t *testing.T) {
 	}
 }
 
-// Signing in with some other Google account confirms nothing, and a state is
-// good for one callback only.
 func TestProviderSignIn_GoogleRefusesAnotherAccountAndReplays(t *testing.T) {
 	e := newLinkEnv(t)
 	googleID := "g_signin_" + testutil.UniqueSuffix(t)
@@ -100,14 +91,12 @@ func TestProviderSignIn_GoogleRefusesAnotherAccountAndReplays(t *testing.T) {
 		t.Error("a spent state confirmed on its second callback")
 	}
 
-	// Another browser, without the state cookie, can't finish a sign-in this one started.
 	state, _ = e.startSignIn(u, "/settings")
 	if rr := e.signInCallback(u.session, state, nil); responseCookie(rr, "cz_reauth") != nil {
 		t.Error("a callback without the state cookie confirmed")
 	}
 }
 
-// An account with a password confirms with it, not a provider sign-in.
 func TestProviderSignIn_RefusedForPasswordAccounts(t *testing.T) {
 	e := newLinkEnv(t)
 	u := e.user()

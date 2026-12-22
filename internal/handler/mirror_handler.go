@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// mirrorBanner is nil for a repo that isn't a pull mirror.
 func (h *Handler) mirrorBanner(ctx context.Context, repo *model.Repository, canWrite, canManage bool) *view.MirrorBanner {
 	if !repo.IsMirror {
 		return nil
@@ -44,7 +43,6 @@ func (h *Handler) mirrorBanner(ctx context.Context, repo *model.Repository, canW
 	return b
 }
 
-// mirrorSyncBlocked says why no sync would run for repo, or "" when one would.
 func (h *Handler) mirrorSyncBlocked(repo *model.Repository) string {
 	switch {
 	case !h.Services.Mirror.Enabled():
@@ -55,7 +53,6 @@ func (h *Handler) mirrorSyncBlocked(repo *model.Repository) string {
 	return ""
 }
 
-// SyncMirror queues a sync of a pull mirror now.
 func (h *Handler) SyncMirror(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -114,7 +111,6 @@ type updateMirrorRequest struct {
 	Interval     *string `json:"interval"`
 }
 
-// mirrorRepo is the manageable mirror the request names, or false once it has answered.
 func (h *Handler) mirrorRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -146,8 +142,7 @@ func (h *Handler) GetMirror(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, mirrorResponse(m))
 }
 
-// UpdateMirror takes JSON, or the settings form, where an empty token keeps
-// the stored one.
+// Takes JSON, or the settings form, where an empty token keeps the stored one.
 func (h *Handler) UpdateMirror(w http.ResponseWriter, r *http.Request) {
 	repo, claims, ok := h.mirrorRepo(w, r)
 	if !ok {
@@ -213,7 +208,6 @@ func (h *Handler) mirrorFormError(w http.ResponseWriter, r *http.Request, msg st
 	writeError(w, http.StatusUnprocessableEntity, msg)
 }
 
-// StopMirror turns the mirror into a regular repository.
 func (h *Handler) StopMirror(w http.ResponseWriter, r *http.Request) {
 	repo, claims, ok := h.mirrorRepo(w, r)
 	if !ok {
@@ -239,7 +233,6 @@ func (h *Handler) StopMirror(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// mirrorSettings is nil for a repo that isn't a pull mirror.
 func (h *Handler) mirrorSettings(ctx context.Context, repo *model.Repository) *view.MirrorSettings {
 	if !repo.IsMirror {
 		return nil

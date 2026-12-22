@@ -12,7 +12,7 @@ import (
 
 const registryVersionHeader = "Docker-Distribution-API-Version"
 
-// RegistryToken is GET /v2/token: docker sends a personal access token as the Basic password, or nothing.
+// Docker sends a personal access token as the Basic password, or nothing.
 func (h *Handler) RegistryToken(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(registryVersionHeader, "registry/2.0")
 	var requested []service.RegistryScope
@@ -48,7 +48,6 @@ func (h *Handler) RegistryToken(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Registry serves every other /v2 path once RegistryAuth has admitted it.
 func (h *Handler) Registry(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(registryVersionHeader, "registry/2.0")
 	rest := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/v2"), "/")
@@ -68,7 +67,6 @@ func (h *Handler) Registry(w http.ResponseWriter, r *http.Request) {
 		map[string]string{"name": route.Name, "operation": string(route.Op)})
 }
 
-// RegistryDisabled answers the whole /v2 tree when registry.enabled is false.
 func (h *Handler) RegistryDisabled(w http.ResponseWriter, _ *http.Request) {
 	middleware.WriteRegistryError(w, http.StatusNotFound, service.RegCodeUnsupported, "the registry is disabled", nil)
 }

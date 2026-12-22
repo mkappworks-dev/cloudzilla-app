@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: form handlers must not echo store or driver errors. All
-// tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -79,9 +76,7 @@ func TestPageNewMilestoneSubmit_StoreError_GenericError(t *testing.T) {
 	assertContains(t, body, "Could not create the milestone")
 }
 
-// Milestone numbers are MAX(number)+1, so a concurrent create can take the
-// number this request computed and fail its insert with a unique violation
-// (SQLSTATE 23505). Holding that number in an open transaction makes the race
+// Milestone numbers are MAX(number)+1, so holding that number in an open transaction makes the unique-violation race
 // deterministic.
 func TestPageNewMilestoneSubmit_NumberTaken_GenericError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
@@ -110,8 +105,6 @@ func TestPageNewMilestoneSubmit_NumberTaken_GenericError(t *testing.T) {
 	assertContains(t, body, "Could not create the milestone")
 }
 
-// waitForLockWait returns once another session running a query that matches
-// pattern is blocked on a lock.
 func waitForLockWait(t *testing.T, db *sql.DB, pattern string) {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
@@ -141,8 +134,6 @@ func TestPageNewIssueSubmit_StoreError_GenericError(t *testing.T) {
 	assertContains(t, body, "Could not create the issue")
 }
 
-// The private checkbox is shown only to writers, so a non-writer reaches this
-// by crafting the POST or losing write access mid-form.
 func TestPageNewIssueSubmit_PrivateIssueByNonWriter_SaysSo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)

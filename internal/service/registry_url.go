@@ -10,8 +10,7 @@ import (
 
 var pipNameSeparatorsRe = regexp.MustCompile(`[-_.]+`)
 
-// canonicalPackageName is the name a package is matched and linked by: pip names get PEP 503 normalisation
-// (lowercase, runs of -_. to one -), every other manager's name is kept as written.
+// PEP 503: lowercase, with each run of -_. turned into one -.
 func canonicalPackageName(mgr, name string) string {
 	if mgr != "pip" {
 		return name
@@ -19,8 +18,6 @@ func canonicalPackageName(mgr, name string) string {
 	return pipNameSeparatorsRe.ReplaceAllString(strings.ToLower(name), "-")
 }
 
-// RegistryURL builds the registry page of a package with no request; false for an unknown manager or with external
-// links off.
 func RegistryURL(mgr, pkg string, cfg config.AdvisoriesConfig) (string, bool) {
 	if !cfg.ExternalLinks || pkg == "" {
 		return "", false

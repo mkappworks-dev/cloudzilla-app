@@ -158,7 +158,6 @@ templ PullNew(data view.PullNewData) {
 	}
 }
 
-// pullNewSidebarState is the reviewer and label pickers' Alpine state, with the summary line the phone layout shows.
 func pullNewSidebarState(data view.PullNewData, reviewersInit string) string {
 	labelNames := map[string]string{}
 	for _, l := range data.AllLabels {
@@ -169,7 +168,7 @@ func pullNewSidebarState(data view.PullNewData, reviewersInit string) string {
 		", summary() { const n = " + components.MetaNamesJS + ", s = " + components.MetaSummaryJS + "; return s([[n(this.reviewers), 'No reviewers'], [n(this.labels.map(id => this.labelNames[id] || id)), 'No labels']]) } }"
 }
 
-// pullNewMetaSummary is the summary line before Alpine takes it over: the reviewers preselected from the files changed.
+// The summary line before Alpine takes it over: the reviewers preselected from the files changed.
 func pullNewMetaSummary(data view.PullNewData) string {
 	return components.MetaSummary(
 		components.MetaGroup{Value: components.MetaNames(selectedReviewerList(data.Reviewer.All)), Empty: "No reviewers"},
@@ -177,8 +176,8 @@ func pullNewMetaSummary(data view.PullNewData) string {
 	)
 }
 
-// pullNewErrorShown is false when the summary under the pickers already says what a rejected submit reports, so the
-// message isn't stacked twice. Without branches the form and its summary aren't drawn, so the alert stays.
+// False when the summary under the pickers already says what a rejected submit reports, so the message isn't stacked twice.
+// Without branches the form and its summary aren't drawn, so the alert stays.
 func pullNewErrorShown(data view.PullNewData) bool {
 	if data.Error == "" {
 		return false
@@ -190,11 +189,9 @@ func pullNewErrorShown(data view.PullNewData) bool {
 	return len(data.Branches) == 0 || p == nil || !(p.ListFailed || p.Missing != "")
 }
 
-// pullNewPickerClass lets a long name wrap in the trigger select-enhance.js draws from the select's classes; its own
-// label span truncates.
+// Lets a long name wrap in the trigger select-enhance.js draws from the select's classes; its own label span truncates.
 const pullNewPickerClass = "h-auto min-h-9 text-sm font-mono [&>span]:whitespace-normal [&>span]:wrap-anywhere"
 
-// pullNewRetryURL keeps the branches the page was asked for.
 func pullNewRetryURL(data view.PullNewData) string {
 	q := url.Values{}
 	for name, v := range map[string]string{"base": data.Base, "head": data.Head, "head_repo": data.HeadRepo} {
@@ -215,8 +212,6 @@ func pullNewIntro(data view.PullNewData) string {
 	return "Choose a base and head branch — Cloudzilla will compare and let you create the request."
 }
 
-// pullNewHeadRepoSelect picks which repository of the fork network the head branch comes from. Changing it reloads
-// the page, because the head branch list belongs to the chosen repository.
 templ pullNewHeadRepoSelect(data view.PullNewData) {
 	<div class="space-y-1.5">
 		<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">
@@ -236,8 +231,6 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 	</div>
 }
 
-// pullNewBranchSelect renders one labelled branch <select> in the Compare fieldset, with the option matching current
-// pre-selected.
 templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
 	{{ invalid := pullCompareInvalidField(data.Preview) == id }}
 	<div class="flex flex-col gap-1.5">
@@ -273,7 +266,6 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 	</div>
 }
 
-// pullNewCompareURL is the read-only compare page for the branches currently picked.
 func pullNewCompareURL(data view.PullNewData, head string) string {
 	u := "/" + data.Owner + "/" + data.RepoName + "/compare/" + escapeBranchPath(data.Base)
 	if head == "" {
@@ -285,7 +277,6 @@ func pullNewCompareURL(data view.PullNewData, head string) string {
 	return u + "..." + data.HeadRepo + ":" + escapeBranchPath(head)
 }
 
-// escapeBranchPath escapes each segment of a branch name for a URL path but keeps its slashes.
 func escapeBranchPath(ref string) string {
 	parts := strings.Split(ref, "/")
 	for i, p := range parts {

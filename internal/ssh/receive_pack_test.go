@@ -31,9 +31,8 @@ var (
 	featureRef = plumbing.NewBranchReferenceName("feature")
 )
 
-// pushRepo is a repo served over SSH whose bare git repo has main and feature,
-// branched from one commit. mainPushed and featurePushed are commits on top of
-// each tip that no branch points at yet.
+// main and feature branch from one commit. mainPushed and featurePushed are commits on top of each tip that no branch
+// points at yet.
 type pushRepo struct {
 	db                        *sql.DB
 	id                        int64
@@ -86,8 +85,6 @@ func seedPushRepoWithQuota(t *testing.T, quota config.QuotaConfig) pushRepo {
 	return r
 }
 
-// receivePack pushes cmds as the repo owner, with a pack of the commits they
-// point at.
 func (r pushRepo) receivePack(t *testing.T, cmds ...*packp.Command) sshResult {
 	t.Helper()
 	var tips []plumbing.Hash
@@ -103,8 +100,7 @@ func (r pushRepo) receivePack(t *testing.T, cmds ...*packp.Command) sshResult {
 	return r.receivePackOf(t, pack.Bytes(), cmds...)
 }
 
-// receivePackOf pushes cmds and pack as the repo owner, asking for
-// report-status. Its stdout starts after the ref advertisement.
+// stdout starts after the ref advertisement.
 func (r pushRepo) receivePackOf(t *testing.T, pack []byte, cmds ...*packp.Command) sshResult {
 	t.Helper()
 	upd := packp.NewReferenceUpdateRequest()
@@ -167,8 +163,6 @@ func (r pushRepo) receivePackOf(t *testing.T, pack []byte, cmds ...*packp.Comman
 	return sshResult{stdout: stdout.String(), stderr: stderr.String(), status: exitStatus(t, command, err)}
 }
 
-// reportedRefs is the status of each ref in stdout, which must be only a
-// report status.
 func reportedRefs(t *testing.T, stdout string) map[plumbing.ReferenceName]string {
 	t.Helper()
 	r := strings.NewReader(stdout)
@@ -221,8 +215,6 @@ func TestReceivePack_FastForward_Applies(t *testing.T) {
 	assertRef(t, r, mainRef, r.mainPushed)
 }
 
-// go-git reports the unpack error's text, and an error storing the pushed
-// objects names paths on the server.
 func TestReceivePack_ObjectWriteFails_ErrorHidesServerPath(t *testing.T) {
 	r := seedPushRepo(t)
 	// go-git stages every received object in objects/pack before moving it
@@ -244,8 +236,6 @@ func TestReceivePack_ObjectWriteFails_ErrorHidesServerPath(t *testing.T) {
 	assertRef(t, r, mainRef, r.mainTip)
 }
 
-// git sends no pack when every command is a delete, and keeps stdin open until
-// it reads the status.
 func TestReceivePack_DeleteOnly_ReportsAndExits(t *testing.T) {
 	r := seedPushRepo(t)
 

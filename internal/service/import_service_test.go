@@ -180,7 +180,6 @@ func TestImport_StartEvictsOldFinishedJobs(t *testing.T) {
 	}
 }
 
-// gatedImportSource serves a repository that answers nothing until release is called.
 func gatedImportSource(t *testing.T) (cloneURL string, release func()) {
 	t.Helper()
 	handler := testutil.GitHTTPHandler(t, testutil.SeedSourceRepo(t).Dir, "", "")

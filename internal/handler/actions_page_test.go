@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// actionsEnv is a runner env with storage, a writer and a reader added to the repo, and the first Run's page paths.
 type actionsEnv struct {
 	*runnerEnv
 	writer, reader signedInUser
@@ -88,7 +87,6 @@ func TestActionsList_ShowsRunsAndTheTabToAReader(t *testing.T) {
 	e := newActionsEnv(t)
 	page := e.get(t, e.base(), e.reader.token, http.StatusOK)
 	mustContain(t, page, "add ci", "CI", `href="`+e.base()+`/runs/1"`, "Queued", `href="`+e.base()+`"`, "Commit statuses")
-	// A reader sees no Run workflow popover and no Approve.
 	mustNotContain(t, page, "Run a workflow by hand")
 }
 
@@ -98,7 +96,6 @@ func TestActionsList_FiltersByStatusAndSaysWhenNothingMatches(t *testing.T) {
 	page := e.get(t, e.base()+"?status=success", e.reader.token, http.StatusOK)
 	mustContain(t, page, "No runs match these filters.", "status Succeeded")
 	mustNotContain(t, page, `/runs/1"`)
-	// An unknown status is ignored rather than echoed.
 	mustNotContain(t, e.get(t, e.base()+"?status=%3Cscript%3E", e.reader.token, http.StatusOK), "<script>alert")
 }
 
@@ -108,7 +105,6 @@ func TestActionsList_EmptyRepoExplainsWorkflowsAndExternalStatuses(t *testing.T)
 	page := a.get(t, e.r.path+"/actions", e.r.owner.token, http.StatusOK)
 	mustContain(t, page, "No workflows in this repository yet", ".cloudzilla/workflows/", "Commit statuses",
 		`href="`+e.r.path+`/new/main/.cloudzilla/workflows?filename=ci.yml"`, "Copy the example workflow")
-	// With nothing to run or filter, the page leads with adding a workflow.
 	mustNotContain(t, page, "Run a workflow by hand", `aria-label="Filter runs"`)
 	// A filter in the address still shows the filters, so it can be cleared.
 	mustContain(t, a.get(t, e.r.path+"/actions?status=failure", e.r.owner.token, http.StatusOK), `aria-label="Filter runs"`)
@@ -173,9 +169,7 @@ func TestActionsTab_IsHiddenWhenRepoCIIsOffUnlessItHasRuns(t *testing.T) {
 func TestActionsRun_PageShowsGraphJobsAndQueuedNoRunnerState(t *testing.T) {
 	e := newActionsEnv(t)
 	page := e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
-	// The pushed workflow's label has no runner, so the Job says which label is missing.
 	mustContain(t, page, "Job graph", ">test<", ">build<", "No runner with label "+e.label, "Reported as", "Attempt")
-	// Reported as names the selected Job's own status, not the ci/<job> pattern.
 	mustContain(t, page, `Commit status <span class="font-mono break-all">ci/test</span>`)
 	mustNotContain(t, page, "ci/&lt;job&gt;")
 	mustNotContain(t, page, "Cancel run", "Re-run")
@@ -230,7 +224,6 @@ func TestActionsRun_ControlsNeedWriteAndHideBehindTheSameNotFound(t *testing.T) 
 	}
 	page := e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
 	mustContain(t, page, "Cancelled by "+e.writer.name)
-	// A second cancel is refused with words, not an error page.
 	rr = e.req(http.MethodPost, cancel, e.writer.token, nil)
 	if loc := rr.Header().Get("Location"); loc != e.base()+"/runs/1?err=finished" {
 		t.Errorf("second cancel went to %q", loc)
@@ -345,8 +338,6 @@ func TestActionsRun_PrivateRepoLooksMissingToAStranger(t *testing.T) {
 	}
 }
 
-// failedJobPage runs the claimed Job's two Steps with the given logs and ends it with the given result, then returns
-// the Job's page. Step 1 fails when result is "failure".
 func failedJobPage(t *testing.T, e *actionsEnv, step0, step1, result string) string {
 	t.Helper()
 	runnerTok := e.registerRunner(t, nil)

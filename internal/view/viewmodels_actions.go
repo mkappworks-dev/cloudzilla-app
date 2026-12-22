@@ -5,38 +5,32 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Statuses the Actions pages draw. A commit status of an external CI adds "error" and "pending" on top.
 const (
 	SourceWorkflows = "workflows"
 	SourceStatuses  = "statuses"
 )
 
-// RunRow is one Run in the list.
 type RunRow struct {
 	Number       int
 	URL          string
 	Title        string
 	WorkflowName string
 	Status       string
-	// Badge is a pill next to the title: "Approval required" or "Invalid workflow".
 	Badge        string
 	BadgeWarning bool
-	// Note is a warning under the title, such as the label no runner has.
-	Note string
-	// Trigger is "Push by daisy"; PullNumber and PullURL replace its first words when the Run came from a pull request.
-	Trigger    string
-	PullNumber int
-	PullURL    string
-	PullBy     string
-	Ref        string
-	SHA        string
-	SHAURL     string
-	Duration   string
-	When       string
-	CanApprove bool
+	Note         string
+	Trigger      string
+	PullNumber   int
+	PullURL      string
+	PullBy       string
+	Ref          string
+	SHA          string
+	SHAURL       string
+	Duration     string
+	When         string
+	CanApprove   bool
 }
 
-// ActionsFilter is the list's current filter values.
 type ActionsFilter struct {
 	Source   string
 	Workflow string
@@ -49,7 +43,6 @@ func (f ActionsFilter) Active() bool {
 	return f.Workflow != "" || f.Branch != "" || f.Status != "" || f.Event != ""
 }
 
-// DispatchData is the Run workflow popover.
 type DispatchData struct {
 	Workflows []service.DispatchWorkflow
 	Branches  []string
@@ -58,7 +51,6 @@ type DispatchData struct {
 	Action    string
 }
 
-// ParseFailureBanner warns that a workflow file did not parse on its latest Run.
 type ParseFailureBanner struct {
 	File string
 	URL  string
@@ -66,7 +58,6 @@ type ParseFailureBanner struct {
 	Ref  string
 }
 
-// ActionsData is the view model for GET /{owner}/{repo}/actions.
 type ActionsData struct {
 	BasePage
 	// Flash is the sentence for a refused control, from a fixed set keyed by ?err=.
@@ -84,31 +75,24 @@ type ActionsData struct {
 	// HasRuns is true once the repo has any Run, so an empty page with filters means "no match".
 	HasRuns bool
 	// Legacy is the /checks page of an Instance with CI off: statuses only, no filters or controls.
-	Legacy bool
-	// RepoCIOff says the repo's CI switch is off.
+	Legacy    bool
 	RepoCIOff bool
 	CanWrite  bool
 	CanManage bool
-	// NoRunner is true when no runner can serve the repo; only a manager sees the hint.
-	NoRunner bool
-	Dispatch *DispatchData
-	Failure  *ParseFailureBanner
+	NoRunner  bool
+	Dispatch  *DispatchData
+	Failure   *ParseFailureBanner
 	// HasWorkflowFiles says the default branch holds a workflow file; the handler looks only when there are no Runs.
 	HasWorkflowFiles bool
-	// NewWorkflowURL opens Add a file at .cloudzilla/workflows/ci.yml on the default branch; empty for a reader.
-	NewWorkflowURL string
+	NewWorkflowURL   string
 }
 
-// NothingToFilter is the first page of Runs of a repository that has none, with no filter set: the filters would
-// narrow an empty list, so the page leaves them out.
 func (d ActionsData) NothingToFilter() bool {
 	return !d.Legacy && d.Filter.Source != SourceStatuses && !d.Filter.Active() && !d.HasRuns && d.PrevURL == ""
 }
 
-// NoWorkflows is a repository with no Runs and no workflow file, so the page leads with adding one, not Run workflow.
 func (d ActionsData) NoWorkflows() bool { return d.NothingToFilter() && !d.HasWorkflowFiles }
 
-// JobView is one Job in the graph, the nav and the selected-job header.
 type JobView struct {
 	ID       int64
 	Name     string
@@ -120,23 +104,18 @@ type JobView struct {
 }
 
 const (
-	// LogWindowStep is how many lines Load earlier and Load later add; LogWindowFirst is the window a page opens on.
 	LogWindowStep  = 1000
 	LogWindowFirst = 5000
 )
 
-// LogLine is one numbered line of a Job's log.
 type LogLine struct {
-	No    int
-	Spans []LogSpan
-	Error bool
-	// Time is when the server received the line's chunk (HH:MM:SS, empty when unknown); SameTime marks a line that
-	// shares it with the line above.
+	No       int
+	Spans    []LogSpan
+	Error    bool
 	Time     string
 	SameTime bool
 }
 
-// StepView is a Step with the log lines in its range.
 type StepView struct {
 	Position int
 	Name     string
@@ -151,19 +130,16 @@ type StepView struct {
 	Outside             bool
 }
 
-// ArtifactRow is one downloadable Artifact.
 type ArtifactRow struct {
 	Name, Size, SHA, SHAShort, Expires, URL, Job string
 }
 
-// FileLine is a line of the workflow file, with the parse error that points at it.
 type FileLine struct {
 	No    int
 	Text  string
 	Error string
 }
 
-// ActionsRunData is the view model for GET /{owner}/{repo}/actions/runs/{n}.
 type ActionsRunData struct {
 	BasePage
 	Flash           string
@@ -187,13 +163,11 @@ type ActionsRunData struct {
 	Attempt      int
 	On           string
 
-	CanWrite  bool
-	ListURL   string
-	CancelURL string
-	RerunURL  string
-	// RerunFailed is the default re-run: only Jobs that failed or were cancelled.
-	RerunFailed bool
-	// RerunFailedLabel names the kinds of Job RerunFailed covers, such as "Re-run failed and cancelled jobs".
+	CanWrite         bool
+	ListURL          string
+	CancelURL        string
+	RerunURL         string
+	RerunFailed      bool
 	RerunFailedLabel string
 	ApproveURL       string
 	CanCancel        bool
@@ -212,29 +186,24 @@ type ActionsRunData struct {
 	Artifacts []ArtifactRow
 }
 
-// JobDetail is the selected Job: its header, the reason it has no log, or its steps with their lines.
 type JobDetail struct {
-	ID   int64
-	Name string
-	// StatusContext is the commit status the Job reports, such as ci/lint.
-	StatusContext string
-	Status        string
-	StatusLabel   string
-	Subtitle      string
-	Live          bool
-	Message       string
-	// Placeholder is the text shown instead of a log: why nothing ran, or that it is waiting.
+	ID                int64
+	Name              string
+	StatusContext     string
+	Status            string
+	StatusLabel       string
+	Subtitle          string
+	Live              bool
+	Message           string
 	Placeholder       string
 	PlaceholderDetail string
-	// NoRunner names the label no online runner has, when that is why the Job is queued.
-	NoRunner string
-	// NoLogNote says why a finished Job's Steps have no output; Steps still list with their status.
-	NoLogNote    string
-	SettingsURL  string
-	Steps        []StepView
-	DownloadURL  string
-	TailURL      string
-	TruncatedMsg string
+	NoRunner          string
+	NoLogNote         string
+	SettingsURL       string
+	Steps             []StepView
+	DownloadURL       string
+	TailURL           string
+	TruncatedMsg      string
 	// WindowStart and WindowEnd are the line offsets (end exclusive) the page renders out of TotalLines; WindowURL is the
 	// route that renders another window.
 	WindowStart, WindowEnd, TotalLines int
@@ -243,11 +212,10 @@ type JobDetail struct {
 	FailureLine int
 }
 
-// Earlier and Later say whether the log has lines before and after the window.
 func (j JobDetail) Earlier() bool { return j.WindowStart > 0 }
 func (j JobDetail) Later() bool   { return j.WindowEnd < j.TotalLines }
 
-// TailData is one poll's answer: every Step with its status and the lines past the last offset, and the next poll.
+// Holds every Step with its status, but only the lines past the last offset.
 type TailData struct {
 	Job     int64
 	NextURL string

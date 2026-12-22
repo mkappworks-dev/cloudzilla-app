@@ -13,7 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// fixtureFile is one path of a fixture commit; a nil map entry means the path is absent.
+// A nil map entry means the path is absent.
 type fixtureFile struct {
 	content string
 	mode    filemode.FileMode
@@ -21,7 +21,6 @@ type fixtureFile struct {
 
 func reg(content string) *fixtureFile { return &fixtureFile{content, filemode.Regular} }
 
-// commitTree writes a commit holding exactly files on top of parents and returns it.
 func commitTree(t *testing.T, repo *gogit.Repository, files map[string]*fixtureFile, parents ...plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	flat := map[string]mergeFile{}
@@ -38,7 +37,6 @@ func commitTree(t *testing.T, repo *gogit.Repository, files map[string]*fixtureF
 	return putObject(t, repo.Storer, &object.Commit{Author: sig, Committer: sig, Message: "c", TreeHash: tree, ParentHashes: parents})
 }
 
-// conflictFixture is a bare repo "alice/cf" with main and feature diverging over every kind of conflict.
 func conflictFixture(t *testing.T) (svc *CodeService, repo *gogit.Repository, mergeBase, mainTip, featureTip plumbing.Hash) {
 	t.Helper()
 	svc, _, _, bareDir := mergeabilityTestRepo(t, "alice", "cf")

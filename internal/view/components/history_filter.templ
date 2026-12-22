@@ -2,12 +2,10 @@ package components
 
 import "strconv"
 
-// HistoryFilterData drives the search field, Author, Date and Merges popovers and chips above the commit history. The
-// embedded ListFilterData's Text is the whole query, which the search field edits as one string. Every control is a
+// The embedded ListFilterData's Text is the whole query, which the search field edits as one string. Every control is a
 // plain GET, so the page works without JavaScript.
 type HistoryFilterData struct {
 	ListFilterData
-	// AtLeast marks Total as the matches found so far: a later page has more, or the scan stopped short.
 	AtLeast                      bool
 	Author, Since, Until, Merges string
 	// AuthorBase, DateBase and MergesBase are the query without what that control sets; its form resubmits it as q.

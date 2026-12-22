@@ -13,17 +13,15 @@ import (
 )
 
 var (
-	// ErrLogConflict means another chunk of the Job committed first, so the line offsets the caller computed are stale.
-	ErrLogConflict = errors.New("job log changed under the write")
-	// ErrLogChunkExists means a chunk with this sequence number is already stored.
+	// Another chunk of the Job committed first, so the line offsets the caller computed are stale.
+	ErrLogConflict    = errors.New("job log changed under the write")
 	ErrLogChunkExists = errors.New("log chunk already stored")
 
 	ErrArtifactLimit     = errors.New("run artifact limit reached")
 	ErrArtifactNameTaken = errors.New("job already has an artifact with this name")
 )
 
-// WorkflowLogStore persists log chunks and artifacts. It holds no foreign keys to Jobs or repos so that the sweep can
-// find the rows of a repo removed by any path.
+// Holds no foreign keys to Jobs or repos so that the sweep can find the rows of a repo removed by any path.
 type WorkflowLogStore struct{ db *sql.DB }
 
 func NewWorkflowLogStore(db *sql.DB) *WorkflowLogStore { return &WorkflowLogStore{db: db} }
@@ -52,8 +50,8 @@ func (s *WorkflowLogStore) ChunkExists(ctx context.Context, jobID int64, seq int
 	return err == nil, err
 }
 
-// AddChunk stores c and advances the Job's counters, but only if the Job still has exactly c.FirstLine lines: a
-// concurrent writer would otherwise give two chunks the same lines. step is the Step the lines belong to, or -1.
+// Writes only if the Job still has exactly c.FirstLine lines: a concurrent writer would otherwise give two chunks the same
+// lines.
 func (s *WorkflowLogStore) AddChunk(ctx context.Context, c *model.WorkflowLogChunk, step int, truncated bool) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -92,7 +90,6 @@ func (s *WorkflowLogStore) AddChunk(ctx context.Context, c *model.WorkflowLogChu
 	return tx.Commit()
 }
 
-// ChunksBetween lists the chunks holding any line of [from, to), in line order.
 func (s *WorkflowLogStore) ChunksBetween(ctx context.Context, jobID int64, from, to int) ([]model.WorkflowLogChunk, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, job_id, repo_id, seq, first_line, line_count, size_bytes, storage_key, created_at
@@ -113,8 +110,7 @@ func (s *WorkflowLogStore) ChunksBetween(ctx context.Context, jobID int64, from,
 	return out, rows.Err()
 }
 
-// CreateArtifact refuses past max artifacts for the Job's attempt of the Run. It locks the Run row so two concurrent
-// uploads can't both pass the count.
+// Locks the Run row so two concurrent uploads can't both pass the count.
 func (s *WorkflowLogStore) CreateArtifact(ctx context.Context, a *model.WorkflowArtifact, max int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -189,7 +185,6 @@ func (s *WorkflowLogStore) ListArtifacts(ctx context.Context, runID int64) ([]mo
 
 // A delete method returns the object keys of the rows it removed: the caller deletes the objects after this commits.
 
-// DeleteExpiredChunks removes up to limit chunks created before cutoff.
 func (s *WorkflowLogStore) DeleteExpiredChunks(ctx context.Context, cutoff time.Time, limit int) ([]string, error) {
 	return s.deleteKeys(ctx,
 		`DELETE FROM workflow_log_chunks WHERE id IN (SELECT id FROM workflow_log_chunks WHERE created_at < $1 LIMIT $2) RETURNING storage_key`,
@@ -202,7 +197,6 @@ func (s *WorkflowLogStore) DeleteExpiredArtifacts(ctx context.Context, now time.
 		now, limit)
 }
 
-// DeleteOrphanChunks removes up to limit chunks whose Job or repo no longer exists.
 func (s *WorkflowLogStore) DeleteOrphanChunks(ctx context.Context, limit int) ([]string, error) {
 	return s.deleteKeys(ctx,
 		`DELETE FROM workflow_log_chunks WHERE id IN (SELECT c.id FROM workflow_log_chunks c
@@ -217,7 +211,6 @@ func (s *WorkflowLogStore) DeleteOrphanArtifacts(ctx context.Context, limit int)
 		      OR NOT EXISTS (SELECT 1 FROM repositories r WHERE r.id = a.repo_id) LIMIT $1) RETURNING storage_key`, limit)
 }
 
-// DeleteForRepo removes every chunk and artifact row of a repo, for a purge.
 func (s *WorkflowLogStore) DeleteForRepo(ctx context.Context, repoID int64) ([]string, error) {
 	chunks, err := s.deleteKeys(ctx, `DELETE FROM workflow_log_chunks WHERE repo_id = $1 RETURNING storage_key`, repoID)
 	if err != nil {

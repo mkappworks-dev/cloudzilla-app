@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageSSOSettings renders GET /admin/sso — superadmin only.
 func (h *Handler) PageSSOSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -42,7 +41,6 @@ func (h *Handler) PageSSOSettings(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// samlCallbackURL is the ACS endpoint an IdP posts its response to.
 func (h *Handler) samlCallbackURL() string {
 	return strings.TrimRight(h.Cfg.Server.BaseURL, "/") + "/auth/saml/callback"
 }

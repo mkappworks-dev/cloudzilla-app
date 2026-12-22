@@ -2,15 +2,14 @@ package model
 
 import "time"
 
-// PushMirror copies a repo's branches and tags to a remote.
 type PushMirror struct {
 	ID           int64
 	RepoID       int64
 	RemoteURL    string
 	AuthUsername string
-	// AuthTokenEnc is the token sealed by secretbox; nil when there is none.
+	// The token sealed by secretbox; nil when there is none.
 	AuthTokenEnc []byte
-	// KeepDivergentRefs leaves a remote ref that isn't an ancestor of ours alone instead of overwriting it.
+	// Leaves a remote ref that isn't an ancestor of ours alone instead of overwriting it.
 	KeepDivergentRefs   bool
 	SyncOnPush          bool
 	Interval            time.Duration

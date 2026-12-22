@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// renderSSOSettings re-renders the settings page after a save, with the outcome.
 func (h *Handler) renderSSOSettings(w http.ResponseWriter, r *http.Request, userID int64, errMsg, success string) {
 	ldapCfg, ldapErr := h.Services.SSO.GetConfig(r.Context(), "ldap")
 	if ldapErr != nil {
@@ -40,8 +39,7 @@ func (h *Handler) renderSSOSettings(w http.ResponseWriter, r *http.Request, user
 	}))
 }
 
-// SaveSSOConfig handles POST /admin/sso — superadmin only. A directory or IdP
-// the session's holder controls could sign in as its users, so it's confirmed.
+// A directory or IdP the session's holder controls could sign in as its users, so the save is confirmed.
 func (h *Handler) SaveSSOConfig(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -112,8 +110,6 @@ func (h *Handler) SaveSSOConfig(w http.ResponseWriter, r *http.Request) {
 
 var ssoProviderNames = map[string]string{"ldap": "LDAP", "saml": "SAML"}
 
-// ssoFormConfig reads a provider's settings from the settings form, which
-// POST /admin/sso and POST /admin/sso/test share.
 func ssoFormConfig(r *http.Request, provider string) map[string]string {
 	if provider == "ldap" {
 		return map[string]string{
@@ -139,9 +135,8 @@ func ssoFormConfig(r *http.Request, provider string) map[string]string {
 	}
 }
 
-// TestSSOConfig handles POST /admin/sso/test: it tries the form's settings
-// without saving them. It's confirmed like a save, because a test binds with
-// the saved sync password and makes the server connect where the form says.
+// Confirmed like a save, because a test binds with the saved sync password and makes the server connect
+// where the form says.
 func (h *Handler) TestSSOConfig(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -169,8 +164,7 @@ func (h *Handler) TestSSOConfig(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, fragments.SSOTestResult(checks))
 }
 
-// SetSSOEnabled handles POST /api/admin/sso/{provider}/enabled, the switch on
-// each provider's card. It's confirmed for the same reason as SaveSSOConfig.
+// Confirmed for the same reason as SaveSSOConfig.
 func (h *Handler) SetSSOEnabled(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -205,7 +199,6 @@ func (h *Handler) SetSSOEnabled(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/sso", http.StatusSeeOther)
 }
 
-// LDAPLogin handles POST /auth/ldap — accepts form fields username + password.
 func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 	username := r.FormValue("username")
 	password := r.FormValue("password")
@@ -213,10 +206,11 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 
 	if username == "" || password == "" {
 		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:    basePage(r, h.Services),
-			LDAPEnabled: true,
-			Error:       "Username and password are required.",
-			Next:        next,
+			BasePage:         basePage(r, h.Services),
+			LDAPEnabled:      true,
+			GoogleConfigured: h.googleConfigured(),
+			Error:            "Username and password are required.",
+			Next:             next,
 		}))
 		return
 	}
@@ -224,11 +218,12 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 	renderLoginError := func(msg string) {
 		ldapEnabled, samlEnabled := h.ssoEnabled(r)
 		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:    basePage(r, h.Services),
-			LDAPEnabled: ldapEnabled,
-			SAMLEnabled: samlEnabled,
-			Error:       msg,
-			Next:        next,
+			BasePage:         basePage(r, h.Services),
+			LDAPEnabled:      ldapEnabled,
+			GoogleConfigured: h.googleConfigured(),
+			SAMLEnabled:      samlEnabled,
+			Error:            msg,
+			Next:             next,
 		}))
 	}
 
@@ -248,7 +243,6 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// InitiateSAML handles GET /auth/saml — redirects to the IdP SSO URL.
 func (h *Handler) InitiateSAML(w http.ResponseWriter, r *http.Request) {
 	ssoURL, bindID, err := h.Services.SSO.SAMLAuthnRequestURL(r.Context(), r.URL.Query().Get("next"), false)
 	if err != nil {
@@ -259,7 +253,6 @@ func (h *Handler) InitiateSAML(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, ssoURL, http.StatusFound)
 }
 
-// SAMLCallback handles POST /auth/saml/callback — receives the IdP response.
 func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 	samlResponse := r.FormValue("SAMLResponse")
 	if samlResponse == "" {
@@ -282,11 +275,12 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 		}
 		ldapEnabled, samlEnabled := h.ssoEnabled(r)
 		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:    basePage(r, h.Services),
-			LDAPEnabled: ldapEnabled,
-			SAMLEnabled: samlEnabled,
-			Error:       msg,
-			Next:        r.FormValue("RelayState"),
+			BasePage:         basePage(r, h.Services),
+			LDAPEnabled:      ldapEnabled,
+			GoogleConfigured: h.googleConfigured(),
+			SAMLEnabled:      samlEnabled,
+			Error:            msg,
+			Next:             r.FormValue("RelayState"),
 		}))
 		return
 	}
@@ -299,9 +293,8 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 
 const samlReturnPath = "/auth/saml/return"
 
-// samlReauthCallback finishes StartProviderSignIn for SAML. The IdP posts here
-// cross-site, so the session cookie isn't sent; the state names the account,
-// and the code goes to whichever browser the IdP authenticated as that account.
+// The IdP posts here cross-site, so the session cookie isn't sent; the state names the account, and the code goes to
+// whichever browser the IdP authenticated as that account.
 func (h *Handler) samlReauthCallback(w http.ResponseWriter, r *http.Request, samlResponse, state string) {
 	user, _, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, service.SAMLCallback{StartedHere: h.startedSAMLRequest(w, r), Reauth: true})
 	if err != nil {
@@ -320,8 +313,8 @@ func (h *Handler) samlReauthCallback(w http.ResponseWriter, r *http.Request, sam
 	h.finishProviderSignIn(w, r, code, samlReturnPath)
 }
 
-// bindSAMLRequest ties a request to this browser; requestID is empty when the
-// instance can't. The IdP's POST is cross-site, so only a SameSite=None cookie comes with it.
+// requestID is empty when the instance can't bind. The IdP's POST is cross-site, so only a SameSite=None cookie
+// comes with it.
 func (h *Handler) bindSAMLRequest(w http.ResponseWriter, requestID string) {
 	if requestID != "" {
 		http.SetCookie(w, samlRequestCookie(requestID, "1", int(service.SAMLRequestTTL.Seconds())))
@@ -348,7 +341,6 @@ func samlRequestCookie(requestID, value string, maxAge int) *http.Cookie {
 	}
 }
 
-// SAMLMetadata handles GET /auth/saml/metadata — serves SP metadata XML.
 func (h *Handler) SAMLMetadata(w http.ResponseWriter, r *http.Request) {
 	xmlStr, err := h.Services.SSO.SAMLMetadataXML(r.Context())
 	if err != nil {
@@ -360,7 +352,6 @@ func (h *Handler) SAMLMetadata(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(xmlStr))
 }
 
-// ssoEnabled returns whether LDAP and SAML are currently enabled.
 func (h *Handler) ssoEnabled(r *http.Request) (ldap, saml bool) {
 	if cfg, err := h.Services.SSO.GetConfig(r.Context(), "ldap"); err == nil && cfg != nil {
 		ldap = cfg.Enabled

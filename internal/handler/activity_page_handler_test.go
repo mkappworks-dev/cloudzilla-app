@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for the activity feed page. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"net/http"
 	"net/http/httptest"

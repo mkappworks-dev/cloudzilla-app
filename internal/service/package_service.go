@@ -20,10 +20,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrPackageQuota matches every *PackageQuotaError.
 var ErrPackageQuota = errors.New("package quota reached")
 
-// PackageQuotaError names usage and quota; the registry answers it as DENIED with this message.
 type PackageQuotaError struct {
 	Used  int64
 	Limit int64
@@ -35,7 +33,6 @@ func (e *PackageQuotaError) Error() string {
 
 func (e *PackageQuotaError) Is(target error) bool { return target == ErrPackageQuota }
 
-// PackageService owns packages: generic files, listing, linking, deletion and the quota rule.
 type PackageService struct {
 	packages *store.PackageStore
 	users    *store.UserStore
@@ -50,12 +47,10 @@ func NewPackageService(packages *store.PackageStore, users *store.UserStore, quo
 	return &PackageService{packages: packages, users: users, quota: quota}
 }
 
-// Usage is what the path owner o pays for.
 func (s *PackageService) Usage(ctx context.Context, o QuotaOwner) (int64, error) {
 	return s.packages.OwnerUsage(ctx, o.UserID, o.OrgID)
 }
 
-// limit is 0, meaning off, for a superadmin's personal account, as for the git storage quota.
 func (s *PackageService) limit(ctx context.Context, o QuotaOwner) (int64, error) {
 	if o.OrgID != 0 {
 		return s.quota.Org.PackageBytes, nil
@@ -73,8 +68,7 @@ func (s *PackageService) limit(ctx context.Context, o QuotaOwner) (int64, error)
 	return s.quota.User.PackageBytes, nil
 }
 
-// CheckQuota refuses adding bytes to o when that would pass its package quota. It checks and the caller commits
-// afterwards, so uploads racing each other can overshoot by as many as run at once.
+// It checks and the caller commits afterwards, so uploads racing each other can overshoot by as many as run at once.
 func (s *PackageService) CheckQuota(ctx context.Context, o QuotaOwner, adding int64) error {
 	limit, err := s.limit(ctx, o)
 	if err != nil || limit <= 0 {
@@ -90,13 +84,11 @@ func (s *PackageService) CheckQuota(ctx context.Context, o QuotaOwner, adding in
 	return nil
 }
 
-// WithLimits sets the generic file size cap.
 func (s *PackageService) WithLimits(c config.PackagesConfig) *PackageService {
 	s.limits = c
 	return s
 }
 
-// WithBackend must be called before the service handles a generic file.
 func (s *PackageService) WithBackend(b storage.Backend) *PackageService {
 	s.backend = b
 	return s
@@ -114,15 +106,13 @@ var (
 
 var genericSegment = regexp.MustCompile(`^[A-Za-z0-9._-]{1,255}$`)
 
-// ValidGenericSegment reports whether s may be a generic package name, version or filename. It never cleans: a name
-// that needs cleaning is refused, so what is stored is what the caller typed.
+// It never cleans: a name that needs cleaning is refused, so what is stored is what the caller typed.
 func ValidGenericSegment(s string) bool {
 	return genericSegment.MatchString(s) && s != "." && s != ".."
 }
 
-// UploadGenericFile spools body to a temp file while hashing it, because S3 needs the length before the first byte.
-// The size cap and the quota are enforced as bytes arrive, the object is put before the row, and a refused upload
-// leaves neither. The caller has checked that uploaderID may write repo.
+// Spools body to a temp file because S3 needs the length before the first byte. The object is put before the row, so a
+// row never names a missing object. The caller has checked that uploaderID may write repo.
 func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repository, uploaderID int64, name, version, filename string, body io.Reader) (*model.PackageFile, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -207,7 +197,6 @@ func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repo
 	return f, nil
 }
 
-// GenericFile returns ErrPackageNotFound for a missing file.
 func (s *PackageService) GenericFile(ctx context.Context, repoID int64, name, version, filename string) (*model.PackageFile, error) {
 	f, err := s.packages.GenericFile(ctx, repoID, name, version, filename)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -216,7 +205,6 @@ func (s *PackageService) GenericFile(ctx context.Context, repoID int64, name, ve
 	return f, err
 }
 
-// OpenFile returns storage.ErrNotFound when the row outlived its object.
 func (s *PackageService) OpenFile(ctx context.Context, f *model.PackageFile) (io.ReadCloser, error) {
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
@@ -228,7 +216,6 @@ func (s *PackageService) ListGeneric(ctx context.Context, repoID int64) ([]model
 	return s.packages.ListGeneric(ctx, repoID)
 }
 
-// GenericVersions returns ErrPackageNotFound for a missing package.
 func (s *PackageService) GenericVersions(ctx context.Context, repoID int64, name string) (*model.Package, []model.GenericVersionFiles, error) {
 	p, v, err := s.packages.GenericVersions(ctx, repoID, name)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -273,7 +260,7 @@ func (s *PackageService) deleteObject(ctx context.Context, key string) {
 	}
 }
 
-// Headroom is how many more bytes o may add before reaching its package quota, or -1 when it has none.
+// Returns -1 when o has no package quota.
 func (s *PackageService) Headroom(ctx context.Context, o QuotaOwner) (int64, error) {
 	limit, err := s.limit(ctx, o)
 	if err != nil || limit <= 0 {
@@ -296,8 +283,7 @@ func (s *PackageService) GenericKeysOfOwner(ctx context.Context, o QuotaOwner) (
 	return s.packages.GenericKeysOfOwner(ctx, o.UserID, o.OrgID)
 }
 
-// DeleteObjects runs after the database change commits. A failed delete is logged and the object stays as an orphan,
-// which is safe to remove by hand.
+// Call after the database change commits. A failed delete leaves an orphan object, which is safe to remove by hand.
 func (s *PackageService) DeleteObjects(ctx context.Context, keys []string) {
 	if s.backend == nil {
 		return

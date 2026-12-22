@@ -11,13 +11,12 @@ import (
 	"time"
 )
 
-// SAMLRequestTTL is how long a user has to finish signing in at the IdP.
 const SAMLRequestTTL = 15 * time.Minute
 
 var errSAMLRequestID = errors.New("saml response does not answer a request from this instance")
 
-// An AuthnRequest ID carries its own expiry and MAC, so InResponseTo can be checked
-// without storing pending requests. The leading "_" keeps it a valid XML ID.
+// An AuthnRequest ID carries its own expiry and MAC, so InResponseTo can be checked without storing pending requests.
+// The leading "_" keeps it a valid XML ID.
 func newSAMLRequestID(secret string, expires time.Time) (string, error) {
 	nonce := make([]byte, 16)
 	if _, err := rand.Read(nonce); err != nil {

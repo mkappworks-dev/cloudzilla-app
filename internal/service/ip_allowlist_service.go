@@ -37,9 +37,7 @@ var (
 	ErrAllowlistBlocksRequest = errors.New("this change would block your own address")
 )
 
-// ParseAllowlistRule reads a CIDR, or a bare address as a single-address
-// rule, and returns it masked. An IPv4-mapped IPv6 range becomes the IPv4
-// range, since client addresses are unmapped before they are matched.
+// An IPv4-mapped IPv6 range becomes the IPv4 range, since client addresses are unmapped before they are matched.
 func ParseAllowlistRule(s string) (netip.Prefix, error) {
 	s = strings.TrimSpace(s)
 	var p netip.Prefix
@@ -79,8 +77,7 @@ func parseEnabledRules(cidrs []string) []netip.Prefix {
 	return prefixes
 }
 
-// allowlistAllows reports whether addr may reach the Instance under the enabled
-// rules. No enabled rule means no restriction.
+// No enabled rule means no restriction.
 func allowlistAllows(enabled []netip.Prefix, addr netip.Addr) bool {
 	if len(enabled) == 0 {
 		return true
@@ -99,8 +96,7 @@ type allowlistSnapshot struct {
 	loadedAt time.Time
 }
 
-// IPAllowlistGate caches the enabled rules and answers whether an address may
-// reach the Instance. It is safe for concurrent use.
+// Safe for concurrent use.
 type IPAllowlistGate struct {
 	load func(context.Context) ([]string, error)
 	ttl  time.Duration
@@ -111,14 +107,12 @@ type IPAllowlistGate struct {
 	failedAt   time.Time // guarded by refreshing
 }
 
-// NewIPAllowlistGate reads the enabled CIDRs with load.
 func NewIPAllowlistGate(load func(context.Context) ([]string, error)) *IPAllowlistGate {
 	return &IPAllowlistGate{load: load, ttl: IPAllowlistCacheTTL, now: time.Now}
 }
 
-// Allows reports whether addr may reach the Instance. It returns
-// ErrAllowlistUnavailable when the rules have never loaded; after one load, a
-// database error keeps the last rules.
+// It returns ErrAllowlistUnavailable when the rules have never loaded; after one load, a database error keeps the last
+// rules.
 func (g *IPAllowlistGate) Allows(ctx context.Context, addr netip.Addr) (bool, error) {
 	snap := g.current(ctx)
 	if snap == nil {
@@ -127,7 +121,6 @@ func (g *IPAllowlistGate) Allows(ctx context.Context, addr netip.Addr) (bool, er
 	return allowlistAllows(snap.enabled, addr), nil
 }
 
-// Invalidate makes the next check read the rules again.
 func (g *IPAllowlistGate) Invalidate() {
 	if s := g.snap.Load(); s != nil {
 		g.snap.Store(&allowlistSnapshot{enabled: s.enabled})
@@ -177,7 +170,6 @@ func (g *IPAllowlistGate) current(ctx context.Context) *allowlistSnapshot {
 	return s
 }
 
-// IPAllowlistService changes the Instance's IP allowlist.
 type IPAllowlistService struct {
 	store *store.IPAllowlistStore
 	gate  *IPAllowlistGate
@@ -206,7 +198,6 @@ func lockoutCheck(requester netip.Addr) store.IPAllowlistCheck {
 	}
 }
 
-// Add creates an enabled rule from cidr (see ParseAllowlistRule).
 func (s *IPAllowlistService) Add(ctx context.Context, cidr, label string, requester netip.Addr) (*model.IPAllowlistRule, error) {
 	p, err := ParseAllowlistRule(cidr)
 	if err != nil {

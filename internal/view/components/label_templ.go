@@ -85,8 +85,6 @@ func Label(forID string, required bool, attrs templ.Attributes) templ.Component 
 	})
 }
 
-// RequiredNote explains the asterisk that Label and the hand-written required labels draw; a form with starred
-// fields carries it once, above its buttons.
 func RequiredNote() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

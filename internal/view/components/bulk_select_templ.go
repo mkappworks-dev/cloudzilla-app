@@ -18,31 +18,29 @@ import (
 type BulkOption struct {
 	Value string
 	Label string
-	Color string // label hex; empty draws no swatch
+	Color string
 }
 
-// BulkRowState is what a row already has, so the Label and Assignee menus can show all, some or none of the selection.
 type BulkRowState struct {
 	LabelIDs  []int64
-	Assignees []string // usernames
+	Assignees []string
 }
 
 type BulkSelectData struct {
-	Action    string // POST address of the bulk route
-	ReturnURL string // the list address the response redraws
-	Noun      string // plural, for the select-all label: "issues"
-	Rows      int    // rows on the page
-	// StateAction is "close", "reopen" or "": the one state change that fits the rows' state.
+	Action      string
+	ReturnURL   string
+	Noun        string // plural, for the select-all label: "issues"
+	Rows        int
 	StateAction string
 	Labels      []BulkOption
 	Milestones  []BulkOption
 	People      []string
 }
 
-// bulkMenuFilterThreshold is the option count above which a menu gets a filter box; the assignee menu always has one.
+// The assignee menu always has a filter box, whatever its option count.
 const bulkMenuFilterThreshold = 8
 
-// BulkSelectScript defines the Alpine components BulkSelect uses. Render it once per page, outside the swapped list.
+// Render once per page, outside the swapped list.
 func BulkSelectScript() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -60,7 +58,7 @@ func BulkSelectScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script>\n\t\twindow.czBulkSelect = function (total) {\n\t\t\treturn {\n\t\t\t\tn: 0,\n\t\t\t\ttotal: total,\n\t\t\t\tlabels: {},\n\t\t\t\tassignees: {},\n\t\t\t\tcount() {\n\t\t\t\t\tconst boxes = Array.from(this.$root.querySelectorAll('input[name=ids]:checked'));\n\t\t\t\t\tconst tally = (attr) => {\n\t\t\t\t\t\tconst t = {};\n\t\t\t\t\t\tboxes.forEach(b => (b.dataset[attr] || '').split(' ').filter(Boolean).forEach(v => { t[v] = (t[v] || 0) + 1; }));\n\t\t\t\t\t\treturn t;\n\t\t\t\t\t};\n\t\t\t\t\tthis.n = boxes.length;\n\t\t\t\t\tthis.labels = tally('labels');\n\t\t\t\t\tthis.assignees = tally('assignees');\n\t\t\t\t},\n\t\t\t\tall(on) { this.$root.querySelectorAll('input[name=ids]').forEach(c => c.checked = on); this.count() },\n\t\t\t\tstate(kind, value) {\n\t\t\t\t\tconst c = (kind === 'label' ? this.labels : this.assignees)[value] || 0;\n\t\t\t\t\treturn c === 0 ? 'none' : c === this.n ? 'all' : 'some';\n\t\t\t\t},\n\t\t\t\t// A row some or all of the selection has removes it; otherwise it adds.\n\t\t\t\tact(kind, value) {\n\t\t\t\t\tconst add = this.state(kind, value) === 'none';\n\t\t\t\t\treturn kind === 'label' ? (add ? 'add_label' : 'remove_label') : (add ? 'assign' : 'unassign');\n\t\t\t\t},\n\t\t\t};\n\t\t};\n\t\t// The popover is fixed so the list's overflow-hidden frame cannot clip it. It opens above the trigger when below is\n\t\t// too short, and is clamped inside the viewport.\n\t\twindow.czBulkMenu = function () {\n\t\t\tconst WIDTH = 256, EDGE = 8, GAP = 6;\n\t\t\treturn {\n\t\t\t\topen: false,\n\t\t\t\tq: '',\n\t\t\t\tstyle: '',\n\t\t\t\ttoggle() {\n\t\t\t\t\tthis.open = !this.open;\n\t\t\t\t\tif (!this.open) return;\n\t\t\t\t\tthis.q = '';\n\t\t\t\t\tthis.$nextTick(() => {\n\t\t\t\t\t\tthis.place();\n\t\t\t\t\t\tthis.$refs.filter && this.$refs.filter.focus();\n\t\t\t\t\t});\n\t\t\t\t},\n\t\t\t\tplace() {\n\t\t\t\t\tconst r = this.$refs.trigger.getBoundingClientRect();\n\t\t\t\t\tconst h = this.$refs.panel.offsetHeight;\n\t\t\t\t\tconst left = Math.max(EDGE, Math.min(r.left, window.innerWidth - WIDTH - EDGE));\n\t\t\t\t\tconst below = window.innerHeight - r.bottom - GAP - EDGE;\n\t\t\t\t\tconst above = r.top - GAP - EDGE;\n\t\t\t\t\tconst top = h > below && above > below ? r.top - GAP - h : r.bottom + GAP;\n\t\t\t\t\tconst clamped = Math.max(EDGE, Math.min(top, window.innerHeight - EDGE - h));\n\t\t\t\t\tthis.style = 'top:' + clamped + 'px;left:' + left + 'px;width:' + WIDTH + 'px';\n\t\t\t\t},\n\t\t\t};\n\t\t};\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script>\n\t\twindow.czBulkSelect = function (total) {\n\t\t\treturn {\n\t\t\t\tn: 0,\n\t\t\t\ttotal: total,\n\t\t\t\tlabels: {},\n\t\t\t\tassignees: {},\n\t\t\t\tcount() {\n\t\t\t\t\tconst boxes = Array.from(this.$root.querySelectorAll('input[name=ids]:checked'));\n\t\t\t\t\tconst tally = (attr) => {\n\t\t\t\t\t\tconst t = {};\n\t\t\t\t\t\tboxes.forEach(b => (b.dataset[attr] || '').split(' ').filter(Boolean).forEach(v => { t[v] = (t[v] || 0) + 1; }));\n\t\t\t\t\t\treturn t;\n\t\t\t\t\t};\n\t\t\t\t\tthis.n = boxes.length;\n\t\t\t\t\tthis.labels = tally('labels');\n\t\t\t\t\tthis.assignees = tally('assignees');\n\t\t\t\t},\n\t\t\t\tall(on) { this.$root.querySelectorAll('input[name=ids]').forEach(c => c.checked = on); this.count() },\n\t\t\t\tstate(kind, value) {\n\t\t\t\t\tconst c = (kind === 'label' ? this.labels : this.assignees)[value] || 0;\n\t\t\t\t\treturn c === 0 ? 'none' : c === this.n ? 'all' : 'some';\n\t\t\t\t},\n\t\t\t\tact(kind, value) {\n\t\t\t\t\tconst add = this.state(kind, value) === 'none';\n\t\t\t\t\treturn kind === 'label' ? (add ? 'add_label' : 'remove_label') : (add ? 'assign' : 'unassign');\n\t\t\t\t},\n\t\t\t};\n\t\t};\n\t\t// Fixed so the list's overflow-hidden frame cannot clip the popover.\n\t\twindow.czBulkMenu = function () {\n\t\t\tconst WIDTH = 256, EDGE = 8, GAP = 6;\n\t\t\treturn {\n\t\t\t\topen: false,\n\t\t\t\tq: '',\n\t\t\t\tstyle: '',\n\t\t\t\ttoggle() {\n\t\t\t\t\tthis.open = !this.open;\n\t\t\t\t\tif (!this.open) return;\n\t\t\t\t\tthis.q = '';\n\t\t\t\t\tthis.$nextTick(() => {\n\t\t\t\t\t\tthis.place();\n\t\t\t\t\t\tthis.$refs.filter && this.$refs.filter.focus();\n\t\t\t\t\t});\n\t\t\t\t},\n\t\t\t\tplace() {\n\t\t\t\t\tconst r = this.$refs.trigger.getBoundingClientRect();\n\t\t\t\t\tconst h = this.$refs.panel.offsetHeight;\n\t\t\t\t\tconst left = Math.max(EDGE, Math.min(r.left, window.innerWidth - WIDTH - EDGE));\n\t\t\t\t\tconst below = window.innerHeight - r.bottom - GAP - EDGE;\n\t\t\t\t\tconst above = r.top - GAP - EDGE;\n\t\t\t\t\tconst top = h > below && above > below ? r.top - GAP - h : r.bottom + GAP;\n\t\t\t\t\tconst clamped = Math.max(EDGE, Math.min(top, window.innerHeight - EDGE - h));\n\t\t\t\t\tthis.style = 'top:' + clamped + 'px;left:' + left + 'px;width:' + WIDTH + 'px';\n\t\t\t\t},\n\t\t\t};\n\t\t};\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -68,7 +66,7 @@ func BulkSelectScript() templ.Component {
 	})
 }
 
-// BulkRowCheckbox is the selection box of one list row. It sits beside the row's link, not inside it.
+// It sits beside the row's link, not inside it.
 func BulkRowCheckbox(id int64, label string, s BulkRowState) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -93,7 +91,7 @@ func BulkRowCheckbox(id int64, label string, s BulkRowState) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(id, 10)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 106, Col: 36}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 102, Col: 36}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
@@ -106,7 +104,7 @@ func BulkRowCheckbox(id int64, label string, s BulkRowState) templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(bulkLabelIDs(s.LabelIDs)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 107, Col: 41}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 103, Col: 41}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 		if templ_7745c5c3_Err != nil {
@@ -119,7 +117,7 @@ func BulkRowCheckbox(id int64, label string, s BulkRowState) templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strings.Join(s.Assignees, " ")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 108, Col: 50}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 104, Col: 50}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 		if templ_7745c5c3_Err != nil {
@@ -132,7 +130,7 @@ func BulkRowCheckbox(id int64, label string, s BulkRowState) templ.Component {
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(label).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 110, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 106, Col: 21}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 		if templ_7745c5c3_Err != nil {
@@ -157,7 +155,6 @@ func bulkLabelIDs(ids []int64) string {
 const bulkBtn = "h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 const bulkMenuItem = "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
 
-// BulkSelectHead is the bar above a selectable list: select-all and the row count, or the actions once rows are ticked.
 // Enter in a menu's filter box is swallowed: it would otherwise press the first button, Close.
 // Place it first inside the <form> that carries x-data="czBulkSelect(rows)" and the list.
 func BulkSelectHead(d BulkSelectData) templ.Component {
@@ -184,7 +181,7 @@ func BulkSelectHead(d BulkSelectData) templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.ReturnURL).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 131, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 126, Col: 55}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 		if templ_7745c5c3_Err != nil {
@@ -197,7 +194,7 @@ func BulkSelectHead(d BulkSelectData) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Select all " + d.Noun + " on this page").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 133, Col: 137}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 128, Col: 137}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 		if templ_7745c5c3_Err != nil {
@@ -210,7 +207,7 @@ func BulkSelectHead(d BulkSelectData) templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(d.Noun)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 134, Col: 33}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 129, Col: 33}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 		if templ_7745c5c3_Err != nil {
@@ -223,7 +220,7 @@ func BulkSelectHead(d BulkSelectData) templ.Component {
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Bulk actions for selected " + d.Noun).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 136, Col: 214}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 131, Col: 214}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 		if templ_7745c5c3_Err != nil {
@@ -236,7 +233,7 @@ func BulkSelectHead(d BulkSelectData) templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression("'Select all " + d.Noun + " on this page (' + n + ' of ' + total + ' selected)'").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 140, Col: 103}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 135, Col: 103}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
@@ -377,7 +374,7 @@ func bulkSubmit(d BulkSelectData, action, label string) templ.Component {
 			var templ_7745c5c3_Var17 string
 			templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(action).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 186, Col: 16}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 181, Col: 16}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 			if templ_7745c5c3_Err != nil {
@@ -408,7 +405,7 @@ func bulkSubmit(d BulkSelectData, action, label string) templ.Component {
 			var templ_7745c5c3_Var20 string
 			templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.Action).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 188, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 183, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 			if templ_7745c5c3_Err != nil {
@@ -421,7 +418,7 @@ func bulkSubmit(d BulkSelectData, action, label string) templ.Component {
 			var templ_7745c5c3_Var21 string
 			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(`{"action":"` + action + `"}`).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 189, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 184, Col: 41}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 			if templ_7745c5c3_Err != nil {
@@ -448,7 +445,7 @@ func bulkSubmit(d BulkSelectData, action, label string) templ.Component {
 		var templ_7745c5c3_Var22 string
 		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 193, Col: 9}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 188, Col: 9}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 		if templ_7745c5c3_Err != nil {
@@ -462,7 +459,6 @@ func bulkSubmit(d BulkSelectData, action, label string) templ.Component {
 	})
 }
 
-// bulkMenu is a trigger and a popover of menu items in the look of the filter bar's menus.
 func bulkMenu(title string, filter bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -528,7 +524,7 @@ func bulkMenu(title string, filter bool) templ.Component {
 		var templ_7745c5c3_Var26 string
 		templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 207, Col: 10}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 201, Col: 10}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 		if templ_7745c5c3_Err != nil {
@@ -546,7 +542,7 @@ func bulkMenu(title string, filter bool) templ.Component {
 			var templ_7745c5c3_Var27 string
 			templ_7745c5c3_Var27, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Filter " + title).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 213, Col: 104}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 207, Col: 104}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
 			if templ_7745c5c3_Err != nil {
@@ -559,7 +555,7 @@ func bulkMenu(title string, filter bool) templ.Component {
 			var templ_7745c5c3_Var28 string
 			templ_7745c5c3_Var28, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Filter " + title).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 213, Col: 157}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 207, Col: 157}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var28)
 			if templ_7745c5c3_Err != nil {
@@ -577,7 +573,7 @@ func bulkMenu(title string, filter bool) templ.Component {
 		var templ_7745c5c3_Var29 string
 		templ_7745c5c3_Var29, templ_7745c5c3_Err = templruntime.NewAttributeExpression(title).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 216, Col: 37}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 210, Col: 37}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var29)
 		if templ_7745c5c3_Err != nil {
@@ -599,8 +595,6 @@ func bulkMenu(title string, filter bool) templ.Component {
 	})
 }
 
-// bulkTriItem is one row of the Label or Assignee menu. Its button submits at once: the action flips between add and
-// remove with the selection (act in czBulkSelect), and the field carries the row's own value.
 func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color string, avatar bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -625,7 +619,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 		var templ_7745c5c3_Var31 string
 		templ_7745c5c3_Var31, templ_7745c5c3_Err = templruntime.NewAttributeExpression(label).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 226, Col: 34}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 218, Col: 34}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var31)
 		if templ_7745c5c3_Err != nil {
@@ -646,7 +640,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var32 string
 			templ_7745c5c3_Var32, templ_7745c5c3_Err = templruntime.NewAttributeExpression(action).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 231, Col: 17}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 223, Col: 17}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 			if templ_7745c5c3_Err != nil {
@@ -659,7 +653,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var33 string
 			templ_7745c5c3_Var33, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kind).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 232, Col: 19}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 224, Col: 19}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var33)
 			if templ_7745c5c3_Err != nil {
@@ -672,7 +666,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var34 string
 			templ_7745c5c3_Var34, templ_7745c5c3_Err = templruntime.NewAttributeExpression(value).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 233, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 225, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var34)
 			if templ_7745c5c3_Err != nil {
@@ -685,7 +679,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var35 string
 			templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression(field).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 234, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 226, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
 			if templ_7745c5c3_Err != nil {
@@ -716,7 +710,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var38 string
 			templ_7745c5c3_Var38, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.Action).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 239, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 231, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var38)
 			if templ_7745c5c3_Err != nil {
@@ -729,7 +723,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var39 string
 			templ_7745c5c3_Var39, templ_7745c5c3_Err = templruntime.NewAttributeExpression(bulkVals(action, field, value)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 240, Col: 43}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 232, Col: 43}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var39)
 			if templ_7745c5c3_Err != nil {
@@ -756,7 +750,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 		var templ_7745c5c3_Var40 string
 		templ_7745c5c3_Var40, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kind).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 247, Col: 20}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 239, Col: 20}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var40)
 		if templ_7745c5c3_Err != nil {
@@ -769,7 +763,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 		var templ_7745c5c3_Var41 string
 		templ_7745c5c3_Var41, templ_7745c5c3_Err = templruntime.NewAttributeExpression(value).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 248, Col: 22}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 240, Col: 22}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var41)
 		if templ_7745c5c3_Err != nil {
@@ -792,7 +786,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 			var templ_7745c5c3_Var42 string
 			templ_7745c5c3_Var42, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(labelSwatchStyle(color))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 258, Col: 142}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 250, Col: 142}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 			if templ_7745c5c3_Err != nil {
@@ -810,7 +804,7 @@ func bulkTriItem(d BulkSelectData, kind, action, field, value, label, color stri
 		var templ_7745c5c3_Var43 string
 		templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 260, Col: 48}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 252, Col: 48}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var43))
 		if templ_7745c5c3_Err != nil {
@@ -848,7 +842,7 @@ func bulkMilestoneItem(d BulkSelectData, value, label string) templ.Component {
 		var templ_7745c5c3_Var45 string
 		templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(label).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 266, Col: 34}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 258, Col: 34}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 		if templ_7745c5c3_Err != nil {
@@ -887,7 +881,7 @@ func bulkMilestoneItem(d BulkSelectData, value, label string) templ.Component {
 			var templ_7745c5c3_Var48 string
 			templ_7745c5c3_Var48, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.Action).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 273, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 265, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var48)
 			if templ_7745c5c3_Err != nil {
@@ -900,7 +894,7 @@ func bulkMilestoneItem(d BulkSelectData, value, label string) templ.Component {
 			var templ_7745c5c3_Var49 string
 			templ_7745c5c3_Var49, templ_7745c5c3_Err = templruntime.NewAttributeExpression(bulkVals("milestone", "milestone_id", value)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 274, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 266, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var49)
 			if templ_7745c5c3_Err != nil {
@@ -927,7 +921,7 @@ func bulkMilestoneItem(d BulkSelectData, value, label string) templ.Component {
 		var templ_7745c5c3_Var50 string
 		templ_7745c5c3_Var50, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 279, Col: 48}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/bulk_select.templ`, Line: 271, Col: 48}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var50))
 		if templ_7745c5c3_Err != nil {
@@ -947,10 +941,8 @@ func bulkVals(action, field, value string) string {
 	return string(b)
 }
 
-// rowHoverBar is the list-row hover: an accent background and a bar at the row's left edge.
 const rowHoverBar = "relative before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity"
 
-// rowHoverLink puts the hover on a row that is a single link.
 const rowHoverLink = rowHoverBar + " transition-[padding] hover:bg-accent hover:pl-[18px] hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100"
 
 // SelectableRowHover puts it on the <li> of a row that starts with a checkbox, so the bar sits at the row's left edge

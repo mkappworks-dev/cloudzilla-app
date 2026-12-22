@@ -5,19 +5,15 @@ import (
 	"io"
 )
 
-// ErrPackTooLarge is returned by a LimitedReadCloser once the wrapped
-// stream crosses its ceiling. It is deliberately not io.EOF, so an
-// oversized push fails loudly instead of truncating into a corrupt pack.
+// Deliberately not io.EOF, so an oversized push fails loudly instead of truncating into a corrupt pack.
 var ErrPackTooLarge = errors.New("pack exceeds maximum allowed size")
 
-// LimitedReadCloser caps the total bytes readable from the wrapped
-// reader. Once the cap is crossed every Read returns (0, ErrPackTooLarge);
-// a non-positive max disables the cap.
+// A non-positive max disables the cap.
 type LimitedReadCloser struct {
 	r   io.ReadCloser
 	max int64
 	n   int64
-	// capped makes a max of 0 mean "nothing more" rather than "no cap".
+	// Makes a max of 0 mean "nothing more" rather than "no cap".
 	capped bool
 }
 
@@ -42,9 +38,8 @@ func (l *LimitedReadCloser) Read(p []byte) (int, error) {
 
 func (l *LimitedReadCloser) Close() error { return l.r.Close() }
 
-// LimitTo caps the bytes still to come at extra, unless the cap is already
-// tighter, and reports whether it lowered the cap. Zero is a real cap here,
-// not "no cap": it refuses every further byte.
+// Caps the bytes still to come at extra, unless the cap is already tighter, and reports whether it lowered the cap.
+// Zero is a real cap here, not "no cap": it refuses every further byte.
 func (l *LimitedReadCloser) LimitTo(extra int64) bool {
 	m := l.n + max(extra, 0)
 	if (l.capped || l.max > 0) && l.max <= m {
@@ -54,7 +49,6 @@ func (l *LimitedReadCloser) LimitTo(extra int64) bool {
 	return true
 }
 
-// Exceeded reports whether the cap has been crossed.
 func (l *LimitedReadCloser) Exceeded() bool {
 	return (l.max > 0 || l.capped) && l.n > l.max
 }

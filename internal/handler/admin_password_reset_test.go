@@ -56,7 +56,6 @@ func TestAdminPasswordResetLink(t *testing.T) {
 	}
 	resetToken := m[1]
 
-	// Written before the response, so there's nothing to wait for.
 	var metadata string
 	if err := db.QueryRow(`SELECT metadata FROM audit_log WHERE actor_id = $1 AND action = $2 AND target_id = $3`,
 		adminID, model.AuditActionPasswordResetLink, userID).Scan(&metadata); err != nil {
@@ -76,7 +75,6 @@ func TestAdminPasswordResetLink(t *testing.T) {
 			strings.Contains(page.Body.String(), "Password reset link"), strings.Contains(page.Body.String(), resetToken))
 	}
 
-	// Without htmx it's a JSON API.
 	rr = adminRequest(t, h, http.MethodPost, path, token, url.Values{"password": {"admin-password"}})
 	var body struct {
 		Link      string `json:"link"`

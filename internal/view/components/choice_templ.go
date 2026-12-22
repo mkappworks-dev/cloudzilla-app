@@ -9,11 +9,9 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// ChoiceSelectedClass marks the picked card or chip in a row of links that each pick one option, as a reaction the
-// viewer gave is marked: a fill alone was invisible in dark.
+// The border and ring are needed: a fill alone was invisible in dark.
 const ChoiceSelectedClass = "border-primary ring-1 ring-primary bg-primary/10 text-foreground"
 
-// ChoiceCheck sits on the picked option; the link's aria-current says the same to a screen reader.
 func ChoiceCheck() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -39,7 +37,6 @@ func ChoiceCheck() templ.Component {
 	})
 }
 
-// ChoiceArrow marks a card that opens another page.
 func ChoiceArrow() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

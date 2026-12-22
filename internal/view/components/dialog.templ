@@ -1,13 +1,5 @@
 package components
 
-// Dialog wraps the native HTML <dialog> element — the browser handles
-// backdrop, ESC-to-close, focus trap, and inert background for us.
-//
-// Open via JS: document.getElementById("id").showModal()
-// Close via a <form method="dialog"> button (see DialogClose) or .close().
-//
-// Compose with DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose.
-//
 // The dialog itself scrolls under a sticky header and footer: Chrome would give a
 // scrolling body showModal's initial focus, ahead of the first field. A dialog too
 // tall for the space below its 28vh margin moves up until its bottom is 1rem from
@@ -22,31 +14,27 @@ templ Dialog(id string) {
 	</dialog>
 }
 
-// DialogHeader is the top section — typically holds DialogTitle + DialogDescription.
 templ DialogHeader() {
 	<div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
 		{ children... }
 	</div>
 }
 
-// DialogTitle is the primary heading. dialogId must match Dialog's id (for aria-labelledby).
+// dialogId must match Dialog's id (for aria-labelledby).
 templ DialogTitle(dialogId string) {
 	<h2 id={ dialogId + "-title" } class="text-base font-semibold leading-tight">{ children... }</h2>
 }
 
-// DialogDescription is the supporting text under a DialogTitle.
 templ DialogDescription() {
 	<p class="text-[13px] text-muted-foreground leading-snug">{ children... }</p>
 }
 
-// DialogBody is the main content region.
 templ DialogBody() {
 	<div class="p-5 text-sm">
 		{ children... }
 	</div>
 }
 
-// DialogFooter is the bottom action row — right-aligned by default.
 templ DialogFooter() {
 	<div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
 		{ children... }

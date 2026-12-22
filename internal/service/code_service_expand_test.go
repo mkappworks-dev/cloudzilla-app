@@ -21,7 +21,6 @@ func numberedLines(from, to int, edit map[int]string) string {
 	return b.String()
 }
 
-// expandTestRepo diffs a 50-line app.go whose feature branch inserts a line after line 10 and edits line 40.
 func expandTestRepo(t *testing.T) (*CodeService, *FileDiff) {
 	t.Helper()
 	svc, work, workDir, _ := mergeabilityTestRepo(t, "alice", "expand")

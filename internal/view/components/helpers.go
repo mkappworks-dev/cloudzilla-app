@@ -10,8 +10,7 @@ func Percent(part, total int) int {
 	return part * 100 / total
 }
 
-// RefLabel shortens a full commit SHA for display. Links keep the full ref,
-// since the code browser can't resolve an abbreviated SHA.
+// Links must keep the full ref: the code browser can't resolve an abbreviated SHA.
 func RefLabel(ref string) string {
 	if _, err := hex.DecodeString(ref); err == nil && len(ref) == 40 {
 		return ref[:7]

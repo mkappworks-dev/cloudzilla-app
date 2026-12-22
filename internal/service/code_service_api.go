@@ -22,7 +22,6 @@ const (
 	apiCompareFileLimit   = 300
 )
 
-// ErrPathNotFound is a path that names nothing at the requested ref, including one that isn't a valid tree path.
 var ErrPathNotFound = errors.New("path not found")
 
 type APIPerson struct {
@@ -52,7 +51,6 @@ type APICommit struct {
 	Parents   []string  `json:"parents"`
 }
 
-// APIFileChange is one file of a commit or comparison, without its patch.
 type APIFileChange struct {
 	Filename         string `json:"filename"`
 	PreviousFilename string `json:"previous_filename,omitempty"`
@@ -92,7 +90,6 @@ type APIContentEntry struct {
 	Size int64  `json:"size"`
 }
 
-// APIFile is a file, symlink or submodule at a path. Content is base64 of the blob; a submodule has none, and neither has a file over the inline cap.
 type APIFile struct {
 	Type     string `json:"type"`
 	Name     string `json:"name"`
@@ -150,7 +147,7 @@ func apiFileChanges(files []FileDiff) []APIFileChange {
 	return out
 }
 
-// APIBranches lists every branch by name, with the full commit SHA. Protected is left for the caller to fill.
+// Protected is left for the caller to fill.
 func (s *CodeService) APIBranches(ctx context.Context, owner, repoName, defaultBranch string) ([]APIBranch, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -200,8 +197,6 @@ func (s *CodeService) APITags(ctx context.Context, owner, repoName string) ([]AP
 	return tags, nil
 }
 
-// APICommits returns one page of the log from ref, newest committer date first, limited to commits that touch path
-// when it is set. hasNext reports whether a commit follows the page.
 func (s *CodeService) APICommits(ctx context.Context, owner, repoName, ref, path string, page, perPage int) (commits []APICommit, hasNext bool, err error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -242,8 +237,6 @@ func (s *CodeService) APICommits(ctx context.Context, owner, repoName, ref, path
 	return commits, hasNext, nil
 }
 
-// APICommitDetail resolves ref like the code browser does (branch, tag or full SHA) and adds the commit's file
-// summary against its first parent.
 func (s *CodeService) APICommitDetail(ctx context.Context, owner, repoName, ref string) (*APICommitDetail, error) {
 	commit, _, err := s.ResolveRef(ctx, owner, repoName, ref)
 	if err != nil {
@@ -263,8 +256,6 @@ func (s *CodeService) APICommitDetail(ctx context.Context, owner, repoName, ref 
 
 // APICompare summarises head against base the way a pull request from head into base would: commits head has that base
 // lacks, and the diff from their merge base.
-//
-// headOwner and headName are empty unless head is a branch of a fork, which is read where it is, copying nothing.
 func (s *CodeService) APICompare(ctx context.Context, owner, repoName, headOwner, headName, base, head string) (*APIComparison, error) {
 	repo, headHash, err := s.openForCompare(ctx, owner, repoName, headOwner, headName, head)
 	if err != nil {
@@ -322,8 +313,6 @@ func (s *CodeService) APICompare(ctx context.Context, owner, repoName, headOwner
 	return out, nil
 }
 
-// APIContents reads path at ref: an *APIFile or an *APIDir. A file over maxInline comes back with its metadata only
-// (Encoding "none", no Content) and is never read.
 func (s *CodeService) APIContents(ctx context.Context, owner, repoName, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

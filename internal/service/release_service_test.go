@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for ReleaseService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"
@@ -20,9 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedReleaseRepo creates a bare repo at <root>/<owner>/<name>.git holding one commit
-// on a "main" branch, tagged with each given tag, then returns the ReposRoot.
-// ReleaseService.Create reads the on-disk repo to find or create the release tag.
 func seedReleaseRepo(t *testing.T, owner, name string, tags ...string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -79,8 +74,6 @@ func seedReleaseRepo(t *testing.T, owner, name string, tags ...string) string {
 	return root
 }
 
-// newReleaseSvc builds a ReleaseService backed by the test database and an on-disk git
-// repo seeded with the given tags. Returns the service, ownerName, repoName, and owner ID.
 func newReleaseSvc(t *testing.T, tags ...string) (*service.ReleaseService, string, string, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -177,7 +170,7 @@ func TestReleaseService_Create_Prerelease(t *testing.T) {
 }
 
 func TestReleaseService_Create_CreatesTagOnTargetBranch(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t) // no pre-existing tags
+	svc, owner, repo, authorID := newReleaseSvc(t)
 
 	r, err := svc.Create(context.Background(), owner, repo, "v5.0.0", "main", "Release 5.0", "", false, false, authorID)
 	if err != nil {
@@ -197,7 +190,7 @@ func TestReleaseService_Create_CreatesTagOnTargetBranch(t *testing.T) {
 }
 
 func TestReleaseService_Create_FailsWhenTargetBranchMissing(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t) // no pre-existing tags
+	svc, owner, repo, authorID := newReleaseSvc(t)
 
 	_, err := svc.Create(context.Background(), owner, repo, "v6.0.0", "no-such-branch", "Release 6.0", "", false, false, authorID)
 	if err == nil {

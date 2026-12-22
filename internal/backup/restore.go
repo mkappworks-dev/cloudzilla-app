@@ -20,13 +20,12 @@ import (
 
 const maxHostKeyBytes = 1 << 20
 
-// RepoRef is a repository row, for the reconciliation report.
 type RepoRef struct{ Owner, Name string }
 
 type RestoreOptions struct {
 	DB          *sql.DB
 	DSN         string
-	PgRestore   string // a name on PATH or a path; empty means pg_restore
+	PgRestore   string
 	ReposRoot   string
 	HostKeyPath string
 	// Empty unless storage.backend is local.
@@ -37,8 +36,7 @@ type RestoreOptions struct {
 }
 
 type RestoreReport struct {
-	Manifest *Manifest
-	// "owner/name" of rows with no directory, and of directories with no row.
+	Manifest    *Manifest
 	MissingDirs []string
 	OrphanDirs  []string
 	Warnings    []string
@@ -50,8 +48,7 @@ type scanResult struct {
 	hasStore bool
 }
 
-// Restore rebuilds an empty instance from input ("-" is stdin). It reads the
-// whole archive and checks every precondition before it writes anything.
+// Reads the whole archive and checks every precondition before it writes anything.
 func Restore(ctx context.Context, input string, stdin io.Reader, opts RestoreOptions) (*RestoreReport, error) {
 	if opts.PgRestore == "" {
 		opts.PgRestore = "pg_restore"
@@ -185,8 +182,7 @@ func Restore(ctx context.Context, input string, stdin io.Reader, opts RestoreOpt
 	return report, nil
 }
 
-// openInput returns a seekable file: the archive is read twice, once to
-// validate and once to restore, and stdin can't be re-read.
+// The archive is read twice, once to validate and once to restore, and stdin can't be re-read.
 func openInput(input string, stdin io.Reader) (*os.File, func(), error) {
 	if input != "-" {
 		f, err := os.Open(input)
@@ -214,8 +210,6 @@ func openInput(input string, stdin io.Reader) (*os.File, func(), error) {
 	return spool, cleanup, nil
 }
 
-// scanArchive validates every entry and checks the manifest's counts against
-// what the archive holds, without writing anything.
 func scanArchive(r io.Reader) (*scanResult, error) {
 	tr := tar.NewReader(r)
 	res := &scanResult{}
@@ -277,8 +271,6 @@ func scanArchive(r io.Reader) (*scanResult, error) {
 	return res, nil
 }
 
-// planHostKey reports whether the key must be written, refusing before any
-// write when a different key is in place.
 func planHostKey(opts RestoreOptions, key []byte) (bool, error) {
 	if key == nil {
 		return false, nil
@@ -322,8 +314,7 @@ func writeHostKey(path string, key []byte) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-// requireEmptyDatabase refuses a database with a schema_migrations table, and
-// one with any other table, which would make pg_restore fail midway.
+// Any table refuses, not just schema_migrations: it would make pg_restore fail midway.
 func requireEmptyDatabase(ctx context.Context, d *sql.DB) error {
 	var migrated bool
 	var tables int
@@ -354,8 +345,7 @@ func runPgRestore(ctx context.Context, tool string, connEnv []string, dbname str
 	return nil
 }
 
-// reconcile compares repository rows with the directories on disk. Soft-deleted
-// copies (.deleted.<unix>) belong to no live row by design and are ignored.
+// Soft-deleted copies (.deleted.<unix>) belong to no live row by design and are ignored.
 func reconcile(root string, rows []RepoRef) (missing, orphan []string, err error) {
 	have := map[string]bool{}
 	for _, r := range rows {

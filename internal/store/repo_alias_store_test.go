@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for RepoAliasStore and the alias rules in RepoStore.
-
 import (
 	"context"
 	"database/sql"
@@ -197,7 +195,6 @@ func TestRepoStore_Restore_DropsAliasesTheRestoredPathOutranks(t *testing.T) {
 	}
 	aliases := store.NewRepoAliasStore(db)
 	repos := store.NewRepoStore(db)
-	// Newer alias at the trashed repo's own path, and one of its own aliases a live repo now holds.
 	if err := aliases.Add(ctx, holder, ownerName, "testrepo_"+suffix); err != nil {
 		t.Fatal(err)
 	}

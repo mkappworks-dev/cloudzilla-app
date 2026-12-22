@@ -1,8 +1,6 @@
-// Run page: log search, timestamps toggle, log windows, and opening the step that holds a #L<n> anchor.
 (function () {
   var query = '', matchCase = false, matches = [], total = 0, capped = false, current = 0, searchFailed = false;
 
-  // The window route renders the log body for other lines; the page swaps it in and keeps the Steps the reader opened.
   function loadWindow(url, then) {
     var body = document.getElementById('job-log');
     if (!body) return;
@@ -67,7 +65,6 @@
   var anchorTried = '';
   var selAnchor = 0;
 
-  // "#L10" or "#L10-L25" as [from, to], from <= to; null for any other hash.
   function parseRange(hash) {
     var m = /^#L(\d+)(?:-L(\d+))?$/.exec(hash);
     if (!m) return null;
@@ -157,7 +154,7 @@
     return box ? box.getAttribute(current ? 'data-mark-current-class' : 'data-mark-class') : '';
   }
 
-  // Marks every occurrence of the query in the rows on the page; the server's answer decides the count.
+  // The server's answer decides the count; this only marks the rows on the page.
   function markRows() {
     clearMarks();
     if (!query) return;
@@ -208,7 +205,6 @@
     showCount();
   }
 
-  // Moves to match i (wrapping), loading the window around it when the line is not on the page.
   function goTo(i) {
     if (!matches.length) return;
     current = (i + matches.length) % matches.length;
@@ -274,7 +270,6 @@
     }
   });
 
-  // The toggle is an attribute on the Job, so rows a window load or the live tail adds follow it with no script.
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-ts-toggle]')) return;
     var job = document.getElementById('job');

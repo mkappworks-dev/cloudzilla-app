@@ -1,10 +1,8 @@
-// htmx-busy.js — disables the control behind each htmx request and marks it aria-busy until the request settles.
 // htmx 4 queues a repeat trigger rather than dropping it, so without this a second click on Merge sends a second merge.
 (() => {
   const pending = new Set();
 
-  // mark disables the given buttons and returns a function that re-enables them. A button that was already disabled is
-  // left alone, so the release can't enable one the page disabled for its own reasons.
+  // An already disabled button is left alone, so the release can't enable one the page disabled for its own reasons.
   const mark = (controls) => {
     const marked = controls.filter((el) => el && !el.disabled);
     const focused = marked.includes(document.activeElement) ? document.activeElement : null;

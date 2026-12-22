@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: the mirror API and its settings section. All tests
-// require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"encoding/json"

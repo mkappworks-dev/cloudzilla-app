@@ -9,8 +9,6 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// Never fake tables with grid/flex: screen readers need the native row/column semantics.
-
 // Adds no horizontal scroll; wrap tables wider than the viewport in an overflow-x container.
 func Table(attrs templ.Attributes) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

@@ -8,7 +8,6 @@ import (
 	"slices"
 )
 
-// DeleteByID removes a user. Related rows depend on ON DELETE CASCADE in the schema.
 func (s *UserStore) DeleteByID(ctx context.Context, userID int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM users WHERE id=$1`, userID)
 	if err != nil {
@@ -19,13 +18,11 @@ func (s *UserStore) DeleteByID(ctx context.Context, userID int64) error {
 
 var ErrOwnedReposChanged = errors.New("user's repositories changed during deletion")
 
-// soleOwnedOrgs selects the orgs user $1 is the only owner of.
 const soleOwnedOrgs = `SELECT 1 FROM org_members om
 	WHERE om.user_id = $1 AND om.role = 'owner'
 	  AND NOT EXISTS (SELECT 1 FROM org_members other
 	                  WHERE other.org_id = om.org_id AND other.role = 'owner' AND other.user_id <> $1)`
 
-// IsSoleOrgOwner reports whether deleting userID would leave an org with no owner.
 func (s *UserStore) IsSoleOrgOwner(ctx context.Context, userID int64) (bool, error) {
 	var sole bool
 	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (`+soleOwnedOrgs+`)`, userID).Scan(&sole); err != nil {
@@ -34,10 +31,9 @@ func (s *UserStore) IsSoleOrgOwner(ctx context.Context, userID int64) (bool, err
 	return sole, nil
 }
 
-// ghostReassignments are the columns that reference users(id) with no ON DELETE
-// action; any row left in one would block the user delete. nameCol, when set,
-// is the username copied into the row, which would otherwise credit whoever
-// registers the freed name next.
+// The columns that reference users(id) with no ON DELETE action; any row left in one would block the user delete.
+// nameCol, when set, is the username copied into the row, which would otherwise credit whoever registers the freed name
+// next.
 var ghostReassignments = []struct{ table, idCol, nameCol string }{
 	{"issues", "author_id", ""},
 	{"pull_requests", "author_id", ""},
@@ -58,13 +54,11 @@ var ghostReassignments = []struct{ table, idCol, nameCol string }{
 	{"repositories", "deleted_by", ""},
 }
 
-// The user's own repos go first, taking everything in them along, so only what
-// the user wrote elsewhere passes to the ghost, as on GitHub.
-// livePersonalIDs are the repos the caller already moved aside; locking the user
-// row blocks new repo inserts (their FK check needs it), so the set is re-checked
-// here and a repo created or restored in the meantime aborts the delete. Org
+// The user's own repos go first, taking everything in them along, so only what the user wrote elsewhere passes to the
+// ghost, as on GitHub.
+// livePersonalIDs are the repos the caller already moved aside; locking the user row blocks new repo inserts (their FK
+// check needs it), so the set is re-checked here and a repo created or restored in the meantime aborts the delete. Org
 // repos have no owner_id, so neither the cascade nor this check touches them.
-// It returns the deleted user's avatar key, read under the row lock.
 func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, livePersonalIDs []int64) (avatarKey string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

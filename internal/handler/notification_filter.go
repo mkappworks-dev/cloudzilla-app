@@ -12,9 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// notificationFilter reads the inbox's filter from the request. The address carries ?filter, ?reason, ?repo and the
-// search text in ?q; the search form sends ?f (the qualifiers it keeps) beside ?q, and a qualifier typed into the search
-// field counts too, so all of it goes through listquery. An explicit ?filter, ?reason or ?repo wins.
+// The search form sends ?f (the qualifiers it keeps) beside ?q, and a qualifier typed into the search field counts too, so
+// all of it goes through listquery. An explicit ?filter, ?reason or ?repo wins.
 func notificationFilter(v url.Values) store.NotifFilter {
 	lq := listquery.Parse(strings.TrimSpace(v.Get("f") + " " + v.Get("q")))
 	f := store.NotifFilter{State: v.Get("filter"), Reason: v.Get("reason"), Repo: v.Get("repo"), Text: lq.Text}
@@ -53,7 +52,6 @@ func notificationURL(f store.NotifFilter, page int) string {
 	return "/notifications?" + v.Encode()
 }
 
-// redirectNotificationForm turns a submitted search or menu form (?f and ?v) into the canonical address.
 func redirectNotificationForm(w http.ResponseWriter, r *http.Request) bool {
 	qv := r.URL.Query()
 	if !qv.Has("f") && !qv.Has("v") {
@@ -67,7 +65,6 @@ func redirectNotificationForm(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// notificationFilterBar builds the search field, menus and chips above the inbox.
 func notificationFilterBar(page service.NotificationPage) components.ListFilterData {
 	f := store.NotifFilter{State: page.Filter, Reason: page.Reason, Repo: page.Repo, Text: page.Text}
 	// base is the query without what a control sets, so the form's f carries the rest, the sidebar's state included.

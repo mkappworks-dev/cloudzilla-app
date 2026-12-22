@@ -1,5 +1,3 @@
-// resolve-conflicts.js — the `conflictResolver` Alpine component on the resolve-conflicts page. The server embeds the
-// conflicts as JSON (#resolver-data); this holds the writer's choices and sends the final file contents back.
 (() => {
   const csrf = () => (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
   const CONTEXT = 3; // unchanged lines kept on each side of a hunk
@@ -54,7 +52,6 @@
         pick(f, ci, choice) {
           f.picks[ci] = choice;
         },
-        // Merged text of a file: stable lines, and each hunk as picked. A hunk not picked yet starts as the head's.
         assemble(f) {
           let n = 0;
           let out = '';

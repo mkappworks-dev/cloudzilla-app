@@ -16,11 +16,6 @@ var (
 	ErrOrgChanged       = store.ErrOrgChanged
 )
 
-// RenameOrg gives org, as seen by a requester who owns it, the name newName.
-// The owner directory under the repos root and the rows move together; the old
-// name stays reachable as an alias. Errors: ErrForbidden, ErrInvalidOrgName and
-// ErrOrgNameUnchanged (422), ErrOrgNameTaken, ErrRepoSyncing and ErrOrgChanged
-// (409).
 func (s *OrgService) RenameOrg(ctx context.Context, org *model.Organization, requesterID int64, newName string) error {
 	if !s.IsOwner(ctx, org.ID, requesterID) {
 		return fmt.Errorf("only org owners can rename an organization: %w", ErrForbidden)
@@ -72,7 +67,6 @@ func (s *OrgService) RenameOrg(ctx context.Context, org *model.Organization, req
 	return nil
 }
 
-// ResolveAlias returns the org that used to be called name, or sql.ErrNoRows.
 // An org profile is public, so there is no visibility to check.
 func (s *OrgService) ResolveAlias(ctx context.Context, name string) (*model.Organization, error) {
 	return s.orgs.ResolveAlias(ctx, name)

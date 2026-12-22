@@ -11,8 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// bodyRenderer returns the renderer for repo's issue, pull request, discussion and comment bodies, which links mentions
-// and #N. bodies is everything the caller will pass it, so a page looks its numbers up once; the lookup is capped, so
+// bodies is everything the caller will pass the renderer, so a page looks its #N numbers up once; the lookup is capped, so
 // the most important body goes first.
 func (h *Handler) bodyRenderer(r *http.Request, repo *model.Repository, bodies ...string) func(string) string {
 	kinds, err := h.Services.Project.RefKinds(r.Context(), repo.ID, viewerOf(r), bodies...)
@@ -33,8 +32,7 @@ func commentBodies(comments []model.Comment) []string {
 	return out
 }
 
-// renderMentionsHTML links the @username and @org/team mentions in already-rendered, trusted HTML. A team links only
-// when the viewer can see it; otherwise the token renders as before teams, a user link followed by "/team".
+// html must be already-rendered, trusted HTML.
 func (h *Handler) renderMentionsHTML(r *http.Request, html string) string {
 	viewer := viewerOf(r)
 	resolved := map[service.TeamMention]string{}
@@ -53,7 +51,6 @@ func (h *Handler) renderMentionsHTML(r *http.Request, html string) string {
 	})
 }
 
-// renderMentions does the linking; teamHref returns a team's page, or "" for a team the viewer can't see.
 func renderMentions(html string, teamHref func(service.TeamMention) string) string {
 	return service.MentionRegex.ReplaceAllStringFunc(html, func(match string) string {
 		user, team, isTeam := strings.Cut(match[1:], "/")
@@ -70,7 +67,6 @@ func renderMentions(html string, teamHref func(service.TeamMention) string) stri
 	})
 }
 
-// gistLanguage names the first file's language for the list chip; "" when its extension isn't one it knows.
 func gistLanguage(filenames []string) string {
 	if len(filenames) == 0 {
 		return ""

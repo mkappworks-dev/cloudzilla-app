@@ -11,8 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// RawCommitPatch handles GET /{owner}/{repo}/commit/{sha}.patch and .diff: the commit's first-parent diff as a mail
-// for `git am`, or as a plain diff. Sandboxed like RawFile, since a patch carries the repository's file contents.
+// Sandboxed like RawFile, since a patch carries the repository's file contents.
 func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -45,8 +44,7 @@ func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// patchResponse sets the download headers on the first write, so a commit that turns out to be missing still gets
-// a plain 404.
+// Sets the download headers on the first write, so a commit that turns out to be missing still gets a plain 404.
 type patchResponse struct {
 	http.ResponseWriter
 	filename string

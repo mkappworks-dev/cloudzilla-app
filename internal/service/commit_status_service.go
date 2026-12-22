@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// CommitStatusService manages commit status checks from CI/CD integrations.
 type CommitStatusService struct {
 	statuses    *store.CommitStatusStore
 	repos       *store.RepoStore
@@ -61,10 +60,8 @@ func (s *CommitStatusService) GetCombined(ctx context.Context, owner, repoName, 
 	return combined, statuses, nil
 }
 
-// CommitChecks groups the statuses reported on one commit.
 type CommitChecks struct {
-	SHA string
-	// Subject is empty when SHA doesn't name a commit in the repository.
+	SHA       string
 	Subject   string
 	State     model.CommitStatusState
 	Passed    int
@@ -72,7 +69,6 @@ type CommitChecks struct {
 	Statuses  []model.CommitStatus
 }
 
-// ListRecentCommits returns one page of the repo's commits with statuses, most recently updated first.
 func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int64, owner, repoName string, page, pageSize int) ([]CommitChecks, bool, error) {
 	if page < 1 {
 		page = 1
@@ -118,14 +114,12 @@ func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int6
 	return commits, hasMore, nil
 }
 
-// CommitCI is the combined state of a commit's statuses and the number of the newest Run that reported on it; RunNumber
-// is 0 when only outside systems did.
+// RunNumber is the newest Run that reported on the commit, 0 when only outside systems did.
 type CommitCI struct {
 	State     model.CommitStatusState
 	RunNumber int
 }
 
-// CIBySHAs returns the CommitCI of each SHA that has statuses, in one query.
 func (s *CommitStatusService) CIBySHAs(ctx context.Context, repoID int64, shas []string) (map[string]CommitCI, error) {
 	rows, err := s.statuses.ListCIBySHAs(ctx, repoID, shas)
 	if err != nil {
@@ -149,14 +143,12 @@ func (s *CommitStatusService) CIBySHAs(ctx context.Context, repoID int64, shas [
 	return out, nil
 }
 
-// PullCI is the combined state of the statuses on a pull request's head commit, and how many of them passed.
 type PullCI struct {
 	State          model.CommitStatusState
 	Passing, Total int
 }
 
-// CIByPullIDs returns each pull request's PullCI, read from its stored head commit as the ci: filter is; a pull
-// request with no statuses is absent.
+// Read from each pull request's stored head commit, as the ci: filter is.
 func (s *CommitStatusService) CIByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]PullCI, error) {
 	byPull, err := s.statuses.ListStatesByPullIDs(ctx, pullIDs)
 	if err != nil {
@@ -178,13 +170,11 @@ func (s *CommitStatusService) CIByPullIDs(ctx context.Context, pullIDs []int64) 
 	return out, nil
 }
 
-// Returns (0, 0, nil) when no protection rule matches or required deps are unavailable.
 func (s *CommitStatusService) Counts(ctx context.Context, pullID int64) (required int, passing int, err error) {
 	required, passing, _, err = s.RequiredCheckCounts(ctx, pullID)
 	return required, passing, err
 }
 
-// RequiredContexts lists the checks the branch's protection rule requires; none when no rule matches.
 func (s *CommitStatusService) RequiredContexts(ctx context.Context, repoID int64, branch string) ([]string, error) {
 	if s.protections == nil {
 		return nil, nil
@@ -196,7 +186,6 @@ func (s *CommitStatusService) RequiredContexts(ctx context.Context, repoID int64
 	return rule.RequireStatusChecks, nil
 }
 
-// RequiredCheckCounts also reports the required checks that failed or errored with no passing status.
 func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID int64) (required, passing, failing int, err error) {
 	if s.pulls == nil || s.protections == nil || s.code == nil {
 		return 0, 0, 0, nil

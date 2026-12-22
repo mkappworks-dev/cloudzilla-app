@@ -18,18 +18,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// commitSpec describes one commit to author: a set of files to write (path →
-// contents) and the author timestamp.
 type commitSpec struct {
 	files map[string]string
 	when  time.Time
 	msg   string
 }
 
-// newTestRepoWithFileCommits creates a bare repo at <root>/<owner>/<name>.git
-// with the given commit history. Each commit writes/overwrites the listed
-// files in a non-bare working repo, then pushes refs/heads/master to the bare
-// repo. Mirrors newTestRepoWithCommits's pattern.
 func newTestRepoWithFileCommits(t *testing.T, owner, name string, commits []commitSpec) *CodeService {
 	t.Helper()
 	root := t.TempDir()
@@ -181,7 +175,6 @@ func TestListEntriesWithLastCommit(t *testing.T) {
 		t.Errorf("src LastCommit.Message = %q, want %q", src.LastCommit.Message, "add src files")
 	}
 
-	// Sub-directory listing
 	subEntries, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "alice"), "", "src")
 	if err != nil {
 		t.Fatalf("ListEntriesWithLastCommit(src): %v", err)
@@ -307,7 +300,6 @@ func TestListEntriesWithLastCommit_HEADLiteral(t *testing.T) {
 		},
 	})
 
-	// Passing the literal "HEAD" should behave like "" (default HEAD), matching LogSince's behavior.
 	entries, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "carol"), "HEAD", "")
 	if err != nil {
 		t.Fatalf("ListEntriesWithLastCommit(HEAD): %v", err)

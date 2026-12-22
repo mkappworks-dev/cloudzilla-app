@@ -16,7 +16,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// CISecretsCard lists a repo's secrets. Values are write-only: nothing here, or anywhere, renders one back.
+// Values are write-only: nothing here, or anywhere, renders one back.
 func CISecretsCard(d view.CISettings) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

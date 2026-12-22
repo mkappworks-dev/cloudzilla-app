@@ -10,7 +10,6 @@ import (
 	"sync"
 )
 
-// ParseTrustedProxies parses server.trusted_proxies entries: CIDRs or bare IPs.
 func ParseTrustedProxies(entries []string) ([]netip.Prefix, error) {
 	var prefixes []netip.Prefix
 	for _, e := range entries {
@@ -36,9 +35,8 @@ func ParseTrustedProxies(entries []string) ([]netip.Prefix, error) {
 	return prefixes, nil
 }
 
-// ClientIP replaces r.RemoteAddr with the client's address. X-Forwarded-For is
-// believed only from trusted proxies, and read right to left: any client can
-// prepend hops, so the first untrusted hop from the right is the client.
+// X-Forwarded-For is believed only from trusted proxies, and read right to left: any client can prepend hops,
+// so the first untrusted hop from the right is the client.
 func ClientIP(trusted []netip.Prefix) func(http.Handler) http.Handler {
 	var warnUntrusted sync.Once
 	return func(next http.Handler) http.Handler {
@@ -83,8 +81,7 @@ func isTrusted(a netip.Addr, trusted []netip.Prefix) bool {
 	return false
 }
 
-// RemoteIP returns r.RemoteAddr without its port. After ClientIP runs it is the
-// client's address.
+// After ClientIP runs, this is the client's address.
 func RemoteIP(r *http.Request) string {
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		return host

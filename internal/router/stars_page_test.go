@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// starRepo seeds a public repo of owner named name and stars it for starrer.
 func (e transferEnv) starRepo(t *testing.T, owner, starrer transferAccount, name, lang, desc string) {
 	t.Helper()
 	id := testutil.SeedRepo(t, e.db, owner.id, owner.name, testutil.UniqueSuffix(t))

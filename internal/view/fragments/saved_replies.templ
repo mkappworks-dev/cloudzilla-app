@@ -64,7 +64,6 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 	</div>
 }
 
-// SavedRepliesPicker is the menu a MarkdownEditor's saved-reply button opens; saved-replies.js inserts the chosen body.
 templ SavedRepliesPicker(data view.SavedRepliesPickerFragData) {
 	<div class="absolute z-50 right-0 mt-1 w-72 bg-popover text-popover-foreground border border-border rounded-md shadow-lg max-h-64 overflow-y-auto" data-saved-replies-picker>
 		if len(data.Replies) > 0 {

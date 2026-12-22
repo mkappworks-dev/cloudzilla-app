@@ -11,10 +11,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// StarStore provides database operations for repository stars.
 type StarStore struct{ db *sql.DB }
 
-// NewStarStore creates a StarStore backed by the given database.
 func NewStarStore(db *sql.DB) *StarStore { return &StarStore{db: db} }
 
 func (s *StarStore) Star(ctx context.Context, userID, repoID int64) error {
@@ -108,10 +106,8 @@ func (s *StarStore) ListByUser(ctx context.Context, userID int64) ([]model.Repos
 	return scanRepos(rows)
 }
 
-// listedStarCond limits a user's star listings and counts to repositories anyone can see: public, not in the trash.
 const listedStarCond = `r.private = false AND r.deleted_at IS NULL`
 
-// starredWhere matches the public repositories userID starred that pass f; $1 is userID.
 func starredWhere(userID int64, f model.StarFilter) (string, []any) {
 	args := []any{userID}
 	w := `st.user_id = $1 AND ` + listedStarCond
@@ -127,7 +123,7 @@ func starredWhere(userID int64, f model.StarFilter) (string, []any) {
 	return w, args
 }
 
-// starredOrder maps a sort key to a whitelisted ORDER BY, ending in r.id so pages never overlap.
+// Every order ends in r.id so pages never overlap.
 func starredOrder(key string) string {
 	switch key {
 	case model.StarSortName:
@@ -141,7 +137,6 @@ func starredOrder(key string) string {
 	}
 }
 
-// CountStarred counts the public repositories userID starred that match f.
 func (s *StarStore) CountStarred(ctx context.Context, userID int64, f model.StarFilter) (int, error) {
 	where, args := starredWhere(userID, f)
 	var n int
@@ -154,7 +149,6 @@ func (s *StarStore) CountStarred(ctx context.Context, userID int64, f model.Star
 	return n, nil
 }
 
-// ListStarred returns up to limit of the public repositories userID starred that match f, in f.Sort's order.
 func (s *StarStore) ListStarred(ctx context.Context, userID int64, f model.StarFilter, limit, offset int) ([]model.Repository, error) {
 	where, args := starredWhere(userID, f)
 	args = append(args, limit, offset)
@@ -173,7 +167,6 @@ func (s *StarStore) ListStarred(ctx context.Context, userID int64, f model.StarF
 	return scanRepos(rows)
 }
 
-// StarredLanguages lists the distinct primary languages of the public repositories userID starred, sorted.
 func (s *StarStore) StarredLanguages(ctx context.Context, userID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT DISTINCT r.primary_language FROM stars st JOIN repositories r ON r.id = st.repo_id

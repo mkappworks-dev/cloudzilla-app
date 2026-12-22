@@ -29,8 +29,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newDatabase creates an empty database next to the test one and returns a
-// handle on it with its DSN. It is dropped when the test ends.
 func newDatabase(t *testing.T, label string) (*sql.DB, string) {
 	t.Helper()
 	admin := testutil.OpenTestDB(t)
@@ -70,8 +68,6 @@ type instance struct {
 	storageRoot string
 }
 
-// seededInstance is a migrated database filled by internal/seed, with the
-// repositories, a host key and one stored avatar that go with it.
 func seededInstance(t *testing.T) *instance {
 	t.Helper()
 	d, dsn := newDatabase(t, "src")
@@ -320,7 +316,6 @@ func TestRestore_ReportsRowsAndDirectoriesThatDisagree(t *testing.T) {
 	if len(dirs) < 2 {
 		t.Fatal("seed made fewer than two repositories")
 	}
-	// Row without a directory, and a directory whose row was soft-deleted.
 	if err := os.RemoveAll(filepath.Join(in.reposRoot, dirs[0])); err != nil {
 		t.Fatal(err)
 	}
@@ -440,7 +435,6 @@ func wantErr(t *testing.T, err error, substr string) {
 	}
 }
 
-// craft writes a tar with a manifest followed by empty-bodied entries.
 func craft(t *testing.T, m backup.Manifest, entries []tar.Header) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "crafted.tar")

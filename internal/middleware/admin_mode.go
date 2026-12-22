@@ -33,9 +33,6 @@ func isMutating(method string) bool {
 	return false
 }
 
-// withAdminMode serves next with admin mode bound to claims' user when r is a
-// browser session and its admin-mode cookie is running. A mutating request that
-// the override let through is audited after it finishes.
 func (o authOptions) withAdminMode(w http.ResponseWriter, r *http.Request, claims Claims, sessionCookie string, next http.Handler) {
 	if o.adminModes == nil || !claims.IsSuperadmin || claims.Scoped || !CameByCookie(r, sessionCookie) {
 		next.ServeHTTP(w, r)
@@ -64,8 +61,7 @@ func (o authOptions) withAdminMode(w http.ResponseWriter, r *http.Request, claim
 	}
 }
 
-// CameByCookie reports whether the session token was read from the cookie, not
-// a bearer header, which extractToken prefers.
+// Reports whether the session token was read from the cookie: extractToken prefers a bearer header.
 func CameByCookie(r *http.Request, cookieName string) bool {
 	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
 		return false
@@ -74,7 +70,6 @@ func CameByCookie(r *http.Request, cookieName string) bool {
 	return err == nil
 }
 
-// adminTarget names the repository or organization a request's route addresses.
 func adminTarget(r *http.Request) (string, string) {
 	owner, repo, org := chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), chi.URLParam(r, "org")
 	switch {

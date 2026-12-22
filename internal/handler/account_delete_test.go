@@ -64,8 +64,6 @@ func (e accountDeleteEnv) deleteAccount(t *testing.T, userID int64, username str
 	return e.do(t, req, makeIssueJWT(t, userID, username))
 }
 
-// The name a deleted account frees can be taken by anyone, as a user or an
-// org; what they create under it must not be the old account's data.
 func TestDeleteAccount_FreedNameDoesNotExposeOldRepos(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	env := newAccountDeleteEnv(t)

@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// Repository represents a git repository and its metadata.
 type Repository struct {
 	ID               int64      `db:"id"             json:"id"`
 	OwnerID          int64      `db:"owner_id"       json:"owner_id,omitempty"` // zero for an org repo, whose owner is OrgID
@@ -35,14 +34,10 @@ type Repository struct {
 	PrimaryLanguage  *string    `db:"primary_language"  json:"primary_language,omitempty"`
 }
 
-// ContentReadOnly reports whether the repo's refs and commits must not change:
-// it is archived, or a pull mirror whose refs follow its upstream.
 func (r Repository) ContentReadOnly() bool {
 	return r.IsArchived || r.IsMirror
 }
 
-// RepositoryWithStats augments a Repository with an aggregated star count for
-// display on explore/trending pages.
 type RepositoryWithStats struct {
 	Repository
 	StarCount int `db:"star_count"`

@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// MissingLFSObjectError refuses a push whose pointer names an object the repository doesn't link.
 type MissingLFSObjectError struct {
 	Path string
 	OID  string
@@ -31,7 +30,6 @@ type pointerAt struct {
 	path string
 }
 
-// lfsPushCheck verifies the pointers the new commits of one push add against the repository's links.
 type lfsPushCheck struct {
 	links *store.LFSStore
 	repo  *model.Repository
@@ -109,7 +107,7 @@ func (c *lfsPushCheck) pointersOf(cm *object.Commit) []pointerAt {
 	return out
 }
 
-// walkTree collects the pointers tree adds over bases, the same trees one level down in the commit's parents.
+// bases are the same directory's trees in the commit's parents.
 func (c *lfsPushCheck) walkTree(tree *object.Tree, bases []*object.Tree, prefix string, out []pointerAt) []pointerAt {
 	known := make(map[plumbing.Hash]bool)
 	for _, b := range bases {

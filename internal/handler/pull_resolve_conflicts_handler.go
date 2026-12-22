@@ -28,8 +28,7 @@ type resolveConflictsRequest struct {
 	} `json:"resolutions"`
 }
 
-// ResolvePullConflicts commits a merge of the base into the head branch that settles every conflict, as the tips the
-// caller saw: if either has moved since, nothing is written.
+// Commits against the tips the caller saw: if either has moved since, nothing is written.
 func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

@@ -46,13 +46,11 @@ func (h *Handler) PageAdminSettings(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// recoveryGap reports that a locked-out user has no way to reach anyone: email is off and no contact is set.
 func (h *Handler) recoveryGap(ctx context.Context) bool {
 	return !h.Services.PasswordReset.Available() && h.Services.SiteSetting.RecoveryContact(ctx) == ""
 }
 
-// signingKeyData reads the instance signing key for the admin page. On a failed read the section still renders, as
-// if no key existed.
+// On a failed read the section still renders, as if no key existed.
 func (h *Handler) signingKeyData(ctx context.Context) (view.AdminSigningKeyFragData, error) {
 	st, err := h.Services.InstanceSigner.State(ctx)
 	if err != nil {
@@ -65,8 +63,6 @@ func (h *Handler) signingKeyData(ctx context.Context) (view.AdminSigningKeyFragD
 	return data, nil
 }
 
-// PageAdminMirrors lists every pull mirror, failing ones first, so an admin can find a broken one without visiting
-// each repository's settings.
 func (h *Handler) PageAdminMirrors(w http.ResponseWriter, r *http.Request) {
 	mirrors, err := h.Services.Mirror.ListAll(r.Context())
 	if err != nil {

@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageRegister renders the public registration form when allow_registration is enabled.
 func (h *Handler) PageRegister(w http.ResponseWriter, r *http.Request) {
 	if _, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -24,13 +23,12 @@ func (h *Handler) PageRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Services.Signup.Enabled() {
-		h.render(w, r, pages.RegisterEmail(view.RegisterEmailData{BasePage: basePage(r, h.Services)}))
+		h.render(w, r, pages.RegisterEmail(view.RegisterEmailData{BasePage: basePage(r, h.Services), GoogleConfigured: h.googleConfigured()}))
 		return
 	}
-	h.render(w, r, pages.Register(view.RegisterData{BasePage: basePage(r, h.Services)}))
+	h.render(w, r, pages.Register(view.RegisterData{BasePage: basePage(r, h.Services), GoogleConfigured: h.googleConfigured()}))
 }
 
-// PageRegisterSubmit creates a new user account, sets the auth cookie, and redirects on success.
 func (h *Handler) PageRegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if !h.Services.SiteSetting.AllowRegistration(r.Context()) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -47,14 +45,14 @@ func (h *Handler) PageRegisterSubmit(w http.ResponseWriter, r *http.Request) {
 
 	renderErrors := func(errs map[string]string) {
 		h.render(w, r, pages.Register(view.RegisterData{
-			BasePage:    basePage(r, h.Services),
-			Username:    username,
-			Email:       email,
-			FieldErrors: errs,
+			BasePage:         basePage(r, h.Services),
+			GoogleConfigured: h.googleConfigured(),
+			Username:         username,
+			Email:            email,
+			FieldErrors:      errs,
 		}))
 	}
 
-	// A form posted without the browser's checks (no script, curl) gets every missing field flagged, not the first.
 	errs := map[string]string{}
 	if username == "" {
 		errs["username"] = "Username is required."
@@ -108,7 +106,7 @@ func createAccountErrorMessage(err error) string {
 	return "Could not create account. If you already have one, sign in instead."
 }
 
-// createAccountErrorField is the form field a failed create is about; the generic failure goes on email, its usual cause.
+// The generic failure goes on email, its usual cause.
 func createAccountErrorField(err error) string {
 	if errors.Is(err, service.ErrUsernameTaken) || errors.Is(err, service.ErrInvalidOwnerName) {
 		return "username"
@@ -116,7 +114,6 @@ func createAccountErrorField(err error) string {
 	return "email"
 }
 
-// Invalid or taken usernames and taken emails are user mistakes, so they log below Error.
 func logCreateAccountFailure(ctx context.Context, msg string, err error, args ...any) {
 	level := slog.LevelError
 	if errors.Is(err, service.ErrUsernameTaken) || errors.Is(err, service.ErrEmailTaken) || errors.Is(err, service.ErrInvalidOwnerName) {

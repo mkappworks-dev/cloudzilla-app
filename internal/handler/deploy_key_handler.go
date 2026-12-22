@@ -16,9 +16,8 @@ import (
 
 const deployKeyFormError = "#deploy-key-form-error"
 
-// deployKeyErrorMessage maps known service-level errors to user-safe copy.
-// The unmatched fallback logs the raw error and returns a generic message so
-// driver-level details (pq error structure, schema names) never reach clients.
+// The unmatched fallback logs the raw error and returns a generic message so driver-level details (pq error structure,
+// schema names) never reach clients.
 func deployKeyErrorMessage(err error) string {
 	if err == nil {
 		return ""
@@ -80,7 +79,7 @@ func (h *Handler) AddDeployKey(w http.ResponseWriter, r *http.Request) {
 
 	title := r.FormValue("title")
 	publicKey := r.FormValue("public_key")
-	readOnly := r.FormValue("read_only") == "true" // checkbox sends "true" when checked; unchecked = read-write
+	readOnly := r.FormValue("read_only") == "true"
 
 	if title == "" || publicKey == "" {
 		if r.Header.Get("HX-Request") == "true" {

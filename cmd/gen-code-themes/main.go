@@ -1,4 +1,3 @@
-// Command gen-code-themes writes the code theme stylesheet the server embeds.
 package main
 
 import (

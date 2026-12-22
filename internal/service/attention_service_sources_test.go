@@ -170,7 +170,6 @@ func TestAttentionService_ForUser_AllSourcesDedupedAndOrdered(t *testing.T) {
 		}
 	}
 
-	// Cross-kind collisions: an assigned PR that also has a pending review must surface once, as assigned.
 	if k := got[fmt.Sprintf("/%s/pulls/%d", e.repoFull, assignedPull.Number)].Kind; k != service.AttentionPRAssigned {
 		t.Errorf("assigned+review PR kind = %s, want first match pr_assigned", k)
 	}

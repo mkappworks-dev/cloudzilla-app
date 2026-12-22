@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// HostileNames each break out of a hand-quoted JS string; every one carries "alert(" as its tell.
+// Each breaks out of a hand-quoted JS string and carries "alert(" as its tell.
 var HostileNames = []string{
 	`',a:alert(1),b:'`,
 	`\',alert(1),'`,
@@ -20,8 +20,6 @@ var (
 	jsonStringRe = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 )
 
-// AssertNameStaysQuoted fails unless name reaches the rendered Alpine and htmx
-// attributes only inside JSON string literals.
 func AssertNameStaysQuoted(t *testing.T, rendered, name string) {
 	t.Helper()
 	reached := false

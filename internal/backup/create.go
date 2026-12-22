@@ -22,21 +22,19 @@ import (
 type CreateOptions struct {
 	DB          *sql.DB
 	DSN         string
-	PgDump      string // a name on PATH or a path; empty means pg_dump
+	PgDump      string
 	ReposRoot   string
 	HostKeyPath string
 	// Set only when storage.backend is local; an S3 bucket is not copied.
-	StorageRoot string
-	Version     string
-	// Recorded in the manifest when the backend holds data the archive does not.
+	StorageRoot   string
+	Version       string
 	ObjectStorage *ObjectStorage
 
 	afterRefs func(gitDir string)
 }
 
-// Create writes the archive to output ("-" is stdout). It builds in a temp
-// file beside output and renames at the end, so a failure leaves no partial
-// archive. The database is dumped before any repository is read.
+// Builds in a temp file beside output and renames at the end, so a failure leaves no partial archive. The database is
+// dumped before any repository is read.
 func Create(ctx context.Context, output string, stdout io.Writer, opts CreateOptions) (*Manifest, error) {
 	toStdout := output == "-"
 	if opts.PgDump == "" {
@@ -190,8 +188,7 @@ func build(ctx context.Context, f *os.File, m *Manifest, opts CreateOptions, con
 	return err
 }
 
-// dumpDatabase spools pg_dump's output to a temp file: the tar header needs
-// the size before the data.
+// Spooled to a temp file: the tar header needs the size before the data.
 func dumpDatabase(ctx context.Context, tool string, connEnv []string, dir string) (*os.File, error) {
 	spool, err := os.CreateTemp(dir, ".cloudzilla-dump-*")
 	if err != nil {

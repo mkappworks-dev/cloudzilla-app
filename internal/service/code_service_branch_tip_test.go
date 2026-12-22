@@ -15,9 +15,7 @@ import (
 
 var tipTestAuthor = GitAuthor{Name: "Tester", Email: "tester@example.com"}
 
-// tipTestRepo is a bare repo with main and feature (branched from main's first
-// commit). mainPushed and featurePushed are commits on top of each tip that no
-// branch points at yet: the pushes a test lands.
+// mainPushed and featurePushed are commits on top of each tip that no branch points at yet: the pushes a test lands.
 type tipTestRepo struct {
 	svc                       *CodeService
 	root, owner, name, gitDir string
@@ -56,8 +54,6 @@ func (r *tipTestRepo) commit(t *testing.T, branch, path, content string) plumbin
 	return branchTip(t, r.repo, branch)
 }
 
-// pushedOnto runs commit, which must advance branch by one commit, then puts
-// branch back where it was and returns the new commit.
 func pushedOnto(t *testing.T, repo *gogit.Repository, branch string, commit func()) plumbing.Hash {
 	t.Helper()
 	tip := branchTip(t, repo, branch)

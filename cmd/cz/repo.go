@@ -211,7 +211,8 @@ func repoCloneCmd(a *app) *cobra.Command {
 
 const cloneTokenEnv = "CZ_GIT_TOKEN"
 
-// The helper reads the token from the child's environment, so argv and the URL never carry it, and -c ahead of the subcommand keeps it out of the clone's .git/config.
+// The helper reads the token from the child's environment, so argv and the URL never carry it, and -c ahead of the
+// subcommand keeps it out of the clone's .git/config.
 func cloneArgs(host string, repo cli.Repo, dest, extra []string) []string {
 	helper := `!f() { test "$1" = get && printf 'username=cz\npassword=%s\n' "$` + cloneTokenEnv + `"; }; f`
 	key := "credential." + host + ".helper"

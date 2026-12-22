@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// WatchRepo handles PUT /api/repos/{owner}/{repo}/watch
-// Body: {"level": "watching"|"releases_only"|"ignoring"}
 func (h *Handler) WatchRepo(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -52,7 +50,6 @@ func (h *Handler) WatchRepo(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// UnwatchRepo handles DELETE /api/repos/{owner}/{repo}/watch
 func (h *Handler) UnwatchRepo(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -80,8 +77,6 @@ func (h *Handler) UnwatchRepo(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// GetWatchButton handles GET /api/repos/{owner}/{repo}/watch
-// Returns the watch-button fragment for HTMX lazy-load.
 func (h *Handler) GetWatchButton(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

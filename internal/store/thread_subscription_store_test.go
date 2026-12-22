@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for ThreadSubscriptionStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"

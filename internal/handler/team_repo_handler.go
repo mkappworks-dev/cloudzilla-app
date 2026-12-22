@@ -24,7 +24,6 @@ func (h *Handler) ListTeamRepos(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, grants)
 }
 
-// GrantTeamRepo gives the team a role on one of the org's repositories, or changes the role it holds.
 func (h *Handler) GrantTeamRepo(w http.ResponseWriter, r *http.Request) {
 	org, claims, ok := h.orgForTeams(w, r)
 	if !ok {

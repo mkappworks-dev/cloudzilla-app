@@ -11,18 +11,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SSOStore provides read/write access to the sso_configs table.
-// SSOStore provides database operations for SSO provider configuration and assertion replay.
 type SSOStore struct{ db *sql.DB }
 
-// NewSSOStore creates a new SSOStore.
-// NewSSOStore creates an SSOStore backed by the given database.
 func NewSSOStore(db *sql.DB) *SSOStore {
 	return &SSOStore{db: db}
 }
 
-// GetByProvider returns the SSOConfig for a given provider name ("ldap" or "saml").
-// Returns sql.ErrNoRows if no config exists.
 func (s *SSOStore) GetByProvider(ctx context.Context, provider string) (*model.SSOConfig, error) {
 	var configRaw []byte
 	cfg := &model.SSOConfig{}
@@ -43,7 +37,6 @@ func (s *SSOStore) GetByProvider(ctx context.Context, provider string) (*model.S
 	return cfg, nil
 }
 
-// ListAll returns all SSO configs (at most 2 rows — one per provider type).
 func (s *SSOStore) ListAll(ctx context.Context) ([]*model.SSOConfig, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, provider, config, enabled, created_at, updated_at FROM sso_configs ORDER BY provider`,
@@ -71,7 +64,6 @@ func (s *SSOStore) ListAll(ctx context.Context) ([]*model.SSOConfig, error) {
 	return result, rows.Err()
 }
 
-// Upsert inserts or updates an SSO config for the given provider.
 func (s *SSOStore) Upsert(ctx context.Context, provider string, config map[string]string, enabled bool) error {
 	raw, err := json.Marshal(config)
 	if err != nil {
@@ -90,8 +82,6 @@ func (s *SSOStore) Upsert(ctx context.Context, provider string, config map[strin
 	return nil
 }
 
-// SaveConfig replaces a provider's settings, creating it switched off, and
-// leaves an existing provider on or off as it was.
 func (s *SSOStore) SaveConfig(ctx context.Context, provider string, config map[string]string) error {
 	raw, err := json.Marshal(config)
 	if err != nil {
@@ -110,7 +100,6 @@ func (s *SSOStore) SaveConfig(ctx context.Context, provider string, config map[s
 	return nil
 }
 
-// SetEnabled turns a saved provider on or off without touching its settings.
 func (s *SSOStore) SetEnabled(ctx context.Context, provider string, enabled bool) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE sso_configs SET enabled = $2, updated_at = NOW() WHERE provider = $1`,
@@ -122,7 +111,6 @@ func (s *SSOStore) SetEnabled(ctx context.Context, provider string, enabled bool
 	return nil
 }
 
-// GetUserBySSO looks up a user by sso_provider + sso_id.
 func (s *SSOStore) GetUserBySSO(ctx context.Context, provider, ssoID string) (*model.User, error) {
 	u := &model.User{}
 	err := scanUser(s.db.QueryRowContext(ctx,
@@ -135,8 +123,7 @@ func (s *SSOStore) GetUserBySSO(ctx context.Context, provider, ssoID string) (*m
 	return u, nil
 }
 
-// ClaimSAMLID records a SAML assertion or request ID as used until expiresAt, and
-// reports false when it already was. One statement, so concurrent posts can't both win.
+// One statement, so concurrent posts can't both win.
 func (s *SSOStore) ClaimSAMLID(ctx context.Context, id string, expiresAt time.Time) (bool, error) {
 	// The hour's margin keeps rows past the clock skew the time checks allow.
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM saml_used_assertions WHERE expires_at < NOW() - INTERVAL '1 hour'`); err != nil {
@@ -158,7 +145,6 @@ func (s *SSOStore) ClaimSAMLID(ctx context.Context, id string, expiresAt time.Ti
 	return n == 1, nil
 }
 
-// ProvisionSSOUser creates a new user account for an SSO login.
 func (s *SSOStore) ProvisionSSOUser(ctx context.Context, username, email, ssoProvider, ssoID string) (*model.User, error) {
 	u := &model.User{}
 	err := scanUser(s.db.QueryRowContext(ctx,
@@ -176,7 +162,6 @@ func (s *SSOStore) ProvisionSSOUser(ctx context.Context, username, email, ssoPro
 	return u, nil
 }
 
-// ListAccounts returns every account linked to provider, oldest first.
 func (s *SSOStore) ListAccounts(ctx context.Context, provider string) ([]model.SSOAccount, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, username, sso_id, is_superadmin, suspended_at IS NOT NULL
@@ -196,9 +181,7 @@ func (s *SSOStore) ListAccounts(ctx context.Context, provider string) ([]model.S
 	return out, rows.Err()
 }
 
-// TryExclusive runs fn unless another instance is running fn under the same
-// name, and reports whether it ran. The lock lives in a transaction that stays
-// open while fn runs; fn's own writes don't use it.
+// The lock lives in a transaction that stays open while fn runs; fn's own writes don't use it.
 func (s *SSOStore) TryExclusive(ctx context.Context, name string, fn func(context.Context) error) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

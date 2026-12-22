@@ -10,8 +10,7 @@ import (
 	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
-// ReanchorLine follows a 1-based line of the anchored text into the current text through a line diff. It reports false
-// when the line was changed or removed, or never existed.
+// line is 1-based. It reports false when the line was changed or removed, or never existed.
 func ReanchorLine(line int, anchored, current string) (int, bool) {
 	oldLines, newLines := splitLines(anchored), splitLines(current)
 	if line < 1 || line > len(oldLines) {
@@ -56,7 +55,6 @@ func joinLines(lines []string) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-// ErrThreadOutdated and ErrThreadStale refuse a suggestion whose thread no longer points at the head's line.
 var (
 	ErrThreadOutdated = errors.New("thread is outdated")
 	ErrThreadStale    = errors.New("thread was anchored to an older version of the file")
@@ -82,10 +80,8 @@ func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, rep
 	return nil
 }
 
-// Reanchor brings the open pull request's threads up to date with files, the diff at its current head, and returns
-// those viewerID may see, even when a thread could not be moved. Every thread is brought up to date, whoever's comments
-// it holds. A thread follows its line into the new blob or goes Outdated; one on a file no longer in the diff goes
-// Outdated; one with no anchor yet takes the current blob where it is. Outdated threads stay so.
+// Every thread is brought up to date, whoever's comments it holds, but only those viewerID may see are returned, even
+// when a thread could not be moved.
 func (s *PullLineCommentService) Reanchor(ctx context.Context, owner, repoName string, pr *model.PullRequest, files []FileDiff, viewerID int64) ([]model.PullReviewThread, error) {
 	if pr.State != model.PRStateOpen {
 		return s.threads.ListByPull(ctx, pr.ID, viewerID)
@@ -139,7 +135,7 @@ func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repo
 	return s.threads.Reanchor(ctx, t.ID, t.AnchorBlob, curBlob, line)
 }
 
-// followLine reads both blobs; one that can't be read counts as the line being lost.
+// A blob that can't be read counts as the line being lost.
 func (s *PullLineCommentService) followLine(ctx context.Context, owner, repoName string, t model.PullReviewThread, curBlob string) (int, bool) {
 	anchored, err := s.code.BlobText(ctx, owner, repoName, t.AnchorBlob)
 	if err != nil {

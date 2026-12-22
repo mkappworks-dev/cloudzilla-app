@@ -1,5 +1,4 @@
-// Package cli is the HTTP client behind the cz command. It must not import
-// internal/store or internal/service; a test enforces that.
+// Package cli must not import internal/store or internal/service; a test enforces that.
 package cli
 
 import (
@@ -49,7 +48,8 @@ func NormalizeHost(h string) string {
 	return h
 }
 
-// Do never follows redirects: a bad token on a page route redirects to an HTML login, and the Authorization header must not travel further.
+// Never follows redirects: a bad token on a page route redirects to an HTML login, and the Authorization header must
+// not travel further.
 func (c *Client) Do(ctx context.Context, method, path string, body io.Reader, header http.Header) (*Response, error) {
 	if !strings.HasPrefix(path, "/") {
 		return nil, fmt.Errorf("path %q must start with /", path)

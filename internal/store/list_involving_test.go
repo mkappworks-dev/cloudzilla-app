@@ -1,8 +1,5 @@
 package store_test
 
-// Integration test for IssueStore.ListInvolving and PullStore.ListInvolving;
-// skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"reflect"

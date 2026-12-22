@@ -52,9 +52,8 @@ func basePage(r *http.Request, services *service.Services) BasePage {
 	return page
 }
 
-// readableRepo loads a repo for a signed-in viewer. A repo the viewer can't read
-// gets the same 404 as a missing one, so callers must run it before any
-// CanWrite/CanManage 403, or that 403 would confirm a private repo exists.
+// A repo the viewer can't read gets the same 404 as a missing one, so callers must run this before any CanWrite/CanManage
+// 403, or that 403 would confirm a private repo exists.
 func (h *Handler) readableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string, viewerID int64) (*model.Repository, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, &viewerID) {
@@ -64,7 +63,6 @@ func (h *Handler) readableRepo(w http.ResponseWriter, r *http.Request, owner, re
 	return repo, true
 }
 
-// readableRepoPage is readableRepo for pages an anonymous viewer can open.
 func (h *Handler) readableRepoPage(w http.ResponseWriter, r *http.Request, owner, repoName string) (*model.Repository, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {
@@ -74,7 +72,6 @@ func (h *Handler) readableRepoPage(w http.ResponseWriter, r *http.Request, owner
 	return repo, true
 }
 
-// The repo-switcher list is best-effort: a failed lookup leaves it empty.
 func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model.Repository, active string, canManage bool) BasePage {
 	var viewerID *int64
 	if base.CurrentUser != nil {
@@ -119,7 +116,6 @@ func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model
 	return base
 }
 
-// Best-effort: a failed query drops that tab's count rather than failing the page.
 func (h *Handler) repoSubnavCounts(ctx context.Context, repo *model.Repository, viewerID *int64) map[string]int {
 	counts := map[string]int{}
 	logFail := func(tab string, err error) {
@@ -177,7 +173,6 @@ func withExploreSubnav(base BasePage, active string) BasePage {
 	return base
 }
 
-// Best-effort: any failed query degrades that badge to 0 rather than failing the page.
 func (h *Handler) accountCounts(ctx context.Context, userID int64) map[string]int {
 	counts := map[string]int{}
 	logFail := func(badge string, err error) {

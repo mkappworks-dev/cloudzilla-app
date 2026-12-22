@@ -47,10 +47,8 @@ func writeGistError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// StarGist handles POST /api/gists/{id}/star.
 func (h *Handler) StarGist(w http.ResponseWriter, r *http.Request) { h.setGistStar(w, r, true) }
 
-// UnstarGist handles DELETE /api/gists/{id}/star.
 func (h *Handler) UnstarGist(w http.ResponseWriter, r *http.Request) { h.setGistStar(w, r, false) }
 
 func (h *Handler) setGistStar(w http.ResponseWriter, r *http.Request, starred bool) {
@@ -72,7 +70,6 @@ func (h *Handler) setGistStar(w http.ResponseWriter, r *http.Request, starred bo
 	writeJSON(w, http.StatusOK, map[string]any{"starred": social.Starred, "stars": social.Stars})
 }
 
-// ForkGist handles POST /api/gists/{id}/fork.
 func (h *Handler) ForkGist(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -99,7 +96,6 @@ func (h *Handler) renderGistComment(r *http.Request, c model.GistComment) view.R
 	}
 }
 
-// CreateGistComment handles POST /api/gists/{id}/comments.
 func (h *Handler) CreateGistComment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -134,7 +130,7 @@ func viewerIDOf(r *http.Request) int64 {
 	return 0
 }
 
-// RawGistFile serves one gist file as sandboxed text, so an uploaded .html or .svg can't run on the forge's origin.
+// Served as sandboxed text, so an uploaded .html or .svg can't run on the forge's origin.
 func (h *Handler) RawGistFile(w http.ResponseWriter, r *http.Request) {
 	_, files, ok := h.readableGist(w, r, viewerIDOf(r))
 	if !ok {
@@ -155,7 +151,6 @@ func (h *Handler) RawGistFile(w http.ResponseWriter, r *http.Request) {
 	h.NotFound(w, r)
 }
 
-// GistArchive serves a gist's files as a zip.
 func (h *Handler) GistArchive(w http.ResponseWriter, r *http.Request) {
 	g, files, ok := h.readableGist(w, r, viewerIDOf(r))
 	if !ok {

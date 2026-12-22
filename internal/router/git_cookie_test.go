@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// ownedRepoSession seeds a repo with a README and returns its path and its owner's session.
 func ownedRepoSession(t *testing.T) (http.Handler, string, string) {
 	t.Helper()
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})

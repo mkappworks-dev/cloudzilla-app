@@ -9,10 +9,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// ConfirmDialog: page-global confirmation modal mounted once near </body>.
-// Triggered by hx-confirm (htmx) or data-confirm-action (non-htmx).
-// A <template data-confirm-details> inside the trigger is copied under the message, for links and lists.
-// Also wires data-toast sugar (htmx success + cross-redirect via sessionStorage).
+// Mount once per page. hx-confirm (htmx) or data-confirm-action (non-htmx) opens it, and a <template data-confirm-details>
+// inside the trigger is copied under the message, for links and lists.
 func ConfirmDialog() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

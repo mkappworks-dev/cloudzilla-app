@@ -48,16 +48,14 @@ var (
 
 var lfsOID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// ValidLFSOID reports whether oid is a lowercase sha256, the only hash LFS uses here.
 func ValidLFSOID(oid string) bool { return lfsOID.MatchString(oid) }
 
-// LFSPrincipal is who an LFS request acts as. The zero value is anonymous.
+// The zero value is anonymous.
 type LFSPrincipal struct {
 	UserID      int64
 	DeployKeyID int64
 }
 
-// LFSClaims is what a verified action or SSH token carries.
 type LFSClaims struct {
 	RepoID    int64
 	Operation string
@@ -73,13 +71,12 @@ type lfsJWTClaims struct {
 	DeployKey int64  `json:"dk,omitempty"`
 }
 
-// LFSObject is one object a batch request names.
 type LFSObject struct {
 	OID  string `json:"oid"`
 	Size int64  `json:"size"`
 }
 
-// LFSBatchResult is the verdict on one object. Code 0 with Transfer false means the repository already has it.
+// Code 0 with Transfer false means the repository already has it.
 type LFSBatchResult struct {
 	LFSObject
 	Transfer bool
@@ -87,7 +84,6 @@ type LFSBatchResult struct {
 	Message  string
 }
 
-// LFSService serves Git LFS objects from the storage Backend.
 type LFSService struct {
 	lfs        *store.LFSStore
 	repos      *RepoService
@@ -124,13 +120,12 @@ func (s *LFSService) WithQuota(q *QuotaService) *LFSService {
 
 func (s *LFSService) Enabled() bool { return s.cfg.Enabled }
 
-// Href is the public URL of repo's LFS endpoint, without the /info/lfs suffix.
 func (s *LFSService) Href(owner, name string) string {
 	return s.baseURL + "/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + ".git"
 }
 
-// Authorize reports whether p may do operation on repo. An unreadable repository is ErrLFSNotFound, or
-// ErrLFSUnauthenticated to an anonymous caller so the client asks for credentials.
+// An unreadable repository is ErrLFSNotFound, or ErrLFSUnauthenticated to an anonymous caller so the client asks for
+// credentials.
 func (s *LFSService) Authorize(ctx context.Context, repo *model.Repository, p LFSPrincipal, operation string) error {
 	var canRead, canWrite bool
 	switch {
@@ -181,7 +176,6 @@ func (s *LFSService) Authorize(ctx context.Context, repo *model.Repository, p LF
 	return CheckContentWritable(repo)
 }
 
-// IssueToken signs a token that lets p do operation on repoID for LFSTokenTTL.
 func (s *LFSService) IssueToken(repoID int64, operation string, p LFSPrincipal) (string, error) {
 	issued := s.now()
 	claims := lfsJWTClaims{
@@ -198,7 +192,7 @@ func (s *LFSService) IssueToken(repoID int64, operation string, p LFSPrincipal) 
 	return signed, nil
 }
 
-// VerifyToken checks a token's signature, type and expiry. Permissions are the caller's to check again.
+// Permissions are the caller's to check again.
 func (s *LFSService) VerifyToken(raw string) (*LFSClaims, error) {
 	var c lfsJWTClaims
 	_, err := jwt.ParseWithClaims(raw, &c, func(*jwt.Token) (any, error) { return s.key, nil },
@@ -209,7 +203,6 @@ func (s *LFSService) VerifyToken(raw string) (*LFSClaims, error) {
 	return &LFSClaims{RepoID: c.Repo, Operation: c.Operation, Principal: LFSPrincipal{UserID: c.User, DeployKeyID: c.DeployKey}}, nil
 }
 
-// RateSubject names the rate-limit bucket of a valid token.
 func (s *LFSService) RateSubject(raw string) (string, bool) {
 	c, err := s.VerifyToken(raw)
 	if err != nil {
@@ -221,7 +214,6 @@ func (s *LFSService) RateSubject(raw string) (string, bool) {
 	return "user:" + strconv.FormatInt(c.Principal.UserID, 10) + ":lfs", true
 }
 
-// Batch decides, per object, whether it has to be transferred.
 func (s *LFSService) Batch(ctx context.Context, repo *model.Repository, operation string, objects []LFSObject) ([]LFSBatchResult, error) {
 	oids := make([]string, 0, len(objects))
 	for _, o := range objects {
@@ -261,8 +253,7 @@ func (s *LFSService) Batch(ctx context.Context, repo *model.Repository, operatio
 	return out, nil
 }
 
-// Upload stores body as oid and links it to repo. The bytes are hashed even when the Instance already holds the
-// object (ADR 0006).
+// The bytes are hashed even when the Instance already holds the object (ADR 0006).
 func (s *LFSService) Upload(ctx context.Context, repo *model.Repository, oid string, body io.Reader) error {
 	if s.backend == nil {
 		return ErrStorageUnconfigured
@@ -317,7 +308,6 @@ func (s *LFSService) store(ctx context.Context, repoID int64, oid string, spool 
 	return s.lfs.InsertAndLink(ctx, repoID, oid, size)
 }
 
-// LinkedSize is the size of oid when LFS is on and repoID links it.
 func (s *LFSService) LinkedSize(ctx context.Context, repoID int64, oid string) (int64, bool, error) {
 	if !s.cfg.Enabled {
 		return 0, false, nil
@@ -330,7 +320,6 @@ func (s *LFSService) LinkedSize(ctx context.Context, repoID int64, oid string) (
 	return size, ok, nil
 }
 
-// Open streams an object repo links; the caller closes it.
 func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid string) (io.ReadCloser, int64, error) {
 	if s.backend == nil {
 		return nil, 0, ErrStorageUnconfigured
@@ -353,8 +342,6 @@ func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid strin
 	return rc, size, nil
 }
 
-// MergeObjects returns the oids among pointers that headRepoID links, which a merge into base has to link. It refuses
-// with a *QuotaError when they would take base's owner past its quota.
 func (s *LFSService) MergeObjects(ctx context.Context, base *model.Repository, headRepoID int64, pointers []LFSObject) ([]string, error) {
 	oids := make([]string, len(pointers))
 	for i, p := range pointers {
@@ -374,7 +361,6 @@ func (s *LFSService) MergeObjects(ctx context.Context, base *model.Repository, h
 	return out, nil
 }
 
-// Link gives repoID objects the Instance already stores.
 func (s *LFSService) Link(ctx context.Context, repoID int64, oids []string) error {
 	for _, oid := range oids {
 		if _, err := s.lfs.LinkStored(ctx, repoID, oid); err != nil {

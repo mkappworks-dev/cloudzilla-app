@@ -40,7 +40,6 @@
   var scopes = [];
   var level = 0;
   var active = 0;
-  // True from each edit until an arrow key or the pointer picks a row.
   var auto = true;
   // Server rows for the current query; kept across keystrokes so the list does not blink while the next fetch runs.
   var remoteNodes = [];
@@ -121,7 +120,6 @@
       });
   }
 
-  // Higher is better, -1 is no match: a contiguous run in the file name, then in the path, then a scattered subsequence.
   function fileScore(f, q) {
     var base = f.lower.slice(f.lower.lastIndexOf('/') + 1);
     var i = base.indexOf(q);
@@ -212,7 +210,6 @@
       });
   }
 
-  // Cancels whatever is pending, then fetches for the current query after the debounce.
   function scheduleRemote() {
     clearTimeout(remoteTimer);
     if (remoteCtrl) remoteCtrl.abort();
@@ -256,7 +253,6 @@
     return g;
   }
 
-  // Under a scope chip only the recents inside it are listed, so the section never offers another repository.
   function inScope(r) {
     var scope = scopes[level];
     if (!scope) return true;
@@ -264,7 +260,6 @@
     return path === '/' + scope || path.indexOf('/' + scope + '/') === 0;
   }
 
-  // The typed text searches what the chip names: a repository's code, an owner's repositories, or everything.
   function searchTarget(q) {
     var scope = scopes[level];
     if (repoScopeActive()) return { href: '/search/code?' + new URLSearchParams({ q: q, repo: scope }), hint: 'Search code in ' + scope };
@@ -305,7 +300,6 @@
 
     var frag = document.createDocumentFragment();
     var n = 0;
-    // The typed text is the first row, so Enter searches for it unless an arrow key picked a result.
     var q = searchQuery();
     if (q) {
       var s = tpl('search').cloneNode(true);
@@ -330,7 +324,6 @@
     var gs = groups();
     // With nothing typed, the viewer's own recents stay on top of the repository's open issues and pull requests.
     if (!input.value) gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(addGroup);
-    // A row already listed under Recent is not repeated under the server's results, nor its heading left empty.
     var recentHrefs = {};
     if (!input.value) {
       gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(function (g) {
@@ -362,7 +355,6 @@
       note.textContent = entry.failed ? 'Could not load the files.' : 'Showing the first 2000 files.';
       frag.appendChild(note);
     }
-    // Only the search row: say so, rather than leaving a blank panel under it.
     if (q && n === 1 && !remoteLoading) {
       var none = tpl('note').cloneNode(true);
       none.textContent = 'No direct matches.';
@@ -386,7 +378,6 @@
     list.style.maxHeight = lastRowEnd(0) + LIST_PAD + 'px';
   }
 
-  // Where the last row that is whole at this scroll position ends, in the list's own coordinates.
   function lastRowEnd(top) {
     var origin = list.getBoundingClientRect().top - list.scrollTop;
     var limit = top + list.clientHeight - LIST_PAD;
@@ -425,7 +416,7 @@
     return 0;
   }
 
-  // Rows may be swapped in after render (04's fetch), so ids and selection are derived from the DOM each time.
+  // Server rows are swapped in after render, so ids and selection are derived from the DOM each time.
   function sync() {
     var opts = options();
     if (auto) active = autoIndex(opts);

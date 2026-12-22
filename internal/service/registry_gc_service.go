@@ -17,7 +17,6 @@ const (
 	registrySweepBatch    = 500
 )
 
-// RegistryGCService is the hourly sweep that reclaims aborted uploads and unreferenced blobs.
 type RegistryGCService struct {
 	registry *store.RegistryStore
 	cfg      config.RegistryConfig
@@ -31,7 +30,6 @@ func NewRegistryGCService(registry *store.RegistryStore, cfg config.RegistryConf
 	return &RegistryGCService{registry: registry, cfg: cfg, now: time.Now}
 }
 
-// WithBackend must be called before the first sweep.
 func (s *RegistryGCService) WithBackend(b storage.Backend) *RegistryGCService {
 	s.backend = b
 	return s
@@ -47,7 +45,6 @@ func (s *RegistryGCService) WithSweepHook(h func(digest string)) *RegistryGCServ
 	return s
 }
 
-// Run sweeps every hour until ctx ends.
 func (s *RegistryGCService) Run(ctx context.Context) {
 	ticker := time.NewTicker(registrySweepInterval)
 	defer ticker.Stop()
@@ -63,8 +60,8 @@ func (s *RegistryGCService) Run(ctx context.Context) {
 	}
 }
 
-// Sweep runs one pass. The phases run in order, and a later phase never acts on what an earlier one did in the same
-// pass for the grace, so an aborted push's blob outlives its link by a second grace.
+// A phase never counts what an earlier one did in the same pass toward the grace, so an aborted push's blob outlives its
+// link by a second grace.
 func (s *RegistryGCService) Sweep(ctx context.Context) error {
 	now := s.now()
 	if err := s.reclaimUploads(ctx, now); err != nil {

@@ -14,8 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// newClosedDBTokenEndpoint serves /oauth/token over a closed database, so every
-// store call fails.
 func newClosedDBTokenEndpoint(t *testing.T) http.Handler {
 	t.Helper()
 	db, err := sql.Open("pgx", "postgres://unused")
@@ -65,7 +63,6 @@ func TestTokenEndpoint_MalformedRequest_RFC6749Errors(t *testing.T) {
 	}
 }
 
-// A store failure is logged server-side; the client learns only that it happened.
 func TestTokenEndpoint_StoreError_OpaqueServerError(t *testing.T) {
 	rr := postToken(newClosedDBTokenEndpoint(t), url.Values{
 		"grant_type":    {"authorization_code"},
@@ -79,8 +76,6 @@ func TestTokenEndpoint_StoreError_OpaqueServerError(t *testing.T) {
 	}
 }
 
-// Every token-endpoint response opts out of caching, so the header can't depend on
-// which branch answered.
 func TestTokenEndpoint_ErrorResponses_NoStore(t *testing.T) {
 	h := newClosedDBTokenEndpoint(t)
 	for _, form := range []url.Values{

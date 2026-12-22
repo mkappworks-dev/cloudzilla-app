@@ -17,7 +17,6 @@ func AdminModeCookie(sessionCookie string) string { return sessionCookie + "_adm
 
 func (h *Handler) adminModeCookieName() string { return AdminModeCookie(h.Cfg.Auth.CookieName) }
 
-// setAdminModeCookie sets the cookie until expiresAt; a zero expiresAt clears it.
 func (h *Handler) setAdminModeCookie(w http.ResponseWriter, value string, expiresAt time.Time) {
 	c := &http.Cookie{
 		Name: h.adminModeCookieName(), Value: value, Path: "/",
@@ -45,7 +44,7 @@ func (h *Handler) PageAdminMode(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// EnterAdminMode handles POST /admin/mode; tokens and bearer sessions are refused because they never honour the cookie.
+// Tokens and bearer sessions are refused because they never honour the cookie.
 func (h *Handler) EnterAdminMode(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin || claims.Scoped || !middleware.CameByCookie(r, h.Cfg.Auth.CookieName) {
@@ -86,8 +85,6 @@ func redirectAfterAdminMode(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
-// forbiddenSettings answers a settings page the viewer may not manage. A
-// superadmin outside admin mode is pointed at it; anyone else gets the plain 403.
 func (h *Handler) forbiddenSettings(w http.ResponseWriter, r *http.Request, isSuperadmin bool) {
 	if !isSuperadmin {
 		http.Error(w, "forbidden", http.StatusForbidden)
@@ -97,7 +94,6 @@ func (h *Handler) forbiddenSettings(w http.ResponseWriter, r *http.Request, isSu
 	h.render(w, r, pages.ForbiddenAdminMode(basePage(r, h.Services), r.URL.RequestURI()))
 }
 
-// endAdminMode ends this browser's admin mode, if any, and clears its cookie.
 func (h *Handler) endAdminMode(w http.ResponseWriter, r *http.Request, claims middleware.Claims) {
 	if ck, err := r.Cookie(h.adminModeCookieName()); err == nil {
 		h.Services.AdminMode.Leave(r.Context(), r, ck.Value, claims.UserID, claims.Username)

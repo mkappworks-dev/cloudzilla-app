@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for PasswordResetService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -21,7 +19,6 @@ import (
 
 const newPassword = "new-password-1"
 
-// requestReset asks for a reset of email and returns the token in the emailed link.
 func requestReset(t *testing.T, svc *service.Services, box *testutil.Mailbox, email string) string {
 	t.Helper()
 	if err := svc.PasswordReset.Request(context.Background(), email); err != nil {

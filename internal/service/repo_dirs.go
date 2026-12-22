@@ -33,9 +33,7 @@ func isWikiName(name string) bool {
 	return strings.HasSuffix(strings.ToLower(name), wikiSuffix)
 }
 
-// ValidateRepoName is ValidateName plus the names a new repo may not take.
-// Git access keeps using ValidateName: repos created before the reservation
-// still need to be reachable.
+// Git access keeps using ValidateName: repos created before the reservation still need to be reachable.
 func ValidateRepoName(name string) error {
 	if err := ValidateName(name); err != nil {
 		return err
@@ -92,8 +90,7 @@ func pathTaken(path string) bool {
 	return !errors.Is(err, fs.ErrNotExist)
 }
 
-// pathTakenByOther is pathTaken, except that path being own (the same file, as
-// when only the case of a name changes on a case-insensitive filesystem) is free.
+// path being own counts as free, as when only the case of a name changes on a case-insensitive filesystem.
 func pathTakenByOther(path, own string) bool {
 	pi, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -154,8 +151,7 @@ func repoNameErr(op string, err error) error {
 	return fmt.Errorf("%s: %w", op, err)
 }
 
-// abandonNewRepo undoes a create that failed after claimRepo. It ignores the
-// request's cancellation: a row left behind would outlive its directory.
+// It ignores the request's cancellation: a row left behind would outlive its directory.
 func abandonNewRepo(ctx context.Context, repos *store.RepoStore, repoID int64, gitDir string) {
 	if repoID != 0 {
 		if err := repos.DeleteByID(context.WithoutCancel(ctx), repoID); err != nil {
@@ -181,8 +177,7 @@ func movesAside(suffix string, dirs ...string) []dirMove {
 	return moves
 }
 
-// renameDirs applies the moves whose source exists, all or nothing. os.Rename
-// refuses to replace an existing directory, so no move lands on another repo.
+// os.Rename refuses to replace an existing directory, so no move lands on another repo.
 func renameDirs(moves []dirMove) ([]dirMove, error) {
 	var done []dirMove
 	for _, m := range moves {
@@ -265,11 +260,8 @@ func removeDirs(dirs ...string) {
 	}
 }
 
-// DeleteWithOwner runs deleteOwner, whose row delete cascades to every
-// personal repo ownerID owns, with those repos' dirs moved aside first. A
-// failed delete puts them back; a successful one removes them and the copies
-// of the owner's soft-deleted repos, which no row is left to restore or purge.
-// Org repos have no owner_id, so they are neither listed nor touched.
+// deleteOwner's row delete cascades to every personal repo ownerID owns, so their dirs are moved aside first and put back
+// if it fails. The copies of soft-deleted repos go too, since no row is left to restore or purge them.
 func (s *RepoService) DeleteWithOwner(ctx context.Context, ownerID int64, deleteOwner func(livePersonalIDs []int64) error) error {
 	repos, err := s.repos.ListAllByOwnerID(ctx, ownerID)
 	if err != nil {
@@ -303,8 +295,7 @@ func (s *RepoService) DeleteWithOwner(ctx context.Context, ownerID int64, delete
 	return nil
 }
 
-// RemoveDeletedCopies drops the on-disk copies of soft-deleted repos whose rows
-// are gone, so no restore or purge will ever reach them.
+// Call once the repos' rows are gone: no restore or purge will ever reach these copies.
 func (s *RepoService) RemoveDeletedCopies(ctx context.Context, repos []model.Repository) {
 	for _, r := range repos {
 		removeDeletedCopy(s.cfg.ReposRoot, r)

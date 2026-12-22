@@ -16,32 +16,32 @@ import (
 
 type PRListRowData struct {
 	OwnerName, RepoName string
-	ShowRepo            bool // prefix #N with owner/repo, for lists that span repos
+	ShowRepo            bool
 	Number              int
 	Title               string
 	Author              string
-	State               string // "open", "draft", "merged", "closed"
-	HideState           bool   // the list is already filtered to this row's state
+	State               string
+	HideState           bool
 	CIStatus            string
 	CIPassing           int
 	CITotal             int
 	CommentCount        int
-	Conflicts           bool   // head conflicts with base; set only for open rows
-	Unresolved          int    // unresolved review threads; set only for open rows
-	ReviewState         string // "approved", "changes_requested", "required"; empty draws nothing
+	Conflicts           bool
+	Unresolved          int
+	ReviewState         string
 	LabelChips          []LabelChipData
-	Reviewers           []string // usernames
-	OpenedAt            string   // pre-formatted relative
-	HeadBranch          string   // the head → base pair is drawn when both are set
+	Reviewers           []string
+	OpenedAt            string
+	HeadBranch          string
 	BaseBranch          string
-	Query               string // highlights matching words in the title
-	SelectID            int64  // when set, adds a selection checkbox for the bulk actions
+	Query               string
+	SelectID            int64
 	Bulk                BulkRowState
 }
 
 type LabelChipData struct {
 	Name  string
-	Color string // hex
+	Color string
 }
 
 func PRListRow(d PRListRowData) templ.Component {
@@ -634,7 +634,7 @@ func prReviewBadge(state string) templ.Component {
 	})
 }
 
-// prCIBadge names the check state in words, so it reads without the icon's colour; the count says how many passed.
+// The state is in words so it reads without the icon's colour; the count says how many passed.
 func prCIBadge(state string, passing, total int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

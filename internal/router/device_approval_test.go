@@ -52,7 +52,6 @@ func newReadWriteDeviceFlow(t *testing.T) deviceFlow {
 	return newDeviceFlow(t, "repo:read", "repo:write")
 }
 
-// enter submits the code and returns the cookie that carries it to later requests.
 func (f deviceFlow) enter(t *testing.T, code string) (*httptest.ResponseRecorder, *http.Cookie) {
 	t.Helper()
 	rec := serve(f.h, browserRequest(http.MethodPost, "/login/device", f.session, url.Values{"user_code": {code}}))
@@ -101,7 +100,6 @@ func approveForm(password string, scopes ...string) url.Values {
 	return url.Values{"password": {password}, "scope": scopes}
 }
 
-// assertNoAudit fails as soon as an audit row for action appears within a short window.
 // The row is written by a goroutine, so absence can only be shown over a bounded wait.
 func assertNoAudit(t *testing.T, db *sql.DB, action string, actorID int64) {
 	t.Helper()

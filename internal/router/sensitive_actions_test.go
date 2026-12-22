@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for confirmed actions and ending sessions, through the real
-// route table. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"crypto/ed25519"
@@ -64,7 +61,7 @@ func htmxRequest(req *http.Request) *http.Request {
 	return req
 }
 
-// takeAudit waits for a goroutine-written audit row and removes it.
+// The audit row is written by a goroutine.
 func takeAudit(t *testing.T, db *sql.DB, action string, actorID int64) {
 	t.Helper()
 	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
@@ -286,7 +283,7 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 
 	tests := []struct {
 		name string
-		// setup returns a request sent with the given password, and a count of what it grants.
+		// Returns a request sent with the given password, and a count of what it grants.
 		setup func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int)
 	}{
 		{"collaborator", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
@@ -487,7 +484,6 @@ func TestTwoFactorSignIn_IsThrottled(t *testing.T) {
 	}
 }
 
-// Someone else who knows the password is signed out by the change.
 func TestChangePassword_NeedsTheCurrentPasswordAndEndsEverySession(t *testing.T) {
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
 	ctx := context.Background()
@@ -553,9 +549,6 @@ func jsonString(s string) string {
 	return string(b)
 }
 
-// Only a token created with repo:admin administers repositories and orgs
-// without a prompt; it must expire, each use is mailed to the owner, and it
-// still can't add a way into the account itself.
 func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	h, svc, db := newVerificationRouter(t, smtp)
@@ -601,7 +594,6 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 		return url.Values{"username": {"testuser_" + granteeSuffix}, "role": {role}}
 	}
 
-	// The admin token's string alone, unsigned or signed by another key, is refused.
 	other, _ := testutil.NewSigningKey(t)
 	if rr := post(admin, base+"/collaborators", collaborator("reader")); rr.Code != http.StatusUnauthorized {
 		t.Errorf("an unsigned request with a repo:admin token: got %d, want 401", rr.Code)
@@ -621,7 +613,6 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	if rr := serve(h, replay); rr.Code != http.StatusUnauthorized {
 		t.Errorf("the same signed request again: got %d, want 401", rr.Code)
 	}
-	// The token names only the first repository, though its owner manages both.
 	elsewhere := request(admin, "/api/repos/"+owner+"/"+otherRepo.Name+"/collaborators", collaborator("reader"))
 	testutil.SignHTTPRequest(t, signer, elsewhere)
 	if rr := serve(h, elsewhere); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "isn't allowed for that repository") {
@@ -651,8 +642,6 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	}
 }
 
-// An LDAP account has no password of its own here; it confirms with its
-// directory password, checked by binding as its own DN.
 func TestLDAPAccounts_ConfirmWithTheDirectoryPassword(t *testing.T) {
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
 	suffix := testutil.UniqueSuffix(t)
@@ -678,8 +667,6 @@ func TestLDAPAccounts_ConfirmWithTheDirectoryPassword(t *testing.T) {
 	}
 }
 
-// An account with no password or 2FA confirms with a code mailed to it; with
-// no outgoing email it has no way to, and is refused.
 func TestEmailCode_ConfirmsForAccountsWithoutAPasswordOr2FA(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	h, _, db := newVerificationRouter(t, smtp)
@@ -714,7 +701,6 @@ func TestEmailCode_ConfirmsForAccountsWithoutAPasswordOr2FA(t *testing.T) {
 		t.Errorf("%d keys added, want 1", n)
 	}
 
-	// Forms read the code through confirmationFrom, not a JSON body.
 	testutil.Exec(t, db, `UPDATE users SET reauth_code_sent_at = NULL WHERE id = $1`, userID)
 	serve(h, htmxRequest(browserRequest(http.MethodPost, "/settings/confirm-code", session, url.Values{})))
 	code = box.NextTo(t, "testnopw_"+suffix+"@test.invalid").ConfirmationCode(t)

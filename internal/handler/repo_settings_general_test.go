@@ -36,8 +36,6 @@ func postHXForm(t *testing.T, router http.Handler, token, path string, form url.
 	return rr
 }
 
-// The form's data-toast treats a 200 without HX-Retarget as a save, so the
-// error must carry it.
 func TestUpdateRepoGeneral_HTMX_InvalidDefaultBranch_RendersFormError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)
@@ -57,8 +55,6 @@ func TestUpdateRepoGeneral_HTMX_InvalidDefaultBranch_RendersFormError(t *testing
 	assertContains(t, rr.Body.String(), `&#34;bad name&#34; is not a valid branch name`)
 }
 
-// htmx:response:error shows a JSON body's error field; plain text would only
-// show the status code.
 func TestRepoSettingsForms_HTMX_Forbidden_JSONError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)
@@ -84,8 +80,6 @@ func TestRepoSettingsForms_HTMX_Forbidden_JSONError(t *testing.T) {
 	}
 }
 
-// The data-toast listener stashes the toast for the next page only when the
-// response carries HX-Redirect.
 func TestUpdateRepoFeatures_HTMX_Saved_Redirects(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := seedOwnedRepo(t, db, false)
@@ -103,9 +97,7 @@ func TestUpdateRepoFeatures_HTMX_Saved_Redirects(t *testing.T) {
 
 var formTag = regexp.MustCompile(`<form[^>]*>`)
 
-// plainPostToastForm returns the first form that posts natively with a
-// data-toast. A form that also has hx-post keeps method="POST" only for when
-// scripts don't run, and htmx cancels its native submit.
+// A form that also has hx-post keeps method="POST" only for when scripts don't run, and htmx cancels its native submit.
 func plainPostToastForm(body string) string {
 	for _, f := range formTag.FindAllString(body, -1) {
 		if strings.Contains(f, `method="POST"`) && strings.Contains(f, "data-toast") && !strings.Contains(f, "hx-post=") {

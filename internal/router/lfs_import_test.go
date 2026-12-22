@@ -13,7 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// newLFSUpstream is an lfsEnv served over TCP, so the instance can import from itself.
+// Served over TCP, so the instance can import from itself.
 func newLFSUpstream(t *testing.T) *lfsEnv {
 	t.Helper()
 	srv := httptest.NewUnstartedServer(nil)
@@ -84,7 +84,6 @@ func TestLFS_ImportFetchesObjects(t *testing.T) {
 		t.Errorf("imported object: %d %q", code, body)
 	}
 
-	// A pointer the source has no object for is reported, and the Git history is still imported.
 	_, ghost := lfsContent(t)
 	e.commitPointer(t, repo.Name, "ghost.bin", ghost, 5)
 	job = e.importRepo(t, service.ImportRequest{CloneURL: src, AuthUsername: e.owner, AuthToken: e.ownerPAT, Name: "partial"})

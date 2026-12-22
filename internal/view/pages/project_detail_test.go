@@ -54,7 +54,6 @@ func renderBoard(t *testing.T, data view.ProjectDetailData) string {
 	return sb.String()
 }
 
-// jsonEscaped spells s the way json.Marshal escapes < and > inside an HTML attribute.
 func jsonEscaped(s string) string {
 	bs := "\\"
 	return strings.NewReplacer("<", bs+"u003c", ">", bs+"u003e", `"`, bs+"&#34;").Replace(s)
@@ -126,7 +125,6 @@ func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
 	}
 }
 
-// The service hands over a hidden card with nothing but its ID, column and position.
 func TestProjectDetail_HiddenCardIsAPlaceholderWithoutEditorOrLink(t *testing.T) {
 	for _, canWrite := range []bool{false, true} {
 		data := boardData(canWrite)
@@ -191,7 +189,6 @@ func TestProjectDetail_CardDialogWriteControls(t *testing.T) {
 		t.Error("writer board still renders the side panel")
 	}
 
-	// The fields scroll in the body and the submit button sits in the footer after them.
 	title, due, submit := strings.Index(dlg, `id="card-title-input"`), strings.Index(dlg, `id="card-due-input"`), strings.Index(dlg, `type="submit"`)
 	if title < 0 || title >= due || due >= submit {
 		t.Errorf("card dialog order = title %d, due date %d, submit %d; want fields before the footer submit", title, due, submit)
@@ -272,8 +269,6 @@ func TestProjectDetail_ReadOnlyCardDialog(t *testing.T) {
 	}
 }
 
-// A card opens as a detail view: writers get a pencil per text field, the dropdowns and the
-// date save on their own when the user is done choosing, and nothing saves the whole form.
 func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 	dlg := cardDialog(t, renderBoard(t, boardData(true)))
 	for _, want := range []string{
@@ -309,7 +304,6 @@ func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 		}
 	}
 
-	// The issues page's editor: Write/Preview tabs, the toolbar, and a preview of the typed text.
 	if n := strings.Count(dlg, "data-md-editor"); n != 1 {
 		t.Errorf("markdown editors = %d, want 1 shared by create and edit", n)
 	}
@@ -327,14 +321,12 @@ func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 		t.Errorf("the description editor should show in create mode and while editing: %q", editor)
 	}
 
-	// Create is the only submit, and only the create footer shows it.
 	if n := strings.Count(dlg, `type="submit"`); n != 1 {
 		t.Errorf("submit buttons = %d, want 1 (Create card)", n)
 	}
 	if !regexp.MustCompile(`(?s)<div x-show="editor.mode === 'create'"[^>]*>\s*<button[^>]*>\s*Cancel\s*</button>\s*<button[^>]*type="submit"`).MatchString(dlg) {
 		t.Error("the submit button is not inside the create-only footer group")
 	}
-	// Convert and Delete wait for every field save; Convert also for fields edited in place.
 	for ref, want := range map[string]string{
 		"confirmConvert": `x-bind:disabled="editor.busy || anySaving || anyEditing"`,
 		"confirmDelete":  `x-bind:disabled="editor.busy || anySaving"`,
@@ -352,8 +344,6 @@ func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 	}
 }
 
-// The linked item chip is an anchor whose href kanban.js builds from the board's owner and
-// repo plus the link kind and number in the card JSON; the unlink button sits outside it.
 func TestProjectDetail_LinkedItemChipIsALink(t *testing.T) {
 	for _, canWrite := range []bool{true, false} {
 		out := renderBoard(t, boardData(canWrite))
@@ -372,7 +362,6 @@ func TestProjectDetail_LinkedItemChipIsALink(t *testing.T) {
 	}
 }
 
-// The edit JSON passes a label colour to the browser only when it is a valid hex colour.
 func TestProjectDetail_CardJSONDropsInvalidLabelColour(t *testing.T) {
 	data := boardData(false)
 	data.Columns[0].Cards[0].Labels = []model.Label{{ID: 5, Name: "x", Color: "red;background:url(x)"}}
@@ -382,8 +371,6 @@ func TestProjectDetail_CardJSONDropsInvalidLabelColour(t *testing.T) {
 	}
 }
 
-// Convert keeps the dialog open: the success line is a polite live region, and the chip it
-// reveals is driven by editor.link, which showConverted sets with editor.saved.link.
 func TestProjectDetail_CardDialogConvertStaysOpen(t *testing.T) {
 	dlg := cardDialog(t, renderBoard(t, boardData(true)))
 	live := regexp.MustCompile(`(?s)<div role="status" aria-live="polite">.*?data-card-notice.*?</div>`).FindString(dlg)
@@ -485,7 +472,6 @@ func TestProjectDetail_CardDialogUsesDropdownsForAssigneesAndLabels(t *testing.T
 			t.Errorf("writer card dialog missing %q", want)
 		}
 	}
-	// Two options each: no filter box below the threshold.
 	if strings.Contains(dlg, "data-multiselect-filter") {
 		t.Error("a short option list renders a filter box")
 	}
@@ -499,8 +485,6 @@ func TestProjectDetail_CardDialogUsesDropdownsForAssigneesAndLabels(t *testing.T
 	}
 }
 
-// Linked item and due date sit in the right-hand column with the assignee and label
-// dropdowns; title and description own the left column. Create and edit share this markup.
 func TestProjectDetail_CardDialogSideColumn(t *testing.T) {
 	for _, canWrite := range []bool{true, false} {
 		dlg := cardDialog(t, renderBoard(t, boardData(canWrite)))
@@ -553,8 +537,6 @@ func TestProjectDetail_ReadOnlyCardDialogShowsSelectionAsText(t *testing.T) {
 	}
 }
 
-// The X sits in the header beside the title, for writers and read-only viewers alike, closes
-// through the guarded close(), and is disabled while a request or a field save is running.
 func TestProjectDetail_CardDialogHasACloseX(t *testing.T) {
 	for _, canWrite := range []bool{true, false} {
 		dlg := cardDialog(t, renderBoard(t, boardData(canWrite)))
@@ -576,7 +558,6 @@ func TestProjectDetail_FilterBarReadsTheCards(t *testing.T) {
 		out := renderBoard(t, boardData(canWrite))
 		for _, want := range []string{
 			`x-data="boardFilter"`,
-			// The menus offer what is on the cards, whoever views the board.
 			`data-options="{&#34;assignees&#34;:[&#34;daisy&#34;],&#34;labels&#34;:[{&#34;name&#34;:&#34;bug&#34;,&#34;color&#34;:&#34;#d73a4a&#34;}]}"`,
 			`data-filter="{&#34;t&#34;:&#34;Ship the beta Blocked on #1 #5&#34;,&#34;a&#34;:[&#34;daisy&#34;],&#34;l&#34;:[&#34;bug&#34;],&#34;k&#34;:&#34;note&#34;}"`,
 			`data-column-count`,

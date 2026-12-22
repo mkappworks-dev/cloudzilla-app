@@ -16,7 +16,7 @@ type migrateInstance struct {
 	root, config string
 }
 
-// newMigrateInstance keeps storage.backend local: the copy runs before the switch.
+// storage.backend stays local: the copy runs before the switch.
 func newMigrateInstance(t *testing.T, endpoint, bucket, prefix string) migrateInstance {
 	t.Helper()
 	m := migrateInstance{root: filepath.Join(t.TempDir(), "storage"), config: filepath.Join(t.TempDir(), "config.yaml")}
@@ -162,7 +162,6 @@ func TestMigrateStorageCmd_FailsBeforeCopying(t *testing.T) {
 	})
 }
 
-// Against a real server such as the compose file's versitygw, when TEST_S3_* is set.
 func TestMigrateStorageCmd_RealServer(t *testing.T) {
 	endpoint := os.Getenv("TEST_S3_ENDPOINT")
 	if endpoint == "" {

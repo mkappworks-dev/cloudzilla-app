@@ -1,7 +1,5 @@
 package router_test
 
-// Download counts of manifests and tags. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"net/http"

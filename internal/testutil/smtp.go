@@ -11,20 +11,16 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// Mail is one message the fake SMTP server accepted.
 type Mail struct {
 	To   []string
 	Data string
 }
 
-// Mailbox receives what a FakeSMTP server accepts.
 type Mailbox struct {
-	ch chan Mail
-	// held keeps messages NextTo passed over, in arrival order, for Next and Empty.
+	ch   chan Mail
 	held []Mail
 }
 
-// Next waits for the next message, failing t if none arrives in time.
 func (m *Mailbox) Next(t *testing.T) Mail {
 	t.Helper()
 	if len(m.held) > 0 {
@@ -41,8 +37,7 @@ func (m *Mailbox) Next(t *testing.T) Mail {
 	}
 }
 
-// NextTo waits for a message to addr. Messages to others stay in the mailbox,
-// since mail sent from background goroutines arrives in no fixed order.
+// Messages to others stay in the mailbox, since mail sent from background goroutines arrives in no fixed order.
 func (m *Mailbox) NextTo(t *testing.T, addr string) Mail {
 	t.Helper()
 	for i, mail := range m.held {
@@ -66,7 +61,6 @@ func (m *Mailbox) NextTo(t *testing.T, addr string) Mail {
 	}
 }
 
-// Drain returns every message waiting or arriving within wait.
 func (m *Mailbox) Drain(wait time.Duration) []Mail {
 	got := m.held
 	m.held = nil
@@ -81,7 +75,6 @@ func (m *Mailbox) Drain(wait time.Duration) []Mail {
 	}
 }
 
-// Empty fails t if a message is waiting or arrives within wait.
 func (m *Mailbox) Empty(t *testing.T, wait time.Duration) {
 	t.Helper()
 	if len(m.held) > 0 {
@@ -96,7 +89,6 @@ func (m *Mailbox) Empty(t *testing.T, wait time.Duration) {
 
 var verifyLinkRe = regexp.MustCompile(`https?://[^\s"<]+/verify-email\?token=([A-Za-z0-9_-]+)`)
 
-// VerificationToken returns the token in the message's verification link.
 func (m Mail) VerificationToken(t *testing.T) string {
 	t.Helper()
 	match := verifyLinkRe.FindStringSubmatch(m.Data)
@@ -108,7 +100,6 @@ func (m Mail) VerificationToken(t *testing.T) string {
 
 var resetLinkRe = regexp.MustCompile(`https?://[^\s"<]+/auth/password/reset/([A-Za-z0-9_-]+)`)
 
-// PasswordResetToken returns the token in the message's password reset link.
 func (m Mail) PasswordResetToken(t *testing.T) string {
 	t.Helper()
 	match := resetLinkRe.FindStringSubmatch(m.Data)
@@ -120,7 +111,6 @@ func (m Mail) PasswordResetToken(t *testing.T) string {
 
 var confirmCodeRe = regexp.MustCompile(`<strong>(\d{6})</strong>`)
 
-// ConfirmationCode returns the code in an emailed confirmation code.
 func (m Mail) ConfirmationCode(t *testing.T) string {
 	t.Helper()
 	match := confirmCodeRe.FindStringSubmatch(m.Data)
@@ -130,9 +120,7 @@ func (m Mail) ConfirmationCode(t *testing.T) string {
 	return match[1]
 }
 
-// FakeSMTP starts an SMTP server on 127.0.0.1 that accepts every message, and
-// returns the config that sends to it. net/smtp sends PLAIN credentials
-// without TLS only to localhost, which this satisfies.
+// net/smtp sends PLAIN credentials without TLS only to localhost, which 127.0.0.1 satisfies.
 func FakeSMTP(t *testing.T) (config.SMTPConfig, *Mailbox) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

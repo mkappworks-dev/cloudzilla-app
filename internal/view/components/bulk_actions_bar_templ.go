@@ -19,7 +19,7 @@ type BulkActionsBarData struct {
 type BulkAction struct {
 	Label string
 	Href  string
-	Kind  string // "primary", "destructive", or default
+	Kind  string
 }
 
 func BulkActionsBar(d BulkActionsBarData) templ.Component {

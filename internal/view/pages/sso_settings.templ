@@ -346,7 +346,7 @@ templ samlOptions(data view.SSOSettingsData) {
 	</div>
 }
 
-// ssoExample is a syntax example under its field, where it stays readable while the field has text.
+// Under the field, where it stays readable while the field has text.
 templ ssoExample(id, example string) {
 	<p id={ id } class="text-xs text-muted-foreground">
 		Example: <code class="wrap-anywhere font-mono">{ example }</code>
@@ -354,7 +354,6 @@ templ ssoExample(id, example string) {
 	</p>
 }
 
-// ldapGroupOptions are the group mapping and the sync account that applies it between sign-ins.
 templ ldapGroupOptions(data view.SSOSettingsData) {
 	<div class="border-t border-border pt-4 flex flex-col gap-4">
 		<div class="space-y-1.5">
@@ -412,8 +411,6 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 	</div>
 }
 
-// ssoTestForm posts the provider's settings form, through hx-include, with
-// the test's own fields to POST /admin/sso/test; the footer's button submits it.
 templ ssoTestForm(provider, name string) {
 	<form
 		id={ "sso-" + provider + "-test-form" }
@@ -439,7 +436,6 @@ func ldapSetting(cfg *model.SSOConfig, key string) string {
 	return cfg.Config[key]
 }
 
-// ldapSyncPasswordPlaceholder says a password is saved without showing it; the field is never filled.
 func ldapSyncPasswordPlaceholder(cfg *model.SSOConfig) string {
 	if ldapSetting(cfg, model.LDAPKeySyncPassword) != "" {
 		return "Saved; leave blank to keep"
@@ -472,7 +468,6 @@ func samlIdPInitiated(cfg *model.SSOConfig) bool {
 	return cfg != nil && cfg.Config[model.SAMLKeyAllowIdPInitiated] == "true"
 }
 
-// samlEncryptionCert is shown only while encryption is on, as metadata publishes it.
 func samlEncryptionCert(cfg *model.SSOConfig) string {
 	if cfg == nil || model.SAMLEncryptionMode(cfg.Config) == model.SAMLEncryptionOff {
 		return ""
@@ -483,15 +478,13 @@ func samlEncryptionCert(cfg *model.SSOConfig) string {
 // ssoExampleClass keeps an example value from reading as a saved one.
 const ssoExampleClass = "placeholder:text-muted-foreground/55"
 
-// ssoSwitchState is the visible On/Off beside a switch; the checkbox state drives it, so it follows a toggle at once.
 templ ssoSwitchState() {
 	<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span>
 	<span aria-hidden="true" class="hidden w-6 text-[12px] font-medium text-foreground group-has-checked:inline">On</span>
 }
 
-// ssoSwitch turns a provider on or off by itself, confirmed like the settings.
-// It can't turn on until cfg is Ready, but a provider that's on can always go off.
-// Below sm its wrapper dissolves into the card header, so the hint drops to its own row under the title and switch.
+// It can't turn on until cfg is Ready, but a provider that's on can always go off. Below sm its wrapper dissolves into the
+// card header, so the hint drops to its own row under the title and switch.
 templ ssoSwitch(provider, name string, cfg *model.SSOConfig) {
 	<div class="flex items-center gap-3 max-sm:contents">
 		if !cfg.Ready() {
@@ -533,8 +526,7 @@ templ ssoSwitch(provider, name string, cfg *model.SSOConfig) {
 	</div>
 }
 
-// ssoFieldLabels name each required setting as its field's label does, so the
-// hint points at fields people can find; the page script reads them back.
+// Each name matches its field's label, so the hint points at fields people can find; the page script reads them back.
 var ssoFieldLabels = map[string]string{
 	model.LDAPKeyHost:       "Host",
 	model.LDAPKeyBindDNTmpl: "Bind DN Template",
@@ -544,8 +536,7 @@ var ssoFieldLabels = map[string]string{
 	model.SAMLKeyCert:       "IdP Certificate",
 }
 
-// ssoNeedsText is the hint until the page script takes over, which must phrase
-// it the same way.
+// The page script takes over the hint and must phrase it the same way.
 func ssoNeedsText(provider string, cfg *model.SSOConfig) string {
 	var saved map[string]string
 	if cfg != nil {
@@ -587,7 +578,7 @@ func ssoSwitchAttrs(provider string, cfg *model.SSOConfig) templ.Attributes {
 	return attrs
 }
 
-// samlSSOURL falls back to metadata_url, where this field saved the URL before.
+// Older rows hold this URL in metadata_url.
 func samlSSOURL(cfg *model.SSOConfig) string {
 	if cfg == nil {
 		return ""

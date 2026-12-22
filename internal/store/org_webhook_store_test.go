@@ -100,11 +100,9 @@ func TestWebhookStore_ListForRepoEvents_FollowsTheRepoOrg(t *testing.T) {
 	if n, err := s.CountByOrg(ctx, orgID); err != nil || n != 1 {
 		t.Errorf("CountByOrg = %d, %v; want 1", n, err)
 	}
-	// The repo's own list never shows the organization's hook.
 	if hooks, _ := s.ListByRepo(ctx, orgRepoID); len(hooks) != 1 || hooks[0].ID != own.ID {
 		t.Errorf("ListByRepo = %+v; want only the repo's own hook", hooks)
 	}
-	// A repo-scoped delete can't remove an organization hook.
 	if err := s.Delete(ctx, orgHook.ID, orgRepoID); err != nil {
 		t.Fatal(err)
 	}

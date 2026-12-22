@@ -1,7 +1,5 @@
 package router_test
 
-// The Packages tab and the package pages, over the registry test environment.
-
 import (
 	"context"
 	"net/http"
@@ -17,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// page GETs target as userID, or anonymously for 0.
 func (e *registryEnv) page(t *testing.T, target string, userID int64) *httptest.ResponseRecorder {
 	t.Helper()
 	return e.browser(t, http.MethodGet, target, userID, nil)
@@ -34,7 +31,6 @@ func (e *registryEnv) browser(t *testing.T, method, target string, userID int64,
 	return rr
 }
 
-// pushTagged pushes one tag of name and returns its manifest digest.
 func (e *registryEnv) pushTagged(t *testing.T, name, tag string) string {
 	t.Helper()
 	auth := e.pushAuth(t, e.ownerPAT, name)

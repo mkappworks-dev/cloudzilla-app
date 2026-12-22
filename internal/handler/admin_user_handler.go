@@ -17,8 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// adminUserAction confirms the admin's password, runs do on the account named
-// in the URL, records action in the audit log and reloads the page.
 func (h *Handler) adminUserAction(w http.ResponseWriter, r *http.Request, action string, do func(claims middleware.Claims, username string) (*model.User, map[string]any, error)) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -67,7 +65,6 @@ func adminUserActionError(err error) (int, string) {
 	return http.StatusInternalServerError, "Couldn't change the account. Please try again."
 }
 
-// maxSuspendReason keeps a pasted essay out of the audit log.
 const (
 	maxSuspendReason         = 500
 	adminUserDeleteFormError = "#admin-user-delete-error"
@@ -119,8 +116,7 @@ func (h *Handler) AdminRevokeUserCredentials(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-// AdminIssuePasswordResetLink answers with the link instead of reloading the
-// page, since this response is the only place it is ever shown.
+// Answers with the link instead of reloading the page, since this response is the only place it is ever shown.
 func (h *Handler) AdminIssuePasswordResetLink(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -163,8 +159,6 @@ func (h *Handler) AdminIssuePasswordResetLink(w http.ResponseWriter, r *http.Req
 	}))
 }
 
-// AdminAddOrgOwner makes the named user an owner of any org. The optional
-// "from" username is the admin user page to return to.
 func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -199,7 +193,6 @@ func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
-// AdminDeleteUser answers with a redirect to the list, since the user page is gone.
 func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -234,8 +227,6 @@ func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 }
 
-// AdminCreateUser handles POST /api/admin/users: it creates an account nobody knows the password of and answers with
-// the link that sets one, shown once. The Users page's dialog gets a fragment; anything else gets JSON.
 func (h *Handler) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {

@@ -10,11 +10,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrPushMirrorLimit means the repo already has the most push mirrors it may.
 var ErrPushMirrorLimit = errors.New("push mirror limit reached")
 
-// PushMirrorStore persists push mirrors. Schedule times come from the
-// database's clock, as for MirrorStore.
+// Schedule times come from the database's clock, as for MirrorStore.
 type PushMirrorStore struct {
 	db *sql.DB
 }
@@ -43,7 +41,6 @@ func scanPushMirror(row interface{ Scan(...any) error }) (*model.PushMirror, err
 	return &m, nil
 }
 
-// Create inserts m, due at once, unless the repo already has limit push mirrors (ErrPushMirrorLimit).
 func (s *PushMirrorStore) Create(ctx context.Context, m *model.PushMirror, limit int) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO push_mirrors (repo_id, remote_url, auth_username, auth_token_enc, keep_divergent_refs, sync_on_push,
@@ -63,7 +60,6 @@ func (s *PushMirrorStore) Create(ctx context.Context, m *model.PushMirror, limit
 	return nil
 }
 
-// Get wraps sql.ErrNoRows when repoID has no push mirror id.
 func (s *PushMirrorStore) Get(ctx context.Context, repoID, id int64) (*model.PushMirror, error) {
 	m, err := scanPushMirror(s.db.QueryRowContext(ctx,
 		`SELECT `+pushMirrorCols+` FROM push_mirrors m JOIN repositories r ON r.id = m.repo_id
@@ -93,7 +89,6 @@ func (s *PushMirrorStore) ListByRepo(ctx context.Context, repoID int64) ([]model
 	return out, rows.Err()
 }
 
-// Update saves the remote, credentials and options, and reschedules per sched.
 func (s *PushMirrorStore) Update(ctx context.Context, m *model.PushMirror, sched MirrorSchedule) error {
 	err := s.db.QueryRowContext(ctx,
 		`UPDATE push_mirrors SET remote_url = $3, auth_username = $4, auth_token_enc = $5, keep_divergent_refs = $6,
@@ -114,7 +109,6 @@ func (s *PushMirrorStore) Update(ctx context.Context, m *model.PushMirror, sched
 	return nil
 }
 
-// Delete reports whether a row was removed.
 func (s *PushMirrorStore) Delete(ctx context.Context, repoID, id int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM push_mirrors WHERE repo_id = $1 AND id = $2`, repoID, id)
 	if err != nil {
@@ -124,7 +118,6 @@ func (s *PushMirrorStore) Delete(ctx context.Context, repoID, id int64) (bool, e
 	return n > 0, err
 }
 
-// MarkDue makes one mirror due now; a sync already holding the lease runs on and the mirror stays due after it.
 func (s *PushMirrorStore) MarkDue(ctx context.Context, repoID, id int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE push_mirrors SET next_sync_at = NOW(), requested_at = NOW() WHERE repo_id = $1 AND id = $2`, repoID, id)
@@ -135,7 +128,6 @@ func (s *PushMirrorStore) MarkDue(ctx context.Context, repoID, id int64) (bool, 
 	return n > 0, err
 }
 
-// MarkDueOnPush makes the repo's sync_on_push mirrors due and returns how many there were.
 func (s *PushMirrorStore) MarkDueOnPush(ctx context.Context, repoID int64) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE push_mirrors SET next_sync_at = NOW(), requested_at = NOW() WHERE repo_id = $1 AND sync_on_push`, repoID)
@@ -145,7 +137,7 @@ func (s *PushMirrorStore) MarkDueOnPush(ctx context.Context, repoID int64) (int6
 	return res.RowsAffected()
 }
 
-// ReleaseLease gives up a claim without recording a result, leaving the mirror due, for a sync cut short by shutdown.
+// Gives up a claim without recording a result, leaving the mirror due, for a sync cut short by shutdown.
 func (s *PushMirrorStore) ReleaseLease(ctx context.Context, id int64) error {
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE push_mirrors SET lease_until = NULL, next_sync_at = NOW() WHERE id = $1`, id); err != nil {
@@ -154,9 +146,8 @@ func (s *PushMirrorStore) ReleaseLease(ctx context.Context, id int64) error {
 	return nil
 }
 
-// ClaimDue leases up to limit due mirrors of live repos. A leased row is
-// invisible to other claims until the lease ends. Archived repos still sync:
-// the remote is a backup that should hold their final state.
+// A leased row is invisible to other claims until the lease ends. Archived repos still sync: the remote is a backup
+// that should hold their final state.
 func (s *PushMirrorStore) ClaimDue(ctx context.Context, limit int, lease time.Duration) ([]model.PushMirror, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`UPDATE push_mirrors m SET lease_until = NOW() + make_interval(secs => $2), claimed_at = NOW()
@@ -198,7 +189,7 @@ func (s *PushMirrorStore) RecordSuccess(ctx context.Context, id int64, note stri
 	return nil
 }
 
-// RecordFailure backs off as MirrorStore.RecordFailure does and returns the failure count.
+// Keep the backoff in step with MirrorStore.RecordFailure.
 func (s *PushMirrorStore) RecordFailure(ctx context.Context, id int64, msg string) (int, error) {
 	var failures int
 	err := s.db.QueryRowContext(ctx,

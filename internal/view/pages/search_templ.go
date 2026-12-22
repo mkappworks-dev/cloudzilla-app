@@ -893,7 +893,6 @@ var searchSorts = [][2]string{
 	{service.SearchSortUpdated, "Recently updated"},
 }
 
-// searchTotal is the selected tab's match count, or every type's on All.
 func searchTotal(data view.SearchData) int {
 	t := data.Results.Totals
 	switch data.Type {
@@ -922,7 +921,6 @@ func searchURL(data view.SearchData, kind, sort string, page int) string {
 	return "/search?" + v.Encode()
 }
 
-// searchPageURL is "" for a page outside 1..TotalPages, which the pager shows disabled.
 func searchPageURL(data view.SearchData, page int) string {
 	if page < 1 || page > data.Results.TotalPages() {
 		return ""
@@ -984,7 +982,7 @@ func searchIgnoredType(ignored string) templ.Component {
 				var templ_7745c5c3_Var37 string
 				templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinStringErrs(ignored)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/search.templ`, Line: 275, Col: 73}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/search.templ`, Line: 273, Col: 73}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var37))
 				if templ_7745c5c3_Err != nil {
@@ -1025,7 +1023,7 @@ func searchIgnoredType(ignored string) templ.Component {
 					var templ_7745c5c3_Var39 string
 					templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(t)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/search.templ`, Line: 281, Col: 43}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/search.templ`, Line: 279, Col: 43}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var39))
 					if templ_7745c5c3_Err != nil {
@@ -1038,7 +1036,7 @@ func searchIgnoredType(ignored string) templ.Component {
 					var templ_7745c5c3_Var40 string
 					templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(searchTypeListSep(i, len(names)))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/search.templ`, Line: 281, Col: 86}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/search.templ`, Line: 279, Col: 86}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 					if templ_7745c5c3_Err != nil {
@@ -1061,7 +1059,6 @@ func searchIgnoredType(ignored string) templ.Component {
 	})
 }
 
-// searchTypeListSep follows item i of n in the notice's sentence.
 func searchTypeListSep(i, n int) string {
 	switch {
 	case i == n-1:

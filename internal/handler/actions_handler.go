@@ -13,8 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// actionsErrors maps the ?err= code a refused control redirects back with to the sentence the page shows. The code,
-// not free text, travels in the URL so a crafted link cannot put words on the page.
+// The ?err= code, not free text, travels in the URL so a crafted link cannot put words on the page.
 var actionsErrors = map[string]string{
 	"not_waiting":   "That run is not waiting for approval.",
 	"finished":      "That run has already finished.",
@@ -31,7 +30,6 @@ var actionsErrors = map[string]string{
 
 func actionsErrorText(r *http.Request) string { return actionsErrors[r.URL.Query().Get("err")] }
 
-// writableRepo resolves the repo of a control: a repo the viewer can't read looks missing (404), a reader gets 403.
 func (h *Handler) writableRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, int64, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -56,7 +54,6 @@ func actionsRedirect(w http.ResponseWriter, r *http.Request, to, code string) {
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
-// controlCode turns a service refusal into a code for actionsErrors.
 func controlCode(err error) string {
 	switch {
 	case errors.Is(err, service.ErrRunNotWaiting):
@@ -77,7 +74,6 @@ func controlCode(err error) string {
 	return "failed"
 }
 
-// runControl runs fn on the Run in the URL for a writer and sends them back to the Run's page.
 func (h *Handler) runControl(w http.ResponseWriter, r *http.Request, fn func(repo *model.Repository, number int, userID int64) error) {
 	repo, userID, ok := h.writableRepo(w, r)
 	if !ok {
@@ -104,28 +100,24 @@ func (h *Handler) runControl(w http.ResponseWriter, r *http.Request, fn func(rep
 	actionsRedirect(w, r, to, "")
 }
 
-// CancelRun handles POST /{owner}/{repo}/actions/runs/{number}/cancel.
 func (h *Handler) CancelRun(w http.ResponseWriter, r *http.Request) {
 	h.runControl(w, r, func(repo *model.Repository, n int, u int64) error {
 		return h.Services.WorkflowRun.Cancel(r.Context(), repo, n, u)
 	})
 }
 
-// ApproveRun handles POST /{owner}/{repo}/actions/runs/{number}/approve.
 func (h *Handler) ApproveRun(w http.ResponseWriter, r *http.Request) {
 	h.runControl(w, r, func(repo *model.Repository, n int, u int64) error {
 		return h.Services.WorkflowRun.Approve(r.Context(), repo, n, u)
 	})
 }
 
-// RerunRun handles POST /{owner}/{repo}/actions/runs/{number}/rerun; failed=1 re-runs only what failed.
 func (h *Handler) RerunRun(w http.ResponseWriter, r *http.Request) {
 	h.runControl(w, r, func(repo *model.Repository, n int, u int64) error {
 		return h.Services.WorkflowRun.Rerun(r.Context(), repo, n, u, r.FormValue("failed") == "1")
 	})
 }
 
-// DispatchWorkflow handles POST /{owner}/{repo}/actions/dispatch: start a workflow by hand and show its Run.
 func (h *Handler) DispatchWorkflow(w http.ResponseWriter, r *http.Request) {
 	repo, userID, ok := h.writableRepo(w, r)
 	if !ok {

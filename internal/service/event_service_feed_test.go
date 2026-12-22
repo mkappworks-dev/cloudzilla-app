@@ -21,7 +21,6 @@ type eventWorld struct {
 	pubName, privName  string
 }
 
-// newEventWorld has alice owning a public and a private repo and bob owning nothing.
 func newEventWorld(t *testing.T) *eventWorld {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

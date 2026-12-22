@@ -25,7 +25,6 @@ const (
 	maxTeamDescriptionLen = 500
 )
 
-// TeamService manages the teams of an organization and the repository roles they hold.
 type TeamService struct {
 	teams *store.TeamStore
 	orgs  *OrgService
@@ -35,7 +34,6 @@ func NewTeamService(teams *store.TeamStore, orgs *OrgService) *TeamService {
 	return &TeamService{teams: teams, orgs: orgs}
 }
 
-// TeamSlug lowercases name and collapses every run of other characters to one hyphen.
 func TeamSlug(name string) string {
 	var b strings.Builder
 	hyphen := false
@@ -76,7 +74,7 @@ func (s *TeamService) requireOwner(ctx context.Context, orgID, userID int64) err
 	return nil
 }
 
-// requireMember hides teams from outsiders as ErrTeamNotFound.
+// Hides teams from outsiders as ErrTeamNotFound.
 func (s *TeamService) requireMember(ctx context.Context, orgID, userID int64) error {
 	if !s.orgs.IsMember(ctx, orgID, userID) {
 		return ErrTeamNotFound
@@ -117,7 +115,6 @@ func (s *TeamService) Get(ctx context.Context, orgID, viewerID int64, slug strin
 	return t, err
 }
 
-// Update renames the team, and its slug with it: the page URL changes.
 func (s *TeamService) Update(ctx context.Context, orgID, requestingUserID int64, slug, name, description string) (*model.Team, error) {
 	if err := s.requireOwner(ctx, orgID, requestingUserID); err != nil {
 		return nil, err
@@ -195,8 +192,7 @@ var (
 	ErrRepoNotInOrg     = store.ErrRepoNotInOrg
 )
 
-// SetRepoGrant gives the team role on a repository of the org, or changes the role it holds. Only an org owner may,
-// which also keeps the admin role owner-only.
+// Only an org owner may, which keeps the admin role owner-only.
 func (s *TeamService) SetRepoGrant(ctx context.Context, orgID, requestingUserID int64, slug string, repoID int64, role string) (*model.Team, error) {
 	switch model.Role(role) {
 	case model.RoleReader, model.RoleWriter, model.RoleAdmin:
@@ -230,7 +226,7 @@ func (s *TeamService) RemoveRepoGrant(ctx context.Context, orgID, requestingUser
 	return t, nil
 }
 
-// ListRepoGrants hides grants from everyone but an org owner: they name private repositories.
+// Hides grants from everyone but an org owner: they name private repositories.
 func (s *TeamService) ListRepoGrants(ctx context.Context, orgID, viewerID int64, slug string) ([]model.TeamRepoGrant, error) {
 	t, err := s.Get(ctx, orgID, viewerID, slug)
 	if err != nil {
@@ -242,13 +238,13 @@ func (s *TeamService) ListRepoGrants(ctx context.Context, orgID, viewerID int64,
 	return s.teams.ListRepoGrants(ctx, t.ID)
 }
 
-// ListGrantsByRepo is for the repository's collaborator section; the caller has already checked CanManage.
+// The caller must check CanManage.
 func (s *TeamService) ListGrantsByRepo(ctx context.Context, repoID int64) ([]model.TeamRepoGrant, error) {
 	return s.teams.ListGrantsByRepo(ctx, repoID)
 }
 
-// ResolveMention returns the org and team an @org/slug mention names. A missing org or team, and a viewer outside the
-// org, are all ErrTeamNotFound, so a mention never reveals whether a team exists.
+// A missing org or team, and a viewer outside the org, are all ErrTeamNotFound, so a mention never reveals whether a
+// team exists.
 func (s *TeamService) ResolveMention(ctx context.Context, m TeamMention, viewerID int64) (*model.Organization, *model.Team, error) {
 	org, err := s.orgs.Get(ctx, m.Org)
 	if err != nil {
@@ -261,7 +257,6 @@ func (s *TeamService) ResolveMention(ctx context.Context, m TeamMention, viewerI
 	return org, t, nil
 }
 
-// MentionedMembers lists the members of the team an @org/slug mention names, as seen by the author.
 func (s *TeamService) MentionedMembers(ctx context.Context, m TeamMention, authorID int64) ([]model.TeamMember, error) {
 	_, t, err := s.ResolveMention(ctx, m, authorID)
 	if err != nil {
@@ -270,9 +265,6 @@ func (s *TeamService) MentionedMembers(ctx context.Context, m TeamMention, autho
 	return s.teams.ListMembers(ctx, t.ID)
 }
 
-// Suggest lists the org's teams that match query, for the editor's @ autocomplete. "acme/co" matches the org name by
-// prefix and the slug by substring; a query without a slash matches the slug, the name or the org name. Outsiders get
-// none.
 func (s *TeamService) Suggest(ctx context.Context, orgID int64, orgName string, viewerID int64, query string, limit int) ([]model.Team, error) {
 	teams, err := s.List(ctx, orgID, viewerID)
 	if errors.Is(err, ErrTeamNotFound) {

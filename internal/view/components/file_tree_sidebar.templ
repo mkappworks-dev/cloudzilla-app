@@ -17,8 +17,7 @@ type TreeNode struct {
 	IsActive    bool
 }
 
-// FileTreeLayout lays the file tree beside its children. A hidden tree is
-// rendered hidden by the server so the page doesn't reflow once Alpine starts.
+// A hidden tree is rendered hidden by the server so the page doesn't reflow once Alpine starts.
 templ FileTreeLayout(repoPath string, nodes []TreeNode, hidden bool, expandAllURL string) {
 	<script src={ assets.URL("/static/file_tree.js") }></script>
 	<div
@@ -31,8 +30,7 @@ templ FileTreeLayout(repoPath string, nodes []TreeNode, hidden bool, expandAllUR
 	</div>
 }
 
-// FileTreeShowButton brings back a hidden file tree; it must sit inside a
-// FileTreeLayout.
+// Must sit inside a FileTreeLayout.
 templ FileTreeShowButton(hidden bool) {
 	<button
 		type="button"
@@ -53,8 +51,7 @@ templ FileTreeShowButton(hidden bool) {
 	</button>
 }
 
-// FileTreeMobileToggle opens the tree inline above the content below md, where
-// the sidebar column is gone; it must sit inside a FileTreeLayout.
+// Must sit inside a FileTreeLayout.
 templ FileTreeMobileToggle() {
 	<button
 		type="button"
@@ -234,8 +231,7 @@ func layoutClass(hidden bool) string {
 	return "grid gap-4 grid-cols-1 md:grid-cols-[260px_1fr]"
 }
 
-// chevronClass renders the open state up front: rotating it only once Alpine
-// starts would replay the transition on every page load.
+// Rotating it only once Alpine starts would replay the transition on every page load.
 func chevronClass(open bool) string {
 	if open {
 		return "transition-transform rotate-90"

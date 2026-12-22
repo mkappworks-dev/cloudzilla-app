@@ -17,22 +17,15 @@ import (
 
 const samlEncryptionPurpose = "saml-encryption-key"
 
-// samlEncryptionKeyBits is the generated key's size. IdPs wrap a 16- or
-// 32-byte AES key with it once per sign-in, so the cost of 3072 bits is small.
+// IdPs wrap a 16- or 32-byte AES key with it once per sign-in, so the cost of 3072 bits is small.
 const samlEncryptionKeyBits = 3072
 
-// ErrSSONoSecretKey refuses to turn on SAML encryption without security.secret_key,
-// which seals the private key.
 var ErrSSONoSecretKey = errors.New("saml encryption needs security.secret_key")
 
-// ErrSSOInvalidSetting refuses a NameID format or encryption mode the service doesn't know.
 var ErrSSOInvalidSetting = errors.New("unknown sso setting value")
 
-// CanSealKeys reports whether security.secret_key is set, which SAML encryption needs.
 func (s *SSOService) CanSealKeys() bool { return s.secrets != nil }
 
-// prepareSAMLSettings checks config's choices and keeps the keypair saved in
-// prev; when encryption is on and there is no usable keypair, it makes one.
 func (s *SSOService) prepareSAMLSettings(config, prev map[string]string) error {
 	switch config[model.SAMLKeyNameIDFormat] {
 	case "", model.SAMLNameIDUnspecified, model.SAMLNameIDEmail, model.SAMLNameIDPersistent:
@@ -45,8 +38,7 @@ func (s *SSOService) prepareSAMLSettings(config, prev map[string]string) error {
 		return fmt.Errorf("%w: encryption %q", ErrSSOInvalidSetting, config[model.SAMLKeyEncryption])
 	}
 
-	// The keypair survives turning encryption off, so turning it back on needs
-	// no change at the IdP.
+	// The keypair survives turning encryption off, so turning it back on needs no change at the IdP.
 	config[model.SAMLKeyEncCert] = prev[model.SAMLKeyEncCert]
 	config[model.SAMLKeyEncKey] = prev[model.SAMLKeyEncKey]
 	if model.SAMLEncryptionMode(config) == model.SAMLEncryptionOff {
@@ -72,7 +64,6 @@ func (s *SSOService) prepareSAMLSettings(config, prev map[string]string) error {
 
 var errNoSAMLKeypair = errors.New("saml encryption keypair not generated")
 
-// samlEncryptionKey opens the sealed private key in config.
 func (s *SSOService) samlEncryptionKey(config map[string]string) (*rsa.PrivateKey, error) {
 	sealedB64 := config[model.SAMLKeyEncKey]
 	if sealedB64 == "" || config[model.SAMLKeyEncCert] == "" {
@@ -97,9 +88,7 @@ func (s *SSOService) samlEncryptionKey(config map[string]string) (*rsa.PrivateKe
 	return rsaKey, nil
 }
 
-// newSAMLKeypair returns a self-signed certificate as base64 DER and its
-// private key sealed and base64-encoded. IdPs use the certificate only for
-// its public key, so it is not meant to chain anywhere.
+// IdPs use the certificate only for its public key, so it is not meant to chain anywhere. cert is base64 DER.
 func (s *SSOService) newSAMLKeypair(entityID string) (cert, sealedKey string, err error) {
 	key, err := rsa.GenerateKey(rand.Reader, samlEncryptionKeyBits)
 	if err != nil {

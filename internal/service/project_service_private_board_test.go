@@ -7,8 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// A private issue is visible to its author and writers only, but its card sits
-// on a board that anyone who can read the repository opens.
 func TestProjectService_Board_HidesPrivateIssueFromViewersWhoCannotSeeIt(t *testing.T) {
 	e := newProjBoardEnv(t)
 	ctx := context.Background()

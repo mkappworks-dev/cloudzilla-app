@@ -18,7 +18,6 @@ type followEnv struct {
 	names []string
 }
 
-// newFollowEnv seeds n users, testuser_<i><suffix>.
 func newFollowEnv(t *testing.T, n int) followEnv {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -82,7 +81,6 @@ func TestFollowService_RefusesSelfAndUnknownUser(t *testing.T) {
 func TestFollowService_CountsAndListsNewestFirst(t *testing.T) {
 	env := newFollowEnv(t, 4)
 	ctx := context.Background()
-	// a, b and c follow d in that order; d follows a.
 	for i := range 3 {
 		if _, err := env.svc.Follow(ctx, env.ids[i], env.names[3]); err != nil {
 			t.Fatalf("Follow: %v", err)

@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for the branch protection rules beyond reviews and checks: allowlists, admin bypass, signed
-// commits, resolved threads and code owner approval. They need TEST_DATABASE_DSN.
-
 import (
 	"context"
 	"database/sql"
@@ -123,7 +120,6 @@ func (e *rulesEnv) gitRepo() *gogit.Repository {
 	return r
 }
 
-// pull opens a pull request from feature into main, authored by the writer.
 func (e *rulesEnv) pull(head plumbing.Hash) *model.PullRequest {
 	e.t.Helper()
 	pr := &model.PullRequest{BaseBranch: "main", HeadBranch: "feature", Number: 1}
@@ -571,7 +567,6 @@ func TestMergeRules_ReadThePinnedHeadNotTheLiveRef(t *testing.T) {
 	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
 		t.Fatalf("checked head = %v, want nil", err)
 	}
-	// A push lands after the check: an unsigned commit touching an owned path.
 	e.commit(e.plain, "feature", "secret/x.txt", "x")
 	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
 		t.Errorf("pinned head after a later push = %v, want the verdict for the pinned commit (nil)", err)

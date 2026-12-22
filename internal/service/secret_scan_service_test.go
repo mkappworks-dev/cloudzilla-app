@@ -52,7 +52,6 @@ func putBlob(t *testing.T, st storage.Storer, content string) plumbing.Hash {
 	return h
 }
 
-// commitFiles writes a commit whose flat tree holds files, on top of parents.
 func commitFiles(t *testing.T, st storage.Storer, files map[string]string, parents ...plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	var entries []object.TreeEntry
@@ -263,7 +262,6 @@ func TestBackfill_LiveCloudzillaTokenIsRecorded(t *testing.T) {
 
 func TestBackfill_ScanClaimedSendsOneDigestAndFinishes(t *testing.T) {
 	f := newScanFixture(t, defaultScanCfg)
-	// ScanRepo opens the bare repo from disk; scanClaimed on a missing one must fail the scan, not finish it.
 	ctx := context.Background()
 	if err := f.stores.SecretScan.MarkPending(ctx, f.repo.ID); err != nil {
 		t.Fatal(err)

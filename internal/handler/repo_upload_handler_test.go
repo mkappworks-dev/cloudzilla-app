@@ -16,8 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// testUpload is one file of an Upload files form: its part's file name, the file_path sent with it ("" for none) and
-// its bytes.
 type testUpload struct {
 	name, path string
 	data       []byte
@@ -25,8 +23,8 @@ type testUpload struct {
 
 func upFile(name, path, data string) testUpload { return testUpload{name, path, []byte(data)} }
 
-// uploadBody encodes the Upload files form as upload-files.js sends it: lead (in order), the fields, a file_path for
-// each file that has one, then the files.
+// Encodes the form as upload-files.js sends it: lead (in order), the fields, a file_path for each file that has one, then
+// the files.
 func uploadBody(t *testing.T, lead [][2]string, fields url.Values, files ...testUpload) (contentType string, body []byte) {
 	t.Helper()
 	var b bytes.Buffer
@@ -64,7 +62,6 @@ func uploadBody(t *testing.T, lead [][2]string, fields url.Values, files ...test
 	return mw.FormDataContentType(), b.Bytes()
 }
 
-// postFiles posts the Upload files form with a Bearer token.
 func postFiles(t *testing.T, h http.Handler, token, path string, fields url.Values, files ...testUpload) *httptest.ResponseRecorder {
 	t.Helper()
 	contentType, body := uploadBody(t, nil, fields, files...)
@@ -80,8 +77,7 @@ func postMultipart(h http.Handler, token, path, contentType string, body []byte)
 	return rr
 }
 
-// postBrowserFiles posts the form as a signed-in browser does: session and CSRF cookies, the token as the first part
-// and no X-CSRF-Token header. It reports how many body bytes were read.
+// Posts as a signed-in browser does: session and CSRF cookies, the token as the first part and no X-CSRF-Token header.
 func postBrowserFiles(t *testing.T, api http.Handler, r raceRepo, files ...testUpload) (*httptest.ResponseRecorder, int) {
 	t.Helper()
 	const csrfToken = "browser-csrf-token"
@@ -326,7 +322,6 @@ func TestSubmitUpload_BlockedSecretStopsTheBatch(t *testing.T) {
 			t.Errorf("body lacks %q", want)
 		}
 	}
-	// One key is one alert, seen in both files.
 	if n := strings.Count(body, `href="`+e.r.path+`/security/secrets/1"`); n != 2 {
 		t.Errorf("links to alert 1 = %d, want 2", n)
 	}
@@ -501,8 +496,7 @@ func TestSubmitNewFile_IgnoresAFilePart(t *testing.T) {
 
 var formFieldName = regexp.MustCompile(`name="([a-z_]+)"`)
 
-// pageOrderBody encodes the Upload files form in the order the page's DOM gives its fields, as a browser posts it:
-// values fills the named fields, and the files go where the file input is, each file_path before them when withPaths.
+// Encodes the form in the order the page's DOM gives its fields, as a browser posts it.
 func pageOrderBody(t *testing.T, page string, values map[string]string, withPaths bool, files ...testUpload) (contentType string, body []byte) {
 	t.Helper()
 	start := strings.Index(page, `id="upload-form"`)

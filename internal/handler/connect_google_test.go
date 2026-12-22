@@ -26,15 +26,13 @@ const (
 	linkCookieName = "oauth_link_state"
 )
 
-// linkEnv serves the connected-accounts routes with the middleware router.go gives
-// them. CSRF and OAuth-app tokens are covered through the real router in internal/router.
+// CSRF and OAuth-app tokens are covered through the real router in internal/router.
 type linkEnv struct {
 	t      *testing.T
 	db     *sql.DB
 	router http.Handler
 	google string
-	// info is what the fake Google reports about the signed-in Google account.
-	info map[string]any
+	info   map[string]any
 }
 
 type linkUser struct {
@@ -137,7 +135,6 @@ func (e *linkEnv) disconnect(u linkUser, password, code string) *httptest.Respon
 	return e.post("/settings/connected-accounts/google/disconnect", u.session, url.Values{"password": {password}, "code": {code}})
 }
 
-// startLink connects u with the right password and returns the state Google will echo back.
 func (e *linkEnv) startLink(u linkUser) string {
 	e.t.Helper()
 	return e.startLinkWithCode(u, "")
@@ -164,7 +161,6 @@ func (e *linkEnv) startLinkWithCode(u linkUser, code string) string {
 	return state
 }
 
-// callback is Google redirecting the browser back; session and linkState are its cookies ("" for none).
 func (e *linkEnv) callback(session, linkState, state string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, "/auth/google/callback?code=c1&state="+url.QueryEscape(state), nil)
 	if session != "" {
@@ -190,7 +186,6 @@ func (e *linkEnv) linkedGoogleID(userID int64) string {
 	return id
 }
 
-// awaitAudit waits for the audit goroutine to write action for actorID.
 func (e *linkEnv) awaitAudit(actorID int64, action string) bool {
 	e.t.Helper()
 	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
@@ -207,7 +202,6 @@ func (e *linkEnv) awaitAudit(actorID int64, action string) bool {
 	return false
 }
 
-// auditOAuthID returns the oauth_id an already-written audit entry records.
 func (e *linkEnv) auditOAuthID(actorID int64, action string) string {
 	e.t.Helper()
 	var id string
@@ -228,7 +222,6 @@ func responseCookie(rr *httptest.ResponseRecorder, name string) *http.Cookie {
 	return nil
 }
 
-// settingsError returns the profile_error a redirect to /settings carries, failing if it goes elsewhere.
 func settingsError(t *testing.T, rr *httptest.ResponseRecorder) string {
 	t.Helper()
 	loc, err := url.Parse(rr.Header().Get("Location"))
@@ -596,7 +589,6 @@ func TestGoogleLinkCallback_CancelledAtGoogleSpendsTheState(t *testing.T) {
 	}
 }
 
-// A link flow started in one tab, or a live session, must not change what a Google sign-in does.
 func TestGoogleOAuthCallback_LoginModeIgnoresAPendingLinkAndTheSession(t *testing.T) {
 	e := newLinkEnv(t)
 	u := e.user()

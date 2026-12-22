@@ -18,8 +18,7 @@ import (
 )
 
 const (
-	// signInCodeCookie holds the one-time code a fresh provider sign-in left in
-	// this browser; only this browser can then use it.
+	// The one-time code a fresh provider sign-in left; only this browser can then use it.
 	signInCodeCookie       = "cz_reauth"
 	signInFailedCookie     = "cz_reauth_failed"
 	signInReturnCookie     = "cz_reauth_return"
@@ -31,8 +30,7 @@ func confirmationFrom(r *http.Request) service.Confirmation {
 	return withSignInCode(r, service.Confirmation{Password: r.FormValue("password"), Code: r.FormValue("code"), OneTimeCode: r.FormValue("email_code")})
 }
 
-// withSignInCode adds the code a provider sign-in left in this browser, unless
-// the request carries an emailed code of its own.
+// An emailed code in the request wins over the one a provider sign-in left in this browser.
 func withSignInCode(r *http.Request, c service.Confirmation) service.Confirmation {
 	if c.OneTimeCode == "" {
 		if ck, err := r.Cookie(signInCodeCookie); err == nil {
@@ -42,8 +40,6 @@ func withSignInCode(r *http.Request, c service.Confirmation) service.Confirmatio
 	return c
 }
 
-// reauthRefusal maps a failed confirmation to a status and a SettingsErrorMessage
-// code, and reports whether err was one.
 func reauthRefusal(userID int64, err error) (int, string, bool) {
 	switch {
 	case errors.Is(err, service.ErrReauthFailed):
@@ -58,8 +54,7 @@ func reauthRefusal(userID int64, err error) (int, string, bool) {
 	return 0, "", false
 }
 
-// confirmFactors reports what userID confirms sensitive actions with. When that
-// can't be read the form asks for both, since a factor the account lacks is ignored.
+// When the factors can't be read the form asks for both, since a factor the account lacks is ignored.
 func (h *Handler) confirmFactors(r *http.Request, userID int64) components.ConfirmFactors {
 	f, err := h.Services.Reauth.Factors(r.Context(), userID)
 	if err != nil {
@@ -86,10 +81,8 @@ func (h *Handler) confirmFactors(r *http.Request, userID int64) components.Confi
 	return cf
 }
 
-// confirmGrant is confirmAction for administering a repository or organization.
-// A personal access token created with repo:admin skips it, so scripts can run:
-// creating it took the password, it expires within 90 days, and each use is
-// mailed to the owner. Every other credential confirms.
+// A personal access token created with repo:admin skips the confirmation, so scripts can run: creating it took the
+// password, it expires within 90 days, and each use is mailed to the owner. Every other credential confirms.
 func (h *Handler) confirmGrant(w http.ResponseWriter, r *http.Request, userID int64, c service.Confirmation, slot string) bool {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok && claims.PAT && claims.Scoped && slices.Contains(claims.Scopes, model.ScopeRepoAdmin) {
 		h.Services.Reauth.NotifyTokenAdmin(userID, claims.TokenName, r.Method+" "+r.URL.Path)
@@ -98,9 +91,7 @@ func (h *Handler) confirmGrant(w http.ResponseWriter, r *http.Request, userID in
 	return h.confirmAction(w, r, userID, c, slot)
 }
 
-// confirmAction checks c before a sensitive action and answers the request when
-// it fails. An HTMX form in a modal dialog names its error slot, where a toast
-// would sit behind the backdrop; any other request gets a JSON error.
+// An HTMX form in a modal dialog names its error slot, where a toast would sit behind the backdrop.
 func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID int64, c service.Confirmation, slot string) bool {
 	_, err := h.Services.Reauth.Confirm(r.Context(), userID, withSignInCode(r, c))
 	if err == nil {
@@ -128,8 +119,7 @@ func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID i
 	return false
 }
 
-// reauthFailedCode names what the form asked for, so a password-only dialog doesn't blame a two-factor code it
-// never showed. An account that gets both fields keeps the generic wording.
+// Names what the form asked for, so a password-only dialog doesn't blame a two-factor code it never showed.
 func reauthFailedCode(f components.ConfirmFactors) string {
 	password := f.Password || f.Directory
 	switch {
@@ -141,8 +131,6 @@ func reauthFailedCode(f components.ConfirmFactors) string {
 	return "reauth_failed"
 }
 
-// redirectReauthRefusal answers a settings form whose confirmation failed, as
-// refuseSettingsForm does.
 func redirectReauthRefusal(w http.ResponseWriter, r *http.Request, userID int64, err error, slot, anchor string) {
 	_, code, refused := reauthRefusal(userID, err)
 	if !refused {
@@ -152,8 +140,6 @@ func redirectReauthRefusal(w http.ResponseWriter, r *http.Request, userID int64,
 	refuseSettingsForm(w, r, slot, anchor, code)
 }
 
-// refuseSettingsForm shows the SettingsErrorMessage for code in an HTMX form's
-// error slot, or sends a plain form back to the settings section at anchor.
 func refuseSettingsForm(w http.ResponseWriter, r *http.Request, slot, anchor, code string) {
 	if slot != "" && r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, pages.SettingsErrorMessage(code))
@@ -162,10 +148,7 @@ func refuseSettingsForm(w http.ResponseWriter, r *http.Request, slot, anchor, co
 	http.Redirect(w, r, "/settings?profile_error="+code+"#"+anchor, http.StatusSeeOther)
 }
 
-// StartProviderSignIn handles POST /settings/reauth/{provider}: an account with
-// no password or 2FA signs in again with Google or SAML to confirm a change.
-// The provider sends the browser back to its callback, which hands this browser
-// a one-time code and returns to return_to.
+// For an account with no password or 2FA, which signs in again with Google or SAML to confirm a change.
 func (h *Handler) StartProviderSignIn(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -208,8 +191,6 @@ func (h *Handler) StartProviderSignIn(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// finishProviderSignIn gives this browser the one-time code and goes back to
-// where the sign-in started.
 func (h *Handler) finishProviderSignIn(w http.ResponseWriter, r *http.Request, code, dest string) {
 	http.SetCookie(w, &http.Cookie{
 		Name: signInCodeCookie, Value: code, Path: "/", MaxAge: int((10 * time.Minute).Seconds()),
@@ -230,8 +211,7 @@ func (h *Handler) failProviderSignIn(w http.ResponseWriter, r *http.Request, ret
 	http.Redirect(w, r, returnTo, http.StatusSeeOther)
 }
 
-// SAMLReturn handles GET /auth/saml/return. The IdP's cross-site POST carries no
-// Lax cookie, so the return path is read here, on a same-site GET.
+// The IdP's cross-site POST carries no Lax cookie, so the return path is read here, on a same-site GET.
 func (h *Handler) SAMLReturn(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, h.signInReturnPath(w, r), http.StatusSeeOther)
 }
@@ -244,8 +224,6 @@ func (h *Handler) signInReturnPath(w http.ResponseWriter, r *http.Request) strin
 	return "/settings"
 }
 
-// SendConfirmCode handles POST /settings/confirm-code: it emails a one-time code
-// to an account with no password or 2FA, for the confirm fields on any form.
 func (h *Handler) SendConfirmCode(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -278,8 +256,7 @@ func (h *Handler) SendConfirmCode(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "sent"})
 }
 
-// RevokeSessions handles POST /settings/sessions/revoke: it ends every session,
-// then starts a new one for this browser. Tokens and OAuth grants are revoked separately.
+// Tokens and OAuth grants are revoked separately.
 func (h *Handler) RevokeSessions(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

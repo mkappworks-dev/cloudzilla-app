@@ -15,9 +15,8 @@ import (
 
 const listPageSize = 25
 
-// redirectListForm turns a submitted search or menu form into the canonical ?q= URL, so a filtered list always has one
-// shareable address at base, which the caller builds from the validated route rather than the request path. The forms send f (the query minus what the control sets), v (menu qualifier tokens) and q (typed
-// text, which may itself hold qualifiers).
+// base must come from the validated route, not the request path. The forms send f (the query minus what the control sets),
+// v (menu qualifier tokens) and q (typed text, which may itself hold qualifiers).
 func redirectListForm(w http.ResponseWriter, r *http.Request, base string) bool {
 	qv := r.URL.Query()
 	if !qv.Has("f") && !qv.Has("v") {
@@ -29,7 +28,6 @@ func redirectListForm(w http.ResponseWriter, r *http.Request, base string) bool 
 	return true
 }
 
-// listURL is the address of page of the list at base showing q.
 func listURL(base string, q listquery.Query, page int) string {
 	v := url.Values{}
 	if s := q.String(); s != "" {
@@ -55,8 +53,6 @@ func listPage(r *http.Request) int {
 	return 1
 }
 
-// withPageNotice says so when a page past the end was asked for and the last page is shown instead, rather than
-// silently showing different rows than the address names.
 func withPageNotice(d components.ListFilterData, asked, shown int) components.ListFilterData {
 	if n := pageNotice(asked, shown); n != "" {
 		d.Notices = append(d.Notices, n)
@@ -80,8 +76,6 @@ func listTotalPages(total int) int {
 	return max(1, (total+listPageSize-1)/listPageSize)
 }
 
-// foreignQualifiers takes out what belongs to another kind of list, with a notice for each: is:answered and category:
-// are discussion qualifiers, and close: applies to issues only.
 func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []string) {
 	var notes []string
 	if q.State == "answered" {
@@ -99,8 +93,6 @@ func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []strin
 	return q, notes
 }
 
-// issueListState picks an issue list's tab: closed for is:closed or any close: qualifier, which implies it, else open
-// with is: dropped.
 func issueListState(q listquery.Query) (listquery.Query, string) {
 	if q.Close != "" {
 		q.State = "closed"
@@ -111,10 +103,8 @@ func issueListState(q listquery.Query) (listquery.Query, string) {
 	return q.Without(listquery.KeyIs, ""), "open"
 }
 
-// closedIssuePlaceholder is the search hint on a closed issue tab, where close: is the qualifier worth discovering.
 const closedIssuePlaceholder = "Search, e.g. close:not_planned"
 
-// listViewer is the signed-in user, or nil.
 func listViewer(r *http.Request) *middleware.Claims {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		return &claims
@@ -122,7 +112,6 @@ func listViewer(r *http.Request) *middleware.Claims {
 	return nil
 }
 
-// listStoreFilter converts q into a store filter for the page, resolving @me to the viewer.
 func listStoreFilter(viewer *middleware.Claims, q listquery.Query, state string, page int) store.ListFilter {
 	f := store.ListFilter{
 		Text:        q.Text,
@@ -155,8 +144,8 @@ func listStoreFilter(viewer *middleware.Claims, q listquery.Query, state string,
 	return f
 }
 
-// listMilestoneTitle lets a legacy ?milestone=<id> link show up as a milestone: chip. An ID with no milestone becomes a
-// title that matches nothing, so the filter stays visible in the chips and survives into tab and page links.
+// An ID with no milestone becomes a title that matches nothing, so the filter stays visible in the chips and survives into
+// tab and page links.
 func listMilestoneTitle(q listquery.Query, milestones []model.Milestone) listquery.Query {
 	if q.MilestoneID == 0 {
 		return q
@@ -171,7 +160,7 @@ func listMilestoneTitle(q listquery.Query, milestones []model.Milestone) listque
 	return q
 }
 
-// listFilterData builds the search field, menus and chips for the list at base. q has its is: set to the active tab.
+// q has its is: set to the active tab.
 func listFilterData(base, noun string, withReview bool, q listquery.Query, total int, people []string, signedIn bool, labels []model.Label, milestones []model.Milestone) components.ListFilterData {
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	d := components.ListFilterData{
@@ -296,8 +285,6 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 	return d
 }
 
-// filteredTabCounts counts each state tab under the list's filters, so "Open 9" never sits over one result. The current
-// tab reuses the list's own total; the others cost one count query each, only while a filter is set.
 func filteredTabCounts(states []string, current string, currentTotal int, count func(state string) (int, error)) (map[string]int, error) {
 	counts := make(map[string]int, len(states))
 	var firstErr error
@@ -315,8 +302,7 @@ func filteredTabCounts(states []string, current string, currentTotal int, count 
 	return counts, firstErr
 }
 
-// listChips has one removable chip per filter qualifier. The state shows as the active tab and the order on the Sort
-// button, not as chips.
+// The state shows as the active tab and the order on the Sort button, not as chips.
 func listChips(link func(listquery.Query) string, q listquery.Query) []components.ListFilterChip {
 	var chips []components.ListFilterChip
 	add := func(key, value string) {

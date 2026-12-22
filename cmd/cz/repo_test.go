@@ -246,7 +246,6 @@ func TestRepoCloneRejectsForeignHost(t *testing.T) {
 	}
 }
 
-// Drives the real git against a stub smart-HTTP server to prove the helper supplies the token and the clone keeps no trace of it.
 func TestRepoCloneWithRealGitLeavesNoToken(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
@@ -304,7 +303,6 @@ func hostOnly(u string) string {
 	return host
 }
 
-// remoteCheckout returns a fresh git checkout whose origin is remote.
 func remoteCheckout(t *testing.T, remote string) string {
 	t.Helper()
 	dir := t.TempDir()

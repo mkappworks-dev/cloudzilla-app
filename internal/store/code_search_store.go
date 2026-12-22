@@ -9,13 +9,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// CodeSearchStore provides database operations for code search indexing and queries.
 type CodeSearchStore struct{ db *sql.DB }
 
-// NewCodeSearchStore creates a CodeSearchStore backed by the given database.
 func NewCodeSearchStore(db *sql.DB) *CodeSearchStore { return &CodeSearchStore{db: db} }
 
-// Index upserts a file's content into the search index.
 func (s *CodeSearchStore) Index(ctx context.Context, repoID int64, ref, filePath, content string) error {
 	const q = `
 INSERT INTO code_search_index (repo_id, ref, file_path, content)
@@ -29,10 +26,7 @@ ON CONFLICT (repo_id, file_path) DO UPDATE
 	return nil
 }
 
-// Search performs full-text search across the code index of the repos viewer can read.
-// query is required; viewer, repoID and lang are optional.
-// lang is matched as a file extension suffix (e.g. ".go", ".py").
-// Returns results, total hit count, and any error.
+// lang is matched as a file extension suffix (e.g. ".go").
 func (s *CodeSearchStore) Search(ctx context.Context, query string, viewer, repoID *int64, lang string, page, pageSize int) ([]model.CodeSearchResult, int, error) {
 	args := []interface{}{query, viewerID(viewer)}
 	argIdx := 3
@@ -44,7 +38,6 @@ func (s *CodeSearchStore) Search(ctx context.Context, query string, viewer, repo
 		argIdx++
 	}
 	if lang != "" {
-		// Escape LIKE special characters so user input is treated as a literal suffix.
 		safeLang := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(lang)
 		filters = append(filters, fmt.Sprintf(`csi.file_path LIKE $%d ESCAPE '\'`, argIdx))
 		args = append(args, "%"+safeLang)
@@ -53,7 +46,6 @@ func (s *CodeSearchStore) Search(ctx context.Context, query string, viewer, repo
 
 	where := strings.Join(filters, " AND ")
 
-	// Count total matches
 	countQ := fmt.Sprintf(`
 SELECT COUNT(*)
 FROM code_search_index csi
@@ -68,8 +60,7 @@ WHERE %s`, where)
 	offset := (page - 1) * pageSize
 	searchArgs := append(args, pageSize, offset)
 
-	// The outer query counts the newlines before the snippet in the content, for the first line's number. It runs on the
-	// page of rows only, so the content of a hit is read for those rows and not for every match.
+	// The newline count runs on the page of rows only, so the content is read for those and not for every match.
 	selectQ := fmt.Sprintf(`
 SELECT q.repo_id, q.repo_name, q.owner_name, q.file_path, q.snippet, q.rank,
        CASE WHEN p.pos = 0 THEN 0 ELSE length(p.before) - length(replace(p.before, E'\n', '')) + 1 END AS line
@@ -111,7 +102,6 @@ ORDER BY q.rank DESC`, model.SnippetMarkStart, model.SnippetMarkEnd, where, argI
 	return results, total, rows.Err()
 }
 
-// DeleteByRepo removes all indexed files for a given repo (used when a repo is deleted).
 func (s *CodeSearchStore) DeleteByRepo(ctx context.Context, repoID int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM code_search_index WHERE repo_id = $1`, repoID)
 	return err

@@ -15,9 +15,8 @@ import (
 
 var pgVersionRE = regexp.MustCompile(`\(PostgreSQL\)\s+((\d+)(?:\.\d+)*(?:[a-z]+\d*)?)`)
 
-// ParsePgVersion reads `pg_dump --version` output. Releases before 10 have a
-// two-part major (9.6); the first number is enough to compare against any
-// server this code supports.
+// Releases before 10 have a two-part major (9.6); the first number is enough to compare against any server this code
+// supports.
 func ParsePgVersion(out string) (major int, full string, err error) {
 	m := pgVersionRE.FindStringSubmatch(out)
 	if m == nil {
@@ -27,13 +26,10 @@ func ParsePgVersion(out string) (major int, full string, err error) {
 	return major, m[1], nil
 }
 
-// ServerMajor turns SHOW server_version_num (180006) into a major (18).
+// versionNum is SHOW server_version_num: 180006 is major 18.
 func ServerMajor(versionNum int) int { return versionNum / 10000 }
 
-// CheckClient resolves tool (a name on PATH or a path) and fails unless its
-// major version is at least needMajor: pg_dump refuses an older client
-// against a newer server, and pg_restore can't read a newer archive. against
-// names what needMajor came from ("the server", "the backup").
+// pg_dump refuses an older client against a newer server, and pg_restore can't read a newer archive.
 func CheckClient(ctx context.Context, tool string, needMajor int, against string) (full string, err error) {
 	bin, err := exec.LookPath(tool)
 	if err != nil {
@@ -53,9 +49,8 @@ func CheckClient(ctx context.Context, tool string, needMajor int, against string
 	return full, nil
 }
 
-// ConnEnv splits a DSN into the libpq environment pg_dump and pg_restore
-// read, so the password never appears in the process list. The returned name
-// is the database, which pg_restore needs as an argument to connect at all.
+// The tools read libpq environment variables, so the password never appears in the process list. pg_restore needs
+// dbname as an argument to connect at all.
 func ConnEnv(dsn string) (env []string, dbname string, err error) {
 	cfg, err := pgconn.ParseConfig(dsn)
 	if err != nil {

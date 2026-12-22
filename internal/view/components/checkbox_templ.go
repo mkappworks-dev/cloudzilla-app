@@ -58,7 +58,6 @@ func Checkbox(attrs templ.Attributes) templ.Component {
 }
 
 // A native checkbox so screen readers announce a switch and read on/off from `checked`. Wrap in a <label>, as with Checkbox.
-// The app's one switch: a muted track that turns success-green when on.
 func Switch(attrs templ.Attributes) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

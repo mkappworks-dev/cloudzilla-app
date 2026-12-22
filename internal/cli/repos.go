@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// RepoInfo holds the fields the tables show; Raw is the server's JSON for --json.
 type RepoInfo struct {
 	Owner         string `json:"owner_name"`
 	Name          string `json:"name"`
@@ -44,7 +43,7 @@ func repoPath(r Repo) string {
 	return "/api/repos/" + url.PathEscape(r.Owner) + "/" + url.PathEscape(r.Name)
 }
 
-// ListRepos filters by owner on the client: GET /api/repos/ has no owner parameter.
+// Filters by owner on the client: GET /api/repos/ has no owner parameter.
 func (c *Client) ListRepos(ctx context.Context, owner string) ([]RepoInfo, error) {
 	resp, err := c.Do(ctx, "GET", "/api/repos/", nil, nil)
 	if err != nil {
@@ -106,7 +105,7 @@ func (c *Client) CreateRepo(ctx context.Context, p CreateRepo) (RepoInfo, error)
 	return decodeRepo(resp.Body)
 }
 
-// ForkRepo sends an empty JSON object because any other body makes the server answer with a redirect.
+// Sends an empty JSON object because any other body makes the server answer with a redirect.
 func (c *Client) ForkRepo(ctx context.Context, r Repo) (Repo, json.RawMessage, error) {
 	resp, err := c.Do(ctx, "POST", repoPath(r)+"/fork", strings.NewReader("{}"), jsonHeader)
 	if err != nil {

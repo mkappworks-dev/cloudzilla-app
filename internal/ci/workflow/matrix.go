@@ -17,7 +17,7 @@ type matrixSpec struct {
 
 type combo struct {
 	vals []pair
-	// shown is how many leading pairs appear in the job name; keys added by include stay out of it.
+	// How many leading pairs appear in the job name; keys added by include stay out of it.
 	shown int
 }
 
@@ -159,7 +159,7 @@ func (m *matrixSpec) combos(maxCombos int) ([]combo, bool) {
 	return out, true
 }
 
-// includeMatches compares only the original axes, as GitHub does, so an include can add keys to a combination.
+// Compares only the original axes, as GitHub does, so an include can add keys to a combination.
 func (c combo) includeMatches(inc []pair, axes []string) bool {
 	for _, p := range inc {
 		isAxis := false
@@ -176,7 +176,6 @@ func (c combo) includeMatches(inc []pair, axes []string) bool {
 	return true
 }
 
-// expand turns each raw job into one Job per matrix combination and enforces the job and step limits.
 func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 	var out []*Job
 	steps := 0

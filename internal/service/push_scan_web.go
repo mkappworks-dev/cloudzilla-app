@@ -12,10 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 )
 
-// CheckWebContent applies push protection to content about to be committed at path on branch from the browser. The
-// commit does not exist yet, so a blocked alert has no commit to name. It returns a *SecretDetectedError to refuse,
-// ErrSecretCheckFailed when a blocked alert cannot be written, and nil otherwise, including when the scan or a lookup
-// cannot finish: the commit is then scanned afterwards by AfterWebCommit.
+// Fails open when the scan or a lookup cannot finish: AfterWebCommit then scans the commit. The commit does not exist
+// yet, so a blocked alert has no commit to name.
 func (s *PushScanService) CheckWebContent(ctx context.Context, repo *model.Repository, branch, path string, content []byte, actorID int64) error {
 	if !s.cfg.PushProtection {
 		return nil

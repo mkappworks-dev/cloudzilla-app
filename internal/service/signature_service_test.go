@@ -23,7 +23,7 @@ const (
 	samUser  = int64(8)
 )
 
-// fixtureTime is inside both GPG fixture keys' lifetimes (Sam's ends 2024-01-31).
+// Inside both GPG fixture keys' lifetimes (Sam's ends 2024-01-31).
 var fixtureTime = time.Date(2024, 1, 10, 0, 0, 0, 0, time.UTC)
 
 func fixtureBytes(t *testing.T, name string) []byte {
@@ -73,12 +73,10 @@ func sshKeyRow(t *testing.T, authorized, title string, userID int64) model.SSHSi
 	return model.SSHSigningKey{UserID: userID, Title: title, PublicKey: authorized, Fingerprint: ssh.FingerprintSHA256(pub)}
 }
 
-// fakeKeyStore answers the three lookups from memory and counts them.
 type fakeKeyStore struct {
-	gpg   []model.GPGKey
-	ssh   []model.SSHSigningKey
-	users map[int64]SigningIdentity
-	// owners maps a verified address to the account that owns it.
+	gpg    []model.GPGKey
+	ssh    []model.SSHSigningKey
+	users  map[int64]SigningIdentity
 	owners map[string]int64
 	calls  struct{ gpg, ssh, dir, owners int }
 }
@@ -269,7 +267,7 @@ func armorSSHSig(b64 string) string {
 	return sb.String()
 }
 
-// signedInGo makes a commit signed by sign over its payload, for keys native tools cannot make here.
+// For keys native tools cannot make here.
 func signedInGo(t *testing.T, email, msg string, sign func(payload []byte) string) *object.Commit {
 	t.Helper()
 	who := object.Signature{Name: "Rhea", Email: email, When: time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)}

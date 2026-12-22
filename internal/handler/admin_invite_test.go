@@ -99,7 +99,6 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 		t.Errorf("a secondary address created an invitation (%d rows)", rows())
 	}
 
-	// The Settings card answers a refusal as JSON, which the layout shows as a toast.
 	rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
 		url.Values{"email": {"testuser_taken_" + sfx + "@test.invalid"}, "password": {"admin-password"}}, "HX-Request", "true")
 	if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "already has an account") || rows() != 1 {

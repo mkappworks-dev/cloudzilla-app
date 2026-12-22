@@ -10,7 +10,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 )
 
-// LFSPointers returns the objects named by pointer files that head reaches and branch does not.
 func (s *CodeService) LFSPointers(ctx context.Context, owner, repoName, branch string, head plumbing.Hash) ([]LFSObject, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -27,7 +26,6 @@ func (s *CodeService) LFSPointers(ctx context.Context, owner, repoName, branch s
 	return pointersAmong(repo, hashes)
 }
 
-// pointersAmong reads the pointer files among the objects hashes names.
 func pointersAmong(repo *gogit.Repository, hashes []plumbing.Hash) ([]LFSObject, error) {
 	var out []LFSObject
 	for _, h := range hashes {

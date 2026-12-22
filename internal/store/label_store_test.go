@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for LabelStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -11,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedLabelDeps seeds an owner user and repo, returning the label store and repo ID.
 func seedLabelDeps(t *testing.T) (*store.LabelStore, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -21,8 +18,6 @@ func seedLabelDeps(t *testing.T) (*store.LabelStore, int64) {
 	return store.NewLabelStore(db), repoID
 }
 
-// TestLabelStore_Create_AssignsID verifies that Create inserts a label and assigns
-// a non-zero database ID.
 func TestLabelStore_Create_AssignsID(t *testing.T) {
 	ls, repoID := seedLabelDeps(t)
 
@@ -39,8 +34,6 @@ func TestLabelStore_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestLabelStore_ListByRepo_ReturnsCreatedLabel verifies that ListByRepo returns
-// labels created for the repository.
 func TestLabelStore_ListByRepo_ReturnsCreatedLabel(t *testing.T) {
 	ls, repoID := seedLabelDeps(t)
 
@@ -57,8 +50,6 @@ func TestLabelStore_ListByRepo_ReturnsCreatedLabel(t *testing.T) {
 	}
 }
 
-// TestLabelStore_Delete_RemovesLabel verifies that Delete removes a label so it no
-// longer appears in ListByRepo.
 func TestLabelStore_Delete_RemovesLabel(t *testing.T) {
 	ls, repoID := seedLabelDeps(t)
 
@@ -79,8 +70,6 @@ func TestLabelStore_Delete_RemovesLabel(t *testing.T) {
 	}
 }
 
-// TestLabelStore_AddToIssue_ThenListByIssue verifies that AddToIssue associates a
-// label with an issue and ListByIssue returns it.
 func TestLabelStore_AddToIssue_ThenListByIssue(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -88,13 +77,11 @@ func TestLabelStore_AddToIssue_ThenListByIssue(t *testing.T) {
 	repoID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix)
 	ls := store.NewLabelStore(db)
 
-	// Create a label.
 	label := &model.Label{RepoID: repoID, Name: "testlabel", Color: "#000000"}
 	if err := ls.Create(context.Background(), label); err != nil {
 		t.Fatalf("Create label: %v", err)
 	}
 
-	// Seed an issue.
 	is := store.NewIssueStore(db)
 	issue := &model.Issue{RepoID: repoID, AuthorID: ownerID, Title: "Issue", State: model.IssueStateOpen, Visibility: "public"}
 	if err := is.Create(context.Background(), issue); err != nil {
@@ -120,8 +107,6 @@ func TestLabelStore_AddToIssue_ThenListByIssue(t *testing.T) {
 	}
 }
 
-// TestLabelStore_RemoveFromIssue verifies that RemoveFromIssue disassociates a label
-// from an issue so it no longer appears in ListByIssue.
 func TestLabelStore_RemoveFromIssue(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// Confidence says how sure a pattern is; the caller decides what blocks.
 type Confidence int
 
 const (
@@ -21,16 +20,15 @@ func (c Confidence) String() string {
 	return "low"
 }
 
-// Pattern is one entry of the static set. Group is the capture group holding
-// the secret (0 for the whole match).
+// Group is the capture group holding the secret (0 for the whole match).
 type Pattern struct {
 	Type       string
 	Confidence Confidence
 	Re         *regexp.Regexp
 	Group      int
 	accept     func(value string) bool
-	// spanEnd extends the value from the match through the first match of spanEnd, so a multi-line secret is
-	// identified by its material and not by its header.
+	// Extends the value from the match through the first match of spanEnd, so a multi-line secret is identified by its
+	// material and not by its header.
 	spanEnd *regexp.Regexp
 }
 
@@ -38,8 +36,8 @@ const minGenericEntropy = 3.5
 
 var placeholderWords = []string{"your", "example", "placeholder", "changeme", "xxxx", "<", "todo"}
 
-// Patterns is ordered high confidence first: Scan drops a lower-confidence
-// finding that repeats a value already found on the same line.
+// Ordered high confidence first: Scan drops a lower-confidence finding that repeats a value already found on the same
+// line.
 var Patterns = []Pattern{
 	{
 		Type:       "aws_access_key_id",
@@ -82,7 +80,6 @@ func looksRandom(v string) bool {
 	return entropy(v) >= minGenericEntropy
 }
 
-// entropy is Shannon entropy in bits per character.
 func entropy(s string) float64 {
 	counts := map[rune]int{}
 	n := 0

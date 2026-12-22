@@ -53,9 +53,7 @@ func newKey(t *testing.T) gossh.Signer {
 	return signer
 }
 
-// runSSH runs command the way git's ssh transport does: it writes stdin and
-// keeps it open until the server ends the session, and keeps stdout and stderr
-// apart. An empty command requests a shell.
+// Keeps stdin open until the server ends the session, as git's ssh transport does. An empty command requests a shell.
 func runSSH(t *testing.T, addr string, key gossh.Signer, command, stdin string) sshResult {
 	t.Helper()
 	client := dial(t, addr, key)
@@ -103,7 +101,6 @@ func dial(t *testing.T, addr string, key gossh.Signer) *gossh.Client {
 	return client
 }
 
-// exitStatus is the status command exited with, given what Wait returned.
 func exitStatus(t *testing.T, command string, err error) int {
 	t.Helper()
 	var exitErr *gossh.ExitError

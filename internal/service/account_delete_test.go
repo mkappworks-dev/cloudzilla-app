@@ -196,7 +196,6 @@ func TestUserService_DeleteUser_RefusedWhileSoleOrgOwner(t *testing.T) {
 	if !pathExists(mineGit) {
 		t.Error("personal repo moved by a refused delete")
 	}
-	// A plain member is not an owner the org depends on.
 	if err := env.users().DeleteUser(ctx, memberID); err != nil {
 		t.Errorf("DeleteUser of an org member: %v", err)
 	}
@@ -244,8 +243,6 @@ func TestUserService_DeleteUser_LastCoOwnerLeavingMidDeleteAbortsIt(t *testing.T
 	}
 }
 
-// Deleting a co-owner must neither remove nor strand the org's copies of a
-// name, whoever created or deleted them.
 func TestUserService_DeleteUser_KeepsDeletedOrgReposRestorable(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

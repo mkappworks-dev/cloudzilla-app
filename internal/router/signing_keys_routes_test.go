@@ -177,7 +177,6 @@ func TestSSHSigningKeys_Lifecycle(t *testing.T) {
 		t.Errorf("add garbage: got %d, want 400", code)
 	}
 
-	// The same key as an auth key is allowed and leaves ssh_keys alone.
 	authBody, _ := json.Marshal(map[string]string{"title": "auth", "public_key": pub, "password": "password1"})
 	if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, string(authBody))); rr.Code != http.StatusCreated {
 		t.Fatalf("add auth key: %d %s", rr.Code, rr.Body)

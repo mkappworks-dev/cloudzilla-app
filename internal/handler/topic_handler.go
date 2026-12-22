@@ -12,9 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// SetTopics handles PUT /api/repos/{owner}/{repo}/topics.
-// Accepts JSON body: {"topics": ["go", "web"]}.
-// Responds with the repo-topics fragment when called via HTMX.
 func (h *Handler) SetTopics(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -66,7 +63,6 @@ func (h *Handler) SetTopics(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, topics)
 }
 
-// GetTopicsFragment handles GET /api/repos/{owner}/{repo}/topics — returns the fragment.
 func (h *Handler) GetTopicsFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

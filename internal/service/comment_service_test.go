@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for CommentService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -13,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newCommentSvc builds a CommentService backed by the test database and seeds an issue
-// for use in comment tests. Returns the service, the repo model, and the seeded issue.
 func newCommentSvc(t *testing.T) (*service.CommentService, model.Repository, model.Issue) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -48,7 +44,6 @@ func newCommentSvc(t *testing.T) (*service.CommentService, model.Repository, mod
 		OwnerName: ownerName,
 	}
 
-	// Seed an issue row directly for use as the comment parent.
 	issueStore := store.NewIssueStore(db)
 	issue := &model.Issue{
 		RepoID:     repoID,
@@ -65,8 +60,6 @@ func newCommentSvc(t *testing.T) (*service.CommentService, model.Repository, mod
 	return svc, repo, *issue
 }
 
-// TestCommentService_CreateForIssue_AssignsID verifies that CreateForIssue inserts a
-// comment and returns it with a non-zero ID.
 func TestCommentService_CreateForIssue_AssignsID(t *testing.T) {
 	svc, repo, issue := newCommentSvc(t)
 	db := testutil.OpenTestDB(t)
@@ -85,8 +78,6 @@ func TestCommentService_CreateForIssue_AssignsID(t *testing.T) {
 	}
 }
 
-// TestCommentService_GetByID_ReturnsCorrectComment verifies that GetByID retrieves the
-// previously created comment by its database ID.
 func TestCommentService_GetByID_ReturnsCorrectComment(t *testing.T) {
 	svc, repo, issue := newCommentSvc(t)
 	db := testutil.OpenTestDB(t)
@@ -107,8 +98,6 @@ func TestCommentService_GetByID_ReturnsCorrectComment(t *testing.T) {
 	}
 }
 
-// TestCommentService_Update_ChangesBody verifies that Update replaces the comment body
-// and the change is visible via GetByID.
 func TestCommentService_Update_ChangesBody(t *testing.T) {
 	svc, repo, issue := newCommentSvc(t)
 	db := testutil.OpenTestDB(t)
@@ -129,8 +118,6 @@ func TestCommentService_Update_ChangesBody(t *testing.T) {
 	}
 }
 
-// TestCommentService_ListByIssue_ReturnsComments verifies that ListByIssue returns all
-// comments created for a given issue, including the one just created.
 func TestCommentService_ListByIssue_ReturnsComments(t *testing.T) {
 	svc, repo, issue := newCommentSvc(t)
 	db := testutil.OpenTestDB(t)
@@ -150,8 +137,6 @@ func TestCommentService_ListByIssue_ReturnsComments(t *testing.T) {
 	}
 }
 
-// TestCommentService_Delete_RemovesComment verifies that Delete removes a comment so
-// that GetByID returns an error afterward.
 func TestCommentService_Delete_RemovesComment(t *testing.T) {
 	svc, repo, issue := newCommentSvc(t)
 	db := testutil.OpenTestDB(t)

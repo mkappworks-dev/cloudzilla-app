@@ -9,15 +9,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ThreadSubscriptionStore provides database operations for per-thread notification subscriptions.
 type ThreadSubscriptionStore struct{ db *sql.DB }
 
-// NewThreadSubscriptionStore creates a ThreadSubscriptionStore backed by the given database.
 func NewThreadSubscriptionStore(db *sql.DB) *ThreadSubscriptionStore {
 	return &ThreadSubscriptionStore{db: db}
 }
 
-// Upsert writes state and reason, replacing any existing row for the thread.
 func (s *ThreadSubscriptionStore) Upsert(ctx context.Context, userID, repoID int64, kind string, number int64, state, reason string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO thread_subscriptions (user_id, repo_id, kind, number, state, reason)
@@ -32,7 +29,7 @@ func (s *ThreadSubscriptionStore) Upsert(ctx context.Context, userID, repoID int
 	return nil
 }
 
-// InsertIfAbsent writes the row only when the user has none for the thread, so it never undoes a mute.
+// Never replaces an existing row, so it can't undo a mute.
 func (s *ThreadSubscriptionStore) InsertIfAbsent(ctx context.Context, userID, repoID int64, kind string, number int64, state, reason string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO thread_subscriptions (user_id, repo_id, kind, number, state, reason)
@@ -46,7 +43,6 @@ func (s *ThreadSubscriptionStore) InsertIfAbsent(ctx context.Context, userID, re
 	return nil
 }
 
-// Get returns the user's row for the thread, or nil if there is none.
 func (s *ThreadSubscriptionStore) Get(ctx context.Context, userID, repoID int64, kind string, number int64) (*model.ThreadSubscription, error) {
 	var ts model.ThreadSubscription
 	err := s.db.QueryRowContext(ctx,
@@ -64,7 +60,6 @@ func (s *ThreadSubscriptionStore) Get(ctx context.Context, userID, repoID int64,
 	return &ts, nil
 }
 
-// ListByThread returns the IDs of users whose row for the thread has the given state.
 func (s *ThreadSubscriptionStore) ListByThread(ctx context.Context, repoID int64, kind string, number int64, state string) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT user_id FROM thread_subscriptions

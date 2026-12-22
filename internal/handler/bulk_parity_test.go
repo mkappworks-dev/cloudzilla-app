@@ -23,7 +23,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// sideEffects is what a state change leaves behind for one item, with the volatile fields left out.
 type sideEffects struct {
 	Webhooks      []string
 	Notifications []string
@@ -111,7 +110,6 @@ func (e *parityEnv) bulk(t *testing.T, kind service.BulkKind, action service.Bul
 	}
 }
 
-// collect waits until the item has the expected rows of every kind, then returns them with the volatile fields dropped.
 func (e *parityEnv) collect(t *testing.T, pullID int64, number int, wantWebhooks, wantNotifs, wantActivity, wantTimeline int) sideEffects {
 	t.Helper()
 	var got sideEffects

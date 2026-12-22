@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for tokens bound to a signing key. They require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"crypto/rand"
@@ -48,8 +45,6 @@ func signed(t *testing.T, signer ssh.Signer, r model.SignedRequest) model.Signed
 	return r
 }
 
-// A token bound to a key works only for requests its private key signed,
-// recently and once, so a copy of the token string is useless on its own.
 func TestVerifySignedRequest(t *testing.T) {
 	svc, userID := newSigningTokens(t)
 	ctx := context.Background()
@@ -144,8 +139,6 @@ func TestVerifySignedRequest_AcceptsSSHKeygenSignatures(t *testing.T) {
 	}
 }
 
-// A repo:admin token skips confirmation prompts, so it must be bound to a key
-// and expire soon; a scope that doesn't exist is refused.
 func TestAccessTokenService_GenerateWithKey_ChecksScopesAndKeys(t *testing.T) {
 	svc, userID := newSigningTokens(t)
 	ctx := context.Background()
@@ -187,9 +180,6 @@ func TestAccessTokenService_GenerateWithKey_ChecksScopesAndKeys(t *testing.T) {
 	}
 }
 
-// A key on a security key can't be copied off it. As in OpenSSH, each
-// signature must also show the key was touched, unless the key was registered
-// with no-touch-required.
 func TestVerifySignedRequest_HardwareKeys(t *testing.T) {
 	svc, userID := newSigningTokens(t)
 	ctx := context.Background()
@@ -236,8 +226,6 @@ func TestVerifySignedRequest_HardwareKeys(t *testing.T) {
 	}
 }
 
-// A repo:admin token is limited to repositories its creator manages and
-// organizations they own, named when it's created.
 func TestAccessTokenService_AdminTokensNeedTargetsTheyAdminister(t *testing.T) {
 	svc, db := newVerificationServices(t, config.SMTPConfig{})
 	ctx := context.Background()

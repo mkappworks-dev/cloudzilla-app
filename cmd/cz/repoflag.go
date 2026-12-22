@@ -8,12 +8,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// addRepoFlag registers -R/--repo; pair it with app.targetRepo.
 func addRepoFlag(cmd *cobra.Command, target *string) {
 	cmd.Flags().StringVarP(target, "repo", "R", "", "repository as owner/repo (default: the origin remote of the current checkout)")
 }
 
-// targetRepo picks the repository from a positional argument, then -R, then the origin remote of the working directory.
 func (a *app) targetRepo(host, flag string, args []string) (cli.Repo, error) {
 	switch {
 	case flag != "" && len(args) > 0:

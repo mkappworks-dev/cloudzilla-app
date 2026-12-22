@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for comment handler. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -23,8 +21,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newCommentHandler builds a Handler with the full set of services required by
-// the comment handler: Comment, Issue, Repo, Notification, and auth-related services.
 func newCommentHandler(db *sql.DB) *handler.Handler {
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
@@ -51,7 +47,6 @@ func newCommentHandler(db *sql.DB) *handler.Handler {
 	return handler.New(svc, cfg)
 }
 
-// commentRouter wraps comment handler methods in a chi.Mux so URL params populate.
 func commentRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Post("/api/repos/{owner}/{repo}/issues/{number}/comments", h.CreateIssueComment)
@@ -59,18 +54,15 @@ func commentRouter(h *handler.Handler) *chi.Mux {
 	return r
 }
 
-// commentRouterWithAuth wraps the comment router in Auth middleware.
 func commentRouterWithAuth(h *handler.Handler) http.Handler {
 	return middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(commentRouter(h))
 }
 
-// commentBody serializes a comment body string into a JSON request buffer.
 func commentBody(body string) *bytes.Buffer {
 	b, _ := json.Marshal(map[string]string{"body": body})
 	return bytes.NewBuffer(b)
 }
 
-// seedIssueForComment inserts a minimal issue row for use as a comment parent.
 // Returns the issue's repo-scoped Number.
 func seedIssueForComment(t *testing.T, db *sql.DB, repoID, authorID int64) int {
 	t.Helper()
@@ -88,8 +80,6 @@ func seedIssueForComment(t *testing.T, db *sql.DB, repoID, authorID int64) int {
 	return issue.Number
 }
 
-// TestCreateIssueComment_NoAuth_401 verifies that POST to the issue comment endpoint
-// returns HTTP 401 when no Authorization header is present.
 func TestCreateIssueComment_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newCommentHandler(db)
@@ -107,8 +97,6 @@ func TestCreateIssueComment_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestCreateIssueComment_EmptyBody_400 verifies that an authenticated request with an
-// empty comment body returns HTTP 400 (body is required).
 func TestCreateIssueComment_EmptyBody_400(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -135,8 +123,6 @@ func TestCreateIssueComment_EmptyBody_400(t *testing.T) {
 	}
 }
 
-// TestCreateIssueComment_ValidAuth_201 verifies that an authenticated user can create
-// a comment on an existing issue and receives HTTP 201 with the comment in the body.
 func TestCreateIssueComment_ValidAuth_201(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

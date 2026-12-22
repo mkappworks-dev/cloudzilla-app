@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for additional email addresses. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -28,14 +26,12 @@ func newExtraEnv(t *testing.T) extraEnv {
 	return extraEnv{svc, db, box}
 }
 
-// user seeds a user who can confirm with the shared test password.
 func (e extraEnv) user(t *testing.T) (id int64, primary string) {
 	t.Helper()
 	suffix := testutil.UniqueSuffix(t)
 	return withPassword(t, e.db, testutil.SeedUser(t, e.db, suffix)), "testuser_" + suffix + "@test.invalid"
 }
 
-// add registers address for userID and returns the token in its link.
 func (e extraEnv) add(t *testing.T, userID int64, address string) string {
 	t.Helper()
 	if err := e.svc.EmailVerifier.AddAddress(context.Background(), userID, address, confirmed); err != nil {

@@ -1,6 +1,5 @@
-// Package highlight renders source code as HTML token spans. Colors come from
-// code-themes.css, keyed by attributes on <html>, so one rendering serves
-// every user's code theme.
+// Package highlight renders source code as HTML token spans. Colors come from code-themes.css, keyed by attributes on
+// <html>, so one rendering serves every user's code theme.
 package highlight
 
 import (
@@ -18,7 +17,6 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// MaxBytes is the largest source that gets highlighted; bigger ones render plain.
 const MaxBytes = 512 << 10
 
 const (
@@ -31,19 +29,16 @@ const (
 
 var now = time.Now
 
-// Lines returns one HTML fragment per "\n"-separated line of src, or nil when
-// src should render as plain text. Each fragment's text is exactly its line.
+// Nil when src should render as plain text. Each fragment's text is exactly its line.
 func Lines(filename, src string) []template.HTML {
 	return lines(fileLexer(filename, src), src, now().Add(callDeadline))
 }
 
-// Block returns src highlighted for a <pre>, or "" for plain text. lang is a
-// Markdown info string such as "go"; filename picks the lexer when lang is "".
+// "" means plain text; filename picks the lexer only when lang is "".
 func Block(lang, filename, src string) template.HTML {
 	return join(lines(blockLexer(lang, filename, src), src, now().Add(callDeadline)))
 }
 
-// BlockWithin is Block charged against b.
 func BlockWithin(b *Budget, lang, filename, src string) template.HTML {
 	lexer := blockLexer(lang, filename, src)
 	deadline, ok := b.charge(lexer, src)
@@ -71,8 +66,6 @@ func join(parts []template.HTML) template.HTML {
 	return template.HTML(b.String())
 }
 
-// Budget caps the highlighting for one page of many files; files past it render plain.
-// It is safe for concurrent use.
 type Budget struct {
 	mu       sync.Mutex
 	bytes    int
@@ -84,8 +77,7 @@ func NewBudget(maxBytes int, maxTime time.Duration) *Budget {
 	return &Budget{bytes: maxBytes, deadline: now().Add(maxTime)}
 }
 
-// Sub returns a budget of maxBytes and maxTime that also draws on b, so a
-// source must fit both. b may be nil.
+// b may be nil.
 func (b *Budget) Sub(maxBytes int, maxTime time.Duration) *Budget {
 	s := NewBudget(maxBytes, maxTime)
 	s.parent = b
@@ -94,18 +86,15 @@ func (b *Budget) Sub(maxBytes int, maxTime time.Duration) *Budget {
 
 type budgetKey struct{}
 
-// WithBudget returns ctx carrying b, for highlighting that should share one cap per request.
 func WithBudget(ctx context.Context, b *Budget) context.Context {
 	return context.WithValue(ctx, budgetKey{}, b)
 }
 
-// BudgetFrom returns the budget WithBudget put on ctx, or nil.
 func BudgetFrom(ctx context.Context) *Budget {
 	b, _ := ctx.Value(budgetKey{}).(*Budget)
 	return b
 }
 
-// LinesWithin is Lines charged against b.
 func LinesWithin(b *Budget, filename, src string) []template.HTML {
 	lexer := fileLexer(filename, src)
 	deadline, ok := b.charge(lexer, src)
@@ -115,9 +104,6 @@ func LinesWithin(b *Budget, filename, src string) []template.HTML {
 	return lines(lexer, src, deadline)
 }
 
-// charge takes len(src) from b and its parents and returns the deadline for
-// highlighting src. ok is false, and no budget is touched, for a source that
-// would render plain anyway or that some budget can't afford.
 func (b *Budget) charge(lexer chroma.Lexer, src string) (deadline time.Time, ok bool) {
 	if isPlain(lexer) || len(src) > MaxBytes {
 		return time.Time{}, false
@@ -147,8 +133,7 @@ func (b *Budget) charge(lexer chroma.Lexer, src string) (deadline time.Time, ok 
 	return deadline, true
 }
 
-// fileLexer picks a lexer by file name. Only shebang scripts are sniffed;
-// other extensionless files (LICENSE, README) stay plain.
+// Only shebang scripts are sniffed; other extensionless files (LICENSE, README) stay plain.
 func fileLexer(filename, src string) chroma.Lexer {
 	base := path.Base(filename)
 	if l := lexers.Match(base); l != nil {
@@ -185,8 +170,6 @@ func init() {
 	}
 }
 
-// refusedLexer stands in for a lexer that can't be bounded: it renders plain
-// when picked directly and emits its input as one Text token when nested.
 type refusedLexer struct{ config *chroma.Config }
 
 func (r refusedLexer) Config() *chroma.Config { return r.config }
@@ -256,7 +239,6 @@ func lines(lexer chroma.Lexer, src string, deadline time.Time) []template.HTML {
 	return out
 }
 
-// lineWriter builds one line's HTML, extending the open span while the class repeats.
 type lineWriter struct {
 	b    strings.Builder
 	open string
@@ -290,9 +272,7 @@ func (w *lineWriter) finish() template.HTML {
 	return h
 }
 
-// tokenClass returns the class code-themes.css colors tt by, or "" for the
-// theme's base color. Error tokens stay plain: a diff hunk or an unclosed
-// fence trips them constantly, and some themes paint them red.
+// Error tokens stay plain: a diff hunk or an unclosed fence trips them constantly, and some themes paint them red.
 func tokenClass(tt chroma.TokenType) string {
 	for t := tt; t > 0; t = t.Parent() {
 		if short, ok := chroma.StandardTypes[t]; ok {

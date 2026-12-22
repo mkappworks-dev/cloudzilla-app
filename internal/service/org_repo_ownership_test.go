@@ -22,8 +22,7 @@ func (e repoDirsEnv) coOwnedOrg(t *testing.T, ownerID, coOwnerID int64) *model.O
 	return org
 }
 
-// race runs both at once, each after a random delay of up to jitter so that
-// repeated rounds cover different interleavings.
+// Each starts after a random delay of up to jitter so that repeated rounds cover different interleavings.
 func race(jitter time.Duration, a, b func()) {
 	start := make(chan struct{})
 	var wg sync.WaitGroup
@@ -280,8 +279,7 @@ func TestOrgService_PromotingAMemberWhoIsDeletingTheirAccount_KeepsAnOwner(t *te
 	}
 }
 
-// Owner-count changes serialize on the org row, so no interleaving of two
-// owners leaving, demoting each other or deleting their accounts leaves none.
+// Owner-count changes serialize on the org row, so no interleaving of two exits leaves the org without an owner.
 func TestOrgService_ConcurrentOwnerExits_KeepAnOwner(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

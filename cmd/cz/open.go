@@ -26,8 +26,7 @@ func openBrowser(url string) error {
 	return nil
 }
 
-// copyToClipboard tries each tool in turn. A headless box has none, so callers ignore
-// the error: the code is printed regardless.
+// A headless box has no clipboard tool, so callers ignore the error: the code is printed regardless.
 func copyToClipboard(text string) error {
 	var tools [][]string
 	switch runtime.GOOS {

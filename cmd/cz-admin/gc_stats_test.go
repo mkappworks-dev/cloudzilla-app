@@ -1,7 +1,5 @@
 package main
 
-// Integration tests for the gc and stats commands. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"io"
@@ -45,8 +43,6 @@ func captureOutput(t *testing.T, fn func()) (stdout, stderr string) {
 	return <-outCh, <-errCh
 }
 
-// useConfig points the command at an isolated schema and repos root through
-// the CZ_* overrides, with a config file that sets nothing.
 func useConfig(t *testing.T, dsn, reposRoot string) {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "config.yaml")
@@ -164,8 +160,6 @@ func TestResolveRepos(t *testing.T) {
 	})
 }
 
-// gcRepo makes a bare repository whose main ref keeps one commit while a
-// second, unreferenced commit sits as a loose object.
 func gcRepo(t *testing.T, dir string) (kept, dropped plumbing.Hash) {
 	t.Helper()
 	repo := testutil.InitBareRepo(t, dir)

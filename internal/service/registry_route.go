@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// RegistryOp is the kind of /v2 operation a path names.
 type RegistryOp string
 
 const (
@@ -26,15 +25,14 @@ const (
 	maxRegistryNameLen = 255
 )
 
-// RegistryRoute is a /v2 path split from the right: the name may itself contain "blobs" or "manifests".
+// The path is split from the right: the name may itself contain "blobs" or "manifests".
 type RegistryRoute struct {
 	Name string
 	Op   RegistryOp
-	// Ref is the digest, tag or upload id the path ends in; empty for upload-start and tags.
-	Ref string
+	Ref  string
 }
 
-// ParseRegistryRoute splits the path after "/v2/". It reports false for a path no operation matches.
+// rest is the path after "/v2/".
 func ParseRegistryRoute(rest string) (RegistryRoute, bool) {
 	segs := strings.Split(strings.TrimSuffix(rest, "/"), "/")
 	n := len(segs)
@@ -63,12 +61,10 @@ func ParseRegistryRoute(rest string) (RegistryRoute, bool) {
 
 var registryNameRe = regexp.MustCompile(`^[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*$`)
 
-// ValidRegistryName applies the OCI name grammar and the length cap.
 func ValidRegistryName(name string) bool {
 	return len(name) <= maxRegistryNameLen && registryNameRe.MatchString(name)
 }
 
-// RegistryActionFor is the action a request method needs on a name.
 func RegistryActionFor(method string) string {
 	switch method {
 	case http.MethodGet, http.MethodHead:

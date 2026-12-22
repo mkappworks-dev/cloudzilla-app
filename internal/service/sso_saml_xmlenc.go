@@ -31,9 +31,7 @@ const (
 	xmlencElement   = xmlencNS + "Element"
 )
 
-// samlDataCiphers are the block encryption algorithms accepted for the
-// assertion, in the order SP metadata offers them. Anything else, 3DES among
-// them, is refused.
+// In the order SP metadata offers them. Anything else, 3DES among them, is refused.
 var samlDataCiphers = []struct {
 	alg    string
 	keyLen int
@@ -45,8 +43,7 @@ var samlDataCiphers = []struct {
 	{xmlencAES128CBC, 16, false},
 }
 
-// samlKeyTransports are offered in metadata after the data ciphers. RSA 1.5 is
-// refused: its padding check is a Bleichenbacher oracle.
+// Offered in metadata after the data ciphers. RSA 1.5 is refused: its padding check is a Bleichenbacher oracle.
 var samlKeyTransports = []string{xmlencOAEP, xmlencOAEPMGF1P}
 
 var samlDigests = map[string]crypto.Hash{
@@ -63,15 +60,13 @@ var samlMGFs = map[string]crypto.Hash{
 	xmlenc11NS + "mgf1sha512": crypto.SHA512,
 }
 
-// errSAMLDecrypt is the one error every decryption failure surfaces as, so a
-// caller can't tell a bad key from bad padding from a bad tag.
+// The one error every decryption failure surfaces as, so a caller can't tell a bad key from bad padding from a bad tag.
 var errSAMLDecrypt = errors.New("saml encrypted assertion could not be decrypted")
 
-// maxSAMLEncryptedKeys bounds the RSA decryptions one response can cost.
+// Bounds the RSA decryptions one response can cost.
 const maxSAMLEncryptedKeys = 4
 
-// samlEncryptedDataCipher reports whether ea's data cipher is CBC, which the
-// caller may decrypt only inside a verified Response, and refuses one not accepted.
+// cbc is true for a data cipher the caller may decrypt only inside a verified Response.
 func samlEncryptedDataCipher(ea *etree.Element) (cbc bool, err error) {
 	_, keyLen, gcm, err := samlEncryptedData(ea)
 	return keyLen > 0 && !gcm, err
@@ -98,8 +93,7 @@ func samlEncryptedData(ea *etree.Element) (ed *etree.Element, keyLen int, gcm bo
 	return nil, 0, false, fmt.Errorf("data encryption algorithm %q is not accepted", alg)
 }
 
-// decryptSAMLAssertion returns the element ea encrypts, parsed but not yet
-// placed in a document; its prefixes resolve once the caller puts it where ea was.
+// The element is parsed but not yet placed in a document; its prefixes resolve once the caller puts it where ea was.
 // The caller has already refused CBC outside a verified Response.
 func decryptSAMLAssertion(ea *etree.Element, key *rsa.PrivateKey) (*etree.Element, error) {
 	ed, keyLen, gcm, err := samlEncryptedData(ea)
@@ -148,11 +142,8 @@ func decryptSAMLAssertion(ea *etree.Element, key *rsa.PrivateKey) (*etree.Elemen
 	return parseSAMLDecryptedElement(plain)
 }
 
-// samlContentKey unwraps the AES key from the first EncryptedKey that opens,
-// looking in EncryptedData's KeyInfo and then beside EncryptedData. A key that
-// fails to unwrap is replaced by a random one, so a failure to unwrap and a
-// failure to decrypt the data take the same path (implicit rejection, as TLS
-// does for RSA key exchange).
+// A key that fails to unwrap is replaced by a random one, so a failure to unwrap and a failure to decrypt the data take
+// the same path (implicit rejection, as TLS does for RSA key exchange).
 func samlContentKey(ea, ed *etree.Element, key *rsa.PrivateKey, keyLen int) ([]byte, error) {
 	var candidates []*etree.Element
 	ki, err := samlOptionalChild(ed, xmldsigNS, "KeyInfo")
@@ -190,8 +181,7 @@ func samlContentKey(ea, ed *etree.Element, key *rsa.PrivateKey, keyLen int) ([]b
 	return cek, nil
 }
 
-// samlOAEPOptions reads an EncryptedKey's RSA-OAEP parameters. For
-// rsa-oaep-mgf1p MGF1 always uses SHA-1; xmlenc11#rsa-oaep names its MGF.
+// For rsa-oaep-mgf1p MGF1 always uses SHA-1; xmlenc11#rsa-oaep names its MGF.
 func samlOAEPOptions(ek *etree.Element) (*rsa.OAEPOptions, error) {
 	em, err := samlOneChild(ek, xmlencNS, "EncryptionMethod")
 	if err != nil {
@@ -257,9 +247,8 @@ func samlCipherValue(el *etree.Element) ([]byte, error) {
 	return out, nil
 }
 
-// parseSAMLDecryptedElement parses the plaintext, which must be one element.
-// Its prefixes may be declared only on the Response, so they stay unresolved
-// here; etree keeps them as written.
+// The plaintext must be one element. Its prefixes may be declared only on the Response, so they stay unresolved here;
+// etree keeps them as written.
 func parseSAMLDecryptedElement(plain []byte) (*etree.Element, error) {
 	doc := etree.NewDocument()
 	if err := doc.ReadFromBytes(plain); err != nil {
@@ -289,7 +278,6 @@ func parseSAMLDecryptedElement(plain []byte) (*etree.Element, error) {
 	return root, nil
 }
 
-// samlChildren returns el's child elements named local in namespace ns.
 func samlChildren(el *etree.Element, ns, local string) []*etree.Element {
 	var out []*etree.Element
 	for _, c := range el.ChildElements() {
@@ -300,7 +288,6 @@ func samlChildren(el *etree.Element, ns, local string) []*etree.Element {
 	return out
 }
 
-// samlOptionalChild returns nil when el has no such child, and refuses two.
 func samlOptionalChild(el *etree.Element, ns, local string) (*etree.Element, error) {
 	cs := samlChildren(el, ns, local)
 	if len(cs) > 1 {

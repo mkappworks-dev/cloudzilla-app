@@ -13,14 +13,13 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// accountScope is a tab of an account list: it sets one @me qualifier. legacy is the old ?filter= value, which also keys
-// the tab counts.
+// legacy is the old ?filter= value, which also keys the tab counts.
 type accountScope struct {
 	key, label, legacy string
 }
 
 var (
-	// The first scope is the default for a bare URL, as the first tab was before the qualifier bar.
+	// The first scope is the default for a bare URL.
 	accountIssueScopes = []accountScope{
 		{listquery.KeyAssignee, "Assigned", "assigned"},
 		{listquery.KeyAuthor, "Created by you", "created"},
@@ -34,7 +33,6 @@ var (
 	}
 )
 
-// accountAllScope keys the counts of everything that involves the viewer, the list with no @me qualifier.
 const accountAllScope = "all"
 
 func withoutScope(q listquery.Query, scopes []accountScope) listquery.Query {
@@ -46,13 +44,10 @@ func withoutScope(q listquery.Query, scopes []accountScope) listquery.Query {
 	return q
 }
 
-// withScope returns q showing only the scope's @me qualifier, so the tabs switch rather than stack.
 func withScope(q listquery.Query, scopes []accountScope, key string) listquery.Query {
 	return withoutScope(q, scopes).With(key, listquery.Me)
 }
 
-// redirectAccountList sends the old ?filter=, ?state= and ?sort= URLs, and a bare address, to the canonical ?q= one, so
-// every account list view has the address the qualifier bar would build.
 func redirectAccountList(w http.ResponseWriter, r *http.Request, base string, scopes []accountScope) bool {
 	if redirectListForm(w, r, base) {
 		return true
@@ -80,15 +75,12 @@ func redirectAccountList(w http.ResponseWriter, r *http.Request, base string, sc
 	return true
 }
 
-// accountStoreFilter is listStoreFilter plus the repository, which only the account lists can filter on.
 func accountStoreFilter(viewer *middleware.Claims, q listquery.Query, state string, page int) store.ListFilter {
 	f := listStoreFilter(viewer, q, state, page)
 	f.Repo = q.Repo
 	return f
 }
 
-// accountListNav builds the tabs, search bar and paging around an account list. repos are the "owner/name" choices of
-// the repository menu; people are the Author and Assignee choices besides @me.
 func accountListNav(base, noun string, scopes []accountScope, withReview bool, q listquery.Query, state string, counts map[string]int, total, page int, repos, people []string) view.AccountListNav {
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	countState := "open"
@@ -134,8 +126,6 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 	return nav
 }
 
-// accountFilterData is the repository lists' search bar without the menus that belong to one repository (labels and
-// milestones), plus a Repository menu.
 func accountFilterData(base, noun string, withReview bool, q listquery.Query, total int, repos, people []string) components.ListFilterData {
 	d := listFilterData(base, noun, withReview, q, total, people, true, nil, nil)
 	d.Placeholder = "Search, e.g. repo:owner/name"
@@ -151,7 +141,6 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 		})
 	}
 
-	// The tabs say open or closed; the rest of the pull request lifecycle is a menu.
 	statusMenu := pullStatusMenu(q, "merged")
 
 	menus := d.Menus[:0:0]
@@ -185,8 +174,6 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 	return d
 }
 
-// pullStatusMenu is the pull request lists' Status menu: ready for review and draft narrow the Open tab, which counts
-// drafts, plus any extra states the list has no tab for.
 func pullStatusMenu(q listquery.Query, extra ...string) components.ListFilterMenu {
 	labels := map[string]string{"ready": "Ready for review", "draft": "Draft", "merged": "Merged"}
 	m := components.ListFilterMenu{Title: "Status", Base: q.Without(listquery.KeyIs, "").String(), Note: "Ready for review is open and not a draft."}
@@ -198,7 +185,6 @@ func pullStatusMenu(q listquery.Query, extra ...string) components.ListFilterMen
 	return m
 }
 
-// withPullStatusChip puts a removable chip for q's state first, so a state the tabs don't name can be seen and removed.
 func withPullStatusChip(chips []components.ListFilterChip, q listquery.Query, link func(listquery.Query) string) []components.ListFilterChip {
 	if q.State == "" || q.State == "open" {
 		return chips
@@ -212,7 +198,6 @@ func withPullStatusChip(chips []components.ListFilterChip, q listquery.Query, li
 	return append([]components.ListFilterChip{chip}, chips...)
 }
 
-// accountListQuery is the request's query with what the list can't honour taken out, and a notice for each.
 func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	q, notes := foreignQualifiers(listquery.FromValues(v), issues)
 	switch {
@@ -230,9 +215,8 @@ func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	return q, notes
 }
 
-// accountListPeople is the Author and Assignee menus' choices on a cross-repository list, which has no one repository's
-// participants to offer: the authors on this page, plus a filtered author so the menu still shows it checked. The
-// viewer is left out because @me already stands for them.
+// A cross-repository list has no one repository's participants to offer, so the choices are this page's authors. @me
+// already stands for the viewer.
 func accountListPeople(viewer string, q listquery.Query, authors []string) []string {
 	var out []string
 	for _, a := range append(authors, q.Author, q.Assignee) {

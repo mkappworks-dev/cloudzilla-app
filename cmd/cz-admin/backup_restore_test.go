@@ -1,9 +1,5 @@
 package main
 
-// Tests for the backup and restore commands. They need TEST_DATABASE_DSN and skip otherwise.
-// Stand-in pg_dump and pg_restore scripts stand for the real tools; the one test that uses
-// the real ones skips unless they are on PATH (see docs/testing.md).
-
 import (
 	"archive/tar"
 	"bytes"
@@ -18,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// populate gives the instance one repository, a host key and one stored file.
 func populate(t *testing.T, c instanceConfig) {
 	t.Helper()
 	testutil.InitBareRepo(t, filepath.Join(c.reposRoot, "alice", "proj.git"))
@@ -138,7 +133,6 @@ echo "boom" >&2; exit 3`)
 	})
 }
 
-// takeBackup backs up the shared test database plus the instance's files with the stand-in pg_dump.
 func takeBackup(t *testing.T, c instanceConfig) string {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "backup.tar")

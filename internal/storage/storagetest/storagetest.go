@@ -1,4 +1,3 @@
-// Package storagetest is the conformance suite every storage.Backend passes.
 package storagetest
 
 import (
@@ -12,8 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 )
 
-// Run exercises b. Keys are made unique with prefix, so the suite can share a
-// real bucket with other runs.
+// Keys are made unique with prefix, so the suite can share a real bucket with other runs.
 func Run(t *testing.T, b storage.Backend, prefix string) {
 	t.Helper()
 	ctx := context.Background()
@@ -63,7 +61,6 @@ func Run(t *testing.T, b storage.Backend, prefix string) {
 	})
 
 	t.Run("PutFileBodyAsReleaseAssets", func(t *testing.T) {
-		// Release assets are spooled to a temp file and put with their exact size.
 		data := bytes.Repeat([]byte("0123456789abcdef"), 1<<18)
 		f, err := os.CreateTemp(t.TempDir(), "asset-*")
 		if err != nil {

@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// orgEnv reuses metaEnv's users: owner owns the org, writer is a plain member and outsider is not in it.
 type orgEnv struct {
 	metaEnv
 	name  string

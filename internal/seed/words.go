@@ -130,7 +130,6 @@ func capitalize(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-// fill substitutes random verb/noun words into a template's %s verbs, alternating verb then noun.
 func fill(rng *rand.Rand, tmpl string) string {
 	n := strings.Count(tmpl, "%s")
 	args := make([]any, n)

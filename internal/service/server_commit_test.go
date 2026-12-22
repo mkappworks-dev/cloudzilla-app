@@ -17,7 +17,6 @@ import (
 
 const serverCommitBaseURL = "https://git.example.test"
 
-// serverCommitSite makes one server commit on r and returns the repository holding it and its hash.
 type serverCommitSite struct {
 	name string
 	make func(t *testing.T, r *tipTestRepo) (dir string, hash plumbing.Hash)

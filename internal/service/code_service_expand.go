@@ -12,9 +12,7 @@ import (
 )
 
 var (
-	// ErrDiffStale means the file at the ref is no longer the blob the diff was rendered from.
 	ErrDiffStale = errors.New("file changed since the diff was rendered")
-	// ErrLineRange means the requested lines are not all in the file.
 	ErrLineRange = errors.New("line range outside the file")
 )
 

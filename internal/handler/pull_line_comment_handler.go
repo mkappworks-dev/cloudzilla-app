@@ -220,8 +220,9 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 
 	if r.Header.Get("HX-Request") == "true" {
 		if threadDeleted {
-			// A body holding nothing but partials leaves the row's own swap empty, which removes it.
 			if existing.IsPending() {
+				// htmx skips the row's own swap when the body holds only partials.
+				w.Header().Set("HX-Reswap", "delete")
 				h.render(w, r, h.reviewControlsOOB(r, repo, owner, repoName, number, claims.UserID))
 				return
 			}
@@ -397,8 +398,8 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// suggestionApplicable answers 409 for a suggestion whose thread is Outdated or anchored to an older version of the
-// file, since its line number may no longer name the line it was written for.
+// Answers 409 for a suggestion whose thread is Outdated or anchored to an older version of the file, since its line number
+// may no longer name the line it was written for.
 func (h *Handler) suggestionApplicable(w http.ResponseWriter, r *http.Request, owner, repoName string, pr *model.PullRequest, threadID, viewerID int64) bool {
 	err := h.Services.PullLineComment.CheckApplicable(r.Context(), owner, repoName, pr, threadID, viewerID)
 	switch {
@@ -413,10 +414,9 @@ func (h *Handler) suggestionApplicable(w http.ResponseWriter, r *http.Request, o
 	return false
 }
 
-// maxSuggestionBatch bounds one commit's size; more suggestions than this are not a review comment's worth.
 const maxSuggestionBatch = 50
 
-// ApplySuggestionBatch commits several suggestions to the head branch as one commit: all of them or none.
+// One commit: all of the suggestions or none.
 func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -529,15 +529,12 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 }
 
 type threadRenderOpts struct {
-	// expanded shows a resolved thread open.
 	expanded bool
-	// newSlot appends a fresh new-thread slot row after the thread, for the form that started it.
-	newSlot bool
+	newSlot  bool
 	// pendingChanged re-renders the review button and dialog, since both show the pending count.
 	pendingChanged bool
 }
 
-// renderThread answers a thread write with the thread, re-rendered.
 func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *model.Repository, owner, repoName string, number int, threadID, userID int64, opts threadRenderOpts) {
 	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
@@ -571,9 +568,8 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	h.render(w, h.withAvatars(r, lineCommentAuthors(inThread)...), out)
 }
 
-// threadOnURLPull loads the pull request the URL names and review thread id, provided the thread is on that pull
-// request and holds a comment the viewer may see. Thread IDs are global, so without the first check access to one repo
-// would reach threads in any other; without the second, a thread of another user's pending comments would answer.
+// Thread IDs are global, so without the pull request check access to one repo would reach threads in any other; without the
+// visibility check, a thread of another user's pending comments would answer.
 func (h *Handler) threadOnURLPull(ctx context.Context, owner, repoName string, number int, id, viewerID int64) (*model.PullRequest, *model.PullReviewThread, bool) {
 	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
 	if err != nil {
@@ -663,8 +659,6 @@ func lineCommentBodies(comments []model.PullLineComment) []string {
 	return out
 }
 
-// lineCommentViews renders each comment's markdown with its suggestion block taken out of the body, and for a pending
-// suggestion reads the head-branch line it would replace.
 func (h *Handler) lineCommentViews(r *http.Request, renderBody func(string) string, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
 	files := map[string][]string{}
 	views := make([]RenderedLineComment, 0, len(comments))
@@ -687,9 +681,8 @@ func (h *Handler) lineCommentViews(r *http.Request, renderBody func(string) stri
 	return views
 }
 
-// lineCommentOnURLPull loads the pull request the URL names and line comment id, provided the comment is on that pull
-// request and the viewer may see it. Comment IDs are global, so without the first check access to one repo would reach
-// line comments in any other; without the second, another user's pending comment would answer.
+// Comment IDs are global, so without the pull request check access to one repo would reach line comments in any other;
+// without the visibility check, another user's pending comment would answer.
 func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName string, number int, id, viewerID int64) (*model.PullRequest, *model.PullLineComment, bool) {
 	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
 	if err != nil {
@@ -702,7 +695,6 @@ func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName stri
 	return pr, c, true
 }
 
-// reviewControlsOOB re-renders the Files tab's review button and dialog for the user's current pending count.
 func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, owner, repoName string, number int, userID int64) templ.Component {
 	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
@@ -714,7 +706,6 @@ func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, own
 	return pages.FilesReviewControls(base, owner, repoName, *pr, canWrite, pending)
 }
 
-// pendingCount is how many comments the user holds in their pending review, zero when there is none or on a read error.
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {
 	if userID == 0 {
 		return 0

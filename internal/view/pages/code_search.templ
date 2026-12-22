@@ -121,8 +121,7 @@ templ CodeSearch(data view.CodeSearchData) {
 	}
 }
 
-// codeSearchLanguages are the language filter's choices as {value, label}; a language from an old address that is not
-// among them is kept, so the filter it set stays visible.
+// A language from an old address that is not among the choices is kept, so the filter it set stays visible.
 func codeSearchLanguages(current string) [][2]string {
 	opts := [][2]string{
 		{"go", "Go"}, {"python", "Python"}, {"javascript", "JavaScript"}, {"typescript", "TypeScript"},

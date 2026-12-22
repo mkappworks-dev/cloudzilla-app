@@ -10,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// ciBadges builds the status badge of every SHA that has statuses, with one query however many SHAs there are. A
-// failure drops the badges rather than the page.
 func (h *Handler) ciBadges(ctx context.Context, repo *model.Repository, shas []string) map[string]components.CIBadge {
 	cis, err := h.Services.CommitStatus.CIBySHAs(ctx, repo.ID, shas)
 	if err != nil {

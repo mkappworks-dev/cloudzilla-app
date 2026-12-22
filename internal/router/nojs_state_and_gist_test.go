@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// With JavaScript off, Close and Reopen submit the composer to the state endpoint, which answers with the issue page at
-// the new timeline event.
 func TestIssueState_PlainFormPostLandsOnTheEvent(t *testing.T) {
 	e := newMetaEnv(t)
 	api := "/api/repos/" + e.owner.name + "/" + e.repoName

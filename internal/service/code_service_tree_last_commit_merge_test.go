@@ -17,7 +17,6 @@ import (
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// putFiles stores the tree for files (path → content), nesting directories as needed.
 func putFiles(t *testing.T, st storer.EncodedObjectStorer, files map[string]string) plumbing.Hash {
 	t.Helper()
 	var entries []object.TreeEntry

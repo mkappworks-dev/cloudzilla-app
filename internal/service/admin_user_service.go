@@ -13,16 +13,12 @@ import (
 )
 
 var (
-	// ErrAdminSelf refuses an admin action on the acting admin's own account,
-	// which Settings handles with the account's own confirmation.
 	ErrAdminSelf             = errors.New("use your own account settings for this")
 	ErrUserSuspended         = store.ErrUserSuspended
 	ErrDeleteConfirmMismatch = errors.New("the confirmation doesn't match the username")
 )
 
-// AdminUserService is what a superadmin can see of and do to other accounts.
-// Callers have already checked that the actor is a superadmin and confirmed
-// the action with their password.
+// Callers have already checked that the actor is a superadmin and confirmed the action with their password.
 type AdminUserService struct {
 	users   *store.UserStore
 	user    *UserService
@@ -46,19 +42,16 @@ func (s *AdminUserService) WithPasswordResets(r *PasswordResetService) *AdminUse
 	return s
 }
 
-// AdminUserDetail is one account as /admin/users/{username} shows it.
 type AdminUserDetail struct {
 	model.AdminUserRow
 	SoleOwnedOrgs []string
-	// LastSignIn is the latest web sign-in, nil if none was recorded.
-	LastSignIn *time.Time
+	LastSignIn    *time.Time
 }
 
 func (s *AdminUserService) List(ctx context.Context, f model.AdminUserFilter, page, perPage int) ([]model.AdminUserRow, int, error) {
 	return s.users.ListForAdmin(ctx, f, page, perPage)
 }
 
-// Get returns an error wrapping sql.ErrNoRows for an unknown username or the ghost.
 func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUserDetail, error) {
 	row, err := s.users.GetForAdmin(ctx, username)
 	if err != nil {
@@ -79,7 +72,6 @@ func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUser
 	return d, nil
 }
 
-// target loads username for an action by actorID, refusing the actor's own account.
 func (s *AdminUserService) target(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.users.GetByUsername(ctx, username)
 	if err != nil {
@@ -91,8 +83,6 @@ func (s *AdminUserService) target(ctx context.Context, actorID int64, username s
 	return u, nil
 }
 
-// Suspend is idempotent. It returns ErrLastSuperadmin rather than leave the
-// instance with no active superadmin.
 func (s *AdminUserService) Suspend(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -104,7 +94,6 @@ func (s *AdminUserService) Suspend(ctx context.Context, actorID int64, username 
 	return u, nil
 }
 
-// Unsuspend lets the account's tokens and keys work again; its sessions stay ended.
 func (s *AdminUserService) Unsuspend(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -116,7 +105,6 @@ func (s *AdminUserService) Unsuspend(ctx context.Context, actorID int64, usernam
 	return u, nil
 }
 
-// Promote returns ErrUserSuspended for a suspended account.
 func (s *AdminUserService) Promote(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -139,8 +127,6 @@ func (s *AdminUserService) Demote(ctx context.Context, actorID int64, username s
 	return u, nil
 }
 
-// ResetTOTP turns two-factor sign-in off for someone who lost their
-// authenticator and backup codes, and tells them.
 func (s *AdminUserService) ResetTOTP(ctx context.Context, actorID int64, username string) (*model.User, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -180,8 +166,6 @@ func (s *AdminUserService) resetTOTP(ctx context.Context, u *model.User) error {
 	return nil
 }
 
-// RevokeCredentials deletes the account's tokens, SSH and signing keys and app grants and
-// ends its sessions, and tells the user.
 func (s *AdminUserService) RevokeCredentials(ctx context.Context, actorID int64, username string) (*model.User, model.RevokedCredentials, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -195,8 +179,7 @@ func (s *AdminUserService) RevokeCredentials(ctx context.Context, actorID int64,
 	return u, revoked, nil
 }
 
-// IssuePasswordResetLink returns a link for the admin to hand over. The caller
-// sends NotifyPasswordResetLink once the link is recorded.
+// The caller sends NotifyPasswordResetLink once the link is recorded.
 func (s *AdminUserService) IssuePasswordResetLink(ctx context.Context, actorID int64, username string) (*model.User, string, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -209,8 +192,7 @@ func (s *AdminUserService) IssuePasswordResetLink(ctx context.Context, actorID i
 	return u, link, nil
 }
 
-// CreateUser creates an account with UserService.CreateByAdmin and returns the single-use link that sets its
-// password. A failure to issue the link returns the account too, so the caller can say it exists.
+// A failure to issue the link returns the account too, so the caller can say it exists.
 func (s *AdminUserService) CreateUser(ctx context.Context, username, email, name string) (*model.User, string, error) {
 	u, err := s.user.CreateByAdmin(ctx, username, email, name)
 	if err != nil {
@@ -228,8 +210,6 @@ func (s *AdminUserService) NotifyPasswordResetLink(userID int64) {
 	notifySecurityChange(s.notices, s.users, userID, "admin_password_reset_link", adminPasswordResetLinkNotice)
 }
 
-// Delete removes the account as self-service deletion would. confirm must be
-// the username typed out.
 func (s *AdminUserService) Delete(ctx context.Context, actorID int64, username, confirm string) (*model.User, error) {
 	if strings.TrimSpace(confirm) != username {
 		return nil, ErrDeleteConfirmMismatch

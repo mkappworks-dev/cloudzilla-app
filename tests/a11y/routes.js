@@ -10,7 +10,6 @@ function openFilterMenu(title) {
 }
 
 export const routes = [
-  // Account
   { name: 'home', path: '/' },
   { name: 'activity', path: '/activity' },
   { name: 'attention', path: '/attention' },
@@ -25,7 +24,6 @@ export const routes = [
   { name: 'repo import', path: '/repos/import' },
   { name: 'new repo', path: '/repos/new' },
 
-  // Code
   { name: 'repo', path: '{repo}' },
   { name: 'tree', path: '{repo}/tree/main' },
   { name: 'blob', path: '{blob}' },
@@ -42,7 +40,6 @@ export const routes = [
   { name: 'stargazers', path: '{repo}/stargazers' },
   { name: 'fork', path: '{repo}/fork' },
 
-  // Issues and pull requests
   { name: 'issues', path: '{repo}/issues' },
   { name: 'issues closed', path: '{repo}/issues?state=closed' },
   { name: 'issues label menu', path: '{repo}/issues', open: openFilterMenu('Label') },
@@ -63,7 +60,6 @@ export const routes = [
   { name: 'actions', path: '{repo}/actions' },
   { name: 'actions run', path: '{run}' },
 
-  // Collaboration
   { name: 'discussions', path: '{discussionRepo}/discussions' },
   { name: 'discussion', path: '{discussion}' },
   { name: 'new discussion', path: '{ownRepo}/discussions/new' },
@@ -76,7 +72,6 @@ export const routes = [
   { name: 'release', path: '{release}' },
   { name: 'new release', path: '{ownRepo}/releases/new' },
 
-  // Gists, organizations, discovery
   { name: 'gists', path: '/gists' },
   { name: 'gist', path: '{gist}' },
   { name: 'edit gist', path: '{gist}/edit' },
@@ -89,14 +84,12 @@ export const routes = [
   { name: 'search', path: '/search?q=a' },
   { name: 'code search', path: '/search/code?q=func' },
 
-  // Instance admin
   { name: 'admin settings', path: '/admin/settings' },
   { name: 'admin users', path: '/admin/users' },
   { name: 'admin user', path: '/admin/users/{user}' },
   { name: 'audit log', path: '/admin/audit-log' },
   { name: 'sso settings', path: '/admin/sso' },
 
-  // Signed out
   { name: 'login', path: '/login', anon: true },
   { name: 'register', path: '/register', anon: true },
   { name: 'forgot password', path: '/auth/password/forgot', anon: true },

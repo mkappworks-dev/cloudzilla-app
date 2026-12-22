@@ -15,33 +15,27 @@ const (
 	registryRouteKey  contextKey = "registry_route"
 )
 
-// RegistryVerifier is implemented by RegistryService.
 type RegistryVerifier interface {
 	VerifyToken(raw string) (*service.RegistryClaims, error)
 }
 
-// RegistryClaimsFromContext returns the verified token behind a /v2 request.
 func RegistryClaimsFromContext(ctx context.Context) (*service.RegistryClaims, bool) {
 	c, ok := ctx.Value(registryClaimsKey).(*service.RegistryClaims)
 	return c, ok
 }
 
-// RegistryRouteFromContext returns the operation RegistryAuth parsed from the path, when it matched one.
 func RegistryRouteFromContext(ctx context.Context) (service.RegistryRoute, bool) {
 	r, ok := ctx.Value(registryRouteKey).(service.RegistryRoute)
 	return r, ok
 }
 
-// WriteRegistryError writes an OCI error body; detail may be nil.
 func WriteRegistryError(w http.ResponseWriter, status int, code, message string, detail any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{"errors": []map[string]any{{"code": code, "message": message, "detail": detail}}})
 }
 
-// RegistryAuth checks the registry token on every /v2 request that reaches a named operation, and sets
-// Docker-Distribution-API-Version on all of them. A request the token doesn't cover gets a Bearer challenge naming
-// the scope it needs, as docker expects, rather than a 403.
+// A request the token doesn't cover gets a Bearer challenge naming the scope it needs, as docker expects, not a 403.
 func RegistryAuth(v RegistryVerifier, realm, serviceName string) func(http.Handler) http.Handler {
 	challenge := func(w http.ResponseWriter, scope, errCode string) {
 		c := `Bearer realm="` + realm + `",service="` + serviceName + `"`

@@ -197,8 +197,6 @@ func TestApplySuggestion_KeepsSubmodules(t *testing.T) {
 	})
 }
 
-// commitEntry commits hash at path on branch with any mode, where CommitFile
-// writes only regular files, and returns the new tip.
 func (r *tipTestRepo) commitEntry(t *testing.T, branch, path string, mode filemode.FileMode, hash plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	parent := branchTip(t, r.repo, branch)
@@ -214,8 +212,6 @@ func (r *tipTestRepo) commitEntry(t *testing.T, branch, path string, mode filemo
 	return tip
 }
 
-// withEntry stores tree with e at path, adding directories as needed, and
-// returns the new tree's hash.
 func (r *tipTestRepo) withEntry(t *testing.T, tree *gitobj.Tree, path string, e gitobj.TreeEntry) plumbing.Hash {
 	t.Helper()
 	name, rest, nested := strings.Cut(path, "/")
@@ -242,7 +238,6 @@ func (r *tipTestRepo) withEntry(t *testing.T, tree *gitobj.Tree, path string, e 
 	return r.put(t, (&gitobj.Tree{Entries: entries}).Encode)
 }
 
-// expectEntries checks branch's tip tree for want's entries, keyed by path.
 func (r *tipTestRepo) expectEntries(t *testing.T, branch string, want map[string]mergeFile) {
 	t.Helper()
 	tree := r.tipTree(t, branch)
@@ -280,7 +275,6 @@ func (r *tipTestRepo) blob(t *testing.T, content string) plumbing.Hash {
 	return h
 }
 
-// put stores the object encode writes and returns its hash.
 func (r *tipTestRepo) put(t *testing.T, encode func(plumbing.EncodedObject) error) plumbing.Hash {
 	t.Helper()
 	obj := r.repo.Storer.NewEncodedObject()

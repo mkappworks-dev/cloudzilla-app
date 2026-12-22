@@ -65,7 +65,6 @@ templ MilestoneDetail(data view.MilestoneDetailData) {
 			}
 		}
 		<script>
-			// Stash a toast so it fires on the page that loads after the form's redirect.
 			function czStashToast(t, m) { try { sessionStorage.setItem('cz-toast', JSON.stringify({ type: t, message: m })); } catch (e) {} }
 		</script>
 	}

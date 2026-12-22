@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for TOTP backup codes. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"

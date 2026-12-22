@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for admin handler. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"net/http"
@@ -70,7 +68,6 @@ func TestUpdateSiteSetting_NoAuth_403(t *testing.T) {
 		strings.NewReader("key=allow_registration&value=true"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rr := httptest.NewRecorder()
-	// Call the handler directly without auth middleware — no claims in context → 403.
 	h.UpdateSiteSetting(rr, req)
 
 	if rr.Code != http.StatusForbidden {

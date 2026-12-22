@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedEvents gives the repo's owner n star events, newest first, shown as "<owner>/ev00", "<owner>/ev01" and so on.
 const (
 	disabledPrevious = `aria-disabled="true">← Previous</span>`
 	disabledNext     = `aria-disabled="true">Next →</span>`
@@ -26,7 +25,7 @@ func seedEvents(t *testing.T, repo seededRepo, n int) {
 		repo.owner.id, repo.owner.name, repo.id, n)
 }
 
-// shownEvents lists the "evNN" events rendered in body, once each: a row names its repo twice.
+// A row names its repo twice.
 func shownEvents(body string) []string {
 	return slices.Compact(regexp.MustCompile(`ev\d\d`).FindAllString(body, -1))
 }

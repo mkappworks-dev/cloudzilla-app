@@ -51,7 +51,6 @@ type ciUser struct {
 	name string
 }
 
-// ciEnv is a real database and a service stack over bare repos on disk.
 type ciEnv struct {
 	t     *testing.T
 	db    *sql.DB
@@ -75,7 +74,6 @@ func newCIEnv(t *testing.T, tune func(*config.CIConfig)) *ciEnv {
 	return e
 }
 
-// newRepo seeds a user with an empty repository on disk.
 func (e *ciEnv) newRepo() (*model.Repository, ciUser) {
 	e.t.Helper()
 	suffix := testutil.UniqueSuffix(e.t)
@@ -102,7 +100,6 @@ func (e *ciEnv) user() ciUser {
 	return ciUser{id: testutil.SeedUser(e.t, e.db, suffix), name: "testuser_" + suffix}
 }
 
-// commit puts files on branch of repo, one commit per file, and returns the tip.
 func (e *ciEnv) commit(repo *model.Repository, branch string, files map[string]string) plumbing.Hash {
 	e.t.Helper()
 	var tip plumbing.Hash
@@ -150,7 +147,6 @@ func (e *ciEnv) run(number int) model.WorkflowRun {
 	return *r
 }
 
-// jobs maps each Job of the Run at its latest attempt, by name, to its status.
 func (e *ciEnv) jobs(run model.WorkflowRun) map[string]model.CIStatus {
 	e.t.Helper()
 	jobs, err := e.svcs.WorkflowRun.ListJobs(context.Background(), run.ID)
@@ -772,7 +768,6 @@ func TestWorkflowRun_SamePullRequestFromBranchRunsAtOnce(t *testing.T) {
 	if run.Status != model.CIStatusQueued || run.NoSecrets || run.SHA != head.String() {
 		t.Errorf("run = %+v", run)
 	}
-	// A push to the head branch makes a new run for the open pull request.
 	next := e.commit(e.repo, "feature", map[string]string{"b.txt": "b"})
 	e.pushBranch("feature", next, e.owner.id)
 	if runs := e.runs(); len(runs) != 2 || runs[0].SHA != next.String() || runs[0].Event != "pull_request" {

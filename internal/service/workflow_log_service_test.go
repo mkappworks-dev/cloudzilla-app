@@ -19,8 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// faultBackend wraps a real backend and tracks the keys it holds, so a test can fail a write or run code between a
-// write and the row that follows it.
 type faultBackend struct {
 	storage.Backend
 	mu       sync.Mutex
@@ -66,7 +64,6 @@ type logEnv struct {
 	runRow  model.WorkflowRun
 }
 
-// newLogEnv pushes a workflow and gives back a token for its "test" Job.
 func newLogEnv(t *testing.T, tune func(*config.CIConfig)) *logEnv {
 	t.Helper()
 	e := newCIEnv(t, tune)
@@ -130,7 +127,6 @@ func TestWorkflowLog_ThirtyMiBIsCutAtTwentyWithOneTruncationLine(t *testing.T) {
 		t.Errorf("log ends %q", full[len(full)-120:])
 	}
 
-	// Offsets read back contiguous lines, across chunk boundaries and page boundaries.
 	lines := strings.Split(strings.TrimSuffix(full, "\n"), "\n")
 	var got []string
 	for offset := 0; ; {
@@ -166,7 +162,6 @@ func TestWorkflowLog_ThirtyMiBIsCutAtTwentyWithOneTruncationLine(t *testing.T) {
 		t.Errorf("mid-chunk page = %+v", page)
 	}
 
-	// Chunks after the cap are dropped, and the answer says so.
 	if !e.append(40, 0, "late\n") || strings.Contains(e.full(), "late") {
 		t.Error("a chunk after the cap was stored")
 	}
@@ -387,7 +382,6 @@ func TestWorkflowLog_RetentionDeletesExpiredObjectsAndKeepsRunsAndStatuses(t *te
 		t.Fatal(err)
 	}
 	e.append(1, 0, "recent\n")
-	// Age the first chunk and the "old" artifact past their retention; the others stay.
 	e.exec(`UPDATE workflow_log_chunks SET created_at = NOW() - INTERVAL '2 days' WHERE seq = 0`)
 	e.exec(`UPDATE workflow_artifacts SET expires_at = NOW() - INTERVAL '1 minute' WHERE name = 'old'`)
 	statusBefore, _ := e.status(e.runRow.SHA, "ci/test")
@@ -436,7 +430,6 @@ func TestWorkflowLog_RepoPurgeAndUserDeleteRemoveTheObjects(t *testing.T) {
 		t.Errorf("after purge: %d objects left", e.backend.held())
 	}
 
-	// A user delete cascades the repos' rows away; the orphan pass finds what they left.
 	e2 := newLogEnv(t, nil)
 	e2.append(0, 0, "x\n")
 	if _, err := e2.svcs.WorkflowLog.UploadArtifact(testCtx, e2.tok, "a", zipOf(5)); err != nil {
@@ -564,7 +557,6 @@ func TestWorkflowLog_EachLineCarriesTheTimeItsChunkArrived(t *testing.T) {
 	}
 }
 
-// openCounter records how many chunk objects are open at once.
 type openCounter struct {
 	storage.Backend
 	mu        sync.Mutex
@@ -597,7 +589,7 @@ func (c *openCounter) Get(ctx context.Context, key string) (io.ReadCloser, error
 
 func TestWorkflowLog_SearchOfATwentyMiBLogHoldsOneChunkAtATime(t *testing.T) {
 	e := newLogEnv(t, nil)
-	const lineWidth, perChunk, chunks = 100, 10000, 20 // 20 chunks of 1 MB
+	const lineWidth, perChunk, chunks = 100, 10000, 20
 	for seq := range chunks {
 		e.append(seq, 0, lineBlock(seq*perChunk, perChunk, lineWidth))
 	}

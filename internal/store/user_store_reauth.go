@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// ClaimReauthAttempt counts an attempt against userID's failure window and
-// reports false, counting nothing, once limit attempts in the window are spent.
 // The row lock makes concurrent claims take turns, so at most limit get through.
 func (s *UserStore) ClaimReauthAttempt(ctx context.Context, userID int64, limit int, window time.Duration) (bool, error) {
 	var id int64
@@ -33,7 +31,6 @@ func (s *UserStore) ClaimReauthAttempt(ctx context.Context, userID int64, limit 
 	return true, nil
 }
 
-// ReauthLockedUntil returns when userID's spent failure window reopens, or the zero time while attempts remain.
 func (s *UserStore) ReauthLockedUntil(ctx context.Context, userID int64, limit int, window time.Duration) (time.Time, error) {
 	var until sql.NullTime
 	err := s.db.QueryRowContext(ctx,
@@ -48,7 +45,7 @@ func (s *UserStore) ReauthLockedUntil(ctx context.Context, userID int64, limit i
 	return until.Time, nil
 }
 
-// ReleaseReauthAttempt uncounts a claimed attempt that succeeded, so only failures use up the window.
+// Uncounts a claimed attempt that succeeded, so only failures use up the window.
 func (s *UserStore) ReleaseReauthAttempt(ctx context.Context, userID int64) error {
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE users SET reauth_failures = GREATEST(reauth_failures - 1, 0) WHERE id = $1`, userID,
@@ -58,10 +55,7 @@ func (s *UserStore) ReleaseReauthAttempt(ctx context.Context, userID int64) erro
 	return nil
 }
 
-// IssueReauthCode stores hash as userID's emailed confirmation code for ttl,
-// replacing any earlier one. It reports false, storing nothing, when a code went
-// out within gap or perWindow codes went out within window; the checks and the
-// write are one statement.
+// The checks and the write are one statement, so concurrent requests can't both pass.
 func (s *UserStore) IssueReauthCode(ctx context.Context, userID int64, hash string, ttl, gap time.Duration, perWindow int, window time.Duration) (bool, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx,
@@ -87,8 +81,7 @@ func (s *UserStore) IssueReauthCode(ctx context.Context, userID int64, hash stri
 	return true, nil
 }
 
-// StoreReauthCode stores hash as userID's one-time confirmation code for ttl,
-// replacing any earlier one. A fresh provider sign-in issues these, so no cap applies.
+// A fresh provider sign-in issues these, so no cap applies.
 func (s *UserStore) StoreReauthCode(ctx context.Context, userID int64, hash string, ttl time.Duration) error {
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE users SET reauth_code_hash = $2, reauth_code_expires_at = NOW() + make_interval(secs => $3) WHERE id = $1`,
@@ -98,7 +91,6 @@ func (s *UserStore) StoreReauthCode(ctx context.Context, userID int64, hash stri
 	return nil
 }
 
-// LiveReauthCode returns the hash of userID's unexpired emailed code, or ""."
 func (s *UserStore) LiveReauthCode(ctx context.Context, userID int64) (string, error) {
 	var hash string
 	err := s.db.QueryRowContext(ctx,
@@ -110,8 +102,6 @@ func (s *UserStore) LiveReauthCode(ctx context.Context, userID int64) (string, e
 	return hash, nil
 }
 
-// SpendReauthCode uses up the code with hash, reporting false when it was
-// already spent, replaced or expired, so a code confirms one action.
 func (s *UserStore) SpendReauthCode(ctx context.Context, userID int64, hash string) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET reauth_code_hash = '', reauth_code_expires_at = NULL

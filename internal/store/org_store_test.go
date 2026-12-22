@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for OrgStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -11,8 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// TestOrgStore_Create_AssignsID verifies that Create inserts an organization row
-// and returns a non-zero ID assigned by the database.
 func TestOrgStore_Create_AssignsID(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -31,8 +27,6 @@ func TestOrgStore_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestOrgStore_GetByName_ReturnsOrg verifies that GetByName finds the org by its
-// exact name after creation.
 func TestOrgStore_GetByName_ReturnsOrg(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -53,8 +47,6 @@ func TestOrgStore_GetByName_ReturnsOrg(t *testing.T) {
 	}
 }
 
-// TestOrgStore_GetByName_Unknown_Error verifies that GetByName returns an error
-// when no organization with the given name exists.
 func TestOrgStore_GetByName_Unknown_Error(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	os := store.NewOrgStore(db)
@@ -65,8 +57,6 @@ func TestOrgStore_GetByName_Unknown_Error(t *testing.T) {
 	}
 }
 
-// TestOrgStore_AddMember_ThenGetMember verifies that AddMember inserts a member row
-// and GetMember returns it with the correct role.
 func TestOrgStore_AddMember_ThenGetMember(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -92,8 +82,6 @@ func TestOrgStore_AddMember_ThenGetMember(t *testing.T) {
 	}
 }
 
-// TestOrgStore_RemoveMember_DeletesRow verifies that RemoveMember deletes the
-// membership row so that GetMember returns an error afterward.
 func TestOrgStore_RemoveMember_DeletesRow(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -118,8 +106,6 @@ func TestOrgStore_RemoveMember_DeletesRow(t *testing.T) {
 	}
 }
 
-// TestOrgStore_UpdateMemberRole verifies that UpdateMemberRole changes an existing
-// member's role from member to owner and the change is persisted.
 func TestOrgStore_UpdateMemberRole(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -147,8 +133,6 @@ func TestOrgStore_UpdateMemberRole(t *testing.T) {
 	}
 }
 
-// TestOrgStore_ListMembers_ReturnsAllMembers verifies that ListMembers returns all
-// members added to the organization.
 func TestOrgStore_ListMembers_ReturnsAllMembers(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

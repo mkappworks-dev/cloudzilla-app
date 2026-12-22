@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 )
 
-// ErrCommitGone means the commit or file an alert points at is no longer in the repository.
 var ErrCommitGone = errors.New("commit no longer available")
 
 const (
@@ -22,8 +21,7 @@ const (
 	secretTypePrivateKey = "private_key"
 )
 
-// SecretSnippetLine is one masked line. Before, Mask and After split Text around the first masked span, which Mask
-// holds; Mask is empty on a line that has none.
+// Before, Mask and After split Text around the first masked span; Mask is empty on a line that has none.
 type SecretSnippetLine struct {
 	Number              int
 	Text                string
@@ -101,7 +99,6 @@ func maskedSpan(alert *model.SecretScanAlert) string {
 	return string(hint[:4]) + snippetMask + string(hint[4:])
 }
 
-// CommitOnBranch reports whether branch's tip reaches sha. A missing branch or commit is false, not an error.
 func (s *CodeService) CommitOnBranch(ctx context.Context, owner, repoName, sha, branch string) (bool, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

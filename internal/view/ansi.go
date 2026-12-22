@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// LogSpan is a run of log text with the colour class its ANSI codes selected; Class is empty for plain text.
 type LogSpan struct {
 	Text  string
 	Class string
@@ -14,7 +13,7 @@ type LogSpan struct {
 
 var ansiSeq = regexp.MustCompile("\x1b\\[([0-9;]*)([A-Za-z])")
 
-// ansiTone is the token the eight standard colours stand for; index is the code's last digit.
+// Indexed by the SGR colour code's last digit.
 var ansiTone = [8]string{"muted-foreground", "destructive", "success", "warning", "ring", "ring", "ring", "foreground"}
 
 type ansiState struct {
@@ -52,7 +51,7 @@ func bgClass(tone int) string {
 	return "bg-" + ansiTone[tone] + "/20"
 }
 
-// ANSIClasses lists every class ParseANSI can emit. Tailwind scans only .templ files, so each must also appear in one.
+// Tailwind scans only .templ files, so each class here must also appear in one.
 func ANSIClasses() []string {
 	out := []string{"font-medium", "opacity-70", "italic", "underline"}
 	for tone := range ansiTone {
@@ -61,7 +60,6 @@ func ANSIClasses() []string {
 	return out
 }
 
-// toneOfRGB picks the standard colour nearest to a 24-bit one by hue; anything with little saturation is black or white.
 func toneOfRGB(r, g, b int) int {
 	hi, lo := max(r, g, b), min(r, g, b)
 	if hi-lo < 40 {
@@ -94,7 +92,6 @@ func toneOfRGB(r, g, b int) int {
 	return 4
 }
 
-// toneOf256 maps an xterm 256-colour index onto the eight standard tones.
 func toneOf256(n int) int {
 	switch {
 	case n < 0 || n > 255:
@@ -114,8 +111,7 @@ func toneOf256(n int) int {
 	return toneOfRGB(level(n/36), level(n/6%6), level(n%6))
 }
 
-// extendedTone reads the operands after a 38 or 48 and returns the tone (-1 when malformed) and how many parameters it
-// consumed after the 38 or 48 itself.
+// used counts the parameters after the 38 or 48 itself; tone is -1 when malformed.
 func extendedTone(ps []int) (tone, used int) {
 	if len(ps) == 0 {
 		return -1, 0
@@ -135,9 +131,9 @@ func extendedTone(ps []int) (tone, used int) {
 	return -1, 0
 }
 
-// ParseANSI splits a log line at its SGR codes into spans that carry token classes. Every other escape sequence is
-// dropped, and a stray ESC byte is removed, so a log cannot move the cursor or inject markup. Text before the last
-// carriage return is dropped: a progress bar that rewrites its line shows its final state.
+// Every escape sequence other than SGR is dropped, and a stray ESC byte is removed, so a log cannot move the cursor or
+// inject markup. Text before the last carriage return is dropped: a progress bar that rewrites its line shows its final
+// state.
 func ParseANSI(line string) []LogSpan {
 	line = strings.TrimRight(line, "\r")
 	if i := strings.LastIndexByte(line, '\r'); i >= 0 {

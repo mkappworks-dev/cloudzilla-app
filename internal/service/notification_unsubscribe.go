@@ -17,8 +17,7 @@ const unsubscribeKeyPurpose = "cloudzilla notification unsubscribe v1"
 
 var ErrBadUnsubscribeToken = errors.New("this unsubscribe link isn't valid")
 
-// UnsubscribeTarget is what an email's unsubscribe link turns off: one thread when Kind is set, else all of the
-// user's notification email.
+// One thread when Kind is set, else all of the user's notification email.
 type UnsubscribeTarget struct {
 	UserID int64
 	RepoID int64
@@ -75,21 +74,17 @@ func (k unsubscribeKeys) parse(token string) (UnsubscribeTarget, error) {
 	return t, nil
 }
 
-// WithUnsubscribeLinks lets ParseUnsubscribe and Unsubscribe check the links EmailService.WithLinks signs with the
-// same secret.
+// secret must be the one EmailService.WithLinks signs with.
 func (s *NotificationService) WithUnsubscribeLinks(secret string) *NotificationService {
 	s.unsub = newUnsubscribeKeys(secret)
 	return s
 }
 
-// UnsubscribeView describes an unsubscribe link for its confirmation page.
 type UnsubscribeView struct {
 	UnsubscribeTarget
-	// Thread is "owner/repo#N", or empty when the link turns off all email.
 	Thread string
 }
 
-// ParseUnsubscribe checks token and names what it turns off.
 func (s *NotificationService) ParseUnsubscribe(ctx context.Context, token string) (UnsubscribeView, error) {
 	t, err := s.unsub.parse(token)
 	if err != nil {
@@ -106,7 +101,6 @@ func (s *NotificationService) ParseUnsubscribe(ctx context.Context, token string
 	return v, nil
 }
 
-// Unsubscribe applies token: it mutes the thread, or turns off the user's notification email.
 func (s *NotificationService) Unsubscribe(ctx context.Context, token string) (UnsubscribeView, error) {
 	v, err := s.ParseUnsubscribe(ctx, token)
 	if err != nil {

@@ -48,9 +48,6 @@ func orderWikiSlugs(all []string, orderContent string) []string {
 	return append(ordered, rest...)
 }
 
-// readWikiOrder returns the raw .order content for a commit, or "" when the
-// blob does not exist. A blob that exists but cannot be read is logged at
-// warn level so the user-visible "alphabetical fallback" is never silent.
 func readWikiOrder(commit *object.Commit, owner, repoName string) string {
 	f, err := commit.File(".order")
 	if err != nil {
@@ -65,9 +62,8 @@ func readWikiOrder(commit *object.Commit, owner, repoName string) string {
 	return content
 }
 
-// rewriteWikiOrder substitutes (newSlug != "") or removes (newSlug == "")
-// oldSlug, returning (_, false) when the result has no usable lines so the
-// caller can skip writing a vacuous .order blob.
+// An empty newSlug removes oldSlug. The bool is false when no usable lines are left, so the caller can skip writing a
+// vacuous .order blob.
 func rewriteWikiOrder(orderContent, oldSlug, newSlug string) (string, bool) {
 	if orderContent == "" {
 		return "", false
@@ -93,7 +89,6 @@ func rewriteWikiOrder(orderContent, oldSlug, newSlug string) (string, bool) {
 	return strings.Join(out, "\n"), true
 }
 
-// WikiPageListMeta returns an empty slice when the wiki has no commits yet.
 func (s *CodeService) WikiPageListMeta(ctx context.Context, owner, repoName string) ([]WikiPageMeta, error) {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
@@ -157,18 +152,13 @@ func firstHeading(content string) string {
 	return ""
 }
 
-// WikiPageList opens the wiki bare repo (if it exists) and returns page slugs
-// (filenames without the .md extension) from the HEAD tree root.
-// Returns an empty slice when the wiki has no commits yet.
 func (s *CodeService) WikiPageList(ctx context.Context, owner, repoName string) ([]string, error) {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
-		// Wiki repo does not exist yet — not an error.
 		return []string{}, nil
 	}
 	head, err := repo.Head()
 	if err != nil {
-		// Empty repo — no commits yet.
 		return []string{}, nil
 	}
 	commit, err := repo.CommitObject(head.Hash())
@@ -189,11 +179,7 @@ func (s *CodeService) WikiPageList(ctx context.Context, owner, repoName string) 
 	return orderWikiSlugs(slugs, readWikiOrder(commit, owner, repoName)), nil
 }
 
-// WikiPageGet returns the raw Markdown content of a single wiki page identified
-// by its slug (filename without .md).
-// Returns ("", false, nil) when the page does not exist and ("", true, nil) when
-// the page exists but has no content. Callers must use found to distinguish the
-// two cases.
+// found tells a missing page ("", false, nil) from an empty one ("", true, nil).
 func (s *CodeService) WikiPageGet(ctx context.Context, owner, repoName, slug string) (content string, found bool, err error) {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
@@ -209,14 +195,12 @@ func (s *CodeService) WikiPageGet(ctx context.Context, owner, repoName, slug str
 	}
 	f, err := commit.File(slug + ".md")
 	if err != nil {
-		// Page not found in tree — not an error for the caller.
 		return "", false, nil
 	}
 	c, err := f.Contents()
 	return c, true, err
 }
 
-// WikiPageSetOrder errors when the wiki repo does not yet exist.
 func (s *CodeService) WikiPageSetOrder(ctx context.Context, owner, repoName string, orderedSlugs []string, author GitAuthor) error {
 	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
@@ -226,9 +210,6 @@ func (s *CodeService) WikiPageSetOrder(ctx context.Context, owner, repoName stri
 	return s.wikiCommit(ctx, repo, ".order", []byte(content), author, "Reorder wiki pages")
 }
 
-// WikiPageSave creates or updates a wiki page in the bare repo, creating the
-// repo itself (with an initial empty commit) if it does not yet exist.
-// message is the commit message; if empty, a default is used.
 func (s *CodeService) WikiPageSave(ctx context.Context, owner, repoName, slug, content string, author GitAuthor, message string) error {
 	if message == "" {
 		message = "Update " + slug
@@ -238,7 +219,6 @@ func (s *CodeService) WikiPageSave(ctx context.Context, owner, repoName, slug, c
 		return err
 	}
 
-	// Open or initialise the bare wiki repo.
 	repo, err := gogit.PlainOpen(wPath)
 	if err != nil {
 		repo, err = gogit.PlainInit(wPath, true)
@@ -247,8 +227,6 @@ func (s *CodeService) WikiPageSave(ctx context.Context, owner, repoName, slug, c
 		}
 	}
 
-	// Build the new tree by reading the current HEAD tree (if any) and
-	// inserting / replacing the target file, then writing a new commit.
 	return s.wikiCommit(ctx, repo, slug+".md", []byte(content), author, message)
 }
 
@@ -367,17 +345,10 @@ func (s *CodeService) WikiPageDelete(ctx context.Context, owner, repoName, slug 
 	return nil
 }
 
-// errWikiNoChange signals that a mutate callback observed nothing to do.
-// wikiMutateTree turns this into a no-op rather than a vacuous commit.
 var errWikiNoChange = errors.New("wiki: no change")
 
-// ErrWikiPageExists is returned by WikiPageRename when the target slug is
-// already taken. Handlers map this to HTTP 409 instead of 500 so race-losers
-// on concurrent renames see a meaningful response.
 var ErrWikiPageExists = errors.New("wiki: page already exists")
 
-// ErrWikiPageNotFound is returned by WikiPageRename when the source slug does
-// not exist in the wiki repo.
 var ErrWikiPageNotFound = errors.New("wiki: page not found")
 
 type blobWrite struct {
@@ -385,9 +356,6 @@ type blobWrite struct {
 	Content []byte
 }
 
-// wikiMutateTree commits a tree built from the parent's entries after applying
-// mutate(); blobs returned from the callback are co-written into the same tree
-// by name. Used to keep .order in sync with rename/delete in a single commit.
 func (s *CodeService) wikiMutateTree(
 	ctx context.Context, repo *gogit.Repository,
 	parentCommit *object.Commit,
@@ -460,9 +428,7 @@ func (s *CodeService) wikiMutateTree(
 	if err := gitref.Move(stor, headRef.Name(), parentCommit.Hash, commitHash); err != nil {
 		return err
 	}
-	// Mirror wikiCommit's HEAD-fixup so that a rename/delete on a detached or
-	// uninitialised HEAD doesn't leave HEAD detached afterwards. Currently
-	// unreachable in practice (wikiCommit fixes HEAD on every save) but kept
+	// Mirrors the HEAD fixup in commitSingleFile. Unreachable in practice, since every save fixes HEAD, but kept
 	// symmetric so future callers can reorder without surprises.
 	mainBranch := plumbing.NewBranchReferenceName("main")
 	existing, herr := stor.Reference(plumbing.HEAD)
@@ -474,17 +440,11 @@ func (s *CodeService) wikiMutateTree(
 	return nil
 }
 
-// wikiCommit writes filename/content into the bare repo as a new commit on
-// the default (main) branch, preserving all other files from HEAD.
 func (s *CodeService) wikiCommit(ctx context.Context, repo *gogit.Repository, filename string, content []byte, author GitAuthor, message string) error {
 	_, err := s.commitSingleFile(ctx, repo, plumbing.NewBranchReferenceName("main"), author, message, filename, content)
 	return err
 }
 
-// commitSingleFile writes filename/content into the bare repo as a new commit
-// on branchRef, preserving all other files from the current branch tip. When
-// branchRef does not yet exist (empty repo), the commit becomes the initial
-// commit on that branch and HEAD is pointed at it.
 func (s *CodeService) commitSingleFile(
 	ctx context.Context, repo *gogit.Repository,
 	branchRef plumbing.ReferenceName,

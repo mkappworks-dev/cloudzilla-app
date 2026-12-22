@@ -1,7 +1,4 @@
-// Suggests people and the repository org's teams after @, and issues or pull requests after # in a Markdown editor,
-// from the palette's search (GET /search/palette?format=json), which already filters by what the viewer may read. The
-// textarea follows the ARIA combobox pattern while the list is open: focus stays in it and aria-activedescendant names
-// the active row.
+// Suggestions come from the palette's search, which already filters by what the viewer may read.
 (function () {
   // One slash is allowed so `@acme/co` keeps suggesting teams.
   var TOKEN = /(^|[\s(\[])([@#])([\w.\-]*(?:\/[\w.\-]*)?)$/;

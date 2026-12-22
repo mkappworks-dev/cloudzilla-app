@@ -15,7 +15,6 @@ const (
 	relativeWindow  = 7 * 24 * time.Hour
 )
 
-// Relative is for activity: "3 minutes ago" within a week, then the absolute Date.
 func Relative(t time.Time) string {
 	return relativeAt(t, time.Now())
 }
@@ -41,8 +40,7 @@ func relativeAt(t, now time.Time) string {
 	}
 }
 
-// Ago is Relative that never falls back to a date, for a column whose rows span years: "3 weeks ago", "2 years ago".
-// Mark the <time> data-local-time="ago" so local-time.js keeps it in this form.
+// Never falls back to a date. Mark the <time> data-local-time="ago" so local-time.js keeps it in this form.
 func Ago(t time.Time) string {
 	return agoAt(t, time.Now())
 }
@@ -64,7 +62,6 @@ func agoAt(t, now time.Time) string {
 	}
 }
 
-// Short is Relative for a phone-width row: "37m", "5h", "3d", then "Nov 4", with the year once it is not this one.
 func Short(t time.Time) string {
 	return shortAt(t, time.Now())
 }
@@ -90,7 +87,6 @@ func shortAt(t, now time.Time) string {
 	}
 }
 
-// Date is for a calendar day that stays true forever: "Nov 6, 2026".
 func Date(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -98,7 +94,6 @@ func Date(t time.Time) string {
 	return t.UTC().Format(dateLayout)
 }
 
-// DateTime is for moments where the clock matters, such as expiries, audit rows and commits: "Nov 6, 2026 17:55 UTC".
 func DateTime(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -106,7 +101,6 @@ func DateTime(t time.Time) string {
 	return t.UTC().Format(dateTimeLayout)
 }
 
-// DayRange names a period by its first and last day, the year once when both share it: "Nov 23 – Dec 22, 2026".
 func DayRange(from, to time.Time) string {
 	if from.IsZero() || to.IsZero() {
 		return ""
@@ -117,17 +111,14 @@ func DayRange(from, to time.Time) string {
 	return Date(from) + " – " + Date(to)
 }
 
-// ISO is the machine-readable instant for a <time datetime> attribute, never for visible text.
 func ISO(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-// DayISO is the machine-readable calendar day for a <time datetime> attribute or an anchor id: "2026-11-06".
 func DayISO(t time.Time) string {
 	return t.UTC().Format(time.DateOnly)
 }
 
-// Clock is the time of day under a heading that already names the date: "17:55 UTC".
 func Clock(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -135,7 +126,6 @@ func Clock(t time.Time) string {
 	return t.UTC().Format("15:04 UTC")
 }
 
-// MonthYear is for coarse milestones such as "Joined Nov 2026".
 func MonthYear(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -150,7 +140,6 @@ func plural(n int, unit string) string {
 	return strconv.Itoa(n) + " " + unit + "s"
 }
 
-// In is a future t relative to now: "in 6 hours".
 func In(t time.Time) string {
 	d := time.Until(t)
 	if d < time.Minute {
@@ -159,8 +148,7 @@ func In(t time.Time) string {
 	return "in " + Span(d)
 }
 
-// Span rounds d to the minute, then moves up a unit only when the
-// rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
+// Moves up a unit only when the rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
 func Span(d time.Duration) string {
 	if m := round(d, time.Minute); m < 60 {
 		return plural(max(m, 1), "minute")

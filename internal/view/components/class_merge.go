@@ -29,7 +29,6 @@ func withClass(attrs templ.Attributes, base ...any) templ.Attributes {
 	return out
 }
 
-// Defaults can't be literal attributes ahead of a spread; see withClass.
 func withDefaults(attrs, defaults templ.Attributes) templ.Attributes {
 	out := make(templ.Attributes, len(defaults)+len(attrs))
 	maps.Copy(out, defaults)

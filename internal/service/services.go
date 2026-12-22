@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// Services bundles all application service instances used by HTTP handlers.
 type Services struct {
 	User               *UserService
 	AdminUser          *AdminUserService
@@ -103,12 +102,10 @@ type Services struct {
 	RegistryGC         *RegistryGCService
 	InstanceSigner     *InstanceSigner
 	Push               *PushService
-	// Secrets is nil when security.secret_key is unset.
+	// Nil when security.secret_key is unset.
 	Secrets *secretbox.Box
 }
 
-// WithStorage gives the avatar, attachment, release asset and export services their object store.
-// Until it is called, uploads fail with ErrStorageUnconfigured.
 func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Avatar.WithBackend(b)
 	s.Attachment.WithBackend(b)
@@ -123,7 +120,6 @@ func (s *Services) WithStorage(b storage.Backend) *Services {
 	return s
 }
 
-// New constructs and wires all services from the given stores and configuration.
 func New(stores *store.Stores, cfg *config.Config) *Services {
 	secrets, err := secretbox.New([]byte(cfg.Security.SecretKey))
 	if err != nil {
@@ -155,7 +151,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
 	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
-		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleClientID != "")
+		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleConfigured())
 	userSvc.WithReauth(reauthSvc)
 	code.WithSignatures(context.Background(), NewSignatureService(stores.GPGKey, stores.SSHSigningKey, userSvc).WithInstanceKeys(stores.InstanceSigningKey))
 	emailVerificationSvc.WithAdditionalEmails(stores.UserEmail, reauthSvc)

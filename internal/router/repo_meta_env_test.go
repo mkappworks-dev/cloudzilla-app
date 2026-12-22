@@ -20,8 +20,6 @@ type metaUser struct {
 	token string
 }
 
-// metaEnv is a public repo with issue #1, pull #1, discussion #1 and a comment,
-// plus an owner, a writer collaborator and an outsider who can only read.
 type metaEnv struct {
 	h                       http.Handler
 	svc                     *service.Services

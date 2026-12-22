@@ -1,7 +1,5 @@
 package handler_test
 
-// Router-level tests for release assets. They require TEST_DATABASE_DSN.
-
 import (
 	"bytes"
 	"context"
@@ -313,7 +311,6 @@ func TestReleaseAsset_DraftAssetsAreForWritersOnly(t *testing.T) {
 	if got := list(repo.owner.token); len(got) != 1 || got[0].Name != "draft.bin" {
 		t.Errorf("writer's assets = %+v", got)
 	}
-	// Publishing makes the same URL public.
 	testutil.Exec(t, e.db, `UPDATE releases SET is_draft = false WHERE id = $1`, rel)
 	if rr := e.do(t, http.MethodGet, a.DownloadURL, "", nil); rr.Code != http.StatusOK {
 		t.Errorf("after publish, anonymous: %d, want 200", rr.Code)
@@ -337,7 +334,6 @@ func TestReleaseAsset_PrivateRepoFollowsCanRead(t *testing.T) {
 			t.Errorf("%s: %d %q, want the unknown-asset 404", who, rr.Code, rr.Body.String())
 		}
 	}
-	// Permission is re-checked per request: making the repo private again stops serving at once.
 	testutil.Exec(t, e.db, `UPDATE repositories SET private = false WHERE id = $1`, repo.id)
 	if rr := e.do(t, http.MethodGet, a.DownloadURL, "", nil); rr.Code != http.StatusOK {
 		t.Fatalf("public: %d", rr.Code)
@@ -461,8 +457,6 @@ func TestReleaseCreate_TagErrorsNameTheTagField(t *testing.T) {
 	}
 }
 
-// The new-release form uploads to the release it just created, so a draft
-// created without files must accept the same limits and uploads as ticket 04's endpoint.
 func TestReleaseAsset_FormUploadsFollowTheSameLimitsOnADraftRelease(t *testing.T) {
 	e := newReleaseAssetEnv(t)
 	repo := seedOwnedRepo(t, e.db, false)

@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for OAuth-app scope enforcement through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -58,7 +55,6 @@ func makeJWT(t *testing.T, userID int64, username string) string {
 	return s
 }
 
-// grantOAuthToken runs the authorization-code flow for userID and returns the bearer token.
 func grantOAuthToken(t *testing.T, svc *service.Services, userID int64, scopes ...string) string {
 	t.Helper()
 	ctx := context.Background()
@@ -177,9 +173,6 @@ func TestOAuthToken_CannotReadOwnEmailFromProfile(t *testing.T) {
 	}
 }
 
-// UpdateComment and DeleteComment serve both the issue and pull route trees, so
-// the comment must belong to the issue or pull the URL names; otherwise a token
-// scoped to one could edit the other's comments.
 func TestOAuthToken_CommentMustBelongToURLParent(t *testing.T) {
 	h, svc, db := newTestRouter(t)
 	ctx := context.Background()

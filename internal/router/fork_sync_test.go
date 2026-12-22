@@ -22,7 +22,6 @@ type forkSyncEnv struct {
 	otherID  int64
 }
 
-// newForkSyncEnv forks e.owner/src as e.user/src and lands one commit on the source's main.
 func newForkSyncEnv(t *testing.T) forkSyncEnv {
 	t.Helper()
 	e := newForkEnv(t, config.SMTPConfig{})

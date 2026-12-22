@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// orgScopeEnv is a runnerEnv whose pushed repo can be moved under organizations, with a secret key set.
 type orgScopeEnv struct {
 	*runnerEnv
 	repo *model.Repository

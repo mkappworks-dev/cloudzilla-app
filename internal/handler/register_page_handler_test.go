@@ -19,8 +19,6 @@ import (
 
 var dbErrorFragments = []string{"duplicate key", "SQLSTATE", "users_username_key", "users_email_key", "user create", "byte sequence"}
 
-// setAllowRegistration sets allow_registration for the test and restores the
-// previous value, or its absence, afterwards.
 func setAllowRegistration(t *testing.T, db *sql.DB, value string) {
 	t.Helper()
 	settings := store.NewSiteSettingStore(db)
@@ -150,7 +148,6 @@ func TestPageRegisterSubmit_InvalidUsername_ShowsRuleAndCreatesNoAccount(t *test
 	}
 }
 
-// captureLogs routes slog to a buffer for the rest of the test.
 func captureLogs(t *testing.T) *bytes.Buffer {
 	t.Helper()
 	var buf bytes.Buffer
@@ -185,7 +182,6 @@ func TestPageRegisterSubmit_UsernameTaken_LogsAtInfo(t *testing.T) {
 	}
 }
 
-// A trigger that always raises stands in for any unexpected DB failure.
 func TestPageRegisterSubmit_DBFailure_GenericErrorLoggedAtError(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

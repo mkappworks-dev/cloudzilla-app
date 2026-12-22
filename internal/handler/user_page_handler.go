@@ -22,13 +22,11 @@ import (
 
 const profileTabPageSize = 20
 
-// PageUser renders the user or organization profile page at /:username.
 func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 	username := chi.URLParam(r, "owner")
 
 	user, err := h.Services.User.GetByUsername(r.Context(), username)
 	if err != nil {
-		// Not a user — try org
 		org, orgErr := h.Services.Org.Get(r.Context(), username)
 		if orgErr != nil {
 			if moved, aliasErr := h.Services.Org.ResolveAlias(r.Context(), username); aliasErr == nil {
@@ -296,7 +294,6 @@ func (h *Handler) buildRepoTabData(r *http.Request, data view.UserData, allRepos
 		filtered = append(filtered, repo)
 	}
 
-	// Inject owner role: viewer == profile owner → "owner".
 	for _, repo := range filtered {
 		if repo.OwnerID == viewerUserID {
 			roleMap[repo.ID] = "owner"
@@ -669,7 +666,6 @@ func langBarItems(pcts []service.LangPercent) []components.LangBarItem {
 	return out
 }
 
-// PageOrganizations renders the organizations listing page at /organizations.
 func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -708,7 +704,6 @@ func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageOrgSettings renders the organization settings page for org owners.
 func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 	orgName := chi.URLParam(r, "org")
 	claims, ok := middleware.ClaimsFromContext(r.Context())
@@ -785,8 +780,7 @@ func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// ownerPackagesData is the Packages tab of the profile of ownerName, a user or an organization. The path owner also
-// gets the packages sitting in Repositories they can't read, so they can delete or re-link them.
+// The path owner also gets the packages sitting in Repositories they can't read, so they can delete or re-link them.
 func (h *Handler) ownerPackagesData(r *http.Request, ownerName string) (view.OwnerPackagesData, error) {
 	viewer := viewerOf(r)
 	all, err := h.Services.Package.ListByOwner(r.Context(), ownerName, viewer)

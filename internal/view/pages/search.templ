@@ -226,7 +226,6 @@ var searchSorts = [][2]string{
 	{service.SearchSortUpdated, "Recently updated"},
 }
 
-// searchTotal is the selected tab's match count, or every type's on All.
 func searchTotal(data view.SearchData) int {
 	t := data.Results.Totals
 	switch data.Type {
@@ -255,7 +254,6 @@ func searchURL(data view.SearchData, kind, sort string, page int) string {
 	return "/search?" + v.Encode()
 }
 
-// searchPageURL is "" for a page outside 1..TotalPages, which the pager shows disabled.
 func searchPageURL(data view.SearchData, page int) string {
 	if page < 1 || page > data.Results.TotalPages() {
 		return ""
@@ -284,7 +282,6 @@ templ searchIgnoredType(ignored string) {
 	}
 }
 
-// searchTypeListSep follows item i of n in the notice's sentence.
 func searchTypeListSep(i, n int) string {
 	switch {
 	case i == n-1:

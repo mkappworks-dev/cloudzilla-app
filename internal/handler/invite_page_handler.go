@@ -38,7 +38,7 @@ func (h *Handler) PageInviteSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Create the user (bypasses allow_registration)
+	// Bypasses allow_registration.
 	if _, err := h.Services.User.CreateFromInvitation(r.Context(), inv, username, password); err != nil {
 		if errors.Is(err, service.ErrInvitationUnusable) {
 			h.renderInvalidInvitation(w, r)
@@ -49,7 +49,7 @@ func (h *Handler) PageInviteSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Authenticate and set cookie (bypasses allow_login)
+	// Bypasses allow_login.
 	_, jwtToken, err := h.Services.User.Authenticate(r.Context(), inv.Email, password)
 	if err != nil {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -61,7 +61,6 @@ func (h *Handler) PageInviteSubmit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// usableInvitation writes the response itself when it returns false.
 func (h *Handler) usableInvitation(w http.ResponseWriter, r *http.Request) (*model.Invitation, bool) {
 	inv, err := h.Services.Invitation.GetUsable(r.Context(), chi.URLParam(r, "token"))
 	return inv, h.linkLookupOK(w, r, err, service.ErrInvitationUnusable, h.renderInvalidInvitation, "invite: invitation lookup failed")

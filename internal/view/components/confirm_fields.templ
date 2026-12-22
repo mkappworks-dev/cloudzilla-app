@@ -5,10 +5,6 @@ import (
 	"time"
 )
 
-// ConfirmFactors says which factors a user confirms sensitive actions with;
-// see service.Factors. Provider is "google" or "saml" for an account that
-// confirms by signing in there again; ProviderReady means it just did, in this
-// browser, and ProviderFailed that the last try didn't confirm this account.
 type ConfirmFactors struct {
 	Password       bool
 	Code           bool
@@ -18,13 +14,11 @@ type ConfirmFactors struct {
 	ProviderReady  bool
 	ProviderFailed bool
 	Unavailable    bool
-	// LockedUntil is when confirming opens again after too many wrong attempts; zero while it is open.
-	LockedUntil time.Time
+	LockedUntil    time.Time
 }
 
 func (f ConfirmFactors) Locked() bool { return time.Now().Before(f.LockedUntil) }
 
-// Attempts names what the user got wrong, for "Too many incorrect …", so a password-only account isn't told about codes.
 func (f ConfirmFactors) Attempts() string {
 	passwords := f.Password || f.Directory
 	codes := f.Code || f.Email || f.Provider != ""
@@ -37,16 +31,12 @@ func (f ConfirmFactors) Attempts() string {
 	return "passwords"
 }
 
-// Any reports whether a form has anything to show for f.
 func (f ConfirmFactors) Any() bool {
 	return f.Password || f.Code || f.Directory || f.Provider != "" || f.Email || f.Unavailable
 }
 
-// AwaitingProvider reports that the only way forward is a provider sign-in or an emailed code,
-// neither of which the browser has yet.
 func (f ConfirmFactors) AwaitingProvider() bool { return f.Provider != "" && !f.ProviderReady }
 
-// Needs names what confirming takes, to finish a sentence like "This needs …".
 func (f ConfirmFactors) Needs() string {
 	switch {
 	case f.Password && f.Code:
@@ -74,8 +64,7 @@ func providerName(provider string) string {
 	return "single sign-on"
 }
 
-// startProviderSignIn posts to /settings/reauth/{provider} with this page as the
-// place to come back to; requestSubmit lets the layout add the CSRF token.
+// requestSubmit lets the layout add the CSRF token.
 script startProviderSignIn(provider string) {
 	var f = document.createElement('form');
 	f.method = 'POST';
@@ -89,12 +78,10 @@ script startProviderSignIn(provider string) {
 	f.requestSubmit();
 }
 
-// ConfirmFields asks for the factors in f.
 templ ConfirmFields(idPrefix string, f ConfirmFactors, required bool) {
 	@confirmFields(idPrefix, f, required, false)
 }
 
-// inDialog gives the password its own full-width row and a show/hide toggle.
 templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) {
 	if f.Password || f.Directory {
 		<div data-field class={ "min-w-0", templ.KV("basis-full", inDialog) }>
@@ -167,7 +154,6 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 	}
 }
 
-// ConfirmNameField asks for name to be typed in, as confirm_name; the server checks it too.
 templ ConfirmNameField(idPrefix, name string) {
 	<div x-data={ templ.JSONString(map[string]string{"typed": "", "want": name}) }>
 		<label for={ idPrefix + "-confirm-name" } class="block text-[12px] font-medium text-muted-foreground mb-1.5">

@@ -36,9 +36,7 @@ func parsePGInt64Array(s string) ([]int64, error) {
 	return out, nil
 }
 
-// AddPinnedRepo drops the prune IDs and appends repoID under a row lock, so
-// overlapping pins can't overwrite each other. It reports false, changing
-// nothing, when the pins left after pruning already number limit.
+// The row lock keeps overlapping pins from overwriting each other.
 func (s *UserStore) AddPinnedRepo(ctx context.Context, userID, repoID int64, prune []int64, limit int) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

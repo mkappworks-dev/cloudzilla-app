@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// archiveGuard returns ErrForbidden if the caller is not an owner.
 func archiveGuard(isOwner bool) error {
 	if !isOwner {
 		return fmt.Errorf("only the repo owner or org owner can archive a repo: %w", ErrForbidden)
@@ -21,7 +20,6 @@ func archiveGuard(isOwner bool) error {
 	return nil
 }
 
-// templateGuard returns ErrForbidden if the caller is not an owner.
 func templateGuard(isOwner bool) error {
 	if !isOwner {
 		return fmt.Errorf("only the repo owner or org owner can change template status: %w", ErrForbidden)
@@ -62,8 +60,6 @@ func (s *RepoService) SetTemplate(ctx context.Context, repoID, userID int64, isT
 	return s.repos.SetTemplate(ctx, repoID, isTemplate)
 }
 
-// UpdateMeta updates the user-editable repository metadata (description,
-// website, license). Requires manage permission on the repo.
 func (s *RepoService) UpdateMeta(ctx context.Context, repoID, userID int64, description, website, license string) error {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if err != nil {
@@ -75,10 +71,6 @@ func (s *RepoService) UpdateMeta(ctx context.Context, repoID, userID int64, desc
 	return s.repos.UpdateMeta(ctx, repoID, strings.TrimSpace(description), strings.TrimSpace(website), strings.TrimSpace(license))
 }
 
-// UpdateGeneral updates the description, website, and default branch, and
-// points the bare repo's HEAD at that branch. Requires manage permission; an
-// empty defaultBranch keeps the current one. The branch must exist unless the
-// repo has no branches yet.
 func (s *RepoService) UpdateGeneral(ctx context.Context, repoID, userID int64, description, website, defaultBranch string) error {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if err != nil {
@@ -126,8 +118,7 @@ func (s *RepoService) UpdateGeneral(ctx context.Context, repoID, userID int64, d
 	return nil
 }
 
-// requireBranchUnlessEmpty refuses a branch the repo doesn't have, except in a
-// repo with no branches, where the first push creates it.
+// A repo with no branches is let through: the first push creates the branch.
 func requireBranchUnlessEmpty(bare *gogit.Repository, branchRef plumbing.ReferenceName) error {
 	_, err := bare.Storer.Reference(branchRef)
 	if !errors.Is(err, plumbing.ErrReferenceNotFound) {
@@ -148,8 +139,6 @@ func requireBranchUnlessEmpty(bare *gogit.Repository, branchRef plumbing.Referen
 	return fmt.Errorf("%w: %q is not a branch in this repository", ErrInvalidDefaultBranch, branchRef.Short())
 }
 
-// UpdateFeatureToggles updates the Issues/Discussions/Projects/Wiki feature
-// flags. Requires manage permission.
 func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID int64, issues, discussions, projects, wiki bool) error {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if err != nil {
@@ -161,10 +150,8 @@ func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID i
 	return s.repos.UpdateFeatureToggles(ctx, repoID, issues, discussions, projects, wiki)
 }
 
-// ErrNoMergeMethod refuses pull request settings that disable every merge method.
 var ErrNoMergeMethod = errors.New("at least one merge method must stay enabled")
 
-// PullSettings returns the repository's merge methods and auto-delete option.
 func (s *RepoService) PullSettings(ctx context.Context, repoID int64) (model.PullSettings, error) {
 	return s.repos.GetPullSettings(ctx, repoID)
 }

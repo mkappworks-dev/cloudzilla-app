@@ -19,23 +19,18 @@ type RenderedComment struct {
 
 type RenderedLineComment struct {
 	model.PullLineComment
-	BodyHTML string
-	// Original is the head-branch line a pending suggestion would replace; HasOriginal is false when it couldn't be read.
+	BodyHTML    string
 	Original    string
 	HasOriginal bool
 }
 
-// RenderedThread is a review thread with its comments in posting order.
 type RenderedThread struct {
 	model.PullReviewThread
 	Comments []RenderedLineComment
-	// Detached marks a thread rendered away from its line, so it carries its position.
 	Detached bool
 }
 
-// HasPublished is true when some comment of the thread is visible to everyone.
-// CountUnresolved counts open threads in total and by path. A thread holding only the viewer's pending comments
-// isn't open for anyone else yet, so it isn't counted.
+// A thread holding only the viewer's pending comments isn't open for anyone else yet, so it isn't counted.
 func CountUnresolved(threads []model.PullReviewThread, comments []model.PullLineComment) (map[string]int, int) {
 	published := map[int64]bool{}
 	for _, c := range comments {
@@ -68,32 +63,25 @@ type BasePage struct {
 	UnreadNotifCount  int
 	AllowLogin        bool
 	AllowRegistration bool
-	// Path is the request path, set only when signed out: the header leaves out the link to the auth page on screen.
-	Path          string
-	UserOrgs      []OrgEntry
-	RepoSubnav    *RepoSubnavInfo
-	AccountSubnav *AccountSubnavInfo
-	ExploreSubnav *ExploreSubnavInfo
-	OrgSubnav     *OrgSubnavInfo
-	RepoSwitcher  []RepoRef
-	// RepoSwitcherTotal counts every repo the switcher could list; RepoSwitcher holds at most SwitcherRenderCap.
+	// Path is the request path, set only when signed out.
+	Path              string
+	UserOrgs          []OrgEntry
+	RepoSubnav        *RepoSubnavInfo
+	AccountSubnav     *AccountSubnavInfo
+	ExploreSubnav     *ExploreSubnavInfo
+	OrgSubnav         *OrgSubnavInfo
+	RepoSwitcher      []RepoRef
 	RepoSwitcherTotal int
-	// OwnerContext is the user or org whose page is being viewed (e.g. `/{owner}`
-	// or `/{owner}/{repo}`). The topbar's workspace switcher labels its trigger
-	// with this name when set, falling back to the logged-in user otherwise.
-	OwnerContext string
-	// CIEnabled is ci.enabled; it hides the admin Runners tab.
-	CIEnabled bool
+	OwnerContext      string
+	CIEnabled         bool
 	// SetupPending hides site-wide links: until setup completes, every route but /setup redirects back to it.
 	SetupPending bool
 	// CodeLight and CodeDark are the viewer's code themes; read them through CodeThemeLight/CodeThemeDark.
-	CodeLight string
-	CodeDark  string
-	// ShortcutsOff turns off single-key shortcuts; a signed-out viewer keeps them.
+	CodeLight    string
+	CodeDark     string
 	ShortcutsOff bool
-	// AvatarKey is the viewer's avatar, for the nav menu.
-	AvatarKey string
-	AdminMode *AdminModeInfo
+	AvatarKey    string
+	AdminMode    *AdminModeInfo
 	// Visit is the issue or pull request on screen, for the palette's recents; a repository page records itself.
 	Visit *PaletteVisit
 }
@@ -127,22 +115,17 @@ type OrgEntry struct {
 }
 
 type RepoSubnavInfo struct {
-	OwnerName string
-	RepoName  string
-	Active    string
-	Counts    map[string]int
-	CanManage bool
-	// CanWrite shows the Security tab, which readers and anonymous visitors must not see.
-	CanWrite bool
-	Private  bool
-	// DefaultBranch is where "New file" opens.
-	DefaultBranch string
-	// ContentReadOnly is an archived repo or a pull mirror.
-	ContentReadOnly bool
-	IsMirror        bool
-	// ShowActions shows the Actions tab: ci.enabled is on, and CI is on for the repo or it has Runs to read.
-	ShowActions bool
-	// Feature toggles — when false the corresponding tab is hidden.
+	OwnerName        string
+	RepoName         string
+	Active           string
+	Counts           map[string]int
+	CanManage        bool
+	CanWrite         bool
+	Private          bool
+	DefaultBranch    string
+	ContentReadOnly  bool
+	IsMirror         bool
+	ShowActions      bool
 	AllowIssues      bool
 	AllowDiscussions bool
 	AllowProjects    bool
@@ -155,10 +138,9 @@ const SwitcherRenderCap = 500
 
 type RepoRef struct {
 	Name string
-	Path string // "/{owner}/{repo}"
+	Path string
 }
 
-// A missing or zero Counts entry hides that tab's badge.
 type AccountSubnavInfo struct {
 	Active   string // "overview" | "repositories" | "stars" | "gists" | "pulls" | "issues" | "attention" | "activity" | "organizations" | "settings"
 	Username string
@@ -169,7 +151,7 @@ type OrgSubnavInfo struct {
 	Active    string // "overview" | "repositories" | "packages" | "people" | "teams" | "settings"
 	OrgName   string
 	ShowTeams bool // members only: TeamService.List refuses everyone else
-	CanManage bool // shows Settings
+	CanManage bool
 }
 
 type ExploreSubnavInfo struct {
@@ -179,18 +161,18 @@ type ExploreSubnavInfo struct {
 type HomeData struct {
 	BasePage
 	Repos          []model.Repository
-	TotalRepos     int           // authoritative count from DB (may exceed len(Repos) after future pagination)
-	RepoOpenPRs    map[int64]int // open PR count per repo ID; missing key → 0
-	RepoSort       string        // "updated" | "name" | "created"
-	RepoFilter     string        // "all" | "sources" | "forks" | "templates"
+	TotalRepos     int
+	RepoOpenPRs    map[int64]int
+	RepoSort       string
+	RepoFilter     string
 	Templates      []model.Repository
 	Stats          []components.StatItem
 	Heatmap        map[time.Time]int
-	HeatmapYear    int                     // calendar year shown in the commit heatmap
-	HeatmapTotal   int                     // commit total for HeatmapYear
-	HeatmapYears   []int                   // selectable years, most recent first
-	Attention      []service.AttentionItem // top 3 preview items
-	AttentionTotal int                     // total across all kinds
+	HeatmapYear    int
+	HeatmapTotal   int
+	HeatmapYears   []int
+	Attention      []service.AttentionItem
+	AttentionTotal int
 	Activity       []model.Event
 	LoadWarnings   []string
 }
@@ -198,9 +180,9 @@ type HomeData struct {
 type AttentionData struct {
 	BasePage
 	Items  []service.AttentionItem
-	Kind   string         // active filter: "all" | "mentions" | "reviews" | "assigned"
-	Sort   string         // "overdue" | "newest" | "oldest"
-	Counts map[string]int // keys: "all", "mentions", "reviews", "assigned"
+	Kind   string
+	Sort   string
+	Counts map[string]int
 	Total  int
 }
 
@@ -208,9 +190,9 @@ type ActivityData struct {
 	BasePage
 	Username    string
 	Events      []model.Event
-	LoadFailed  bool           // feed query errored — render an error state, not the empty state
-	Filter      string         // "all" | "yours" | "watching"
-	ScopeCounts map[string]int // total events per scope, keyed "all"|"yours"|"watching"
+	LoadFailed  bool
+	Filter      string
+	ScopeCounts map[string]int
 	Page        int
 	HasMore     bool
 	PrevURL     string
@@ -222,42 +204,37 @@ type ActivityData struct {
 type AccountReposData struct {
 	BasePage
 	Repos        []model.Repository
-	Filter       string         // "all" | "owned" | "collaborator" | "forks"
-	TypeCounts   map[string]int // repo count per type tab
-	Language     string         // selected language filter; "" = all
+	Filter       string
+	TypeCounts   map[string]int
+	Language     string
 	Languages    []string
-	Sort         string // "updated" | "name" | "stars" | "created"
+	Sort         string
 	StarCounts   map[int64]int
 	CommitCounts map[int64]int
 	Topics       map[int64][]model.Topic
 	UserID       int64
-	Total        int // repos owned or collaborated on, before filtering
+	Total        int // before filtering
 	Page         int
 	TotalPages   int
 
 	IncomingTransfers int
 }
 
-// AccountListTab is one scope tab of an account list: a link that sets a single @me qualifier.
 type AccountListTab struct {
 	Label    string
 	URL      string
 	Active   bool
-	CountKey string // key into Counts, "<scope>:<state>"
+	CountKey string // "<scope>:<state>"
 }
 
-// AccountListNav is what the account issue and pull request lists share around their rows.
 type AccountListNav struct {
 	Filter      components.ListFilterData
 	ScopeTabs   []AccountListTab
 	StateFilter string
-	// Sort is the list's active sort ("" is newest first), which decides whether a row's time is its opening or update.
-	Sort      string
-	OpenURL   string
-	ClosedURL string
-	// MergedURL is set only while the list shows merged pull requests, which no permanent tab names.
-	MergedURL string
-	// ActiveScope is the Counts scope of the first active tab.
+	Sort        string
+	OpenURL     string
+	ClosedURL   string
+	MergedURL   string
 	ActiveScope string
 	Counts      map[string]int // keyed "<scope>:<state>"
 	ClearURL    string
@@ -285,6 +262,6 @@ type AccountStarsData struct {
 	BasePage
 	Filter model.StarFilter
 	Stars  model.StarPage
-	// Languages are the chips: every language among the user's stars, whatever the filter.
+	// Every language among the user's stars, whatever the filter.
 	Languages []string
 }

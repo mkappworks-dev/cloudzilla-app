@@ -5,7 +5,7 @@ import "time"
 const (
 	SecretAlertOpen   = "open"
 	SecretAlertClosed = "closed"
-	// SecretAlertBlocked is a list filter, not a stored state: open alerts no ref reaches yet.
+	// A list filter, not a stored state: open alerts no ref reaches yet.
 	SecretAlertBlocked = "blocked"
 
 	SecretResolutionRevoked       = "revoked"
@@ -37,7 +37,7 @@ type SecretScanAlert struct {
 	Incomplete  bool       `db:"incomplete"`
 	CreatedAt   time.Time  `db:"created_at"`
 
-	// Blocked is derived: no location is on a commit a ref reaches yet.
+	// Derived: no location is on a commit a ref reaches yet.
 	Blocked bool `db:"-"`
 }
 
@@ -61,7 +61,7 @@ type SecretScanEvent struct {
 	CreatedAt time.Time `db:"created_at"`
 }
 
-// SecretSighting is where one scan saw a secret. ActorID 0 means no user.
+// ActorID 0 means no user.
 type SecretSighting struct {
 	CommitSHA  string
 	FilePath   string

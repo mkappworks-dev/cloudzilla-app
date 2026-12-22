@@ -8,9 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// DiffExpanderRow replaces a hunk header row in a pull request's diff when lines are hidden above the hunk, and follows
-// the last hunk when lines are hidden below it. A gap is one row: the step buttons sit in the line-number gutter, then
-// "Show all", then the hunk header, unless lines revealed above the hunk have left it naming a start line now on screen.
 templ DiffExpanderRow(e view.DiffExpander) {
 	<tr class="diff-expander">
 		<td
@@ -42,8 +39,6 @@ templ DiffExpanderRow(e view.DiffExpander) {
 	</tr>
 }
 
-// diffExpandButton shows its chevron in a gutter-sized box when width is set; the "Show all" button passes "" and
-// carries text only.
 templ diffExpandButton(e view.DiffExpander, dir, label, width string) {
 	<button
 		type="button"
@@ -71,7 +66,6 @@ templ diffExpandButton(e view.DiffExpander, dir, label, width string) {
 	</button>
 }
 
-// DiffExpansion is the rows one expand click swaps in for its expander row.
 templ DiffExpansion(data view.DiffExpansion) {
 	if data.Above != nil {
 		@DiffExpanderRow(*data.Above)
@@ -139,14 +133,12 @@ func lineNoun(n int) string {
 	return "lines"
 }
 
-// gutterWidth splits the line-number gutter (two columns unified, one below sm and one per side split) between a row's
-// chevron buttons.
 func gutterWidth(layout string, buttons int) string {
 	switch {
 	case layout == "split" && buttons > 1:
-		return "w-6"
+		return "w-7"
 	case layout == "split":
-		return "w-12"
+		return "w-14"
 	case buttons > 1:
 		return "w-12 max-sm:w-6"
 	default:

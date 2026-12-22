@@ -1,5 +1,3 @@
-// The new issue form's template chips load the page again with another template. Once the form was edited, a click on one
-// goes through the confirm dialog (data-confirm-action) first.
 (function () {
   var form = document.getElementById('issue-new-form');
   if (!form) return;
@@ -7,7 +5,6 @@
   function text(name) {
     return form.elements[name].value.replace(/\r\n/g, '\n');
   }
-  // The pickers' hidden inputs, as Alpine drew them from the template's presets.
   function choices() {
     return Array.from(new FormData(form))
       .filter(function (f) { return ['title', 'body', 'csrf_token'].indexOf(f[0]) === -1; })

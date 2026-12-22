@@ -4,23 +4,23 @@ import "strconv"
 
 type RepoListRowData struct {
 	Owner, Name string
-	Description string // omitted on pages that don't show one
+	Description string
 	Private     bool
 	Template    bool
 	Archived    bool
 	Fork        bool
-	Role        string // "Owner", "Collaborator"; empty omits it
+	Role        string
 	RoleClass   string
 	Language    string
-	LangColor   string // CSS colour of the language dot
-	Time        string // pre-formatted, e.g. "Updated 2h ago"
+	LangColor   string
+	Time        string
 	TimeISO     string
 	Topics      []string
 	ShowStats   bool
 	Stars       int
 	Forks       int
-	Commits     int    // zero omits the commit count
-	Query       string // highlights matching words in the name
+	Commits     int
+	Query       string
 	LiAttrs     templ.Attributes
 	// Action sits right-aligned beside the link, outside it, so a button there is not nested in the <a>.
 	Action templ.Component
@@ -143,4 +143,3 @@ func repoLabelClass(variant string) string {
 	}
 	return "bg-muted text-muted-foreground border-border"
 }
-

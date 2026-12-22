@@ -36,8 +36,7 @@ func (r pushRepo) issueState(t *testing.T, number int) string {
 	return state
 }
 
-// awaitClosed waits for issue number to close: the closer runs after the push
-// has been answered.
+// The closer runs after the push has been answered.
 func (r pushRepo) awaitClosed(t *testing.T, number int) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
@@ -144,8 +143,7 @@ func TestReceivePack_DeployKeyPush_ClosesNothing(t *testing.T) {
 	assertStaysOpen(t, r.db, r.id, 1)
 }
 
-// assertStaysOpen checks issue number is still open a while after a push. With
-// no later effect of the same closer run to wait for, it can only wait.
+// With no later effect of the same closer run to wait for, it can only wait.
 func assertStaysOpen(t *testing.T, db *sql.DB, repoID int64, number int) {
 	t.Helper()
 	deadline := time.Now().Add(500 * time.Millisecond)

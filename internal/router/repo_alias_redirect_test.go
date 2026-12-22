@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// aliasEnv is r2Env's public repo "proj" with the former name "oldproj", plus a private repo "secret" formerly "hidden".
 type aliasEnv struct {
 	r2Env
 	aliases *store.RepoAliasStore
@@ -121,7 +120,6 @@ func TestRepoAlias_HTMXGetUsesHXRedirect(t *testing.T) {
 	}
 }
 
-// sameReply compares what a client can see of two responses, minus the per-request values.
 func sameReply(t *testing.T, label string, got, want *httptest.ResponseRecorder) {
 	t.Helper()
 	if got.Code != want.Code {
@@ -186,7 +184,6 @@ func TestRepoAlias_LivePathWinsAndNewRepoAtOldNameIsServed(t *testing.T) {
 	if loc := rr.Header().Get("Location"); loc != "" {
 		t.Errorf("live path redirected to %q", loc)
 	}
-	// A 404 inside a live repo is the handler's own, not an alias miss.
 	wantStatus(t, e.get(http.MethodGet, "/"+o+"/proj/issues/9999", ""), http.StatusNotFound)
 
 	fresh, err := e.svc.Repo.Create(context.Background(), e.owner.id, o, "oldproj", "", false, service.RepoInitOptions{})
@@ -204,7 +201,6 @@ func TestRepoAlias_LivePathWinsAndNewRepoAtOldNameIsServed(t *testing.T) {
 	}
 }
 
-// The web middleware skips git paths; the git handler answers them with its own 301 that keeps the query.
 func TestRepoAlias_GitPathsAreAnsweredByTheGitHandlers(t *testing.T) {
 	e := newAliasEnv(t)
 	rr := e.get(http.MethodGet, "/"+e.owner.name+"/oldproj/info/refs?service=git-upload-pack", "")

@@ -32,14 +32,12 @@ func TestUserStore_NeverZeroActiveSuperadmins(t *testing.T) {
 		t.Errorf("IsLastActiveSuperadmin = %v, %v; want true", last, err)
 	}
 
-	// A suspended superadmin doesn't count as one that remains.
 	other := testutil.SeedSuperadmin(t, db, testutil.UniqueSuffix(t))
 	testutil.Exec(t, db, `UPDATE users SET suspended_at = NOW() WHERE id = $1`, other)
 	if err := users.Demote(ctx, only); !errors.Is(err, store.ErrLastSuperadmin) {
 		t.Errorf("demote with only a suspended other: got %v", err)
 	}
 
-	// Removing someone who isn't an active superadmin never trips the guard.
 	plain := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
 	if _, err := users.Suspend(ctx, plain); err != nil {
 		t.Errorf("suspend plain user: %v", err)
@@ -228,7 +226,6 @@ func TestUserStore_ListForAdmin(t *testing.T) {
 	if got, _ := ids(model.AdminUserFilter{Query: "testadmin_a@"}, 1, 50); !slices.Equal(got, []int64{admin}) {
 		t.Errorf("email prefix = %v", got)
 	}
-	// "_" is a literal here, not LIKE's any-character.
 	if got, _ := ids(model.AdminUserFilter{Query: "testuser_x_"}, 1, 50); !slices.Equal(got, []int64{wild}) {
 		t.Errorf("literal underscore = %v", got)
 	}
@@ -247,7 +244,6 @@ func TestUserStore_ListForAdmin(t *testing.T) {
 	if got, _ := ids(model.AdminUserFilter{TwoFactor: "sideways"}, 1, 50); len(got) != 4 {
 		t.Errorf("unknown 2fa value = %v, want it ignored", got)
 	}
-	// Sorting is by lower-cased name with ties broken by id in the same direction.
 	if got, _ := ids(model.AdminUserFilter{Sort: "username"}, 1, 50); !slices.Equal(got, []int64{admin, plain, suspended, wild}) {
 		t.Errorf("username asc = %v", got)
 	}

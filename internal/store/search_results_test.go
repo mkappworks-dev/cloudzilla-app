@@ -114,7 +114,6 @@ func TestSearchUsersAndOrgs_KeepStopWordsInMixedQueries(t *testing.T) {
 	}
 }
 
-// A result row links to /{owner}/{repo}/issues/{n}, so the store has to say which repo it is in.
 func TestSearchIssuesAndPulls_CarryTheirRepo(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })

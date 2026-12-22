@@ -13,7 +13,6 @@ import (
 
 const notificationCols = `id, user_id, actor_id, actor_name, type, COALESCE(repo_id, 0), repo_name, owner_name, subject_id, subject_url, subject_title, COALESCE(subject_kind, ''), read, created_at`
 
-// Inbox filters for ListThreadPage and CountThreads.
 const (
 	NotifFilterInbox  = "inbox"
 	NotifFilterUnread = "unread"
@@ -21,7 +20,7 @@ const (
 	NotifFilterSaved  = "saved"
 )
 
-// filterClause returns a fixed SQL fragment, never one built from input; an unknown filter means inbox.
+// Always a fixed SQL fragment, never one built from input.
 func filterClause(filter string) string {
 	switch filter {
 	case NotifFilterUnread:
@@ -34,7 +33,6 @@ func filterClause(filter string) string {
 	return ""
 }
 
-// Inbox reasons for ListThreadPage and CountThreads; empty means any.
 const (
 	NotifReasonMention         = "mention"
 	NotifReasonReviewRequested = "review_requested"
@@ -42,9 +40,8 @@ const (
 	NotifReasonSubscribed      = "subscribed"
 )
 
-// reasonClause returns a fixed SQL fragment on alias n, never one built from input; an unknown
-// reason means any. Mention is a property of the notification; the others are the user's standing
-// on the thread now, not when the notification was sent.
+// Always a fixed SQL fragment, never one built from input. Mention is a property of the notification; the others are the
+// user's standing on the thread now, not when the notification was sent.
 func reasonClause(reason string) string {
 	switch reason {
 	case NotifReasonMention:
@@ -68,16 +65,13 @@ func reasonClause(reason string) string {
 	return ""
 }
 
-// subjectVisible is a predicate on alias n for the user ID in placeholder u: false for a private issue issueVisibleTo
-// keeps from them. Create-time checks are not enough, since a role can be lost and an issue made private later.
+// Create-time checks are not enough, since a role can be lost and an issue made private later.
 func subjectVisible(n, u string) string {
 	return `NOT EXISTS (SELECT 1 FROM issues si WHERE ` + n + `.subject_kind = 'issue' AND si.repo_id = ` + n + `.repo_id
 		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)`
 }
 
-// repoVisible is a predicate on alias n for the user ID in placeholder u: true for a notification that names no
-// repository, one whose repository readableBy lets them read, and a transfer still offered to them, whose repository
-// they can't read until they accept.
+// A transfer still offered to the user stays visible, since they can't read its repository until they accept.
 func repoVisible(n, u string) string {
 	return `(` + n + `.repo_id IS NULL
 		OR EXISTS (SELECT 1 FROM repositories nr WHERE nr.id = ` + n + `.repo_id AND ` + readableBy("nr", u) + `)
@@ -92,10 +86,8 @@ func inboxVisible(n, u string) string {
 	return `(` + subjectVisible(n, u) + ` AND (` + n + `.type = 'token_revoked' OR ` + repoVisible(n, u) + `))`
 }
 
-// NotificationStore provides database operations for in-app notifications.
 type NotificationStore struct{ db *sql.DB }
 
-// NewNotificationStore creates a NotificationStore backed by the given database.
 func NewNotificationStore(db *sql.DB) *NotificationStore { return &NotificationStore{db: db} }
 
 func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) error {
@@ -131,8 +123,7 @@ func (s *NotificationStore) ListByUser(ctx context.Context, userID int64) ([]mod
 	return notifs, rows.Err()
 }
 
-// CountUnread counts threads with an unread notification, the number the inbox shows as Unread, so the header bell
-// and the page it opens agree.
+// Counts threads, the number the inbox shows as Unread, so the header bell and the page it opens agree.
 func (s *NotificationStore) CountUnread(ctx context.Context, userID int64) (int, error) {
 	return s.CountThreads(ctx, userID, NotifFilter{State: NotifFilterUnread})
 }
@@ -145,8 +136,7 @@ func (s *NotificationStore) MarkRead(ctx context.Context, id, userID int64) erro
 	return err
 }
 
-// ListUnreadReadable returns userID's unread notifications for the digest. Unlike the inbox, it leaves out a revoked
-// token whose repository the user can no longer read.
+// For the digest. Unlike the inbox, it leaves out a revoked token whose repository the user can no longer read.
 func (s *NotificationStore) ListUnreadReadable(ctx context.Context, userID int64) ([]model.Notification, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT n.id, n.user_id, n.actor_id, n.actor_name, n.type, COALESCE(n.repo_id, 0), n.repo_name, n.owner_name, n.subject_id, n.subject_url, n.subject_title, COALESCE(n.subject_kind, ''), n.read, n.created_at
@@ -178,7 +168,6 @@ func (s *NotificationStore) MarkAllRead(ctx context.Context, userID int64) error
 	return err
 }
 
-// inPlaceholders returns "$start,$start+1,..." for ids and the ids as query args.
 func inPlaceholders(start int, ids []int64) (string, []any) {
 	ph := make([]string, len(ids))
 	args := make([]any, len(ids))
@@ -189,9 +178,8 @@ func inPlaceholders(start int, ids []int64) (string, []any) {
 	return strings.Join(ph, ","), args
 }
 
-// MarkDone marks read the given notifications and, for each that names a thread, the thread's older
-// ones: the group its inbox row stood for. A newer notification, which arrived after the row was
-// shown, stays unread. Ids that belong to another user are ignored.
+// Also marks a thread's older notifications: the group its inbox row stood for. A newer one, which arrived after the row
+// was shown, stays unread.
 func (s *NotificationStore) MarkDone(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -212,7 +200,6 @@ func (s *NotificationStore) MarkDone(ctx context.Context, userID int64, ids []in
 	return nil
 }
 
-// MarkUnread marks userID's notifications among ids unread. Ids that belong to another user are ignored.
 func (s *NotificationStore) MarkUnread(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -228,8 +215,8 @@ func (s *NotificationStore) MarkUnread(ctx context.Context, userID int64, ids []
 	return nil
 }
 
-// ThreadHeadIDs returns the id of the newest notification in each group ListThreadPage pages through,
-// newest group first: what "select all" stands for when the groups outnumber a page.
+// One id per group ListThreadPage pages through, newest group first: what "select all" stands for when the
+// groups outnumber a page.
 func (s *NotificationStore) ThreadHeadIDs(ctx context.Context, userID int64, f NotifFilter) ([]int64, error) {
 	inner, args := threadRows(f, userID)
 	rows, err := s.db.QueryContext(ctx,
@@ -256,15 +243,12 @@ func (s *NotificationStore) ThreadHeadIDs(ctx context.Context, userID int64, f N
 	return ids, rows.Err()
 }
 
-// NotificationThread identifies the issue, pull request or discussion a notification is about.
 type NotificationThread struct {
 	RepoID int64
 	Kind   string
 	Number int64
 }
 
-// ThreadsOf returns the distinct threads of userID's notifications among ids. Rows without a
-// subject_kind (repo_transfer, unclassifiable mentions) name no thread and are left out.
 func (s *NotificationStore) ThreadsOf(ctx context.Context, userID int64, ids []int64) ([]NotificationThread, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -291,8 +275,6 @@ func (s *NotificationStore) ThreadsOf(ctx context.Context, userID int64, ids []i
 	return threads, rows.Err()
 }
 
-// MarkThreadsRead marks read every unread notification of userID on the threads of the notifications
-// among ids, selected or not. Ids that aren't userID's or have no subject_kind select no thread.
 func (s *NotificationStore) MarkThreadsRead(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -312,14 +294,11 @@ func (s *NotificationStore) MarkThreadsRead(ctx context.Context, userID int64, i
 	return nil
 }
 
-// savedThread is a fixed predicate: alias n's notification belongs to a thread its user saved.
 func savedThread(n string) string {
 	return `EXISTS (SELECT 1 FROM saved_threads st WHERE st.user_id = ` + n + `.user_id AND st.repo_id = ` + n + `.repo_id
 		AND st.kind = ` + n + `.subject_kind AND st.number = ` + n + `.subject_id)`
 }
 
-// SaveThreads saves the threads of userID's notifications among ids, selected or not. Ids that aren't userID's, and
-// rows with no thread, save nothing; saving a saved thread is a no-op.
 func (s *NotificationStore) SaveThreads(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -353,14 +332,11 @@ func (s *NotificationStore) UnsaveThreads(ctx context.Context, userID int64, ids
 	return nil
 }
 
-// NotifFilter narrows the inbox. State is one of the NotifFilter* constants (empty means inbox); Reason one of the
-// NotifReason* values; Repo is "owner/name"; Text is a case-insensitive substring of the subject, repository or actor.
 type NotifFilter struct {
 	State, Reason, Repo, Text string
 }
 
-// threadRows selects userID's notifications matching f, with solo set to the id of a row that names no thread so it
-// never merges with another. The statement's arguments are userID, then the filter's.
+// solo is the id of a row that names no thread, so it never merges with another.
 func threadRows(f NotifFilter, userID int64) (string, []any) {
 	args := []any{userID}
 	q := `SELECT n.*, CASE WHEN n.subject_kind IS NULL THEN n.id END AS solo
@@ -378,8 +354,7 @@ func threadRows(f NotifFilter, userID int64) (string, []any) {
 	return q, args
 }
 
-// ListThreadPage returns one page of userID's notification groups, newest first. Filter and reason
-// pick the notifications before grouping, so a group counts only its matching ones.
+// Filter and reason pick the notifications before grouping, so a group counts only its matching ones.
 func (s *NotificationStore) ListThreadPage(ctx context.Context, userID int64, f NotifFilter, limit, offset int) ([]model.NotificationGroup, error) {
 	inner, args := threadRows(f, userID)
 	lim, off := "$"+strconv.Itoa(len(args)+1), "$"+strconv.Itoa(len(args)+2)
@@ -409,7 +384,6 @@ func (s *NotificationStore) ListThreadPage(ctx context.Context, userID int64, f 
 	return groups, rows.Err()
 }
 
-// CountThreads counts the groups ListThreadPage pages through.
 func (s *NotificationStore) CountThreads(ctx context.Context, userID int64, f NotifFilter) (int, error) {
 	var count int
 	inner, args := threadRows(f, userID)
@@ -423,8 +397,6 @@ func (s *NotificationStore) CountThreads(ctx context.Context, userID int64, f No
 	return count, nil
 }
 
-// renameNotificationText relabels the notifications of repoID and moves the
-// /oldOwner/oldName prefix of their subject_url to newOwner/newName.
 func renameNotificationText(ctx context.Context, x dbExec, repoID int64, oldOwner, oldName, newOwner, newName string) error {
 	if _, err := x.ExecContext(ctx,
 		`UPDATE notifications SET owner_name = $2, repo_name = $3,
@@ -439,9 +411,7 @@ func renameNotificationText(ctx context.Context, x dbExec, repoID int64, oldOwne
 	return nil
 }
 
-// DeleteReadBefore deletes up to limit read notifications created before
-// cutoff and returns how many it deleted. There is no read_at, so age is the
-// notification's own.
+// There is no read_at, so age is the notification's own.
 func (s *NotificationStore) DeleteReadBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM notifications WHERE id IN (
@@ -471,7 +441,6 @@ func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) 
 	return out, rows.Err()
 }
 
-// IssueHiddenFrom reports whether the repo's issue number is a private issue that issueVisibleTo keeps from the user.
 func (s *NotificationStore) IssueHiddenFrom(ctx context.Context, repoID, number, userID int64) (bool, error) {
 	var hidden bool
 	err := s.db.QueryRowContext(ctx,

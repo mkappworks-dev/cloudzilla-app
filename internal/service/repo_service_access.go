@@ -54,9 +54,7 @@ func (s *RepoService) CanWrite(ctx context.Context, repo *model.Repository, user
 	return adminmode.Override(ctx, userID)
 }
 
-// CanManage returns true for the repo owner, org owner, or an admin by collaborator role or team grant.
-// Grants access to manage collaborators, settings, branch protection, deploy keys, etc.
-// Does NOT grant transfer, delete or the admin role — use IsOwner for those.
+// Does not grant transfer, delete or the admin role: use IsOwner for those.
 func (s *RepoService) CanManage(ctx context.Context, repo *model.Repository, userID int64) bool {
 	if s.ownsOrdinarily(ctx, repo, userID) {
 		return true
@@ -67,7 +65,7 @@ func (s *RepoService) CanManage(ctx context.Context, repo *model.Repository, use
 	return adminmode.Override(ctx, userID)
 }
 
-// WouldManage is CanManage without recording an admin-mode use, for a page that only shows what the viewer could do.
+// Doesn't record an admin-mode use, for a page that only shows what the viewer could do.
 func (s *RepoService) WouldManage(ctx context.Context, repo *model.Repository, userID int64) bool {
 	if s.ownsOrdinarily(ctx, repo, userID) {
 		return true
@@ -78,16 +76,13 @@ func (s *RepoService) WouldManage(ctx context.Context, repo *model.Repository, u
 	return adminmode.Active(ctx, userID)
 }
 
-// ListManagers returns the ids of the users CanManage admits on repo, except a superadmin passing only through admin mode.
+// Leaves out a superadmin passing only through admin mode.
 func (s *RepoService) ListManagers(ctx context.Context, repo *model.Repository) ([]int64, error) {
 	return s.repos.ListManagerIDs(ctx, repo)
 }
 
-// IsOwner returns true only for the owner of a personal repo or an owner of
-// an org repo's org; having created an org repo counts for nothing.
-// Used for destructive operations: transfer, delete, archive, unarchive, template toggle,
-// and for granting, changing or removing the admin role.
-// A superadmin in admin mode passes too, for themselves only.
+// Having created an org repo counts for nothing. Guards destructive operations and granting, changing or removing the
+// admin role.
 func (s *RepoService) IsOwner(ctx context.Context, repo *model.Repository, userID int64) bool {
 	return s.ownsOrdinarily(ctx, repo, userID) || adminmode.Override(ctx, userID)
 }
@@ -116,8 +111,6 @@ func (s *RepoService) ListCollaborators(ctx context.Context, repoID int64) ([]mo
 	return perms, nil
 }
 
-// ListAssignable lists who can be assigned or asked to review on repo: direct collaborators and, through teams, the
-// members of teams that can write.
 func (s *RepoService) ListAssignable(ctx context.Context, repo *model.Repository) ([]model.Permission, error) {
 	perms, err := s.repos.ListAssignable(ctx, repo.ID, repo.OrgID)
 	if err != nil {
@@ -134,7 +127,6 @@ var (
 	ErrAdminRoleOwnerOnly      = errors.New("only the repository owner can grant, change or remove the admin role")
 )
 
-// AddCollaborator grants username role on repo, or changes the role they hold.
 func (s *RepoService) AddCollaborator(ctx context.Context, repo *model.Repository, requestingUserID int64, username string, role string) error {
 	switch model.Role(role) {
 	case model.RoleReader, model.RoleWriter, model.RoleAdmin:
@@ -158,9 +150,8 @@ func (s *RepoService) RemoveCollaborator(ctx context.Context, repo *model.Reposi
 	return s.repos.RemovePermission(ctx, repo.ID, userID)
 }
 
-// checkAdminRoleChange lets only an owner give userID the admin role, or change
-// or remove one userID holds; an empty newRole is a removal. An admin who could
-// appoint admins could plant a second account that outlives their own removal.
+// An admin who could appoint admins could plant a second account that outlives their own removal. An empty newRole is a
+// removal.
 func (s *RepoService) checkAdminRoleChange(ctx context.Context, repo *model.Repository, requestingUserID, userID int64, newRole model.Role) error {
 	if s.IsOwner(ctx, repo, requestingUserID) {
 		return nil

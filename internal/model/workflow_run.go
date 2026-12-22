@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// CIStatus is the state of a Run, Job or Step. A Run is never skipped, a Step is never waiting.
+// A Run is never skipped, a Step is never waiting.
 type CIStatus string
 
 const (
@@ -15,7 +15,6 @@ const (
 	CIStatusSkipped   CIStatus = "skipped"
 )
 
-// Finished reports whether the status is final.
 func (s CIStatus) Finished() bool {
 	switch s {
 	case CIStatusSuccess, CIStatusFailure, CIStatusCancelled, CIStatusSkipped:
@@ -81,7 +80,6 @@ type WorkflowJob struct {
 	FinishedAt    *time.Time `db:"finished_at"`
 }
 
-// WorkflowArtifactSpec is a job-level artifacts entry.
 type WorkflowArtifactSpec struct {
 	Name string `json:"name"`
 	Path string `json:"path"`
@@ -105,7 +103,7 @@ type WorkflowStep struct {
 	LastLine   int               `db:"log_last_line"`
 }
 
-// RunFilter narrows the runs list. Empty fields match everything; Event "manual" is a workflow_dispatch Run.
+// Event "manual" is a workflow_dispatch Run.
 type RunFilter struct {
 	WorkflowPath string
 	Branch       string
@@ -113,7 +111,6 @@ type RunFilter struct {
 	Event        string
 }
 
-// RunFacets are the values the runs list can filter by: what the repo's Runs actually used.
 type RunFacets struct {
 	Workflows []RunWorkflow
 	Branches  []string

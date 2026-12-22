@@ -36,7 +36,6 @@ func TestPageLoginSubmit_WrongPassword_KeepsEmailAndMarksPassword(t *testing.T) 
 	}
 }
 
-// The browser validates these too, but a POST without it must not slip through.
 func TestPageRegisterSubmit_ServerChecksEmailAndPassword(t *testing.T) {
 	for _, tc := range []struct {
 		name, email, password, want, field string

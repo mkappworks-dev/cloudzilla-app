@@ -21,11 +21,9 @@ const (
 	wikiMaxQuery      = 200
 	wikiMinWord       = 2
 	wikiSnippetLen    = 160
-	// wikiSnippetLead is how much of the line a snippet keeps before the match.
-	wikiSnippetLead = 60
+	wikiSnippetLead   = 60
 )
 
-// WikiTextSegment is a run of plain text; Match marks a run that matched the query.
 type WikiTextSegment struct {
 	Text  string
 	Match bool
@@ -35,26 +33,18 @@ type WikiSearchHit struct {
 	Slug          string
 	Title         string
 	TitleSegments []WikiTextSegment
-	// Snippet is the first matching line after the title, cut around the match.
-	Snippet []WikiTextSegment
-	Matches int
-	// TitleMatch is true when a word matched the title or the slug.
-	TitleMatch bool
-	// LastEdit is nil when the history could not be read.
-	LastEdit *WikiRevision
+	Snippet       []WikiTextSegment
+	Matches       int
+	TitleMatch    bool
+	LastEdit      *WikiRevision
 }
 
 type WikiSearchResult struct {
-	// Query is the trimmed query, cut at wikiMaxQuery characters.
 	Query string
 	Hits  []WikiSearchHit
-	// Pages counts the wiki's pages, so an empty wiki can be told from no matches.
 	Pages int
 }
 
-// WikiSearch matches every word of query, ignoring case, against each HEAD page's
-// slug and Markdown. There is no index: pages are read per request, skipping blobs
-// over 1 MiB.
 func (s *CodeService) WikiSearch(ctx context.Context, owner, repoName, query string) (WikiSearchResult, error) {
 	query = strings.TrimSpace(query)
 	if utf8.RuneCountInString(query) > wikiMaxQuery {

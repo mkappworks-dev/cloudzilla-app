@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// RequireSetup redirects every request to /setup until the instance is configured, except the setup page, invite links, and static assets.
 func RequireSetup(svc *service.SiteSettingService) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

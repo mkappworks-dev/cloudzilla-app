@@ -15,8 +15,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
-// InitBareRepo creates a bare repo at dir for a test to push into over
-// go-git's file transport.
 func InitBareRepo(t *testing.T, dir string) *gogit.Repository {
 	t.Helper()
 	repo, err := gogit.PlainInit(dir, true)
@@ -37,21 +35,18 @@ func InitBareRepo(t *testing.T, dir string) *gogit.Repository {
 	return repo
 }
 
-// WriteCommit stores a commit of an empty tree with the given parents.
 func WriteCommit(t *testing.T, st storer.EncodedObjectStorer, msg string, parents ...plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	sig := object.Signature{Name: "Tester", Email: "tester@example.com", When: time.Unix(0, 0).UTC()}
 	return WriteCommitBy(t, st, sig, msg, parents...)
 }
 
-// WriteCommitBy is WriteCommit with sig as the author and committer.
 func WriteCommitBy(t *testing.T, st storer.EncodedObjectStorer, sig object.Signature, msg string, parents ...plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	tree := writeObject(t, st, &object.Tree{})
 	return writeObject(t, st, &object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: parents})
 }
 
-// PackAll is a pack of every object in st: what a client that holds them pushes.
 func PackAll(t *testing.T, st storer.EncodedObjectStorer) []byte {
 	t.Helper()
 	iter, err := st.IterEncodedObjects(plumbing.AnyObject)
@@ -83,10 +78,9 @@ func writeObject(t *testing.T, st storer.EncodedObjectStorer, o object.Object) p
 	return h
 }
 
-// PushDuringCommit lands a push on ref after commit has read the branch but
-// before it moves it. It holds go-git's own lock on the loose ref file while
-// commit runs, waits for commit to write a commit on top of from, then moves
-// ref to to (the "pushed" commit, itself a child of from) and lets commit finish.
+// Lands a push on ref after commit has read the branch but before it moves it: it holds go-git's own lock on the loose
+// ref file while commit runs, waits for commit to write a commit on top of from, then moves ref to to (itself a child
+// of from) and lets commit finish.
 func PushDuringCommit(t *testing.T, gitDir string, ref plumbing.ReferenceName, from, to plumbing.Hash, commit func()) {
 	t.Helper()
 	f, err := osfs.New(gitDir).OpenFile(ref.String(), os.O_RDWR, 0)
@@ -120,8 +114,6 @@ func PushDuringCommit(t *testing.T, gitDir string, ref plumbing.ReferenceName, f
 	<-done
 }
 
-// awaitChildCommit reports whether a commit other than exclude, with parent as
-// its first parent, appears while commit is still running.
 func awaitChildCommit(gitDir string, parent, exclude plumbing.Hash, done <-chan struct{}) bool {
 	deadline := time.After(10 * time.Second)
 	for {

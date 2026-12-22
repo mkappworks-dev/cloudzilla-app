@@ -1,4 +1,3 @@
-# ── Stage 1: Build ──────────────────────────────────────────────────────────
 FROM golang:1.27-alpine AS builder
 
 # libstdc++ and libgcc: the Tailwind CLI's musl build links them dynamically
@@ -7,7 +6,7 @@ RUN apk add --no-cache make curl libstdc++ libgcc
 WORKDIR /app
 COPY . .
 
-# Download Tailwind CLI (arch-aware, pinned version; musl builds for Alpine) and build CSS
+# The musl builds, since this stage runs on Alpine.
 RUN ARCH=$(uname -m) && \
     if [ "$ARCH" = "aarch64" ]; then TW=tailwindcss-linux-arm64-musl; else TW=tailwindcss-linux-x64-musl; fi && \
     mkdir -p bin cmd/server/frontend/static && \
@@ -16,19 +15,16 @@ RUN ARCH=$(uname -m) && \
     chmod +x bin/tailwindcss && \
     bin/tailwindcss -i tailwind/input.css -o cmd/server/frontend/static/main.css --minify
 
-# Download mermaid.min.js and htmx.min.js for embedding
 RUN curl -sL https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.min.js \
       -o cmd/server/frontend/static/mermaid.min.js && \
     curl -sL https://unpkg.com/htmx.org@4.0.0/dist/htmx.min.js \
       -o cmd/server/frontend/htmx.min.js
 
-# Build Go binaries — fully static, stripped
 # Declared here, not at the top: a new VERSION re-runs every RUN after the ARG.
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/cloudzilla ./cmd/server/. && \
     CGO_ENABLED=0 go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/cz-admin ./cmd/cz-admin/.
 
-# ── Stage 2: Runtime ─────────────────────────────────────────────────────────
 FROM alpine:3.24
 
 # ca-certificates: needed for Google OAuth outbound HTTPS

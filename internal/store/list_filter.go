@@ -5,35 +5,26 @@ import (
 	"strings"
 )
 
-// ListFilter narrows and pages a repo's issue or pull request list. Names match case-insensitively.
 type ListFilter struct {
 	Text        string
 	Author      string
 	Assignee    string
-	Labels      []string // all must match
-	Milestone   string   // title
+	Labels      []string
+	Milestone   string
 	MilestoneID int64
-	No          []string // "label", "milestone", "assignee"
-	// Sort is "oldest", "updated" or "comments"; anything else is newest first.
-	Sort string
-	// State is "open"/"closed" for issues. For pulls it is "open" (drafts included), "ready" (open, not draft), "draft",
-	// "merged" or "closed".
-	State string
-	// CloseReason is "completed" or "not_planned" and implies closed; issues only.
+	No          []string
+	Sort        string
+	// For pulls "open" includes drafts and "ready" excludes them.
+	State       string
 	CloseReason string
-	// Review is a pull request review state: "none", "required", "approved" or "changes_requested".
-	Review string
-	// CI is "passing", "failing" or "pending" on the head commit's statuses, or "none" for a head with no statuses.
-	CI string
-	// Reviewer is a username with a pending review request; pull requests only.
-	Reviewer string
-	// Mentions is a username mentioned in a comment.
-	Mentions string
-	// Repo is "owner/name". Only the account list queries, which join repositories as "r", honour it.
-	Repo string
-	// ReviewRequired is what each base branch's protection rule demands of reviews; absent means nothing.
+	Review      string
+	CI          string
+	Reviewer    string
+	Mentions    string
+	// Only the account list queries, which join repositories as "r", honour it.
+	Repo           string
 	ReviewRequired map[string]ReviewRequirement
-	// NoMatch short-circuits to an empty result, for a qualifier that cannot match, such as @me when signed out.
+	// For a qualifier that cannot match, such as @me when signed out.
 	NoMatch bool
 	// Limit 0 means no limit.
 	Limit, Offset int
@@ -57,7 +48,7 @@ func (b *listBuilder) arg(v any) string {
 	return "$" + strconv.Itoa(len(b.args))
 }
 
-// where returns the filter's predicates, ANDed by the caller. The table's users row must be aliased "u".
+// The table's users row must be aliased "u".
 func (f ListFilter) where(t listTable, b *listBuilder) []string {
 	a := t.alias
 	var w []string
@@ -134,13 +125,11 @@ func (f ListFilter) orderBy(t listTable) string {
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// escapeLike makes s literal inside a LIKE pattern whose escape character is a backslash.
 func escapeLike(s string) string {
 	return likeEscaper.Replace(s)
 }
 
-// ciPredicate matches the combined state CombineStates gives the pull request's head commit: any error or failure is
-// failing, else any pending is pending, else every status passing. "none" is a head with no statuses at all.
+// Mirrors CombineStates on the pull request's head commit.
 func ciPredicate(ci string) string {
 	const statuses = `FROM commit_statuses cs WHERE cs.repo_id = pr.repo_id AND cs.sha = pr.head_sha`
 	switch ci {

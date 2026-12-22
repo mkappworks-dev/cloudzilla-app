@@ -98,9 +98,7 @@ templ Blame(data view.BlameData) {
 	}
 }
 
-// commitHashFor returns the full SHA when available, falling back to the
-// short SHA. chi accepts partial SHAs at /commit/{sha}, so the fallback is
-// still functional.
+// chi accepts partial SHAs at /commit/{sha}, so the short-SHA fallback still works.
 func commitHashFor(line service.BlameLine) string {
 	if line.FullHash != "" {
 		return line.FullHash

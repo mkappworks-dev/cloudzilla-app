@@ -1,7 +1,7 @@
 package components
 
-// BrowseAtCommit links to the tree at a commit. The caption shows on keyboard focus too, since the glyph alone does
-// not say what the link does and title appears only on hover.
+// The caption shows on keyboard focus too, since the glyph alone does not say what the link does and title appears only on
+// hover.
 templ BrowseAtCommit(href string) {
 	<a href={ templ.SafeURL(href) } class={ "group relative", IconControlClass, "h-7 w-7" } aria-label="Browse files at this commit">
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>

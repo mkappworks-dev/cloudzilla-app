@@ -116,7 +116,7 @@ func TestCheckWebhookURL(t *testing.T) {
 	for _, tc := range []struct {
 		url        string
 		allowLocal bool
-		wantReason string // "" means accepted
+		wantReason string
 	}{
 		{"http://8.8.8.8/hook", false, ""},
 		{"https://[2606:4700:4700::1111]/hook", false, ""},

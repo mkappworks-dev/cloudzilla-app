@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// CommentService manages issue and PR comment creation, editing, and deletion.
 type CommentService struct {
 	comments *store.CommentStore
 	mentions *store.MentionStore
@@ -20,7 +19,6 @@ type CommentService struct {
 	teams    *TeamService
 }
 
-// NewCommentService creates a CommentService backed by the given stores.
 func NewCommentService(
 	comments *store.CommentStore,
 	mentions *store.MentionStore,
@@ -39,13 +37,11 @@ func NewCommentService(
 	}
 }
 
-// WithTeamMentions makes an @org/team mention notify the team's members.
 func (s *CommentService) WithTeamMentions(teams *TeamService) *CommentService {
 	s.teams = teams
 	return s
 }
 
-// WithThreadSubscriptions makes participation subscribe the user to the thread.
 func (s *CommentService) WithThreadSubscriptions(t threadAutoSubscriber) *CommentService {
 	s.threads = t
 	return s
@@ -118,8 +114,7 @@ func (s *CommentService) CountByIssueIDs(ctx context.Context, issueIDs []int64) 
 	return s.comments.CountByIssueIDs(ctx, issueIDs)
 }
 
-// processMentions notifies the users and team members a comment @-mentions, once each, and records them as mentioned.
-// Errors are dropped: mentions are best-effort. subjectNumber is the repo-scoped issue or PR number.
+// Errors are dropped: mentions are best-effort.
 func (s *CommentService) processMentions(ctx context.Context, repo model.Repository, c *model.Comment, subjectNumber int, actorID int64, actorName string) {
 	usernames, teams := parseMentions(c.Body)
 	if len(usernames) == 0 && len(teams) == 0 {
@@ -146,7 +141,7 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 	for _, t := range teams {
 		members, err := s.teamMembers(ctx, t, actorID)
 		if err != nil {
-			// Not a team the author can see: read it the way it was read before teams, as a mention of the user.
+			// Not a team the author can see: read it as a mention of the user.
 			usernames = append(usernames, t.Org)
 			continue
 		}
@@ -169,8 +164,7 @@ func (s *CommentService) teamMembers(ctx context.Context, t TeamMention, actorID
 	return s.teams.MentionedMembers(ctx, t, actorID)
 }
 
-// subjectTitle is the title of the issue or pull request c is on; a failed lookup leaves it empty, and the inbox then
-// names the thread by kind and number.
+// A failed lookup leaves the title empty, and the inbox then names the thread by kind and number.
 func (s *CommentService) subjectTitle(ctx context.Context, c *model.Comment) string {
 	switch {
 	case c.IssueID != nil:

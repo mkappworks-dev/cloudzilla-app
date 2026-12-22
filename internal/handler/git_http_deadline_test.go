@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// lateWriter holds back a response's first byte until the server's deadlines have passed, as a large pack does.
 type lateWriter struct {
 	http.ResponseWriter
 	waited bool

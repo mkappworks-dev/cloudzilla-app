@@ -66,8 +66,7 @@ func manifestInvalid(msg string) *RegistryError {
 	return regErr(http.StatusBadRequest, RegCodeManifestInvalid, msg)
 }
 
-// parseManifest reads what a manifest of the given Content-Type names. Foreign layers, which carry URLs, are not
-// stored by the registry and so need no link.
+// Foreign layers, which carry URLs, are not stored by the registry and so need no link.
 func parseManifest(mediaType string, content []byte) (store.ManifestRecord, *manifestDoc, error) {
 	var doc manifestDoc
 	if err := json.Unmarshal(content, &doc); err != nil {
@@ -125,8 +124,7 @@ func parseManifest(mediaType string, content []byte) (store.ManifestRecord, *man
 	return rec, &doc, nil
 }
 
-// platformOf is "os/arch[/variant]" for a child that names one. Attestation children are "unknown/unknown" and are not
-// a platform anyone pulls.
+// Attestation children are "unknown/unknown", which is not a platform anyone pulls.
 func platformOf(d descriptor) string {
 	if d.Platform == nil || d.Platform.OS == "" || d.Platform.Architecture == "" || d.Platform.OS == "unknown" {
 		return ""
@@ -143,8 +141,6 @@ func sha256Digest(b []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// PutManifest stores the manifest pushed to name at ref (a tag or a digest) and returns its digest and its subject
-// digest, which is empty for a manifest without one.
 func (s *RegistryService) PutManifest(ctx context.Context, userID int64, name, ref, mediaType string, body io.Reader) (digest, subject string, err error) {
 	isDigest := strings.Contains(ref, ":")
 	if isDigest && !ValidBlobDigest(ref) {
@@ -201,8 +197,7 @@ func (s *RegistryService) PutManifest(ctx context.Context, userID int64, name, r
 	return rec.Digest, rec.Subject, nil
 }
 
-// targetForPut resolves the package a manifest is pushed to, checks that it holds what the manifest names and, for a
-// pending package when link is set, links it. With link unset a package still pending is a lost race, not retried again.
+// With link unset a package still pending is a lost race, not retried again.
 func (s *RegistryService) targetForPut(ctx context.Context, userID int64, name string, rec store.ManifestRecord, doc *manifestDoc, link bool) (uploadTarget, error) {
 	t, err := s.writeTarget(ctx, userID, name, true)
 	if err != nil {
@@ -222,7 +217,6 @@ func (s *RegistryService) targetForPut(ctx context.Context, userID int64, name s
 	return t, s.linkPending(ctx, userID, t, name, doc)
 }
 
-// unlinked returns the first blob or child the package does not hold, or "".
 func (s *RegistryService) unlinked(ctx context.Context, packageID int64, rec store.ManifestRecord) (string, error) {
 	blobs, err := s.registry.LinkedBlobs(ctx, packageID, rec.Blobs)
 	if err != nil {
@@ -245,21 +239,18 @@ func (s *RegistryService) unlinked(ctx context.Context, packageID int64, rec sto
 	return "", nil
 }
 
-// Manifest is a stored manifest as a pull returns it.
 type Manifest struct {
 	ID        int64
 	PackageID int64
-	// Tag is the tag the pull named, empty for a pull by digest.
 	Tag       string
 	Digest    string
 	MediaType string
 	Content   []byte
-	// Platforms is "os/arch[/variant]" for each platform an index names; empty for an image manifest.
 	Platforms []string
 }
 
-// GetManifest returns the manifest at ref (a tag or a digest). A non-empty accept that excludes the stored media
-// type answers MANIFEST_UNKNOWN, as a client that can't read the type would otherwise misparse the bytes.
+// A client that can't read the stored media type would misparse the bytes, so an accept that excludes it answers
+// MANIFEST_UNKNOWN.
 func (s *RegistryService) GetManifest(ctx context.Context, userID int64, name, ref string, accept []string) (*Manifest, error) {
 	t, err := s.readTarget(ctx, userID, name)
 	if err != nil {
@@ -313,8 +304,6 @@ func acceptsMediaType(accept []string, mediaType string) bool {
 	return !any
 }
 
-// DeleteManifest deletes the manifest at digest with its tags, or only the tag when ref names one. An index child
-// cannot be deleted while an index names it.
 func (s *RegistryService) DeleteManifest(ctx context.Context, userID int64, name, ref string) error {
 	isDigest := strings.Contains(ref, ":")
 	if isDigest && !ValidBlobDigest(ref) {
@@ -346,8 +335,7 @@ func (s *RegistryService) DeleteManifest(ctx context.Context, userID int64, name
 	return nil
 }
 
-// DeleteBlob unlinks the blob from the package unless a manifest of it still names the blob. The object stays for
-// the sweep, which deletes it once no package links it.
+// The object stays for the sweep, which deletes it once no package links it.
 func (s *RegistryService) DeleteBlob(ctx context.Context, userID int64, name, digest string) error {
 	if !ValidBlobDigest(digest) {
 		return errDigestInvalid()
@@ -373,8 +361,7 @@ func (s *RegistryService) DeleteBlob(ctx context.Context, userID int64, name, di
 	return nil
 }
 
-// Referrers returns the package's manifests whose subject is subject. An unknown subject is an empty list, never an
-// error: the subject may be pushed later, or live in another registry.
+// An unknown subject is an empty list, never an error: the subject may be pushed later, or live in another registry.
 func (s *RegistryService) Referrers(ctx context.Context, userID int64, name, subject, artifactType string) ([]store.Referrer, error) {
 	if !ValidBlobDigest(subject) {
 		return nil, errDigestInvalid()
@@ -390,7 +377,7 @@ func (s *RegistryService) Referrers(ctx context.Context, userID int64, name, sub
 	return s.registry.Referrers(ctx, t.packageID, subject, artifactType)
 }
 
-// ListTags returns up to limit tags after last, in byte order, and whether more follow. A negative limit lists all.
+// A negative limit lists all tags.
 func (s *RegistryService) ListTags(ctx context.Context, userID int64, name, last string, limit int) ([]string, bool, error) {
 	t, err := s.readTarget(ctx, userID, name)
 	if err != nil {

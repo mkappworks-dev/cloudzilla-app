@@ -16,7 +16,7 @@ type tagKey struct {
 	name      string
 }
 
-// pullCounter batches manifest downloads in memory; a crash loses the batch, which decision 18 accepts.
+// Batches manifest downloads in memory; losing the batch in a crash is accepted.
 type pullCounter struct {
 	mu        sync.Mutex
 	manifests map[int64]int64
@@ -45,7 +45,7 @@ func (c *pullCounter) take() (map[int64]int64, map[tagKey]int64) {
 	return manifests, tags
 }
 
-// CountPull records one download of m. Callers pass only a GET: a HEAD, a blob read or a miss is not a pull.
+// Callers pass only a GET: a HEAD, a blob read or a miss is not a pull.
 func (s *RegistryService) CountPull(m *Manifest) {
 	tags := map[tagKey]int64{}
 	if m.Tag != "" {
@@ -54,7 +54,6 @@ func (s *RegistryService) CountPull(m *Manifest) {
 	s.pulls.add(map[int64]int64{m.ID: 1}, tags)
 }
 
-// FlushPulls writes the batch to the counters. A failed write puts the batch back for the next flush.
 func (s *RegistryService) FlushPulls(ctx context.Context) error {
 	manifests, tags := s.pulls.take()
 	if len(manifests) == 0 {
@@ -71,8 +70,7 @@ func (s *RegistryService) FlushPulls(ctx context.Context) error {
 	return nil
 }
 
-// RunPullCounts flushes every minute until ctx ends. The final flush is the caller's, after the HTTP server has
-// stopped taking requests.
+// The final flush is the caller's, after the HTTP server has stopped taking requests.
 func (s *RegistryService) RunPullCounts(ctx context.Context) {
 	ticker := time.NewTicker(pullFlushInterval)
 	defer ticker.Stop()

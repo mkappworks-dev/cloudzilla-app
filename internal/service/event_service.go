@@ -10,19 +10,16 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// EventService records and retrieves activity feed events.
 type EventService struct {
 	events *store.EventStore
 	users  *store.UserStore
 	repos  *store.RepoStore
 }
 
-// NewEventService creates an EventService backed by the given stores.
 func NewEventService(events *store.EventStore, users *store.UserStore, repos *store.RepoStore) *EventService {
 	return &EventService{events: events, users: users, repos: repos}
 }
 
-// Record inserts an activity event; marshal and DB errors are logged, not returned.
 func (s *EventService) Record(ctx context.Context, actorID int64, actorName string, repoID *int64, repoName, ownerName, eventType string, payload map[string]any) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -42,7 +39,6 @@ func (s *EventService) Record(ctx context.Context, actorID int64, actorName stri
 	}
 }
 
-// RecordPush records a push activity event for a single branch update.
 func (s *EventService) RecordPush(ctx context.Context, actorID int64, actorName string, repoID *int64, repoName, ownerName string, summary model.PushSummary) {
 	s.Record(ctx, actorID, actorName, repoID, repoName, ownerName, model.EventPush, map[string]any{
 		"branch":       summary.Branch,
@@ -51,15 +47,11 @@ func (s *EventService) RecordPush(ctx context.Context, actorID int64, actorName 
 	})
 }
 
-// Feed returns a paginated list of events for a user's activity feed.
-// filter selects the scope: "yours" (events the user performed),
-// "watching" (events from watched repos), or "all"/"" (the full personalised feed).
 func (s *EventService) Feed(ctx context.Context, userID int, filter string, page, pageSize int) ([]model.Event, error) {
 	events, _, err := s.FeedPage(ctx, userID, filter, page, pageSize)
 	return events, err
 }
 
-// FeedPage is Feed plus whether a later page exists, found by reading one row past the page.
 func (s *EventService) FeedPage(ctx context.Context, userID int, filter string, page, pageSize int) (events []model.Event, hasMore bool, err error) {
 	if page < 1 {
 		page = 1
@@ -85,12 +77,11 @@ func (s *EventService) FeedPage(ctx context.Context, userID int, filter string, 
 	return events, false, nil
 }
 
-// FeedCounts returns event totals keyed "all", "yours", "watching".
+// Keyed "all", "yours", "watching".
 func (s *EventService) FeedCounts(ctx context.Context, userID int) (map[string]int, error) {
 	return s.events.FeedCounts(ctx, int64(userID))
 }
 
-// RepoActivity returns paginated public activity for a repo.
 func (s *EventService) RepoActivity(ctx context.Context, owner, repoName string, page, pageSize int) ([]model.Event, error) {
 	if page < 1 {
 		page = 1
@@ -108,7 +99,6 @@ func (s *EventService) RepoActivity(ctx context.Context, owner, repoName string,
 	return s.events.ListByRepo(ctx, repo.ID, page, pageSize)
 }
 
-// UserActivity returns paginated public activity for a user.
 func (s *EventService) UserActivity(ctx context.Context, username string, page, pageSize int) ([]model.Event, error) {
 	if page < 1 {
 		page = 1

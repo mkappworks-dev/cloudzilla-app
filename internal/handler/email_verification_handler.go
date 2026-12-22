@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// ResendVerificationEmail handles POST /settings/email/resend-verification.
 func (h *Handler) ResendVerificationEmail(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -48,7 +47,6 @@ func (h *Handler) ResendVerificationEmail(w http.ResponseWriter, r *http.Request
 	http.Redirect(w, r, "/settings?profile_error="+code+"#email", http.StatusSeeOther)
 }
 
-// VerifyEmailSubmit handles POST /verify-email.
 func (h *Handler) VerifyEmailSubmit(w http.ResponseWriter, r *http.Request) {
 	state, u, err := h.Services.EmailVerifier.Verify(r.Context(), r.FormValue("token"))
 	if err != nil {
@@ -67,7 +65,6 @@ func (h *Handler) VerifyEmailSubmit(w http.ResponseWriter, r *http.Request) {
 	h.renderVerifyEmail(w, r, model.EmailVerificationLink{State: state}, "")
 }
 
-// verifyAdditionalEmail is VerifyEmailSubmit for a token that is not the account address's: one for an additional address.
 func (h *Handler) verifyAdditionalEmail(w http.ResponseWriter, r *http.Request) {
 	state, e, username, err := h.Services.EmailVerifier.VerifyAddress(r.Context(), r.FormValue("token"))
 	if err != nil {

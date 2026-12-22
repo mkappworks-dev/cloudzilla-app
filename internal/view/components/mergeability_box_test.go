@@ -51,14 +51,12 @@ func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	// Merging asks for confirmation: the primary button opens the dialog, whose Confirm button is the one that patches.
 	if patchCount := strings.Count(out, `hx-patch="/api/repos/owner/repo/pulls/1"`); patchCount != 1 {
 		t.Errorf("expected 1 hx-patch attr to PatchURL (the dialog's Confirm), got %d. out: %s", patchCount, out)
 	}
 	if !strings.Contains(out, `x-on:click="begin()"`) || !strings.Contains(out, "Confirm merge") {
 		t.Errorf("expected the primary button to open the confirm dialog: %s", out)
 	}
-	// All three strategies are offered as radio items in the caret menu.
 	if radioCount := strings.Count(out, `role="menuitemradio"`); radioCount != 3 {
 		t.Errorf("expected 3 menuitemradio strategy items, got %d. out: %s", radioCount, out)
 	}
@@ -67,13 +65,11 @@ func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 			t.Errorf("expected strategy %q in output, got: %s", label, out)
 		}
 	}
-	// Each strategy item records its key into Alpine scope on click ('&#39;' is the escaped ').
 	for _, key := range []string{"ff", "merge", "squash"} {
 		if !strings.Contains(out, "strategy = &#39;"+key+"&#39;") {
 			t.Errorf("expected click handler setting strategy %q, got: %s", key, out)
 		}
 	}
-	// The selected strategy reaches the merge request through the Alpine-bound hx-vals.
 	if !strings.Contains(out, "merge_strategy: strategy, merge_title: title, merge_message: message") {
 		t.Errorf("expected :hx-vals binding carrying the strategy, title and message, got: %s", out)
 	}
@@ -88,14 +84,13 @@ func TestMergeabilityBox_SingleStrategyPlainButton(t *testing.T) {
 		CanWrite:  true,
 		PatchURL:  "/api/repos/owner/repo/pulls/1",
 		Mergeable: true,
-		CanSquash: true, // only one strategy available
+		CanSquash: true,
 	}
 	var buf bytes.Buffer
 	if err := MergeabilityBox(d).Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	// One strategy → a plain button, no caret menu.
 	if strings.Contains(out, `role="menuitemradio"`) {
 		t.Errorf("expected no strategy menu with a single strategy, got: %s", out)
 	}

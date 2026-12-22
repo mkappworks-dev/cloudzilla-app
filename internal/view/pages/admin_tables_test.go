@@ -28,11 +28,9 @@ func TestAdminUsers_SortHeadersAndPaging(t *testing.T) {
 	for _, want := range []string{
 		`href="/admin/users/ada"`,
 		`aria-sort="ascending"`,
-		// Clicking the sorted column flips it and returns to page 1; other columns start in their own direction.
 		`href="/admin/users?dir=desc&amp;page=1&amp;q=a&amp;sort=username"`,
 		`href="/admin/users?dir=desc&amp;page=1&amp;q=a&amp;sort=created"`,
 		`href="/admin/users?dir=asc&amp;page=1&amp;q=a&amp;sort=email"`,
-		// Paging keeps the sort.
 		`href="/admin/users?dir=asc&amp;page=1&amp;q=a&amp;sort=username"`,
 		`href="/admin/users?dir=asc&amp;page=3&amp;q=a&amp;sort=username"`,
 	} {
@@ -184,8 +182,6 @@ func TestAdminTables_PhoneRowsCarryTheKeyColumns(t *testing.T) {
 	}
 }
 
-// Below lg the audit table folds the actor and IP address into the time cell and the target under the action, so
-// nothing scrolls off at 820.
 func TestAuditLog_TabletRowsFoldActorAndIP(t *testing.T) {
 	var sb strings.Builder
 	audit := view.AuditLogData{

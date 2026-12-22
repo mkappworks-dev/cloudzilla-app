@@ -9,7 +9,6 @@ import (
 	"testing"
 )
 
-// With JavaScript off the composer posts as a plain form, so the endpoint answers with the page at the new comment.
 func TestCommentComposer_PlainFormPostLandsOnTheNewComment(t *testing.T) {
 	e := newMetaEnv(t)
 	lastComment := func() int64 {

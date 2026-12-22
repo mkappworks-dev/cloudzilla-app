@@ -16,7 +16,6 @@ import (
 
 const compareCommitLimit = 50
 
-// Comparison is what a pull request from head into base would hold.
 type Comparison struct {
 	Commits      []CommitSummary // newest first, at most compareCommitLimit
 	TotalCommits int
@@ -24,7 +23,6 @@ type Comparison struct {
 	Mergeability Mergeability
 }
 
-// fallbackStorer reads an object from the head repository when the base lacks it.
 type fallbackStorer struct {
 	storage.Storer
 	head storer.EncodedObjectStorer
@@ -63,7 +61,6 @@ func (s *CodeService) openForCompare(ctx context.Context, owner, repoName, headO
 	return widened, ref.Hash(), nil
 }
 
-// compareHead resolves the head commit: headHash when the head is a fork's branch, else headBranch in repo.
 func compareHead(repo *gogit.Repository, headBranch string, headHash plumbing.Hash) (*object.Commit, error) {
 	if !headHash.IsZero() {
 		return repo.CommitObject(headHash)
@@ -72,12 +69,10 @@ func compareHead(repo *gogit.Repository, headBranch string, headHash plumbing.Ha
 	return c, err
 }
 
-// maxAheadCandidates bounds how many branches NewestBranchAhead walks history for on one page load.
 const maxAheadCandidates = 20
 
-// NewestBranchAhead names the head repository's newest branch with commits base lacks, or "" when none of the newest
-// maxAheadCandidates has any. A branch sharing no history with base, such as an orphan gh-pages, never counts. headOwner and headName are as for Compare. Pushes aren't timed per branch, so the
-// tip's commit time stands in for the push.
+// A branch sharing no history with base, such as an orphan gh-pages, never counts. Pushes aren't timed per branch, so
+// the tip's commit time stands in for the push.
 func (s *CodeService) NewestBranchAhead(ctx context.Context, owner, repoName, headOwner, headName, base string) (string, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -152,8 +147,7 @@ func branchHeadCommit(repo *gogit.Repository, branch string) (*object.Commit, er
 	return repo.CommitObject(ref.Hash())
 }
 
-// Compare previews a pull request from headBranch into base. headOwner and headName are empty unless the head is a
-// fork, whose objects are read where they are: a preview must not copy them into the base repository.
+// headOwner and headName are empty unless the head is a fork.
 func (s *CodeService) Compare(ctx context.Context, owner, repoName, headOwner, headName, base, headBranch string) (*Comparison, error) {
 	repo, headHash, err := s.openForCompare(ctx, owner, repoName, headOwner, headName, headBranch)
 	if err != nil {

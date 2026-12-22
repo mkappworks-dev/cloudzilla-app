@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// renderConsent fills in the confirmation fields the account needs.
 func (h *Handler) renderConsent(w http.ResponseWriter, r *http.Request, userID int64, status int, data view.OAuthAuthorizeData) {
 	u, err := h.Services.User.GetByID(r.Context(), userID)
 	if err != nil {
@@ -32,7 +31,6 @@ func (h *Handler) renderConsent(w http.ResponseWriter, r *http.Request, userID i
 	h.render(w, r, pages.OAuthAuthorize(data))
 }
 
-// ConfirmAuthorize handles the POST from the consent form.
 func (h *Handler) ConfirmAuthorize(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -50,8 +48,7 @@ func (h *Handler) ConfirmAuthorize(w http.ResponseWriter, r *http.Request) {
 	scopeParam := r.FormValue("scope")
 	scopes := strings.Fields(scopeParam)
 
-	// Fetch and validate the app before using redirectURI in any redirect.
-	// This prevents open-redirect attacks on the deny path.
+	// Validated before redirectURI is used in any redirect, which prevents an open redirect on the deny path.
 	app, err := h.Services.OAuthApp.GetByClientID(r.Context(), clientID)
 	if err != nil {
 		http.Error(w, "unknown client_id", http.StatusBadRequest)
@@ -101,9 +98,7 @@ func (h *Handler) ConfirmAuthorize(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, redir.String(), http.StatusSeeOther)
 }
 
-// TokenEndpoint handles POST /oauth/token (authorization_code grant). Failures get
-// an RFC 6749 §5.2 error code and nothing else, so they reveal neither internals
-// nor which client_ids exist.
+// Failures get an RFC 6749 §5.2 error code and nothing else, so they reveal neither internals nor which client_ids exist.
 func (h *Handler) TokenEndpoint(w http.ResponseWriter, r *http.Request) {
 	// RFC 6749 §5.1; set on every response so no branch can forget it. Pragma is
 	// omitted on purpose: RFC 9111 deprecates it.
@@ -148,9 +143,7 @@ func (h *Handler) TokenEndpoint(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tokenClientCredentials reads the client's credentials from an HTTP Basic header,
-// whose parts RFC 6749 §2.3.1 form-encodes, or else from the form body. Sending a
-// secret both ways is an error.
+// RFC 6749 §2.3.1 form-encodes the parts of the Basic header. Sending a secret both ways is an error.
 func tokenClientCredentials(r *http.Request) (clientID, clientSecret string, basic bool, err error) {
 	user, pass, basic := r.BasicAuth()
 	if !basic {
@@ -168,7 +161,6 @@ func tokenClientCredentials(r *http.Request) (clientID, clientSecret string, bas
 	return clientID, clientSecret, true, nil
 }
 
-// CreateOAuthApp handles POST /api/oauth/apps.
 func (h *Handler) CreateOAuthApp(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -226,7 +218,6 @@ func (h *Handler) CreateOAuthApp(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// DeleteOAuthApp handles DELETE /api/oauth/apps/{id}.
 func (h *Handler) DeleteOAuthApp(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -250,7 +241,6 @@ func (h *Handler) DeleteOAuthApp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// RevokeOAuthAuthorization handles DELETE /api/oauth/authorizations/{id}.
 func (h *Handler) RevokeOAuthAuthorization(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

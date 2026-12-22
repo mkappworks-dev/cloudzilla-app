@@ -1031,7 +1031,6 @@ func Blob(data view.BlobData) templ.Component {
 	})
 }
 
-// blobState opens a Markdown file on its preview unless ?plain=1 or a line anchor (#L12) asks for the code.
 func blobState(data view.BlobData) string {
 	view := "code"
 	if data.MarkdownHTML != "" && !data.Plain {
@@ -1045,8 +1044,8 @@ func blobHasMenu(data view.BlobData) bool {
 	return (!data.IsBinary && data.LFSOID == "") || data.CanEdit || data.CanDelete
 }
 
-// blobActionsMenu holds the toolbar actions that don't fit below sm; the card
-// drops overflow-hidden there so the menu isn't clipped by a short file.
+// Holds the toolbar actions that don't fit below sm; the card drops overflow-hidden there so the menu isn't clipped by a
+// short file.
 func blobActionsMenu(data view.BlobData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1256,7 +1255,7 @@ func blobViewSwitch(data view.BlobData) templ.Component {
 		var templ_7745c5c3_Var59 string
 		templ_7745c5c3_Var59, templ_7745c5c3_Err = templruntime.NewAttributeExpression(boolAttr(!data.Plain)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/blob.templ`, Line: 289, Col: 190}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/blob.templ`, Line: 288, Col: 190}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var59)
 		if templ_7745c5c3_Err != nil {
@@ -1269,7 +1268,7 @@ func blobViewSwitch(data view.BlobData) templ.Component {
 		var templ_7745c5c3_Var60 string
 		templ_7745c5c3_Var60, templ_7745c5c3_Err = templruntime.NewAttributeExpression(boolAttr(data.Plain)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/blob.templ`, Line: 290, Col: 177}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/blob.templ`, Line: 289, Col: 177}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var60)
 		if templ_7745c5c3_Err != nil {
@@ -1290,7 +1289,6 @@ func boolAttr(b bool) string {
 	return "false"
 }
 
-// humanBytes renders a byte count as a short human-readable string (B/KB/MB).
 func humanBytes(n int64) string {
 	const (
 		kb = 1024

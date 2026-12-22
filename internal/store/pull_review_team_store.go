@@ -7,11 +7,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// memberReviewed holds for a pull request (pull_id) and a team (team_id) when any member has submitted a review.
 const memberReviewed = `EXISTS (SELECT 1 FROM pull_reviews r JOIN team_members m ON m.user_id = r.author_id
 	WHERE r.pull_id = %[1]s.pull_id AND m.team_id = %[1]s.team_id AND r.state <> 'requested')`
 
-// RequestTeam reports whether a request was stored; a team already requested is left as is.
 func (s *PullReviewStore) RequestTeam(ctx context.Context, pullID, teamID, requestedBy int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO pull_review_requested_teams (pull_id, team_id, requested_by) VALUES ($1, $2, $3)
@@ -23,7 +21,6 @@ func (s *PullReviewStore) RequestTeam(ctx context.Context, pullID, teamID, reque
 	return n > 0, err
 }
 
-// RemoveTeamRequest reports whether a request was there to remove.
 func (s *PullReviewStore) RemoveTeamRequest(ctx context.Context, pullID, teamID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM pull_review_requested_teams WHERE pull_id = $1 AND team_id = $2`, pullID, teamID)
@@ -54,8 +51,7 @@ func (s *PullReviewStore) ListTeamRequests(ctx context.Context, pullID int64) ([
 	return out, rows.Err()
 }
 
-// awaitingTeamRequests selects the team requests that wait on userID ($1): a team they belong to, no member has
-// reviewed yet, and they aren't the pull's author, who is never asked to review their own pull request.
+// A pull's author is never asked to review their own pull request, so their teams' requests don't wait on them.
 const awaitingTeamRequests = ` FROM pull_review_requested_teams rt
 	JOIN team_members tm ON tm.team_id = rt.team_id JOIN pull_requests p ON p.id = rt.pull_id
 	WHERE tm.user_id = $1 AND p.author_id <> $1 AND NOT ` + `EXISTS (SELECT 1 FROM pull_reviews r JOIN team_members m ON m.user_id = r.author_id

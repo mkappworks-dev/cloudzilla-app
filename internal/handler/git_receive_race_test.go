@@ -35,7 +35,6 @@ var (
 	missingCommit = plumbing.NewHash("1234567890123456789012345678901234567890")
 )
 
-// webCommit commits a file on branch through the web and returns the new tip.
 func webCommit(t *testing.T, reposRoot string, r raceRepo, branch string) plumbing.Hash {
 	t.Helper()
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
@@ -50,9 +49,7 @@ func protectMain(t *testing.T, db *sql.DB, r raceRepo) {
 	testutil.Exec(t, db, `INSERT INTO branch_protections (repo_id, pattern, block_force_push) VALUES ($1, 'main', true)`, r.id)
 }
 
-// postReceivePack pushes cmds over smart HTTP as the repo owner, with a pack of
-// the commits they point at. A commit r lacks is left out of the pack, as a
-// client that omits it would.
+// A commit r lacks is left out of the pack, as a client that omits it would.
 func postReceivePack(t *testing.T, h http.Handler, r raceRepo, reportStatus bool, cmds ...*packp.Command) *httptest.ResponseRecorder {
 	t.Helper()
 	var tips []plumbing.Hash
@@ -68,7 +65,6 @@ func postReceivePack(t *testing.T, h http.Handler, r raceRepo, reportStatus bool
 	return postPack(t, h, r, reportStatus, pack.Bytes(), cmds...)
 }
 
-// postPack pushes cmds and pack over smart HTTP as the repo owner.
 func postPack(t *testing.T, h http.Handler, r raceRepo, reportStatus bool, pack []byte, cmds ...*packp.Command) *httptest.ResponseRecorder {
 	t.Helper()
 	upd := packp.NewReferenceUpdateRequest()
@@ -90,21 +86,16 @@ func postPack(t *testing.T, h http.Handler, r raceRepo, reportStatus bool, pack 
 	return rr
 }
 
-// receivePack pushes cmds with report-status and returns the status of each
-// ref.
 func receivePack(t *testing.T, h http.Handler, r raceRepo, cmds ...*packp.Command) map[plumbing.ReferenceName]string {
 	t.Helper()
 	return reportedRefs(t, postReceivePack(t, h, r, true, cmds...))
 }
 
-// receivePackOf is receivePack with pack as the pushed objects.
 func receivePackOf(t *testing.T, h http.Handler, r raceRepo, pack []byte, cmds ...*packp.Command) map[plumbing.ReferenceName]string {
 	t.Helper()
 	return reportedRefs(t, postPack(t, h, r, true, pack, cmds...))
 }
 
-// reportedRefs is the status of each ref in rr, whose body must be only a
-// report status.
 func reportedRefs(t *testing.T, rr *httptest.ResponseRecorder) map[plumbing.ReferenceName]string {
 	t.Helper()
 	if rr.Code != http.StatusOK {
@@ -125,7 +116,6 @@ func reportedRefs(t *testing.T, rr *httptest.ResponseRecorder) map[plumbing.Refe
 	return refs
 }
 
-// treeOf returns the tree of commit: an object r has that isn't a commit.
 func treeOf(t *testing.T, r raceRepo, commit plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	c, err := r.git.CommitObject(commit)
@@ -192,7 +182,6 @@ func TestGitReceivePack_FastForwardToProtectedBranch_Applies(t *testing.T) {
 	assertRef(t, r, "main", r.mainPushed)
 }
 
-// Like git: a branch is read as a commit everywhere, protected or not.
 func TestGitReceivePack_BranchToNonCommit_Refused(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -219,8 +208,7 @@ func TestGitReceivePack_BranchToNonCommit_Refused(t *testing.T) {
 	}
 }
 
-// go-git's receive-pack doesn't check that a pushed object exists, so any ref
-// could be left pointing at nothing.
+// go-git's receive-pack doesn't check that a pushed object exists.
 func TestGitReceivePack_UnprotectedBranchToMissingCommit_Refused(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -252,7 +240,6 @@ func TestGitReceivePack_CreateTagAtMissingCommit_Refused(t *testing.T) {
 	}
 }
 
-// A push must carry all the history it adds, not just its tip.
 func TestGitReceivePack_CommitWithMissingParent_RefusedOthersApply(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -414,7 +401,6 @@ func TestGitReceivePack_ProtectedAndUnprotectedRefs_AppliesOnlyUnprotected(t *te
 	assertRef(t, r, "feature", r.featurePushed)
 }
 
-// A refused ref in the same push must not skip branch protection for the rest.
 func TestGitReceivePack_RefusedRefStillEnforcesProtection(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -436,8 +422,6 @@ func TestGitReceivePack_RefusedRefStillEnforcesProtection(t *testing.T) {
 	assertRef(t, r, "main", r.mainTip)
 }
 
-// A client that doesn't ask for report-status gets no per-ref result, but its
-// push is judged ref by ref all the same.
 func TestGitReceivePack_NoReportStatus_RefusesPerRef(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()

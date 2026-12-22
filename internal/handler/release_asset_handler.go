@@ -19,13 +19,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 )
 
-// ReleaseAssetBodyOverhead is what the multipart framing may add to the file.
 const ReleaseAssetBodyOverhead = 1 << 20
 
 var errNoReleaseAssetFile = errors.New("no release asset file")
 
-// releaseAssetURL is the path a release asset downloads from. url.PathEscape
-// keeps a tag containing "/" in one segment.
+// url.PathEscape keeps a tag containing "/" in one segment.
 func releaseAssetURL(owner, repoName, tag, name string) string {
 	return "/" + owner + "/" + repoName + "/releases/download/" + url.PathEscape(tag) + "/" + url.PathEscape(name)
 }
@@ -39,9 +37,7 @@ func releaseAssetsWithURLs(owner, repoName, tag string, list []model.ReleaseAsse
 	return out
 }
 
-// UploadReleaseAsset handles POST /api/repos/{owner}/{repo}/releases/{id}/assets
-// with one multipart field "file". The body is read as a stream, not parsed
-// into a form, so a large file never sits in memory.
+// The body is read as a stream, not parsed into a form, so a large file never sits in memory.
 func (h *Handler) UploadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	_, _, release, _, ok := h.releaseWriteContext(w, r)
 	if !ok {
@@ -149,10 +145,8 @@ func (h *Handler) DeleteReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// DownloadReleaseAsset handles GET and HEAD /{owner}/{repo}/releases/download/{tag}/{name}.
-// Read access is checked on every request, and a draft's assets are for
-// writers only. Every refusal, including an unreadable repo, is the same 404 so
-// a private repo's assets can't be told from missing ones.
+// Read access is checked on every request, and a draft's assets are for writers only. Every refusal, including an
+// unreadable repo, is the same 404 so a private repo's assets can't be told from missing ones.
 func (h *Handler) DownloadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	repo, err := h.Services.Repo.Get(r.Context(), chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {
@@ -219,9 +213,7 @@ func (h *Handler) DownloadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// DownloadLatestReleaseAsset handles GET and HEAD /{owner}/{repo}/releases/latest/download/{name}.
-// It redirects, so serving and counting stay in DownloadReleaseAsset. Every miss
-// is the same 404 as there.
+// Redirects, so serving and counting stay in DownloadReleaseAsset. Every miss is the same 404 as there.
 func (h *Handler) DownloadLatestReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
@@ -254,7 +246,6 @@ func (h *Handler) DownloadLatestReleaseAsset(w http.ResponseWriter, r *http.Requ
 	http.Redirect(w, r, releaseAssetURL(owner, repoName, latest.TagName, a.Name), http.StatusFound)
 }
 
-// hiddenDraft reports a release the viewer must be told does not exist.
 func (h *Handler) hiddenDraft(r *http.Request, repo *model.Repository, release *model.Release) bool {
 	return release.IsDraft && !h.viewerCanWrite(r, repo)
 }

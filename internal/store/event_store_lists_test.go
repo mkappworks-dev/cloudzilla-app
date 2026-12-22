@@ -45,7 +45,7 @@ func newEventFixture(t *testing.T) eventFixture {
 	return f
 }
 
-// record inserts an event created age ago, so ordering does not depend on insert timing.
+// Backdated by age, so ordering does not depend on insert timing.
 func (f eventFixture) record(t *testing.T, actor int64, repo *int64, typ string, age time.Duration) int64 {
 	t.Helper()
 	e := &model.Event{ActorID: actor, RepoID: repo, EventType: typ}
@@ -119,7 +119,6 @@ func TestEventStore_ListByRepoOrdersNewestFirstAndPages(t *testing.T) {
 	if !sameIDs(eventIDs(p2), []int64{oldest}) {
 		t.Errorf("page 2 = %v, want [oldest]", eventIDs(p2))
 	}
-	// A page below 1 clamps to the first row rather than erroring on a negative OFFSET.
 	p0, err := f.es.ListByRepo(ctx, f.alicePub, 0, 2)
 	if err != nil || !sameIDs(eventIDs(p0), []int64{newest, middle}) {
 		t.Errorf("page 0 = %v, %v", eventIDs(p0), err)
@@ -155,7 +154,7 @@ func TestEventStore_WatchingAndFeedScopes(t *testing.T) {
 	ctx := context.Background()
 
 	watched := f.record(t, f.bobID, &f.bobPub, model.EventPush, 40*time.Second)
-	f.record(t, f.bobID, &f.bobPrivate, model.EventPush, 30*time.Second) // watched but unreadable
+	f.record(t, f.bobID, &f.bobPrivate, model.EventPush, 30*time.Second)
 	ignored := f.record(t, f.bobID, &f.alicePub, model.EventPush, 20*time.Second)
 	owned := f.record(t, f.bobID, &f.alicePriv, model.EventPush, 10*time.Second)
 

@@ -38,7 +38,7 @@ type pushEnv struct {
 	notes *recordingNotifier
 }
 
-// waitPostReceive waits until n scans after a push have finished, so none is still writing when the test's rows go.
+// Waits so that no scan is still writing when the test's rows are deleted.
 func (e *pushEnv) waitPostReceive(t *testing.T, n int32) {
 	t.Helper()
 	eventually(t, "the scan after the push", func() bool { return e.posts.Load() >= n })
@@ -61,7 +61,6 @@ func (n *recordingNotifier) count() int {
 	return len(n.alerts)
 }
 
-// newPushEnv serves a seeded repo with push protection on; tune edits the secret scanning config first.
 func newPushEnv(t *testing.T, db *sql.DB, tune func(*config.SecretScanningConfig)) *pushEnv {
 	t.Helper()
 	reposRoot := t.TempDir()
@@ -116,7 +115,6 @@ func (e *pushEnv) locations(t *testing.T, alertID int64) []model.SecretScanLocat
 	return got
 }
 
-// eventually waits for the scan after the push, which runs in the background.
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

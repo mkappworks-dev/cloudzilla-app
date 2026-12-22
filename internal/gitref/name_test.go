@@ -36,13 +36,11 @@ func TestValidateBranchName(t *testing.T) {
 			t.Errorf("ValidateBranchName(%q) = %v, want nil", name, err)
 		}
 	}
-	// A leading dash would read as an option to the git CLI; HEAD collides with the symbolic ref.
 	for _, name := range []string{"-x", "-", "a..b", "HEAD"} {
 		if err := ValidateBranchName(name); !errors.Is(err, ErrInvalidName) {
 			t.Errorf("ValidateBranchName(%q) = %v, want ErrInvalidName", name, err)
 		}
 	}
-	// Tags may start with a dash as far as git is concerned.
 	if err := ValidateName("-x"); err != nil {
 		t.Errorf("ValidateName(-x) = %v, want nil", err)
 	}

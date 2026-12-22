@@ -23,9 +23,7 @@ const AttachmentBodyBytes = attachment.MaxBytes + 64<<10
 
 var attachmentNameRe = regexp.MustCompile(`^([0-9a-f]{32})\.(png|jpg|gif|webp)$`)
 
-// UploadAttachment handles POST /{owner}/{repo}/attachments with multipart
-// field "file" and answers with the markdown to insert. Anyone who can read
-// the repo may attach, which is also who may comment on it.
+// Anyone who can read the repo may attach, which is also who may comment on it.
 func (h *Handler) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -68,8 +66,7 @@ func (h *Handler) storeAttachment(r *http.Request, repoID, userID int64, file mu
 
 var errNoAttachmentFile = errors.New("no attachment file")
 
-// attachmentFile reads the "file" part. CSRF has already parsed the form when
-// the request carried no X-CSRF-Token, in which case FormFile reuses it.
+// CSRF has already parsed the form when the request carried no X-CSRF-Token, in which case FormFile reuses it.
 func attachmentFile(r *http.Request) (multipart.File, *multipart.FileHeader, error) {
 	if r.MultipartForm == nil {
 		if err := r.ParseMultipartForm(AttachmentBodyBytes); err != nil {
@@ -83,8 +80,7 @@ func attachmentFile(r *http.Request) (multipart.File, *multipart.FileHeader, err
 	return file, header, err
 }
 
-// attachmentAlt turns a filename into alt text that can't break the markdown
-// around it: no extension, and only letters, digits, spaces and . _ -.
+// Alt text that can't break the markdown around it: no extension, and only letters, digits, spaces and . _ -.
 func attachmentAlt(filename string) string {
 	name := strings.TrimSuffix(path.Base(strings.ReplaceAll(filename, `\`, "/")), path.Ext(filename))
 	var b strings.Builder
@@ -118,11 +114,9 @@ func attachmentErrorStatus(err error) (int, string) {
 	}
 }
 
-// ServeAttachment handles GET and HEAD /attachments/{name}. The name is
-// unguessable but only names the image: the repo's CanRead decides, on every
-// request, so a repo made private stops serving at once. Nothing is cached
-// without revalidation for that reason, and every miss, including an
-// unreadable repo, is the same 404.
+// The name is unguessable but only names the image: the repo's CanRead decides, on every request, so a repo made private
+// stops serving at once. Nothing is cached without revalidation for that reason, and every miss, including an unreadable
+// repo, is the same 404.
 func (h *Handler) ServeAttachment(w http.ResponseWriter, r *http.Request) {
 	m := attachmentNameRe.FindStringSubmatch(chi.URLParam(r, "name"))
 	if m == nil {

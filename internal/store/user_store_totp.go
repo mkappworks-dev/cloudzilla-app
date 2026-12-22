@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// GetByIDWithTOTP fetches a user by ID including TOTP columns.
 func (s *UserStore) GetByIDWithTOTP(ctx context.Context, id int64) (*model.User, error) {
 	u, err := s.queryUserWithTOTP(ctx, `WHERE id = $1`, id)
 	if err != nil {
@@ -18,7 +17,6 @@ func (s *UserStore) GetByIDWithTOTP(ctx context.Context, id int64) (*model.User,
 	return u, nil
 }
 
-// GetByEmailWithTOTP fetches a user by email including TOTP fields.
 func (s *UserStore) GetByEmailWithTOTP(ctx context.Context, email string) (*model.User, error) {
 	u, err := s.queryUserWithTOTP(ctx, `WHERE lower(email) = lower($1) AND `+notGhost, email)
 	if err != nil {
@@ -53,7 +51,6 @@ func (s *UserStore) queryUserWithTOTP(ctx context.Context, filter string, args .
 	return u, nil
 }
 
-// SetTOTPSecret stores the base32 TOTP secret for a user (does not enable TOTP yet).
 func (s *UserStore) SetTOTPSecret(ctx context.Context, userID int64, secret string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE users SET totp_secret = $1, updated_at = NOW() WHERE id = $2`,
@@ -65,7 +62,6 @@ func (s *UserStore) SetTOTPSecret(ctx context.Context, userID int64, secret stri
 	return nil
 }
 
-// SetTOTPEnabled toggles the totp_enabled flag. Pass secret="" to clear it on disable.
 func (s *UserStore) SetTOTPEnabled(ctx context.Context, userID int64, enabled bool, secret string) error {
 	if enabled {
 		_, err := s.db.ExecContext(ctx,
@@ -81,7 +77,6 @@ func (s *UserStore) SetTOTPEnabled(ctx context.Context, userID int64, enabled bo
 	return err
 }
 
-// SetBackupCodes stores bcrypt hashes of backup codes as a PostgreSQL TEXT[].
 func (s *UserStore) SetBackupCodes(ctx context.Context, userID int64, codeHashes []string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE users SET totp_backup_codes = $1, updated_at = NOW() WHERE id = $2`,

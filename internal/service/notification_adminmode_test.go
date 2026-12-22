@@ -11,9 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A superadmin in admin mode comments on a private repo's issue. Notifications
-// fan out from the same context, in a goroutine as the handlers do, and each
-// recipient is checked for read access on their own.
 func TestNotification_AdminModeDoesNotWidenARecipient(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

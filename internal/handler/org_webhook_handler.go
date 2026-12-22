@@ -15,8 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// ownedOrgJSON loads the {org} the caller owns, answering 401, 404 or 403 itself otherwise. Webhooks carry
-// secrets, so a member, or a repository admin, doesn't pass.
+// Webhooks carry secrets, so a member, or a repository admin, doesn't pass.
 func (h *Handler) ownedOrgJSON(w http.ResponseWriter, r *http.Request) (*model.Organization, int64, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -166,7 +165,6 @@ func (h *Handler) ListOrgWebhookDeliveries(w http.ResponseWriter, r *http.Reques
 	writeJSON(w, http.StatusOK, deliveries)
 }
 
-// UpdateOrgWebhook handles PATCH /api/orgs/{org}/hooks/{id} — updates the event filter.
 func (h *Handler) UpdateOrgWebhook(w http.ResponseWriter, r *http.Request) {
 	org, _, ok := h.ownedOrgJSON(w, r)
 	if !ok {
@@ -192,7 +190,6 @@ func (h *Handler) UpdateOrgWebhook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// RedeliverOrgWebhook handles POST /api/orgs/{org}/hooks/{id}/redeliver.
 func (h *Handler) RedeliverOrgWebhook(w http.ResponseWriter, r *http.Request) {
 	org, _, ok := h.ownedOrgJSON(w, r)
 	if !ok {

@@ -16,7 +16,6 @@ type LogSinceCommit struct {
 	Time        time.Time
 }
 
-// Short-circuits as soon as a commit older than cutoff is seen.
 func (s *CodeService) LogSince(ctx context.Context, owner, repoName, ref string, cutoff time.Time) ([]LogSinceCommit, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

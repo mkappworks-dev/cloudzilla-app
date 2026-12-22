@@ -20,12 +20,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrQuotaReached matches every *QuotaError.
 var ErrQuotaReached = errors.New("quota reached")
 
-// QuotaError is what a refusal for quota carries. Its message is shown to the user as is.
+// Its message is shown to the user as is.
 type QuotaError struct {
-	Storage bool // false: the repository count
+	Storage bool
 	LFS     bool
 	Used    int64
 	Limit   int64
@@ -52,7 +51,7 @@ func RepoQuotaOwner(r *model.Repository) QuotaOwner {
 
 func targetQuotaOwner(t RepoTarget) QuotaOwner { return QuotaOwner{UserID: t.OwnerID, OrgID: t.OrgID} }
 
-// QuotaUsage is an owner's use of the limits that apply to it; a zero limit is not set.
+// A zero limit is not set.
 type QuotaUsage struct {
 	Repos  int
 	Bytes  int64
@@ -60,7 +59,6 @@ type QuotaUsage struct {
 	Limits config.QuotaLimits
 }
 
-// Summary is one line naming only the limits that are set, "" when none is.
 func (u QuotaUsage) Summary() string {
 	var parts []string
 	if u.Limits.Repos > 0 {
@@ -75,7 +73,6 @@ func (u QuotaUsage) Summary() string {
 	return strings.Join(parts, " · ")
 }
 
-// FormatBytes prints n in binary units with one decimal, none when it is whole.
 func FormatBytes(n int64) string {
 	const unit = 1024
 	if n < unit {
@@ -90,9 +87,7 @@ func FormatBytes(n int64) string {
 	return strings.TrimSuffix(v, ".0") + " " + string("KMGTPE"[exp]) + "iB"
 }
 
-// QuotaService enforces per-owner repository and storage quotas and keeps
-// repositories.size_bytes, the usage they are checked against. Every method is
-// a no-op on a nil receiver, so tests that don't exercise quotas leave it unset.
+// Every method is a no-op on a nil receiver, so tests that don't exercise quotas leave it unset.
 type QuotaService struct {
 	repos *store.RepoStore
 	users *store.UserStore
@@ -114,7 +109,6 @@ func NewQuotaService(repos *store.RepoStore, users *store.UserStore, cfg config.
 	return &QuotaService{repos: repos, users: users, cfg: cfg, root: reposRoot, sizing: map[int64]*sizeJob{}}
 }
 
-// limits are the zero value, meaning unlimited, for a superadmin's personal account.
 func (q *QuotaService) limits(ctx context.Context, o QuotaOwner) (config.QuotaLimits, error) {
 	if o.OrgID != 0 {
 		return q.cfg.Org, nil
@@ -132,7 +126,6 @@ func (q *QuotaService) limits(ctx context.Context, o QuotaOwner) (config.QuotaLi
 	return q.cfg.User, nil
 }
 
-// Usage reports o's use of its limits.
 func (q *QuotaService) Usage(ctx context.Context, o QuotaOwner) (QuotaUsage, error) {
 	if q == nil {
 		return QuotaUsage{}, nil
@@ -152,14 +145,12 @@ func (q *QuotaService) Usage(ctx context.Context, o QuotaOwner) (QuotaUsage, err
 	return u, err
 }
 
-// WithLFS gives the service what LFS usage is counted from.
 func (q *QuotaService) WithLFS(lfs *store.LFSStore) *QuotaService {
 	q.lfs = lfs
 	return q
 }
 
-// CheckLFS refuses linking objects, by oid and size, that would take o past its LFS quota. Concurrent links can
-// each pass and together overshoot.
+// Concurrent links can each pass and together overshoot.
 func (q *QuotaService) CheckLFS(ctx context.Context, o QuotaOwner, objects map[string]int64) error {
 	if q == nil || q.lfs == nil || len(objects) == 0 {
 		return nil
@@ -192,9 +183,7 @@ func (q *QuotaService) CheckLFS(ctx context.Context, o QuotaOwner, objects map[s
 	return nil
 }
 
-// CheckNewRepo refuses a repository that would take o past its count quota.
-// It checks and the caller creates afterwards, so creates racing each other
-// can overshoot by as many as run at once.
+// It checks and the caller creates afterwards, so creates racing each other can overshoot by as many as run at once.
 func (q *QuotaService) CheckNewRepo(ctx context.Context, o QuotaOwner) error {
 	if q == nil {
 		return nil
@@ -213,7 +202,6 @@ func (q *QuotaService) CheckNewRepo(ctx context.Context, o QuotaOwner) error {
 	return nil
 }
 
-// usedStorage is o's bytes in use and its limit, with a limit of 0 when none applies.
 func (q *QuotaService) usedStorage(ctx context.Context, o QuotaOwner) (used, limit int64, err error) {
 	limits, err := q.limits(ctx, o)
 	if err != nil || limits.StorageBytes <= 0 {
@@ -223,7 +211,6 @@ func (q *QuotaService) usedStorage(ctx context.Context, o QuotaOwner) (used, lim
 	return used, limits.StorageBytes, err
 }
 
-// CheckStorage refuses a web write to a repo whose owner is at or over its storage quota.
 func (q *QuotaService) CheckStorage(ctx context.Context, repo *model.Repository) error {
 	if q == nil {
 		return nil
@@ -238,10 +225,8 @@ func (q *QuotaService) CheckStorage(ctx context.Context, repo *model.Repository)
 	return nil
 }
 
-// CapPush stops limiter, which has read cmds from a push to repo, at the space
-// left in the owner's storage quota. A push that only deletes refs is left
-// alone. It returns the refusal to send if limiter.Exceeded afterwards, or nil
-// when no quota cap applies or git.max_pack_bytes is the tighter one.
+// limiter has already read cmds from the push. The returned refusal is for the caller to send only if limiter.Exceeded
+// afterwards; it does not mean the push is over quota.
 func (q *QuotaService) CapPush(ctx context.Context, repo *model.Repository, cmds []*packp.Command, limiter *gittransport.LimitedReadCloser) (*QuotaError, error) {
 	if q == nil || onlyDeletes(cmds) {
 		return nil, nil
@@ -265,8 +250,7 @@ func onlyDeletes(cmds []*packp.Command) bool {
 	return true
 }
 
-// Recompute re-measures repo in the background after a write. Calls for a repo
-// already being measured collapse into one more pass.
+// Runs in the background. Calls for a repo already being measured collapse into one more pass.
 func (q *QuotaService) Recompute(repo *model.Repository) {
 	if q == nil || repo == nil {
 		return
@@ -318,14 +302,12 @@ func (q *QuotaService) measure(ctx context.Context, id int64, owner, name string
 	return q.repos.SetSize(ctx, id, size)
 }
 
-// Wait blocks until every pending Recompute has finished.
 func (q *QuotaService) Wait() {
 	if q != nil {
 		q.wg.Wait()
 	}
 }
 
-// Backfill measures every repo that has no size yet. It is meant for startup.
 func (q *QuotaService) Backfill(ctx context.Context) {
 	if q == nil {
 		return
@@ -348,8 +330,7 @@ func (q *QuotaService) Backfill(ctx context.Context) {
 	}
 }
 
-// DirSize totals the regular files under dirs. A dir that doesn't exist counts
-// 0, and so does a file that vanishes mid-walk, as a push or gc may remove one.
+// A dir that doesn't exist counts 0, and so does a file that vanishes mid-walk, as a push or gc may remove one.
 func DirSize(dirs ...string) (int64, error) {
 	var total int64
 	for _, dir := range dirs {

@@ -29,9 +29,8 @@ var (
 	topicRef = plumbing.NewBranchReferenceName("topic")
 )
 
-// pushRepo is a bare repo with main at base. web is a commit on base that no
-// ref points at: what a merge or web edit writes after a client read main.
-// pack carries pushed, the client's commit on base, which the repo lacks.
+// web is a commit on base that no ref points at: what a merge or web edit writes after a client read main. pack carries
+// pushed, the client's commit on base, which the repo lacks.
 type pushRepo struct {
 	dir               string
 	repo              *gogit.Repository
@@ -77,8 +76,6 @@ func (r *pushRepo) get(t *testing.T, name plumbing.ReferenceName) plumbing.Hash 
 	return ref.Hash()
 }
 
-// advertise opens a receive-pack session that vets refs with vet, which may be
-// nil, and sends the ref advertisement.
 func (r *pushRepo) advertise(t *testing.T, vet func(*packp.Command) error) transport.ReceivePackSession {
 	t.Helper()
 	ep, err := transport.NewEndpoint("/")
@@ -95,7 +92,6 @@ func (r *pushRepo) advertise(t *testing.T, vet func(*packp.Command) error) trans
 	return sess
 }
 
-// request is a push of cmds and the pack, without report-status.
 func (r *pushRepo) request(cmds ...*packp.Command) *packp.ReferenceUpdateRequest {
 	req := packp.NewReferenceUpdateRequest()
 	req.Commands = cmds
@@ -103,7 +99,7 @@ func (r *pushRepo) request(cmds ...*packp.Command) *packp.ReferenceUpdateRequest
 	return req
 }
 
-// receive sends cmds and the pack; it may run off the test goroutine.
+// May run off the test goroutine.
 func (r *pushRepo) receive(sess transport.ReceivePackSession, cmds ...*packp.Command) (*packp.ReportStatus, error) {
 	req := r.request(cmds...)
 	_ = req.Capabilities.Set(capability.ReportStatus)
@@ -250,9 +246,6 @@ func TestNewServer_VetRefusal_ReportedAndOtherRefsApply(t *testing.T) {
 	}
 }
 
-// go-git's receive-pack doesn't check connectivity: it would point a ref at an
-// object that neither the pack nor the repo holds. vet reads the pushed
-// objects, so it isn't asked about one that is missing.
 func TestNewServer_RefToMissingObject_Refused(t *testing.T) {
 	missing := plumbing.NewHash("1234567890123456789012345678901234567890")
 	for _, tc := range []struct {
@@ -296,8 +289,6 @@ func TestNewServer_RefToMissingObject_Refused(t *testing.T) {
 	}
 }
 
-// go-git reports a ref's error text to the pusher, and a storer error names
-// paths on the server.
 func TestNewServer_RefWriteFails_StatusHidesStorerError(t *testing.T) {
 	r := newPushRepo(t)
 	if err := os.Chmod(filepath.Join(r.dir, mainRef.String()), 0o444); err != nil {
@@ -321,8 +312,6 @@ func TestNewServer_RefWriteFails_StatusHidesStorerError(t *testing.T) {
 	}
 }
 
-// go-git reports the unpack error's text to the pusher, and an error storing
-// the pushed objects names paths on the server.
 func TestNewServer_ObjectWriteFails_UnpackStatusHidesStorerError(t *testing.T) {
 	r := newPushRepo(t)
 	// go-git stages every received object in objects/pack before moving it
@@ -350,7 +339,6 @@ func TestNewServer_ObjectWriteFails_UnpackStatusHidesStorerError(t *testing.T) {
 	}
 }
 
-// A malformed pack is the pusher's own data, so they still get the reason.
 func TestNewServer_MalformedPack_UnpackStatusKeepsReason(t *testing.T) {
 	missingBase := plumbing.NewHash("1234567890123456789012345678901234567890")
 	for _, tc := range []struct {
@@ -407,7 +395,6 @@ func (s idleStream) Read([]byte) (int, error) {
 
 func (idleStream) Close() error { return nil }
 
-// git sends no pack when every command is a delete.
 func TestNewServer_DeleteOnly_ReadsNoPack(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -438,8 +425,6 @@ func TestNewServer_DeleteOnly_ReadsNoPack(t *testing.T) {
 	}
 }
 
-// vet judges a push by its commits, so it must run once the pack is stored and
-// before the ref moves.
 func TestNewServer_VetSeesPushedCommitAndOldRef(t *testing.T) {
 	r := newPushRepo(t)
 	var vetted *packp.Command

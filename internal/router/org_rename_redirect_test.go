@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// orgRenameEnv is an org owned by r2Env's owner with a public repo "pub" and a private repo "priv", renamed once.
 type orgRenameEnv struct {
 	r2Env
 	oldName, newName string

@@ -42,8 +42,7 @@ func newIdPKey(t *testing.T) (idpKey, string) {
 	return idpKey{key, der}, string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 }
 
-// unsolicitedResponse is a signed response that answers no AuthnRequest, as an
-// IdP dashboard sends.
+// Answers no AuthnRequest, as an IdP dashboard sends.
 func unsolicitedResponse(t *testing.T, k idpKey, nameID string) string {
 	t.Helper()
 	now := time.Now().UTC()

@@ -5,17 +5,13 @@ import (
 	"strings"
 )
 
-// Event is what happened in a repository, as the run creator sees it.
 type Event struct {
-	// Name is push, pull_request or workflow_dispatch.
 	Name string
-	// Ref is the full ref for a push (refs/heads/x or refs/tags/x); it is unused otherwise.
-	Ref string
-	// Action is the pull request action: opened, reopened or synchronize.
+	// The full ref for a push (refs/heads/x or refs/tags/x); unused otherwise.
+	Ref    string
 	Action string
 }
 
-// Matches reports whether the workflow should run for e.
 func (t Triggers) Matches(e Event) bool {
 	switch e.Name {
 	case "push":
@@ -51,7 +47,6 @@ func (p *PushTrigger) matches(ref string) bool {
 	return false
 }
 
-// matchPatterns applies patterns in order: a match includes, a matching !pattern excludes what came before.
 func matchPatterns(patterns []string, name string) bool {
 	matched := false
 	for _, p := range patterns {
@@ -66,7 +61,7 @@ func matchPatterns(patterns []string, name string) bool {
 	return matched
 }
 
-// globRegexp follows GitHub's filter patterns: * stops at /, ** does not, ? and + apply to the preceding character.
+// Follows GitHub's filter patterns: * stops at /, ** does not, ? and + apply to the preceding character.
 func globRegexp(glob string) *regexp.Regexp {
 	var b strings.Builder
 	b.WriteString("^")

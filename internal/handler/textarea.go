@@ -2,8 +2,7 @@ package handler
 
 import "strings"
 
-// textareaText turns the CRLF line breaks a browser submits for a textarea
-// back into LF, or keeps CRLF when crlf is set.
+// Browsers submit a textarea's line breaks as CRLF.
 func textareaText(s string, crlf bool) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	if crlf {
@@ -12,7 +11,6 @@ func textareaText(s string, crlf bool) string {
 	return s
 }
 
-// allCRLF reports whether every line break in s is CRLF, and there is one.
 func allCRLF(s string) bool {
 	n := strings.Count(s, "\n")
 	return n > 0 && strings.Count(s, "\r\n") == n

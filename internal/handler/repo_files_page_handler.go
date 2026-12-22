@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageNewFile renders the Add a file page.
 func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -36,7 +35,6 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
-	// The path starts in the folder the page was opened from.
 	path := ""
 	if dir != "" {
 		path = dir + "/"
@@ -57,7 +55,6 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageUpload renders the Upload files page; the path after the ref is the folder it starts in.
 func (h *Handler) PageUpload(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -99,7 +96,6 @@ func (h *Handler) refExists(ctx context.Context, repo *model.Repository, ref str
 	return ok
 }
 
-// PageEditFile renders the editor for a text file on a branch.
 func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -140,7 +136,6 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// commitTarget is a fresh "Commit to" choice: direct unless ref refuses it, with a free patch branch prefilled.
 func (h *Handler) commitTarget(r *http.Request, repo *model.Repository, ref, username string) view.CommitTarget {
 	suggested, err := h.Services.Code.FreeBranchName(r.Context(), repo.OwnerName, repo.Name, patchBranchPrefix(username))
 	if err != nil {

@@ -11,21 +11,15 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// AuditService records security-relevant events to the audit_log table.
-// AuditService records and retrieves audit log entries for superadmin review.
 type AuditService struct {
 	store *store.AuditLogStore
 }
 
-// NewAuditService creates a new AuditService.
-// NewAuditService creates an AuditService backed by the given audit log store.
 func NewAuditService(s *store.AuditLogStore) *AuditService {
 	return &AuditService{store: s}
 }
 
-// Record writes an audit entry asynchronously (fire-and-forget via goroutine).
-// actorID = 0 means an unauthenticated actor.
-// targetID = 0 means no specific target record.
+// Fire-and-forget. actorID 0 is an unauthenticated actor; targetID 0 is no specific target.
 func (s *AuditService) Record(
 	ctx context.Context,
 	r *http.Request,
@@ -85,8 +79,6 @@ func requestAuditEntry(r *http.Request, actorID int64, actorName, action, target
 	}
 }
 
-// RecordAs writes an audit entry for actorID's action taken where no HTTP request is at hand, such as a git push.
-// It waits for the write.
 func (s *AuditService) RecordAs(ctx context.Context, actorID int64, actorName, action, targetType string, targetID int64, targetName string, metadata map[string]any) error {
 	e := &model.AuditEntry{ActorName: actorName, Action: action, TargetType: targetType, TargetName: targetName, Metadata: metadata}
 	if actorID != 0 {
@@ -98,9 +90,7 @@ func (s *AuditService) RecordAs(ctx context.Context, actorID int64, actorName, a
 	return s.store.Create(ctx, e)
 }
 
-// RecordOffline writes an audit entry for an action with no HTTP request or
-// signed-in actor, such as a CLI command. Unlike Record it waits for the write,
-// because the process may exit right after.
+// Waits for the write, unlike Record: a CLI process may exit right after.
 func (s *AuditService) RecordOffline(ctx context.Context, actorName, action, targetType string, targetID int64, targetName string, metadata map[string]any) error {
 	var tid *int64
 	if targetID != 0 {
@@ -116,7 +106,6 @@ func (s *AuditService) RecordOffline(ctx context.Context, actorName, action, tar
 	})
 }
 
-// List returns a filtered, paginated slice of audit entries and the total count.
 func (s *AuditService) List(ctx context.Context, f model.AuditFilter, page, pageSize int) ([]model.AuditEntry, int, error) {
 	entries, err := s.store.List(ctx, f, page, pageSize)
 	if err != nil {
@@ -139,8 +128,7 @@ func extractIP(r *http.Request) string {
 	return host
 }
 
-// SecretScanAudit returns the target name and metadata for a secret_scan.* or token.auto_revoke entry. It carries the
-// secret's type and alert number only: the hint stays out of the audit log.
+// It carries the secret's type and alert number only: the hint stays out of the audit log.
 func SecretScanAudit(repo model.Repository, alert *model.SecretScanAlert, resolution string) (targetName string, metadata map[string]any) {
 	metadata = map[string]any{"repo": repo.OwnerName + "/" + repo.Name, "number": alert.Number, "secret_type": alert.SecretType}
 	if resolution != "" {

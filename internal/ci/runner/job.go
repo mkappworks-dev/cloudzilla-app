@@ -21,7 +21,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
-// API is the part of the protocol a running Job uses.
 type API interface {
 	Heartbeat(ctx context.Context, jobID int64) (bool, error)
 	SetStep(ctx context.Context, jobID int64, position int, status string) error
@@ -30,25 +29,20 @@ type API interface {
 	UploadArtifact(ctx context.Context, jobID int64, token, name string, size int64, r io.Reader) error
 }
 
-// Executor runs claimed Jobs.
 type Executor struct {
-	Config   *Config
-	Limits   Limits
-	API      API
-	Docker   string
-	Checkout Checkout
-	// Out also receives each Step's output; the server's copy is the log, so a nil Out is fine.
-	Out io.Writer
-	// Masker hides extra values before output leaves the runner; the Job's own secrets are always masked too.
-	Masker *logmask.Masker
-	// FlushEvery is how often streamed output is posted; a second unless a test shortens it.
+	Config     *Config
+	Limits     Limits
+	API        API
+	Docker     string
+	Checkout   Checkout
+	Out        io.Writer
+	Masker     *logmask.Masker
 	FlushEvery time.Duration
-	// Minute is what a timeout-minutes of 1 lasts; tests shorten it.
-	Minute time.Duration
-	// HeartbeatEvery is runnerapi.HeartbeatEverySeconds unless a test shortens it.
+	// What a timeout-minutes of 1 lasts; tests shorten it.
+	Minute         time.Duration
 	HeartbeatEvery time.Duration
 
-	// held is the id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
+	// The id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
 	held atomic.Int64
 }
 
@@ -64,8 +58,7 @@ func (e *Executor) minutes(n int) time.Duration {
 	return time.Duration(n) * e.Minute
 }
 
-// Execute runs one Job to its end and reports the result. A Job the server cancelled mid-run is torn down without a
-// result, since the server already ended it.
+// A Job the server cancelled mid-run is torn down without a result, since the server already ended it.
 func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 	e.held.Store(spec.JobID)
 	defer e.held.Store(0)
@@ -128,7 +121,6 @@ func (e *Executor) heartbeat(ctx context.Context, jobID int64, stop func()) {
 	}
 }
 
-// run prepares the Job's network and workspace, runs its Steps and always removes what it made.
 func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, string) {
 	if err := e.Limits.Validate(); err != nil {
 		return "failure", err.Error()
@@ -222,9 +214,7 @@ func (e *Executor) setStep(ctx context.Context, spec *runnerapi.JobSpec, pos int
 	}
 }
 
-// populate clones the Job's commit on the host, creates the Job's one container, copies the checkout into its
-// workspace volume and starts it. The container idles so each Step can `docker exec` into it and see what earlier
-// Steps left behind.
+// The container idles so each Step can `docker exec` into it and see what earlier Steps left behind.
 func (e *Executor) populate(ctx context.Context, d docker, spec *runnerapi.JobSpec, image, network, volume, name string) error {
 	dir, err := os.MkdirTemp("", "cz-runner-checkout-")
 	if err != nil {
@@ -247,7 +237,6 @@ func (e *Executor) populate(ctx context.Context, d docker, spec *runnerapi.JobSp
 	return d.run(ctx, nil, "start", name)
 }
 
-// skipStep evaluates a Step's `if` (success() when it has none). A Step whose condition cannot be evaluated fails.
 func (e *Executor) skipStep(spec *runnerapi.JobSpec, st runnerapi.StepSpec, failedBefore bool) (bool, error) {
 	cond := st.If
 	if cond == "" {
@@ -278,8 +267,7 @@ func (e *Executor) exprContext(spec *runnerapi.JobSpec, st runnerapi.StepSpec, s
 	return workflow.Context{GitHub: spec.GitHub, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, Status: status}
 }
 
-// stepEnv is the environment of a Step: the builtins, then the Job's env, then the Step's. The per-job token is not
-// part of it, so workflow code never sees it.
+// The per-job token is not part of it, so workflow code never sees it.
 func (e *Executor) stepEnv(spec *runnerapi.JobSpec, st runnerapi.StepSpec) (map[string]string, error) {
 	ctx := e.exprContext(spec, st, "success")
 	env := map[string]string{
@@ -303,8 +291,7 @@ func (e *Executor) stepEnv(spec *runnerapi.JobSpec, st runnerapi.StepSpec) (map[
 	return env, nil
 }
 
-// envFile renders env as `export` lines for the shell to source. Single quotes keep every byte literal, newlines
-// included.
+// Single quotes keep every byte literal, newlines included.
 func envFile(env map[string]string) string {
 	var b strings.Builder
 	for _, k := range slices.Sorted(maps.Keys(env)) {
@@ -313,7 +300,6 @@ func envFile(env map[string]string) string {
 	return b.String()
 }
 
-// shellCommand is the interpreter and its flags for running a script file.
 func shellCommand(shell string) (entrypoint string, args []string, err error) {
 	switch shell {
 	case "", "sh":
@@ -324,7 +310,6 @@ func shellCommand(shell string) (entrypoint string, args []string, err error) {
 	return "", nil, fmt.Errorf("unsupported shell %q", shell)
 }
 
-// workdir is the Step's working directory inside the workspace; it may not leave it.
 func workdir(rel string) (string, error) {
 	if rel == "" {
 		return checkoutDir, nil
@@ -336,19 +321,17 @@ func workdir(rel string) (string, error) {
 	return path.Join(checkoutDir, clean), nil
 }
 
-// stepDir holds a Step's env file and script inside the container. They travel over stdin and the volume rather than
-// argv, which any local user of the runner host can read from ps while the Step runs.
+// A Step's env file and script travel over stdin and the volume rather than argv, which any local user of the runner
+// host can read from ps while the Step runs.
 const stepDir = homeDir + "/.cz-step"
 
-// stepRun is one Step ready to exec: the files to put in the container and the `docker exec` argument list. exec
-// inherits the container's user, limits, network and volume, so it takes no flag that could loosen them.
+// exec inherits the container's user, limits, network and volume, so args takes no flag that could loosen them.
 type stepRun struct {
 	envPath, envBody       string
 	scriptPath, scriptBody string
 	args                   []string
 }
 
-// stepWrapper sources and removes the env file, runs the interpreter on the script and removes the script.
 const stepWrapper = `env=$1; scr=$2; shift 2; . "$env"; rm -f "$env"; "$@" "$scr"; rc=$?; rm -f "$scr"; exit $rc`
 
 func (e *Executor) stepRun(spec *runnerapi.JobSpec, st runnerapi.StepSpec, container string) (*stepRun, error) {
@@ -376,7 +359,6 @@ func (e *Executor) stepRun(spec *runnerapi.JobSpec, st runnerapi.StepSpec, conta
 	return r, nil
 }
 
-// put writes body to path inside the container, readable by the Job's user only.
 func (d docker) put(ctx context.Context, container, path, body string) error {
 	return d.run(ctx, strings.NewReader(body), "exec", "-i", "--", container, "sh", "-c", `umask 077; mkdir -p "${1%/*}" && cat > "$1"`, "sh", path)
 }

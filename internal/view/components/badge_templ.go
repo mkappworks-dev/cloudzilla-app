@@ -9,7 +9,6 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// BadgeVariant controls the visual style of a Badge.
 type BadgeVariant string
 
 const (
@@ -19,8 +18,8 @@ const (
 	BadgeSuccess     BadgeVariant = "success"
 	BadgeWarning     BadgeVariant = "warning"
 	BadgeDestructive BadgeVariant = "destructive"
-	BadgeMerged      BadgeVariant = "merged" // purple, for merged-PR semantics
-	BadgeDraft       BadgeVariant = "draft"  // muted, for draft state
+	BadgeMerged      BadgeVariant = "merged"
+	BadgeDraft       BadgeVariant = "draft"
 	BadgeMuted       BadgeVariant = "muted"
 )
 
@@ -37,7 +36,6 @@ func badgeVariantClass(v BadgeVariant) string {
 	case BadgeDestructive:
 		return "bg-destructive/15 text-destructive border-destructive/30"
 	case BadgeMerged:
-		// Purple — distinct from the success green so merged PRs read differently from open ones.
 		return "bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]"
 	case BadgeDraft:
 		return "bg-muted text-muted-foreground border-transparent"
@@ -48,7 +46,6 @@ func badgeVariantClass(v BadgeVariant) string {
 	}
 }
 
-// Badge renders a small pill-shaped label.
 func Badge(variant BadgeVariant) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -119,8 +116,6 @@ func Badge(variant BadgeVariant) templ.Component {
 	})
 }
 
-// IssueStateBadge renders an open (green), closed as completed (red) or closed as not planned (muted) pill badge for an
-// issue; a closed issue with no reason reads as completed.
 func IssueStateBadge(state, closeReason string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

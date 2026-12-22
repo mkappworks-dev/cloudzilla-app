@@ -87,8 +87,6 @@ func (e repoDirsEnv) createOrg(t *testing.T, ownerID int64) *model.Organization 
 	return org
 }
 
-// transferTo offers repo to the user named to and accepts it as them,
-// returning the first error.
 func (e repoDirsEnv) transferTo(t *testing.T, repo *model.Repository, fromID int64, to string) error {
 	t.Helper()
 	ctx := context.Background()
@@ -103,7 +101,6 @@ func (e repoDirsEnv) transferTo(t *testing.T, repo *model.Repository, fromID int
 	return err
 }
 
-// dropRow leaves a repo's directories on disk without a row.
 func (e repoDirsEnv) dropRow(t *testing.T, owner, name string) {
 	t.Helper()
 	testutil.Exec(t, e.db, `DELETE FROM repositories WHERE owner_name = $1 AND name = $2`, owner, name)
@@ -118,8 +115,6 @@ func (e repoDirsEnv) rowCount(t *testing.T, owner, name string) int {
 	return n
 }
 
-// backdate moves owner/name's only soft-deleted copy, and its row's
-// deleted_at, d into the past.
 func (e repoDirsEnv) backdate(t *testing.T, repoID int64, owner, name string, d time.Duration) {
 	t.Helper()
 	gitDir, wikiDir := e.dirs(owner, name)
@@ -148,10 +143,7 @@ type sameNameCopies struct {
 	firstHead, secondHead string
 }
 
-// twoDeletedCopies leaves two soft-deleted org repos named "x", created by
-// different owners, side by side, the first deleted age earlier. A
-// soft-deleted org repo does not hold its name, so only the copies' suffixes
-// tell them apart.
+// A soft-deleted org repo does not hold its name, so only the copies' suffixes tell the two apart.
 func (e repoDirsEnv) twoDeletedCopies(t *testing.T, age time.Duration) sameNameCopies {
 	t.Helper()
 	ctx := context.Background()
@@ -476,7 +468,6 @@ func TestOrgService_CreateRepo_RefusesLeftoverDir(t *testing.T) {
 	}
 }
 
-// The org holds the name, not the owner who created the repo.
 func TestOrgService_CreateRepo_SecondOwnerCannotReuseAName(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

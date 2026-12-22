@@ -1,13 +1,11 @@
 package components
 
-// EmptyState renders a centered empty-state card with a single message.
 templ EmptyState(message string) {
 	<div class="bg-background border border-border rounded-lg p-8 text-center">
 		<p class="text-muted-foreground">{ message }</p>
 	</div>
 }
 
-// EmptyStateWithHint renders an empty-state card with a message and a secondary hint line.
 templ EmptyStateWithHint(message, hint string) {
 	<div class="bg-background border border-border rounded-lg p-8 text-center">
 		<p class="text-muted-foreground">{ message }</p>
@@ -15,7 +13,6 @@ templ EmptyStateWithHint(message, hint string) {
 	</div>
 }
 
-// EmptyStateAction is an empty state with a next step: a line of guidance and, when href is set, a link to take it.
 templ EmptyStateAction(message, hint, href, label string) {
 	<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
 		<p class="text-foreground font-medium">{ message }</p>
@@ -30,7 +27,6 @@ templ EmptyStateAction(message, hint, href, label string) {
 	</div>
 }
 
-// EmptyStateActions is EmptyStateAction with a row of several next steps as its children.
 templ EmptyStateActions(message, hint string) {
 	<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
 		<p class="text-foreground font-medium">{ message }</p>

@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// RepoToolbarProps feeds the ref picker, Go to file, Add file and Clone row shared by repo home and tree pages.
 type RepoToolbarProps struct {
 	Owner, RepoName string
 	Ref             string
@@ -23,7 +22,7 @@ type RepoToolbarProps struct {
 	ZipRef          string
 }
 
-// RepoToolbar needs an enclosing Alpine scope that defines `q` and `files` (see FileFinderResults).
+// Needs an enclosing Alpine scope that defines `q` and `files` (see FileFinderResults).
 templ RepoToolbar(p RepoToolbarProps) {
 	<div class="flex flex-wrap items-center gap-2">
 		@components.RefPicker(components.RefPickerProps{
@@ -130,7 +129,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 	</div>
 }
 
-// FileFinderResults lists every file matching the toolbar's Go to file query; it must sit inside the same Alpine scope.
+// Must sit inside the same Alpine scope as the toolbar.
 templ FileFinderResults(owner, repoName, ref string, files []string) {
 	<section x-show="q" x-cloak class="rounded-md border border-border bg-card overflow-hidden" aria-label="File search results">
 		for _, f := range files {

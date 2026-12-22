@@ -14,7 +14,6 @@ const (
 	sshSigArmorEnd   = "-----END SSH SIGNATURE-----"
 )
 
-// readSSHSignature unarmors a commit's SSH signature and returns the SSHSIG blob with the public key inside it.
 func readSSHSignature(armored string) ([]byte, ssh.PublicKey, error) {
 	body, ok := strings.CutPrefix(strings.TrimSpace(armored), sshSigArmorBegin)
 	if !ok {

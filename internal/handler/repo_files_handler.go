@@ -27,30 +27,21 @@ import (
 )
 
 const (
-	// maxNewFileBytes is the most typed contents the New file form takes.
 	maxNewFileBytes = 25 << 20
-	// MaxNewFileBodyBytes caps the New file form's request body: the largest
-	// contents plus room for the other fields.
+	// The largest contents plus room for the other fields.
 	MaxNewFileBodyBytes = maxNewFileBytes + 1<<20
-	// MaxUploadBodyBytes caps the Upload files form's request body: a full
-	// batch plus each part's headers, a file_path per file and the fields.
+	// A full batch plus each part's headers, a file_path per file and the fields.
 	MaxUploadBodyBytes = service.MaxUploadBatchBytes + 1<<20
-	// maxRawBlobBytes bounds a raw request's memory: go-git inflates a packed
-	// blob whole before the first byte can be read.
-	maxRawBlobBytes = 25 << 20
-	// maxEditFileBytes caps a file the browser editor opens or saves.
+	// go-git inflates a packed blob whole before the first byte can be read, so this bounds a raw request's memory.
+	maxRawBlobBytes  = 25 << 20
 	maxEditFileBytes = 1 << 20
-	// MaxEditFileBodyBytes caps the edit form's request body: a textarea sends
-	// every line break as CRLF, which can double a file's bytes. CSRF parses a
-	// browser's form under the global cap first, so SubmitEditFile also checks
-	// Content-Length.
+	// A textarea sends every line break as CRLF, which can double a file's bytes. CSRF parses a browser's form under the global
+	// cap first, so SubmitEditFile also checks Content-Length.
 	MaxEditFileBodyBytes = 2*maxEditFileBytes + 1<<20
 )
 
 var fileTooLargeMsg = fmt.Sprintf("files are limited to %d MB", maxNewFileBytes>>20)
 
-// UpdateRepo handles PATCH /api/repos/{owner}/{repo} — updates the editable
-// repository metadata (description, website, license) from the About panel.
 func (h *Handler) UpdateRepo(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -86,8 +77,7 @@ func (h *Handler) UpdateRepo(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// renameRepo is UpdateRepo's name branch. It moves directories, so it takes
-// no other field with it.
+// Moves directories, so it takes no other field with it.
 func (h *Handler) renameRepo(w http.ResponseWriter, r *http.Request, repo *model.Repository, claims middleware.Claims) {
 	if r.Form.Has("description") || r.Form.Has("website") || r.Form.Has("license") {
 		writeError(w, http.StatusUnprocessableEntity, "rename a repository on its own, without other fields")
@@ -122,8 +112,6 @@ func (h *Handler) renameRepo(w http.ResponseWriter, r *http.Request, repo *model
 	writeJSON(w, http.StatusOK, map[string]any{"id": repo.ID, "owner": repo.OwnerName, "name": newName, "full_name": repo.OwnerName + "/" + newName})
 }
 
-// DownloadArchive handles GET /{owner}/{repo}/archive/{ref} — streams a zip of
-// the repository tree at the given ref. A trailing ".zip" on the ref is ignored.
 func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -164,9 +152,8 @@ func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// RawFile serves a file's bytes at a ref. Text goes out as text/plain and
-// everything else as an octet stream, sandboxed, so an uploaded .html or .svg
-// can't run script on the forge's origin.
+// Text goes out as text/plain and everything else as an octet stream, sandboxed, so an uploaded .html or .svg can't run
+// script on the forge's origin.
 func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -215,8 +202,6 @@ func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// SubmitNewFile handles POST /{owner}/{repo}/new/{ref} — commits a typed file
-// to the branch and redirects to the new file's blob view.
 func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -342,9 +327,8 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, codeurl.Path(owner, repoName, "blob", ref, path), http.StatusSeeOther)
 }
 
-// parseNewFileForm parses either encoding of the New file form, in memory since
-// the body limit bounds it. ParseForm goes first because, on a urlencoded body,
-// ParseMultipartForm reports ErrNotMultipart in place of ParseForm's error.
+// Parses in memory since the body limit bounds it. ParseForm goes first because, on a urlencoded body, ParseMultipartForm
+// reports ErrNotMultipart in place of ParseForm's error.
 func parseNewFileForm(r *http.Request) error {
 	if err := r.ParseForm(); err != nil {
 		return err
@@ -361,9 +345,6 @@ var newFilePreviewTooLargeMsg = fmt.Sprintf("Previews are limited to %d MB. The 
 
 var editFileTooLargeMsg = fmt.Sprintf("files over %d MB can't be edited in the browser", maxEditFileBytes>>20)
 
-// editableRepo loads a repo the signed-in viewer may commit to from the
-// browser: 404 when they can't read it, 403 when they can't write to it or it
-// is archived.
 func (h *Handler) editableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string, viewerID int64) (*model.Repository, bool) {
 	repo, ok := h.readableRepo(w, r, owner, repoName, viewerID)
 	if !ok {
@@ -380,8 +361,6 @@ func (h *Handler) editableRepo(w http.ResponseWriter, r *http.Request, owner, re
 	return repo, true
 }
 
-// storageRefusal is the status and message for a web write to repo that its
-// owner's storage quota refuses, or 0 when it may go ahead.
 func (h *Handler) storageRefusal(r *http.Request, repo *model.Repository) (int, string) {
 	err := h.Services.Quota.CheckStorage(r.Context(), repo)
 	switch {
@@ -395,7 +374,6 @@ func (h *Handler) storageRefusal(r *http.Request, repo *model.Repository) (int, 
 	}
 }
 
-// ctxUserID is the signed-in user of the request, 0 for none.
 func ctxUserID(ctx context.Context) int64 {
 	if claims, ok := middleware.ClaimsFromContext(ctx); ok {
 		return claims.UserID
@@ -403,8 +381,6 @@ func ctxUserID(ctx context.Context) int64 {
 	return 0
 }
 
-// webCommitRefusal returns the status and message that refuse a browser commit
-// to ref under branch protection, or 0 when it may go ahead.
 func (h *Handler) webCommitRefusal(ctx context.Context, repoID int64, ref string) (int, string) {
 	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ctxUserID(ctx), ref)
 	switch {
@@ -417,7 +393,6 @@ func (h *Handler) webCommitRefusal(ctx context.Context, repoID int64, ref string
 	return http.StatusInternalServerError, "internal server error"
 }
 
-// editRefusal says why the browser editor can't open f, or "" when it can.
 func editRefusal(f *service.BranchFile) string {
 	switch {
 	case f.Mode == filemode.Symlink:
@@ -435,9 +410,7 @@ func editRefusal(f *service.BranchFile) string {
 	return ""
 }
 
-// branchFile reads the file an edit starts from, answering 404 for a ref that
-// isn't a branch or a path that isn't a file. A nil file with ok set means the
-// path holds no file now.
+// A nil file with ok set means the path holds no file now.
 func (h *Handler) branchFile(w http.ResponseWriter, r *http.Request, owner, repoName, ref, path string) (file *service.BranchFile, ok bool) {
 	if path == "" {
 		h.NotFound(w, r)
@@ -458,8 +431,6 @@ func (h *Handler) branchFile(w http.ResponseWriter, r *http.Request, owner, repo
 	return nil, false
 }
 
-// SubmitEditFile commits an edit, and with a new path a rename, of a file on a
-// branch, refusing it when the file changed after the editor loaded it.
 func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -637,8 +608,8 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// secretRefusal is push protection for a web commit: the status that refuses content, or 0 to go on. A detected
-// secret fills *block and leaves the message empty; any other failure comes back as the message.
+// Returns 0 to go on. A detected secret fills *block and leaves the message empty; any other failure comes back as the
+// message.
 func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, branch, path string, content []byte, userID int64, block **view.SecretBlock) (int, string) {
 	err := h.Services.PushScan.CheckWebContent(ctx, repo, branch, path, content, userID)
 	var detected *service.SecretDetectedError
@@ -655,12 +626,10 @@ func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, bra
 	return http.StatusInternalServerError, err.Error()
 }
 
-// submittedTarget reads the "Commit to" fields a new or edit file form posted.
 func (h *Handler) submittedTarget(r *http.Request, repo *model.Repository, ref string) view.CommitTarget {
 	return h.targetFromForm(r.Context(), repo, ref, r.FormValue)
 }
 
-// targetFromForm reads the "Commit to" fields through value, which looks up one form field.
 func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, ref string, value func(string) string) view.CommitTarget {
 	t := view.CommitTarget{
 		Target:          value("target"),
@@ -674,10 +643,8 @@ func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, re
 	return t
 }
 
-// patchBranchPrefix is the stem of the branch name an edit proposes: alice-patch-.
 func patchBranchPrefix(username string) string { return username + "-patch-" }
 
-// directRefusal is why a commit straight to ref is refused, "" when it isn't.
 // A failed rule lookup leaves the choice open: submit checks again.
 func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) string {
 	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ctxUserID(ctx), ref)
@@ -691,9 +658,6 @@ func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) s
 	return ""
 }
 
-// newBranchName settles the branch an edit goes to. The prefilled name that
-// has since been taken is renumbered; a typed one that is taken, invalid or
-// protected comes back as the inline error.
 func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, username string, data view.CommitTarget) (name, problem string) {
 	name = data.NewBranch
 	if name == "" {
@@ -723,9 +687,7 @@ func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, use
 	return name, ""
 }
 
-// EditPreview handles POST /{owner}/{repo}/edit-preview/{ref}/* from the edit
-// page's Preview changes tab: it answers with a diff of the file on the branch
-// against the form's path and content. Refusals are JSON so htmx shows a toast.
+// Refusals are JSON so htmx shows a toast.
 func (h *Handler) EditPreview(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -792,9 +754,7 @@ func (h *Handler) EditPreview(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// NewFilePreview handles POST /{owner}/{repo}/new-preview/{ref} from the New
-// file page's Preview changes tab: it answers with the pending file as an
-// all-additions diff. Refusals are JSON so htmx shows a toast.
+// Refusals are JSON so htmx shows a toast.
 func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -858,9 +818,7 @@ func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// DeleteFile handles POST /{owner}/{repo}/delete/{ref}/* from the blob page's
-// delete dialog: JSON errors become toasts, and success redirects to the
-// nearest folder left on the branch.
+// Refusals are JSON so htmx shows a toast.
 func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -915,8 +873,7 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// pathOf drops the scheme and host of an absolute URL the service built from server.base_url, so the link stays on the
-// host the viewer is using.
+// Drops the scheme and host the service built from server.base_url, so the link stays on the host the viewer is using.
 func pathOf(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {

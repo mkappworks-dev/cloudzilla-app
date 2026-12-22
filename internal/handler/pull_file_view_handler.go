@@ -18,8 +18,8 @@ type fileViewRequest struct {
 	Blob string `json:"blob"`
 }
 
-// MarkFileViewed records the blob the page rendered as viewed. Any signed-in reader may call it, in any pull request
-// state and on archived repositories and mirrors: it changes nothing in the repository.
+// Any signed-in reader may call it, in any pull request state and on archived repositories and mirrors: it changes nothing
+// in the repository.
 func (h *Handler) MarkFileViewed(w http.ResponseWriter, r *http.Request) {
 	h.setFileViewed(w, r, true)
 }

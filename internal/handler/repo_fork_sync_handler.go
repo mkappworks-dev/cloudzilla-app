@@ -15,8 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// readableForkParent is the repository fork was made from, or nil when it isn't a fork, the parent is deleted, or
-// viewerID can't read it.
 func (h *Handler) readableForkParent(r *http.Request, fork *model.Repository, viewerID *int64) *model.Repository {
 	if !fork.IsFork || fork.ForkOfID == nil {
 		return nil
@@ -28,8 +26,6 @@ func (h *Handler) readableForkParent(r *http.Request, fork *model.Repository, vi
 	return parent
 }
 
-// forkSyncStrip is nil when there is nothing to compare: no readable parent, or either default branch is missing or
-// they share no history.
 func (h *Handler) forkSyncStrip(r *http.Request, fork *model.Repository, viewerID *int64, canWrite bool) *view.ForkSyncStrip {
 	parent := h.readableForkParent(r, fork, viewerID)
 	if parent == nil {
@@ -60,8 +56,6 @@ func (h *Handler) forkSyncStrip(r *http.Request, fork *model.Repository, viewerI
 	return strip
 }
 
-// SyncFork brings the parent's default branch into the fork's: a fast-forward, or a merge commit when the fork has
-// commits of its own.
 func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

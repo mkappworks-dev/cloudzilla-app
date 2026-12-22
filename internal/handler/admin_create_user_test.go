@@ -104,7 +104,6 @@ func TestAdminCreateUser(t *testing.T) {
 		t.Errorf("created account: invited %v, name %q", invited, name)
 	}
 
-	// Written before the response, so there's nothing to wait for.
 	var targetType, targetName, metadata string
 	if err := db.QueryRow(`SELECT target_type, target_name, metadata FROM audit_log WHERE actor_id = $1 AND action = $2 AND target_id = $3`,
 		adminID, model.AuditActionAdminUserCreate, userID).Scan(&targetType, &targetName, &metadata); err != nil {
@@ -127,7 +126,6 @@ func TestAdminCreateUser(t *testing.T) {
 		t.Errorf("reset page for the new account: %d", rr.Code)
 	}
 
-	// Without htmx it's a JSON API.
 	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users", token, newUserForm("json_"+sfx, "json_"+sfx+"@test.invalid", "admin-password"))
 	var out struct {
 		Username string `json:"username"`
@@ -159,7 +157,6 @@ func TestAdminCreateUser_NonSuperadminForbidden(t *testing.T) {
 	}
 }
 
-// An admin-created account is invited, so it signs in while sign-in is limited to invited accounts.
 func TestAdminCreateUser_SignsInWhileLoginIsOff(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 	sfx := testutil.UniqueSuffix(t)

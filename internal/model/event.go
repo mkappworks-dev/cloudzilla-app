@@ -16,13 +16,11 @@ const (
 	EventMemberAdded      = "member_added"
 )
 
-// CommitSummary is one commit shown inside a push activity event.
 type CommitSummary struct {
 	SHA     string `json:"sha"`
 	Message string `json:"message"`
 }
 
-// PushSummary describes the commits pushed to a single branch.
 type PushSummary struct {
 	Branch      string          `json:"branch"`
 	CommitTotal int             `json:"commit_total"`

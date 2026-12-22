@@ -92,8 +92,8 @@ func paletteHeading(label string) templ.Component {
 	})
 }
 
-// PaletteResults is the server half of the ⌘K palette's list. Rows copy the markup command-palette.js builds from
-// the layout's <template>s; the script fills each icon slot from its data-icon.
+// Rows copy the markup command-palette.js builds from the layout's <template>s; the script fills each icon slot from its
+// data-icon.
 func PaletteResults(res *service.PaletteResults, repoScoped bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

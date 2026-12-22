@@ -195,7 +195,6 @@ func TestRepoService_AcceptTransfer_KeepsTheTransferWhenTheNameIsTaken(t *testin
 	env.wantUnder(t, repo.ID, from)
 	env.wantUnder(t, theirs.ID, to)
 
-	// Freeing the name lets the recipient accept the same transfer.
 	org := env.createOrg(t, toID)
 	if _, err := env.repos.TransferRepo(ctx, theirs, toID, org.Name); err != nil {
 		t.Fatalf("move their repo into their org: %v", err)
@@ -248,7 +247,6 @@ func TestRepoService_CancelTransfer(t *testing.T) {
 	env.wantUnder(t, repo.ID, from)
 }
 
-// An org owner's offer stands only while they own the org's repo.
 func TestRepoService_Transfer_LapsesWhenTheRequesterStopsOwningTheRepo(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()
@@ -327,8 +325,6 @@ func TestNotification_RepoTransfer_InTheDigestWhileOffered(t *testing.T) {
 	}
 }
 
-// Moving an org repo into the requester's own account needs no one else's
-// consent.
 func TestRepoService_Transfer_ToYourselfIsImmediate(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

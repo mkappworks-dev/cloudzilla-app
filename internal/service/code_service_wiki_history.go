@@ -15,7 +15,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// WikiRevision is one commit that changed a page's file.
 type WikiRevision struct {
 	SHA         string
 	Message     string
@@ -23,15 +22,13 @@ type WikiRevision struct {
 	AuthorEmail string
 	AuthorTime  time.Time
 	// Slug is the page's name in this revision; before a rename it is the old name.
-	Slug string
-	// RenamedFrom is set on the revision that renamed the page.
+	Slug        string
 	RenamedFrom string
 
 	blob     plumbing.Hash
 	prevBlob plumbing.Hash
 }
 
-// WikiRevisionList is one page of a wiki page's revisions, newest first.
 type WikiRevisionList struct {
 	Revisions  []WikiRevision
 	Total      int
@@ -39,7 +36,6 @@ type WikiRevisionList struct {
 	TotalPages int
 }
 
-// WikiRevisionsPerPage is the page size of a wiki page's history.
 const WikiRevisionsPerPage = 30
 
 func newWikiRevision(c *object.Commit, slug string) WikiRevision {
@@ -89,10 +85,7 @@ func wikiHeadCommit(repo *gogit.Repository) (*object.Commit, error) {
 	return repo.CommitObject(head.Hash())
 }
 
-// walkWikiHistory visits each commit from HEAD with its root entries and its
-// parent's (nil for the root commit) until visit returns false. Each commit and
-// tree is read once and no blob is read. Only the web editor writes the wiki, one
-// parent per commit, so following the first parent walks the whole history.
+// Only the web editor writes the wiki, one parent per commit, so following the first parent walks the whole history.
 func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool) error {
 	c, err := wikiHeadCommit(repo)
 	if err != nil || c == nil {
@@ -120,8 +113,6 @@ func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entrie
 	}
 }
 
-// renamedFromSlug names the page a commit renamed to a file with blob: a page
-// with that blob in the parent that the commit removed.
 func renamedFromSlug(entries, parentEntries map[string]plumbing.Hash, blob plumbing.Hash) string {
 	var candidates []string
 	for name, h := range parentEntries {
@@ -139,8 +130,6 @@ func renamedFromSlug(entries, parentEntries map[string]plumbing.Hash, blob plumb
 	return strings.TrimSuffix(candidates[0], ".md")
 }
 
-// wikiPageHistory returns every revision of slug, newest first, following
-// renames back to the page's creation. A page missing at HEAD has none.
 func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error) {
 	var revs []WikiRevision
 	current := slug
@@ -173,8 +162,6 @@ func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error
 	return revs, err
 }
 
-// WikiPageRevisions returns one page of a wiki page's revisions, newest first;
-// a page past the end is clamped to the last one. A missing page or wiki has none.
 func (s *CodeService) WikiPageRevisions(ctx context.Context, owner, repoName, slug string, page, perPage int) (WikiRevisionList, error) {
 	list := WikiRevisionList{Page: 1, TotalPages: 1}
 	repo, err := s.openWikiHistory(ctx, owner, repoName)
@@ -193,8 +180,6 @@ func (s *CodeService) WikiPageRevisions(ctx context.Context, owner, repoName, sl
 	return list, nil
 }
 
-// WikiPageLastEdits maps each slug that exists at HEAD to its newest revision,
-// from a single walk that stops once every slug has one.
 func (s *CodeService) WikiPageLastEdits(ctx context.Context, owner, repoName string, slugs []string) (map[string]WikiRevision, error) {
 	repo, err := s.openWikiHistory(ctx, owner, repoName)
 	if err != nil || repo == nil {
@@ -230,26 +215,20 @@ func wikiPageLastEdits(repo *gogit.Repository, slugs []string) (map[string]WikiR
 	return out, err
 }
 
-// ErrWikiRevisionNotFound is returned when a SHA names no revision of the page.
 var ErrWikiRevisionNotFound = errors.New("wiki: revision not found")
 
 var wikiRevisionSHA = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
-// WikiRevisionDetail is one revision of a page: its changes against the page's
-// previous revision and the page's Markdown as it was.
 type WikiRevisionDetail struct {
 	Revision WikiRevision
 	// Number counts from 1 for the page's first revision.
-	Number int
-	Total  int
-	// Previous is nil for the page's first revision, whose diff adds the whole file.
+	Number   int
+	Total    int
 	Previous *WikiRevision
 	Diff     FileDiff
 	Content  string
 }
 
-// WikiPageRevision finds the revision of slug whose SHA starts with sha (7 to 40
-// hex characters); a SHA that names a commit of another page is not found.
 func (s *CodeService) WikiPageRevision(ctx context.Context, owner, repoName, slug, sha string) (WikiRevisionDetail, error) {
 	sha = strings.ToLower(sha)
 	if !wikiRevisionSHA.MatchString(sha) {

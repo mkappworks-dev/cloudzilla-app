@@ -3,10 +3,9 @@
 package runnerapi
 
 const (
-	// HeartbeatEverySeconds is how often a runner reports in while it holds a Job; the server fails a Job after 60 s of silence.
+	// The server fails a Job after 60 s of silence.
 	HeartbeatEverySeconds = 10
-	// MaxClaimWaitSeconds caps the long poll of the claim endpoint.
-	MaxClaimWaitSeconds = 30
+	MaxClaimWaitSeconds   = 30
 )
 
 type RegisterRequest struct {
@@ -20,7 +19,6 @@ type RegisterResponse struct {
 	Token    string `json:"token"`
 }
 
-// ClaimRequest may narrow the labels the runner offers to a subset of those it registered with.
 type ClaimRequest struct {
 	Labels []string `json:"labels"`
 }
@@ -41,7 +39,7 @@ type ArtifactSpec struct {
 	Path string `json:"path"`
 }
 
-// JobSpec is one claimed Job: everything the runner needs. Secrets is empty for a fork Run.
+// Secrets is empty for a fork Run.
 type JobSpec struct {
 	JobID          int64             `json:"job_id"`
 	RunID          int64             `json:"run_id"`
@@ -61,11 +59,10 @@ type JobSpec struct {
 	Steps          []StepSpec        `json:"steps"`
 	Artifacts      []ArtifactSpec    `json:"artifacts"`
 	Secrets        map[string]string `json:"secrets,omitempty"`
-	// Token is the per-job token: read-only, bound to this repo and Job, dead when the Job ends.
+	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
 	Token string `json:"token"`
 }
 
-// HeartbeatResponse tells the runner whether to carry on; false means the Job was cancelled, finished or revoked.
 type HeartbeatResponse struct {
 	Continue bool `json:"continue"`
 }
@@ -79,15 +76,12 @@ type FinishRequest struct {
 	Message string `json:"message"`
 }
 
-// MaxLogChunkBytes is the most one log POST may carry; the runner flushes well below it.
 const MaxLogChunkBytes = 1 << 20
 
-// LogResponse answers a log POST. Truncated tells the runner to stop sending: the Job reached its log cap.
 type LogResponse struct {
 	Truncated bool `json:"truncated"`
 }
 
-// ArtifactResponse answers an artifact upload.
 type ArtifactResponse struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`

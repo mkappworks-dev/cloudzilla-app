@@ -1,6 +1,5 @@
-// upload-files.js — the `uploadFiles` Alpine component on the Upload files page. It keeps the chosen and dropped files
-// in a list, and on submit hands them to the form's file input with a file_path field each (the browser drops a file
-// name's folders), so the form still posts natively and the server's refusal page replaces this one.
+// On submit the listed files go to the form's file input with a file_path field each (the browser drops a file name's
+// folders), so the form still posts natively and the server's refusal page replaces this one.
 (() => {
   // Mirror service.MaxUploadFiles, MaxUploadFileBytes and MaxUploadBatchBytes; the server stays the authority.
   const MAX_FILES = 100;
@@ -77,7 +76,6 @@
         return this.replaced.includes(this.dest(f));
       },
 
-      // findReplaced asks which listed paths are files on the branch already; only the latest answer counts.
       findReplaced() {
         const lookup = ++this.lookup;
         // Read now: called from a row's Remove button, $root is gone once that row leaves the page.
@@ -149,7 +147,6 @@
         this.check();
       },
 
-      // check states the first limit the list breaks, as the server would refuse it.
       check() {
         const n = this.files.length;
         const big = this.files.filter((f) => f.file.size > MAX_FILE).map((f) => this.dest(f));

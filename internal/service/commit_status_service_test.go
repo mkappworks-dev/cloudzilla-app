@@ -1,7 +1,5 @@
 package service_test
 
-// Integration test for CommitStatusService.ListRecentCommits. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"strings"

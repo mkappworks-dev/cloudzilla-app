@@ -19,7 +19,6 @@ func TestCopyButton(t *testing.T) {
 		`role="status" aria-live="polite"`,
 		`data-msg="Copied clone URL"`,
 		`x-text="copied ? $el.dataset.msg : ''"`,
-		// The visible confirmation names the action for sighted users; the status span carries what was copied.
 		`>Copied</span>`,
 	)
 }

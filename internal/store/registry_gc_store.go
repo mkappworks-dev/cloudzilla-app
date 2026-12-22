@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// DeleteUnreferencedLinks removes up to limit link rows created before cutoff that no manifest of the package
-// names, and reports how many went.
 func (s *RegistryStore) DeleteUnreferencedLinks(ctx context.Context, cutoff time.Time, limit int) (int, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_blobs WHERE (package_id, digest) IN (
 		SELECT pb.package_id, pb.digest FROM package_blobs pb
@@ -24,8 +22,7 @@ func (s *RegistryStore) DeleteUnreferencedLinks(ctx context.Context, cutoff time
 	return int(n), nil
 }
 
-// DeleteExpiredPendingPackages removes up to limit pending packages that expired by now, with their rows by
-// cascade, and returns the spool files of their upload sessions.
+// Returns the spool files of the packages' upload sessions for the caller to delete.
 func (s *RegistryStore) DeleteExpiredPendingPackages(ctx context.Context, now time.Time, limit int) ([]string, int, error) {
 	return s.spoolPaths(ctx, `
 		WITH gone AS (
@@ -36,7 +33,7 @@ func (s *RegistryStore) DeleteExpiredPendingPackages(ctx context.Context, now ti
 		FROM gone g LEFT JOIN package_upload_sessions u ON u.package_id = g.id`, now, limit)
 }
 
-// DeleteExpiredSessions removes up to limit sessions started before cutoff and returns their spool files.
+// Returns the sessions' spool files for the caller to delete.
 func (s *RegistryStore) DeleteExpiredSessions(ctx context.Context, cutoff time.Time, limit int) ([]string, int, error) {
 	return s.spoolPaths(ctx, `
 		WITH gone AS (
@@ -46,7 +43,7 @@ func (s *RegistryStore) DeleteExpiredSessions(ctx context.Context, cutoff time.T
 		SELECT temp_path, (SELECT COUNT(*) FROM gone) FROM gone`, cutoff, limit)
 }
 
-// spoolPaths runs a query that selects (temp_path or NULL, count of deleted rows).
+// query selects (temp_path or NULL, count of deleted rows).
 func (s *RegistryStore) spoolPaths(ctx context.Context, query string, args ...any) ([]string, int, error) {
 	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -67,7 +64,6 @@ func (s *RegistryStore) spoolPaths(ctx context.Context, query string, args ...an
 	return paths, count, rows.Err()
 }
 
-// MarkUnlinkedBlobs stamps up to limit blobs that have no link and no stamp yet, and reports how many.
 func (s *RegistryStore) MarkUnlinkedBlobs(ctx context.Context, now time.Time, limit int) (int, error) {
 	res, err := s.db.ExecContext(ctx, `UPDATE registry_blobs SET unlinked_at = $1 WHERE digest IN (
 		SELECT b.digest FROM registry_blobs b WHERE b.unlinked_at IS NULL
@@ -79,7 +75,6 @@ func (s *RegistryStore) MarkUnlinkedBlobs(ctx context.Context, now time.Time, li
 	return int(n), nil
 }
 
-// UnlinkedBlobsAfter lists up to limit digests above after whose last link went before cutoff.
 func (s *RegistryStore) UnlinkedBlobsAfter(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT digest FROM registry_blobs
 		WHERE unlinked_at IS NOT NULL AND unlinked_at <= $1 AND digest > $2 ORDER BY digest LIMIT $3`, cutoff, after, limit)
@@ -98,9 +93,8 @@ func (s *RegistryStore) UnlinkedBlobsAfter(ctx context.Context, cutoff time.Time
 	return out, rows.Err()
 }
 
-// ReapBlob deletes the blob's object through deleteObject and then its row, in one transaction holding the row
-// lock, so a concurrent link (FOR SHARE) waits and then finds no row. A blob someone locked, or linked again since
-// it was stamped, is left alone and reported as not reaped. A failed deleteObject rolls the row back.
+// deleteObject and the row delete run in one transaction holding the row lock, so a concurrent link (FOR SHARE) waits and
+// then finds no row. A failed deleteObject rolls the row back.
 func (s *RegistryStore) ReapBlob(ctx context.Context, digest string, cutoff time.Time, deleteObject func(context.Context) error) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -135,15 +129,12 @@ func (s *RegistryStore) ReapBlob(ctx context.Context, digest string, cutoff time
 	return true, tx.Commit()
 }
 
-// TagPulls is a batch of downloads of one tag.
 type TagPulls struct {
 	PackageID int64
 	Name      string
 	Count     int64
 }
 
-// AddPullCounts adds the batch to the manifests' and tags' counters in one transaction. A tag that moved or went
-// away since the pull is skipped by the UPDATE matching nothing.
 func (s *RegistryStore) AddPullCounts(ctx context.Context, manifests map[int64]int64, tags []TagPulls) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

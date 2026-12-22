@@ -13,8 +13,7 @@ import (
 
 var (
 	ErrSecretAlertNotFound = errors.New("secret scan alert not found")
-	// ErrSecretAlertState means the alert is not in the state the transition needs (closing a closed alert, say).
-	ErrSecretAlertState = errors.New("secret scan alert is not in a state that allows this")
+	ErrSecretAlertState    = errors.New("secret scan alert is not in a state that allows this")
 )
 
 type SecretAlertStore struct{ db *sql.DB }
@@ -37,9 +36,6 @@ func scanSecretAlert(row interface{ Scan(...any) error }) (*model.SecretScanAler
 
 func nullActor(id int64) sql.NullInt64 { return sql.NullInt64{Int64: id, Valid: id != 0} }
 
-// Record stores a sighting. The first sighting of a hash in a repository creates the alert; later ones, open or
-// closed, add a location and an event to it. eventKind is 'found' or 'blocked'; a 'blocked' location has not
-// reached a ref.
 func (s *SecretAlertStore) Record(ctx context.Context, repoID int64, secretType, hash, hint, eventKind string, sg model.SecretSighting) (*model.SecretScanAlert, bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -92,7 +88,7 @@ func (s *SecretAlertStore) Record(ctx context.Context, repoID int64, secretType,
 	return alert, created, nil
 }
 
-// AppendLocation adds a location with no event, for a push not yet applied; a no-op without an alert for hash.
+// Adds no event, for a push not yet applied.
 func (s *SecretAlertStore) AppendLocation(ctx context.Context, repoID int64, hash string, sg model.SecretSighting) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO secret_scan_locations (alert_id, commit_sha, file_path, line_number, reached_ref)
@@ -102,7 +98,6 @@ func (s *SecretAlertStore) AppendLocation(ctx context.Context, repoID int64, has
 	return err
 }
 
-// Close takes eventKind 'closed', 'allowed' or 'auto_revoked'; actorID 0 records no user.
 func (s *SecretAlertStore) Close(ctx context.Context, alertID, actorID int64, resolution, eventKind string, autoRevoked bool) error {
 	return s.transition(ctx, alertID, model.SecretAlertOpen, eventKind, actorID, resolution,
 		`UPDATE secret_scan_alerts SET state = 'closed', resolution = $2, resolved_by = $3, resolved_at = NOW(), auto_revoked = $4
@@ -173,8 +168,7 @@ func (s *SecretAlertStore) IsClosed(ctx context.Context, repoID int64, hash stri
 
 const secretReachedRef = `EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`
 
-// List is newest first; an empty state or secretType matches all. State "open" is the open alerts a ref reaches (what
-// OpenCount counts) and "blocked" the open ones none reaches.
+// State "open" is the open alerts a ref reaches (what OpenCount counts) and "blocked" the open ones none reaches.
 func (s *SecretAlertStore) List(ctx context.Context, repoID int64, state, secretType string, page, perPage int) ([]model.SecretScanAlert, int, error) {
 	where := `a.repo_id = $1 AND ($2 = '' OR a.state = $2) AND ($3 = '' OR a.secret_type = $3)`
 	switch state {
@@ -206,7 +200,6 @@ func (s *SecretAlertStore) List(ctx context.Context, repoID int64, state, secret
 	return out, total, rows.Err()
 }
 
-// OpenCount counts open alerts that some ref reaches; a blocked push's alert is not counted.
 func (s *SecretAlertStore) OpenCount(ctx context.Context, repoID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,

@@ -53,7 +53,6 @@ func TestCombineMasksBothSets(t *testing.T) {
 func TestMask_EachLineOfAMultiLineSecretIsMaskedOnItsOwn(t *testing.T) {
 	secret := "-----BEGIN KEY-----\r\nAAAAbbbbCCCC\n\nddddEEEEffff\n-----END KEY-----\n"
 	m := New([]string{secret})
-	// A chunk boundary after a newline leaves each side of the secret in a different chunk.
 	for _, chunk := range []string{"AAAAbbbbCCCC\n", "ddddEEEEffff\n", "x " + base64.StdEncoding.EncodeToString([]byte("ddddEEEEffff")), "?" + url.QueryEscape("-----BEGIN KEY-----")} {
 		if out := m.Mask(chunk); strings.Contains(out, "AAAA") || strings.Contains(out, "dddd") || strings.Contains(out, "ZGRkZG") || strings.Contains(out, "BEGIN") {
 			t.Errorf("leaked in %q", out)

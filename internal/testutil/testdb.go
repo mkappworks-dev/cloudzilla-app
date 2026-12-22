@@ -16,8 +16,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// OpenTestDB opens a connection to the test database using TEST_DATABASE_DSN.
-// The test is skipped if the env var is not set. The returned DB is closed via t.Cleanup.
 func OpenTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_DSN")
@@ -35,9 +33,8 @@ func OpenTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// OpenFreshTestDB opens the test database with a new, fully migrated schema
-// first on its search_path, for tests that need tables no other test writes to
-// (such as an empty users table). The schema is dropped when the test ends.
+// A new, migrated schema first on the search_path, for tests that need tables no other test writes to (such as an empty
+// users table).
 func OpenFreshTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	fresh := OpenEmptyTestDB(t)
@@ -47,8 +44,6 @@ func OpenFreshTestDB(t *testing.T) *sql.DB {
 	return fresh
 }
 
-// OpenEmptyTestDB opens the test database with a new, empty schema first on its
-// search_path, not even migrated. The schema is dropped when the test ends.
 func OpenEmptyTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	admin := OpenTestDB(t)
@@ -78,7 +73,6 @@ func withSearchPath(dsn, schema string) string {
 	return u.String()
 }
 
-// Exec runs a statement against the test database, failing the test if it errors.
 func Exec(t *testing.T, db *sql.DB, query string, args ...any) {
 	t.Helper()
 	if _, err := db.ExecContext(context.Background(), query, args...); err != nil {
@@ -86,11 +80,9 @@ func Exec(t *testing.T, db *sql.DB, query string, args ...any) {
 	}
 }
 
-// DeleteUsers deletes users along with the repositories they own. The repositories
-// go first, in their own statement: Postgres runs the NO ACTION checks on issue,
-// pull and comment authors before the owner cascade would have removed those rows.
-// Notifications go first for the same reason: actor_id is NO ACTION, and a
-// repository-less row (a follow) is only removed by the recipient cascade.
+// Deletes the users' repositories first, in their own statement: Postgres runs the NO ACTION checks on issue, pull and
+// comment authors before the owner cascade would have removed those rows. Notifications go first for the same reason:
+// actor_id is NO ACTION, and a repository-less row (a follow) is only removed by the recipient cascade.
 func DeleteUsers(t *testing.T, db *sql.DB, ids ...int64) {
 	t.Helper()
 	Exec(t, db, `DELETE FROM notifications WHERE user_id = ANY($1) OR actor_id = ANY($1)`, ids)
@@ -105,9 +97,8 @@ type userSweep struct {
 	ids []int64
 }
 
-// deleteLast deletes a seeded user after t's other cleanups: users often author
-// rows in repositories seeded after them, which have to go first. Only the first
-// user seeded in t registers a cleanup, and cleanups run last-in first-out.
+// Runs after t's other cleanups: users often author rows in repositories seeded after them, which have to go first.
+// Only the first user seeded in t registers a cleanup, and cleanups run last-in first-out.
 func deleteLast(t *testing.T, db *sql.DB, id int64) {
 	v, loaded := seededUsers.LoadOrStore(t, &userSweep{})
 	sweep := v.(*userSweep)
@@ -125,8 +116,6 @@ func deleteLast(t *testing.T, db *sql.DB, id int64) {
 	})
 }
 
-// SeedUser inserts a test user with the given suffix and returns the user's ID.
-// The user is deleted automatically when the test ends.
 func SeedUser(t *testing.T, db *sql.DB, suffix string) int64 {
 	t.Helper()
 	ctx := context.Background()
@@ -144,8 +133,6 @@ func SeedUser(t *testing.T, db *sql.DB, suffix string) int64 {
 	return id
 }
 
-// SeedUserWithPassword inserts a test user with the given plaintext password and
-// returns the user's ID and email. The user is deleted when the test ends.
 func SeedUserWithPassword(t *testing.T, db *sql.DB, suffix, password string) (id int64, email string) {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
@@ -166,8 +153,6 @@ func SeedUserWithPassword(t *testing.T, db *sql.DB, suffix, password string) (id
 	return id, email
 }
 
-// SetPassword gives an existing test user the plaintext password, for tests of
-// actions that need it confirmed.
 func SetPassword(t *testing.T, db *sql.DB, userID int64, password string) {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
@@ -177,7 +162,6 @@ func SetPassword(t *testing.T, db *sql.DB, userID int64, password string) {
 	Exec(t, db, `UPDATE users SET password_hash = $2 WHERE id = $1`, userID, string(hash))
 }
 
-// SeedSuperadmin inserts a test superadmin user and returns the user's ID.
 func SeedSuperadmin(t *testing.T, db *sql.DB, suffix string) int64 {
 	t.Helper()
 	ctx := context.Background()
@@ -195,8 +179,6 @@ func SeedSuperadmin(t *testing.T, db *sql.DB, suffix string) int64 {
 	return id
 }
 
-// SeedInvitation inserts an invitation for email, sent by a fresh superadmin,
-// and returns its ID and token. Both rows are deleted when the test ends.
 func SeedInvitation(t *testing.T, db *sql.DB, email string, expiresAt time.Time) (id int64, token string) {
 	t.Helper()
 	inviterID := SeedSuperadmin(t, db, UniqueSuffix(t))
@@ -215,11 +197,8 @@ func SeedInvitation(t *testing.T, db *sql.DB, email string, expiresAt time.Time)
 	return id, token
 }
 
-// SeedRepo inserts a test repository owned by ownerID and returns the repo ID.
-// It is deleted when the test ends.
-//
-// Like RepoService.Create, it gives the owner no permissions row: ownership is
-// owner_id, and a row here would hide queries that skip ownedBy.
+// Like RepoService.Create, it gives the owner no permissions row: ownership is owner_id, and a row here would hide
+// queries that skip ownedBy.
 func SeedRepo(t *testing.T, db *sql.DB, ownerID int64, ownerName, suffix string) int64 {
 	t.Helper()
 	ctx := context.Background()
@@ -238,8 +217,7 @@ func SeedRepo(t *testing.T, db *sql.DB, ownerID int64, ownerName, suffix string)
 	return repoID
 }
 
-// DeleteOrgOnCleanup deletes the organization when the test ends. Deleting its
-// owner leaves it behind: only org_members references users.
+// Deleting the owner leaves the organization behind: only org_members references users.
 func DeleteOrgOnCleanup(t *testing.T, db *sql.DB, id int64) {
 	t.Helper()
 	t.Cleanup(func() { Exec(t, db, `DELETE FROM organizations WHERE id = $1`, id) })

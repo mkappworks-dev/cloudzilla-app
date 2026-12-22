@@ -11,7 +11,6 @@ import (
 
 var postMethod = regexp.MustCompile(`(?i)\smethod="post"`)
 
-// postFormsWithoutCSRFField returns the line of every method="post" form in src whose first child is not the CSRF field.
 func postFormsWithoutCSRFField(src string) []int {
 	var lines []int
 	for i := 0; ; {
@@ -32,7 +31,6 @@ func postFormsWithoutCSRFField(src string) []int {
 	}
 }
 
-// formTagEnd returns the index just past the '>' closing the tag at start, skipping quoted and braced attribute values.
 func formTagEnd(src string, start int) int {
 	inQuote, depth := false, 0
 	for j := start + 1; j < len(src); j++ {

@@ -38,7 +38,6 @@ type forkPullEnv struct {
 	mainHash, forkSHA plumbing.Hash
 }
 
-// newForkPullEnv forks an upstream with a `main` branch and gives the fork a `fix-x` branch one commit ahead of it.
 func newForkPullEnv(t *testing.T) *forkPullEnv {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -229,7 +228,6 @@ func TestForkPull_BehindWhenBaseMovesOn(t *testing.T) {
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-// pushToFork moves the fork's fix-x to a new commit on top of its tip, as a push would, and runs the post-receive hook.
 func (e *forkPullEnv) pushToFork(t *testing.T, branch string, force bool) plumbing.Hash {
 	t.Helper()
 	forkGit, err := gogit.PlainOpen(filepath.Join(e.root, e.forkOwner, e.forkRepo+".git"))

@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// rowFor returns the rendered <li> that holds title.
 func rowFor(t *testing.T, html, title string) string {
 	t.Helper()
 	i := strings.Index(html, ">"+title+"<")

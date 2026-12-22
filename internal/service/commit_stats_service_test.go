@@ -17,7 +17,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 
 	suffix := testutil.UniqueSuffix(t)
 
-	// Seed: one user.
 	var userID int64
 	email := "commitstatssvc_" + suffix + "@test.invalid"
 	err := db.QueryRowContext(ctx,
@@ -29,7 +28,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 		t.Fatalf("insert user: %v", err)
 	}
 
-	// Seed: one repository owned by that user.
 	var repoID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -40,7 +38,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// Cleanup via user cascade.
 	t.Cleanup(func() {
 		testutil.Exec(t, db, `DELETE FROM users WHERE id = $1`, userID)
 	})
@@ -53,7 +50,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 	dayMinus2 := now.AddDate(0, 0, -2)
 	dayMinus1 := now.AddDate(0, 0, -1)
 
-	// 2 commits on day -2, 1 on day -1, all attributed to the seeded user.
 	samples := []service.CommitSample{
 		{AuthorEmail: email, Time: dayMinus2.Add(3 * time.Hour)},
 		{AuthorEmail: email, Time: dayMinus2.Add(7 * time.Hour)},
@@ -86,8 +82,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 		t.Errorf("day -1 count: want 1, got %d", d1)
 	}
 
-	// Anonymous-commit skip: ingest a sample whose email doesn't match any
-	// user. Existing rows must remain unchanged and no error returned.
 	if err := svc.Ingest(ctx, repoID, []service.CommitSample{
 		{AuthorEmail: "ghost@example.invalid", Time: now.Add(time.Hour)},
 	}); err != nil {
@@ -101,8 +95,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 		t.Fatalf("anonymous ingest must not add rows; want 2, got %d", len(rows))
 	}
 
-	// LookbackForUser shape: full window materialized as zeros except the
-	// days we ingested.
 	const lookback = 30
 	out, err := svc.LookbackForUser(ctx, userID, lookback)
 	if err != nil {
@@ -117,7 +109,6 @@ func TestCommitStatsService_Ingest_AggregatesPerDay(t *testing.T) {
 	if got := out[dayMinus1]; got != 1 {
 		t.Errorf("lookback day -1: want 1, got %d", got)
 	}
-	// Today wasn't ingested → must be present as zero.
 	if got, ok := out[now]; !ok || got != 0 {
 		t.Errorf("lookback today: want present=true count=0, got present=%v count=%d", ok, got)
 	}

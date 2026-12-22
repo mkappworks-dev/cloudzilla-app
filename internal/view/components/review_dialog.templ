@@ -3,22 +3,17 @@ package components
 import "strconv"
 
 type ReviewDialogData struct {
-	ReviewsURL string
-	Number     int
-	BaseBranch string
-	// IsAuthor limits the dialog to Comment: a PR's author can't approve or block their own PR.
-	IsAuthor bool
-	// PendingCount is how many comments the reviewer holds; above zero the dialog publishes them and offers Discard.
+	ReviewsURL   string
+	Number       int
+	BaseBranch   string
+	IsAuthor     bool
 	PendingCount int
-	// PullOpen is false for a closed or merged pull request, which takes a Comment only.
-	PullOpen bool
-	// DiscardURL deletes the pending review.
-	DiscardURL string
+	PullOpen     bool
+	DiscardURL   string
 	// HeadSHA is the head commit the page showed; the verdict is recorded against it, not whatever is pushed later.
 	HeadSHA string
 }
 
-// ReviewButtonLabel is what the Review changes button says.
 func ReviewButtonLabel(pending int) string {
 	if pending > 0 {
 		return "Finish review"
@@ -26,7 +21,6 @@ func ReviewButtonLabel(pending int) string {
 	return "Review changes"
 }
 
-// ReviewDialogOpenScript is the onclick of every control that opens the dialog.
 const ReviewDialogOpenScript = "document.getElementById('review-dialog').showModal()"
 
 // The form wraps only the body, so DialogClose's own form isn't nested in it; the footer submit reaches it by id.
@@ -156,7 +150,6 @@ templ reviewRadio(value, title, desc string, disabled bool) {
 	</label>
 }
 
-// ReviewCount is the pending-comment badge on the Finish review button.
 templ ReviewCount(n int) {
 	if n > 0 {
 		<span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">{ strconv.Itoa(n) }</span>

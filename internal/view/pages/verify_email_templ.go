@@ -202,7 +202,6 @@ func VerifyEmail(data view.VerifyEmailData) templ.Component {
 	})
 }
 
-// verifyEmailNextStep names what to do about a dead link, which depends on being signed in and on outgoing email.
 func verifyEmailNextStep(data view.VerifyEmailData) string {
 	switch {
 	case !data.CanResend && verifyEmailViewerIsAdmin(data):
@@ -219,7 +218,6 @@ func verifyEmailViewerIsAdmin(data view.VerifyEmailData) bool {
 	return data.CurrentUser != nil && data.CurrentUser.IsSuperadmin
 }
 
-// verifyEmailNextLink draws the next step for verifyEmailNextStep's sentence. The verified state uses it too.
 func verifyEmailNextLink(data view.VerifyEmailData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

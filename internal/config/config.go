@@ -13,10 +13,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 )
 
-// DevJWTSecret is the default jwt_secret; the server refuses it unless auth.allow_insecure_jwt_secret is set.
+// The server refuses this default unless auth.allow_insecure_jwt_secret is set.
 const DevJWTSecret = "dev-only-do-not-use-in-production-override-via-CZ_AUTH_JWT_SECRET"
 
-// MinJWTSecretLen is the shortest auth.jwt_secret the server accepts: 32 bytes, the HS256 key size.
+// 32 bytes, the HS256 key size.
 const MinJWTSecretLen = 32
 
 // Secrets this repo's config files and docs have shipped: an install that copied one signs sessions with a public key.
@@ -27,7 +27,6 @@ var knownJWTSecrets = []string{
 	"replace-with-a-long-random-string",
 }
 
-// Config holds the full application configuration loaded from YAML and environment variables.
 type Config struct {
 	Server         ServerConfig         `mapstructure:"server"`
 	Database       DatabaseConfig       `mapstructure:"database"`
@@ -53,7 +52,6 @@ type Config struct {
 	Advisories     AdvisoriesConfig     `mapstructure:"advisories"`
 }
 
-// DefaultRegistryURLs is the public registry each package manager's package names link to.
 var DefaultRegistryURLs = map[string]string{
 	"go":       "https://pkg.go.dev",
 	"npm":      "https://www.npmjs.com/package",
@@ -62,14 +60,10 @@ var DefaultRegistryURLs = map[string]string{
 	"rubygems": "https://rubygems.org/gems",
 }
 
-// AdvisoriesConfig holds the dependency page's registry links and advisory feed settings.
 type AdvisoriesConfig struct {
-	// StaleAfter is the feed age past which the Dependencies page says the advisory data is out of date.
-	StaleAfter time.Duration `mapstructure:"stale_after"`
-	// ExternalLinks false removes every outbound registry and advisory link, for an air-gapped install.
-	ExternalLinks bool `mapstructure:"external_links"`
-	// RegistryURLs maps a package manager to the base URL its package names link to.
-	RegistryURLs map[string]string `mapstructure:"registry_urls"`
+	StaleAfter    time.Duration     `mapstructure:"stale_after"`
+	ExternalLinks bool              `mapstructure:"external_links"`
+	RegistryURLs  map[string]string `mapstructure:"registry_urls"`
 }
 
 func (c AdvisoriesConfig) validate() error {
@@ -89,7 +83,6 @@ func (c AdvisoriesConfig) validate() error {
 	return nil
 }
 
-// RetentionConfig is how long the daily sweep keeps rows that only grow. Zero keeps them forever.
 type RetentionConfig struct {
 	WebhookDeliveries time.Duration `mapstructure:"webhook_deliveries"`
 	ReadNotifications time.Duration `mapstructure:"read_notifications"`
@@ -102,43 +95,35 @@ func (c RetentionConfig) validate() error {
 	return nil
 }
 
-// ServerConfig holds HTTP server settings.
 type ServerConfig struct {
 	Port         int           `mapstructure:"port"`
 	Host         string        `mapstructure:"host"`
 	BaseURL      string        `mapstructure:"base_url"`
 	ReadTimeout  time.Duration `mapstructure:"read_timeout"`
 	WriteTimeout time.Duration `mapstructure:"write_timeout"`
-	// TrustedProxies lists the IPs or CIDRs of reverse proxies whose
-	// X-Forwarded-For header is believed. Empty means clients connect directly.
+	// IPs or CIDRs of reverse proxies whose X-Forwarded-For header is believed. Empty means clients connect directly.
 	TrustedProxies []string `mapstructure:"trusted_proxies"`
 }
 
-// DatabaseConfig holds PostgreSQL connection settings.
 type DatabaseConfig struct {
 	DSN          string `mapstructure:"dsn"`
 	MaxOpenConns int    `mapstructure:"max_open_conns"`
 	MaxIdleConns int    `mapstructure:"max_idle_conns"`
-	// AutoMigrate applies pending migrations at server start. Off by default so an
-	// upgrade changes the schema only when an operator chooses to.
+	// Off by default so an upgrade changes the schema only when an operator chooses to.
 	AutoMigrate bool `mapstructure:"auto_migrate"`
 }
 
-// AuthConfig holds JWT and cookie authentication settings.
 type AuthConfig struct {
 	JWTSecret  string        `mapstructure:"jwt_secret"`
 	JWTExpiry  time.Duration `mapstructure:"jwt_expiry"`
 	CookieName string        `mapstructure:"cookie_name"`
-	// CookieSecureSetting is auto, true or false as configured; Load resolves it into CookieSecure.
-	CookieSecureSetting string `mapstructure:"cookie_secure"`
-	CookieSecure        bool   `mapstructure:"-"`
-	// AllowInsecureJWTSecret lets the server start on a known or short jwt_secret. For local development only.
-	AllowInsecureJWTSecret bool `mapstructure:"allow_insecure_jwt_secret"`
-	// AdminModeTTL is how long a superadmin's admin mode lasts once entered.
-	AdminModeTTL time.Duration `mapstructure:"admin_mode_ttl"`
+	// auto, true or false as configured; Load resolves it into CookieSecure.
+	CookieSecureSetting    string        `mapstructure:"cookie_secure"`
+	CookieSecure           bool          `mapstructure:"-"`
+	AllowInsecureJWTSecret bool          `mapstructure:"allow_insecure_jwt_secret"`
+	AdminModeTTL           time.Duration `mapstructure:"admin_mode_ttl"`
 }
 
-// CheckJWTSecret refuses a jwt_secret anyone could know or guess, since it signs every session.
 func (a AuthConfig) CheckJWTSecret() error {
 	if a.AllowInsecureJWTSecret {
 		return nil
@@ -154,47 +139,40 @@ func (a AuthConfig) CheckJWTSecret() error {
 	return nil
 }
 
-// GitConfig holds git repository storage and SSH server settings.
 type GitConfig struct {
 	ReposRoot  string `mapstructure:"repos_root"`
 	SSHPort    int    `mapstructure:"ssh_port"`
 	SSHHostKey string `mapstructure:"ssh_host_key"`
-	// MaxPackBytes caps the post-decompression size of a pushed pack on
-	// both transports. Zero disables the cap.
+	// Caps the post-decompression size of a pushed pack on both transports. Zero disables the cap.
 	MaxPackBytes int64 `mapstructure:"max_pack_bytes"`
-	// SSHMaxSession is the absolute lifetime of an SSH connection — a
-	// backstop against slow-trickle connections that defeat the idle
+	// The absolute lifetime of an SSH connection, a backstop against slow-trickle connections that defeat the idle
 	// timeout. Zero disables it.
 	SSHMaxSession time.Duration `mapstructure:"ssh_max_session"`
 }
 
-// ImportConfig holds repository import settings.
 type ImportConfig struct {
 	// Off by default, so a user can't make the server probe its own network.
 	AllowLocalNetworks bool          `mapstructure:"allow_local_networks"`
 	Timeout            time.Duration `mapstructure:"timeout"`
 }
 
-// WebhookConfig holds webhook delivery settings.
 type WebhookConfig struct {
 	// Off by default, so a repo manager can't make the server post into its own network.
 	AllowLocalNetworks bool `mapstructure:"allow_local_networks"`
 }
 
-// RateLimitConfig holds the per-subject request budgets of each resource, per Window.
 type RateLimitConfig struct {
-	Enabled bool          `mapstructure:"enabled"`
-	Window  time.Duration `mapstructure:"window"`
-	Core    RateBudget    `mapstructure:"core"`
-	Git     RateBudget    `mapstructure:"git"`
-	Archive RateBudget    `mapstructure:"archive"`
-	Search  RateBudget    `mapstructure:"search"`
-	// Registry is the /v2 container registry; a pull of a large image makes many requests.
-	Registry RateBudget `mapstructure:"registry"`
-	LFS      RateBudget `mapstructure:"lfs"`
+	Enabled  bool          `mapstructure:"enabled"`
+	Window   time.Duration `mapstructure:"window"`
+	Core     RateBudget    `mapstructure:"core"`
+	Git      RateBudget    `mapstructure:"git"`
+	Archive  RateBudget    `mapstructure:"archive"`
+	Search   RateBudget    `mapstructure:"search"`
+	Registry RateBudget    `mapstructure:"registry"`
+	LFS      RateBudget    `mapstructure:"lfs"`
 }
 
-// RateBudget is a resource's budget for signed-in and anonymous subjects. Zero is unlimited.
+// Zero is unlimited.
 type RateBudget struct {
 	Authenticated int `mapstructure:"authenticated"`
 	Anonymous     int `mapstructure:"anonymous"`
@@ -219,20 +197,18 @@ func (c RateLimitConfig) validate() error {
 	return nil
 }
 
-// QuotaConfig holds the limits every user and every org gets. Zero is unlimited.
+// Zero is unlimited.
 type QuotaConfig struct {
 	User QuotaLimits `mapstructure:"user"`
 	Org  QuotaLimits `mapstructure:"org"`
 }
 
-// QuotaLimits caps an owner's live repositories, the disk their git and wiki dirs use, and their package bytes.
 type QuotaLimits struct {
 	Repos        int   `mapstructure:"repos"`
 	StorageBytes int64 `mapstructure:"storage_bytes"`
-	// PackageBytes is separate from StorageBytes: package blobs live on the storage Backend, not in git dirs.
+	// Separate from StorageBytes: package blobs live on the storage Backend, not in git dirs.
 	PackageBytes int64 `mapstructure:"package_bytes"`
-	// LFSBytes counts each LFS object an owner's repositories link, once.
-	LFSBytes int64 `mapstructure:"lfs_bytes"`
+	LFSBytes     int64 `mapstructure:"lfs_bytes"`
 }
 
 func (c QuotaConfig) validate() error {
@@ -247,7 +223,6 @@ func (c QuotaConfig) validate() error {
 	return nil
 }
 
-// StorageConfig selects where uploaded objects, such as avatars, are kept.
 type StorageConfig struct {
 	Backend string             `mapstructure:"backend"`
 	Local   LocalStorageConfig `mapstructure:"local"`
@@ -258,8 +233,7 @@ type LocalStorageConfig struct {
 	Root string `mapstructure:"root"`
 }
 
-// S3StorageConfig works for AWS and S3-compatible servers. Without both keys
-// the AWS SDK's default credential chain applies.
+// Without both keys the AWS SDK's default credential chain applies.
 type S3StorageConfig struct {
 	Endpoint        string `mapstructure:"endpoint"`
 	Region          string `mapstructure:"region"`
@@ -270,23 +244,20 @@ type S3StorageConfig struct {
 	Prefix          string `mapstructure:"prefix"`
 }
 
-// MetricsConfig holds the Prometheus listener settings.
 type MetricsConfig struct {
 	// Empty turns the listener off. The address must stay private: /metrics has no auth.
 	ListenAddr string `mapstructure:"listen_addr"`
 }
 
-// MaxMirrorInterval is the longest sync interval a pull mirror may have.
 const MaxMirrorInterval = 30 * 24 * time.Hour
 
-// MirrorConfig holds pull-mirror settings.
 type MirrorConfig struct {
 	// Disabling stops syncs and hides mirror options; existing mirrors stay read-only.
 	Enabled            bool          `mapstructure:"enabled"`
 	AllowLocalNetworks bool          `mapstructure:"allow_local_networks"`
 	MinInterval        time.Duration `mapstructure:"min_interval"`
 	DefaultInterval    time.Duration `mapstructure:"default_interval"`
-	// MaxConcurrent caps syncs per instance, not across instances.
+	// Per instance, not across instances.
 	MaxConcurrent int           `mapstructure:"max_concurrent"`
 	Timeout       time.Duration `mapstructure:"timeout"`
 }
@@ -305,8 +276,7 @@ func (m MirrorConfig) validate() error {
 	return nil
 }
 
-// SecretScanningConfig holds secret scanning settings. Scanning always runs; PushProtection only decides whether a
-// match refuses the push.
+// Scanning always runs; PushProtection only decides whether a match refuses the push.
 type SecretScanningConfig struct {
 	PushProtection bool          `mapstructure:"push_protection"`
 	MaxBlobBytes   int           `mapstructure:"max_blob_bytes"`
@@ -333,7 +303,6 @@ func (c SecretScanningConfig) validate() error {
 	return nil
 }
 
-// CIConfig holds the limits on workflow Runs. Enabled false hides CI and creates no Runs.
 type CIConfig struct {
 	Enabled                  bool          `mapstructure:"enabled"`
 	MaxJobsPerRun            int           `mapstructure:"max_jobs_per_run"`
@@ -348,7 +317,6 @@ type CIConfig struct {
 	ArtifactRetention        time.Duration `mapstructure:"artifact_retention"`
 }
 
-// DefaultCI is the CI configuration a fresh install gets.
 func DefaultCI() CIConfig {
 	return CIConfig{Enabled: true, MaxJobsPerRun: 50, MaxStepsPerRun: 200, MaxQueuedRunsPerRepo: 20,
 		MaxConcurrentRunsPerRepo: 5, MaxJobMinutes: 360, MaxLogBytes: 20 << 20, MaxArtifactBytes: 100 << 20,
@@ -380,7 +348,6 @@ func (c CIConfig) validate() error {
 	return nil
 }
 
-// RegistryConfig holds the OCI registry's switches and per-user upload limits. Enabled false makes /v2 answer 404.
 type RegistryConfig struct {
 	Enabled                 bool          `mapstructure:"enabled"`
 	MaxBlobBytes            int64         `mapstructure:"max_blob_bytes"`
@@ -408,16 +375,14 @@ func (c RegistryConfig) validate() error {
 	return nil
 }
 
-// LFSConfig holds the Git LFS switches. Enabled false makes every LFS endpoint answer 404.
 type LFSConfig struct {
-	Enabled        bool          `mapstructure:"enabled"`
-	MaxObjectBytes int64         `mapstructure:"max_object_bytes"`
-	GCGrace        time.Duration `mapstructure:"gc_grace"`
-	// VerifyPointersOnPush refuses a push whose new LFS pointers name objects the repository doesn't link.
-	VerifyPointersOnPush bool `mapstructure:"verify_pointers_on_push"`
-	// PushCheckMaxBlobs bounds the small blobs one push's check reads; past it the rest go unchecked. 0 is no bound.
+	Enabled              bool          `mapstructure:"enabled"`
+	MaxObjectBytes       int64         `mapstructure:"max_object_bytes"`
+	GCGrace              time.Duration `mapstructure:"gc_grace"`
+	VerifyPointersOnPush bool          `mapstructure:"verify_pointers_on_push"`
+	// Bounds the small blobs one push's check reads; past it the rest go unchecked. 0 is no bound.
 	PushCheckMaxBlobs int `mapstructure:"push_check_max_blobs"`
-	// PruneUnreferenced lets the daily sweep unlink objects no ref's history points to.
+	// Lets the daily sweep unlink objects no ref's history points to.
 	PruneUnreferenced bool `mapstructure:"prune_unreferenced"`
 }
 
@@ -436,7 +401,6 @@ func (c LFSConfig) validate() error {
 	return nil
 }
 
-// PackagesConfig holds limits on generic package files.
 type PackagesConfig struct {
 	MaxFileBytes int64 `mapstructure:"max_file_bytes"`
 }
@@ -448,7 +412,6 @@ func (c PackagesConfig) validate() error {
 	return nil
 }
 
-// ReleaseConfig holds release-asset limits.
 type ReleaseConfig struct {
 	MaxAssetBytes int64 `mapstructure:"max_asset_bytes"`
 	MaxAssets     int   `mapstructure:"max_assets"`
@@ -464,7 +427,6 @@ func (c ReleaseConfig) validate() error {
 	return nil
 }
 
-// SecurityConfig holds keys for secrets stored at rest.
 type SecurityConfig struct {
 	// Losing or changing it makes every stored mirror credential and the instance signing key unreadable.
 	SecretKey string `mapstructure:"secret_key"`
@@ -477,14 +439,16 @@ func (s SecurityConfig) validate() error {
 	return nil
 }
 
-// OAuthConfig holds Google OAuth provider settings.
 type OAuthConfig struct {
 	GoogleClientID     string `mapstructure:"google_client_id"`
 	GoogleClientSecret string `mapstructure:"google_client_secret"`
 	GoogleRedirectURL  string `mapstructure:"google_redirect_url"`
 }
 
-// SMTPConfig holds outgoing SMTP email settings.
+func (c OAuthConfig) GoogleConfigured() bool {
+	return c.GoogleClientID != "" && c.GoogleClientSecret != ""
+}
+
 type SMTPConfig struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`
@@ -494,11 +458,9 @@ type SMTPConfig struct {
 	TLS      bool   `mapstructure:"tls"`
 }
 
-// Load reads config from cfgFile (or config.yaml in the current directory) and applies CZ_ env overrides.
 func Load(cfgFile string) (*Config, error) {
 	v := viper.New()
 
-	// Defaults
 	v.SetDefault("server.port", 8080)
 	v.SetDefault("server.host", "0.0.0.0")
 	v.SetDefault("server.base_url", "http://localhost:8080")
@@ -613,7 +575,6 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("rate_limit.lfs.authenticated", 20000)
 	v.SetDefault("rate_limit.lfs.anonymous", 2000)
 
-	// Env overrides
 	v.SetEnvPrefix("CZ")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
@@ -690,7 +651,6 @@ func (s ServerConfig) validate() error {
 	return nil
 }
 
-// IsHTTPS reports whether base_url is an https URL.
 func (s ServerConfig) IsHTTPS() bool {
 	u, err := url.Parse(s.BaseURL)
 	return err == nil && u.Scheme == "https"

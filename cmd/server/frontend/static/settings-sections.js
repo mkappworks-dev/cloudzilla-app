@@ -1,7 +1,7 @@
 // Settings pages show one section at a time. The aside[aria-label="Settings sections"] menus link to #anchors in the
 // content column (the aside's next sibling); each anchor starts a group that runs up to the next anchor's top-level
 // block, so a marker <div id> followed by its card works, and anchors sharing one block (the danger zone) share it.
-// Without this script every section stays visible, as before.
+// Without this script every section stays visible.
 (function () {
   var aside = document.querySelector('aside[aria-label="Settings sections"]');
   if (!aside || new URLSearchParams(location.search).has('frag')) return;
@@ -69,8 +69,7 @@
     groups.forEach(function (els, s) {
       els.forEach(function (el) { el.style.display = s === start ? '' : 'none'; });
     });
-    // The highlighted link is the one for the requested anchor, else the first link into this group. The sidebar and
-    // the picker each hold a copy of every link, so both copies are styled.
+    // The sidebar and the picker each hold a copy of every link, so both copies are styled.
     var active = null;
     links.forEach(function (a) {
       var el = document.getElementById(a.getAttribute('href').slice(1));

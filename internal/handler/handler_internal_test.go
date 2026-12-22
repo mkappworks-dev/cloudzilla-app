@@ -26,8 +26,6 @@ func TestIsFormEncoded(t *testing.T) {
 	}
 }
 
-// A browser treats a redirect to its own URL plus a hash as a scroll, not a
-// load, so a save that lands back on its own page must reload it instead.
 func TestRedirectAfterSave(t *testing.T) {
 	for _, tc := range []struct {
 		name, current, to string

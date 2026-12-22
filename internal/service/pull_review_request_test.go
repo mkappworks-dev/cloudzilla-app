@@ -1,7 +1,5 @@
 package service_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"testing"
@@ -141,14 +139,12 @@ func TestRequestReviewers_DoesNotClobberExistingReview(t *testing.T) {
 		nil,
 	)
 
-	// The approver submits a real review first.
 	_, err = reviewSvc.SubmitReview(ctx, ownerName, repoName, pr.Number,
 		approverID, approver.Username, "approved", "LGTM", "")
 	if err != nil {
 		t.Fatalf("SubmitReview: %v", err)
 	}
 
-	// Re-requesting the same reviewer must not overwrite the approved state.
 	if err := reviewSvc.RequestReviewers(ctx, ownerName, repoName, pr.Number, 0, "", []model.User{approver}); err != nil {
 		t.Fatalf("RequestReviewers: %v", err)
 	}

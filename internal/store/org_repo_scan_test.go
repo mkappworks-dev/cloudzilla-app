@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Org repos have no owner_id; every query that lists repos must still scan them.
 func TestRepoLists_IncludeOrgReposWithoutOwner(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })
@@ -125,7 +124,6 @@ func TestRepoLists_IncludeOrgReposWithoutOwner(t *testing.T) {
 	if !errors.Is(err, store.ErrRepoNameInUse) {
 		t.Errorf("second live org repo named live: want ErrRepoNameInUse, got %v", err)
 	}
-	// A soft-deleted org repo does not hold its name.
 	if err := repos.CreateWithOwnerName(ctx, &model.Repository{OwnerName: orgName, OrgID: orgID, Name: "binned", DefaultBranch: "main"}); err != nil {
 		t.Errorf("reusing a soft-deleted org repo's name: %v", err)
 	}

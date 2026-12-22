@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// AssigneeService manages assigning and removing users from issues and pull requests.
 type AssigneeService struct {
 	assignees *store.AssigneeStore
 	repos     *store.RepoStore
@@ -19,18 +18,15 @@ type AssigneeService struct {
 	notifs    *NotificationService
 }
 
-// NewAssigneeService creates an AssigneeService backed by the given stores.
 func NewAssigneeService(assignees *store.AssigneeStore, repos *store.RepoStore, issues *store.IssueStore, pulls *store.PullStore, users *store.UserStore) *AssigneeService {
 	return &AssigneeService{assignees: assignees, repos: repos, issues: issues, pulls: pulls, users: users}
 }
 
-// WithThreadSubscriptions makes participation subscribe the user to the thread.
 func (s *AssigneeService) WithThreadSubscriptions(t threadAutoSubscriber) *AssigneeService {
 	s.threads = t
 	return s
 }
 
-// WithNotifications tells a newly added assignee, unless they assigned themselves.
 func (s *AssigneeService) WithNotifications(n *NotificationService) *AssigneeService {
 	s.notifs = n
 	return s
@@ -42,7 +38,6 @@ func (s *AssigneeService) notifyAssigned(ctx context.Context, repo *model.Reposi
 	}
 }
 
-// AddToIssue assigns username to the issue. actorID and actorName name who did it, for the assignee's notification.
 func (s *AssigneeService) AddToIssue(ctx context.Context, owner, repoName string, issueNumber int, username string, actorID int64, actorName string) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -83,7 +78,6 @@ func (s *AssigneeService) RemoveFromIssue(ctx context.Context, owner, repoName s
 	return s.assignees.RemoveFromIssue(ctx, issue.ID, user.ID)
 }
 
-// BatchForIssues returns each issue's assignees by issue ID.
 func (s *AssigneeService) BatchForIssues(ctx context.Context, issueIDs []int64) (map[int64][]model.User, error) {
 	return s.assignees.ListByIssueIDs(ctx, issueIDs)
 }
@@ -92,8 +86,6 @@ func (s *AssigneeService) GetForIssue(ctx context.Context, issueID int64) ([]mod
 	return s.assignees.ListByIssue(ctx, issueID)
 }
 
-// AddToPull assigns username to the pull request. actorID and actorName name who did it, for the assignee's
-// notification.
 func (s *AssigneeService) AddToPull(ctx context.Context, owner, repoName string, pullNumber int, username string, actorID int64, actorName string) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {

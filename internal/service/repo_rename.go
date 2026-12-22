@@ -14,10 +14,6 @@ var (
 	ErrRepoSyncing       = errors.New("a mirror sync is running; rename the repository when it finishes")
 )
 
-// RenameRepo gives repo, as seen by a requester who can manage it, the name
-// newName. Both dirs and the row move together; the old path stays reachable
-// as an alias. Errors: ErrForbidden, an ErrInvalidRepoName or ErrRepoNameReserved
-// (422), ErrRepoNameUnchanged (422), ErrRepoSyncing and ErrRepoNameTaken (409).
 func (s *RepoService) RenameRepo(ctx context.Context, repo *model.Repository, requesterID int64, newName string) error {
 	if !s.CanManage(ctx, repo, requesterID) {
 		return fmt.Errorf("only an admin of the repository can rename it: %w", ErrForbidden)

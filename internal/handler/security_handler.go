@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// CloseSecretAlert closes an open alert with the resolution the form names.
 func (h *Handler) CloseSecretAlert(w http.ResponseWriter, r *http.Request) {
 	h.secretAlertAction(w, r, model.AuditActionSecretScanClose, func(r *http.Request, _ *model.Repository, alert *model.SecretScanAlert, actorID int64) (string, error) {
 		resolution := r.FormValue("resolution")
@@ -19,14 +18,12 @@ func (h *Handler) CloseSecretAlert(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// ReopenSecretAlert reopens a closed alert, so its value is blocked again.
 func (h *Handler) ReopenSecretAlert(w http.ResponseWriter, r *http.Request) {
 	h.secretAlertAction(w, r, model.AuditActionSecretScanReopen, func(r *http.Request, _ *model.Repository, alert *model.SecretScanAlert, actorID int64) (string, error) {
 		return "", h.Services.SecretAlert.Reopen(r.Context(), alert.ID, actorID)
 	})
 }
 
-// AllowSecretAlert closes an alert as a false positive or test value, which stops its value being blocked.
 func (h *Handler) AllowSecretAlert(w http.ResponseWriter, r *http.Request) {
 	h.secretAlertAction(w, r, model.AuditActionSecretScanAllow, func(r *http.Request, repo *model.Repository, alert *model.SecretScanAlert, actorID int64) (string, error) {
 		resolution := r.FormValue("resolution")
@@ -42,8 +39,7 @@ func (h *Handler) AllowSecretAlert(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// secretAlertAction runs one alert transition for a writer and, when it succeeds, records the audit entry and goes
-// back to the alert page. apply returns the resolution to put in the audit metadata.
+// apply returns the resolution to put in the audit metadata.
 func (h *Handler) secretAlertAction(w http.ResponseWriter, r *http.Request, auditAction string,
 	apply func(*http.Request, *model.Repository, *model.SecretScanAlert, int64) (string, error),
 ) {

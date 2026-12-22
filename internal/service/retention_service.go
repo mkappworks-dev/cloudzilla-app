@@ -14,7 +14,6 @@ import (
 // Small batches keep each delete's row locks short on a table the app writes to.
 const retentionBatch = 5000
 
-// RetentionService deletes webhook deliveries and read notifications older than their configured retention.
 // audit_log is never swept: it is the record of who did what.
 type RetentionService struct {
 	webhooks *store.WebhookStore

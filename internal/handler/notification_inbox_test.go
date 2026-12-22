@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests for the inbox endpoints: bulk done/unsubscribe, single and all mark-read,
-// and the unread count. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"fmt"
@@ -35,7 +32,6 @@ func inboxRouter(h *handler.Handler) http.Handler {
 	return middleware.OptionalAuth(testJWTSecret, testCookieName, nil, nil)(r)
 }
 
-// inboxWorld is a recipient with a repo and an actor whose events land in the recipient's inbox.
 type inboxWorld struct {
 	t         *testing.T
 	db        *sql.DB
@@ -57,7 +53,6 @@ func newInboxWorld(t *testing.T) *inboxWorld {
 	}
 }
 
-// notify adds an unread issue-comment notification about issue number in the recipient's repo.
 func (w *inboxWorld) notify(number int64) int64 {
 	w.t.Helper()
 	n := &model.Notification{
@@ -108,8 +103,6 @@ func ids(ids ...int64) url.Values {
 	return v
 }
 
-// unreadBadge matches the inbox header's "N unread" counter.
-// unreadBadge matches the Unread folder's count in the sidebar.
 func unreadBadge(n int) *regexp.Regexp {
 	return regexp.MustCompile(`<span>Unread</span> <span class="font-mono[^"]*">` + strconv.Itoa(n) + `</span>`)
 }
@@ -217,7 +210,6 @@ func TestMarkNotificationsDone_HTMXReports500WhenTheInboxCannotBeLoaded(t *testi
 	h := newPageHandler(t, db)
 	token := makeIssueJWT(t, 1, "someone")
 
-	// No ids: nothing is written, so only the re-render touches the database.
 	req := httptest.NewRequest(http.MethodPost, "/api/notifications/done", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("HX-Request", "true")

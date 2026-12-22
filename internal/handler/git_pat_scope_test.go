@@ -13,8 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// git can't sign its requests, so a token bound to a signing key never
-// authenticates it, whatever its scopes.
+// git can't sign its requests, so a token bound to a signing key never authenticates it.
 func TestResolveGitUser_RefusesKeyBoundTokens(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!", JWTExpiry: time.Hour}}

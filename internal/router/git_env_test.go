@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newGitMetaEnv is a metaEnv over a repo with a real bare git repository and a README commit.
 func newGitMetaEnv(t *testing.T) metaEnv {
 	t.Helper()
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})

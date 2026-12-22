@@ -7,12 +7,10 @@ import (
 	"time"
 )
 
-// CISecretStore persists sealed repo and organization secrets.
 type CISecretStore struct{ db *sql.DB }
 
 func NewCISecretStore(db *sql.DB) *CISecretStore { return &CISecretStore{db: db} }
 
-// SecretRow is a secret as stored: the value is still sealed.
 type SecretRow struct {
 	ID            int64
 	Name          string
@@ -23,7 +21,6 @@ type SecretRow struct {
 	UpdatedAt     time.Time
 }
 
-// Upsert stores a new secret or replaces the value of the one with this name, keeping its creator.
 func (s *CISecretStore) Upsert(ctx context.Context, repoID int64, name string, sealed []byte, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO ci_secrets (repo_id, name, value_enc, created_by) VALUES ($1, $2, $3, $4)
@@ -56,12 +53,11 @@ func (s *CISecretStore) Exists(ctx context.Context, repoID int64, name string) (
 	return ok, err
 }
 
-// List returns the repo's secrets by name. withValues also loads the sealed values.
 func (s *CISecretStore) List(ctx context.Context, repoID int64, withValues bool) ([]SecretRow, error) {
 	return s.list(ctx, `s.repo_id = $1`, repoID, withValues)
 }
 
-// list takes a constant where clause over $1 and never caller text.
+// where must be a constant clause over $1, never caller text.
 func (s *CISecretStore) list(ctx context.Context, where string, id int64, withValues bool) ([]SecretRow, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT s.id, s.name, CASE WHEN $2 THEN s.value_enc ELSE ''::bytea END, s.created_by, COALESCE(u.username, ''), s.created_at, s.updated_at
@@ -82,7 +78,7 @@ func (s *CISecretStore) list(ctx context.Context, where string, id int64, withVa
 	return out, rows.Err()
 }
 
-// The org methods mirror the repo ones on org_id; precedence is applied by the service, never in SQL.
+// Precedence between repo and org secrets is applied by the service, never in SQL.
 
 func (s *CISecretStore) UpsertOrg(ctx context.Context, orgID int64, name string, sealed []byte, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
@@ -116,12 +112,10 @@ func (s *CISecretStore) ExistsOrg(ctx context.Context, orgID int64, name string)
 	return ok, err
 }
 
-// ListOrg returns the organization's own secrets by name. withValues also loads the sealed values.
 func (s *CISecretStore) ListOrg(ctx context.Context, orgID int64, withValues bool) ([]SecretRow, error) {
 	return s.list(ctx, `s.org_id = $1`, orgID, withValues)
 }
 
-// ListOrgOfRepo returns the secrets of the organization that owns repoID, none for a user's repo.
 func (s *CISecretStore) ListOrgOfRepo(ctx context.Context, repoID int64, withValues bool) ([]SecretRow, error) {
 	return s.list(ctx, `s.org_id = (SELECT org_id FROM repositories WHERE id = $1)`, repoID, withValues)
 }

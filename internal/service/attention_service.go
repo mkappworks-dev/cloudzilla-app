@@ -26,12 +26,11 @@ type AttentionItem struct {
 	Title        string
 	Number       int
 	UpdatedAt    time.Time
-	WaitingSince time.Time // when this item started needing the user
+	WaitingSince time.Time
 	URL          string
 	Actor        string // author username; empty when lookup fails
 }
 
-// AttentionService surfaces open items needing the user's attention.
 type AttentionService struct {
 	issues     *store.IssueStore
 	pulls      *store.PullStore
@@ -66,7 +65,6 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 	seenPull := map[int64]bool{}
 
 	appendIssue := func(i store.IssueListItem, kind AttentionKind, url string, waitingSince time.Time) {
-		// Skip items the user authored (no self-attention) or already surfaced.
 		if i.AuthorID == userID || seenIssue[i.ID] {
 			return
 		}
@@ -85,7 +83,6 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 	}
 
 	appendPull := func(p store.PullListItem, kind AttentionKind, url string, waitingSince time.Time) {
-		// Skip items the user authored (no self-attention) or already surfaced.
 		if p.AuthorID == userID || seenPull[p.ID] {
 			return
 		}
@@ -211,9 +208,7 @@ func (s *AttentionService) CountForUser(ctx context.Context, userID int64) (int,
 	return len(items), nil
 }
 
-// sortAttentionPaired sorts both slices together by WaitingSince ascending
-// (oldest waiting = most overdue first), keeping authorIDs[i] as the author of
-// out[i] after the sort.
+// The oldest waiting item is the most overdue, so it goes first. authorIDs[i] stays the author of items[i].
 func sortAttentionPaired(items []AttentionItem, authorIDs []int64) ([]AttentionItem, []int64) {
 	type pair struct {
 		item     AttentionItem
@@ -233,8 +228,6 @@ func sortAttentionPaired(items []AttentionItem, authorIDs []int64) ([]AttentionI
 	return items, authorIDs
 }
 
-// resolveActors does a single batch lookup and sets Actor on each item.
-// authorIDs[i] is the author ID for items[i].
 func (s *AttentionService) resolveActors(ctx context.Context, items []AttentionItem, authorIDs []int64) {
 	if s.users == nil || len(items) == 0 {
 		return

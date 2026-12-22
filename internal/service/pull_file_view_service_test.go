@@ -1,7 +1,5 @@
 package service_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"errors"
@@ -86,7 +84,6 @@ func TestPullFileViewService_MarkStoresTheSentBlob(t *testing.T) {
 	if err := e.svc.Mark(e.ctx, e.owner, e.repo, 1, e.userID, "a.go", blobA); err != nil {
 		t.Fatalf("Mark on a merged pull request: %v", err)
 	}
-	// A stale page sends the blob it rendered: the mark keeps that blob, so the newer content shows as changed.
 	if err := e.svc.Mark(e.ctx, e.owner, e.repo, 1, e.userID, "b.go", blobA); err != nil {
 		t.Fatal(err)
 	}

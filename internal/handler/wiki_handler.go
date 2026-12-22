@@ -12,12 +12,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// validWikiSlug restricts page names to safe alphanumeric slugs to prevent
-// path traversal into the bare wiki git repo.
+// Restricted to prevent path traversal into the bare wiki git repo.
 var validWikiSlug = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
 
-// CreateOrUpdateWikiPage handles POST /api/repos/{owner}/{repo}/wiki/{slug}.
-// Accepts form values: content, message (optional commit message).
 func (h *Handler) CreateOrUpdateWikiPage(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -181,7 +178,6 @@ func (h *Handler) WikiSetPageOrder(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// DeleteWikiPage handles DELETE /api/repos/{owner}/{repo}/wiki/{slug}.
 func (h *Handler) DeleteWikiPage(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

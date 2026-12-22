@@ -24,8 +24,6 @@ const testCSRF = "test-csrf-token"
 
 var hiddenNextRE = regexp.MustCompile(`name="next" value="([^"]*)"`)
 
-// hiddenNext returns the value of the form's hidden next input, failing the
-// test if the page has none.
 func hiddenNext(t *testing.T, body string) string {
 	t.Helper()
 	m := hiddenNextRE.FindStringSubmatch(body)
@@ -161,8 +159,7 @@ func TestLogin_UnsafeNextGoesHome(t *testing.T) {
 	}
 }
 
-// totpNow computes the current RFC 6238 code (SHA-1, 6 digits, 30s step), the
-// parameters TOTPService advertises in its otpauth URL.
+// RFC 6238 with SHA-1, 6 digits and a 30s step: the parameters TOTPService advertises in its otpauth URL.
 func totpNow(t *testing.T, secret string) string {
 	t.Helper()
 	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)

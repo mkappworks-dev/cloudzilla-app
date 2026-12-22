@@ -24,8 +24,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// editRepo is a raceRepo whose main also holds an executable, a symlink, a
-// binary file, a file over the editor's cap, a CRLF file, and docs/guide.md.
 type editRepo struct {
 	raceRepo
 	api  http.Handler
@@ -59,7 +57,6 @@ func seedEditRepo(t *testing.T) editRepo {
 	return r
 }
 
-// setRootEntry commits content at the root-level name on branch with mode.
 func setRootEntry(t *testing.T, git *gogit.Repository, branch, name string, mode filemode.FileMode, content string) {
 	t.Helper()
 	store := func(encode func(plumbing.EncodedObject) error) plumbing.Hash {
@@ -154,7 +151,6 @@ func (r editRepo) headMessage(t *testing.T) string {
 	return c.Message
 }
 
-// send makes a request with token as a Bearer token (none when empty).
 func send(t *testing.T, h http.Handler, method, token, path string, form url.Values, hx bool) *httptest.ResponseRecorder {
 	t.Helper()
 	var body io.Reader
@@ -176,7 +172,6 @@ func send(t *testing.T, h http.Handler, method, token, path string, form url.Val
 	return rr
 }
 
-// crlf spells content as a browser submits a textarea holding it.
 func crlf(content string) string { return strings.ReplaceAll(content, "\n", "\r\n") }
 
 func TestEditFile_PageShowsTheFile(t *testing.T) {

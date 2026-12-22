@@ -13,12 +13,10 @@ import (
 
 var reSlugDisallowed = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
 
-// IssueTemplate is one Markdown issue template, with its GitHub-style front matter parsed out of Body.
 type IssueTemplate struct {
-	Slug  string // URL-safe key: filename without .md extension
-	Name  string // front matter name, else the filename with dashes and underscores as spaces
-	About string
-	// Title, Labels (names) and Assignees (usernames) prefill the new-issue form.
+	Slug      string
+	Name      string
+	About     string
 	Title     string
 	Labels    []string
 	Assignees []string
@@ -28,21 +26,17 @@ type IssueTemplate struct {
 // prTemplateDirs are searched in order, the way GitHub, Gitea and Forgejo look; "" is the repository root.
 var prTemplateDirs = []string{".github", "", "docs", ".gitea", ".forgejo"}
 
-// templateName converts a filename to a display name.
-// "bug_report.md" → "bug report", "feature-request.md" → "feature request"
 func templateName(filename string) string {
 	name := strings.TrimSuffix(filename, ".md")
 	if name == filename {
-		return name // no .md suffix — return as-is
+		return name
 	}
 	name = strings.ReplaceAll(name, "-", " ")
 	name = strings.ReplaceAll(name, "_", " ")
 	return name
 }
 
-// GetIssueTemplates reads .github/ISSUE_TEMPLATE/*.md from the default branch, falling back to
-// .github/ISSUE_TEMPLATE.md; both names match in any case. YAML issue forms are not read. Returns nil
-// (not an error) if no templates exist.
+// YAML issue forms are not read.
 func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, defaultBranch string) ([]IssueTemplate, error) {
 	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
 	if err != nil {
@@ -85,8 +79,6 @@ func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, de
 	return nil, nil
 }
 
-// IssueTemplateConfig is .github/ISSUE_TEMPLATE/config.yml: whether the chooser offers a blank issue, and links to
-// other places to ask.
 type IssueTemplateConfig struct {
 	BlankIssuesEnabled bool
 	ContactLinks       []IssueContactLink
@@ -96,11 +88,8 @@ type IssueContactLink struct {
 	Name, URL, About string
 }
 
-// maxIssueTemplateConfigSize caps what is read; a larger file reads as the defaults.
 const maxIssueTemplateConfigSize = 64 << 10
 
-// GetIssueTemplateConfig reads config.yml, in any case, beside the issue templates. A missing, oversized or
-// malformed file reads as the defaults: blank issues on, no links. A link without a name or an http(s) URL is dropped.
 func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoName, defaultBranch string) IssueTemplateConfig {
 	defaults := IssueTemplateConfig{BlankIssuesEnabled: true}
 	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
@@ -153,8 +142,6 @@ func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoNam
 	return cfg
 }
 
-// GetPRTemplate reads pull_request_template.md, in any case, from the first of prTemplateDirs that has
-// one on the default branch. Returns "" (not an error) when there is none.
 func (s *CodeService) GetPRTemplate(ctx context.Context, owner, repoName, defaultBranch string) (string, error) {
 	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
 	if err != nil {
@@ -192,7 +179,6 @@ func isRegularFile(e *object.TreeEntry) bool {
 	return e.Mode == filemode.Regular || e.Mode == filemode.Executable
 }
 
-// fileFold finds a regular file in tree by case-insensitive name.
 func fileFold(tree *object.Tree, name string) *object.TreeEntry {
 	for i := range tree.Entries {
 		if e := &tree.Entries[i]; isRegularFile(e) && strings.EqualFold(e.Name, name) {
@@ -202,7 +188,6 @@ func fileFold(tree *object.Tree, name string) *object.TreeEntry {
 	return nil
 }
 
-// subtreeFold finds a directory in tree by case-insensitive name.
 func subtreeFold(tree *object.Tree, name string) *object.Tree {
 	for i := range tree.Entries {
 		if e := &tree.Entries[i]; e.Mode == filemode.Dir && strings.EqualFold(e.Name, name) {
@@ -253,8 +238,7 @@ func (l *stringList) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// parseIssueTemplate splits front matter off content. Front matter that is unclosed or not valid YAML is
-// left in Body, so a template is never silently cut short.
+// Front matter that is unclosed or not valid YAML is left in Body, so a template is never silently cut short.
 func parseIssueTemplate(filename, content string) IssueTemplate {
 	t := IssueTemplate{Name: templateName(filename), Body: content}
 	meta, body, ok := splitFrontMatter(content)
@@ -276,7 +260,6 @@ func parseIssueTemplate(filename, content string) IssueTemplate {
 	return t
 }
 
-// splitFrontMatter returns the text between a leading "---" line and the next "---" line, and what follows it.
 func splitFrontMatter(content string) (meta, body string, ok bool) {
 	first, rest, found := strings.Cut(content, "\n")
 	if !found || strings.TrimRight(first, " \t\r") != "---" {

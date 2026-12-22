@@ -1,5 +1,3 @@
-// release-assets.js — the `releaseAssetUpload` Alpine component on the release detail page,
-// and window.CzReleaseAssets.upload, which the new-release form reuses.
 (() => {
   const csrf = () => (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 
@@ -43,7 +41,6 @@
         return this.uploads.some((u) => !u.failed);
       },
 
-      // Checked here as well as on the server so a refusal shows before the file is sent.
       refusal(file) {
         if (file.size > opts.maxBytes) return file.name + ' is larger than ' + opts.maxLabel + '.';
         if (this.names.length >= opts.maxAssets) return 'A release can have at most ' + opts.maxAssets + ' assets.';

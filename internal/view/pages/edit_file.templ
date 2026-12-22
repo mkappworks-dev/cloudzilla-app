@@ -165,8 +165,7 @@ templ EditFile(data view.EditFileData) {
 	}
 }
 
-// textareaValue leads with a newline because the HTML parser drops one right
-// after <textarea>, which would otherwise eat a file's leading blank line.
+// The HTML parser drops one newline right after <textarea>, which would otherwise eat a file's leading blank line.
 func textareaValue(content string) string {
 	return "\n" + content
 }
@@ -178,7 +177,6 @@ func commitTargetState(t view.CommitTarget) string {
 	return "{ target: 'direct' }"
 }
 
-// commitTargetNote says beside the submit button where the commit goes, following the "Commit to" choice.
 templ commitTargetNote(ref string, t view.CommitTarget) {
 	<p class="js-only text-[13px] text-muted-foreground min-w-0 break-words">
 		<span x-show="target !== 'branch'" style={ templ.KV("display: none", t.NewBranchSelected()) }>to <span class="font-mono text-foreground">{ ref }</span></span>

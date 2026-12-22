@@ -23,8 +23,7 @@ func (s *RepoService) CheckImportName(ctx context.Context, ownerName, name strin
 	return nil
 }
 
-// CreateFromImport adopts srcDir, a bare repo an import cloned, as t's repo
-// name. srcDir is left in place on failure; the caller removes it.
+// srcDir is a bare repo an import cloned. It is left in place on failure; the caller removes it.
 func (s *RepoService) CreateFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string) (*model.Repository, error) {
 	return s.createFromImport(ctx, t, name, description, private, defaultBranch, srcDir, nil)
 }

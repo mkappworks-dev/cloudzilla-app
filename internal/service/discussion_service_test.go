@@ -24,7 +24,6 @@ func TestDiscussionTitleValidation(t *testing.T) {
 }
 
 func TestDiscussionNextNumber(t *testing.T) {
-	// Simulate next-number logic: max + 1, or 1 if no rows.
 	nextNumber := func(max int, hasRows bool) int {
 		if !hasRows {
 			return 1

@@ -25,9 +25,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// SubmitUpload handles POST /{owner}/{repo}/upload/{ref}: it commits every uploaded file to the branch as one commit,
-// each at <folder>/<its file_path, or its file name>. The body is streamed and each file spooled to disk, so memory
-// holds one file at a time.
+// The body is streamed and each file spooled to disk, so memory holds one file at a time.
 func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -171,11 +169,9 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// MaxUploadCheckBytes caps the UploadCheck body: MaxUploadFiles paths at their longest, escaped as JSON.
+// Room for MaxUploadFiles paths at their longest, escaped as JSON.
 const MaxUploadCheckBytes = 1 << 20
 
-// UploadCheck handles POST /{owner}/{repo}/upload-check/{ref}: it answers which of the listed paths already hold a
-// file on the branch, for the Upload files list to mark before the commit.
 func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -205,14 +201,12 @@ func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
 }
 
 const (
-	// maxUploadFieldBytes caps each field of the Upload files form that isn't a file.
 	maxUploadFieldBytes = 64 << 10
 	// maxUploadFields allows a file_path per file and the form's own fields.
 	maxUploadFields = service.MaxUploadFiles + 16
 )
 
-// uploadForm is the Upload files form as readUploadForm streamed it: its fields, each file spooled to disk, and the
-// file_path values in the order they came.
+// paths holds the file_path values in the order they came.
 type uploadForm struct {
 	values url.Values
 	files  []spooledFile
@@ -221,22 +215,19 @@ type uploadForm struct {
 	refused string
 }
 
-// spooledFile is one uploaded file: the name its part gave and the spool file holding it.
 type spooledFile struct {
 	name, spool string
 }
 
 func (f spooledFile) open() (io.ReadCloser, error) { return os.Open(f.spool) }
 
-// uploadStop is why readUploadForm stopped before the end of the body.
 type uploadStop struct {
 	status  int
 	problem view.UploadProblem
 }
 
-// readUploadForm streams the multipart body, spooling each file part into dir. It stops at the first file over
-// MaxUploadFileBytes, the file past MaxUploadFiles or the byte past MaxUploadBatchBytes, so a refused batch is never
-// read whole.
+// Stops at the first file over MaxUploadFileBytes, the file past MaxUploadFiles or the byte past MaxUploadBatchBytes, so a
+// refused batch is never read whole.
 func readUploadForm(r *http.Request, dir string) (*uploadForm, *uploadStop) {
 	form := &uploadForm{values: url.Values{}}
 	mr, err := r.MultipartReader()
@@ -309,7 +300,7 @@ func (form *uploadForm) spool(part *multipart.Part, dir string, total *int64) *u
 	return nil
 }
 
-// shownPath is where the file being spooled would land, as far as the fields read so far say.
+// Only as far as the fields read so far say.
 func (form *uploadForm) shownPath(name string) string {
 	if i := len(form.files); i < len(form.paths) {
 		name = form.paths[i]
@@ -328,8 +319,8 @@ func bodyStop(err error) *uploadStop {
 	return &uploadStop{http.StatusBadRequest, view.UploadProblem{Reason: "the form couldn't be read"}}
 }
 
-// chosen names the files the form carried, as the uploader picked them. The file_path fields come before the files and
-// name every one; without them, a read that stopped early knows the names only up to the file it stopped at (partial).
+// The file_path fields come before the files and name every one; without them, a read that stopped early knows the names
+// only up to the file it stopped at (partial).
 func (form *uploadForm) chosen(stopped bool) (names []string, partial bool) {
 	if len(form.paths) > 0 && len(form.paths) >= len(form.files) {
 		return form.paths, false
@@ -344,9 +335,8 @@ func (form *uploadForm) chosen(stopped bool) (names []string, partial bool) {
 	return names, stopped
 }
 
-// targets pairs each file with its file_path by order and puts it under folder. Without file_path fields each file
-// keeps its bare name; a count that differs from the files' isn't paired at all (ok false), since one missing pair
-// would shift every path after it.
+// Without file_path fields each file keeps its bare name; a count that differs from the files' isn't paired at all (ok
+// false), since one missing pair would shift every path after it.
 func (form *uploadForm) targets(folder string) (files []service.UploadedFile, problems []view.UploadProblem, ok bool) {
 	if len(form.paths) > 0 && len(form.paths) != len(form.files) {
 		return nil, nil, false
@@ -400,8 +390,6 @@ func uploadMessage(paths []string) string {
 	return fmt.Sprintf("Add %d files", len(paths))
 }
 
-// uploadSecretRefusal runs push protection on every file, reading one into memory at a time, and lists each one
-// that holds a secret.
 func (h *Handler) uploadSecretRefusal(ctx context.Context, repo *model.Repository, branch string, form *uploadForm, paths []string, userID int64) (int, string, []view.UploadProblem) {
 	var problems []view.UploadProblem
 	for i, f := range form.files {

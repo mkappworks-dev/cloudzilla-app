@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for the account export through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"archive/zip"
 	"bytes"

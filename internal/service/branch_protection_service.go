@@ -29,8 +29,6 @@ var (
 	ErrCodeOwnerReview       = errors.New("code owner approval required")
 )
 
-// IsRuleRefusal reports whether err is a branch protection rule turning an action down, as opposed to the lookup
-// failing: the first is the user's to fix, the second is ours.
 func IsRuleRefusal(err error) bool {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
@@ -43,13 +41,10 @@ func IsRuleRefusal(err error) bool {
 	return false
 }
 
-// errPullRequestRequired names the rule so the pusher can tell which one
-// refused them.
 func errPullRequestRequired(rule *model.BranchProtection) error {
 	return fmt.Errorf("%w: rule %q", ErrPushRequiresPR, rule.Pattern)
 }
 
-// BranchProtectionService manages branch protection rules and enforces them on push.
 type BranchProtectionService struct {
 	protections    *store.BranchProtectionStore
 	pullReviews    *store.PullReviewStore
@@ -58,7 +53,6 @@ type BranchProtectionService struct {
 	rules *ruleDeps
 }
 
-// NewBranchProtectionService creates a BranchProtectionService backed by the given stores.
 func NewBranchProtectionService(
 	protections *store.BranchProtectionStore,
 	pullReviews *store.PullReviewStore,
@@ -83,7 +77,6 @@ func (s *BranchProtectionService) List(ctx context.Context, repoID int64) ([]*mo
 	return s.protections.ListByRepo(ctx, repoID)
 }
 
-// ProtectedAmong reports which of branches some rule matches.
 func (s *BranchProtectionService) ProtectedAmong(ctx context.Context, repoID int64, branches []string) (map[string]bool, error) {
 	rules, err := s.protections.ListByRepo(ctx, repoID)
 	if err != nil {
@@ -96,7 +89,6 @@ func (s *BranchProtectionService) ProtectedAmong(ctx context.Context, repoID int
 	return out, nil
 }
 
-// Update writes bp's settings to the rule with bp.ID, which must belong to repoID.
 func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *model.BranchProtection) error {
 	existing, err := s.protections.GetByID(ctx, bp.ID)
 	if err != nil {
@@ -108,7 +100,6 @@ func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *
 	return s.protections.Update(ctx, bp)
 }
 
-// Get returns the rule with id when it belongs to repoID.
 func (s *BranchProtectionService) Get(ctx context.Context, id, repoID int64) (*model.BranchProtection, error) {
 	bp, err := s.protections.GetByID(ctx, id)
 	if err != nil {
@@ -124,8 +115,7 @@ func (s *BranchProtectionService) Delete(ctx context.Context, id, repoID int64) 
 	return s.protections.Delete(ctx, id, repoID)
 }
 
-// CheckPush enforces branch protection rules for a push operation by userID (0 for a deploy key).
-// isForcePush should be true when the push is non-fast-forward.
+// userID is 0 for a deploy key.
 func (s *BranchProtectionService) CheckPush(ctx context.Context, repoID, userID int64, branchName string, isForcePush bool) error {
 	return s.checkPush(ctx, repoID, userID, branchName, func() bool { return isForcePush }, nil)
 }
@@ -170,9 +160,7 @@ func (s *BranchProtectionService) pushRefusal(ctx context.Context, rule *model.B
 	return nil, nil
 }
 
-// CheckWebCommit refuses a commit made from the browser to a branch whose rule requires a pull request, lists pushers
-// userID isn't on, or requires signatures the server can't give. Such a commit is always a fast-forward, so
-// block_force_push has nothing to say about it.
+// Such a commit is always a fast-forward, so block_force_push has nothing to say about it.
 func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID, userID int64, branchName string) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, branchName)
 	if err != nil || rule == nil {
@@ -231,16 +219,12 @@ func isFastForward(gitRepo *gogit.Repository, cmd *packp.Command) bool {
 	return err == nil && ok
 }
 
-// MergeBy is who merges a pull request, and how.
 type MergeBy struct {
 	UserID int64
 	// Strategy is "merge", "squash", "rebase" or anything else for a fast-forward.
 	Strategy string
 }
 
-// CheckMerge enforces branch protection rules before a PR merge.
-// pr.HeadBranch is used to look up the latest commit status; pr.BaseBranch is the protected target.
-// headSHA is the current HEAD commit of the PR's head branch.
 func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA string, by MergeBy) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, pr.BaseBranch)
 	if err != nil || rule == nil {

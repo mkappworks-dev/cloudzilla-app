@@ -14,18 +14,16 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrForkIntoSourceOwner refuses a fork into the namespace that holds the
-// source: that would be a plain copy, which GitHub refuses too.
+// A fork into the namespace that holds the source would be a plain copy, which GitHub refuses too.
 var ErrForkIntoSourceOwner = errors.New("a repository can't be forked into the account or organization that owns it")
 
-// ErrForkDefaultBranchMissing refuses a default-branch-only fork whose source
-// names a default branch that isn't one of its branches; settings accept any string.
+// The source can name a default branch that isn't one of its branches, as after a push deletes it.
 var ErrForkDefaultBranchMissing = errors.New("the default branch doesn't exist, so it can't be the only branch copied")
 
 type ForkOptions struct {
-	Owner             string  // "" = the actor's account
-	Name              string  // "" = the source's name, suffixed -1, -2, … while taken
-	Description       *string // nil = the source's description
+	Owner             string
+	Name              string
+	Description       *string
 	DefaultBranchOnly bool
 }
 
@@ -106,8 +104,6 @@ func (s *RepoService) Fork(ctx context.Context, originalOwner, originalName stri
 	return forked, nil
 }
 
-// claimForkName claims name in owner, or, when name is "", the first free
-// one of base, base-1, base-2, …
 func (s *RepoService) claimForkName(ctx context.Context, owner, base, name string) (string, string, error) {
 	if name != "" {
 		if err := ValidateRepoName(name); err != nil {
@@ -128,12 +124,10 @@ func (s *RepoService) claimForkName(ctx context.Context, owner, base, name strin
 	}
 }
 
-// ForksOwnedBy lists repoID's forks in userID's account and the orgs they own.
 func (s *RepoService) ForksOwnedBy(ctx context.Context, repoID, userID int64) ([]model.Repository, error) {
 	return s.repos.ListForksOwnedBy(ctx, repoID, userID)
 }
 
-// copyDir recursively copies src directory to dst.
 func copyDir(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -168,10 +162,7 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	return out.Close()
 }
 
-// pruneToDefaultBranch drops every branch of the bare repo at gitDir except
-// defaultBranch and points HEAD at it. The dropped branches' objects stay:
-// there's no pure-Go gc, and a full fork holds them anyway. A repo with no
-// branches has nothing to prune and is left alone.
+// The dropped branches' objects stay: there's no pure-Go gc, and a full fork holds them anyway.
 func pruneToDefaultBranch(gitDir, defaultBranch string) error {
 	repo, err := gogit.PlainOpen(gitDir)
 	if err != nil {

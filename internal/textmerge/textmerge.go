@@ -13,17 +13,14 @@ const (
 	theirsMarker = ">>>>>>> "
 )
 
-// Result is a merged text and how many regions of it are conflict blocks.
 type Result struct {
 	Text      string
 	Conflicts int
 }
 
-// TheirsLabel is the closing marker line for the changes already on branch.
 func TheirsLabel(branch string) string { return theirsMarker + branch + " (current)" }
 
-// HasMarkers reports whether text still holds one of Merge's own label lines
-// for branch. The divider is not checked, so a file may contain "=======".
+// The divider is not checked, so a file may contain "=======".
 func HasMarkers(text, branch string) bool {
 	theirs := TheirsLabel(branch)
 	for _, line := range strings.Split(text, "\n") {
@@ -35,9 +32,6 @@ func HasMarkers(text, branch string) bool {
 	return false
 }
 
-// Merge applies the changes from base to ours and from base to theirs onto
-// base. Changes that touch or overlap, and differ, become a conflict block of
-// ours then theirs; branch names theirs in the closing marker.
 func Merge(base, ours, theirs, branch string) Result {
 	baseLines := splitLines(base)
 	a := hunks(baseLines, splitLines(ours))
@@ -77,13 +71,12 @@ func Merge(base, ours, theirs, branch string) Result {
 	return res
 }
 
-// hunk replaces base[start:end] with lines.
 type hunk struct {
 	start, end int
 	lines      []string
 }
 
-// splitLines keeps each line's terminator so a missing final newline survives.
+// Keeps each line's terminator so a missing final newline survives.
 func splitLines(s string) []string {
 	if s == "" {
 		return nil
@@ -95,7 +88,6 @@ func splitLines(s string) []string {
 	return lines
 }
 
-// hunks diffs base against side by whole lines.
 func hunks(base, side []string) []hunk {
 	dmp := diffmatchpatch.New()
 	a, b, table := dmp.DiffLinesToChars(strings.Join(base, ""), strings.Join(side, ""))
@@ -140,8 +132,6 @@ func charsToLines(chars string, table []string) []string {
 	return out
 }
 
-// nextGroup pops the earliest run of hunks from a and b that touch one
-// another, and returns the base span they cover with each side's share.
 func nextGroup(a, b *[]hunk) (start, end int, ha, hb []hunk) {
 	switch {
 	case len(*a) == 0:
@@ -171,7 +161,7 @@ func nextGroup(a, b *[]hunk) (start, end int, ha, hb []hunk) {
 	}
 }
 
-// apply is base[start:end] with hs, all inside it, applied.
+// Every hunk in hs must lie inside base[start:end].
 func apply(base []string, start, end int, hs []hunk) []string {
 	var out []string
 	pos := start
@@ -187,7 +177,6 @@ func equal(a, b []string) bool {
 	return strings.Join(a, "") == strings.Join(b, "")
 }
 
-// terminate adds the newline a marker line needs after lines that end without one.
 func terminate(out *strings.Builder, lines []string) {
 	if len(lines) > 0 && !strings.HasSuffix(lines[len(lines)-1], "\n") {
 		out.WriteString("\n")

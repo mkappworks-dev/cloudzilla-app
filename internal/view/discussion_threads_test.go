@@ -32,7 +32,6 @@ func TestDiscussionThreads(t *testing.T) {
 	}
 }
 
-// Alice starts a thread, Carol replies to Alice, Bob replies to Carol: Bob's card names Carol and links to her reply.
 func TestDiscussionThreads_RepliedToIsTheReplyAnswered(t *testing.T) {
 	alice := RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 1, AuthorName: "alice"}}
 	carol := RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 2, AuthorName: "carol",

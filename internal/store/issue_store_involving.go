@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// ListInvolving returns one page of the issues that involve userID (authored, assigned or mentioned) in repos they can
-// read, narrowed by f, plus the total across all pages.
 func (s *IssueStore) ListInvolving(ctx context.Context, userID int64, f ListFilter) ([]IssueListItem, int, error) {
 	b := &listBuilder{args: []any{userID}}
 	where := []string{

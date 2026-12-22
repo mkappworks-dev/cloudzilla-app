@@ -18,11 +18,10 @@ type forkedRace struct {
 	raceRepo
 	forker    signedInUser
 	forkName  string
-	forkRepo  string // "owner/name"
-	forkPulls string // the fork's own path
+	forkRepo  string
+	forkPulls string
 }
 
-// forkWithBranch forks a seeded repo as a new user and gives the fork a fix-x branch with one commit of its own.
 func forkWithBranch(t *testing.T, db *sql.DB, api http.Handler, reposRoot string) forkedRace {
 	t.Helper()
 	r := seedRaceRepo(t, db, reposRoot)

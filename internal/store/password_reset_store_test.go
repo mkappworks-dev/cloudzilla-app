@@ -26,7 +26,6 @@ func TestPasswordResetStore_ConsumeRefusesSuspendedAccount(t *testing.T) {
 		t.Fatalf("Lookup = %+v, %v; want pending", link, err)
 	}
 
-	// Suspended after the page loaded but before the form was sent.
 	testutil.Exec(t, db, `UPDATE users SET suspended_at = NOW() WHERE id = $1`, userID)
 	state, u, _, err := resets.Consume(ctx, hash, "new-hash")
 	if err != nil {

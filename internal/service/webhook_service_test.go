@@ -12,8 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// TestWebhookBackoff verifies that webhookBackoff returns the correct delay for each
-// retry attempt number and that attempts beyond 5 clamp to 8 hours.
 func TestWebhookBackoff(t *testing.T) {
 	tests := []struct {
 		attempt int
@@ -25,7 +23,6 @@ func TestWebhookBackoff(t *testing.T) {
 		{attempt: 3, wantMin: 30 * time.Minute, wantMax: 30*time.Minute + time.Second},
 		{attempt: 4, wantMin: 2 * time.Hour, wantMax: 2*time.Hour + time.Second},
 		{attempt: 5, wantMin: 8 * time.Hour, wantMax: 8*time.Hour + time.Second},
-		// Any attempt beyond 5 should clamp to 8 hours
 		{attempt: 10, wantMin: 8 * time.Hour, wantMax: 8*time.Hour + time.Second},
 	}
 	for _, tt := range tests {
@@ -36,13 +33,10 @@ func TestWebhookBackoff(t *testing.T) {
 	}
 }
 
-// TestComputeHMAC_MatchesReference verifies that computeHMAC produces an HMAC-SHA256 hex
-// digest that matches an independently computed reference value.
 func TestComputeHMAC_MatchesReference(t *testing.T) {
 	payload := []byte(`{"event":"push"}`)
 	secret := "mysecret"
 
-	// Compute the expected value independently using stdlib.
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(payload)
 	want := hex.EncodeToString(mac.Sum(nil))
@@ -53,8 +47,6 @@ func TestComputeHMAC_MatchesReference(t *testing.T) {
 	}
 }
 
-// TestComputeHMAC_DifferentPayloads verifies that different payloads produce different
-// HMAC digests with the same secret (the signature is payload-dependent).
 func TestComputeHMAC_DifferentPayloads(t *testing.T) {
 	secret := "testsecret"
 	sig1 := computeHMAC([]byte("payload-one"), secret)
@@ -64,8 +56,6 @@ func TestComputeHMAC_DifferentPayloads(t *testing.T) {
 	}
 }
 
-// TestComputeHMAC_DifferentSecrets verifies that the same payload produces different
-// HMAC digests for different secrets (the signature is secret-dependent).
 func TestComputeHMAC_DifferentSecrets(t *testing.T) {
 	payload := []byte("same payload")
 	sig1 := computeHMAC(payload, "secret-a")
@@ -75,8 +65,6 @@ func TestComputeHMAC_DifferentSecrets(t *testing.T) {
 	}
 }
 
-// TestComputeHMAC_EmptySecret_Succeeds verifies that computeHMAC does not panic
-// when the secret is empty (some webhooks are unsigned).
 func TestComputeHMAC_EmptySecret_Succeeds(t *testing.T) {
 	got := computeHMAC([]byte("payload"), "")
 	if got == "" {
@@ -84,8 +72,6 @@ func TestComputeHMAC_EmptySecret_Succeeds(t *testing.T) {
 	}
 }
 
-// TestComputeHMAC_IsHex verifies that computeHMAC always returns a lowercase hex string
-// (the format expected by the X-Hub-Signature-256 header).
 func TestComputeHMAC_IsHex(t *testing.T) {
 	got := computeHMAC([]byte("test"), "secret")
 	for _, c := range got {
@@ -93,14 +79,11 @@ func TestComputeHMAC_IsHex(t *testing.T) {
 			t.Errorf("computeHMAC returned non-hex character %q in %q", c, got)
 		}
 	}
-	// SHA-256 produces 32 bytes → 64 hex characters.
 	if len(got) != 64 {
 		t.Errorf("want 64 hex chars, got %d", len(got))
 	}
 }
 
-// TestPushPayload_ContainsRequiredFields verifies that PushPayload returns a map
-// containing the repository name, branch, pusher, and head SHA fields used by consumers.
 func TestPushPayload_ContainsRequiredFields(t *testing.T) {
 	svc := &WebhookService{}
 	repo := model.Repository{
@@ -123,8 +106,6 @@ func TestPushPayload_ContainsRequiredFields(t *testing.T) {
 	}
 }
 
-// TestPushPayload_RefContainsBranch verifies that the "ref" field encodes the branch
-// name in the refs/heads/ format expected by CI systems and webhook consumers.
 func TestPushPayload_RefContainsBranch(t *testing.T) {
 	svc := &WebhookService{}
 	repo := model.Repository{Name: "testrepo", OwnerName: "bob"}

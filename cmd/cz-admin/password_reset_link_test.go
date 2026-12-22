@@ -1,7 +1,5 @@
 package main
 
-// Integration tests for the password-reset-link command. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"strings"

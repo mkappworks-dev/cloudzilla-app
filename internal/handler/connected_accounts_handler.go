@@ -13,15 +13,13 @@ import (
 
 const settingsNoticeCookieName = "cz_settings_notice"
 
-// ConnectGoogle handles POST /settings/connected-accounts/google (form: password, code).
-// After re-authentication it sends the browser to Google with a state bound to this account.
 func (h *Handler) ConnectGoogle(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	if h.Cfg.OAuth.GoogleClientID == "" {
+	if !h.googleConfigured() {
 		redirectConnectedAccountsError(w, r, "google_not_configured")
 		return
 	}
@@ -39,15 +37,13 @@ func (h *Handler) ConnectGoogle(w http.ResponseWriter, r *http.Request) {
 		Secure:   h.Cfg.Auth.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
-	// select_account makes the user pick the Google account to connect, instead of
-	// Google silently using whichever one this browser is signed in to.
+	// select_account stops Google silently using whichever account this browser is signed in to.
 	authURL := h.googleOAuthConfig().AuthCodeURL(state, oauth2.SetAuthURLParam("prompt", "select_account"))
 	// 303, not 307, so the browser does not re-send the password form to Google.
 	http.Redirect(w, r, authURL, http.StatusSeeOther)
 }
 
-// googleLinkCallback finishes ConnectGoogle: it links the Google account or refuses,
-// and never creates an account or signs anyone in.
+// Never creates an account or signs anyone in.
 func (h *Handler) googleLinkCallback(w http.ResponseWriter, r *http.Request, state string) {
 	http.SetCookie(w, &http.Cookie{Name: oauthLinkStateCookie, MaxAge: -1, Path: googleCallbackPath, HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure})
 
@@ -86,7 +82,6 @@ func (h *Handler) googleLinkCallback(w http.ResponseWriter, r *http.Request, sta
 	http.Redirect(w, r, "/settings#connected-accounts", http.StatusSeeOther)
 }
 
-// DisconnectGoogle handles POST /settings/connected-accounts/google/disconnect (form: password, code).
 func (h *Handler) DisconnectGoogle(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

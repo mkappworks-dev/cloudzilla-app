@@ -17,24 +17,18 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
-// ErrEmptyRepo is returned when a repository has no commits.
 var ErrEmptyRepo = errors.New("repository is empty")
 
-// ErrRefNotFound is returned when a named ref (branch, tag, or SHA) cannot be resolved.
 var ErrRefNotFound = errors.New("ref not found")
 
-// ErrRefMoved means a branch moved between reading its tip and advancing it,
-// so the new commit was not applied. Handlers answer 409.
 var ErrRefMoved = gitref.ErrMoved
 
-// BranchInfo holds summary information about a git branch.
 type BranchInfo struct {
 	Name      string
 	Hash      string
 	IsDefault bool
 }
 
-// TagInfo holds summary information about a git tag.
 type TagInfo struct {
 	Name string
 	Hash string
@@ -43,54 +37,43 @@ type TagInfo struct {
 	When time.Time
 }
 
-// RefsResult holds all branches and tags for a repository.
 type RefsResult struct {
 	Branches []BranchInfo
 	Tags     []TagInfo
 }
 
-// BreadcrumbPart represents one segment of a file path breadcrumb navigation.
 type BreadcrumbPart struct {
 	Name string
 	URL  string
 }
 
-// CodeLine represents a single numbered line of source code.
 type CodeLine struct {
 	Num  int
 	Text string
 	HTML template.HTML `json:"-"`
 }
 
-// CodeService provides read and write operations over bare git repositories on disk.
 type CodeService struct {
 	cfg config.GitConfig
-	// treeCache memoizes ListEntriesWithLastCommit results.
-	// Key: treeCacheKey; Value: treeCacheEntry. TTL enforced at read time.
-	treeCache sync.Map
-	// treeCacheKeys is a best-effort insert counter that drives the
-	// treeCacheMaxKeys-bounded eviction sweep.
+	// Keyed by treeCacheKey, holding treeCacheEntry. The TTL is enforced at read time.
+	treeCache     sync.Map
 	treeCacheKeys int64
 	divergences   boundedCache[divergenceKey, divergenceEntry]
 	tips          boundedCache[plumbing.Hash, tipCommit]
-	// signatures is nil until WithSignatures; commits then carry a zero SignatureResult.
-	signatures *SignatureService
-	commits    serverCommitter
+	signatures    *SignatureService
+	commits       serverCommitter
 }
 
-// WithServerCommits sets how the commits this service writes are committed and signed.
 func (s *CodeService) WithServerCommits(ctx context.Context, c serverCommitter) *CodeService {
 	s.commits = c
 	return s
 }
 
-// WithSignatures makes commit lists and details carry a verification result.
 func (s *CodeService) WithSignatures(ctx context.Context, v *SignatureService) *CodeService {
 	s.signatures = v
 	return s
 }
 
-// NewCodeService returns a CodeService configured to read repos from cfg.ReposRoot.
 func NewCodeService(cfg config.GitConfig) *CodeService {
 	s := &CodeService{cfg: cfg}
 	s.divergences.max = divergenceCacheMax
@@ -102,7 +85,6 @@ func (s *CodeService) repoPath(ctx context.Context, owner, repoName string) (str
 	return RepoDir(s.cfg.ReposRoot, owner, repoName+".git")
 }
 
-// wikiPath returns the filesystem path of the wiki bare repo.
 func (s *CodeService) wikiPath(ctx context.Context, owner, repoName string) (string, error) {
 	return RepoDir(s.cfg.ReposRoot, owner, repoName+".wiki.git")
 }
@@ -123,10 +105,7 @@ func openRepoAt(path string, err error) (*gogit.Repository, error) {
 	return gogit.PlainOpen(path)
 }
 
-// ResolveRef resolves a ref string to a commit and the ref to build URLs
-// with: the branch or tag name, the full SHA, or HEAD's branch.
-// Priority: branch → tag → SHA → HEAD.
-// Returns ErrEmptyRepo if the repo has no commits.
+// displayRef is what to build URLs with: the branch or tag name, the full SHA, or HEAD's branch.
 func (s *CodeService) ResolveRef(ctx context.Context, owner, repoName, ref string) (commit *object.Commit, displayRef string, err error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -149,19 +128,16 @@ func resolveRef(repo *gogit.Repository, ref string) (*object.Commit, string, err
 		return commit, ref, nil
 	}
 	if ref != "" {
-		// Try branch
 		if branchRef, err := repo.Reference(plumbing.NewBranchReferenceName(ref), true); err == nil {
 			if commit, err := repo.CommitObject(branchRef.Hash()); err == nil {
 				return commit, ref, nil
 			}
 		}
-		// Try tag
 		if tagRef, err := repo.Reference(plumbing.NewTagReferenceName(ref), true); err == nil {
 			if commit, err := repo.CommitObject(peelTag(repo, tagRef.Hash())); err == nil {
 				return commit, ref, nil
 			}
 		}
-		// Try raw SHA
 		hash := plumbing.NewHash(ref)
 		if commit, err := repo.CommitObject(hash); err == nil {
 			return commit, commit.Hash.String(), nil
@@ -175,7 +151,6 @@ func resolveRef(repo *gogit.Repository, ref string) (*object.Commit, string, err
 		return nil, "", fmt.Errorf("%w: %s", ErrRefNotFound, ref)
 	}
 
-	// Fall back to HEAD
 	head, err := repo.Head()
 	if err != nil {
 		if errors.Is(err, plumbing.ErrReferenceNotFound) {

@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Builds a bare repo whose only branch is main while its symbolic HEAD still points at a nonexistent master.
 func newTestRepoStaleHEAD(t *testing.T, owner, name string) *CodeService {
 	t.Helper()
 	root := t.TempDir()
@@ -50,7 +49,6 @@ func newTestRepoStaleHEAD(t *testing.T, owner, name string) *CodeService {
 	if _, err := work.CreateRemote(&gitconfig.RemoteConfig{Name: "bare", URLs: []string{bareDir}}); err != nil {
 		t.Fatalf("create remote: %v", err)
 	}
-	// Commits land on `main`; `master` is never created in the bare repo.
 	if err := work.Push(&gogit.PushOptions{
 		RemoteName: "bare",
 		RefSpecs:   []gitconfig.RefSpec{"refs/heads/master:refs/heads/main"},
@@ -62,8 +60,7 @@ func newTestRepoStaleHEAD(t *testing.T, owner, name string) *CodeService {
 	if err != nil {
 		t.Fatalf("open bare: %v", err)
 	}
-	// PlainInit already leaves HEAD -> refs/heads/master; pin it so the test
-	// exercises the broken state explicitly.
+	// PlainInit already leaves HEAD at master; pin it so the test exercises the broken state explicitly.
 	headRef := plumbing.NewSymbolicReference(plumbing.HEAD, plumbing.NewBranchReferenceName("master"))
 	if err := bare.Storer.SetReference(headRef); err != nil {
 		t.Fatalf("set HEAD: %v", err)

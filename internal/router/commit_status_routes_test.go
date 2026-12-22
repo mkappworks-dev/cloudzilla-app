@@ -33,7 +33,6 @@ func TestCommitStatusRoutes_PostThenListAndCombine(t *testing.T) {
 		t.Errorf("created = %+v", cs)
 	}
 
-	// An omitted context lands on "default"; re-posting a context replaces its state.
 	wantStatus(t, post(e.writer.token, `{"state":"pending"}`), http.StatusCreated)
 	wantStatus(t, post(e.writer.token, `{"state":"failure","context":"ci/build"}`), http.StatusCreated)
 

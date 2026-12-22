@@ -22,24 +22,17 @@ import (
 	"github.com/russellhaering/goxmldsig/etreeutils"
 )
 
-// --------------------------------------------------------------------------
-// SAML authentication
-// --------------------------------------------------------------------------
-
 const (
 	samlAssertionNS = "urn:oasis:names:tc:SAML:2.0:assertion"
 	samlBearer      = "urn:oasis:names:tc:SAML:2.0:cm:bearer"
 	samlTransient   = "urn:oasis:names:tc:SAML:2.0:nameid-format:transient"
 )
 
-// samlNameIDFormatURIs are what an AuthnRequest's NameIDPolicy asks for;
-// unspecified sends no policy.
 var samlNameIDFormatURIs = map[string]string{
 	model.SAMLNameIDEmail:      "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
 	model.SAMLNameIDPersistent: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
 }
 
-// samlResponse is the minimal XML structure we need to parse.
 type samlResponse struct {
 	XMLName xml.Name   `xml:"Response"`
 	Issuer  string     `xml:"Issuer"`
@@ -102,18 +95,13 @@ type samlAttribute struct {
 	Values []string `xml:"AttributeValue"`
 }
 
-// SAMLCallback is how a response reached the assertion consumer service.
 type SAMLCallback struct {
-	// StartedHere reports whether the posting browser began the request; it is
-	// asked only when requests are bound to a browser (see bindsBrowser).
+	// Whether the posting browser began the request; asked only when bindsBrowser holds.
 	StartedHere func(requestID string) bool
-	// Reauth marks a confirmation, which must answer a request even when
-	// IdP-initiated sign-in is allowed.
+	// Marks a confirmation, which must answer a request even when IdP-initiated sign-in is allowed.
 	Reauth bool
 }
 
-// HandleSAMLCallback parses and validates an incoming SAML response (base64-encoded XML).
-// It extracts the NameID and email attribute, then finds or provisions the user.
 func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 string, cb SAMLCallback) (*model.User, string, error) {
 	if !s.siteSetting.AllowLogin(ctx) {
 		return nil, "", ErrLoginDisabled
@@ -130,8 +118,7 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		return nil, "", fmt.Errorf("saml sso is disabled")
 	}
 
-	// Require the IdP certificate before processing any response. Without
-	// signature verification, the assertion content cannot be trusted at all.
+	// Without signature verification, the assertion content cannot be trusted at all.
 	idpCert, err := parseSAMLCert(cfg.Config[model.SAMLKeyCert])
 	if err != nil {
 		return nil, "", fmt.Errorf("saml: idp_cert required for signature verification: %w", err)
@@ -147,7 +134,6 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		return nil, "", fmt.Errorf("parse saml response: %w", err)
 	}
 
-	// Validate status
 	if !strings.HasSuffix(resp.Status.StatusCode.Value, ":Success") {
 		return nil, "", fmt.Errorf("saml response status not success: %s", resp.Status.StatusCode.Value)
 	}
@@ -161,9 +147,6 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		return nil, "", fmt.Errorf("saml signature verification: %w", err)
 	}
 
-	// Validate conditions: NotBefore / NotOnOrAfter.
-	// SAML 2.0 allows fractional seconds (e.g. Azure AD, Okta, Google all emit them),
-	// so try RFC3339Nano first and fall back to second-precision RFC3339.
 	var assertionExpiry time.Time
 	if nb := assertion.Conditions.NotBefore; nb != "" {
 		t, err := parseSAMLTime(nb)
@@ -185,11 +168,10 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		assertionExpiry = t
 	}
 	if assertionExpiry.IsZero() {
-		// No NotOnOrAfter — bound the replay window to 5 minutes from now.
+		// No NotOnOrAfter: bound the replay window to 5 minutes from now.
 		assertionExpiry = now.Add(5 * time.Minute)
 	}
 
-	// Validate Audience — the assertion must be intended for this SP entity ID.
 	expectedEntityID := cfg.Config[model.SAMLKeyEntityID]
 	if expectedEntityID != "" {
 		audienceOK := false
@@ -200,8 +182,8 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 				}
 			}
 		}
-		// An assertion with no AudienceRestriction must fail too: the bearer profile
-		// requires one, and without it an assertion meant for any SP would be accepted.
+		// An assertion with no AudienceRestriction must fail too: the bearer profile requires one, and without it an
+		// assertion meant for any SP would be accepted.
 		if !audienceOK {
 			return nil, "", fmt.Errorf("saml assertion audience does not match entity_id")
 		}
@@ -244,7 +226,6 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		}
 	}
 
-	// Extract email attribute (try common attribute names)
 	email := extractSAMLAttribute(assertion.AttrStmts,
 		"email", "mail", "emailAddress",
 		"http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress",
@@ -264,15 +245,12 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 	return s.findOrProvisionUser(ctx, "saml", nameID, username, email, allowReg)
 }
 
-// bindsBrowser reports whether a cookie can come back on the IdP's cross-site
-// POST: it must be Secure, which needs HTTPS.
+// A cookie comes back on the IdP's cross-site POST only when it is Secure, which needs HTTPS.
 func (s *SSOService) bindsBrowser(acsURL string) bool {
 	return s.cfg.CookieSecure || strings.HasPrefix(acsURL, "https://")
 }
 
-// confirmSubject finds the bearer confirmation addressed to acsURL and still open,
-// and returns the request it answers. Only this InResponseTo is signed. With
-// unsolicitedOK, a confirmation answering no request returns an empty ID.
+// Only this InResponseTo is signed. With unsolicitedOK, a confirmation answering no request returns an empty ID.
 func (s *SSOService) confirmSubject(a *samlAssertion, acsURL string, now time.Time, unsolicitedOK bool) (string, time.Time, error) {
 	reason := errors.New("saml assertion has no bearer subject confirmation")
 	for _, sc := range a.Subject.SubjectConfirmations {
@@ -305,8 +283,6 @@ func (s *SSOService) confirmSubject(a *samlAssertion, acsURL string, now time.Ti
 	return "", time.Time{}, reason
 }
 
-// extractSAMLAttribute searches attribute statements for the first non-empty value
-// matching any of the given attribute names (case-insensitive).
 func extractSAMLAttribute(stmts []samlAttrStmt, names ...string) string {
 	for _, stmt := range stmts {
 		for _, attr := range stmt.Attributes {
@@ -325,9 +301,6 @@ func extractSAMLAttribute(stmts []samlAttrStmt, names ...string) string {
 	return ""
 }
 
-// parseSAMLTime parses a SAML timestamp, accepting both second-precision and
-// fractional-second formats (RFC3339 / RFC3339Nano). Azure AD, Okta, and Google
-// all emit fractional seconds, which the older fixed-format parser rejected.
 func parseSAMLTime(s string) (time.Time, error) {
 	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
 		return t, nil
@@ -335,14 +308,11 @@ func parseSAMLTime(s string) (time.Time, error) {
 	return time.Parse(time.RFC3339, s)
 }
 
-// parseSAMLCert parses a PEM-encoded (or raw base64 DER) X.509 certificate
-// stored in the SAML config's idp_cert field.
 func parseSAMLCert(certStr string) (*x509.Certificate, error) {
 	certStr = strings.TrimSpace(certStr)
 	if certStr == "" {
 		return nil, fmt.Errorf("idp_cert is not configured")
 	}
-	// Support raw base64 DER (no PEM headers) as well as full PEM.
 	if !strings.Contains(certStr, "-----BEGIN") {
 		certStr = "-----BEGIN CERTIFICATE-----\n" + certStr + "\n-----END CERTIFICATE-----"
 	}
@@ -357,20 +327,14 @@ func parseSAMLCert(certStr string) (*x509.Certificate, error) {
 	return cert, nil
 }
 
-// samlDecryption is what verifySAMLResponse needs for an EncryptedAssertion.
 type samlDecryption struct {
 	mode string
-	// key is called only for an encrypted assertion, so a plain one still
-	// verifies when the sealed key can't be opened.
+	// Called only for an encrypted assertion, so a plain one still verifies when the sealed key can't be opened.
 	key func() (*rsa.PrivateKey, error)
 }
 
-// verifySAMLResponse returns the response's assertion, decrypted if need be,
-// only if the IdP signed it.
-//
-// Claims must be read from the returned value alone: goxmldsig hands back the bytes
-// it digested, so a second parse of the raw response (encoding/xml keeps the last of
-// several assertions) can't substitute other content.
+// Claims must be read from the returned value alone: goxmldsig hands back the bytes it digested, so a second parse of
+// the raw response (encoding/xml keeps the last of several assertions) can't substitute other content.
 func verifySAMLResponse(xmlBytes []byte, cert *x509.Certificate, now time.Time, dec samlDecryption) (*samlAssertion, error) {
 	doc := etree.NewDocument()
 	if err := doc.ReadFromBytes(xmlBytes); err != nil {
@@ -409,9 +373,8 @@ func verifySAMLResponse(xmlBytes []byte, cert *x509.Certificate, now time.Time, 
 	if err := checkSAMLSignaturePolicy(assertionEl); err != nil {
 		return nil, err
 	}
-	// NSSelectOne hands back a detached copy carrying the declarations the Response
-	// made for the assertion's prefix; a plain FindElement would fail with
-	// "undeclared namespace prefix".
+	// NSSelectOne hands back a detached copy carrying the declarations the Response made for the assertion's prefix; a
+	// plain FindElement would fail with "undeclared namespace prefix".
 	verified, err := vctx.Validate(assertionEl)
 	if err != nil {
 		return nil, err
@@ -430,11 +393,8 @@ func verifySAMLResponse(xmlBytes []byte, cert *x509.Certificate, now time.Time, 
 	return &assertion, nil
 }
 
-// checkSAMLAssertionCount refuses a response that doesn't hold exactly one
-// assertion, as a direct child, and reports whether it is encrypted. Policy rather
-// than the security boundary: Validate only checks the element it is handed, so this
-// refuses responses that would be ambiguous about which one that is. An
-// EncryptedAssertion counts, so a plain assertion can't ride beside an encrypted one.
+// Policy rather than the security boundary: Validate only checks the element it is handed, so this refuses responses that
+// would be ambiguous about which one that is. An EncryptedAssertion counts, so a plain assertion can't ride beside one.
 func checkSAMLAssertionCount(root *etree.Element) (encrypted bool, err error) {
 	found := root.FindElements(".//Assertion")
 	enc := root.FindElements(".//EncryptedAssertion")
@@ -450,10 +410,8 @@ func checkSAMLAssertionCount(root *etree.Element) (encrypted bool, err error) {
 	return len(enc) == 1, nil
 }
 
-// decryptSAMLResponse returns root with its EncryptedAssertion replaced by the
-// assertion it holds, which still has to pass the assertion's signature check.
-// CBC is decrypted only from a Response whose own signature verifies (ADR 7), and
-// then from the bytes that signature covered.
+// The assertion returned still has to pass its own signature check. CBC is decrypted only from a Response whose own
+// signature verifies (ADR 7), and then from the bytes that signature covered.
 func decryptSAMLResponse(root *etree.Element, vctx *dsig.ValidationContext, dec samlDecryption) (*etree.Element, error) {
 	if dec.mode != model.SAMLEncryptionOptional && dec.mode != model.SAMLEncryptionRequired {
 		return nil, errors.New("saml assertion is encrypted but encryption is off")
@@ -494,11 +452,9 @@ func decryptSAMLResponse(root *etree.Element, vctx *dsig.ValidationContext, dec 
 	return root, nil
 }
 
-// inheritSAMLNamespaces declares on el what is in scope at ea, which it
-// replaces, as XML-Enc parses the plaintext in ea's context. el's own
-// declarations win. It can't rely on ea's ancestors: goxmldsig's canonical
-// copy of a signed Response moves a declaration down to where it is used, so
-// xmlns:saml may sit on ea itself.
+// Declares on el what is in scope at ea, which it replaces, as XML-Enc parses the plaintext in ea's context. el's own
+// declarations win. It can't rely on ea's ancestors: goxmldsig's canonical copy of a signed Response moves a
+// declaration down to where it is used, so xmlns:saml may sit on ea itself.
 func inheritSAMLNamespaces(el, ea *etree.Element) {
 	for anc := ea; anc != nil; anc = anc.Parent() {
 		for _, a := range anc.Attr {
@@ -509,9 +465,8 @@ func inheritSAMLNamespaces(el, ea *etree.Element) {
 	}
 }
 
-// checkSAMLSignaturePolicy refuses what goxmldsig accepts but a SAML assertion or
-// response shouldn't use: a Reference to the whole document (URI ""), one to anything
-// but this element's ID, several of either, and SHA-1.
+// Refuses what goxmldsig accepts but a SAML assertion or response shouldn't use: a Reference to the whole document (URI
+// ""), one to anything but this element's ID, several of either, and SHA-1.
 func checkSAMLSignaturePolicy(signed *etree.Element) error {
 	what := "saml " + strings.ToLower(signed.Tag)
 	id := signed.SelectAttrValue("ID", "")
@@ -544,7 +499,6 @@ func checkSAMLSignaturePolicy(signed *etree.Element) error {
 	return nil
 }
 
-// SAMLMetadataXML returns the service provider metadata XML for SAML discovery.
 func (s *SSOService) SAMLMetadataXML(ctx context.Context) (string, error) {
 	cfg, err := s.store.GetByProvider(ctx, "saml")
 	if err != nil {
@@ -578,11 +532,6 @@ func (s *SSOService) SAMLMetadataXML(ctx context.Context) (string, error) {
 	return b.String(), nil
 }
 
-// SAMLAuthnRequestURL builds a SAML HTTP-Redirect binding AuthnRequest URL.
-// The AuthnRequest XML is deflate-compressed, base64-encoded, and appended as
-// the SAMLRequest query parameter to the IdP SSO endpoint (sso_url).
-// SAMLAuthnRequestURL builds the IdP redirect. forceAuthn asks the IdP to
-// authenticate the user again rather than reuse its own session.
 func (s *SSOService) SAMLAuthnRequestURL(ctx context.Context, relayState string, forceAuthn bool) (authnURL, bindID string, err error) {
 	cfg, err := s.store.GetByProvider(ctx, "saml")
 	if err != nil {
@@ -645,8 +594,8 @@ func (s *SSOService) SAMLAuthnRequestURL(ctx context.Context, relayState string,
 		sep = "&"
 	}
 	authnURL = idpSSOURL + sep + "SAMLRequest=" + url.QueryEscape(encoded)
-	// The HTTP-Redirect binding caps RelayState at 80 bytes (SAML bindings 3.4.3);
-	// a longer one is dropped so strict IdPs don't reject the whole sign-in.
+	// The HTTP-Redirect binding caps RelayState at 80 bytes (SAML bindings 3.4.3); a longer one is dropped so strict
+	// IdPs don't reject the whole sign-in.
 	if relayState != "" && len(relayState) <= 80 {
 		authnURL += "&RelayState=" + url.QueryEscape(relayState)
 	}

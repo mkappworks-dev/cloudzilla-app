@@ -72,7 +72,7 @@ type rangeWalk struct {
 
 type rangeNode struct {
 	commit   *object.Commit
-	excluded bool // reachable from old
+	excluded bool
 	order    int
 }
 

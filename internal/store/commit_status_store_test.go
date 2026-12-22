@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for CommitStatusStore's repo-wide listing. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -29,7 +27,7 @@ func seedCommitStatusDeps(t *testing.T) commitStatusFixture {
 	return commitStatusFixture{db: db, cs: store.NewCommitStatusStore(db), ownerID: ownerID, repoID: repoID}
 }
 
-// post upserts a status and pins its updated_at to minutesAgo, so ordering doesn't depend on NOW() resolution.
+// Pins updated_at to minutesAgo, so ordering doesn't depend on NOW() resolution.
 func (f commitStatusFixture) post(t *testing.T, repoID int64, sha, checkContext string, state model.CommitStatusState, minutesAgo int) {
 	t.Helper()
 	cs := &model.CommitStatus{RepoID: repoID, SHA: sha, Context: checkContext, State: state, CreatorID: f.ownerID}

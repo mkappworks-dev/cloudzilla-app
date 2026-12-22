@@ -3,8 +3,7 @@ package service
 import "context"
 import "github.com/go-git/go-git/v5/plumbing/object"
 
-// PullCommits returns commits reachable from head but not from base, in
-// reverse-chronological order, with signature verdicts.
+// Newest first, with signature verdicts.
 func (s *CodeService) PullCommits(ctx context.Context, owner, repoName, base, head string) ([]CommitSummary, error) {
 	commits, err := s.pullCommitObjects(ctx, owner, repoName, base, head)
 	if err != nil {
@@ -43,7 +42,6 @@ func (s *CodeService) pullCommitObjects(ctx context.Context, owner, repoName, ba
 	return commitRange(repo, baseCommit.Hash, headCommit.Hash)
 }
 
-// maxMergeScan bounds the first-parent walk that looks for a PR's merge commit.
 const maxMergeScan = 20000
 
 // ReconstructMergedRange rebuilds the base and head tips a merged PR saw, for a PR merged before they were recorded.

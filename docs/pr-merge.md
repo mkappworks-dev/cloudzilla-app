@@ -421,6 +421,10 @@ makes a second thread, so the Files tab groups comments by thread id and lists s
 order. Each thread's row carries the anchor `#thread-<id>`; opening the page at that anchor scrolls to the thread,
 highlights it and expands it if resolved.
 
+The server renders each thread and comment slot once, in the unified table. `static/diff-threads.js` moves those rows to
+the split table and back when the layout changes, matching a row's `data-line` to the diff row whose `data-lines` names
+it, so ids stay unique and a draft survives the switch.
+
 Comments and replies can be created only on an open pull request (`422` otherwise). Deleting a comment leaves its
 replies, and deleting a thread's last comment deletes the thread in the same transaction.
 

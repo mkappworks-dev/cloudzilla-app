@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// rangeCommit is a commit in a test history, dated at after a fixed epoch.
 type rangeCommit struct {
 	name    string
 	parents []string
@@ -80,8 +79,6 @@ func randomHistory(rng *rand.Rand, skewed bool) []rangeCommit {
 	return commits
 }
 
-// reachability returns, by plain search, the commits of history that each one
-// reaches, itself included.
 func reachability(history []rangeCommit) func(from string) map[string]bool {
 	parentsOf := map[string][]string{}
 	for _, c := range history {

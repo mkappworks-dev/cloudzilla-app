@@ -24,7 +24,6 @@ func setSuspended(t *testing.T, db *sql.DB, userID int64, suspended bool) {
 	}
 }
 
-// Each way in is refused while suspended and works again once the flag clears.
 func TestSuspension_RefusesEveryWayIn(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
@@ -85,7 +84,6 @@ func TestSuspension_RefusesEveryWayIn(t *testing.T) {
 			t.Errorf("%s while suspended: got %v, want ErrAccountSuspended", name, err)
 		}
 	}
-	// The suspension shows only once the password is right.
 	if _, _, err := userSvc.Authenticate(ctx, email, "wrong-password"); err == nil || errors.Is(err, service.ErrAccountSuspended) {
 		t.Errorf("wrong password while suspended: got %v, want invalid credentials", err)
 	}

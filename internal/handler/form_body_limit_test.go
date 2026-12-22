@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// countingReader records how many bytes of a request body were read.
 type countingReader struct {
 	r io.Reader
 	n int
@@ -30,9 +29,6 @@ var overFormCap = bytes.Repeat([]byte("a"), handler.MaxNewFileBodyBytes+1<<20)
 
 const formCapMsg = "request body is larger than 26 MB\n"
 
-// postBrowserUpload posts the New file form as a signed-in browser does, with
-// the session and CSRF cookies and the CSRF token as a field, and reports how
-// many body bytes were read.
 func postBrowserUpload(t *testing.T, api http.Handler, r raceRepo, file []byte) (*httptest.ResponseRecorder, int) {
 	t.Helper()
 	const csrfToken = "browser-csrf-token"

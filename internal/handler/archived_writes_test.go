@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: every path that writes git content refuses an archived
-// repo and a pull mirror. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"net/http"
@@ -21,7 +18,6 @@ import (
 
 const archivedJSON = `{"error":"repository is archived"}` + "\n"
 
-// readOnlyKinds make a seeded repo read-only, each with its refusal message.
 var readOnlyKinds = []struct {
 	name, msg string
 	apply     func(t *testing.T, db *sql.DB, repoID int64)
@@ -120,7 +116,6 @@ func TestReadOnlyRepo_ContentWrites_Refused(t *testing.T) {
 	}
 }
 
-// allRefs maps every ref, HEAD included, to its hash or symbolic target.
 func allRefs(t *testing.T, r raceRepo) map[string]string {
 	t.Helper()
 	iter, err := r.git.Storer.IterReferences()

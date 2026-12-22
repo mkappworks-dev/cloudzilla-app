@@ -1,6 +1,6 @@
 package service_test
 
-// The registry sweep. Each test gets its own schema because a sweep is global: it would reap other tests' blobs.
+// Each test gets its own schema because a sweep is global: it would reap other tests' blobs.
 
 import (
 	"bytes"
@@ -23,7 +23,6 @@ import (
 
 const gcGrace = 24 * time.Hour
 
-// failingDelete is a backend whose Delete fails while fail is set.
 type failingDelete struct {
 	storage.Backend
 	fail bool
@@ -86,7 +85,6 @@ func (e *gcEnv) newDigest() string {
 
 func objectKey(digest string) string { return "registry/" + strings.TrimPrefix(digest, "sha256:") }
 
-// blob stores an object and its row, linked to each package at linkedAt.
 func (e *gcEnv) blob(t *testing.T, linkedAt time.Time, pkgIDs ...int64) string {
 	t.Helper()
 	d := e.newDigest()
@@ -100,7 +98,6 @@ func (e *gcEnv) blob(t *testing.T, linkedAt time.Time, pkgIDs ...int64) string {
 	return d
 }
 
-// manifest records a manifest of pkgID naming blobs, as a push does.
 func (e *gcEnv) manifest(t *testing.T, pkgID int64, blobs ...string) int64 {
 	t.Helper()
 	var id int64

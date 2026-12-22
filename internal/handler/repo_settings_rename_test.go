@@ -15,7 +15,6 @@ import (
 
 const renamePassword = "rename-password"
 
-// renameRouter serves a repo whose bare dir exists, which a rename moves.
 func renameRouter(t *testing.T, db *sql.DB, repo seededRepo) http.Handler {
 	t.Helper()
 	root := t.TempDir()
@@ -25,7 +24,6 @@ func renameRouter(t *testing.T, db *sql.DB, repo seededRepo) http.Handler {
 	return pageRouter(newPageHandlerAt(t, db, root))
 }
 
-// withPassword gives the repo's owner a password, which the rename's step-up asks for.
 func withPassword(t *testing.T, db *sql.DB, repo seededRepo) seededRepo {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(renamePassword), bcrypt.MinCost)
@@ -51,7 +49,6 @@ func TestRenameRepoSettings_HTMX_Renamed_RedirectsToNewSettings(t *testing.T) {
 	}
 }
 
-// The form's data-toast treats a 200 without HX-Retarget as a save.
 func TestRenameRepoSettings_HTMX_Refused_RendersFormError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	repo := withPassword(t, db, seedOwnedRepo(t, db, false))

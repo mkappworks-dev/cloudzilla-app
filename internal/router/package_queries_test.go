@@ -1,7 +1,5 @@
 package router_test
 
-// PackageService reads, whole-package delete and re-link, over the same environment as the registry tests.
-
 import (
 	"bytes"
 	"context"
@@ -90,8 +88,8 @@ func TestPackageDetail_TagsCarryDigestSizePublisherAndPullsAndUntaggedLeavesRefe
 	loose := e.pushBlobs(t, auth, e.pubImage, nil)
 	e.putManifest(auth, e.pubImage, "v1", mtOCIManifest, tagged.manifest)
 	e.putManifest(auth, e.pubImage, loose.digest, mtOCIManifest, loose.manifest)
-	e.pushReferrer(t, auth, e.pubImage, tagged.digest, sigArtifactType, "")              // untagged referrer
-	e.pushReferrer(t, auth, e.pubImage, tagged.digest, sigArtifactType, "sha256-tagged") // tagged referrer
+	e.pushReferrer(t, auth, e.pubImage, tagged.digest, sigArtifactType, "")
+	e.pushReferrer(t, auth, e.pubImage, tagged.digest, sigArtifactType, "sha256-tagged")
 	testutil.Exec(t, e.db, `UPDATE package_tags SET pull_count = 7 WHERE name = 'v1'`)
 
 	d, err := e.svc.Package.ContainerDetail(ctx, e.owner, "pubimg", &e.strangerID)
@@ -168,7 +166,6 @@ func (e *registryEnv) addCollaborator(t *testing.T, repo *model.Repository, role
 	return id
 }
 
-// transfer moves repo to a new user and returns them.
 func (e *registryEnv) transfer(t *testing.T, repo *model.Repository) int64 {
 	t.Helper()
 	ctx := context.Background()

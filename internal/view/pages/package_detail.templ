@@ -182,7 +182,6 @@ templ packageTrashIcon() {
 	<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
 }
 
-// packageDeleteRow is a delete form for one tag, manifest or version; the layout's confirm dialog asks first.
 templ packageDeleteRow(data view.PackageDetailData, action, field, value, title, message, toast string) {
 	<form
 		method="post"

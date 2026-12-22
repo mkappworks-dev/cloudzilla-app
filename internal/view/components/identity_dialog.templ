@@ -2,8 +2,6 @@ package components
 
 import "github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 
-// ReauthLocked says why confirming is locked and until when. The identity dialog moves it out of a form's error slot and keeps
-// Confirm disabled until then.
 templ ReauthLocked(f ConfirmFactors) {
 	<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked={ timefmt.ISO(f.LockedUntil) }>
 		{ "Too many incorrect " + f.Attempts() + ". Try again " }
@@ -12,12 +10,8 @@ templ ReauthLocked(f ConfirmFactors) {
 	</div>
 }
 
-// ConfirmIdentityDialog asks for the factors in f when a form marked
-// data-confirm-identity="<confirm button label>" is submitted, then submits the
-// form again with them. Render it once per page, outside any form, and only when
-// f.Any(): without it those forms submit directly. A form also marked
-// data-confirm-reset is reset when the dialog is dismissed, so a switch that
-// submitted it flips back.
+// Render once per page, outside any form, and only when f.Any(): without it data-confirm-identity forms submit directly.
+// A form also marked data-confirm-reset is reset on dismissal, so a switch that submitted it flips back.
 templ ConfirmIdentityDialog(f ConfirmFactors) {
 	@Dialog("cz-identity-dialog") {
 		<form method="dialog" data-validate>
@@ -83,7 +77,6 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				dlg.querySelectorAll('[data-identity-lockout]').forEach(function (el) { el.hidden = !off; });
 				box.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-ok]):not([data-identity-lockout])').forEach(function (el) { el.disabled = off; });
 			}
-			// notice is a ReauthLocked element; it stays until its time passes, across closing and reopening the dialog.
 			function lock(notice) {
 				lockBox.replaceChildren(notice);
 				clearTimeout(unlockTimer);

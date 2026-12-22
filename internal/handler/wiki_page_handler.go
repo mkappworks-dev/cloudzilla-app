@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageWikiHome searches the wiki when the query has a q parameter, and otherwise redirects to the Home page.
 func (h *Handler) PageWikiHome(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -72,14 +71,13 @@ func (h *Handler) wikiSearchHits(ctx context.Context, hits []service.WikiSearchH
 	return out
 }
 
-// wikiAccess is what the viewer may do in a wiki they can read.
 type wikiAccess struct {
 	repo      *model.Repository
 	canWrite  bool
 	canManage bool
 }
 
-// readableWiki answers 404 for a disabled wiki and for one the viewer cannot read, so a private wiki is not revealed.
+// Answers 404 for a disabled wiki and for one the viewer cannot read, so a private wiki is not revealed.
 func (h *Handler) readableWiki(w http.ResponseWriter, r *http.Request, owner, repoName string) (wikiAccess, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.WikiEnabled(r.Context(), repo) {
@@ -109,7 +107,6 @@ func (h *Handler) wikiPageList(ctx context.Context, owner, repoName string) []se
 	return pageList
 }
 
-// PageWikiPage renders a single wiki page (read view).
 func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -176,7 +173,6 @@ func (h *Handler) wikiRevisionViews(ctx context.Context, revs []service.WikiRevi
 	return out
 }
 
-// PageWikiEdit renders the wiki editor for a page (create or edit).
 func (h *Handler) PageWikiEdit(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -202,7 +198,6 @@ func (h *Handler) PageWikiEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	// Gate private repos: check read permission before serving any wiki content.
 	if !h.Services.Repo.CanRead(r.Context(), repo, &claims.UserID) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
@@ -282,7 +277,6 @@ func (h *Handler) PageWikiNew(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageWikiHistory lists a page's revisions, newest first.
 func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -324,7 +318,6 @@ func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageWikiRevision shows one revision of a page: its changes and the page as it was.
 func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

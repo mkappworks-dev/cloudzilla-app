@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for EmailVerificationService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"crypto/sha256"
@@ -55,7 +53,6 @@ func tokenRows(t *testing.T, db *sql.DB, userID int64) int {
 	return n
 }
 
-// sendLink sends userID a verification email and returns the token in its link.
 func sendLink(t *testing.T, svc *service.Services, box *testutil.Mailbox, userID int64) string {
 	t.Helper()
 	if err := svc.EmailVerifier.Send(context.Background(), userID); err != nil {
@@ -68,7 +65,6 @@ const testPassword = "password1"
 
 var confirmed = service.Confirmation{Password: testPassword}
 
-// withPassword gives a seeded user a real password, so its email changes can be confirmed.
 func withPassword(t *testing.T, db *sql.DB, userID int64) int64 {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
@@ -79,7 +75,6 @@ func withPassword(t *testing.T, db *sql.DB, userID int64) int64 {
 	return userID
 }
 
-// Lets the user's next Send past the cooldown without sleeping through it.
 func ageTokens(t *testing.T, db *sql.DB, userID int64) {
 	t.Helper()
 	testutil.Exec(t, db, `UPDATE email_verification_tokens SET created_at = created_at - interval '2 minutes' WHERE user_id = $1`, userID)
@@ -236,7 +231,6 @@ func TestEmailVerification_EmailChangeInvalidatesLinksAndVerification(t *testing
 	}
 }
 
-// A link verifies the account it was issued to and nothing else, whoever holds it.
 func TestEmailVerification_TokenVerifiesOnlyItsOwnAccount(t *testing.T) {
 	smtp, box := testutil.FakeSMTP(t)
 	svc, db := newVerificationServices(t, smtp)

@@ -19,7 +19,6 @@ func uploadFilesState(data view.UploadFilesData) string {
 	return "uploadFiles({ target: '" + target + "', maxBody: " + strconv.FormatInt(data.MaxBodyBytes, 10) + " })"
 }
 
-// uploadRefusalHeadline counts the files a refusal names, or speaks for the batch when a problem names none.
 func uploadRefusalHeadline(problems []view.UploadProblem) string {
 	for _, p := range problems {
 		if p.Path == "" {

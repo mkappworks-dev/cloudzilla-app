@@ -225,7 +225,6 @@ func TestWikiPageDelete_StripsOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WikiPageList: %v", err)
 	}
-	// Alpha is gone; Gamma stays first per .order; Beta picks up after it.
 	if !reflect.DeepEqual(slugs, []string{"Gamma", "Beta"}) {
 		t.Errorf("post-delete order = %v, want [Gamma Beta]", slugs)
 	}

@@ -24,7 +24,6 @@ const (
 	lfsPruneInterval = 24 * time.Hour
 )
 
-// LFSGCService is the hourly sweep that deletes LFS objects no repository links.
 type LFSGCService struct {
 	lfs     *store.LFSStore
 	cfg     config.LFSConfig
@@ -46,7 +45,6 @@ func (s *LFSGCService) WithBackend(b storage.Backend) *LFSGCService {
 	return s
 }
 
-// WithRepos lets Prune read each repository's refs from under reposRoot.
 func (s *LFSGCService) WithRepos(repos *store.RepoStore, reposRoot string) *LFSGCService {
 	s.repos, s.reposRoot = repos, reposRoot
 	return s
@@ -57,7 +55,6 @@ func (s *LFSGCService) WithClock(now func() time.Time) *LFSGCService {
 	return s
 }
 
-// Run sweeps every hour until ctx ends.
 func (s *LFSGCService) Run(ctx context.Context) {
 	ticker := time.NewTicker(lfsSweepInterval)
 	defer ticker.Stop()
@@ -79,7 +76,6 @@ func (s *LFSGCService) Run(ctx context.Context) {
 	}
 }
 
-// Sweep stamps newly unlinked objects and deletes those stamped more than the grace ago.
 func (s *LFSGCService) Sweep(ctx context.Context) error {
 	now := s.now()
 	for {
@@ -119,7 +115,6 @@ func (s *LFSGCService) deleteObject(ctx context.Context, oid string) error {
 	return nil
 }
 
-// LFSPruneResult is what Prune unlinked from one repository, or would have.
 type LFSPruneResult struct {
 	Repo   string
 	Linked int
@@ -127,9 +122,8 @@ type LFSPruneResult struct {
 	Err    error
 }
 
-// Prune unlinks, from the repository named owner/name or from every one when only is empty, the objects it linked
-// before the grace period that no ref's history points to. The sweep then deletes what nothing links. A repository
-// whose history can't be read is left alone. The walk covers all history of all refs, so run it off the request path.
+// A repository whose history can't be read is left alone. The walk covers all history of all refs, so run it off the
+// request path.
 func (s *LFSGCService) Prune(ctx context.Context, only string, dryRun bool) ([]LFSPruneResult, error) {
 	if s.repos == nil {
 		return nil, fmt.Errorf("lfs prune: repositories not configured")
@@ -193,7 +187,6 @@ func (s *LFSGCService) pruneRepo(ctx context.Context, r model.Repository, dryRun
 	return len(old), unreferenced, s.lfs.Unlink(ctx, r.ID, unreferenced, cutoff)
 }
 
-// referencedLFSOIDs is the oids of every pointer in the history of any ref of the repository at gitDir.
 func referencedLFSOIDs(gitDir string) (map[string]bool, error) {
 	repo, err := gogit.PlainOpen(gitDir)
 	if err != nil {

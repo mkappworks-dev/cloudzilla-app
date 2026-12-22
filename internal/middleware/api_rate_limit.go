@@ -18,14 +18,12 @@ const (
 	ResourceLFS = "lfs"
 )
 
-// RateBudget is a resource's budget per window for signed-in and anonymous
-// subjects. Zero is unlimited.
+// Zero is unlimited.
 type RateBudget struct {
 	Authenticated int
 	Anonymous     int
 }
 
-// APIRateLimitConfig configures APIRateLimit.
 type APIRateLimitConfig struct {
 	LFS interface {
 		RateSubject(token string) (string, bool)
@@ -37,8 +35,7 @@ type APIRateLimitConfig struct {
 	CookieName string
 	PAT        PATValidator
 	OAuth      OAuthTokenResolver
-	// Registry reads the user out of a registry token; nil counts every /v2 request against its IP.
-	Registry RegistryVerifier
+	Registry   RegistryVerifier
 
 	// OnLimited writes the 429 and its body; the rate-limit headers are already set.
 	OnLimited http.HandlerFunc
@@ -52,9 +49,8 @@ var exemptPaths = map[string]bool{
 	"/favicon.ico":   true,
 }
 
-// APIRateLimit charges each request to its subject's budget for one resource.
-// It runs before routing, so it resolves credentials itself and leaves what it
-// looked up in the request context for auth to reuse.
+// Runs before routing, so it resolves credentials itself and leaves what it looked up in the request context
+// for auth to reuse.
 func APIRateLimit(cfg APIRateLimitConfig) func(http.Handler) http.Handler {
 	return newAPIRateLimiter(cfg, time.Now).middleware
 }
@@ -105,10 +101,8 @@ func (l *apiRateLimiter) middleware(next http.Handler) http.Handler {
 	})
 }
 
-// subject returns the bucket r counts against, and r carrying any token it
-// looked up. A credential that doesn't verify counts against the IP, so random
-// tokens can't buy fresh buckets. The bucket never grants access, which is why
-// a session JWT's signature is enough here: auth still checks its version.
+// A credential that doesn't verify counts against the IP, so random tokens can't buy fresh buckets. The bucket
+// never grants access, which is why a session JWT's signature is enough here: auth still checks its version.
 func (l *apiRateLimiter) subject(r *http.Request, resource string) (*http.Request, string, bool) {
 	ipKey := "ip:" + rateLimitKey(r)
 	if resource == ResourceRegistry {
@@ -160,8 +154,7 @@ func (l *apiRateLimiter) subject(r *http.Request, resource string) (*http.Reques
 	return r, tokenBucket(user.ID), true
 }
 
-// registrySubject buckets a /v2 request by the user in its registry token. It never looks at OAuth tokens, whose
-// lookup is a database read on every layer of a pull.
+// Never looks at OAuth tokens, whose lookup is a database read on every layer of a pull.
 func (l *apiRateLimiter) registrySubject(r *http.Request, ipKey string) (string, bool) {
 	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok || l.cfg.Registry == nil {
@@ -179,7 +172,6 @@ func tokenBucket(userID int64) string {
 	return "user:" + strconv.FormatInt(userID, 10) + ":token"
 }
 
-// classifyRequest names the resource r is charged to, or reports that r isn't counted.
 func classifyRequest(r *http.Request) (string, bool) {
 	path := r.URL.RawPath
 	if path == "" {

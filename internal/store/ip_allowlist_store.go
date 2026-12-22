@@ -15,7 +15,6 @@ var ErrIPAllowlistDuplicate = errors.New("ip allowlist: rule already exists")
 // change's transaction; an error rolls the change back.
 type IPAllowlistCheck func(enabled []string) error
 
-// IPAllowlistStore provides database operations for the Instance's IP allowlist.
 type IPAllowlistStore struct {
 	db *sql.DB
 }
@@ -70,9 +69,8 @@ func enabledCIDRs(ctx context.Context, q interface {
 	return cidrs, rows.Err()
 }
 
-// mutate runs change and then check in one transaction. The table lock makes
-// concurrent changes take turns, so two of them can't each pass the check on a
-// state the other is about to change.
+// The table lock makes concurrent changes take turns, so two of them can't each pass the check on a state the
+// other is about to change.
 func (s *IPAllowlistStore) mutate(ctx context.Context, check IPAllowlistCheck, change func(tx *sql.Tx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -100,7 +98,6 @@ func (s *IPAllowlistStore) mutate(ctx context.Context, check IPAllowlistCheck, c
 	return nil
 }
 
-// Create inserts r, filling its ID and CreatedAt.
 func (s *IPAllowlistStore) Create(ctx context.Context, r *model.IPAllowlistRule, check IPAllowlistCheck) error {
 	return s.mutate(ctx, check, func(tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx,
@@ -117,7 +114,6 @@ func (s *IPAllowlistStore) Create(ctx context.Context, r *model.IPAllowlistRule,
 	})
 }
 
-// SetEnabled returns sql.ErrNoRows when no rule has id.
 func (s *IPAllowlistStore) SetEnabled(ctx context.Context, id int64, enabled bool, check IPAllowlistCheck) (*model.IPAllowlistRule, error) {
 	var r model.IPAllowlistRule
 	err := s.mutate(ctx, check, func(tx *sql.Tx) error {
@@ -130,7 +126,6 @@ func (s *IPAllowlistStore) SetEnabled(ctx context.Context, id int64, enabled boo
 	return &r, nil
 }
 
-// Delete returns sql.ErrNoRows when no rule has id.
 func (s *IPAllowlistStore) Delete(ctx context.Context, id int64, check IPAllowlistCheck) (*model.IPAllowlistRule, error) {
 	var r model.IPAllowlistRule
 	err := s.mutate(ctx, check, func(tx *sql.Tx) error {
@@ -143,7 +138,6 @@ func (s *IPAllowlistStore) Delete(ctx context.Context, id int64, check IPAllowli
 	return &r, nil
 }
 
-// DisableAll disables every enabled rule and returns them.
 func (s *IPAllowlistStore) DisableAll(ctx context.Context) ([]model.IPAllowlistRule, error) {
 	var rules []model.IPAllowlistRule
 	err := s.mutate(ctx, nil, func(tx *sql.Tx) error {

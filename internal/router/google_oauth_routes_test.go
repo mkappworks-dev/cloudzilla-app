@@ -21,8 +21,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newGoogleRouter has Google sign-in configured. A test that sends a code must
-// first point the exchange at a fake with fakeGoogle.
+// A test that sends a code must first point the exchange at a fake with fakeGoogle.
 func newGoogleRouter(t *testing.T, clientID string) (http.Handler, *service.Services, *sql.DB) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -58,6 +57,27 @@ func TestGoogleOAuthRoutes_BeginNeedsConfiguration(t *testing.T) {
 	wantStatus(t, rr, http.StatusNotImplemented)
 	if setCookie(rr, "oauth_state") != nil {
 		t.Error("an unconfigured begin set a state cookie")
+	}
+}
+
+func TestGoogleOAuthRoutes_SignInPagesOfferGoogleOnlyWhenConfigured(t *testing.T) {
+	for _, clientID := range []string{"", "client-123"} {
+		h, _, _ := newGoogleRouter(t, clientID)
+		pages := map[string]*httptest.ResponseRecorder{
+			"login":           serve(h, httptest.NewRequest(http.MethodGet, "/login", nil)),
+			"register":        serve(h, httptest.NewRequest(http.MethodGet, "/register", nil)),
+			"failed login":    postForm(h, "/login", url.Values{"email": {"nobody@example.test"}, "password": {"wrong-password"}}),
+			"failed register": postForm(h, "/register", url.Values{"username": {"x"}, "password": {"short"}}),
+		}
+		for name, rr := range pages {
+			body := rr.Body.String()
+			if !strings.Contains(body, `name="password"`) {
+				t.Errorf("%s = %d without its form", name, rr.Code)
+			}
+			if got := strings.Contains(body, `href="/auth/google`); got != (clientID != "") {
+				t.Errorf("%s with client id %q: link shown=%v", name, clientID, got)
+			}
+		}
 	}
 }
 
@@ -151,7 +171,6 @@ func TestGoogleOAuthRoutes_ReauthRoundTripNeverSignsIn(t *testing.T) {
 		t.Errorf("return cookie = %q", ret.Value)
 	}
 
-	// Google reporting an error is handled before any code is redeemed.
 	cb := httptest.NewRequest(http.MethodGet, "/auth/google/callback?error=access_denied&state="+url.QueryEscape(state.Value), nil)
 	cb.AddCookie(&http.Cookie{Name: "oauth_reauth_state", Value: state.Value})
 	cb.AddCookie(&http.Cookie{Name: "cz_token", Value: session})
@@ -199,7 +218,6 @@ func TestGoogleOAuthRoutes_ProviderSignInMismatchFails(t *testing.T) {
 	}
 }
 
-// fakeGoogle answers the token and userinfo calls and counts the token exchanges.
 func fakeGoogle(t *testing.T, googleID string) *atomic.Int32 {
 	t.Helper()
 	var exchanges atomic.Int32

@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for OAuthLinkService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -24,7 +22,6 @@ func newOAuthLinkSvc(t *testing.T) (*service.OAuthLinkService, *sql.DB) {
 	return service.NewOAuthLinkService(users, store.NewOAuthStateStore(db), service.NewTOTPService(users), service.NewEmailService(config.SMTPConfig{})), db
 }
 
-// linkGrant runs the connect flow up to the callback for a password account without 2FA.
 func linkGrant(t *testing.T, svc *service.OAuthLinkService, userID int64) service.LinkGrant {
 	t.Helper()
 	ctx := context.Background()

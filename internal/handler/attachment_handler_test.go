@@ -1,7 +1,5 @@
 package handler_test
 
-// Router-level tests for markdown image attachments. They require TEST_DATABASE_DSN.
-
 import (
 	"bytes"
 	"encoding/json"
@@ -172,9 +170,9 @@ func TestAttachment_ServeRejectsMalformedAndUnknownNames(t *testing.T) {
 	token := strings.TrimSuffix(strings.TrimPrefix(up.URL, "/attachments/"), ".png")
 
 	for _, name := range []string{
-		strings.Repeat("0", 32) + ".png", // unknown token
-		token + ".jpg",                   // wrong extension for the stored object
-		token,                            // no extension
+		strings.Repeat("0", 32) + ".png",
+		token + ".jpg",
+		token,
 		token + ".svg",
 		strings.ToUpper(token) + ".png",
 		"..%2f" + token + ".png",

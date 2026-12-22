@@ -178,7 +178,6 @@ templ ActionsRun(d view.ActionsRunData) {
 	}
 }
 
-// Stages share the card's width and chips stretch to fill it, scrolling only when they can't fit.
 func jobGraphClass(on bool) string {
 	base := "flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
 	if on {
@@ -355,8 +354,6 @@ templ runJob(d view.ActionsRunData) {
 	<span id="line-copy-status" role="status" class="sr-only"></span>
 }
 
-// RunLogBody is the log under the Job's header: the Steps and the note about the window of lines they hold. The
-// window route renders it alone and the page swaps it for the one it shows.
 templ RunLogBody(j *view.JobDetail) {
 	<div id="job-log" data-window-url={ j.WindowURL } class="divide-y divide-border">
 		if j.NoLogNote != "" {
@@ -376,7 +373,7 @@ templ RunLogBody(j *view.JobDetail) {
 	</div>
 }
 
-// ActionsLogWindow answers the window route: the log body, and the tail poll for the end of the log it may now show.
+// The tail poll comes along because the new window may now show the end of the log.
 templ ActionsLogWindow(j *view.JobDetail) {
 	@RunLogBody(j)
 	if j.TailURL != "" {
@@ -490,7 +487,6 @@ func windowURL(base string, start, end int, dir string) string {
 
 // Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.
 // bg-muted bg-destructive/20 bg-success/20 bg-warning/20 bg-ring/20 bg-foreground/10
-// logRowSelected styles the rows of the selected line range, which actions_run.js marks with data-sel.
 // actions_run.js sets data-sel on a selected range, data-current on the row of the current search match and
 // data-failure on the Jump to failure line. The failure bar sits on the gutter so it survives the row's own bars.
 const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] data-[current]:bg-warning/15 data-[current]:shadow-[inset_3px_0_0_var(--color-warning)]"
@@ -580,8 +576,6 @@ func fileNoClass(isErr bool) string {
 	return c + "text-muted-foreground"
 }
 
-// ActionsTail is one poll of a running Job's log: the next poll in place of the last, then each Step's icon and
-// duration replaced and its new lines appended, as out-of-band swaps.
 templ ActionsTail(t view.TailData) {
 	<div id="job-tail" hidden hx-get={ t.NextURL } hx-trigger="every 2s" hx-swap="outerHTML"></div>
 	for _, st := range t.Steps {

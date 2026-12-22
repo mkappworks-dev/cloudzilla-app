@@ -82,7 +82,6 @@ func TestAdminRunners_SuperadminCreatesTokenRegistersAndRevokes(t *testing.T) {
 	if !strings.Contains(page.Body.String(), "host-"+label) || !strings.Contains(page.Body.String(), "Online") {
 		t.Errorf("registered runner is not listed online")
 	}
-	// The token page never shows the token again.
 	if registrationTokenRe.MatchString(page.Body.String()) {
 		t.Error("a registration token is on the page after creation")
 	}
@@ -137,7 +136,6 @@ func TestRepoRunners_ManagerManagesOwnRunnersOnly(t *testing.T) {
 	if page = e.form(t, http.MethodGet, "/"+e.owner.name+"/proj/settings", e.owner.token, nil, false); !strings.Contains(page.Body.String(), "host-"+label) {
 		t.Error("the repo runner is not listed in settings")
 	}
-	// An instance admin page does not list it, and cannot revoke it from there.
 	adminID := testutil.SeedSuperadmin(t, e.db, testutil.UniqueSuffix(t))
 	admin := superadminJWT(t, adminID, "root_"+strconv.FormatInt(adminID, 10))
 	if rr := e.form(t, http.MethodPost, "/admin/runners/"+strconv.FormatInt(id, 10)+"/revoke", admin, nil, true); rr.Code != http.StatusNotFound {

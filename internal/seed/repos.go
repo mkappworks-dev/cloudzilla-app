@@ -40,7 +40,6 @@ func (r *seedRepo) canRead(p *person) bool {
 	return !r.Private || containsPerson(r.readers, p)
 }
 
-// visitor is anyone who may open issues and comment: everyone on a public repo.
 func (s *seeder) visitor(r *seedRepo) *person {
 	if r.Private {
 		return pick(s.rng, r.readers)
@@ -58,8 +57,8 @@ func (s *seeder) repoName(owner string, taken map[string]bool) string {
 	}
 }
 
-// adminPrivateRepos is how many of the last repositories are private and the superadmin's: chance alone can leave the
-// account people sign in with first without any.
+// How many of the last repositories are private and the superadmin's: chance alone can leave the account people sign in
+// with first without any.
 func adminPrivateRepos(total int) int { return min(2, total/4) }
 
 func (s *seeder) seedRepos() error {
@@ -192,8 +191,6 @@ func (s *seeder) writeHistory(r *seedRepo) error {
 	return s.postReceive(r, dir)
 }
 
-// postReceive runs what a real push of every branch would: contributor and
-// heatmap stats, primary language, push events, code search and dependencies.
 func (s *seeder) postReceive(r *seedRepo, dir string) error {
 	gitRepo, err := gogit.PlainOpen(dir)
 	if err != nil {
@@ -216,8 +213,8 @@ func (s *seeder) postReceive(r *seedRepo, dir string) error {
 	return s.svcs.Dependency.ParseAndStore(s.ctx, r.Repository)
 }
 
-// seedFork gives the superadmin a fork with a pull request open upstream, so deleting its branch names a pull request in
-// another repository. It runs after every step that fills s.repos, which the fork stays out of.
+// Gives the superadmin a fork with a pull request open upstream, so deleting its branch names a pull request in another
+// repository. It runs after every step that fills s.repos, which the fork stays out of.
 func (s *seeder) seedFork() error {
 	admin := s.people[0]
 	for _, r := range s.repos {

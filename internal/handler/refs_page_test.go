@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests: the branches list on the refs page. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"fmt"
@@ -12,7 +10,6 @@ import (
 	"testing"
 )
 
-// seedBranchRepo is seedCodeRepoWith plus feat-00..feat-24 at main, 27 branches with main and feature/x.
 func seedBranchRepo(t *testing.T) (http.Handler, seededRepo) {
 	t.Helper()
 	h, r, code, _ := seedCodeRepoWith(t)

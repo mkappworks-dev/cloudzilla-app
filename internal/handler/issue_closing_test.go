@@ -17,9 +17,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// closingRepo is a raceRepo with a topic branch one commit, commitMsg, ahead of
-// main, so every merge strategy applies, and an issue reporter other than the
-// owner, so closes notify someone.
+// The topic branch is one commit ahead of main, so every merge strategy applies, and the issue reporter is not the owner,
+// so closes notify someone.
 type closingRepo struct {
 	raceRepo
 	topicTip plumbing.Hash

@@ -58,8 +58,6 @@ func packageCurlHowTo(data view.PackagesData) string {
 		"  " + data.BaseURL + "/api/repos/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/packages/generic/app/1.0.0/app.tar.gz"
 }
 
-// packageFormPath is where the Packages-page forms of the package's linked Repository post: delete-tag,
-// delete-version, delete and relink.
 func packageFormPath(data view.PackageDetailData, action string) string {
 	path := map[string]string{"delete-tag": "tags/delete", "delete-version": "versions/delete", "delete": "delete", "relink": "relink"}[action]
 	return "/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/packages/" + path
@@ -90,13 +88,11 @@ func ownerPackageDialogID(action string, p model.PackageSummary) string {
 	return "own-pkg-" + action + "-" + strconv.FormatInt(p.ID, 10)
 }
 
-// ownerPackageFormPath is where the owner Packages tab posts; "-" can't be a repository name, so the path never
-// shadows a repository.
+// "-" can't be a repository name, so the path never shadows a repository.
 func ownerPackageFormPath(data view.OwnerPackagesData, action string) string {
 	return "/" + data.Owner + "/-/packages/" + action
 }
 
-// ownerRelinkTargets are the path owner's Repositories other than the one p is linked to.
 func ownerRelinkTargets(data view.OwnerPackagesData, p model.PackageSummary) []string {
 	var out []string
 	for _, name := range data.Targets {

@@ -16,7 +16,6 @@ const (
 	topicSuggestions = 8
 )
 
-// PageTopic renders the explore page for a single topic.
 func (h *Handler) PageTopic(w http.ResponseWriter, r *http.Request) {
 	topicName := chi.URLParam(r, "name")
 	page := 1

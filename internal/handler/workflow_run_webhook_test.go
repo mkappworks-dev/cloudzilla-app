@@ -60,7 +60,6 @@ func (c *hookCatcher) first() caughtHook {
 	return c.hits[0]
 }
 
-// finishRun claims and finishes every Job of the env's first Run with result.
 func (e *runnerEnv) finishRun(t *testing.T, result model.CIStatus) {
 	t.Helper()
 	ctx := context.Background()

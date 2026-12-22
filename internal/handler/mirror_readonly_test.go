@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: a pull mirror is read-only and says so. All tests
-// require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"encoding/json"
 	"net/http"

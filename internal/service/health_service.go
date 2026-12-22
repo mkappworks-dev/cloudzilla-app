@@ -20,7 +20,6 @@ const (
 	CheckSkipped = "skipped"
 )
 
-// HealthProbe is the database side of a readiness check.
 type HealthProbe interface {
 	Ping(ctx context.Context) error
 	PendingMigrations(ctx context.Context) ([]string, error)
@@ -35,7 +34,6 @@ type Readiness struct {
 
 func (r Readiness) Ready() bool { return r.Status == CheckOK }
 
-// HealthService runs the readiness checks.
 type HealthService struct {
 	probe     HealthProbe
 	reposRoot string
@@ -47,8 +45,6 @@ func NewHealthService(probe HealthProbe, reposRoot string) *HealthService {
 	return &HealthService{probe: probe, reposRoot: reposRoot}
 }
 
-// Readiness checks the database, the schema and the repos volume under one
-// shared deadline, logging the cause of each failure.
 func (s *HealthService) Readiness(ctx context.Context) Readiness {
 	ctx, cancel := context.WithTimeout(ctx, readinessTimeout)
 	defer cancel()

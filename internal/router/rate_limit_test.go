@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for the global rate limiter through the real route table.
-// They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"encoding/json"
 	"net/http"

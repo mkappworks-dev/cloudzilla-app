@@ -10,9 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrReleaseTagInUseStore signals a unique-violation on (repo_id, tag_name).
-// The service layer wraps this in service.ErrReleaseTagInUse so handlers can
-// surface a friendly message instead of the raw pq driver text.
 var ErrReleaseTagInUseStore = errors.New("release tag already in use")
 
 type ReleaseStore struct{ db *sql.DB }

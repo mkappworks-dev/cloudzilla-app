@@ -34,7 +34,6 @@ type forkPullFixture struct {
 	forkSHA          plumbing.Hash
 }
 
-// openForkPull forks an upstream, adds a commit on the fork's fix-x and opens the pull request through the API.
 func openForkPull(t *testing.T) forkPullFixture {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

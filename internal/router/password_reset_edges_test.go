@@ -121,7 +121,7 @@ func TestPasswordResetEdges_TwoFactorAccountNeedsACode(t *testing.T) {
 	takeAuditMetadata(t, e.db, model.AuditActionPasswordReset, e.userID)
 }
 
-// canLogInWithoutTOTP is true when the password is accepted, even if sign-in then asks for the second factor.
+// True when the password is accepted and sign-in asks for the second factor.
 func (e resetEdgeEnv) canLogInWithoutTOTP(password string) bool {
 	rr := serve(e.h, browserRequest(http.MethodPost, "/login", "", url.Values{"email": {e.email}, "password": {password}}))
 	return rr.Code == http.StatusSeeOther && strings.HasPrefix(rr.Header().Get("Location"), "/auth/2fa")
@@ -151,7 +151,6 @@ func TestPasswordResetEdges_ForgotPageRendersWithSMTP(t *testing.T) {
 	bodyHas(t, rr, `name="email"`)
 }
 
-// Any token reaches the dead-link pages, so they may name administrators only while forgot-password does too.
 func TestDeadLinks_NameAdministratorsOnlyWithoutSMTP(t *testing.T) {
 	smtp, _ := testutil.FakeSMTP(t)
 	for _, tc := range []struct {

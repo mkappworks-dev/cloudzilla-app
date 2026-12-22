@@ -10,8 +10,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 )
 
-// ErrProfileRepoMissing is returned when the user/org has no bare repo named
-// after themselves; callers map this to a redirect to the create-repo flow.
 var ErrProfileRepoMissing = errors.New("profile repo does not exist")
 
 func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, defaultBranch, content string, author GitAuthor, message string) (RefUpdate, error) {

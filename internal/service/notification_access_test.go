@@ -56,7 +56,6 @@ func (e *notifAccessEnv) seedUser(t *testing.T, name string) int64 {
 	return testutil.SeedUser(t, e.db, name+"_"+e.suffix)
 }
 
-// privateRepo returns a private personal repo owned by ownerID that the actor can write to.
 func (e *notifAccessEnv) privateRepo(t *testing.T, ownerID int64) model.Repository {
 	t.Helper()
 	ctx := context.Background()
@@ -92,7 +91,7 @@ func (e *notifAccessEnv) watch(t *testing.T, repoID int64, userIDs ...int64) {
 	}
 }
 
-// count is the user's unread notification rows; CountUnread counts threads, which these tests don't mean.
+// Not CountUnread, which counts threads rather than rows.
 func (e *notifAccessEnv) count(t *testing.T, userID int64) int {
 	t.Helper()
 	notifs, err := e.svc.List(context.Background(), userID)
@@ -266,7 +265,6 @@ func TestNotification_MuteThreads_MutesOwnThreadsAndReadsTheirNotifications(t *t
 	env.grantReader(t, repo.ID, otherID)
 	env.watch(t, repo.ID, userID, otherID)
 
-	// Both users watch the repo, so each gets two notifications on issue 1 and one each on issues 2 and 3.
 	env.svc.NotifyIssueComment(ctx, repo, model.Issue{Number: 1, AuthorID: ownerID}, env.actorID, "actor")
 	env.svc.NotifyIssueStateChange(ctx, repo, model.Issue{Number: 1, AuthorID: ownerID, State: model.IssueStateClosed}, env.actorID, "actor")
 	env.svc.NotifyIssueComment(ctx, repo, model.Issue{Number: 2, AuthorID: ownerID}, env.actorID, "actor")

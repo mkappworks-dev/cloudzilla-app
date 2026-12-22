@@ -2,15 +2,12 @@ package components
 
 import "strings"
 
-// CIBadge is the combined CI state of a commit as a link: to its latest Run when it has one, else to the commit. The
-// zero value renders nothing.
 type CIBadge struct {
 	State string
 	Href  string
 	Title string
 }
 
-// CIBadgeLabelled says in words what the state covers, for a place where a lone tick reads as approval.
 templ CIBadgeLabelled(b CIBadge) {
 	if b.State != "" {
 		<a href={ templ.SafeURL(b.Href) } class="sm:order-last inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title={ b.Title }>

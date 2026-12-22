@@ -18,10 +18,8 @@ type workflowDB interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// workflowQ holds the queries; the store runs them on the pool and WorkflowRunTx on one transaction.
 type workflowQ struct{ q workflowDB }
 
-// WorkflowRunStore persists workflow Runs, Jobs and Steps.
 type WorkflowRunStore struct {
 	workflowQ
 	db *sql.DB
@@ -31,16 +29,13 @@ func NewWorkflowRunStore(db *sql.DB) *WorkflowRunStore {
 	return &WorkflowRunStore{workflowQ: workflowQ{db}, db: db}
 }
 
-// WorkflowRunTx is the store's queries on one transaction.
 type WorkflowRunTx struct {
 	workflowQ
 	afterCommit []func()
 }
 
-// AfterCommit runs fn once the transaction has committed, and never if it rolls back.
 func (t *WorkflowRunTx) AfterCommit(fn func()) { t.afterCommit = append(t.afterCommit, fn) }
 
-// InTx runs fn in a transaction, committing when it returns nil.
 func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(tx *WorkflowRunTx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -60,12 +55,11 @@ func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(tx *WorkflowRunTx) 
 	return nil
 }
 
-// UpsertStatus writes a commit status on the transaction, so it commits with the rows it reports.
 func (t *WorkflowRunTx) UpsertStatus(ctx context.Context, cs *model.CommitStatus) error {
 	return upsertCommitStatus(ctx, t.q, cs)
 }
 
-// NextNumber takes the repo's next Run number; the row lock serialises concurrent creators until commit.
+// The row lock serialises concurrent creators until commit.
 func (t *WorkflowRunTx) NextNumber(ctx context.Context, repoID int64) (int, error) {
 	var n int
 	err := t.q.QueryRowContext(ctx,
@@ -78,7 +72,7 @@ func (t *WorkflowRunTx) NextNumber(ctx context.Context, repoID int64) (int, erro
 	return n, nil
 }
 
-// LockRun takes the Run's row lock, so scheduling and cancelling it do not interleave.
+// The row lock keeps scheduling and cancelling the Run from interleaving.
 func (t *WorkflowRunTx) LockRun(ctx context.Context, id int64) (*model.WorkflowRun, error) {
 	return t.getRun(ctx, `WHERE id = $1 FOR UPDATE`, id)
 }
@@ -145,12 +139,10 @@ func (q workflowQ) queryRuns(ctx context.Context, where string, args ...any) ([]
 	return out, rows.Err()
 }
 
-// ListRuns returns the repo's Runs, newest first.
 func (q workflowQ) ListRuns(ctx context.Context, repoID int64, limit int) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx, `WHERE repo_id = $1 ORDER BY number DESC LIMIT $2`, repoID, limit)
 }
 
-// ListRunsFiltered returns one page of the repo's Runs, newest first, and whether more follow.
 func (q workflowQ) ListRunsFiltered(ctx context.Context, repoID int64, f model.RunFilter, limit, offset int) ([]model.WorkflowRun, bool, error) {
 	where := `WHERE repo_id = $1`
 	args := []any{repoID}
@@ -187,7 +179,6 @@ func (q workflowQ) ListRunsFiltered(ctx context.Context, repoID int64, f model.R
 	return runs, more, nil
 }
 
-// RunFacets lists the workflow files and branches or tags the repo's Runs came from.
 func (q workflowQ) RunFacets(ctx context.Context, repoID int64) (model.RunFacets, error) {
 	var out model.RunFacets
 	rows, err := q.q.QueryContext(ctx, `SELECT DISTINCT ON (workflow_path) workflow_path, workflow_name FROM workflow_runs
@@ -223,7 +214,6 @@ func (q workflowQ) RunFacets(ctx context.Context, repoID int64) (model.RunFacets
 	return out, rows.Err()
 }
 
-// ActionsVisible reports whether the repo's Actions tab shows: CI is on for it, or it still has Runs to read.
 func (q workflowQ) ActionsVisible(ctx context.Context, repoID int64) (bool, error) {
 	var ok bool
 	err := q.q.QueryRowContext(ctx, `SELECT ci_enabled OR EXISTS (SELECT 1 FROM workflow_runs WHERE repo_id = $1) FROM repositories WHERE id = $1`,
@@ -234,24 +224,20 @@ func (q workflowQ) ActionsVisible(ctx context.Context, repoID int64) (bool, erro
 	return ok, nil
 }
 
-// ListRunsBySHA returns the Runs for one commit, oldest first.
 func (q workflowQ) ListRunsBySHA(ctx context.Context, repoID int64, sha string) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx, `WHERE repo_id = $1 AND sha = $2 ORDER BY number`, repoID, sha)
 }
 
-// ListRunsByIDs returns the repo's Runs with the given IDs, newest first.
 func (q workflowQ) ListRunsByIDs(ctx context.Context, repoID int64, ids []int64) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx, `WHERE repo_id = $1 AND id = ANY($2) ORDER BY number DESC`, repoID, ids)
 }
 
-// OpenRunsInGroup returns Runs not yet finished that share a concurrency group, except `except`.
 func (q workflowQ) OpenRunsInGroup(ctx context.Context, repoID int64, group string, except int64) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx,
 		`WHERE repo_id = $1 AND concurrency_group = $2 AND id <> $3 AND status IN ('queued', 'running') ORDER BY id`,
 		repoID, group, except)
 }
 
-// QueuedRunsFor returns queued Runs of one workflow on one ref (and pull request), except `except`.
 func (q workflowQ) QueuedRunsFor(ctx context.Context, repoID int64, workflowPath, ref string, pullID *int64, except int64) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx,
 		`WHERE repo_id = $1 AND workflow_path = $2 AND ref = $3 AND pull_request_id IS NOT DISTINCT FROM $4
@@ -259,7 +245,6 @@ func (q workflowQ) QueuedRunsFor(ctx context.Context, repoID int64, workflowPath
 		repoID, workflowPath, ref, pullID, except)
 }
 
-// QueuedRuns returns the repo's queued Runs, oldest first.
 func (q workflowQ) QueuedRuns(ctx context.Context, repoID int64) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx, `WHERE repo_id = $1 AND status = 'queued' ORDER BY id`, repoID)
 }
@@ -281,7 +266,6 @@ func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun) error {
 	return nil
 }
 
-// UpdateRunState sets a Run's status and its time stamps: started_at once, finished_at when final.
 func (q workflowQ) UpdateRunState(ctx context.Context, id int64, status model.CIStatus) error {
 	_, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_runs SET status = $2,
@@ -302,7 +286,6 @@ func (q workflowQ) SetRunCancelledBy(ctx context.Context, id int64, userID *int6
 	return nil
 }
 
-// BumpAttempt starts the next attempt of a finished Run.
 func (q workflowQ) BumpAttempt(ctx context.Context, id int64) (int, error) {
 	var attempt int
 	err := q.q.QueryRowContext(ctx,
@@ -314,7 +297,6 @@ func (q workflowQ) BumpAttempt(ctx context.Context, id int64) (int, error) {
 	return attempt, nil
 }
 
-// ApproveRun moves a waiting Run to queued; it reports false when the Run was not waiting.
 func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 	res, err := q.q.ExecContext(ctx, `UPDATE workflow_runs SET status = 'queued' WHERE id = $1 AND status = 'waiting'`, id)
 	if err != nil {
@@ -426,14 +408,12 @@ func (q workflowQ) queryJobs(ctx context.Context, where string, args ...any) ([]
 	return out, rows.Err()
 }
 
-// CurrentJobs returns each Job of a Run at its highest attempt, in creation order.
 func (q workflowQ) CurrentJobs(ctx context.Context, runID int64) ([]model.WorkflowJob, error) {
 	return q.queryJobs(ctx,
 		`WHERE run_id = $1 AND attempt = (SELECT MAX(attempt) FROM workflow_jobs WHERE run_id = j.run_id AND name = j.name)
 		 ORDER BY id`, runID)
 }
 
-// AllJobs returns every attempt of every Job of a Run.
 func (q workflowQ) AllJobs(ctx context.Context, runID int64) ([]model.WorkflowJob, error) {
 	return q.queryJobs(ctx, `WHERE run_id = $1 ORDER BY attempt, id`, runID)
 }
@@ -474,7 +454,6 @@ func (q workflowQ) JobSteps(ctx context.Context, jobID int64) ([]model.WorkflowS
 	return out, rows.Err()
 }
 
-// SetJobStatus moves a Job to a status and stamps the matching time.
 func (q workflowQ) SetJobStatus(ctx context.Context, id int64, status model.CIStatus, message string) error {
 	_, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_jobs SET status = $2, message = $3,
@@ -487,7 +466,6 @@ func (q workflowQ) SetJobStatus(ctx context.Context, id int64, status model.CISt
 	return nil
 }
 
-// FinishOpenSteps ends a Job's unfinished Steps with status.
 func (q workflowQ) FinishOpenSteps(ctx context.Context, jobID int64, status model.CIStatus) error {
 	_, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_steps SET status = $2, finished_at = NOW() WHERE job_id = $1 AND status IN ('queued', 'running')`,
@@ -498,9 +476,7 @@ func (q workflowQ) FinishOpenSteps(ctx context.Context, jobID int64, status mode
 	return nil
 }
 
-// ClaimQueuedJob leases the oldest queued Job whose runs-on labels the runner has all of, limited to repoID's Jobs
-// when it is not nil and to the Jobs of repos owned by orgID when that is not nil. A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs
-// running.
+// A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs running.
 func (q workflowQ) ClaimQueuedJob(ctx context.Context, labels []string, runnerID, repoID, orgID *int64, lease time.Duration, maxRunning int) (*model.WorkflowJob, error) {
 	have, err := json.Marshal(nonNilSlice(labels))
 	if err != nil {
@@ -527,17 +503,14 @@ func (q workflowQ) ClaimQueuedJob(ctx context.Context, labels []string, runnerID
 	return j, nil
 }
 
-// StaleQueuedJobs returns Jobs that have been queued since before cutoff.
 func (q workflowQ) StaleQueuedJobs(ctx context.Context, cutoff time.Time) ([]model.WorkflowJob, error) {
 	return q.queryJobs(ctx, `WHERE status = 'queued' AND queued_at < $1 ORDER BY id`, cutoff)
 }
 
-// LostRunningJobs returns running Jobs whose lease ended before now.
 func (q workflowQ) LostRunningJobs(ctx context.Context, now time.Time) ([]model.WorkflowJob, error) {
 	return q.queryJobs(ctx, `WHERE status = 'running' AND lease_until < $1 ORDER BY id`, now)
 }
 
-// RenewLease records a heartbeat for a running Job held by runnerID and reports whether it still was.
 func (q workflowQ) RenewLease(ctx context.Context, jobID, runnerID int64, lease time.Duration) (bool, error) {
 	res, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_jobs SET heartbeat_at = NOW(), lease_until = NOW() + make_interval(secs => $3)
@@ -549,7 +522,6 @@ func (q workflowQ) RenewLease(ctx context.Context, jobID, runnerID int64, lease 
 	return n == 1, nil
 }
 
-// SetJobTokenHash stores the hash of the per-job token minted at claim.
 func (q workflowQ) SetJobTokenHash(ctx context.Context, jobID int64, hash string) error {
 	if _, err := q.q.ExecContext(ctx, `UPDATE workflow_jobs SET token_hash = $2 WHERE id = $1`, jobID, hash); err != nil {
 		return fmt.Errorf("set workflow job token: %w", err)
@@ -557,7 +529,6 @@ func (q workflowQ) SetJobTokenHash(ctx context.Context, jobID int64, hash string
 	return nil
 }
 
-// RunningJobByTokenHash returns the running Job a per-job token hash belongs to, or nil.
 func (q workflowQ) RunningJobByTokenHash(ctx context.Context, hash string) (*model.WorkflowJob, error) {
 	jobs, err := q.queryJobs(ctx, `WHERE token_hash = $1 AND token_hash <> '' AND status = 'running'`, hash)
 	if err != nil || len(jobs) == 0 {
@@ -566,7 +537,6 @@ func (q workflowQ) RunningJobByTokenHash(ctx context.Context, hash string) (*mod
 	return &jobs[0], nil
 }
 
-// SetStepStatus moves one Step of a Job and stamps the matching times.
 func (q workflowQ) SetStepStatus(ctx context.Context, jobID int64, position int, status model.CIStatus) (bool, error) {
 	res, err := q.q.ExecContext(ctx,
 		`UPDATE workflow_steps SET status = $3,

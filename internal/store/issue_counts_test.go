@@ -1,14 +1,11 @@
 package store_test
 
-// Integration test for the folded IssueStore.CountsForUser;
-// skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"fmt"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -56,14 +53,13 @@ func TestIssueStore_CountsForUser(t *testing.T) {
 		}
 	}
 
-	mkIssue(1, aliceID, "open")          // created:open
-	mkIssue(2, aliceID, "closed")        // created:closed
-	assign(mkIssue(3, bobID, "open"))    // assigned:open
-	assign(mkIssue(4, bobID, "closed"))  // assigned:closed
-	mention(mkIssue(5, bobID, "open"))   // mentioned:open
-	mention(mkIssue(6, bobID, "closed")) // mentioned:closed
+	mkIssue(1, aliceID, "open")
+	mkIssue(2, aliceID, "closed")
+	assign(mkIssue(3, bobID, "open"))
+	assign(mkIssue(4, bobID, "closed"))
+	mention(mkIssue(5, bobID, "open"))
+	mention(mkIssue(6, bobID, "closed"))
 
-	// Alice only reads bob's repo, so its private issue counts nowhere.
 	bobRepo := insertRepo(t, ctx, db, bobID, "bob", "icrb_"+suffix)
 	var hidden int64
 	if err := db.QueryRowContext(ctx,

@@ -20,8 +20,7 @@ const orgRunnersDesc = "Machines that run Jobs of this organization's repositori
 
 func orgSettingsBase(org *model.Organization) string { return "/orgs/" + org.Name + "/settings" }
 
-// ownedOrgCI resolves {org} for a CI settings action: 404 while ci.enabled is off or for an unknown org, 403 for
-// anyone but an owner, since a secret is readable by whoever can push a workflow to the org's repos.
+// Owners only, since a secret is readable by whoever can push a workflow to the org's repos.
 func (h *Handler) ownedOrgCI(w http.ResponseWriter, r *http.Request) (*model.Organization, int64, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -44,7 +43,6 @@ func (h *Handler) ownedOrgCI(w http.ResponseWriter, r *http.Request) (*model.Org
 	return org, claims.UserID, true
 }
 
-// orgSettingsCI is nil when ci.enabled is off, which hides the CI/CD section.
 func (h *Handler) orgSettingsCI(ctx context.Context, org *model.Organization) *view.CISettings {
 	if !h.Cfg.CI.Enabled {
 		return nil
@@ -80,7 +78,7 @@ func (h *Handler) orgSecretsCard(w http.ResponseWriter, r *http.Request, org *mo
 	h.render(w, r, fragments.CISecretsCard(*h.orgSettingsCI(r.Context(), org)))
 }
 
-// SaveOrgCISecret handles POST /orgs/{org}/settings/secrets. The value is never sent back, not even on an error.
+// The value is never sent back, not even on an error.
 func (h *Handler) SaveOrgCISecret(w http.ResponseWriter, r *http.Request) {
 	org, userID, ok := h.ownedOrgCI(w, r)
 	if !ok {
@@ -98,7 +96,6 @@ func (h *Handler) SaveOrgCISecret(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// DeleteOrgCISecret handles POST /orgs/{org}/settings/secrets/{name}/delete.
 func (h *Handler) DeleteOrgCISecret(w http.ResponseWriter, r *http.Request) {
 	org, _, ok := h.ownedOrgCI(w, r)
 	if !ok {
@@ -115,8 +112,6 @@ func (h *Handler) DeleteOrgCISecret(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// CreateOrgRunnerToken handles POST /orgs/{org}/settings/runners/tokens: a one-time token for a runner that serves
-// this organization's repositories only.
 func (h *Handler) CreateOrgRunnerToken(w http.ResponseWriter, r *http.Request) {
 	org, userID, ok := h.ownedOrgCI(w, r)
 	if !ok {
@@ -127,7 +122,6 @@ func (h *Handler) CreateOrgRunnerToken(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// RevokeOrgRunner handles POST /orgs/{org}/settings/runners/{id}/revoke.
 func (h *Handler) RevokeOrgRunner(w http.ResponseWriter, r *http.Request) {
 	org, _, ok := h.ownedOrgCI(w, r)
 	if !ok {

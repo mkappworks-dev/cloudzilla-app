@@ -11,19 +11,14 @@ import (
 )
 
 const (
-	// compareOpenLines is the largest file diff shown open.
 	compareOpenLines = 300
-	// compareMaxLines caps the changed lines the preview renders at all, across files.
-	compareMaxLines = 3000
+	compareMaxLines  = 3000
 )
 
-// pullCompareEmpty is a loaded comparison with no commits: nothing to open a pull request for.
 func pullCompareEmpty(data *view.PullCompareData) bool {
 	return data != nil && data.Comparison != nil && data.Comparison.TotalCommits == 0
 }
 
-// pullCompareReason is the short note beside the off submit buttons: the action that turns them on. The full message
-// sits under the picker at fault, or in the summary for a listing failure or an empty comparison.
 func pullCompareReason(data *view.PullCompareData) string {
 	switch {
 	case data == nil:
@@ -42,7 +37,6 @@ func pullCompareReason(data *view.PullCompareData) string {
 	return ""
 }
 
-// pullCompareInvalidField is the picker that holds the missing branch, or empty.
 func pullCompareInvalidField(data *view.PullCompareData) string {
 	switch {
 	case data == nil || data.Missing == "":
@@ -53,9 +47,9 @@ func pullCompareInvalidField(data *view.PullCompareData) string {
 	return "head_branch"
 }
 
-// pullCompareInit runs in the new pull request form's Alpine scope each time the summary is swapped in, so the submit
-// buttons and the pickers' aria-invalid follow the comparison. A blocked one moves focus to what fixes it: the picker
-// with the missing branch, Retry after a listing failure, the head picker for an empty comparison.
+// Runs in the new pull request form's Alpine scope each time the summary is swapped in, so the submit buttons and the
+// pickers' aria-invalid follow the comparison. A blocked one moves focus to what fixes it: the picker with the missing
+// branch, Retry after a listing failure, the head picker for an empty comparison.
 func pullCompareInit(data *view.PullCompareData) string {
 	reason := pullCompareReason(data)
 	invalid := pullCompareInvalidField(data)
@@ -73,8 +67,6 @@ func pullCompareInit(data *view.PullCompareData) string {
 	return js + "reason = " + components.JSLiteral(reason) + "; $nextTick(() => document.getElementById(" + components.JSLiteral(focus) + ")?.focus())"
 }
 
-// PullCompareFragment swaps the summary under the pickers and, out of band, the changes under the form and each
-// picker's error.
 templ PullCompareFragment(data *view.PullCompareData) {
 	@pullCompareSummary(data, false)
 	@pullCompareChanges(data, true)
@@ -82,7 +74,7 @@ templ PullCompareFragment(data *view.PullCompareData) {
 	@pullCompareFieldErrorSlot(data, "head_branch", true)
 }
 
-// pullCompareFieldErrorSlot is always drawn, empty and hidden when the picker is fine, so a swap can fill or clear it.
+// Always drawn, empty and hidden when the picker is fine, so a swap can fill or clear it.
 templ pullCompareFieldErrorSlot(data *view.PullCompareData, id string, oob bool) {
 	{{ invalid := pullCompareInvalidField(data) == id }}
 	<p id={ id + "-error" } class="text-[12px] text-destructive" hidden?={ !invalid } if oob { hx-swap-oob="true" }>
@@ -234,7 +226,7 @@ func compareFiles(files []service.FileDiff) []compareFile {
 	return out
 }
 
-// compareDiffData makes the Files changed renderer read-only: nothing can be commented on before the PR exists.
+// Read-only: nothing can be commented on before the PR exists.
 func compareDiffData(data *view.PullCompareData) view.PullFilesData {
 	return view.PullFilesData{OwnerName: data.Owner, Pull: &model.PullRequest{}}
 }

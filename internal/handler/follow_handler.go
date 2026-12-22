@@ -58,7 +58,6 @@ func (h *Handler) setFollow(w http.ResponseWriter, r *http.Request, apply func(c
 	}))
 }
 
-// profileInCurrentURL is the username of the profile page the HTMX request came from, or "" for any other page.
 func profileInCurrentURL(r *http.Request) string {
 	u, err := url.Parse(r.Header.Get("HX-Current-URL"))
 	if err != nil {

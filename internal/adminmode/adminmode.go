@@ -1,7 +1,6 @@
-// Package adminmode carries a superadmin's time-boxed admin mode through a
-// request context. The state names the one user it widens access for, so a
-// permission check run for anyone else in the same request (a notification
-// recipient, a webhook target) is unchanged.
+// Package adminmode carries a superadmin's time-boxed admin mode through a request context. The state names the one
+// user it widens access for, so a permission check run for anyone else in the same request (a notification recipient, a
+// webhook target) is unchanged.
 package adminmode
 
 import (
@@ -18,8 +17,7 @@ type State struct {
 	used      atomic.Bool
 }
 
-// With returns ctx carrying admin mode for userID, and the state the audit
-// middleware reads once the handler is done.
+// The returned state is for the audit middleware, which reads it once the handler is done.
 func With(ctx context.Context, userID int64, expiresAt time.Time) (context.Context, *State) {
 	st := &State{userID: userID, expiresAt: expiresAt}
 	return context.WithValue(ctx, ctxKey{}, st), st
@@ -33,12 +31,10 @@ func FromContext(ctx context.Context) *State {
 func (s *State) UserID() int64        { return s.userID }
 func (s *State) ExpiresAt() time.Time { return s.expiresAt }
 
-// Used reports whether a permission check passed only through admin mode.
 func (s *State) Used() bool { return s.used.Load() }
 
-// Override reports whether admin mode widens access for userID, and records
-// that it did. Call it only after the ordinary check has failed, so Used means
-// the request would have been refused without admin mode.
+// Call it only after the ordinary check has failed, so Used means the request would have been refused without admin
+// mode.
 func Override(ctx context.Context, userID int64) bool {
 	st := FromContext(ctx)
 	if st == nil || st.userID != userID {

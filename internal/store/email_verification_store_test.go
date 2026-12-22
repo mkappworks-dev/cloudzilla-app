@@ -12,8 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedVerifyUser seeds an unverified user and removes every token row tied to
-// their address afterwards: deleting the user only nulls user_id.
+// The cleanup removes the token rows itself: deleting the user only nulls user_id.
 func seedVerifyUser(t *testing.T, db *sql.DB) (id int64, email, suffix string) {
 	t.Helper()
 	suffix = testutil.UniqueSuffix(t)

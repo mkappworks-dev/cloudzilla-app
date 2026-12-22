@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageDiscussions renders /{owner}/{repo}/discussions, filtered by q (see listquery).
 func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -186,8 +185,6 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// discussionQuery keeps the qualifiers the discussion list honours, folds a legacy ?category=<id> into category:, and
-// turns a category name that names no category back into search text.
 func discussionQuery(in listquery.Query, legacyCategory string, categories []model.DiscussionCategory) listquery.Query {
 	q := listquery.Query{Text: in.Text, State: in.State, Category: in.Category, Author: in.Author, Labels: in.Labels, Sort: in.Sort}
 	q = q.OnlyStates("open", "answered", "closed")
@@ -223,8 +220,7 @@ func discussionCategoryNamed(categories []model.DiscussionCategory, name string)
 	return nil
 }
 
-// discussionFilterData builds the search field, Author, Label and Sort menus and chips above the discussion list. The
-// state tabs and category pills sit above it, so neither has a menu.
+// The state tabs and category pills sit above the list, so neither has a menu.
 func discussionFilterData(base string, q listquery.Query, total int, authors []string, signedIn bool, labels []model.Label) components.ListFilterData {
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	d := components.ListFilterData{
@@ -286,7 +282,6 @@ func discussionFilterData(base string, q listquery.Query, total int, authors []s
 	return d
 }
 
-// PageDiscussionDetail renders /{owner}/{repo}/discussions/{number}
 func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -411,7 +406,6 @@ func replyBodies(replies []model.DiscussionReply) []string {
 	return out
 }
 
-// renderDiscussionReplies renders each reply's Markdown and loads its reactions as callerID sees them.
 func (h *Handler) renderDiscussionReplies(r *http.Request, render func(string) string, raw []model.DiscussionReply, callerID int64) []view.RenderedDiscussionReply {
 	out := make([]view.RenderedDiscussionReply, len(raw))
 	for i, rr := range raw {

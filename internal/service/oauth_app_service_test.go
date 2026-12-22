@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for OAuthAppService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -18,7 +16,6 @@ import (
 
 const testRedirectURI = "https://example.com/cb"
 
-// newOAuthSvc builds an OAuthAppService backed by the test database and seeds an owner user.
 func newOAuthSvc(t *testing.T) (*service.OAuthAppService, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -32,8 +29,6 @@ func newOAuthSvc(t *testing.T) (*service.OAuthAppService, int64) {
 	return svc, ownerID
 }
 
-// TestOAuthApp_CreateApp_ReturnsClientIDAndSecret verifies that CreateApp generates
-// a non-empty client ID and returns the raw (unhashed) client secret to the caller.
 func TestOAuthApp_CreateApp_ReturnsClientIDAndSecret(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 
@@ -51,14 +46,11 @@ func TestOAuthApp_CreateApp_ReturnsClientIDAndSecret(t *testing.T) {
 	if rawSecret == "" {
 		t.Error("CreateApp must return the raw client secret for one-time display")
 	}
-	// The stored hash must differ from the raw secret.
 	if app.ClientSecret == rawSecret {
 		t.Error("stored client_secret must be a hash, not the raw secret")
 	}
 }
 
-// TestOAuthApp_CreateApp_UniqueClientIDs verifies that successive CreateApp calls
-// generate different client IDs (entropy comes from crypto/rand).
 func TestOAuthApp_CreateApp_UniqueClientIDs(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 
@@ -75,8 +67,7 @@ func TestOAuthApp_CreateApp_UniqueClientIDs(t *testing.T) {
 	}
 }
 
-// Without a registered redirect URI, a code could be sent wherever the
-// authorize request says.
+// Without a registered redirect URI, a code could be sent wherever the authorize request says.
 func TestOAuthApp_CreateApp_RejectsBadRedirectURIs(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 
@@ -102,11 +93,8 @@ func TestOAuthApp_CreateApp_RejectsBadRedirectURIs(t *testing.T) {
 	}
 }
 
-// TestOAuthApp_IsRedirectURIAllowed_Registered verifies that a redirect URI in the
-// app's registered list is allowed.
 func TestOAuthApp_IsRedirectURIAllowed_Registered(t *testing.T) {
 	svc, _ := newOAuthSvc(t)
-	// Use a mock app with a hardcoded redirect URI list (no DB needed).
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
 	ownerID := testutil.SeedUser(t, db, suffix)
@@ -154,8 +142,6 @@ func TestOAuthApp_Authorize_AppWithoutRedirectURIs_Error(t *testing.T) {
 	}
 }
 
-// TestOAuthApp_AuthorizeAndExchange_FullFlow verifies the complete OAuth authorization
-// code flow: Authorize produces a code, ExchangeCode validates it and returns a token.
 func TestOAuthApp_AuthorizeAndExchange_FullFlow(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -174,7 +160,6 @@ func TestOAuthApp_AuthorizeAndExchange_FullFlow(t *testing.T) {
 		t.Fatalf("CreateApp: %v", err)
 	}
 
-	// Step 1: Authorize — generate an auth code.
 	code, err := svc.Authorize(context.Background(), app.ID, userID,
 		testRedirectURI, []string{model.ScopeRepoRead}, app)
 	if err != nil {
@@ -184,7 +169,6 @@ func TestOAuthApp_AuthorizeAndExchange_FullFlow(t *testing.T) {
 		t.Fatal("Authorize must return a non-empty code")
 	}
 
-	// Step 2: Exchange the code for a bearer token.
 	token, err := svc.ExchangeCode(context.Background(), app.ClientID, rawSecret, code, testRedirectURI)
 	if err != nil {
 		t.Fatalf("ExchangeCode: %v", err)
@@ -224,7 +208,6 @@ func TestOAuthApp_ExchangeCode_BadClientCredentials_InvalidClient(t *testing.T) 
 	}
 }
 
-// A stored hash bcrypt can't parse is a server fault, not the client's.
 func TestOAuthApp_ExchangeCode_MalformedStoredSecret_NotInvalidClient(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -242,7 +225,6 @@ func TestOAuthApp_ExchangeCode_MalformedStoredSecret_NotInvalidClient(t *testing
 	}
 }
 
-// A store failure is neither the client's nor the grant's fault.
 func TestOAuthApp_ExchangeCode_StoreError_NotClientOrGrantError(t *testing.T) {
 	db, err := sql.Open("pgx", "postgres://unused")
 	if err != nil {
@@ -257,8 +239,6 @@ func TestOAuthApp_ExchangeCode_StoreError_NotClientOrGrantError(t *testing.T) {
 	}
 }
 
-// TestOAuthApp_ResolveOAuthToken verifies that after a successful token exchange,
-// ResolveOAuthToken maps the raw token back to the original user and granted scopes.
 func TestOAuthApp_ResolveOAuthToken(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -296,8 +276,6 @@ func TestOAuthApp_ResolveOAuthToken(t *testing.T) {
 	}
 }
 
-// TestOAuthApp_Authorize_UnknownScope_Error verifies that a grant cannot be stored
-// for a scope the middleware would not recognise.
 func TestOAuthApp_Authorize_UnknownScope_Error(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 	app, _, err := svc.CreateApp(context.Background(), ownerID, "Scope App", "", "", []string{testRedirectURI})
@@ -310,8 +288,7 @@ func TestOAuthApp_Authorize_UnknownScope_Error(t *testing.T) {
 	}
 }
 
-// repo:admin skips confirmation prompts for personal access tokens; an app
-// must never be granted it.
+// repo:admin skips confirmation prompts for personal access tokens; an app must never be granted it.
 func TestOAuthApp_RepoAdminIsNotGrantable(t *testing.T) {
 	svc, ownerID := newOAuthSvc(t)
 	app, _, err := svc.CreateApp(context.Background(), ownerID, "Admin App", "", "", []string{testRedirectURI})
@@ -340,8 +317,6 @@ func TestOAuthApp_ParseScopes(t *testing.T) {
 	}
 }
 
-// TestOAuthApp_Authorize_DisallowedRedirectURI_Error verifies that Authorize returns
-// an error when the provided redirect URI is not in the app's registered list.
 func TestOAuthApp_Authorize_DisallowedRedirectURI_Error(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -434,7 +409,6 @@ func TestOAuthApp_ExchangeCode_RedirectURIMustMatch(t *testing.T) {
 	}
 }
 
-// Registry tokens are for personal access tokens and device logins; an app must never be granted them.
 func TestOAuthApp_PackageScopesAreNotGrantable(t *testing.T) {
 	svc := service.NewOAuthAppService(nil, nil, nil)
 	for _, sc := range []string{model.ScopePackagesRead, model.ScopePackagesWrite} {

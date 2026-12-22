@@ -13,8 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// PaletteResults serves the server rows of the ⌘K palette. A scope the viewer cannot read answers like a missing
-// one: the 404 must not tell a private repository from an absent one.
+// A scope the viewer cannot read answers like a missing one: the 404 must not tell a private repository from an absent one.
 func (h *Handler) PaletteResults(w http.ResponseWriter, r *http.Request) {
 	// The same URL answers differently per viewer; a shared cache must not replay it.
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -51,7 +50,6 @@ func (h *Handler) PaletteResults(w http.ResponseWriter, r *http.Request) {
 	h.render(w, withKnownAvatars(r, keys), fragments.PaletteResults(res, scope.Repo != ""))
 }
 
-// paletteScope resolves the owner and repo parameters to canonical names, or reports that the scope is unusable.
 func (h *Handler) paletteScope(r *http.Request, owner, repoName string) (service.PaletteScope, bool) {
 	ctx := r.Context()
 	switch {
@@ -75,7 +73,6 @@ func (h *Handler) paletteScope(r *http.Request, owner, repoName string) (service
 	return service.PaletteScope{}, false
 }
 
-// paletteRepo is the repository the viewer may read, or false for one they may not or that does not exist.
 func (h *Handler) paletteRepo(r *http.Request, owner, repoName string) (*model.Repository, bool) {
 	ctx := r.Context()
 	repo, err := h.Services.Repo.Get(ctx, owner, repoName)
@@ -91,7 +88,7 @@ type paletteFiles struct {
 	Truncated bool     `json:"truncated"`
 }
 
-// PaletteFiles serves the default branch's file paths for the palette's `/` mode, which matches them in the browser.
+// The browser matches the paths, for the palette's `/` mode.
 func (h *Handler) PaletteFiles(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 
@@ -160,7 +157,6 @@ func editorSuggestions(res *service.PaletteResults) editorSuggest {
 
 const editorTeamLimit = 4
 
-// editorTeams suggests the teams of the scoped repository's organization only, the ones that work on it.
 func (h *Handler) editorTeams(r *http.Request, scope service.PaletteScope, query string) []editorTeam {
 	out := []editorTeam{}
 	viewer := viewerOf(r)

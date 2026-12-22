@@ -40,7 +40,6 @@ func (e transferEnv) account(t *testing.T) transferAccount {
 	return transferAccount{id, "testpw_" + suffix, makeJWT(t, id, "testpw_"+suffix)}
 }
 
-// offer creates a private repo for from and requests its transfer to to over HTTP.
 func (e transferEnv) offer(t *testing.T, from, to transferAccount) (*model.Repository, model.RepoTransfer) {
 	t.Helper()
 	repo, err := e.svc.Repo.Create(context.Background(), from.id, from.name, "offered_"+testutil.UniqueSuffix(t), "", true, service.RepoInitOptions{AddREADME: true})

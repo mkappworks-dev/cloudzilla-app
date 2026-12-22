@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A left-side line numbers the base file, so applying it would edit an unrelated head line.
 func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -33,7 +32,6 @@ func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	}
 }
 
-// anchorThreadsToHead anchors the pull request's threads to the feature tip's files, as the Files tab does on load.
 func anchorThreadsToHead(t *testing.T, db *sql.DB, r raceRepo, pullID int64) {
 	t.Helper()
 	commit, err := r.git.CommitObject(branchHash(t, r.git, "feature"))
@@ -82,6 +80,25 @@ func TestCreateLineComment_DiffSideMustBeLeftOrRight(t *testing.T) {
 	rr := create("middle")
 	if want := `{"error":"diff_side must be left or right"}` + "\n"; rr.Code != http.StatusUnprocessableEntity || rr.Body.String() != want {
 		t.Errorf("middle: want 422 %s, got %d %s", want, rr.Code, rr.Body.String())
+	}
+}
+
+func TestCreateLineComment_RefusesABlankBodyOrAMissingPosition(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	api := newAPIRouter(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	seedOpenPull(t, db, repo)
+	for _, body := range []string{
+		`{"path":"a.txt","line":1,"body":" \n"}`,
+		`{"path":"a.txt","line":0,"body":"note"}`,
+		`{"path":"a.txt","line":-1,"body":"note"}`,
+		`{"path":"","line":1,"body":"note"}`,
+		`{"path":"` + strings.Repeat("a", 5000) + `","line":1,"body":"note"}`,
+	} {
+		rr := requestAPIBody(api, http.MethodPost, "/api/repos"+repo.path+"/pulls/1/line_comments", repo.owner.token, body)
+		if rr.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%.60s = %d, want 422", body, rr.Code)
+		}
 	}
 }
 

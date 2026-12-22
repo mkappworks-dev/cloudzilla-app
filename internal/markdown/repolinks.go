@@ -12,15 +12,13 @@ import (
 	"github.com/yuin/goldmark/v2/util"
 )
 
-// RepoLinks says where a repository file's relative links and images point.
 type RepoLinks struct {
-	// Blob and Raw are URL prefixes with no trailing slash; a link resolves under Blob, an image under Raw.
+	// URL prefixes with no trailing slash; a link resolves under Blob, an image under Raw.
 	Blob, Raw string
-	// Dir is the folder of the file being rendered, which a relative destination starts from; "" is the root.
+	// The folder of the file being rendered, which a relative destination starts from; "" is the root.
 	Dir string
 }
 
-// RenderRepoFile is RenderCtx for a file in the repository, resolving its relative links and images.
 func RenderRepoFile(ctx context.Context, src string, links RepoLinks) string {
 	return render(ctx, src, parser.WithASTTransformers(
 		util.Prioritized[parser.ASTTransformer](&repoLinker{links: links}, 998),
@@ -49,9 +47,7 @@ func (t *repoLinker) Transform(doc *ast.Document, reader text.Reader, _ parser.C
 	})
 }
 
-// resolveRepoPath maps a destination onto prefix: one starting with / from the repository root, any other from dir. Anything with a scheme or host, a
-// bare fragment, and an empty destination are left alone. A path that climbs above the root stops at the root, as
-// it does on the code tab.
+// A path that climbs above the root stops at the root, as it does on the code tab.
 func resolveRepoPath(prefix, dir, dest string) (string, bool) {
 	dest = strings.TrimSpace(dest)
 	if dest == "" || strings.HasPrefix(dest, "#") || strings.HasPrefix(dest, "//") {

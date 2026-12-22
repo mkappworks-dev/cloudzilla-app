@@ -13,8 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// checkRuns groups the Runs on a pull request's head commit with their Jobs, and returns the statuses no Run owns.
-// A failure leaves the Runs out and every status in the flat list, so the tab still shows the results.
 func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuses []model.CommitStatus, canWrite bool) ([]view.CheckRun, []components.CheckRow) {
 	flat := func() []components.CheckRow {
 		rows := make([]components.CheckRow, 0, len(statuses))
@@ -98,7 +96,6 @@ func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.Wo
 	return card
 }
 
-// jobTally counts a Run's Jobs by outcome, such as "2 passed, 1 failed, 1 skipped", leaving out empty outcomes.
 func jobTally(jobs []model.WorkflowJob) string {
 	if len(jobs) == 0 {
 		return "No jobs"
@@ -127,7 +124,6 @@ func jobTally(jobs []model.WorkflowJob) string {
 	return strings.Join(parts, ", ")
 }
 
-// jobSummary is the line under a Job's name, with its duration where it has one.
 func jobSummary(j model.WorkflowJob, runWaiting bool) string {
 	span := ""
 	if j.StartedAt != nil {

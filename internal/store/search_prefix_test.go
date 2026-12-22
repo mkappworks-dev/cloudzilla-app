@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A search box is typed into: the results page has to answer for half a word
-// the way the suggestions dropdown does.
 func TestSearch_MatchesWordPrefixes(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })
@@ -132,7 +130,6 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 	})
 }
 
-// English drops stop words from a query, which left "a" matching nothing though users and organizations found it.
 func TestSearch_StopWordQueriesMatchWordPrefixes(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })

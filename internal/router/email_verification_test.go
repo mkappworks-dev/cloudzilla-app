@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for email verification through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -49,8 +46,6 @@ func newRouterWithCI(t *testing.T, smtp config.SMTPConfig, ci config.CIConfig) (
 	return h, svc, db
 }
 
-// browserRequest is what a browser sends: the session (if any) in a cookie and
-// the double-submit CSRF token.
 func browserRequest(method, target, session string, form url.Values) *http.Request {
 	req := httptest.NewRequest(method, target, strings.NewReader(form.Encode()))
 	if form != nil {
@@ -88,8 +83,7 @@ func isEmailVerified(t *testing.T, db *sql.DB, userID int64) bool {
 	return verified
 }
 
-// takeVerifyAudit waits for the goroutine-written audit row, removes it, and
-// returns its actor and metadata.
+// The audit row is written by a goroutine.
 func takeVerifyAudit(t *testing.T, db *sql.DB, targetID int64) (actorID int64, metadata map[string]any) {
 	t.Helper()
 	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(20 * time.Millisecond) {

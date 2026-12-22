@@ -1,6 +1,4 @@
-// file-editor-kind.js — shows a gist file's Markdown tools only while its filename is a Markdown file: an
-// input[data-file-kind] toggles data-md-plain on the editor in the same card. Rows added later are covered
-// because the listener sits on the document.
+// The listener sits on the document so rows added later are covered.
 (() => {
   const markdown = (name) => /\.(md|markdown|mdx)$/i.test(name.trim());
   document.addEventListener('input', (event) => {

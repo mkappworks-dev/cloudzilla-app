@@ -14,12 +14,10 @@ const maxTopics = 20
 
 var topicNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,19}$`)
 
-// TopicService manages repository topic tags.
 type TopicService struct {
 	topics *store.TopicStore
 }
 
-// NewTopicService creates a TopicService backed by the given topic store.
 func NewTopicService(topics *store.TopicStore) *TopicService {
 	return &TopicService{topics: topics}
 }
@@ -37,7 +35,6 @@ func validateTopicName(name string) error {
 	return nil
 }
 
-// SetTopics validates and replaces all topics for a repository.
 // The caller (handler) must verify CanManage before calling this.
 func (s *TopicService) SetTopics(ctx context.Context, repoID int64, names []string) error {
 	if len(names) > maxTopics {
@@ -51,7 +48,6 @@ func (s *TopicService) SetTopics(ctx context.Context, repoID int64, names []stri
 	return s.topics.SetTopics(ctx, repoID, names)
 }
 
-// ListByRepo returns all topics for a repository.
 func (s *TopicService) ListByRepo(ctx context.Context, repoID int64) ([]model.Topic, error) {
 	return s.topics.ListByRepo(ctx, repoID)
 }
@@ -73,7 +69,6 @@ func (s *TopicService) ListReposByTopicWithStats(ctx context.Context, name strin
 	return s.topics.ListReposByTopicWithStats(ctx, name, page, pageSize, sort)
 }
 
-// PopularNames lists up to limit other topics with public repositories, most used first.
 func (s *TopicService) PopularNames(ctx context.Context, except string, limit int) ([]string, error) {
 	return s.topics.PopularNames(ctx, except, limit)
 }

@@ -10,9 +10,8 @@ import (
 
 const outlineFilterAbove = 20
 
-// FileOutline lists a commit's changed files, each linking to its diff at #diff-<index>. It renders open; the script
-// closes it below the lg breakpoint and makes it stick there, so without JavaScript a phone shows it expanded above the
-// diffs and never covering them.
+// It renders open; the script closes it below the lg breakpoint and makes it stick there, so without JavaScript a phone
+// shows it expanded above the diffs and never covering them.
 templ FileOutline(files []service.FileDiff) {
 	if len(files) > 0 {
 		<nav aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto max-lg:data-js:sticky max-lg:data-js:top-0 max-lg:data-js:z-20 max-lg:data-js:rounded-md max-lg:data-js:shadow-sm" x-data="{ q: '' }">
@@ -74,7 +73,6 @@ templ outlineStatus(f service.FileDiff) {
 	}
 }
 
-// DiffPathLabel is a changed file's path as the outline and file headers show it: `old → new` for a rename.
 func DiffPathLabel(f service.FileDiff) string {
 	if !f.IsNew && !f.IsDelete && f.OldPath != f.NewPath {
 		return f.OldPath + " → " + f.NewPath

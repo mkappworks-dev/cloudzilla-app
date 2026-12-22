@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// activeTabLabel returns the label text rendered between the first
-// aria-current="page" and the closing </a>. Empty string if no active tab.
 func activeTabLabel(out string) string {
 	idx := strings.Index(out, `aria-current="page"`)
 	if idx < 0 {
@@ -111,8 +109,6 @@ func TestRepoSubnav_RendersCountBadges(t *testing.T) {
 	}
 }
 
-// badgeSpanMarker is a substring unique to the count-badge <span>.
-// If it appears at all, at least one badge was rendered.
 const badgeSpanMarker = `class="font-mono text-xs text-muted-foreground ml-0.5"`
 
 func TestRepoSubnav_OmitsZeroCount(t *testing.T) {
@@ -136,7 +132,6 @@ func TestRepoSubnav_OmitsZeroCount(t *testing.T) {
 }
 
 func TestRepoSubnav_OmitsMissingCount(t *testing.T) {
-	// Counts map present but key absent — must render no badge for that tab.
 	data := RepoSubnavData{
 		OwnerName: "alice",
 		RepoName:  "demo",
@@ -148,7 +143,6 @@ func TestRepoSubnav_OmitsMissingCount(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	// Exactly one badge (the pull_requests one) — every other tab key is missing.
 	if got := strings.Count(out, badgeSpanMarker); got != 1 {
 		t.Errorf("expected exactly 1 badge span (pull_requests=7), got %d; output: %s", got, out)
 	}
@@ -166,7 +160,7 @@ func TestRepoSubnav_NilCountsMapRendersNoBadges(t *testing.T) {
 }
 
 func TestRepoSubnav_HidesSettingsWhenCannotManage(t *testing.T) {
-	data := RepoSubnavData{OwnerName: "alice", RepoName: "demo", Active: "code"} // CanManage defaults to false
+	data := RepoSubnavData{OwnerName: "alice", RepoName: "demo", Active: "code"}
 	var buf bytes.Buffer
 	if err := RepoSubnav(data).Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)

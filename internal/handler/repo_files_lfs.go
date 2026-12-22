@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// lfsObjectSize is the size of oid when LFS is on and repo links it. A pointer to anything else is shown as text.
 func (h *Handler) lfsObjectSize(ctx context.Context, repo *model.Repository, oid string) (int64, bool) {
 	size, ok, err := h.Services.LFS.LinkedSize(ctx, repo.ID, oid)
 	if err != nil {
@@ -22,8 +21,6 @@ func (h *Handler) lfsObjectSize(ctx context.Context, repo *model.Repository, oid
 	return size, ok
 }
 
-// serveRawLFS answers a raw request for a pointer file with the object it names, reporting false to serve the file
-// itself.
 func (h *Handler) serveRawLFS(w http.ResponseWriter, r *http.Request, repo *model.Repository, data []byte) bool {
 	obj, ok := service.ParseLFSPointer(data)
 	if !ok || !h.Services.LFS.Enabled() {

@@ -13,9 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// An owner name is the first URL segment, so a route added without reserving
-// its segment would let a user or org shadow it. Building the router needs no
-// database, so this runs without TEST_DATABASE_DSN.
+// An owner name is the first URL segment, so a route added without reserving its segment would let a user or org shadow it.
 func TestRouter_TopLevelSegmentsAreReservedOwnerNames(t *testing.T) {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://localhost"},

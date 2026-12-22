@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// adminUserSignIn names the ways an account can sign in.
 func adminUserSignIn(r model.AdminUserRow) string {
 	var ways []string
 	if r.HasPassword {
@@ -58,7 +57,6 @@ func adminUsersPageURL(f model.AdminUserFilter, page int) string {
 	return "/admin/users?" + q.Encode()
 }
 
-// adminUsersSortURL is the header link for key: page 1 of the same filter, sorted by key.
 func adminUsersSortURL(f model.AdminUserFilter, key string) string {
 	cur, desc := adminUsersSortState(f)
 	f.Desc = model.AdminUserSort.Toggle(cur, desc, key)
@@ -66,7 +64,6 @@ func adminUsersSortURL(f model.AdminUserFilter, key string) string {
 	return adminUsersPageURL(f, 1)
 }
 
-// ariaSort is the aria-sort value for a column: "" unless it is the sorted one.
 func ariaSort(sorted, key string, desc bool) string {
 	switch {
 	case sorted != key:
@@ -92,8 +89,6 @@ func adminOrgOwners(org string) string {
 	return "/api/admin/orgs/" + url.PathEscape(org) + "/owners"
 }
 
-// adminSuspendMessage warns about the orgs the user is the only owner of,
-// which nobody can administer while the account is suspended.
 func adminSuspendMessage(username string, soleOwnedOrgs []string) string {
 	msg := "@" + username + " will be signed out everywhere and can't sign in, push or use tokens until unsuspended."
 	if len(soleOwnedOrgs) > 0 {
@@ -102,7 +97,6 @@ func adminSuspendMessage(username string, soleOwnedOrgs []string) string {
 	return msg
 }
 
-// adminUsersSortState is the sorted column and direction, which a filter built outside the handler leaves empty.
 func adminUsersSortState(f model.AdminUserFilter) (string, bool) {
 	if f.Sort == "" {
 		return model.AdminUserSort[0].Key, model.AdminUserSort[0].DescFirst
@@ -115,7 +109,6 @@ func adminUsersAriaSort(f model.AdminUserFilter, key string) string {
 	return ariaSort(cur, key, desc)
 }
 
-// adminNotifiedNote is note when the instance can send email, and nothing otherwise: no notice goes out without SMTP.
 func adminNotifiedNote(data view.AdminUserData, note string) string {
 	if data.EmailEnabled {
 		return note
