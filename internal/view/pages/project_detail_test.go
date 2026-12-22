@@ -670,3 +670,11 @@ func TestProjectDetail_CardDialogFooterSaysWhatIsSavedAndEndsWithDelete(t *testi
 		t.Errorf("want the save summary, Convert, then Delete (at %d, %d, %d)", summary, convert, del)
 	}
 }
+
+func TestProjectDetail_CardPreviewIsPlainText(t *testing.T) {
+	d := boardData(false)
+	d.Columns[0].Cards[0].Description = "Waiting on a **design decision**\n\n- [x] Asked"
+	if out := renderBoard(t, d); !strings.Contains(out, ">Waiting on a design decision Asked</p>") {
+		t.Error("the card preview shows Markdown syntax")
+	}
+}

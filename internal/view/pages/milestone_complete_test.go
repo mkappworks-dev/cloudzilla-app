@@ -57,3 +57,13 @@ func TestMilestones_ClosedCardDimsOnlyItsTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestMilestones_CardDescriptionIsPlainText(t *testing.T) {
+	out := render(t, pages.Milestones(view.MilestonesData{
+		Owner: "o", RepoName: "r",
+		OpenMilestones: []model.Milestone{{Number: 1, Title: "v1", State: "open", Description: "**Past its date**, see [the plan](/x)"}},
+	}))
+	if !strings.Contains(out, ">Past its date, see the plan</p>") {
+		t.Error("the milestone card shows Markdown syntax")
+	}
+}

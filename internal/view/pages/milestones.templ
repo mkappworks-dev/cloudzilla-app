@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -97,8 +98,8 @@ templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 						No due date
 					}
 				</p>
-				if m.Description != "" {
-					<p class="text-sm text-muted-foreground mt-1.5">{ m.Description }</p>
+				if excerpt := markdown.Excerpt(m.Description); excerpt != "" {
+					<p class="text-sm text-muted-foreground mt-1.5">{ excerpt }</p>
 				}
 				if total > 0 {
 					<div class="mt-2.5">

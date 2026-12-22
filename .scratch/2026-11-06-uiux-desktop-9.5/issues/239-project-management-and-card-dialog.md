@@ -36,3 +36,5 @@ status, and Delete leads its footer. The card menu moves between columns only.
 - Claude, 2026-12-22: At the user's request the cards changed too. The drag grip is gone, since the whole card drags; the
   title comes first, and the number, state, due date and assignees share the bottom line. A dragged card leaves its
   place, an outline shows where it will land, and it lands there instead of at the end of the column.
+- Claude, 2026-12-22: Card and milestone previews now show the description as plain text (`markdown.Excerpt`). They
+  printed the Markdown source, such as `**bold**` and `- [x]`.

@@ -305,7 +305,7 @@
     var note = card.kind === 'note', linked = !note && card.num;
     var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60 data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible' + (filtering() ? '"' : ' cursor-grab" draggable="true"') + ' data-card-id="' + card.id + '" data-card-open>';
     h += '<div class="pr-6"><button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button></div>';
-    if (card.desc) h += '<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">' + esc(card.desc) + '</p>';
+    if (card.desc) h += '<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">' + esc(card.desc.replace(/[*`]/g, '')) + '</p>';
     if (card.labels.length) {
       h += '<div class="mt-2 flex flex-wrap gap-1">' + card.labels.map(function (id) {
         var l = label(id);
