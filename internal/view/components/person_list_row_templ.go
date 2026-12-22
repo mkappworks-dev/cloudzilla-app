@@ -13,10 +13,10 @@ type PersonListRowData struct {
 	Name     string
 	Subtitle string
 	Badge    string // e.g. "Owner"; empty omits it
-	Query    string // highlights matching words in the name
+	Query    string
 }
 
-// PersonListRow is a user or an organization: both live at /{name}.
+// Users and organizations both live at /{name}.
 func PersonListRow(d PersonListRowData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

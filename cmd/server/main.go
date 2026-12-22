@@ -117,7 +117,6 @@ func main() {
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
-	// Start SSH server
 	sshSrv := ssh.New(cfg.Git, services)
 	go func() {
 		sshAddr := fmt.Sprintf(":%d", cfg.Git.SSHPort)
@@ -211,7 +210,6 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Shutdown HTTP server
 	if err := srv.Shutdown(ctx); err != nil {
 		slog.Error("http graceful shutdown failed", "error", err)
 	}
@@ -227,7 +225,6 @@ func main() {
 		slog.Error("registry pull counts final flush failed", "error", err)
 	}
 
-	// Shutdown SSH server
 	sshCtx, sshCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer sshCancel()
 	if err := sshSrv.Shutdown(sshCtx); err != nil {

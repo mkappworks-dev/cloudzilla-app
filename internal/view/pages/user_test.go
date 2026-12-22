@@ -91,7 +91,6 @@ func TestUser_RepositoriesTabShowsTable(t *testing.T) {
 	}
 }
 
-// The hover accent bar is built from utilities; a revert to the deleted .row-card rule would render unstyled rows.
 func TestUser_RowCardsUseTailwindUtilities(t *testing.T) {
 	repo := model.Repository{ID: 1, OwnerName: "alice", Name: "demo", UpdatedAt: time.Now()}
 	for _, tc := range []struct {

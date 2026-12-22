@@ -48,7 +48,6 @@ func TestStatStrip_OmitsEmptySubtitle(t *testing.T) {
 }
 
 func intStr(n int) string {
-	// avoid importing strconv twice and keep the helper local to tests
 	if n == 0 {
 		return "0"
 	}

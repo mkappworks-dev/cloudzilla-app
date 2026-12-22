@@ -519,7 +519,6 @@ func GistDetail(data view.GistDetailData) templ.Component {
 	})
 }
 
-// gistsCrumbURL leads to the owner's gists: the viewer's own list, or the public tab of someone else's profile.
 func gistsCrumbURL(data view.GistDetailData) string {
 	if data.IsOwner {
 		return "/gists?tab=private"
@@ -527,8 +526,7 @@ func gistsCrumbURL(data view.GistDetailData) string {
 	return "/" + data.Gist.OwnerName + "?tab=gists"
 }
 
-// gistForkControl offers Fork to anyone but the owner, who can't fork their own gist; the count is plain text, since
-// nothing lists a gist's forks to link to.
+// The owner can't fork their own gist. The count is plain text, since nothing lists a gist's forks to link to.
 func gistForkControl(data view.GistDetailData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -600,7 +598,7 @@ func gistForkControl(data view.GistDetailData) templ.Component {
 		var templ_7745c5c3_Var27 string
 		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(components.Count(int(data.Social.Forks), "fork", "forks"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/gist_detail.templ`, Line: 153, Col: 108}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/gist_detail.templ`, Line: 151, Col: 108}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 		if templ_7745c5c3_Err != nil {
@@ -731,7 +729,7 @@ func gistRawURL(id, filename string) string {
 	return "/gists/" + id + "/raw/" + strings.Join(segments, "/")
 }
 
-// gistLabel is what a gist is called where an id would be unreadable: its description, else its first filename.
+// Used where an id would be unreadable.
 func gistLabel(g model.Gist, files []model.GistFile) string {
 	if g.Description != "" {
 		return g.Description

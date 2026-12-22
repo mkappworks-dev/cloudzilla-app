@@ -18,8 +18,7 @@ var (
 	ErrGistCommentLong  = errors.New("comment is too long")
 )
 
-// GetReadable is Get for viewerID (0 for signed out). A private gist someone else owns reads as missing,
-// so its existence doesn't leak.
+// viewerID is 0 for signed out. A private gist someone else owns reads as missing, so its existence doesn't leak.
 func (s *GistService) GetReadable(ctx context.Context, id string, viewerID int64) (*model.Gist, []model.GistFile, error) {
 	g, files, err := s.gists.Get(ctx, id)
 	if err != nil {

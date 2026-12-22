@@ -53,7 +53,6 @@ func (e *grantEnv) orgRepo(t *testing.T, name string, private bool) *model.Repos
 	return repo
 }
 
-// member seeds a user who belongs to the org.
 func (e *grantEnv) member(t *testing.T) int64 {
 	t.Helper()
 	id, _ := e.seedUser(t)
@@ -61,7 +60,6 @@ func (e *grantEnv) member(t *testing.T) int64 {
 	return id
 }
 
-// team creates a team, grants it role on repo (when non-empty) and adds members.
 func (e *grantEnv) team(t *testing.T, repo *model.Repository, role model.Role, members ...int64) string {
 	t.Helper()
 	ctx := context.Background()
@@ -144,7 +142,7 @@ func TestTeamGrants_ResolutionMatrix(t *testing.T) {
 func TestTeamGrants_NonMemberOfTeamGetsNothing(t *testing.T) {
 	e := newGrantEnv(t)
 	u := e.member(t)
-	e.team(t, e.private, model.RoleAdmin, e.member(t)) // someone else is on it
+	e.team(t, e.private, model.RoleAdmin, e.member(t))
 	if read, write, manage := e.access(e.private, u); read || write || manage {
 		t.Errorf("org member outside the team: %v/%v/%v", read, write, manage)
 	}
@@ -503,7 +501,6 @@ func TestTeamGrants_SQLFormsMatchServiceChecks(t *testing.T) {
 	}
 }
 
-// roleOf reports whether the user holds a direct role or any team grant on repoID.
 func roleOf(e *grantEnv, userID, repoID int64) (string, bool) {
 	var role string
 	err := e.db.QueryRow(`SELECT COALESCE((SELECT role FROM permissions WHERE repo_id = $1 AND user_id = $2), (SELECT tr.role FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id WHERE tr.repo_id = $1 AND tm.user_id = $2 LIMIT 1), '')`, repoID, userID).Scan(&role)

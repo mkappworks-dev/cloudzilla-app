@@ -8,7 +8,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 )
 
-// ByteCounter wraps an io.ReadCloser and atomically tracks bytes read.
 type ByteCounter struct {
 	r io.ReadCloser
 	n int64
@@ -28,11 +27,9 @@ func (c *ByteCounter) Read(p []byte) (int, error) {
 
 func (c *ByteCounter) Close() error { return c.r.Close() }
 
-// Bytes returns the running total; safe to call concurrently with Read.
+// Safe to call concurrently with Read.
 func (c *ByteCounter) Bytes() int64 { return atomic.LoadInt64(&c.n) }
 
-// CountRefStatus tallies per-ref ok/failed outcomes from a receive-pack
-// report; a nil report yields (0, 0).
 func CountRefStatus(status *packp.ReportStatus) (ok, failed int) {
 	if status == nil {
 		return 0, 0
@@ -47,10 +44,8 @@ func CountRefStatus(status *packp.ReportStatus) (ok, failed int) {
 	return ok, failed
 }
 
-// AppliedCommands returns the subset of commands that the receive-pack
-// report did not mark as failed. A NewServer session reports a per-ref
-// failure (a vet refusal, a moved ref, a storer error) only in status, not as
-// a ReceivePack error, so callers must filter before running push side effects.
+// A NewServer session reports a per-ref failure (a vet refusal, a moved ref, a storer error) only in status, not as a
+// ReceivePack error, so callers must filter before running push side effects.
 func AppliedCommands(status *packp.ReportStatus, commands []*packp.Command) []*packp.Command {
 	if status == nil {
 		return commands
@@ -73,7 +68,6 @@ func AppliedCommands(status *packp.ReportStatus, commands []*packp.Command) []*p
 	return applied
 }
 
-// CountingWriter wraps an io.Writer and atomically tracks bytes written.
 type CountingWriter struct {
 	w io.Writer
 	n int64
@@ -89,5 +83,5 @@ func (c *CountingWriter) Write(p []byte) (int, error) {
 	return n, err
 }
 
-// Bytes returns the running total; safe to call concurrently with Write.
+// Safe to call concurrently with Write.
 func (c *CountingWriter) Bytes() int64 { return atomic.LoadInt64(&c.n) }

@@ -1,6 +1,5 @@
-// Package gitgc prunes unreferenced loose objects from bare git
-// repositories. receive-pack writes objects loose and the server has no
-// other reclaim step, so rejected or churny pushes leave orphans behind.
+// Package gitgc prunes unreferenced loose objects. receive-pack writes objects loose and the server has no other
+// reclaim step, so rejected or churny pushes leave orphans behind.
 package gitgc
 
 import (
@@ -15,31 +14,25 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 )
 
-// Options controls a Prune run.
 type Options struct {
-	// Grace spares unreferenced objects younger than this, avoiding a
-	// race with a push that wrote objects but has not updated its ref.
+	// Spares younger unreferenced objects, avoiding a race with a push that wrote objects but has not updated its ref.
 	Grace  time.Duration
 	DryRun bool
 }
 
-// Result summarises a Prune run. With DryRun set, Pruned and Reclaimed
-// report what would have been removed.
+// With DryRun set, Pruned and Reclaimed report what would have been removed.
 type Result struct {
 	Repo      string
-	Scanned   int   // loose objects examined
+	Scanned   int
 	Pruned    int   // unreferenced past-grace objects removed
 	Kept      int   // unreferenced objects still within grace
 	Reclaimed int64 // bytes freed
-	// Skipped is set when the repo has no ref roots: every loose object
-	// would look unreachable, so Prune refuses rather than risk emptying
-	// the object database of a repo whose refs were lost.
+	// Set when the repo has no ref roots: every loose object would look unreachable, so Prune refuses rather than risk
+	// emptying the object database of a repo whose refs were lost.
 	Skipped bool
 }
 
-// Prune removes unreferenced loose objects from the bare repository at
-// repoPath. Any error collecting refs or walking reachability aborts the
-// run before a single object is removed.
+// Any error collecting refs or walking reachability aborts the run before a single object is removed.
 func Prune(repoPath string, opts Options) (Result, error) {
 	res := Result{Repo: repoPath}
 
@@ -80,8 +73,7 @@ func Prune(repoPath string, opts Options) (Result, error) {
 		return res, fmt.Errorf("read objects dir: %w", err)
 	}
 	for _, d := range fanout {
-		// DirEntry.IsDir is false for a symlink, so a symlinked fanout
-		// dir is skipped and never descended into.
+		// DirEntry.IsDir is false for a symlink, so a symlinked fanout dir is never descended into.
 		if !d.IsDir() || !isFanoutDir(d.Name()) {
 			continue
 		}
@@ -91,8 +83,8 @@ func Prune(repoPath string, opts Options) (Result, error) {
 			return res, fmt.Errorf("read %s: %w", subDir, err)
 		}
 		for _, e := range entries {
-			// Loose objects are always regular files; skipping symlinks
-			// keeps the run from being steered into deleting elsewhere.
+			// Loose objects are always regular files; skipping symlinks keeps the run from being steered into deleting
+			// elsewhere.
 			if !e.Type().IsRegular() || !isObjectFile(e.Name()) {
 				continue
 			}
@@ -121,8 +113,7 @@ func Prune(repoPath string, opts Options) (Result, error) {
 	return res, nil
 }
 
-// refRoots returns the deduplicated hashes every ref points at. Symbolic
-// refs (HEAD) are skipped — their targets are refs in their own right.
+// Symbolic refs (HEAD) are skipped: their targets are refs in their own right.
 func refRoots(repo *gogit.Repository) ([]plumbing.Hash, error) {
 	iter, err := repo.References()
 	if err != nil {
@@ -149,10 +140,8 @@ func refRoots(repo *gogit.Repository) ([]plumbing.Hash, error) {
 	return roots, err
 }
 
-// locateObjectsDir returns the objects directory of the repo at
-// repoPath, or "" if it does not exist. A symlinked git dir or objects
-// dir is rejected: the GC deletes files and must not be redirected
-// outside the repository.
+// Returns "" if there is none. A symlinked git dir or objects dir is rejected: the GC deletes files and must not be
+// redirected outside the repository.
 func locateObjectsDir(repoPath string) (string, error) {
 	gitDir := repoPath
 	if fi, err := os.Lstat(filepath.Join(repoPath, ".git")); err == nil {

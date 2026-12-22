@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: branch deletion through the API. All tests require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"errors"
 	"net/http"

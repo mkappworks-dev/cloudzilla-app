@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/highlight"
 )
 
-// BlameLine represents one annotated line of blame output with commit metadata.
 type BlameLine struct {
 	LineNum    int
 	Text       string
@@ -29,7 +28,6 @@ type BlameLine struct {
 	Signature SignatureResult
 }
 
-// BlameResult holds per-line blame annotations for a file at a given ref.
 type BlameResult struct {
 	Ref         string
 	Path        string
@@ -38,7 +36,6 @@ type BlameResult struct {
 	BlobURL     string
 }
 
-// GetBlame returns per-line blame information.
 func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path string) (*BlameResult, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

@@ -23,7 +23,6 @@ import (
 const testJWTSecret = "test-handler-secret-32bytes-min!"
 const testCookieName = "cz_token_test"
 
-// newAuthHandler builds a minimal Handler with only the services needed by Login/Logout.
 func newAuthHandler(db *sql.DB) *handler.Handler {
 	stores := &store.Stores{
 		User:        store.NewUserStore(db),
@@ -52,16 +51,11 @@ func newAuthHandler(db *sql.DB) *handler.Handler {
 	return handler.New(svc, cfg)
 }
 
-// loginBody serializes email and password into a JSON request body for POST /api/auth/login.
 func loginBody(email, password string) *bytes.Buffer {
 	b, _ := json.Marshal(map[string]string{"email": email, "password": password})
 	return bytes.NewBuffer(b)
 }
 
-// --- Login tests ---
-
-// TestLogin_ValidCredentials_200AndCookie verifies that valid credentials return HTTP 200,
-// set an HttpOnly cookie containing the JWT, and include both "token" and "user" in the JSON body.
 func TestLogin_ValidCredentials_200AndCookie(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -77,7 +71,6 @@ func TestLogin_ValidCredentials_200AndCookie(t *testing.T) {
 		t.Fatalf("want 200, got %d: %s", rr.Code, rr.Body.String())
 	}
 
-	// Cookie must be set with HttpOnly flag
 	cookies := rr.Result().Cookies()
 	var found bool
 	for _, c := range cookies {
@@ -95,7 +88,6 @@ func TestLogin_ValidCredentials_200AndCookie(t *testing.T) {
 		t.Errorf("expected cookie %q to be set", testCookieName)
 	}
 
-	// Response must contain token and user
 	var body map[string]any
 	if err := json.NewDecoder(rr.Body).Decode(&body); err != nil {
 		t.Fatalf("decode response: %v", err)
@@ -108,8 +100,6 @@ func TestLogin_ValidCredentials_200AndCookie(t *testing.T) {
 	}
 }
 
-// TestLogin_InvalidPassword_401 verifies that a correct email with the wrong password
-// returns HTTP 401 (no information leakage about whether the email exists).
 func TestLogin_InvalidPassword_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -126,8 +116,7 @@ func TestLogin_InvalidPassword_401(t *testing.T) {
 	}
 }
 
-// TestLogin_UnknownEmail_401 verifies that an email that does not exist in the database
-// returns HTTP 401 (same response as wrong password to prevent email enumeration).
+// Same response as a wrong password, to prevent email enumeration.
 func TestLogin_UnknownEmail_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
@@ -142,8 +131,6 @@ func TestLogin_UnknownEmail_401(t *testing.T) {
 	}
 }
 
-// TestLogin_BadJSON_400 verifies that a malformed request body returns HTTP 400
-// rather than a 500 or panic.
 func TestLogin_BadJSON_400(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
@@ -158,10 +145,6 @@ func TestLogin_BadJSON_400(t *testing.T) {
 	}
 }
 
-// --- Logout tests ---
-
-// TestLogout_ClearsCookie verifies that Logout returns HTTP 204 and sets the auth cookie
-// to expired (MaxAge < 0) so the browser removes it.
 func TestLogout_ClearsCookie(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
@@ -174,7 +157,6 @@ func TestLogout_ClearsCookie(t *testing.T) {
 		t.Errorf("want 204, got %d", rr.Code)
 	}
 
-	// Cookie must be expired (MaxAge = -1 or past Expires)
 	var found bool
 	for _, c := range rr.Result().Cookies() {
 		if c.Name == testCookieName {
@@ -294,8 +276,6 @@ func TestLogout_FormPostThroughCSRF(t *testing.T) {
 	})
 }
 
-// TestLogout_NoExistingCookie_204 verifies that Logout returns HTTP 204 even when
-// the request has no auth cookie (idempotent logout).
 func TestLogout_NoExistingCookie_204(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)

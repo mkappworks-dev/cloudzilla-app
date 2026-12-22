@@ -49,7 +49,8 @@ func NormalizeHost(h string) string {
 	return h
 }
 
-// Do never follows redirects: a bad token on a page route redirects to an HTML login, and the Authorization header must not travel further.
+// Never follows redirects: a bad token on a page route redirects to an HTML login, and the Authorization header must
+// not travel further.
 func (c *Client) Do(ctx context.Context, method, path string, body io.Reader, header http.Header) (*Response, error) {
 	if !strings.HasPrefix(path, "/") {
 		return nil, fmt.Errorf("path %q must start with /", path)

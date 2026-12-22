@@ -5,7 +5,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// ciToggleCard is the repo's CI switch. Flipping it posts at once and reloads, so the warning below it is always true.
+// Flipping the switch posts at once and reloads, so the warning below it is always true.
 templ ciToggleCard(d view.CISettings) {
 	@components.Card(nil) {
 		@components.CardHeader() {

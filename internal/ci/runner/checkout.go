@@ -17,11 +17,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 )
 
-// Checkout puts the Job's commit in dir. It runs on the runner host with the per-job token, in the runner process, so
-// no image has to carry git and no workflow code runs yet.
+// Checkout runs on the runner host with the per-job token, in the runner process, so no image has to carry git and no
+// workflow code runs yet.
 type Checkout func(ctx context.Context, spec *runnerapi.JobSpec, dir string) error
 
-// GitCheckout fetches exactly spec.SHA over HTTP with the per-job token and checks it out.
 func GitCheckout(ctx context.Context, spec *runnerapi.JobSpec, dir string) error {
 	repo, err := gogit.PlainInit(dir, false)
 	if err != nil {
@@ -55,9 +54,8 @@ func GitCheckout(ctx context.Context, spec *runnerapi.JobSpec, dir string) error
 	return nil
 }
 
-// tarWorkspace streams the workspace volume's initial content: the checkout under src/ and an empty home/. Entries are
-// world-writable because docker cp ignores the archive's owner and makes everything root's, so mode is the only way a
-// non-root step can write to its own checkout.
+// Entries are world-writable because docker cp ignores the archive's owner and makes everything root's, so mode is the
+// only way a non-root step can write to its own checkout.
 func tarWorkspace(dir string, w io.Writer) error {
 	tw := tar.NewWriter(w)
 	if err := tw.WriteHeader(&tar.Header{Name: "home/", Typeflag: tar.TypeDir, Mode: 0o777}); err != nil {

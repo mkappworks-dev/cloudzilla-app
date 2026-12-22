@@ -52,7 +52,6 @@ func putBlob(t *testing.T, st storage.Storer, content string) plumbing.Hash {
 	return h
 }
 
-// commitFiles writes a commit whose flat tree holds files, on top of parents.
 func commitFiles(t *testing.T, st storage.Storer, files map[string]string, parents ...plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	var entries []object.TreeEntry

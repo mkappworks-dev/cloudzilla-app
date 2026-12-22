@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// WorkflowLogChunk is one posted piece of a Job's log: whole lines FirstLine..FirstLine+LineCount-1, kept as one object.
+// Holds whole lines FirstLine..FirstLine+LineCount-1, kept as one object.
 type WorkflowLogChunk struct {
 	ID         int64
 	JobID      int64
@@ -15,15 +15,14 @@ type WorkflowLogChunk struct {
 	CreatedAt  time.Time
 }
 
-// WorkflowLogState is what a Job's chunks hold so far; the counters outlive the chunks' expiry.
+// The counters outlive the chunks' expiry.
 type WorkflowLogState struct {
 	Bytes     int64
 	Lines     int
 	Truncated bool
 }
 
-// WorkflowLogPage is a window of a Job's log by line offset. Lines is empty and NextOffset equals Offset when the
-// reader is caught up.
+// A window of a Job's log by line offset. Lines is empty and NextOffset equals Offset when the reader is caught up.
 type WorkflowLogPage struct {
 	Offset     int      `json:"offset"`
 	NextOffset int      `json:"next_offset"`
@@ -34,7 +33,7 @@ type WorkflowLogPage struct {
 	Times []time.Time `json:"times,omitempty"`
 }
 
-// WorkflowArtifact is an archive a Job uploaded. StorageKey never leaves the server.
+// StorageKey never leaves the server.
 type WorkflowArtifact struct {
 	ID         int64     `json:"id"`
 	RunID      int64     `json:"run_id"`
@@ -46,19 +45,17 @@ type WorkflowArtifact struct {
 	StorageKey string    `json:"-"`
 	CreatedAt  time.Time `json:"created_at"`
 	ExpiresAt  time.Time `json:"expires_at"`
-	// DownloadURL is filled in by the handler, which knows the owner and repo.
+	// Filled in by the handler, which knows the owner and repo.
 	DownloadURL string `json:"download_url,omitempty"`
 }
 
-// WorkflowLogMatch is one line of a Job's log that holds the query. Line is 1-based, as in a `#L<n>` anchor; Snippet is
-// the displayed text of the line, cut at 200 runes.
+// Line is 1-based, as in a `#L<n>` anchor; Snippet is the displayed text of the line, cut at 200 runes.
 type WorkflowLogMatch struct {
 	Line    int    `json:"line"`
 	Snippet string `json:"snippet"`
 }
 
-// WorkflowLogSearch is the answer to a search over a whole Job log. Capped means the limit stopped the scan, so more
-// lines may match than Total says.
+// Capped means the limit stopped the scan, so more lines may match than Total says.
 type WorkflowLogSearch struct {
 	Matches []WorkflowLogMatch `json:"matches"`
 	Total   int                `json:"total"`

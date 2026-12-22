@@ -9,8 +9,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// seedDeletedAccounts leaves work by two people who are gone, because every page that names people must also show the
-// ghost, once, without a link.
+// Leaves work by two people who are gone, because every page that names people must also show the ghost, once, without
+// a link.
 func (s *seeder) seedDeletedAccounts() error {
 	if len(s.repos) == 0 {
 		return nil
@@ -60,7 +60,7 @@ func (s *seeder) seedDeletedAccounts() error {
 	return nil
 }
 
-// openPull rereads the state: r.pulls holds each pull request as it was created.
+// Rereads the state: r.pulls holds each pull request as it was created.
 func (s *seeder) openPull(r *seedRepo) (*model.PullRequest, error) {
 	for i := len(r.pulls) - 1; i >= 0; i-- {
 		pr, err := s.svcs.Pull.Get(s.ctx, r.OwnerName, r.Name, r.pulls[i].Number)
@@ -74,7 +74,7 @@ func (s *seeder) openPull(r *seedRepo) (*model.PullRequest, error) {
 	return nil, nil
 }
 
-// audit records an action the way a handler does. The addresses come from the documentation ranges.
+// The addresses come from the documentation ranges.
 func (s *seeder) audit(actor *person, action, targetType string, targetID int64, targetName string, metadata map[string]any) error {
 	ip := netip.AddrFrom4([4]byte{203, 0, 113, byte(1 + actor.ID%250)})
 	if actor.ID%4 == 0 {
@@ -87,8 +87,8 @@ func (s *seeder) audit(actor *person, action, targetType string, targetID int64,
 	return s.svcs.AuditLog.RecordNow(s.ctx, req, actor.ID, actor.Username, action, targetType, targetID, targetName, metadata)
 }
 
-// seedAuditLog runs last, since seeding calls services and only handlers record audit entries. The less common actions
-// end up on the first page.
+// Runs last, since seeding calls services and only handlers record audit entries. The less common actions end up on the
+// first page.
 func (s *seeder) seedAuditLog() error {
 	admin := s.people[0]
 	for _, r := range s.repos {

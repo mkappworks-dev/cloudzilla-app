@@ -18,7 +18,6 @@ func queryTokens(query string) []string {
 	})
 }
 
-// highlightSegments cuts text into runs, marking each word that starts with a query token.
 // A match in the middle of a word is not a match: the search is by prefix.
 func highlightSegments(text, query string) []textSegment {
 	tokens := queryTokens(query)

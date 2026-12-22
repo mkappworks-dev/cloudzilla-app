@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// PullsData holds template data for the pull request list page.
 type PullsData struct {
 	BasePage
 	Repo        model.Repository
@@ -82,7 +81,6 @@ type PullChromeCounts struct {
 	Blockers []components.Blocker
 }
 
-// PullDetailData holds template data for the pull request detail page.
 type PullDetailData struct {
 	BasePage
 	PullChromeCounts
@@ -115,8 +113,7 @@ type PullDetailData struct {
 	// HeadBranchAction is what the merged pull request's card offers the viewer: "delete" or "restore" the head
 	// branch, or "" for neither.
 	HeadBranchAction string
-	// PendingCount is how many comments the viewer holds in their pending review.
-	PendingCount int
+	PendingCount     int
 	// ReviewThreads lists, per review ID, the threads that review published.
 	ReviewThreads map[int64][]ReviewThreadItem
 	// UnresolvedThreads ends the timeline of an open pull request; nil otherwise.
@@ -137,7 +134,6 @@ type PullCommitsData struct {
 	Unavailable bool
 }
 
-// CheckRun is one workflow Run on a pull request's head commit with its Jobs.
 type CheckRun struct {
 	Title      string
 	Status     string
@@ -183,10 +179,8 @@ type PullFilesData struct {
 	FileThreads map[string][]RenderedThread
 	// DetachedThreads are on files no longer in the diff, rendered above the first file.
 	DetachedThreads []RenderedThread
-	// Unresolved counts the pull request's unresolved threads.
-	Unresolved int
-	// PendingCount is how many comments the viewer holds in their pending review.
-	PendingCount int
+	Unresolved      int
+	PendingCount    int
 	// FileViews is the signed-in viewer's mark on each file by display path; anonymous viewers have none.
 	FileViews map[string]service.FileViewState
 	// Conflicts holds the paths both branches changed, the ones the merge box lists, by path.
@@ -221,7 +215,6 @@ type PullNewData struct {
 	Preview *PullCompareData
 }
 
-// PullLabelSidebarData holds template data for the PR label sidebar HTMX fragment.
 type PullLabelSidebarData struct {
 	Owner      string
 	RepoName   string
@@ -231,7 +224,6 @@ type PullLabelSidebarData struct {
 	CanWrite   bool
 }
 
-// PullAssigneeSidebarData holds template data for the PR assignee sidebar HTMX fragment.
 type PullAssigneeSidebarData struct {
 	Owner         string
 	RepoName      string
@@ -253,7 +245,6 @@ func ThreadKeyOf(t model.PullReviewThread) LineCommentKey {
 	return LineCommentKey{Side: t.DiffSide, Path: t.Path, Line: t.Line}
 }
 
-// PlacedThreads is where each thread of a pull request renders on the Files tab.
 type PlacedThreads struct {
 	OnLine   map[LineCommentKey][]RenderedThread
 	OnFile   map[string][]RenderedThread
@@ -296,7 +287,6 @@ func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThre
 	return out
 }
 
-// ThreadFragData holds template data for one review thread's HTMX fragment.
 type ThreadFragData struct {
 	Owner        string
 	RepoName     string
@@ -320,7 +310,6 @@ type ThreadFragData struct {
 	PendingCount int
 }
 
-// WithPending sets the viewer's pending comment count.
 func (d ThreadFragData) WithPending(n int) ThreadFragData {
 	d.PendingCount = n
 	return d
@@ -331,7 +320,7 @@ func CanReviewPull(pr *model.PullRequest, viewerID int64, canWrite bool) bool {
 	return viewerID != 0 && canWrite && pr.State == model.PRStateOpen && !pr.IsDraft
 }
 
-// NewThreadFragData fills a thread's fragment for a viewer; viewerID is zero when signed out.
+// viewerID is zero when signed out.
 func NewThreadFragData(owner, repoName string, pr *model.PullRequest, t RenderedThread, viewerID int64, canWrite bool) ThreadFragData {
 	return ThreadFragData{
 		Owner:        owner,
@@ -348,7 +337,6 @@ func NewThreadFragData(owner, repoName string, pr *model.PullRequest, t Rendered
 	}
 }
 
-// LineCommentFormFragData holds template data for the inline comment form HTMX fragment.
 type LineCommentFormFragData struct {
 	Owner      string
 	RepoName   string
@@ -375,7 +363,6 @@ func PullHeadLabel(p *model.PullRequest) string {
 	}
 }
 
-// PullCompareData is the comparison a new pull request would open with.
 type PullCompareData struct {
 	Owner    string
 	RepoName string
@@ -398,10 +385,8 @@ type PullCompareData struct {
 	Comparison *service.Comparison
 }
 
-// BranchListingMessage is shown when branches couldn't be listed.
 const BranchListingMessage = "The branches couldn't be loaded."
 
-// ReviewThreadItem is one line of a review's thread list on the Conversation tab.
 type ReviewThreadItem struct {
 	ID       int64
 	Path     string
@@ -445,7 +430,6 @@ func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.Pu
 	return out
 }
 
-// UnresolvedThreadItem is one row of the Conversation tab's list of open threads.
 type UnresolvedThreadItem struct {
 	ReviewThreadItem
 	Author     string
@@ -523,7 +507,6 @@ type DiffGap struct{ From, To, Delta int }
 
 func (g DiffGap) Len() int { return max(0, g.To-g.From+1) }
 
-// Split is the part of g one click in dir reveals and the part still hidden.
 func (g DiffGap) Split(dir string) (shown, rest DiffGap) {
 	if g.Len() <= DiffExpandStep || dir == "all" {
 		return g, DiffGap{From: 1, To: 0, Delta: g.Delta}
@@ -534,8 +517,8 @@ func (g DiffGap) Split(dir string) (shown, rest DiffGap) {
 	return DiffGap{g.From, g.From + DiffExpandStep - 1, g.Delta}, DiffGap{g.From + DiffExpandStep, g.To, g.Delta}
 }
 
-// DiffExpander is the row standing where a pull request's diff hides lines: the gap above a hunk, carrying the hunk's
-// header, or the gap after the last hunk, with no header.
+// Stands where a pull request's diff hides lines: the gap above a hunk, carrying the hunk's header, or the gap after the
+// last hunk, with no header.
 type DiffExpander struct {
 	Endpoint string
 	Layout   string // "unified" or "split"
@@ -551,10 +534,8 @@ type DiffExpander struct {
 	FocusDir string
 }
 
-// CanUp reports whether lines can be revealed upward from the hunk below the gap.
 func (e DiffExpander) CanUp() bool { return e.Header != "" }
 
-// CanDown reports whether lines can be revealed downward from the hunk above the gap.
 func (e DiffExpander) CanDown() bool { return e.Gap.From > 1 }
 
 func (e DiffExpander) Steps() int {
@@ -596,8 +577,7 @@ func (e DiffExpander) FocusKey(dir string) string {
 	return "expand:" + e.Layout + ":" + e.Path + ":" + e.Header + ":" + dir
 }
 
-// DiffExpansion is what one expand click swaps in for its row: the lines it reveals, with the rest of the gap's row
-// above them (expanding up) or below them (expanding down).
+// The rest of the gap's row goes above the revealed lines when expanding up and below them when expanding down.
 type DiffExpansion struct {
 	Layout string
 	Above  *DiffExpander
@@ -608,13 +588,11 @@ type DiffExpansion struct {
 	FocusKey string
 }
 
-// PullDiffExpandEndpoint is where a pull request's diff loads hidden lines from.
 func PullDiffExpandEndpoint(owner, repo string, number int) string {
 	return "/fragments/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(number) + "/expand"
 }
 
-// HunkGapAbove is the hidden run between hunk i and the one before it (or the file's start). It is empty when the
-// hunk starts at line 1, the only case where a hunk doesn't open with a context line.
+// Empty when the hunk starts at line 1, the only case where a hunk doesn't open with a context line.
 func HunkGapAbove(f service.FileDiff, i int) DiffGap {
 	if !expandable(f) {
 		return DiffGap{From: 1}
@@ -631,8 +609,7 @@ func HunkGapAbove(f service.FileDiff, i int) DiffGap {
 	return DiffGap{From: from, To: first.NewNum - 1, Delta: first.NewNum - first.OldNum}
 }
 
-// GapAfterHunks is the hidden run between the last hunk and the end of the file. A last hunk that doesn't close with a
-// context line ends at the end of the file.
+// A last hunk that doesn't close with a context line ends at the end of the file.
 func GapAfterHunks(f service.FileDiff) DiffGap {
 	if !expandable(f) || len(f.Hunks) == 0 {
 		return DiffGap{From: 1}

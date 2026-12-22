@@ -14,7 +14,6 @@ import (
 
 const totpPendingCookieName = "cz_totp_pending"
 
-// SetupTOTP handles POST /settings/security/setup.
 func (h *Handler) SetupTOTP(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -34,9 +33,7 @@ func (h *Handler) SetupTOTP(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings#security", http.StatusSeeOther)
 }
 
-// EnableTOTP handles POST /api/user/totp/enable (form: secret, code). On success
-// the freshly-generated backup codes are stashed in a short-lived cookie so the
-// settings page can show them exactly once.
+// The backup codes are stashed in a short-lived cookie so the settings page can show them exactly once.
 func (h *Handler) EnableTOTP(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -71,7 +68,6 @@ const (
 	totpDisableFormError = "#totp-disable-form-error"
 )
 
-// DisableTOTP handles POST /api/user/totp/disable (form: code).
 func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -96,7 +92,6 @@ func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/settings#security")
 }
 
-// VerifyTOTP handles POST /auth/2fa/verify (form: code, backup_code).
 func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 	next := r.FormValue("next")
 	loginURL := view.WithNext("/login", next)

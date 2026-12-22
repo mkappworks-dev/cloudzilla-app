@@ -7,12 +7,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/db"
 )
 
-// HealthStore answers readiness probes about the database.
 type HealthStore struct {
 	db *sql.DB
 }
 
-// NewHealthStore creates a HealthStore backed by the given database.
 func NewHealthStore(db *sql.DB) *HealthStore {
 	return &HealthStore{db: db}
 }

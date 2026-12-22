@@ -16,8 +16,7 @@ type Merge3Chunk struct {
 // middle is treated as wholly changed.
 const maxLCSCells = 4_000_000
 
-// Merge3 is a line-level three-way merge of head and other against their merge base. Lines keep their line endings, so
-// CRLF and a missing final newline survive. Adjacent conflicts stay separate hunks.
+// Lines keep their line endings, so CRLF and a missing final newline survive. Adjacent conflicts stay separate hunks.
 func Merge3(base, head, other string) []Merge3Chunk {
 	o, h, b := splitKeepNewlines(base), splitKeepNewlines(head), splitKeepNewlines(other)
 	mh, mb := lineMatches(o, h), lineMatches(o, b)

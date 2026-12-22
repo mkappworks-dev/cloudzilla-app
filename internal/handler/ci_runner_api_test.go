@@ -28,8 +28,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// runnerEnv is a CI push env with a workflow pushed whose Jobs need a label no other test uses, so a runner here
-// never claims another test's Job in the shared database.
+// The workflow's Jobs need a label no other test uses, so a runner here never claims another test's Job in the shared
+// database.
 type runnerEnv struct {
 	*ciPushEnv
 	label string
@@ -84,7 +84,6 @@ func wantCode(t *testing.T, rr *httptest.ResponseRecorder, want int) {
 	}
 }
 
-// registerRunner registers an instance runner (or one for repo when repo is not nil) with the env's label.
 func (e *runnerEnv) registerRunner(t *testing.T, repo *model.Repository, labels ...string) string {
 	t.Helper()
 	if len(labels) == 0 {
@@ -176,7 +175,6 @@ func TestRunnerAPI_FakeRunnerRunsAJobEndToEnd(t *testing.T) {
 	if got["ci/test"] != model.CommitStatusSuccess || got["ci/build"] != model.CommitStatusFailure {
 		t.Errorf("statuses = %v", got)
 	}
-	// A finished Job cannot be finished twice.
 	wantCode(t, e.call(t, http.MethodPost, jobPath(next.JobID, "finish"), token, runnerapi.FinishRequest{Result: "success"}), http.StatusConflict)
 }
 
@@ -189,11 +187,9 @@ func TestRunnerAPI_RegistrationTokenIsOneTimeAndTokensAreChecked(t *testing.T) {
 	wantCode(t, e.call(t, http.MethodPost, "/api/runner/register", "czreg_nope", body), http.StatusUnauthorized)
 	wantCode(t, e.call(t, http.MethodPost, "/api/runner/register", "", body), http.StatusUnauthorized)
 
-	// A registration token is not a runner token.
 	reg2, _ := e.svcs.CIRunner.CreateRegistrationToken(context.Background(), nil, e.r.owner.id)
 	wantCode(t, e.call(t, http.MethodPost, "/api/runner/claim", reg2, nil), http.StatusUnauthorized)
 	wantCode(t, e.call(t, http.MethodPost, "/api/runner/claim", "", nil), http.StatusUnauthorized)
-	// A user's session or token is not one either.
 	wantCode(t, e.call(t, http.MethodPost, "/api/runner/claim", e.r.owner.token, nil), http.StatusUnauthorized)
 
 	reg3, _ := e.svcs.CIRunner.CreateRegistrationToken(context.Background(), nil, e.r.owner.id)
@@ -290,7 +286,6 @@ func TestRunnerAPI_JobWithoutHeartbeatFailsAsRunnerLost(t *testing.T) {
 	token := e.registerRunner(t, nil)
 	spec := e.claim(t, token)
 
-	// A fresh lease is left alone.
 	if n, err := e.svcs.WorkflowRun.SweepLostJobs(context.Background(), timeNow()); err != nil || e.job(t, spec.JobID).Status != model.CIStatusRunning {
 		t.Fatalf("sweep took a live job: n=%d err=%v", n, err)
 	}
@@ -306,7 +301,6 @@ func TestRunnerAPI_JobWithoutHeartbeatFailsAsRunnerLost(t *testing.T) {
 	if run := e.run(t); run.Status != model.CIStatusFailure {
 		t.Errorf("run = %s, want failure", run.Status)
 	}
-	// The runner that comes back is told the job is gone.
 	wantCode(t, e.call(t, http.MethodPost, jobPath(spec.JobID, "finish"), token, runnerapi.FinishRequest{Result: "success"}), http.StatusConflict)
 }
 
@@ -371,7 +365,6 @@ func TestJobToken_CannotPush(t *testing.T) {
 			t.Errorf("%s %s = %d, want 403", tc.method, tc.path, rr.Code)
 		}
 	}
-	// A real push, with a pack, through the git client.
 	srv := httptest.NewServer(e.h)
 	defer srv.Close()
 	err := e.r.git.Push(&gogit.PushOptions{RemoteURL: srv.URL + e.r.path + ".git", Auth: &githttp.BasicAuth{Username: "cz-job", Password: spec.Token},
@@ -394,7 +387,6 @@ func TestJobToken_ReachesNoUserAPI(t *testing.T) {
 			t.Errorf("GET %s with a job token = %d, want 401 or 404", p, rr.Code)
 		}
 	}
-	// It is not a runner token either, so it cannot drive the runner API.
 	wantCode(t, e.call(t, http.MethodPost, jobPath(spec.JobID, "finish"), spec.Token, runnerapi.FinishRequest{Result: "success"}), http.StatusUnauthorized)
 }
 
@@ -445,7 +437,6 @@ func TestRunnerClient_SpeaksTheProtocolTheServerServes(t *testing.T) {
 		t.Fatalf("finish: %v", err)
 	}
 
-	// The checkout a runner does with the per-job token works against this server.
 	spec2, err := c.Claim(ctx, nil, 0)
 	if err != nil || spec2 == nil {
 		t.Fatalf("second claim = %+v, %v", spec2, err)

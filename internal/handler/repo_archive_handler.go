@@ -16,8 +16,8 @@ const (
 	deleteRepoFormError = "#delete-repo-form-error"
 )
 
-// confirmRepoName answers the request and returns false unless confirm_name is repoName.
-// An HTMX dialog names its error slot, where a toast would sit behind the backdrop.
+// Answers the request itself when it returns false. An HTMX dialog names its error slot, where a toast would sit behind the
+// backdrop.
 func confirmRepoName(w http.ResponseWriter, r *http.Request, repoName, slot string) bool {
 	if r.FormValue("confirm_name") == repoName {
 		return true

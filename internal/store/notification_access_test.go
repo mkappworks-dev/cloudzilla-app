@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// notifAccess is one private repository, offered to no one, and a user with no access to it yet.
 type notifAccess struct {
 	t                *testing.T
 	db               *sql.DB
@@ -39,7 +38,7 @@ func (e *notifAccess) exec(q string, args ...any) {
 	testutil.Exec(e.t, e.db, q, args...)
 }
 
-// org moves the repository to a new organization and returns its id.
+// Moves the repository to a new organization and returns the organization's id.
 func (e *notifAccess) org() int64 {
 	e.t.Helper()
 	var id int64
@@ -108,7 +107,7 @@ func (e *notifAccess) check(when string, repoListed bool, want ...int64) {
 func TestNotificationStore_InboxFollowsRepoAccess(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		// setup returns functions that give the user access and take it away.
+		// Returns functions that give the user access and take it away.
 		setup func(e *notifAccess) (grant, revoke func())
 	}{
 		{"collaborator", func(e *notifAccess) (func(), func()) {

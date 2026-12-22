@@ -16,7 +16,7 @@ import (
 	"strings"
 )
 
-// MiniChart draws values as bars; label is its text equivalent, as for Sparkline.
+// label is the text equivalent, as for Sparkline.
 func MiniChart(values []int, width, height int, label string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -229,7 +229,6 @@ func chartAttrs(label string) templ.Attributes {
 	return templ.Attributes{"role": "img", "aria-label": label}
 }
 
-// ChartSummary is a chart's text equivalent: what it counts, then its values oldest first.
 func ChartSummary(metric string, values []int) string {
 	parts := make([]string, len(values))
 	for i, v := range values {

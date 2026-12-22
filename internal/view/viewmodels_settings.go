@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// SettingsData holds template data for the user account settings page.
 type SettingsData struct {
 	BasePage
 	User                model.User
@@ -51,7 +50,6 @@ type SettingsData struct {
 	ConnectedAccountsNotice string
 }
 
-// OAuthAppsFragData holds template data for the OAuth apps list HTMX fragment.
 type OAuthAppsFragData struct {
 	Apps []model.OAuthApp
 	// Set only when rendering the create response: the store keeps a bcrypt hash, so this is the one chance to show it.
@@ -59,12 +57,10 @@ type OAuthAppsFragData struct {
 	NewClientID     string
 }
 
-// OAuthAuthorizationsFragData holds template data for the authorized OAuth apps HTMX fragment.
 type OAuthAuthorizationsFragData struct {
 	Authorizations []model.OAuthAuthorization
 }
 
-// NotificationsData holds template data for the notifications page.
 type NotificationsData struct {
 	BasePage
 	Groups []model.NotificationGroup
@@ -72,7 +68,7 @@ type NotificationsData struct {
 	Filter     string // "inbox", "unread", "read" or "saved"
 	Reason     string // a store.NotifReason* value, or empty for any
 	Repo       string // "owner/name", or empty for any
-	Text       string // search text
+	Text       string
 	FilterBar  components.ListFilterData
 	Page       int
 	TotalPages int
@@ -86,7 +82,6 @@ type NotificationsData struct {
 	All         service.NotifTabCounts // without the reason, repository and text
 }
 
-// AdminSettingsData holds template data for the admin settings page.
 type AdminSettingsData struct {
 	BasePage
 	Settings    []model.SiteSetting
@@ -100,7 +95,6 @@ type AdminSettingsData struct {
 	SigningKey  AdminSigningKeyFragData
 }
 
-// AdminSigningKeyFragData holds template data for the admin "Commit signing" section.
 type AdminSigningKeyFragData struct {
 	// Sealable is false when security.secret_key is unset.
 	Sealable bool
@@ -112,36 +106,27 @@ type AdminSigningKeyFragData struct {
 	CreatedAt   time.Time
 }
 
-// TermsData holds template data for the public terms page.
 type TermsData struct {
 	BasePage
 	HTML string
 }
 
-// AdminSettingsFragData holds template data for the admin settings HTMX fragment.
 type AdminSettingsFragData struct {
 	Settings []model.SiteSetting
 }
 
-// AdminInvitationsFragData holds template data for the admin invitations HTMX fragment.
 type AdminInvitationsFragData struct {
 	Invitations []model.Invitation
 }
 
-// SSHKeysFragData is used by the SSH keys fragment.
-// SSHKeysFragData holds template data for the SSH keys HTMX fragment.
 type SSHKeysFragData struct {
 	SSHKeys []model.SSHKey
 }
 
-// Tokens list fragment
-// TokensListFragData holds template data for the PAT list HTMX fragment.
 type TokensListFragData struct {
 	Tokens []model.AccessToken
 }
 
-// AuditLogData holds data for the admin audit log page.
-// AuditLogData holds template data for the audit log page.
 type AuditLogData struct {
 	BasePage
 	Entries    []model.AuditEntry
@@ -151,8 +136,6 @@ type AuditLogData struct {
 	PerPage    int
 }
 
-// SSOSettingsData is the view model for GET/POST /admin/sso.
-// SSOSettingsData holds template data for the SSO configuration page.
 type SSOSettingsData struct {
 	BasePage
 	LDAPConfig *model.SSOConfig
@@ -166,7 +149,6 @@ type SSOSettingsData struct {
 	Confirm         components.ConfirmFactors
 }
 
-// OAuthAuthorizeData holds template data for the OAuth authorization consent page.
 type OAuthAuthorizeData struct {
 	BasePage
 	App         model.OAuthApp
@@ -185,12 +167,10 @@ type AdminModeData struct {
 	TTL time.Duration
 }
 
-// SigningKeysFragData holds template data for the signing keys list, the page section and its HTMX fragment.
 type SigningKeysFragData struct {
 	GPGKeys []model.GPGKey
 	SSHKeys []model.SSHSigningKey
 	// VerifiedEmails holds the owner's verified addresses, lower-cased.
-	VerifiedEmails map[string]bool
-	// AuthFingerprints holds the fingerprints of the owner's SSH authentication keys.
+	VerifiedEmails   map[string]bool
 	AuthFingerprints map[string]bool
 }

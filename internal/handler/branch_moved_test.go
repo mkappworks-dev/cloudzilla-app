@@ -24,9 +24,8 @@ const branchMovedMsg = "branch was updated while saving; reload and try again"
 
 var raceAuthor = service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
 
-// raceRepo is a seeded repo whose bare git repo has main and feature (branched
-// from main's first commit). mainPushed and featurePushed are commits on top of
-// each tip that no branch points at yet: the pushes a test lands mid-request.
+// mainPushed and featurePushed are commits on top of each tip that no branch points at yet: the pushes a test lands
+// mid-request.
 type raceRepo struct {
 	seededRepo
 	gitDir                    string
@@ -260,8 +259,7 @@ func pushDuringStatusCheck(t *testing.T, db *sql.DB, git *gogit.Repository, bran
 	<-done
 }
 
-// seedCheckedRaceRepo is seedRaceRepo with main requiring the ci check, which
-// passed on feature's tip but not on the commit a test pushes onto it.
+// main requires the ci check, which passed on feature's tip but not on the commit a test pushes onto it.
 func seedCheckedRaceRepo(t *testing.T, db *sql.DB, reposRoot string) raceRepo {
 	t.Helper()
 	r := seedRaceRepo(t, db, reposRoot)

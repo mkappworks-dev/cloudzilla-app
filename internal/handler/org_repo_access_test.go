@@ -1,9 +1,5 @@
 package handler_test
 
-// Integration tests: access to an org repo comes from the org and explicit
-// repo roles, never from having created the repo. All tests require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -36,7 +32,6 @@ type orgRepoEnv struct {
 	gitRepo  *gogit.Repository
 }
 
-// newOrgRepoEnv has creator make a private org repo with one commit.
 func newOrgRepoEnv(t *testing.T) orgRepoEnv {
 	t.Helper()
 	ctx := context.Background()
@@ -87,8 +82,6 @@ func (e orgRepoEnv) gitRefs(t *testing.T, gitService, token string) (int, string
 	return rr.Code, rr.Body.String()
 }
 
-// wantNoAccess checks that git, the web page and the JSON API all treat the
-// repo as missing for token's user.
 func (e orgRepoEnv) wantNoAccess(t *testing.T, token string) {
 	t.Helper()
 	if code, body := e.gitRefs(t, "git-upload-pack", token); code != http.StatusNotFound || strings.Contains(body, e.head) {

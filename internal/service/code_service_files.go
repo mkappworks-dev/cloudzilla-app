@@ -51,8 +51,6 @@ var ErrFileChanged = errors.New("file changed on the branch")
 // Handlers answer 422 on the branch field.
 var ErrBranchExists = errors.New("branch already exists")
 
-// CleanFilePath returns p with surrounding slashes trimmed and backslashes
-// turned into slashes, or ErrInvalidFilePath when git couldn't check it out.
 func CleanFilePath(p string) (string, error) {
 	p = strings.Trim(strings.ReplaceAll(p, "\\", "/"), "/")
 	if p == "" {
@@ -79,7 +77,6 @@ type filePathError struct{ msg, reason string }
 func (e *filePathError) Error() string { return ErrInvalidFilePath.Error() + ": " + e.msg }
 func (e *filePathError) Unwrap() error { return ErrInvalidFilePath }
 
-// Upload limits for CommitFiles: per file, per batch and in all.
 const (
 	MaxUploadFiles      = 100
 	MaxUploadFileBytes  = 25 << 20
@@ -90,7 +87,7 @@ const (
 // Handlers answer 422.
 var ErrBatchInvalid = errors.New("upload refused")
 
-// BatchProblem is one reason an upload was refused. Path is the file as the uploader named it, "" for the batch.
+// Path is the file as the uploader named it, "" for the batch.
 type BatchProblem struct {
 	Path, Reason string
 }
@@ -102,7 +99,6 @@ func (p BatchProblem) String() string {
 	return p.Path + " " + p.Reason
 }
 
-// BatchInvalidError lists every problem found with an upload, so one refusal names them all.
 type BatchInvalidError struct {
 	Problems []BatchProblem
 }
@@ -119,23 +115,19 @@ func (e *BatchInvalidError) Unwrap() error { return ErrBatchInvalid }
 
 func batchInvalid(problems ...BatchProblem) error { return &BatchInvalidError{Problems: problems} }
 
-// UploadedFile is one file of an upload: its path in the repository and a way to read it. CommitFiles opens each in
-// turn and closes it before opening the next.
+// CommitFiles opens each in turn and closes it before opening the next.
 type UploadedFile struct {
 	Path string
 	Open func() (io.ReadCloser, error)
 }
 
-// RefUpdate is a branch a web commit moved; Old is zero when the commit
-// created the branch.
+// Old is zero when the commit created the branch.
 type RefUpdate struct {
 	Branch   string
 	Old, New plumbing.Hash
 }
 
-// CommitFile commits content to filePath on branch, creating the branch if it
-// does not yet exist (e.g. the first commit in an empty repo). It refuses a
-// path git couldn't check out with ErrInvalidFilePath.
+// It creates the branch if it does not yet exist, as for the first commit in an empty repo.
 func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, filePath string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
 	filePath, err := CleanFilePath(filePath)
 	if err != nil {
@@ -162,8 +154,7 @@ func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, f
 	return s.commitToBranch(ctx, repo, branch, parent, rootTreeHash, author, message)
 }
 
-// CommitFileOnNewBranch is CommitFile onto a new branch, newBranch, started at the tip of branch. A taken or invalid
-// name is ErrBranchExists or gitref.ErrInvalidName.
+// newBranch starts at the tip of branch. A taken or invalid name is ErrBranchExists or gitref.ErrInvalidName.
 func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, filePath string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
@@ -191,15 +182,13 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message)
 }
 
-// CommitFiles commits files to branch as one commit, creating the branch as CommitFile does. A file already on the
-// branch is replaced. Paths, and their collisions with the branch's files and folders, are checked before any file is
-// opened, and a bad batch is one *BatchInvalidError; a failure after that still moves no ref.
+// Paths, and their collisions with the branch's files and folders, are checked before any file is opened, and a bad
+// batch is one *BatchInvalidError; a failure after that still moves no ref.
 func (s *CodeService) CommitFiles(ctx context.Context, owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
 	return s.commitFiles(ctx, owner, repoName, branch, "", files, author, message)
 }
 
-// CommitFilesOnNewBranch is CommitFiles onto a new branch, newBranch, started at the tip of branch. A taken or
-// invalid name is ErrBranchExists or gitref.ErrInvalidName.
+// newBranch starts at the tip of branch. A taken or invalid name is ErrBranchExists or gitref.ErrInvalidName.
 func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
@@ -207,7 +196,7 @@ func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, owner, repoNam
 	return s.commitFiles(ctx, owner, repoName, branch, newBranch, files, author, message)
 }
 
-// commitFiles is CommitFiles, committing onto newBranch when it is set.
+// An empty newBranch commits to branch itself.
 func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
 	paths, err := CleanUploadPaths(files)
 	if err != nil {
@@ -262,8 +251,7 @@ func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, 
 	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message)
 }
 
-// CleanUploadPaths cleans every file's path, refusing a bad one, a path listed twice, and a path that is a file in one
-// entry and a folder in another, as one *BatchInvalidError. CommitFiles runs it first.
+// Every problem comes back in one *BatchInvalidError. CommitFiles runs it first.
 func CleanUploadPaths(files []UploadedFile) ([]string, error) {
 	switch {
 	case len(files) == 0:
@@ -302,8 +290,7 @@ func CleanUploadPaths(files []UploadedFile) ([]string, error) {
 	return paths, nil
 }
 
-// branchCollisions names each path that is a folder on the branch where the upload puts a file, or a file (or symlink
-// or submodule) where it puts a folder, each once. A nil base is an empty branch.
+// A nil base is an empty branch.
 func branchCollisions(repo *gogit.Repository, base *object.Tree, paths []string) ([]BatchProblem, error) {
 	if base == nil {
 		return nil, nil
@@ -366,8 +353,7 @@ func branchCollisions(repo *gogit.Repository, base *object.Tree, paths []string)
 	return problems, nil
 }
 
-// ReplacedFiles returns the given paths that hold a file on branch, so a commit of them would replace it. A path a
-// commit would refuse is left out: the submit names those with a reason.
+// A path a commit would refuse is left out: the submit names those with a reason.
 func (s *CodeService) ReplacedFiles(ctx context.Context, owner, repoName, branch string, paths []string) ([]string, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -440,7 +426,6 @@ func branchBase(repo *gogit.Repository, branch string) (*object.Commit, *object.
 	return branchTipTree(repo, branch)
 }
 
-// branchTipTree is branch's tip commit and its tree; a missing branch is ErrRefNotFound.
 func branchTipTree(repo *gogit.Repository, branch string) (*object.Commit, *object.Tree, error) {
 	tip, err := branchTipCommit(repo, branch)
 	if err != nil {
@@ -460,8 +445,7 @@ func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	// Point HEAD at the branch only when it is missing or detached — i.e. the
-	// repo had no commits before this one.
+	// HEAD is missing or detached only when the repo had no commits before this one.
 	if headRef, hErr := repo.Storer.Reference(plumbing.HEAD); hErr != nil || headRef.Type() == plumbing.HashReference {
 		if err := repo.Storer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, branchRef)); err != nil {
 			return RefUpdate{}, fmt.Errorf("set symbolic HEAD: %w", err)
@@ -470,7 +454,6 @@ func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository
 	return upd, nil
 }
 
-// commitNewBranch commits rootHash on parent and points the new branch newBranch at it.
 func (s *CodeService) commitNewBranch(ctx context.Context, repo *gogit.Repository, newBranch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string) (RefUpdate, error) {
 	commitHash, err := s.writeCommit(ctx, repo, parent, rootHash, author, message)
 	if err != nil {
@@ -493,7 +476,6 @@ func IsEditableText(s string) bool {
 	return utf8.ValidString(s) && strings.Count(s, "\r") == strings.Count(s, "\r\n")
 }
 
-// BranchFile is a file on a branch's tip, as GetBranchFile reads it.
 type BranchFile struct {
 	SHA      string
 	Mode     filemode.FileMode
@@ -579,9 +561,8 @@ func (s *CodeService) EditFile(ctx context.Context, owner, repoName, branch, old
 	return s.editFile(ctx, owner, repoName, branch, "", oldPath, newPath, baseSHA, content, author, message)
 }
 
-// EditFileOnNewBranch is EditFile that commits onto a new branch, newBranch,
-// started at the current tip of branch, so the commit sits on the latest
-// history. A taken or invalid name is ErrBranchExists or gitref.ErrInvalidName.
+// newBranch starts at the current tip of branch, so the commit sits on the latest history. A taken or invalid name is
+// ErrBranchExists or gitref.ErrInvalidName.
 func (s *CodeService) EditFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
@@ -608,7 +589,6 @@ func (s *CodeService) FreeBranchName(ctx context.Context, owner, repoName, prefi
 	}
 }
 
-// BranchExists reports whether branch names a branch.
 func (s *CodeService) BranchExists(ctx context.Context, owner, repoName, branch string) (bool, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -621,7 +601,7 @@ func (s *CodeService) BranchExists(ctx context.Context, owner, repoName, branch 
 	return err == nil, err
 }
 
-// editFile is EditFile, committing onto newBranch when it is set.
+// An empty newBranch commits to branch itself.
 func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
 	// A pushed path CleanFilePath would rewrite, such as one with a backslash,
 	// must not be renamed by an edit that leaves the path field alone.
@@ -757,8 +737,7 @@ func (s *CodeService) commitOnto(ctx context.Context, repo *gogit.Repository, br
 	return RefUpdate{Branch: branchRef.Short(), Old: oldTip, New: commitHash}, nil
 }
 
-// writeCommit stores a commit of tree on top of parent (nil for a root commit)
-// without moving any ref.
+// parent is nil for a root commit. No ref moves.
 func (s *CodeService) writeCommit(ctx context.Context, repo *gogit.Repository, parent *object.Commit, tree plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
 	var parentHashes []plumbing.Hash
 	if parent != nil {
@@ -813,7 +792,6 @@ func insertEntry(repo *gogit.Repository, base *object.Tree, dir string, segments
 	return hash, err
 }
 
-// treeLeaf is a file insertEntries places at segments.
 type treeLeaf struct {
 	segments []string
 	entry    object.TreeEntry
@@ -941,8 +919,7 @@ func pathCollision(p string, mode filemode.FileMode) error {
 	return fmt.Errorf("%w: %s is a %s", ErrPathCollision, p, kind)
 }
 
-// ArchiveZip streams a zip of the repo tree at ref into w. Files are prefixed
-// "<repo>-<ref>/" so the archive expands into a single folder.
+// Files are prefixed "<repo>-<ref>/" so the archive expands into a single folder.
 func (s *CodeService) ArchiveZip(ctx context.Context, owner, repoName, ref string, w io.Writer) error {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -993,18 +970,14 @@ func (s *CodeService) ArchiveZip(ctx context.Context, owner, repoName, ref strin
 	return zw.Close()
 }
 
-// maxFileList caps the recursive file listing fed to the "Go to file" finder.
+// Caps the listing behind the "Go to file" finder, so it stays responsive on large repos.
 const maxFileList = 2000
 
-// ListAllFiles returns every file path in the tree at ref, capped at
-// maxFileList so the "Go to file" finder stays responsive on large repos.
 func (s *CodeService) ListAllFiles(ctx context.Context, owner, repoName, ref string) ([]string, error) {
 	files, _, err := s.ListAllFilesTruncated(ctx, owner, repoName, ref)
 	return files, err
 }
 
-// ListAllFilesTruncated is ListAllFiles that also reports whether the tree
-// holds more files than the cap.
 func (s *CodeService) ListAllFilesTruncated(ctx context.Context, owner, repoName, ref string) ([]string, bool, error) {
 	return s.listFiles(ctx, owner, repoName, ref, maxFileList)
 }
@@ -1046,8 +1019,7 @@ func (s *CodeService) listFiles(ctx context.Context, owner, repoName, ref string
 	return files, false, nil
 }
 
-// CommitCount returns the commit count reachable from ref. It walks the full
-// history — treat as best-effort on large repos.
+// It walks the full history, so treat it as best-effort on large repos.
 func (s *CodeService) CommitCount(ctx context.Context, owner, repoName, ref string) (int, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -1072,7 +1044,6 @@ func (s *CodeService) CommitCount(ctx context.Context, owner, repoName, ref stri
 	return count, nil
 }
 
-// textChunk is a gogitdiff.Chunk over a run of lines.
 type textChunk struct {
 	content string
 	op      gogitdiff.Operation
@@ -1081,9 +1052,7 @@ type textChunk struct {
 func (c textChunk) Content() string           { return c.content }
 func (c textChunk) Type() gogitdiff.Operation { return c.op }
 
-// DiffContent diffs oldContent at oldPath against newContent at newPath in the
-// shape commit and pull request pages render. It reads no repository and
-// highlights nothing, so the lines carry no HTML.
+// It reads no repository and highlights nothing, so the lines carry no HTML.
 func (s *CodeService) DiffContent(ctx context.Context, oldPath, newPath string, oldContent, newContent []byte) FileDiff {
 	fd := FileDiff{OldPath: oldPath, NewPath: newPath}
 	var chunks []gogitdiff.Chunk

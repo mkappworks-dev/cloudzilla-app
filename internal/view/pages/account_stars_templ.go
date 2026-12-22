@@ -178,7 +178,7 @@ func AccountStars(data view.AccountStarsData) templ.Component {
 	})
 }
 
-// StarsView is the part of /stars an unstar re-renders: the chips, the rows and the pager.
+// The part of /stars an unstar re-renders.
 func StarsView(data view.AccountStarsData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -394,7 +394,7 @@ func starsChip(label, href string, active bool) templ.Component {
 	})
 }
 
-// starsUnstarButton unstars fullName; return tells the handler to answer with the list at that address.
+// return tells the handler to answer with the list at that address.
 func starsUnstarButton(fullName, returnURL string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -446,7 +446,6 @@ func starsUnstarButton(fullName, returnURL string) templ.Component {
 	})
 }
 
-// StarsUnstarSwap answers an unstar from /stars: the list without the row, and the subnav with the new count.
 func StarsUnstarSwap(data view.AccountStarsData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

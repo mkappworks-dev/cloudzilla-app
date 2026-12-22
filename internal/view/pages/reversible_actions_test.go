@@ -18,7 +18,6 @@ const (
 	filledGreen = "bg-success-fill"
 )
 
-// buttonTag returns the opening tag of the first <button> that satisfies match.
 func buttonTag(t *testing.T, out string, match func(tag string) bool) string {
 	t.Helper()
 	for _, tag := range regexp.MustCompile(`<button[^>]*>`).FindAllString(out, -1) {

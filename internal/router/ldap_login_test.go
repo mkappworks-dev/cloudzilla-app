@@ -25,8 +25,7 @@ var ldapBindSuccess = []byte{0x30, 0x0c, 0x02, 0x01, 0x01, 0x61, 0x07, 0x0a, 0x0
 // ldapBindRejected is ldapBindSuccess with resultCode invalidCredentials (49).
 var ldapBindRejected = []byte{0x30, 0x0c, 0x02, 0x01, 0x01, 0x61, 0x07, 0x0a, 0x01, 0x31, 0x04, 0x00, 0x04, 0x00}
 
-// fakeLDAPAnswering starts a server that answers every simple bind with
-// response, whatever the DN and password, and returns its address.
+// Answers every simple bind with response, whatever the DN and password.
 func fakeLDAPAnswering(t *testing.T, response []byte) (host, port string) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -52,14 +51,11 @@ func fakeLDAPAnswering(t *testing.T, response []byte) (host, port string) {
 	return host, port
 }
 
-// enableLDAP points the instance's LDAP config at a fake server for the rest
-// of the test, then restores the config that was there before.
 func enableLDAP(t *testing.T, svc *service.Services, db *sql.DB) {
 	t.Helper()
 	enableLDAPWith(t, svc, db, ldapBindSuccess)
 }
 
-// enableLDAPWith is enableLDAP with a fake that answers every bind with response.
 func enableLDAPWith(t *testing.T, svc *service.Services, db *sql.DB, response []byte) {
 	t.Helper()
 	ctx := context.Background()
@@ -81,8 +77,6 @@ func enableLDAPWith(t *testing.T, svc *service.Services, db *sql.DB, response []
 	}
 }
 
-// seedLDAPUser seeds a user linked to an LDAP identity and returns the user's
-// ID and LDAP uid.
 func seedLDAPUser(t *testing.T, db *sql.DB, suffix string) (id int64, uid string) {
 	t.Helper()
 	id = testutil.SeedUser(t, db, suffix)

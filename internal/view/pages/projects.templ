@@ -192,8 +192,8 @@ templ Projects(data view.ProjectsData) {
 	}
 }
 
-// projectMenu is the menu of a project row and of the board itself. It keeps the permanent Delete one step away on every
-// width, after the everyday actions. afterDelete is a script: a list reloads, a board has no page left and goes to one.
+// Keeps the permanent Delete one step away on every width, after the everyday actions. afterDelete is a script: a list
+// reloads, a board has no page left and goes to one.
 templ projectMenu(owner, repo string, p model.Project, triggerClass, afterDelete string) {
 	{{ id, name := p.ID, p.Name }}
 	@components.DropdownMenu() {
@@ -246,7 +246,7 @@ templ projectMenu(owner, repo string, p model.Project, triggerClass, afterDelete
 	}
 }
 
-// editProjectDialog is shared by every projectMenu on the page: a menu's Edit item fills it through the edit-project event.
+// Shared by every projectMenu on the page: a menu's Edit item fills it through the edit-project event.
 templ editProjectDialog(owner, repoName string) {
 	@components.Dialog("edit-project-dialog") {
 		<form

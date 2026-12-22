@@ -1,9 +1,5 @@
 package handler_test
 
-// Integration tests: only a repo's owner grants, changes or removes the admin
-// role, while admin collaborators still manage readers and writers. All tests
-// require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"errors"
@@ -54,7 +50,6 @@ func (e collabEnv) remove(as signedInUser, userID int64) *httptest.ResponseRecor
 	return requestAPI(e.router, http.MethodDelete, "/api/repos"+e.repo.path+"/collaborators?user_id="+strconv.FormatInt(userID, 10), as.token)
 }
 
-// roleOf returns userID's role on the repo, or "" without one.
 func (e collabEnv) roleOf(t *testing.T, userID int64) string {
 	t.Helper()
 	var role string
@@ -163,9 +158,7 @@ func removeButtonFor(userID int64) string {
 	return "/collaborators?user_id=" + strconv.FormatInt(userID, 10) + `"`
 }
 
-// renderCollaborators returns the collaborator list as viewer sees it in the
-// fragment an HTMX add swaps in, which makes writer a writer, and on the
-// settings page.
+// Keyed by where the list shows: the fragment an HTMX add swaps in, which makes writer a writer, and the settings page.
 func (e collabEnv) renderCollaborators(t *testing.T, viewer, writer signedInUser) map[string]string {
 	t.Helper()
 	form := url.Values{"username": {writer.name}, "role": {"writer"}, "password": {collabPassword}}

@@ -88,8 +88,6 @@ func (h *Handler) PageActivity(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// activityPageURL builds an /activity link preserving the scope filter,
-// omitting defaults (filter=all, page=1) for clean URLs.
 func activityPageURL(filter string, page int) string {
 	q := url.Values{}
 	if filter != "" && filter != "all" {

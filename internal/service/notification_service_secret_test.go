@@ -18,8 +18,6 @@ type secretNotifFixture struct {
 	writer, teamAdmin, teamWriter, memb int64
 }
 
-// orgRepoFixture builds an org repo with an org owner, an admin collaborator, a writer, a member, and one team
-// granted admin and one granted write.
 func orgRepoFixture(t *testing.T) secretNotifFixture {
 	t.Helper()
 	e := newNotifAccessEnv(t)

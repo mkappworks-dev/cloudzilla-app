@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// requirePullRequest flags a rule on pattern in r's repo.
 func (r editRepo) requirePullRequest(t *testing.T, pattern string) {
 	t.Helper()
 	testutil.Exec(t, r.db,

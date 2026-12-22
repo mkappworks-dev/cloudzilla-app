@@ -10,14 +10,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// workflowLogResponse is a window of a Job's log. Complete means the Job is over, so a reader that has caught up can
-// stop polling.
+// Complete means the Job is over, so a reader that has caught up can stop polling.
 type workflowLogResponse struct {
 	model.WorkflowLogPage
 	Complete bool `json:"complete"`
 }
 
-// GetWorkflowJobLog handles GET /api/repos/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/logs?offset=&limit=.
 // A viewer who can't read the repo gets the 404 of a missing repo.
 func (h *Handler) GetWorkflowJobLog(w http.ResponseWriter, r *http.Request) {
 	_, _, job, visible, ok := h.readableJob(r)
@@ -54,7 +52,6 @@ func queryInt(r *http.Request, key string, def int) (int, error) {
 	return strconv.Atoi(v)
 }
 
-// DownloadWorkflowJobLog handles GET /{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log: the whole log as text.
 func (h *Handler) DownloadWorkflowJobLog(w http.ResponseWriter, r *http.Request) {
 	_, _, job, _, ok := h.readableJob(r)
 	if !ok {
@@ -69,8 +66,7 @@ func (h *Handler) DownloadWorkflowJobLog(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-// GetWorkflowJobLogSearch handles GET /api/repos/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/logs/search?q=&case=&limit=:
-// the lines of the whole log that hold q. A viewer who can't read the repo gets the 404 of a missing repo.
+// A viewer who can't read the repo gets the 404 of a missing repo.
 func (h *Handler) GetWorkflowJobLogSearch(w http.ResponseWriter, r *http.Request) {
 	_, _, job, visible, ok := h.readableJob(r)
 	if !ok {

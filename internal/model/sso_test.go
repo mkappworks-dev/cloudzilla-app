@@ -44,7 +44,6 @@ func TestSSOConfig_Ready(t *testing.T) {
 	}
 }
 
-// The settings page lists what's missing in the order its fields appear.
 func TestSSOMissingSettings(t *testing.T) {
 	for _, tc := range []struct {
 		provider string

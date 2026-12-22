@@ -15,7 +15,6 @@ import (
 
 const renamePassword = "rename-password"
 
-// renameRouter serves a repo whose bare dir exists, which a rename moves.
 func renameRouter(t *testing.T, db *sql.DB, repo seededRepo) http.Handler {
 	t.Helper()
 	root := t.TempDir()
@@ -25,7 +24,7 @@ func renameRouter(t *testing.T, db *sql.DB, repo seededRepo) http.Handler {
 	return pageRouter(newPageHandlerAt(t, db, root))
 }
 
-// withPassword gives the repo's owner a password, which the rename's step-up asks for.
+// The rename's step-up asks for the owner's password.
 func withPassword(t *testing.T, db *sql.DB, repo seededRepo) seededRepo {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(renamePassword), bcrypt.MinCost)

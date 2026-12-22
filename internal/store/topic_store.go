@@ -9,13 +9,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// TopicStore provides database operations for repository topic tags.
 type TopicStore struct{ db *sql.DB }
 
-// NewTopicStore creates a TopicStore backed by the given database.
 func NewTopicStore(db *sql.DB) *TopicStore { return &TopicStore{db: db} }
 
-// SetTopics replaces all topics for a repo atomically.
 func (s *TopicStore) SetTopics(ctx context.Context, repoID int64, names []string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -57,7 +54,6 @@ func (s *TopicStore) SetTopics(ctx context.Context, repoID int64, names []string
 	return nil
 }
 
-// ListByRepo returns all topics for a repository.
 func (s *TopicStore) ListByRepo(ctx context.Context, repoID int64) ([]model.Topic, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT t.id, t.name FROM topics t
@@ -72,7 +68,6 @@ func (s *TopicStore) ListByRepo(ctx context.Context, repoID int64) ([]model.Topi
 	return scanTopics(rows)
 }
 
-// ListByRepoIDs batch-fetches topics for multiple repos. Returns a map of repoID → topics.
 func (s *TopicStore) ListByRepoIDs(ctx context.Context, repoIDs []int64) (map[int64][]model.Topic, error) {
 	if len(repoIDs) == 0 {
 		return map[int64][]model.Topic{}, nil
@@ -148,7 +143,6 @@ func (s *TopicStore) CountReposByTopic(ctx context.Context, topicName string) (i
 	return count, nil
 }
 
-// PopularNames lists the topic names on the most public repositories, most used first, leaving out except.
 func (s *TopicStore) PopularNames(ctx context.Context, except string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT t.name

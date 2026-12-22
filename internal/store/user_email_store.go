@@ -15,7 +15,7 @@ var ErrTooManyEmails = errors.New("too many additional email addresses")
 
 const userEmailsEmailLowerKey = "user_emails_email_lower_key"
 
-// UserEmailStore keeps the addresses beside users.email and their verification link tokens by SHA-256.
+// Keeps the addresses beside users.email and their verification link tokens by SHA-256.
 type UserEmailStore struct {
 	db *sql.DB
 }
@@ -24,9 +24,8 @@ func NewUserEmailStore(database *sql.DB) *UserEmailStore {
 	return &UserEmailStore{db: database}
 }
 
-// Add claims email for userID and stores tokenHash as its only link. The users row lock serializes one user's
-// adds, so the cap and the cooldown cannot be raced past; a taken address (primary or additional, any case)
-// is ErrEmailTaken.
+// tokenHash becomes the address's only link. The users row lock serializes one user's adds, so the cap and the cooldown
+// cannot be raced past; a taken address (primary or additional, any case) is ErrEmailTaken.
 func (s *UserEmailStore) Add(ctx context.Context, userID int64, email, tokenHash string, ttl, cooldown time.Duration, max int) (*model.UserEmail, string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -95,7 +94,6 @@ func (s *UserEmailStore) List(ctx context.Context, userID int64) ([]model.UserEm
 	return out, rows.Err()
 }
 
-// Remove reports whether userID owned the row; its tokens go with it.
 func (s *UserEmailStore) Remove(ctx context.Context, userID, id int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM user_emails WHERE id = $1 AND user_id = $2`, id, userID)
 	if err != nil {
@@ -105,7 +103,6 @@ func (s *UserEmailStore) Remove(ctx context.Context, userID, id int64) (bool, er
 	return n > 0, err
 }
 
-// Lookup reports what consuming tokenHash now would do, without consuming it.
 func (s *UserEmailStore) Lookup(ctx context.Context, tokenHash string) (model.EmailVerificationLink, error) {
 	var expired, used bool
 	var link model.EmailVerificationLink
@@ -128,7 +125,7 @@ func (s *UserEmailStore) Lookup(ctx context.Context, tokenHash string) (model.Em
 	return link, nil
 }
 
-// Consume verifies the address behind tokenHash. The row is returned only when the result is EmailVerificationVerified.
+// The row is returned only when the result is EmailVerificationVerified.
 func (s *UserEmailStore) Consume(ctx context.Context, tokenHash string) (model.EmailVerificationState, *model.UserEmail, string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

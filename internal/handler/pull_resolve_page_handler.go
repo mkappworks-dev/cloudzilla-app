@@ -14,9 +14,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PagePullResolveConflicts renders the in-browser conflict resolver for a writer on an open same-repository pull
-// request with conflicts the page can express. Anyone else, or a pull request with nothing to resolve, is sent back to
-// the pull request, which says what to do instead.
+// Anyone but a writer, or a pull request with nothing to resolve here, is sent back to the pull request, which says what to
+// do instead.
 func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

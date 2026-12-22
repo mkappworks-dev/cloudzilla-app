@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests for the Security tab: alert list, alert page and the close, reopen and allow actions. All tests
-// require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -75,7 +72,7 @@ func newSecurityFixture(t *testing.T, private bool) securityFixture {
 	}
 }
 
-// record stores a finding on the fixture's commit and returns the alert number; kind is found or blocked.
+// kind is found or blocked.
 func (f securityFixture) record(t *testing.T, typ, value, kind string, line int) *model.SecretScanAlert {
 	t.Helper()
 	finding := secretscan.Finding{Type: typ, Value: value, Line: line}

@@ -3,8 +3,7 @@ package service
 import "context"
 import "github.com/go-git/go-git/v5/plumbing/object"
 
-// PullCommits returns commits reachable from head but not from base, in
-// reverse-chronological order, with signature verdicts.
+// Newest first, with signature verdicts.
 func (s *CodeService) PullCommits(ctx context.Context, owner, repoName, base, head string) ([]CommitSummary, error) {
 	commits, err := s.pullCommitObjects(ctx, owner, repoName, base, head)
 	if err != nil {

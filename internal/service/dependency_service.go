@@ -23,7 +23,7 @@ func NewDependencyService(dep *store.DependencyStore, code *CodeService) *Depend
 	return &DependencyService{dep: dep, code: code}
 }
 
-const maxManifestSize int64 = 1 << 20 // 1 MiB
+const maxManifestSize int64 = 1 << 20
 
 func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repository) error {
 	type manifest struct {
@@ -91,7 +91,7 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 	return s.dep.Replace(ctx, repo.ID, &model.DependencyScan{CommitSHA: sha, Branch: repo.DefaultBranch}, all)
 }
 
-// Scan returns the commit the repo's dependency rows were read from, or nil when none is recorded.
+// Returns nil when no scan is recorded.
 func (s *DependencyService) Scan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
 	return s.dep.GetScan(ctx, repoID)
 }
@@ -105,7 +105,7 @@ func hasPackageMgr(deps []model.RepoDependency, mgr string) bool {
 	return false
 }
 
-// manifestCandidates lists the root files that feed each package manager, in the order ParseAndStore reads them.
+// Each list is in the order ParseAndStore reads the files.
 var manifestCandidates = map[string][]string{
 	"go":       {"go.mod"},
 	"npm":      {"package.json"},
@@ -139,12 +139,10 @@ func (s *DependencyService) ManifestPaths(ctx context.Context, repo *model.Repos
 	return out
 }
 
-// unsupportedManifests are root files of ecosystems the dependency graph doesn't read yet.
 var unsupportedManifests = []string{
 	"pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "Package.swift", "mix.exs", "pubspec.yaml",
 }
 
-// UnsupportedManifest names the first known manifest of an unsupported ecosystem in the default branch root, or "".
 func (s *DependencyService) UnsupportedManifest(ctx context.Context, repo *model.Repository) string {
 	tree, err := s.code.GetTree(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch, "")
 	if err != nil {
@@ -195,7 +193,6 @@ var npmExactRe = regexp.MustCompile(`^=?\s*v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?
 // pep440PinRe is the version text after "==" (or "===", whose third "=" is left on) that names one release.
 var pep440PinRe = regexp.MustCompile(`^=?\s*[0-9A-Za-z][0-9A-Za-z.!+_-]*$`)
 
-// pep440Pinned reports whether a requirement's operator and version, as written, name one exact release.
 func pep440Pinned(op, ver string) bool {
 	ver = strings.TrimSpace(ver)
 	return (op == "==" || op == "===") && !strings.Contains(ver, "*") && pep440PinRe.MatchString(ver)

@@ -1,8 +1,5 @@
 package router_test
 
-// Generic package upload and download through the router, the way curl and CI use them. Requires TEST_DATABASE_DSN
-// and skips otherwise.
-
 import (
 	"bytes"
 	"crypto/sha256"
@@ -46,7 +43,6 @@ func newGenericEnvWith(t *testing.T, mutate func(*config.Config)) *genericEnv {
 	return &genericEnv{registryEnv: e, root: root}
 }
 
-// objects is how many stored objects the backend holds.
 func (e *genericEnv) objects(t *testing.T) int {
 	t.Helper()
 	n := 0
@@ -79,7 +75,7 @@ func (e *genericEnv) downloadURL(repo, name, version, filename string) string {
 	return "/" + e.owner + "/" + repo + "/packages/generic/" + name + "/" + version + "/" + filename
 }
 
-// put is `curl -u user:token -T` when basic is true, otherwise a Bearer upload.
+// basic is how `curl -u user:token -T` authenticates; otherwise a Bearer upload.
 func (e *genericEnv) put(target, pat string, basic bool, body []byte) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPut, target, bytes.NewReader(body))
 	switch {
@@ -128,7 +124,7 @@ func TestGenericUploadDownloadRoundTrip(t *testing.T) {
 		t.Fatalf("upload response = %+v, want sha256 %s size %d", file, want, len(body))
 	}
 
-	// Public repository, so an anonymous download works.
+	// The repository is public, so an anonymous download works.
 	dl := e.get(e.downloadURL("pub", "tool", "1.0.0", "tool.tar.gz"), "", false)
 	if dl.Code != http.StatusOK {
 		t.Fatalf("anonymous download = %d, want 200", dl.Code)
@@ -372,7 +368,6 @@ func TestGenericListDetailAndDelete(t *testing.T) {
 		}
 	}
 
-	// A reader can't delete; a writer can.
 	if r := e.del(base+"/generic/tool/1.0.0/a.bin", e.readerPAT); r.Code != http.StatusForbidden && r.Code != http.StatusNotFound {
 		t.Errorf("stranger-ish delete = %d, want 403 or 404", r.Code)
 	}

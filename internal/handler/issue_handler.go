@@ -60,8 +60,7 @@ func (h *Handler) ListIssues(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, issues)
 }
 
-// listStateParam reads ?state, which is one of allowed or "all" (the default, returned as ""). It answers a 400 itself
-// for anything else.
+// "all", the default, is returned as "". Answers a 400 itself for anything not allowed.
 func listStateParam(w http.ResponseWriter, r *http.Request, allowed ...string) (string, bool) {
 	state := r.URL.Query().Get("state")
 	if state == "" || state == "all" {
@@ -146,7 +145,6 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, issue)
 }
 
-// announceIssueOpened fires the "issues" webhook and records the activity event, both off the request path.
 func (h *Handler) announceIssueOpened(claims middleware.Claims, repo *model.Repository, owner, repoName string, issue *model.Issue) {
 	go h.Services.Webhook.Dispatch(repo.ID, "issues", h.Services.Webhook.IssuePayload("opened", *repo, *issue))
 	repoID := repo.ID
@@ -220,8 +218,7 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, issue)
 }
 
-// SubmitIssueState handles POST /api/repos/{owner}/{repo}/issues/{number}/state, the composer's Close and Reopen with
-// JavaScript off, and answers with the issue page at the new timeline event.
+// The composer's Close and Reopen with JavaScript off.
 func (h *Handler) SubmitIssueState(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -272,7 +269,6 @@ func (h *Handler) SubmitIssueState(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/"+owner+"/"+repoName+"/issues/"+strconv.Itoa(issue.Number)+anchor, http.StatusSeeOther)
 }
 
-// PinIssue handles PATCH /api/repos/{owner}/{repo}/issues/{number}/pin
 func (h *Handler) PinIssue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -343,7 +339,6 @@ func (h *Handler) PinIssue(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// LockIssue handles PATCH /api/repos/{owner}/{repo}/issues/{number}/lock
 func (h *Handler) LockIssue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

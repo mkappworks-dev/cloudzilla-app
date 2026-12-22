@@ -16,8 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
-// uploadArtifacts archives each `artifacts:` path out of the Job's container and posts it. Every entry is tried, and
-// the error names the ones that failed.
 func (e *Executor) uploadArtifacts(ctx context.Context, d docker, spec *runnerapi.JobSpec, container string) error {
 	var failed []string
 	for _, a := range spec.Artifacts {
@@ -81,8 +79,8 @@ func (e *Executor) uploadArtifact(ctx context.Context, d docker, spec *runnerapi
 	return e.API.UploadArtifact(ctx, spec.JobID, spec.Token, name, size, tmp)
 }
 
-// zipTar rewrites the tar stream of `docker cp` as a zip. Only directories and regular files are kept: a symlink in an
-// artifact would point out of the archive when it is unpacked.
+// Only directories and regular files are kept: a symlink in an artifact would point out of the archive when it is
+// unpacked.
 func zipTar(r io.Reader, w io.Writer) error {
 	zw := zip.NewWriter(w)
 	tr := tar.NewReader(r)

@@ -1,7 +1,5 @@
 package main
 
-// Integration tests for the reset-2fa command. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"context"

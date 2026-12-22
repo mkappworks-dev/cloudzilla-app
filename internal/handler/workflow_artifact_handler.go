@@ -19,9 +19,9 @@ func workflowArtifactURL(owner, repo string, runNumber int, id int64) string {
 	return "/" + owner + "/" + repo + "/actions/runs/" + strconv.Itoa(runNumber) + "/artifacts/" + strconv.FormatInt(id, 10)
 }
 
-// readableRun resolves {owner}/{repo}/runs/{number} for a viewer. A refusal writes nothing: the caller sends one 404,
-// which for the web routes is the same whatever the cause, so a private repo can't be told from a missing one.
-// repoVisible says the viewer could read the repo, so a JSON caller may then say which part was missing.
+// A refusal writes nothing: the caller sends one 404, which for the web routes is the same whatever the cause, so a private
+// repo can't be told from a missing one. repoVisible says the viewer could read the repo, so a JSON caller may then say
+// which part was missing.
 func (h *Handler) readableRun(r *http.Request) (repo *model.Repository, run *model.WorkflowRun, repoVisible, ok bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {
@@ -38,7 +38,7 @@ func (h *Handler) readableRun(r *http.Request) (repo *model.Repository, run *mod
 	return repo, run, true, true
 }
 
-// readableJob is readableRun plus the Job, which must belong to the Run.
+// The Job must belong to the Run.
 func (h *Handler) readableJob(r *http.Request) (repo *model.Repository, run *model.WorkflowRun, job *model.WorkflowJob, repoVisible, ok bool) {
 	repo, run, repoVisible, ok = h.readableRun(r)
 	if !ok {
@@ -55,8 +55,8 @@ func (h *Handler) readableJob(r *http.Request) (repo *model.Repository, run *mod
 	return repo, run, job, true, true
 }
 
-// notFoundJSON is the API's 404: "repo not found" for anything a viewer who can't read the repo asks, so private and
-// missing repos look alike, and "not found" for a missing Run or Job in a repo they can read.
+// "repo not found" for anything a viewer who can't read the repo asks, so private and missing repos look alike, and "not
+// found" for a missing Run or Job in a repo they can read.
 func notFoundJSON(w http.ResponseWriter, repoVisible bool) {
 	if repoVisible {
 		writeError(w, http.StatusNotFound, "not found")
@@ -65,8 +65,7 @@ func notFoundJSON(w http.ResponseWriter, repoVisible bool) {
 	writeError(w, http.StatusNotFound, "repo not found")
 }
 
-// setDownloadHeaders is the release-asset rule set: private, never cached by a shared cache, and inert if a browser
-// opens it.
+// The release-asset rule set: private, never cached by a shared cache, and inert if a browser opens it.
 func setDownloadHeaders(w http.ResponseWriter, filename string) {
 	hd := w.Header()
 	hd.Set("Cache-Control", "private, no-cache")
@@ -76,7 +75,6 @@ func setDownloadHeaders(w http.ResponseWriter, filename string) {
 	hd.Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 }
 
-// ListWorkflowArtifacts handles GET /api/repos/{owner}/{repo}/actions/runs/{number}/artifacts.
 func (h *Handler) ListWorkflowArtifacts(w http.ResponseWriter, r *http.Request) {
 	repo, run, visible, ok := h.readableRun(r)
 	if !ok {
@@ -98,9 +96,8 @@ func (h *Handler) ListWorkflowArtifacts(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, list)
 }
 
-// DownloadWorkflowArtifact handles GET and HEAD /{owner}/{repo}/actions/runs/{number}/artifacts/{id}. Read access is
-// checked on every request, and every refusal, including an unreadable repo, is the same 404 so a private repo's
-// artifacts can't be told from missing ones.
+// Read access is checked on every request, and every refusal, including an unreadable repo, is the same 404 so a private
+// repo's artifacts can't be told from missing ones.
 func (h *Handler) DownloadWorkflowArtifact(w http.ResponseWriter, r *http.Request) {
 	repo, run, _, ok := h.readableRun(r)
 	if !ok {

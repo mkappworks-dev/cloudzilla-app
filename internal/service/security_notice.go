@@ -11,8 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// notifySecurityChange mails userID about a change to how their account signs
-// in, in the background: the change already happened, so a failure is only logged.
+// Mails in the background: the change already happened, so a failure is only logged.
 func notifySecurityChange(email *EmailService, users *store.UserStore, userID int64, kind string, compose func(username string) (subject, body string)) {
 	if email == nil {
 		return
@@ -26,8 +25,7 @@ func notifySecurityChange(email *EmailService, users *store.UserStore, userID in
 	})
 }
 
-// sendSecurityNotice is notifySecurityChange in the foreground, for callers
-// such as the CLI that exit before a background send would finish.
+// In the foreground, for callers such as the CLI that exit before a background send would finish.
 func sendSecurityNotice(ctx context.Context, email *EmailService, users *store.UserStore, userID int64, compose func(username string) (subject, body string)) error {
 	if email == nil {
 		return nil

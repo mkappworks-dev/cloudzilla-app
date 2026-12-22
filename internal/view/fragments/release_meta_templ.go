@@ -16,11 +16,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// ReleaseEditFormID is the form the title input joins from outside the notes card, so one Save covers both.
+// The title input joins this form from outside the notes card, so one Save covers both.
 const ReleaseEditFormID = "release-edit-form"
 
-// ReleaseTitleSection is the title, tag and status with an Edit button, or in edit mode just the input: the notes
-// card's form owns Save and Cancel. oob swaps the section in with the response of the combined save.
+// In edit mode this is just the input: the notes card's form owns Save and Cancel. oob swaps the section in with the
+// response of the combined save.
 func ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status string, canWrite, editing, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

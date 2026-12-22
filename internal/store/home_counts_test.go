@@ -1,13 +1,11 @@
 package store_test
 
-// Integration tests for the account count helpers; skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"fmt"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -48,7 +46,6 @@ func TestRepoStore_CountForUser(t *testing.T) {
 
 	suffix := testutil.UniqueSuffix(t)
 
-	// alice owns 2 live repos + 1 soft-deleted; bob owns 1.
 	for i, name := range []string{"a1", "a2"} {
 		_, err := db.ExecContext(ctx,
 			`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -112,7 +109,6 @@ func TestPullStore_CountOpenAssignedTo(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// alice authors every PR but is assigned to none.
 	var openPR, closedPR int64
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch)
@@ -136,7 +132,6 @@ func TestPullStore_CountOpenAssignedTo(t *testing.T) {
 		t.Fatalf("insert closed pr: %v", err)
 	}
 
-	// bob is assigned to one open PR and one closed PR.
 	for _, id := range []int64{openPR, closedPR} {
 		if _, err := db.ExecContext(ctx,
 			`INSERT INTO pull_assignees (pull_id, user_id) VALUES ($1, $2)`,
@@ -191,7 +186,6 @@ func TestIssueStore_CountOpenAssignedTo(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// alice authors every issue but is assigned to none.
 	var open1, closed3 int64
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO issues (repo_id, number, author_id, title, body, state)
@@ -215,7 +209,6 @@ func TestIssueStore_CountOpenAssignedTo(t *testing.T) {
 		t.Fatalf("insert issue3: %v", err)
 	}
 
-	// bob is assigned to one open issue and one closed issue.
 	for _, id := range []int64{open1, closed3} {
 		if _, err := db.ExecContext(ctx,
 			`INSERT INTO issue_assignees (issue_id, user_id) VALUES ($1, $2)`,

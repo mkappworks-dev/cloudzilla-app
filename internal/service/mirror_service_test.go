@@ -58,7 +58,6 @@ func newMirrorEnvOn(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int
 	return e
 }
 
-// addRepo seeds a repo, under a new owner, with an empty bare repo on disk.
 func (e mirrorEnv) addRepo(t *testing.T) (repoID, ownerID int64, git *gogit.Repository) {
 	t.Helper()
 	suffix := testutil.UniqueSuffix(t)
@@ -87,7 +86,6 @@ func (e mirrorEnv) mirror(t *testing.T, url string, token []byte) *model.RepoMir
 	return got
 }
 
-// refs maps every branch and tag, plus any other ref, to its hash; HEAD to its target.
 func refs(t *testing.T, git *gogit.Repository) map[string]string {
 	t.Helper()
 	iter, err := git.Storer.IterReferences()

@@ -25,7 +25,6 @@ type RenderedLineComment struct {
 	HasOriginal bool
 }
 
-// RenderedThread is a review thread with its comments in posting order.
 type RenderedThread struct {
 	model.PullReviewThread
 	Comments []RenderedLineComment
@@ -33,9 +32,7 @@ type RenderedThread struct {
 	Detached bool
 }
 
-// HasPublished is true when some comment of the thread is visible to everyone.
-// CountUnresolved counts open threads in total and by path. A thread holding only the viewer's pending comments
-// isn't open for anyone else yet, so it isn't counted.
+// A thread holding only the viewer's pending comments isn't open for anyone else yet, so it isn't counted.
 func CountUnresolved(threads []model.PullReviewThread, comments []model.PullLineComment) (map[string]int, int) {
 	published := map[int64]bool{}
 	for _, c := range comments {
@@ -78,9 +75,8 @@ type BasePage struct {
 	RepoSwitcher  []RepoRef
 	// RepoSwitcherTotal counts every repo the switcher could list; RepoSwitcher holds at most SwitcherRenderCap.
 	RepoSwitcherTotal int
-	// OwnerContext is the user or org whose page is being viewed (e.g. `/{owner}`
-	// or `/{owner}/{repo}`). The topbar's workspace switcher labels its trigger
-	// with this name when set, falling back to the logged-in user otherwise.
+	// OwnerContext is the user or org whose page is being viewed; "" makes the topbar's workspace switcher fall back to the
+	// logged-in user.
 	OwnerContext string
 	// CIEnabled is ci.enabled; it hides the admin Runners tab.
 	CIEnabled bool
@@ -91,9 +87,8 @@ type BasePage struct {
 	CodeDark  string
 	// ShortcutsOff turns off single-key shortcuts; a signed-out viewer keeps them.
 	ShortcutsOff bool
-	// AvatarKey is the viewer's avatar, for the nav menu.
-	AvatarKey string
-	AdminMode *AdminModeInfo
+	AvatarKey    string
+	AdminMode    *AdminModeInfo
 	// Visit is the issue or pull request on screen, for the palette's recents; a repository page records itself.
 	Visit *PaletteVisit
 }
@@ -141,8 +136,7 @@ type RepoSubnavInfo struct {
 	ContentReadOnly bool
 	IsMirror        bool
 	// ShowActions shows the Actions tab: ci.enabled is on, and CI is on for the repo or it has Runs to read.
-	ShowActions bool
-	// Feature toggles — when false the corresponding tab is hidden.
+	ShowActions      bool
 	AllowIssues      bool
 	AllowDiscussions bool
 	AllowProjects    bool
@@ -179,18 +173,18 @@ type ExploreSubnavInfo struct {
 type HomeData struct {
 	BasePage
 	Repos          []model.Repository
-	TotalRepos     int           // authoritative count from DB (may exceed len(Repos) after future pagination)
-	RepoOpenPRs    map[int64]int // open PR count per repo ID; missing key → 0
+	TotalRepos     int
+	RepoOpenPRs    map[int64]int // missing key → 0
 	RepoSort       string        // "updated" | "name" | "created"
 	RepoFilter     string        // "all" | "sources" | "forks" | "templates"
 	Templates      []model.Repository
 	Stats          []components.StatItem
 	Heatmap        map[time.Time]int
-	HeatmapYear    int                     // calendar year shown in the commit heatmap
-	HeatmapTotal   int                     // commit total for HeatmapYear
-	HeatmapYears   []int                   // selectable years, most recent first
-	Attention      []service.AttentionItem // top 3 preview items
-	AttentionTotal int                     // total across all kinds
+	HeatmapYear    int
+	HeatmapTotal   int
+	HeatmapYears   []int
+	Attention      []service.AttentionItem
+	AttentionTotal int // across all kinds
 	Activity       []model.Event
 	LoadWarnings   []string
 }
@@ -198,7 +192,7 @@ type HomeData struct {
 type AttentionData struct {
 	BasePage
 	Items  []service.AttentionItem
-	Kind   string         // active filter: "all" | "mentions" | "reviews" | "assigned"
+	Kind   string         // "all" | "mentions" | "reviews" | "assigned"
 	Sort   string         // "overdue" | "newest" | "oldest"
 	Counts map[string]int // keys: "all", "mentions", "reviews", "assigned"
 	Total  int
@@ -210,7 +204,7 @@ type ActivityData struct {
 	Events      []model.Event
 	LoadFailed  bool           // feed query errored — render an error state, not the empty state
 	Filter      string         // "all" | "yours" | "watching"
-	ScopeCounts map[string]int // total events per scope, keyed "all"|"yours"|"watching"
+	ScopeCounts map[string]int // keyed "all"|"yours"|"watching"
 	Page        int
 	HasMore     bool
 	PrevURL     string
@@ -222,31 +216,29 @@ type ActivityData struct {
 type AccountReposData struct {
 	BasePage
 	Repos        []model.Repository
-	Filter       string         // "all" | "owned" | "collaborator" | "forks"
-	TypeCounts   map[string]int // repo count per type tab
-	Language     string         // selected language filter; "" = all
+	Filter       string // "all" | "owned" | "collaborator" | "forks"
+	TypeCounts   map[string]int
+	Language     string // "" = all
 	Languages    []string
 	Sort         string // "updated" | "name" | "stars" | "created"
 	StarCounts   map[int64]int
 	CommitCounts map[int64]int
 	Topics       map[int64][]model.Topic
 	UserID       int64
-	Total        int // repos owned or collaborated on, before filtering
+	Total        int // before filtering
 	Page         int
 	TotalPages   int
 
 	IncomingTransfers int
 }
 
-// AccountListTab is one scope tab of an account list: a link that sets a single @me qualifier.
 type AccountListTab struct {
 	Label    string
 	URL      string
 	Active   bool
-	CountKey string // key into Counts, "<scope>:<state>"
+	CountKey string // "<scope>:<state>"
 }
 
-// AccountListNav is what the account issue and pull request lists share around their rows.
 type AccountListNav struct {
 	Filter      components.ListFilterData
 	ScopeTabs   []AccountListTab
@@ -285,6 +277,6 @@ type AccountStarsData struct {
 	BasePage
 	Filter model.StarFilter
 	Stars  model.StarPage
-	// Languages are the chips: every language among the user's stars, whatever the filter.
+	// Every language among the user's stars, whatever the filter.
 	Languages []string
 }

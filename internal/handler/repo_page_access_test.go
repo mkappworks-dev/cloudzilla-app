@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: repo pages must not reveal a private repo to a viewer who
-// cannot read it. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -106,9 +103,8 @@ func TestGatedRepoPages_PublicRepoNonWriter_Forbidden(t *testing.T) {
 	}
 }
 
-// privateRepoFixture is a private repo with a.txt committed on main and one of
-// each sub-resource a page route can name, so a handler that loaded one before
-// the read check would answer differently from a missing repo.
+// Holds one of each sub-resource a page route can name, so a handler that loaded one before the read check would answer
+// differently from a missing repo.
 type privateRepoFixture struct {
 	app    http.Handler
 	repo   seededRepo
@@ -153,8 +149,7 @@ func seedPrivateRepoFixture(t *testing.T, db *sql.DB) privateRepoFixture {
 	}
 }
 
-// repoPageRoutes lists every route under /{owner}/{repo}, so a page added
-// without the read check fails the test below.
+// Lists every route under /{owner}/{repo}, so a page added without the read check fails the test below.
 func repoPageRoutes(t *testing.T, h http.Handler) []repoAPIRoute {
 	t.Helper()
 	var routes []repoAPIRoute
@@ -174,8 +169,8 @@ func (f privateRepoFixture) path(pattern, repoPath string) string {
 	return repoAPIPath(f.params.Replace(pattern), repoPath)
 }
 
-// pageResponse leaves out the repo path, which a response may echo back (the
-// sign-in redirect's next parameter does) without revealing anything.
+// Leaves out the repo path, which a response may echo back (the sign-in redirect's next parameter does) without revealing
+// anything.
 func pageResponse(rr *httptest.ResponseRecorder, repoPath string) string {
 	hide := strings.NewReplacer(repoPath, "{repo}", url.QueryEscape(repoPath), "{repo}")
 	return strconv.Itoa(rr.Code) + " " + hide.Replace(rr.Header().Get("Location")) + "\n" + hide.Replace(rr.Body.String())

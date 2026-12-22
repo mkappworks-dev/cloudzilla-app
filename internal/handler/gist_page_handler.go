@@ -14,7 +14,6 @@ import (
 
 const gistsPerPage = 50
 
-// PageGists renders the public gist explore page.
 func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 	page := 1
 	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p > 0 {
@@ -104,7 +103,6 @@ func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 	h.render(w, h.withAvatars(r, owners...), pages.Gists(data))
 }
 
-// PageGistNew renders the new gist form.
 func (h *Handler) PageGistNew(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	data := view.GistNewData{BasePage: basePage(r, h.Services)}
@@ -114,7 +112,6 @@ func (h *Handler) PageGistNew(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.GistNew(data))
 }
 
-// PageGistDetail renders a gist's detail page.
 func (h *Handler) PageGistDetail(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	claims, signedIn := middleware.ClaimsFromContext(ctx)
@@ -163,7 +160,6 @@ func (h *Handler) PageGistDetail(w http.ResponseWriter, r *http.Request) {
 	h.render(w, h.withAvatars(r, names...), pages.GistDetail(data))
 }
 
-// PageGistEdit renders the gist edit form.
 func (h *Handler) PageGistEdit(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	ctx := r.Context()

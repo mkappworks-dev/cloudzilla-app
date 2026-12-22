@@ -13,8 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// newGeneralSettingsRepo creates an initialized repo whose main tip also
-// carries a dev branch and a v1 tag.
 func newGeneralSettingsRepo(t *testing.T) (*service.RepoService, *model.Repository, int64, *gogit.Repository) {
 	t.Helper()
 	svc, ownerID, owner, root := newRepoSvc(t)

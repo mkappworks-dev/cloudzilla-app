@@ -15,8 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// tokenTable validates PATs and OAuth tokens from a map of raw token to user ID,
-// counting lookups.
 type tokenTable struct {
 	users   map[string]int64
 	lookups int
@@ -331,7 +329,6 @@ func TestValidatePAT_ReusesTheLimitersResult(t *testing.T) {
 	}
 }
 
-// registryTokens verifies "good-<id>" as a registry token for user id and anything else as invalid.
 type registryTokens struct{}
 
 func (registryTokens) VerifyToken(raw string) (*service.RegistryClaims, error) {

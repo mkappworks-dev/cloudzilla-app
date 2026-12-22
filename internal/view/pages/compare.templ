@@ -104,7 +104,6 @@ templ compareBranchSelect(id, label string, branches []service.BranchInfo, curre
 	</div>
 }
 
-// compareCreateRow offers Create pull request to a viewer who can write the head, and says why not to everyone else.
 templ compareCreateRow(data view.ComparePageData) {
 	if c := data.Preview.Comparison; c != nil && c.TotalCommits > 0 {
 		if data.CreateURL != "" {

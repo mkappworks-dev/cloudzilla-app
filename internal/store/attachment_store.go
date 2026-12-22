@@ -67,9 +67,8 @@ func (s *AttachmentStore) ListByRepo(ctx context.Context, repoID int64) ([]model
 	return collectAttachments(rows)
 }
 
-// referenced is true when a markdown body in the database holds the token.
-// Wiki pages live in git and aren't searched, so the editor offers no upload
-// there. A token is 128 random bits, so a substring match has no false hits.
+// Wiki pages live in git and aren't searched, so the editor offers no upload there. A token is 128 random bits,
+// so a substring match has no false hits.
 const referenced = `(
 	EXISTS (SELECT 1 FROM issues WHERE strpos(body, a.token) > 0)
 	OR EXISTS (SELECT 1 FROM comments WHERE strpos(body, a.token) > 0)
@@ -84,8 +83,6 @@ const referenced = `(
 	OR EXISTS (SELECT 1 FROM project_cards WHERE strpos(note, a.token) > 0)
 )`
 
-// ListSweepable returns up to limit attachments whose repo no longer exists,
-// or that were uploaded before cutoff and that no body references.
 func (s *AttachmentStore) ListSweepable(ctx context.Context, cutoff time.Time, limit int) ([]model.Attachment, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT a.token, a.repo_id, a.uploader_id, a.storage_key, a.content_type, a.size_bytes, a.created_at

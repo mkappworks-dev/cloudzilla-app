@@ -42,7 +42,6 @@ func TestReviewThreadsMigration_BackfillsOneThreadPerCommentStack(t *testing.T) 
 		testutil.Exec(t, d, `INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, created_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, pullID, repoID, author, name, path, side, line, body, at)
 	}
-	// One stack of two on a.go:3 (bob wrote the first), the same line on the left side, and another line.
 	insert(alice, "alice", "a.go", "right", 3, "reply", "2026-01-02")
 	insert(bob, "bob", "a.go", "right", 3, "starter", "2026-01-01")
 	insert(alice, "alice", "a.go", "left", 3, "left", "2026-01-03")

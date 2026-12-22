@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for repo handler. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -25,7 +23,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newRepoHandler builds a Handler with services needed by the repo handler.
 func newRepoHandler(t *testing.T, db *sql.DB) *handler.Handler {
 	t.Helper()
 	cfg := &config.Config{
@@ -47,7 +44,6 @@ func newRepoHandler(t *testing.T, db *sql.DB) *handler.Handler {
 	return handler.New(svc, cfg)
 }
 
-// repoAPIRouter wraps repo handler methods in a chi.Mux.
 func repoAPIRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Get("/api/repos", h.ListRepos)
@@ -57,19 +53,15 @@ func repoAPIRouter(h *handler.Handler) *chi.Mux {
 	return r
 }
 
-// repoAPIRouterWithAuth wraps the repo router in Auth middleware.
 func repoAPIRouterWithAuth(h *handler.Handler) http.Handler {
 	return middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(repoAPIRouter(h))
 }
 
-// repoCreateBody serializes repo creation fields into a JSON request buffer.
 func repoCreateBody(name, description string, private bool) *bytes.Buffer {
 	b, _ := json.Marshal(map[string]any{"name": name, "description": description, "private": private})
 	return bytes.NewBuffer(b)
 }
 
-// TestCreateRepo_NoAuth_401 verifies that POST /api/repos returns HTTP 401
-// when no Authorization header is provided.
 func TestCreateRepo_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newRepoHandler(t, db)
@@ -86,8 +78,6 @@ func TestCreateRepo_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestCreateRepo_ValidAuth_201 verifies that an authenticated user can create a
-// repository and receives HTTP 201 with the repo ID in the response.
 func TestCreateRepo_ValidAuth_201(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -233,8 +223,6 @@ func TestCreateRepo_DeletedAccountsTokenCannotCreateForTheNameHolder(t *testing.
 	}
 }
 
-// TestGetRepo_ExistingRepo_200 verifies that GET /api/repos/{owner}/{repo} returns
-// HTTP 200 with the repository details for a known owner/repo combination.
 func TestGetRepo_ExistingRepo_200(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -262,8 +250,6 @@ func TestGetRepo_ExistingRepo_200(t *testing.T) {
 	}
 }
 
-// TestGetRepo_UnknownRepo_404 verifies that GET /api/repos/{owner}/{repo} returns
-// HTTP 404 for a repository that does not exist.
 func TestGetRepo_UnknownRepo_404(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newRepoHandler(t, db)
@@ -278,8 +264,6 @@ func TestGetRepo_UnknownRepo_404(t *testing.T) {
 	}
 }
 
-// TestListUserRepos_ReturnsRepos verifies that GET /api/users/{username}/repos returns
-// HTTP 200 with a JSON array containing the user's repositories.
 func TestListUserRepos_ReturnsRepos(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

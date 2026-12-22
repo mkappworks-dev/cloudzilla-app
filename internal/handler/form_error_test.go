@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: form handlers must not echo store or driver errors. All
-// tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -110,8 +107,6 @@ func TestPageNewMilestoneSubmit_NumberTaken_GenericError(t *testing.T) {
 	assertContains(t, body, "Could not create the milestone")
 }
 
-// waitForLockWait returns once another session running a query that matches
-// pattern is blocked on a lock.
 func waitForLockWait(t *testing.T, db *sql.DB, pattern string) {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {

@@ -103,9 +103,7 @@ func TestUpdateRepoFeatures_HTMX_Saved_Redirects(t *testing.T) {
 
 var formTag = regexp.MustCompile(`<form[^>]*>`)
 
-// plainPostToastForm returns the first form that posts natively with a
-// data-toast. A form that also has hx-post keeps method="POST" only for when
-// scripts don't run, and htmx cancels its native submit.
+// A form that also has hx-post keeps method="POST" only for when scripts don't run, and htmx cancels its native submit.
 func plainPostToastForm(body string) string {
 	for _, f := range formTag.FindAllString(body, -1) {
 		if strings.Contains(f, `method="POST"`) && strings.Contains(f, "data-toast") && !strings.Contains(f, "hx-post=") {

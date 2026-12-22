@@ -1,8 +1,5 @@
 package service_test
 
-// Integration test for PullService.ListWithCIStatus.
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"os"
@@ -43,7 +40,6 @@ func seedBareRepo(t *testing.T, root, owner, name, branchName string) (*service.
 		t.Fatalf("create remote: %v", err)
 	}
 
-	// Force HEAD to point at "main" before the first commit.
 	mainRef := plumbing.NewSymbolicReference(plumbing.HEAD, plumbing.NewBranchReferenceName("main"))
 	if err := work.Storer.SetReference(mainRef); err != nil {
 		t.Fatalf("set HEAD to main: %v", err)

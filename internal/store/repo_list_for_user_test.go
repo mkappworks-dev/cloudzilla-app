@@ -1,13 +1,10 @@
 package store_test
 
-// Integration test for RepoStore.ListForUser. Requires TEST_DATABASE_DSN and
-// skips otherwise (via the shared openTestDB helper).
-
 import (
 	"context"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -31,7 +28,6 @@ func TestRepoStore_ListForUser(t *testing.T) {
 
 	suffix := testutil.UniqueSuffix(t)
 
-	// Repo A: owned by alice.
 	var repoA int64
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -41,7 +37,6 @@ func TestRepoStore_ListForUser(t *testing.T) {
 		t.Fatalf("insert repo A: %v", err)
 	}
 
-	// Repo B: owned by bob, alice collaborates on it.
 	var repoB int64
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -53,7 +48,6 @@ func TestRepoStore_ListForUser(t *testing.T) {
 
 	s := store.NewRepoStore(db)
 
-	// alice collaborates on repo B via a non-owner permission row.
 	if err := s.AddPermission(ctx, repoB, aliceID, "writer"); err != nil {
 		t.Fatalf("add collaborator permission: %v", err)
 	}

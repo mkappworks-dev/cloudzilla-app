@@ -17,7 +17,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// OrgPeopleTotal is the People heading's count; a member change on that tab sends it out of band.
+// A member change on the People tab sends it out of band.
 func OrgPeopleTotal(n int, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -724,7 +724,7 @@ func orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) templ
 	})
 }
 
-// OrgInviteMemberDialog adds a member by username; the added member appears in list, which the response replaces.
+// The response replaces list with the added member in it.
 func OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, list view.OrgMembersFragData, teams []model.Team) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1070,7 +1070,6 @@ func OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, li
 	})
 }
 
-// UsernameOptions is the body of a handle field's <datalist>.
 func UsernameOptions(names []string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1096,7 +1095,7 @@ func UsernameOptions(names []string) templ.Component {
 			var templ_7745c5c3_Var55 string
 			templ_7745c5c3_Var55, templ_7745c5c3_Err = templruntime.NewAttributeExpression(n).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/org_members.templ`, Line: 225, Col: 19}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/org_members.templ`, Line: 224, Col: 19}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var55)
 			if templ_7745c5c3_Err != nil {

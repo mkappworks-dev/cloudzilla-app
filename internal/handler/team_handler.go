@@ -21,7 +21,6 @@ const (
 	teamRepoFormError   = "#team-repo-form-error"
 )
 
-// orgForTeams loads the {org} and the caller, answering 401 or 404 itself otherwise.
 func (h *Handler) orgForTeams(w http.ResponseWriter, r *http.Request) (*model.Organization, middleware.Claims, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -36,7 +35,7 @@ func (h *Handler) orgForTeams(w http.ResponseWriter, r *http.Request) (*model.Or
 	return org, claims, true
 }
 
-// writeTeamError answers a refused team request: a form error for HTMX when slot is set, JSON otherwise.
+// A form error for HTMX when slot is set, JSON otherwise.
 func writeTeamError(w http.ResponseWriter, r *http.Request, slot string, err error) {
 	status, msg := http.StatusInternalServerError, "internal server error"
 	switch {

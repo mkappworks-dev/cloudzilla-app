@@ -9,8 +9,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 )
 
-// ClosingRef is an issue a closing keyword names. Owner and Repo are empty for
-// a bare "#N", which means the text's own repo.
+// Owner and Repo are empty for a bare "#N", which means the text's own repo.
 type ClosingRef struct {
 	Owner  string
 	Repo   string
@@ -21,8 +20,6 @@ type ClosingRef struct {
 // trailing \b rejects "#12abc" by backtracking into the digits and failing.
 var closingRefRe = regexp.MustCompile(`(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([A-Za-z0-9][A-Za-z0-9_-]*)/([A-Za-z0-9][A-Za-z0-9._-]*))?#(\d+)\b`)
 
-// ParseClosingRefs returns the issues text closes with keywords such as
-// "Fixes #12" or "closes owner/repo#12", once each, in order of appearance.
 func ParseClosingRefs(text string) []ClosingRef {
 	var out []ClosingRef
 	seen := map[string]bool{}
@@ -45,9 +42,7 @@ func ParseClosingRefs(text string) []ClosingRef {
 	return out
 }
 
-// ClosingRefsInMerge returns the closing references in the messages of the
-// commits merging headHash into base would bring in. Call it before the merge:
-// a fast-forward leaves nothing between the two afterwards.
+// Call it before the merge: a fast-forward leaves nothing between the two afterwards.
 func (s *CodeService) ClosingRefsInMerge(ctx context.Context, owner, repoName, base string, headHash plumbing.Hash) ([]ClosingRef, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

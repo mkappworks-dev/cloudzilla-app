@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for UserStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -16,8 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// openStoreDB opens the test database and registers a cleanup to close it.
-// Skips the test if TEST_DATABASE_DSN is not set.
 func openStoreDB(t *testing.T) *sql.DB {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_DSN")
@@ -35,8 +31,6 @@ func openStoreDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// TestUserStore_Create_AssignsID verifies that Create inserts a user and populates
-// the ID, CreatedAt, and UpdatedAt fields from the database RETURNING clause.
 func TestUserStore_Create_AssignsID(t *testing.T) {
 	db := openStoreDB(t)
 	s := store.NewUserStore(db)
@@ -62,8 +56,6 @@ func TestUserStore_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestUserStore_GetByID_ReturnsCorrectUser verifies that GetByID retrieves the correct
-// user record given a known ID.
 func TestUserStore_GetByID_ReturnsCorrectUser(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -82,8 +74,6 @@ func TestUserStore_GetByID_ReturnsCorrectUser(t *testing.T) {
 	}
 }
 
-// TestUserStore_GetByID_UnknownID_Error verifies that GetByID returns an error
-// for an ID that does not exist in the database.
 func TestUserStore_GetByID_UnknownID_Error(t *testing.T) {
 	db := openStoreDB(t)
 	s := store.NewUserStore(db)
@@ -93,8 +83,6 @@ func TestUserStore_GetByID_UnknownID_Error(t *testing.T) {
 	}
 }
 
-// TestUserStore_GetByUsername_ReturnsCorrectUser verifies that GetByUsername finds
-// a user by their exact username.
 func TestUserStore_GetByUsername_ReturnsCorrectUser(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -110,8 +98,6 @@ func TestUserStore_GetByUsername_ReturnsCorrectUser(t *testing.T) {
 	}
 }
 
-// TestUserStore_GetByUsername_Unknown_Error verifies that GetByUsername returns an error
-// when no user with that username exists.
 func TestUserStore_GetByUsername_Unknown_Error(t *testing.T) {
 	db := openStoreDB(t)
 	s := store.NewUserStore(db)
@@ -121,8 +107,6 @@ func TestUserStore_GetByUsername_Unknown_Error(t *testing.T) {
 	}
 }
 
-// TestUserStore_GetByEmail_ReturnsCorrectUser verifies that GetByEmail finds a user
-// by their email address.
 func TestUserStore_GetByEmail_ReturnsCorrectUser(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -138,8 +122,6 @@ func TestUserStore_GetByEmail_ReturnsCorrectUser(t *testing.T) {
 	}
 }
 
-// TestUserStore_GetByEmail_Unknown_Error verifies that GetByEmail returns an error
-// for an email address not in the database.
 func TestUserStore_GetByEmail_Unknown_Error(t *testing.T) {
 	db := openStoreDB(t)
 	s := store.NewUserStore(db)
@@ -149,8 +131,6 @@ func TestUserStore_GetByEmail_Unknown_Error(t *testing.T) {
 	}
 }
 
-// TestUserStore_Create_DuplicateUsername_Error verifies that inserting two users with
-// the same username violates the unique constraint and returns an error.
 func TestUserStore_Create_DuplicateUsername_Error(t *testing.T) {
 	db := openStoreDB(t)
 	s := store.NewUserStore(db)
@@ -169,7 +149,7 @@ func TestUserStore_Create_DuplicateUsername_Error(t *testing.T) {
 	})
 
 	u2 := &model.User{
-		Username:     "dupuser_" + suffix, // same username
+		Username:     "dupuser_" + suffix,
 		Email:        "dup2_" + suffix + "@test.invalid",
 		PasswordHash: "x",
 	}

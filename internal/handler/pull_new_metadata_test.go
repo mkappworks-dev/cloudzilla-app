@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedNewPRMetadata grants role to a PR opener and a would-be reviewer, and
-// adds one label to pick.
 func seedNewPRMetadata(t *testing.T, db *sql.DB, r raceRepo, role string) (labelID int64, reviewer, opener signedInUser) {
 	t.Helper()
 	reviewer, opener = seedSignedInUser(t, db), seedSignedInUser(t, db)
@@ -25,8 +23,6 @@ func seedNewPRMetadata(t *testing.T, db *sql.DB, r raceRepo, role string) (label
 	return labelID, reviewer, opener
 }
 
-// openPRWithMetadata submits the new-PR form as opener with a label and a
-// reviewer picked, and returns the label and review-request counts on the repo.
 func openPRWithMetadata(t *testing.T, db *sql.DB, api http.Handler, r raceRepo, opener signedInUser, labelID int64, reviewer string) (labels, reviewRequests int) {
 	t.Helper()
 	rr := postForm(t, api, opener.token, r.path+"/pulls/new", url.Values{

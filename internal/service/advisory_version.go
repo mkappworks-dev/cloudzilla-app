@@ -2,12 +2,11 @@ package service
 
 import "strings"
 
-// parsedVersion is a version under one ecosystem's order; compare is only called between versions of one scheme.
+// compare is only called between versions of one scheme.
 type parsedVersion interface {
 	compare(other parsedVersion) int
 }
 
-// versionScheme parses the versions of one ecosystem's order.
 type versionScheme struct {
 	parse func(string) (parsedVersion, bool)
 }

@@ -1,7 +1,5 @@
 package router_test
 
-// Blob uploads, pulls and mount over the /v2 wire protocol. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -29,7 +27,6 @@ func digestOf(b []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// req sends body to target with the given headers and returns the recorded response.
 func (e *registryEnv) req(method, target, auth string, body io.Reader, headers ...string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, target, body)
 	if auth != "" {
@@ -41,7 +38,7 @@ func (e *registryEnv) req(method, target, auth string, body io.Reader, headers .
 	return serve(e.h, r)
 }
 
-// pushMonolithic opens a session and commits data in one PUT, the way a small layer goes.
+// One PUT for the whole blob, the way a small layer goes.
 func (e *registryEnv) pushMonolithic(t *testing.T, auth, name string, data []byte) *httptest.ResponseRecorder {
 	t.Helper()
 	start := e.req(http.MethodPost, "/v2/"+name+"/blobs/uploads/", auth, nil)
@@ -51,7 +48,6 @@ func (e *registryEnv) pushMonolithic(t *testing.T, auth, name string, data []byt
 	return e.req(http.MethodPut, start.Header().Get("Location")+"?digest="+digestOf(data), auth, bytes.NewReader(data))
 }
 
-// objectCount counts the files the storage backend holds.
 func (e *registryEnv) objectCount(t *testing.T) int {
 	t.Helper()
 	n := 0
@@ -448,7 +444,6 @@ func TestBlobPull_NeedsALinkAndReadAccessOnEveryRequest(t *testing.T) {
 		t.Errorf("reader: got %d, want 200", rr.Code)
 	}
 
-	// A token granted while the Repository was readable stops working when it goes private.
 	anon := e.bearer(t, "", "repository:"+e.pubImage+":pull")
 	if rr := e.pushMonolithic(t, oauth, e.pubImage, data); rr.Code != http.StatusCreated {
 		t.Fatalf("push to pub: %d %s", rr.Code, rr.Body)
@@ -511,7 +506,7 @@ func TestBlobMount_CopiesALinkOnlyWhenTheSourceIsReadable(t *testing.T) {
 	}
 }
 
-// boundedReader serves n zero bytes and records the largest buffer the reader of it offered.
+// Serves zero bytes and records the largest buffer its caller offered.
 type boundedReader struct {
 	left   int64
 	maxBuf int

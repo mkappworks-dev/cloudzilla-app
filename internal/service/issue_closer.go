@@ -49,16 +49,13 @@ func (r closingRefResolver) resolve(ctx context.Context, refs []ClosingRef, cont
 	return out
 }
 
-// CloseActor is who an automatic close acts as. Targets, when set, are the
-// repositories and organizations the actor's token is limited to.
+// Targets, when set, are the repositories and organizations the actor's token is limited to.
 type CloseActor struct {
 	UserID   int64
 	Username string
 	Targets  []string
 }
 
-// IssueCloser closes issues that a merged PR or a pushed commit closes, with the
-// same side effects as a manual close.
 type IssueCloser struct {
 	resolver closingRefResolver
 	issues   *store.IssueStore
@@ -123,8 +120,7 @@ func (c *IssueCloser) CloseForPush(ctx context.Context, actor CloseActor, repo *
 	}
 }
 
-// fastForwardCommits returns the commits cmd adds, oldest first, or none when
-// cmd isn't a fast-forward.
+// Oldest first, or none when cmd isn't a fast-forward.
 func fastForwardCommits(gitRepo *gogit.Repository, cmd *packp.Command) ([]*object.Commit, error) {
 	oldCommit, err := gitRepo.CommitObject(cmd.Old)
 	if err != nil {

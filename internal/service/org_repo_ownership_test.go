@@ -22,8 +22,7 @@ func (e repoDirsEnv) coOwnedOrg(t *testing.T, ownerID, coOwnerID int64) *model.O
 	return org
 }
 
-// race runs both at once, each after a random delay of up to jitter so that
-// repeated rounds cover different interleavings.
+// Each starts after a random delay of up to jitter so that repeated rounds cover different interleavings.
 func race(jitter time.Duration, a, b func()) {
 	start := make(chan struct{})
 	var wg sync.WaitGroup

@@ -34,8 +34,7 @@ type CreateOptions struct {
 	afterRefs func(gitDir string)
 }
 
-// Create writes the archive to output ("-" is stdout). It builds in a temp
-// file beside output and renames at the end, so a failure leaves no partial
+// output "-" is stdout. It builds in a temp file beside output and renames at the end, so a failure leaves no partial
 // archive. The database is dumped before any repository is read.
 func Create(ctx context.Context, output string, stdout io.Writer, opts CreateOptions) (*Manifest, error) {
 	toStdout := output == "-"
@@ -190,8 +189,7 @@ func build(ctx context.Context, f *os.File, m *Manifest, opts CreateOptions, con
 	return err
 }
 
-// dumpDatabase spools pg_dump's output to a temp file: the tar header needs
-// the size before the data.
+// Spooled to a temp file: the tar header needs the size before the data.
 func dumpDatabase(ctx context.Context, tool string, connEnv []string, dir string) (*os.File, error) {
 	spool, err := os.CreateTemp(dir, ".cloudzilla-dump-*")
 	if err != nil {

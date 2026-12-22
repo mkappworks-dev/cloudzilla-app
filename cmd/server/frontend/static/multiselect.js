@@ -1,8 +1,5 @@
-// multiselect.js — the `multiSelect` Alpine component rendered by components.MultiSelect.
-//
-// `selected` is the list of chosen values (strings) and is x-modelable. Options are server
-// rendered ([role=option] with data-value and data-label); `extra` lists selected values the
-// options no longer offer.
+// `selected` is the list of chosen values (strings) and is x-modelable; `extra` lists selected values the options no longer
+// offer.
 (() => {
   const MAX_POPOVER_HEIGHT = 280;
   const EDGE = 8;

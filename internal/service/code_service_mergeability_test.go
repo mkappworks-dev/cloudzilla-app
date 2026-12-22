@@ -16,12 +16,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// mergeabilityTestRepo seeds a bare repo at <root>/<owner>/<name>.git via
-// a non-bare working repo + push, mirroring the helper pattern in
-// code_service_log_test.go and code_service_walk_test.go. The caller
-// drives the commits/branches against the returned worktree, then calls
-// pushAll to mirror refs into the bare repo (where production code reads
-// from). Returns (CodeService, work, workDir, bareDir).
+// Commit to the returned worktree, then pushBranch: production code reads only the bare repo. Returns (svc, work,
+// workDir, bareDir).
 func mergeabilityTestRepo(t *testing.T, owner, name string) (*CodeService, *gogit.Repository, string, string) {
 	t.Helper()
 	root := t.TempDir()
@@ -47,8 +43,6 @@ func mergeabilityTestRepo(t *testing.T, owner, name string) (*CodeService, *gogi
 	return NewCodeService(czconfig.GitConfig{ReposRoot: root}), work, workDir, bareDir
 }
 
-// commitFile writes content to relPath, stages it, and creates a commit.
-// Returns the commit hash.
 func commitFile(t *testing.T, work *gogit.Repository, workDir, relPath, content, msg string) plumbing.Hash {
 	t.Helper()
 	full := filepath.Join(workDir, relPath)
@@ -73,7 +67,6 @@ func commitFile(t *testing.T, work *gogit.Repository, workDir, relPath, content,
 	return h
 }
 
-// checkout switches the worktree to an existing branch.
 func checkout(t *testing.T, work *gogit.Repository, branch string) {
 	t.Helper()
 	wt, err := work.Worktree()
@@ -87,7 +80,6 @@ func checkout(t *testing.T, work *gogit.Repository, branch string) {
 	}
 }
 
-// createBranch creates a new branch off the current HEAD and switches to it.
 func createBranch(t *testing.T, work *gogit.Repository, branch string) {
 	t.Helper()
 	wt, err := work.Worktree()
@@ -102,7 +94,6 @@ func createBranch(t *testing.T, work *gogit.Repository, branch string) {
 	}
 }
 
-// pushBranch pushes a single local branch to the bare repo under the same name.
 func pushBranch(t *testing.T, work *gogit.Repository, branch string) {
 	t.Helper()
 	refspec := gitconfig.RefSpec("refs/heads/" + branch + ":refs/heads/" + branch)
@@ -114,9 +105,7 @@ func pushBranch(t *testing.T, work *gogit.Repository, branch string) {
 	}
 }
 
-// renameDefaultToMain switches the working repo's default branch from
-// go-git's PlainInit default (master) to main, so the first commit lives
-// on `main`.
+// PlainInit defaults to master.
 func renameDefaultToMain(t *testing.T, work *gogit.Repository) {
 	t.Helper()
 	headRef := plumbing.NewSymbolicReference(plumbing.HEAD, plumbing.NewBranchReferenceName("main"))
@@ -130,19 +119,15 @@ func TestMergeability_Clean(t *testing.T) {
 	svc, work, workDir, _ := mergeabilityTestRepo(t, "alice", "clean")
 	renameDefaultToMain(t, work)
 
-	// Initial commit on main.
 	commitFile(t, work, workDir, "README.md", "v0\n", "init")
 
-	// Branch off main → feature, add 2 commits modifying feature-only files.
 	createBranch(t, work, "feature")
 	commitFile(t, work, workDir, "feature_a.txt", "a\n", "feature: add a")
 	commitFile(t, work, workDir, "feature_b.txt", "b\n", "feature: add b")
 
-	// Back to main, add 1 commit modifying a different file.
 	checkout(t, work, "main")
 	commitFile(t, work, workDir, "main_only.txt", "m\n", "main: add main_only")
 
-	// Push both branches to the bare repo.
 	pushBranch(t, work, "main")
 	pushBranch(t, work, "feature")
 
@@ -172,14 +157,11 @@ func TestMergeability_Conflicts(t *testing.T) {
 	svc, work, workDir, _ := mergeabilityTestRepo(t, "alice", "conflict")
 	renameDefaultToMain(t, work)
 
-	// Initial commit on main with the contested file.
 	commitFile(t, work, workDir, "conflict.txt", "original\n", "init")
 
-	// Branch off main → feature, modify conflict.txt.
 	createBranch(t, work, "feature")
 	commitFile(t, work, workDir, "conflict.txt", "feature version\n", "feature: rewrite")
 
-	// Back to main, modify the same file differently.
 	checkout(t, work, "main")
 	commitFile(t, work, workDir, "conflict.txt", "main version\n", "main: rewrite")
 

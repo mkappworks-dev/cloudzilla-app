@@ -6,7 +6,7 @@ import (
 	"net/url"
 )
 
-// Branch holds the fields the table shows; Raw is the server's JSON for --json.
+// Raw is the server's JSON for --json.
 type Branch struct {
 	Name      string `json:"name"`
 	SHA       string `json:"sha"`

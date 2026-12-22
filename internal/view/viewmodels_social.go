@@ -17,15 +17,14 @@ type RenderedDiscussionReply struct {
 	ReplyToReplyID int64
 }
 
-// DiscussionThread is a top-level reply and the replies under it, each list oldest first.
+// Replies are oldest first.
 type DiscussionThread struct {
 	Root    RenderedDiscussionReply
 	Replies []RenderedDiscussionReply
 }
 
-// DiscussionThreads groups flat replies, oldest first, into threads. A reply whose root is missing becomes a thread of
-// its own rather than vanishing. A nested reply's "replied to" is its reply_to_id reply in the same thread, else the
-// root.
+// Expects replies oldest first. A reply whose root is missing becomes a thread of its own rather than vanishing. A nested
+// reply's "replied to" is its reply_to_id reply in the same thread, else the root.
 func DiscussionThreads(replies []RenderedDiscussionReply) []DiscussionThread {
 	var threads []DiscussionThread
 	at := map[int64]int{}
@@ -194,13 +193,12 @@ type SearchSuggestionsData struct {
 
 type TopicData struct {
 	BasePage
-	TopicName string
-	Repos     []model.RepositoryWithStats
-	Total     int
-	Sort      string
-	Page      int
-	HasNext   bool
-	// TotalPages lets the pager say "Page 1 of 3".
+	TopicName  string
+	Repos      []model.RepositoryWithStats
+	Total      int
+	Sort       string
+	Page       int
+	HasNext    bool
 	TotalPages int
 	// OtherTopics are popular topics to offer when this one has no repositories.
 	OtherTopics []string
@@ -243,7 +241,6 @@ type DependenciesData struct {
 	Advisories          DependencyAdvisorySummary
 }
 
-// DependencyAdvisorySummary is the page's advisory summary line, filter and feed notices.
 type DependencyAdvisorySummary struct {
 	// FeedLoaded is false until any advisory feed is synced; the page then shows a notice and no Advisories column.
 	FeedLoaded bool
@@ -262,7 +259,7 @@ type DependencyAdvisorySummary struct {
 	PageURL        string
 }
 
-// DependencyRevision is the commit the dependency rows were read from; a zero value means none is recorded.
+// A zero value means no commit is recorded.
 type DependencyRevision struct {
 	SHA       string
 	ShortSHA  string
@@ -315,7 +312,7 @@ type WikiPageData struct {
 	RevisionCount int
 }
 
-// WikiRevisionView is a wiki revision with the account its author address belongs to, "" when it matches none.
+// AuthorUsername is "" when the author address matches no account.
 type WikiRevisionView struct {
 	service.WikiRevision
 	AuthorUsername string
@@ -352,12 +349,10 @@ type WikiRevisionData struct {
 	ContentHTML string
 }
 
-// WikiPageURL is a wiki page's read view.
 func WikiPageURL(owner, repoName, slug string) string {
 	return "/" + owner + "/" + repoName + "/wiki/" + slug
 }
 
-// WikiSearchRefusal is the reason a wiki search was not run.
 type WikiSearchRefusal string
 
 const (

@@ -27,8 +27,7 @@ const (
 	attachmentSweepBatch    = 100
 )
 
-// AttachmentService stores images pasted into a repo's markdown. It does not
-// decide who may upload or read: callers check the repo first.
+// It does not decide who may upload or read: callers check the repo first.
 type AttachmentService struct {
 	attachments *store.AttachmentStore
 	backend     storage.Backend
@@ -89,8 +88,7 @@ func (s *AttachmentService) Open(ctx context.Context, a *model.Attachment) (io.R
 	return s.backend.Get(ctx, a.StorageKey)
 }
 
-// DeleteForRepo removes a repo's attachments for good. A failure to delete one
-// object leaves its row for the sweep to retry.
+// A failure to delete one object leaves its row for the sweep to retry.
 func (s *AttachmentService) DeleteForRepo(ctx context.Context, repoID int64) error {
 	list, err := s.attachments.ListByRepo(ctx, repoID)
 	if err != nil {
@@ -104,9 +102,8 @@ func (s *AttachmentService) DeleteForRepo(ctx context.Context, repoID int64) err
 	return nil
 }
 
-// Sweep deletes attachments of repos that no longer exist, and uploads older
-// than grace that no stored markdown references: ones never used, or whose
-// comment was edited or deleted. It returns how many it deleted.
+// Sweep deletes attachments of repos that no longer exist, and uploads older than grace that no stored markdown
+// references: ones never used, or whose comment was edited or deleted.
 func (s *AttachmentService) Sweep(ctx context.Context, grace time.Duration) (int, error) {
 	deleted := 0
 	for {
@@ -130,7 +127,6 @@ func (s *AttachmentService) Sweep(ctx context.Context, grace time.Duration) (int
 	}
 }
 
-// Run sweeps every hour until ctx ends.
 func (s *AttachmentService) Run(ctx context.Context) {
 	ticker := time.NewTicker(attachmentSweepInterval)
 	defer ticker.Stop()

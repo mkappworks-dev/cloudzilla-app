@@ -8,8 +8,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// notifySystem sends n to each of recipients except skipID (0 skips no one). notifications.actor_id is NOT NULL, so a
-// system event with no acting user uses each recipient as their own actor.
+// A skipID of 0 skips no one. notifications.actor_id is NOT NULL, so a system event with no acting user uses each
+// recipient as their own actor.
 func (s *NotificationService) notifySystem(ctx context.Context, repo *model.Repository, n model.Notification, recipients []int64, skipID int64) {
 	for _, uid := range recipients {
 		if uid == skipID {
@@ -31,8 +31,8 @@ func secretAlertsURL(repo model.Repository) string {
 	return fmt.Sprintf("/%s/%s/security/secrets", repo.OwnerName, repo.Name)
 }
 
-// NotifySecretAlert tells repo's admins that count findings were recorded, as one notification so a backfill sends a
-// digest rather than a flood. alert is the first of them and names the page when count is 1.
+// Sends one notification for all count findings, so a backfill sends a digest rather than a flood. alert is the first
+// of them and names the page when count is 1.
 func (s *NotificationService) NotifySecretAlert(ctx context.Context, repo model.Repository, alert *model.SecretScanAlert, count int) {
 	managers, err := s.repos.ListManagers(ctx, &repo)
 	if err != nil {
@@ -57,7 +57,6 @@ func (s *NotificationService) NotifySecretAlert(ctx context.Context, repo model.
 	s.notifySystem(ctx, &repo, n, managers, 0)
 }
 
-// NotifySecretAllowed tells repo's admins that actor allowed alert's value to be pushed. The actor is not told.
 func (s *NotificationService) NotifySecretAllowed(ctx context.Context, repo model.Repository, alert *model.SecretScanAlert, actor model.User) {
 	managers, err := s.repos.ListManagers(ctx, &repo)
 	if err != nil {
@@ -78,7 +77,6 @@ func (s *NotificationService) NotifySecretAllowed(ctx context.Context, repo mode
 	s.notifySystem(ctx, &repo, n, managers, actor.ID)
 }
 
-// NotifyTokenRevoked tells ownerID that the instance deleted their token after it appeared in repo.
 func (s *NotificationService) NotifyTokenRevoked(ctx context.Context, ownerID int64, token model.AccessToken, repo model.Repository) {
 	n := model.Notification{
 		Type:         model.NotifTokenRevoked,

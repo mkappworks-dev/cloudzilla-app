@@ -170,7 +170,6 @@ func TestTeamService_OnlyOrgMembersJoin(t *testing.T) {
 	if n := e.teamMemberRows(t, e.outsiderID); n != 0 {
 		t.Errorf("outsider has %d team_members rows", n)
 	}
-	// Adding twice is a no-op.
 	for range 2 {
 		if _, err := e.teams.AddMember(ctx, e.orgID, e.ownerID, team.Slug, e.memberID); err != nil {
 			t.Fatal(err)

@@ -1,7 +1,6 @@
 package components
 
-// ChoiceSelectedClass marks the picked card or chip in a row of links that each pick one option, as a reaction the
-// viewer gave is marked: a fill alone was invisible in dark.
+// The border and ring are needed: a fill alone was invisible in dark.
 const ChoiceSelectedClass = "border-primary ring-1 ring-primary bg-primary/10 text-foreground"
 
 // ChoiceCheck sits on the picked option; the link's aria-current says the same to a screen reader.
@@ -11,7 +10,6 @@ templ ChoiceCheck() {
 	</span>
 }
 
-// ChoiceArrow marks a card that opens another page.
 templ ChoiceArrow() {
 	<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
 }

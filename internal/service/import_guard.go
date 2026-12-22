@@ -25,7 +25,6 @@ const (
 	importMaxErrorBodyBytes = 64 << 10
 )
 
-// importSizeError names the cap a response crossed.
 type importSizeError struct {
 	limit int64
 	refs  bool

@@ -22,17 +22,15 @@ const (
 	samlRedirectBinding  = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
 )
 
-// LDAPTest is what a superadmin tests: the LDAP settings as typed, unsaved,
-// and a Directory account's credentials typed for this test alone.
+// The LDAP settings as typed, unsaved, and a Directory account's credentials typed for this test alone.
 type LDAPTest struct {
-	// Config holds the form's settings; its sync_password is the password as typed.
+	// sync_password is the password as typed.
 	Config             map[string]string
 	Username, Password string
 }
 
-// TestLDAP tries t.Config without saving it. A saved sync password goes only
-// to the host, port and TLS setting it was saved for, so a typed host can't
-// collect it.
+// Saves nothing. A saved sync password goes only to the host, port and TLS setting it was saved for, so a typed host
+// can't collect it.
 func (s *SSOService) TestLDAP(ctx context.Context, t LDAPTest) []model.SSOCheck {
 	var checks []model.SSOCheck
 	pass := func(format string, a ...any) {
@@ -147,8 +145,8 @@ func (s *SSOService) TestLDAP(ctx context.Context, t LDAPTest) []model.SSOCheck 
 	return checks
 }
 
-// TestSAML checks cfg without saving it and, given a metadata URL, fetches it
-// through the guard repository import uses and compares what it publishes.
+// Saves nothing. Given a metadata URL, it fetches it through the guard repository import uses and compares what it
+// publishes.
 func (s *SSOService) TestSAML(ctx context.Context, cfg map[string]string, metadataURL string) []model.SSOCheck {
 	var checks []model.SSOCheck
 	pass := func(format string, a ...any) {
@@ -217,8 +215,8 @@ func (s *SSOService) TestSAML(ctx context.Context, cfg map[string]string, metada
 	return checks
 }
 
-// fetchSAMLMetadata GETs rawURL with repository import's guarded client, so it
-// can't reach a private address unless import.allow_local_networks allows it.
+// Uses repository import's guarded client, so it can't reach a private address unless import.allow_local_networks
+// allows it.
 func (s *SSOService) fetchSAMLMetadata(ctx context.Context, rawURL string) ([]byte, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
@@ -278,8 +276,8 @@ func (m idpMetadata) hasCert(der []byte) bool {
 	return false
 }
 
-// parseIdPMetadata reads the first EntityDescriptor with an IDPSSODescriptor,
-// matching elements by local name whatever prefix the IdP uses.
+// Reads the first EntityDescriptor with an IDPSSODescriptor, matching elements by local name whatever prefix the IdP
+// uses.
 func parseIdPMetadata(body []byte) (idpMetadata, error) {
 	doc := etree.NewDocument()
 	if err := doc.ReadFromBytes(body); err != nil {

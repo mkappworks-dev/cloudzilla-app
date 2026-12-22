@@ -2,7 +2,6 @@ package components
 
 import "strconv"
 
-// Tab describes a single tab in a TabBar.
 type Tab struct {
 	Label    string
 	URL      string
@@ -11,11 +10,6 @@ type Tab struct {
 	CountNote string // shown where the count would be when it isn't known, e.g. "open to count"
 }
 
-// TabBar renders a horizontal tab navigation bar with optional count badges.
-// Use this for page-level navigation that maps each tab to a URL (server-rendered).
-//
-// For a custom layout (e.g. tabs with a search field on the right side),
-// compose the lower-level `Tabs` + `TabLink` primitives instead.
 templ TabBar(tabs []Tab) {
 	<nav data-scroll-strip aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		for _, t := range tabs {
@@ -31,25 +25,14 @@ templ TabBar(tabs []Tab) {
 	</nav>
 }
 
-// Tabs is a container for custom tab layouts.
-// Pair with TabLink children, plus arbitrary additional content on the right.
-// The bar scrolls sideways on narrow screens, so a dropdown panel inside it would be clipped;
-// the border is an inset shadow because a real border sits outside the scroll clip and hides the active underline.
-//
-// Example:
-//
-//	@components.Tabs("Repository views") {
-//	  @components.TabLink("/repo/code", true) { "Code" }
-//	  @components.TabLink("/repo/issues", false) { "Issues" }
-//	  <div class="ml-auto">…search field…</div>
-//	}
+// The bar scrolls sideways on narrow screens, so a dropdown panel inside it would be clipped; the border is an inset shadow
+// because a real border sits outside the scroll clip and hides the active underline.
 templ Tabs(ariaLabel string) {
 	<nav data-scroll-strip aria-label={ ariaLabel } class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		{ children... }
 	</nav>
 }
 
-// TabLink is a single tab. `isActive` styles it as the current tab and applies aria-current="page".
 templ TabLink(href string, isActive bool) {
 	if isActive {
 		<a

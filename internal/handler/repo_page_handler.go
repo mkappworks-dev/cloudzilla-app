@@ -39,7 +39,6 @@ func (h *Handler) cloneURLs(r *http.Request, owner, repoName string) (httpURL, s
 		fmt.Sprintf("ssh://git@%s:%d/%s/%s.git", host, h.Cfg.Git.SSHPort, owner, repoName)
 }
 
-// PageRepo renders the repository home page with the default branch tree.
 func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -200,7 +199,6 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageRepoSettings renders the repository settings page with collaborators and webhooks.
 func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -261,7 +259,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Transfer/delete only for repo owner or org owner (not admin collaborators)
+	// Not admin collaborators: only the repo owner or an org owner may transfer or delete.
 	isOwner := h.Services.Repo.IsOwner(r.Context(), repo, claims.UserID)
 	var pendingTransfer *model.RepoTransfer
 	if isOwner {
@@ -300,8 +298,6 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// UpdateRepoGeneral handles the settings page's General-section form:
-// description, website, and default branch.
 func (h *Handler) UpdateRepoGeneral(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -345,8 +341,6 @@ func (h *Handler) UpdateRepoGeneral(w http.ResponseWriter, r *http.Request) {
 
 const repoGeneralFormError = "#repo-general-form-error"
 
-// UpdateRepoFeatures handles the settings page's Access-section feature
-// toggles: allow Issues / Discussions / Projects / Wiki.
 func (h *Handler) UpdateRepoFeatures(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -379,7 +373,6 @@ func (h *Handler) UpdateRepoFeatures(w http.ResponseWriter, r *http.Request) {
 	redirectToRepoSettings(w, r, owner, repoName)
 }
 
-// UpdateRepoPulls handles the settings page's Pull requests section: the allowed merge methods and auto-delete.
 func (h *Handler) UpdateRepoPulls(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -472,7 +465,6 @@ func redirectToRepoSettings(w http.ResponseWriter, r *http.Request, owner, repoN
 
 const visibilityFormError = "#visibility-form-error"
 
-// PageRefs renders the branches and tags overview page.
 func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -510,7 +502,6 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageTree renders the directory tree browser at a given ref and path.
 func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -607,7 +598,6 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageBlob renders a single file with syntax-highlighted numbered lines.
 func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -641,8 +631,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Latest commit touching this specific file path. Best-effort: failures
-	// just leave the sub-header off.
+	// Best-effort: failures just leave the sub-header off.
 	var latestCommit view.TreeLatestCommit
 	last, lcErr := h.Services.Code.LastCommitForPath(r.Context(), owner, repoName, result.Ref, result.Path)
 	if lcErr != nil {
@@ -733,7 +722,6 @@ func (h *Handler) PageCommitsRedirect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, codeurl.Path(owner, repoName, "commits", repo.DefaultBranch, ""), http.StatusFound)
 }
 
-// PageCommits renders the paginated commit log for a ref, narrowed by the history query in q.
 func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -811,7 +799,6 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.Commits(data))
 }
 
-// PageCommit renders the full diff and metadata for a single commit SHA.
 func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -851,7 +838,6 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageBlame renders the per-line blame annotation for a file at a given ref.
 func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -903,8 +889,7 @@ func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// commitAuthorUsernames resolves author addresses to usernames best-effort: a failure leaves the git names unlinked
-// instead of failing the page.
+// Best-effort: a failure leaves the git names unlinked instead of failing the page.
 func (h *Handler) commitAuthorUsernames(ctx context.Context, emails ...string) map[string]string {
 	usernames, err := h.Services.User.ResolveCommitAuthors(ctx, emails)
 	if err != nil {
@@ -914,8 +899,7 @@ func (h *Handler) commitAuthorUsernames(ctx context.Context, emails ...string) m
 	return usernames
 }
 
-// routeRefPath rejoins a "{ref}/*" route's params, since a ref like feature/x
-// spans both.
+// A ref like feature/x spans both params of a "{ref}/*" route.
 func routeRefPath(r *http.Request) string {
 	refPath := chi.URLParam(r, "ref")
 	if rest := chi.URLParam(r, "*"); rest != "" {
@@ -924,8 +908,7 @@ func routeRefPath(r *http.Request) string {
 	return unescapeRouted(r, refPath)
 }
 
-// unescapeRouted decodes a route param of r. chi routes on RawPath when it's
-// set, so only then are its params still escaped.
+// chi routes on RawPath when it's set, so only then are its params still escaped.
 func unescapeRouted(r *http.Request, param string) string {
 	if r.URL.RawPath == "" {
 		return param
@@ -936,8 +919,7 @@ func unescapeRouted(r *http.Request, param string) string {
 	return param
 }
 
-// pickerRefs feeds the ref picker best-effort: a failure leaves it with only
-// its "View all branches" link instead of failing the page.
+// Best-effort: a failure leaves the picker with only its "View all branches" link instead of failing the page.
 func (h *Handler) pickerRefs(ctx context.Context, owner, repoName, defaultBranch string) ([]service.BranchInfo, []service.TagInfo) {
 	refs, err := h.Services.Code.ListRefs(ctx, owner, repoName, defaultBranch)
 	if err != nil {
@@ -947,7 +929,6 @@ func (h *Handler) pickerRefs(ctx context.Context, owner, repoName, defaultBranch
 	return refs.Branches, refs.Tags
 }
 
-// PageNewRepo renders the form for creating a new repository.
 func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -963,10 +944,8 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	initReadme := q.Get("init_readme") == "1" || q.Get("init_readme") == "true"
 
-	// ?owner=mkappworks-dev preselects the dropdown when the user arrived from
-	// that org's profile. Only honored when it matches the viewer or an org
-	// they own — otherwise silently ignored so a crafted link can't trick
-	// users into creating a repo under the wrong namespace.
+	// ?owner= is honored only when it matches the viewer or an org they own, so a crafted link can't trick users into creating
+	// a repo under the wrong namespace.
 	var defaultOwner string
 	var ownerOrg *model.Organization
 	if reqOwner := q.Get("owner"); reqOwner != "" {
@@ -1004,8 +983,8 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// treeLatestCommit is the header commit of a tree listing: ref's commit at the root, else the last commit touching
-// dir. Taking the newest entry instead picks arbitrarily among commits made in the same second.
+// Returns ref's commit at the root, else the last commit touching dir. Taking the newest entry instead picks arbitrarily
+// among commits made in the same second.
 func (h *Handler) treeLatestCommit(r *http.Request, repo *model.Repository, ref, dir string, withStatus bool) view.TreeLatestCommit {
 	owner, repoName := repo.OwnerName, repo.Name
 	c, err := h.Services.Code.LastCommitForPath(r.Context(), owner, repoName, ref, dir)

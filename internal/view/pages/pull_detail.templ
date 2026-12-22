@@ -423,13 +423,13 @@ func isPullAuthor(base view.BasePage, pull model.PullRequest) bool {
 	return base.CurrentUser != nil && base.CurrentUser.UserID == pull.AuthorID
 }
 
-// canReviewPull: reviewing needs write access, so a read-only viewer gets neither the prompt nor the dialog.
+// Reviewing needs write access, so a read-only viewer gets neither the prompt nor the dialog.
 func canReviewPull(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
 	return base.CurrentUser != nil && canWrite && pull.State == model.PRStateOpen && !pull.IsDraft
 }
 
-// canSubmitReview is canReviewPull minus the author, who can reply to threads but not approve or block their own pull
-// request; an author with a pending review keeps the button through the pending count.
+// An author can reply to threads but not approve or block their own pull request; one with a pending review keeps the button
+// through the pending count.
 func canSubmitReview(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
 	return canReviewPull(base, canWrite, pull) && !isPullAuthor(base, pull)
 }
@@ -732,7 +732,7 @@ func pullEventVerb(t string) string {
 	}
 }
 
-// prTimelineEvent is one chronological entry — exactly one field is set.
+// Exactly one field besides When is set.
 type prTimelineEvent struct {
 	When    time.Time
 	Comment *view.RenderedComment
@@ -776,7 +776,6 @@ func reviewTimelineVariant(state model.PRReviewState) components.TimelineVariant
 	}
 }
 
-// reviewersList collapses multiple reviews from the same person to their latest.
 func reviewersList(reviews []model.PullReview) []model.PullReview {
 	idx := map[string]int{}
 	out := make([]model.PullReview, 0, len(reviews))
@@ -815,7 +814,7 @@ func participantsNoun(n int) string {
 	return "participants"
 }
 
-// mergedCommitsLabel reads the commit count a merge event stores in its detail; older events store none.
+// Older events store no commit count.
 func mergedCommitsLabel(detail string) string {
 	n, err := strconv.Atoi(detail)
 	if err != nil || n < 1 {

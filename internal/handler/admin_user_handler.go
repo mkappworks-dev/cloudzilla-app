@@ -17,8 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// adminUserAction confirms the admin's password, runs do on the account named
-// in the URL, records action in the audit log and reloads the page.
 func (h *Handler) adminUserAction(w http.ResponseWriter, r *http.Request, action string, do func(claims middleware.Claims, username string) (*model.User, map[string]any, error)) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -163,8 +161,7 @@ func (h *Handler) AdminIssuePasswordResetLink(w http.ResponseWriter, r *http.Req
 	}))
 }
 
-// AdminAddOrgOwner makes the named user an owner of any org. The optional
-// "from" username is the admin user page to return to.
+// The optional "from" username is the admin user page to return to.
 func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -199,7 +196,6 @@ func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
-// AdminDeleteUser answers with a redirect to the list, since the user page is gone.
 func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -234,8 +230,7 @@ func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 }
 
-// AdminCreateUser handles POST /api/admin/users: it creates an account nobody knows the password of and answers with
-// the link that sets one, shown once. The Users page's dialog gets a fragment; anything else gets JSON.
+// The account has a password nobody knows; the link that sets one is shown once, in this response.
 func (h *Handler) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {

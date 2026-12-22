@@ -10,9 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// TestMilestoneStore_SetIssue_CrossRepoRejected verifies that an attempt to
-// attach an issue in repo A to a milestone in repo B is rejected with
-// ErrMilestoneRepoMismatch — the cross-repo IDOR guard added in this branch.
+// Guards against a cross-repo IDOR.
 func TestMilestoneStore_SetIssue_CrossRepoRejected(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
@@ -31,7 +29,6 @@ func TestMilestoneStore_SetIssue_CrossRepoRejected(t *testing.T) {
 		t.Fatalf("SetIssue cross-repo: want ErrMilestoneRepoMismatch, got %v", err)
 	}
 
-	// Verify the issue's milestone_id was not modified.
 	var current sql.NullInt64
 	if err := db.QueryRowContext(ctx, `SELECT milestone_id FROM issues WHERE id=$1`, issueAID).Scan(&current); err != nil {
 		t.Fatalf("verify milestone_id: %v", err)
@@ -41,9 +38,6 @@ func TestMilestoneStore_SetIssue_CrossRepoRejected(t *testing.T) {
 	}
 }
 
-// TestMilestoneStore_SetIssue_NonexistentMilestone verifies that the new
-// classifyMilestoneSetFailure helper returns ErrMilestoneNotFound (not
-// ErrMilestoneRepoMismatch) when the milestone id does not exist at all.
 func TestMilestoneStore_SetIssue_NonexistentMilestone(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
@@ -62,8 +56,7 @@ func TestMilestoneStore_SetIssue_NonexistentMilestone(t *testing.T) {
 	}
 }
 
-// TestMilestoneStore_SetIssue_SameRepoSucceeds is the positive-path control:
-// the cross-repo guard must not interfere with legitimate same-repo attaches.
+// The cross-repo guard must not interfere with legitimate same-repo attaches.
 func TestMilestoneStore_SetIssue_SameRepoSucceeds(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()

@@ -85,7 +85,7 @@ func TestSearch_HidesWhatTheViewerCannotRead(t *testing.T) {
 		{"owner", &ownerID},
 	}
 	all := []string{"anonymous", "stranger", "reader", "writer", "owner"}
-	// check runs search as every viewer; want maps each result to who may see it.
+	// want maps each result to who may see it.
 	check := func(t *testing.T, want map[string][]string, search func(viewer *int64) ([]string, error)) {
 		t.Helper()
 		for _, v := range viewers {

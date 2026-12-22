@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for pull request handler. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"database/sql"
@@ -22,7 +20,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newPullHandler builds a Handler with the full service set needed by the pull handler.
 func newPullHandler(db *sql.DB) *handler.Handler {
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
@@ -51,7 +48,6 @@ func newPullHandler(db *sql.DB) *handler.Handler {
 	return handler.New(svc, cfg)
 }
 
-// pullRouter wraps pull handler methods in a chi.Mux so URL parameters populate.
 func pullRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Get("/api/repos/{owner}/{repo}/pulls", h.ListPulls)
@@ -60,19 +56,15 @@ func pullRouter(h *handler.Handler) *chi.Mux {
 	return r
 }
 
-// pullRouterWithAuth wraps the pull router in the Auth middleware.
 func pullRouterWithAuth(h *handler.Handler) http.Handler {
 	return middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(pullRouter(h))
 }
 
-// createPullBody serializes pull request fields into a JSON request body.
 func createPullBody(title, head, base string, draft bool) *bytes.Buffer {
 	b, _ := json.Marshal(map[string]any{"title": title, "head_branch": head, "base_branch": base, "is_draft": draft})
 	return bytes.NewBuffer(b)
 }
 
-// TestCreatePull_NoAuth_401 verifies that POST /api/repos/{owner}/{repo}/pulls returns
-// HTTP 401 when no Authorization header is present.
 func TestCreatePull_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newPullHandler(db)
@@ -89,8 +81,6 @@ func TestCreatePull_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestCreatePull_ValidAuth_201 verifies that an authenticated user can create a pull
-// request and receives HTTP 201 with the created PR (non-zero ID, open state).
 func TestCreatePull_ValidAuth_201(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -126,8 +116,6 @@ func TestCreatePull_ValidAuth_201(t *testing.T) {
 	}
 }
 
-// TestListPulls_NoAuth_200 verifies that listing pull requests requires no authentication
-// and returns HTTP 200 with a JSON array.
 func TestListPulls_NoAuth_200(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -151,8 +139,6 @@ func TestListPulls_NoAuth_200(t *testing.T) {
 	}
 }
 
-// TestUpdatePull_NoAuth_401 verifies that PATCH /api/repos/{owner}/{repo}/pulls/{number}
-// returns HTTP 401 when no Authorization header is present.
 func TestUpdatePull_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newPullHandler(db)

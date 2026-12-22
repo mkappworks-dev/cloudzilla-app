@@ -22,7 +22,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// crossRepoUpdateMessage explains why a pull request from another repository's branch can't be changed here.
 const crossRepoUpdateMessage = "the head branch is in another repository: update it there"
 
 type createPRRequest struct {
@@ -221,7 +220,6 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		mergeStrategy = "ff"
 	}
 
-	// Validate state if provided
 	if state != "" && state != "open" && state != "closed" && state != "merged" {
 		writeError(w, http.StatusBadRequest, "state must be 'open', 'closed', or 'merged'")
 		return
@@ -258,7 +256,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// body may legitimately be empty — detect the edit by field presence.
+	// Detected by field presence, since body may legitimately be empty.
 	if (r.Header.Get("HX-Request") == "true" && r.PostForm.Has("body")) || (req != nil && req.Body != nil) {
 		newBody := r.FormValue("body")
 		if req != nil && req.Body != nil {
@@ -278,7 +276,6 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Handle is_draft toggle
 	if isDraftStr != "" || (req != nil && req.IsDraft != nil) {
 		newDraft := isDraftStr == "true" || (req != nil && req.IsDraft != nil && *req.IsDraft)
 		if err := h.Services.Pull.SetDraft(r.Context(), owner, repoName, number, newDraft); err != nil {
@@ -305,7 +302,6 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Handle auto-merge enable/disable
 	if autoMergeAction != "" {
 		var svcErr error
 		if autoMergeAction == "enable" {
@@ -396,7 +392,6 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, pr)
 }
 
-// UpdatePullBranch merges the base branch into the head branch, so a PR that fell behind can pick up what landed on base.
 func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -474,7 +469,7 @@ func (e *mergeRefusal) Error() string { return e.msg }
 
 const maxMergeMessage = 10000
 
-// mergeCommitMessage joins the merge dialog's title and body; both blank leaves the default message.
+// Both blank leaves the default message.
 func mergeCommitMessage(title, body string) (string, error) {
 	title, body = strings.TrimSpace(title), strings.TrimSpace(body)
 	switch {
@@ -488,9 +483,7 @@ func mergeCommitMessage(title, body string) (string, error) {
 	return title + "\n\n" + body, nil
 }
 
-// mergePull merges pr into its base as actor and does everything a merge
-// entails, so no merge path can skip a step. author, when nil, is actor's
-// commit identity.
+// Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
 func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	if pr.State != model.PRStateOpen {
@@ -636,8 +629,8 @@ func strategyDescription(strategy string) string {
 	}
 }
 
-// mergedLFS finds, before the merge moves the branch, the LFS objects a fork's pull request brings to the base. It
-// runs with LFS disabled too: the branch keeps the pointers, and the fork may be gone when LFS is back on.
+// Runs before the merge moves the branch, and with LFS disabled too: the branch keeps the pointers, and the fork may be
+// gone when LFS is back on.
 func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head plumbing.Hash) ([]string, error) {
 	if !pr.CrossRepo || pr.HeadRepoID == nil {
 		return nil, nil
@@ -653,8 +646,8 @@ func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *mod
 	return oids, err
 }
 
-// runPushWorkflows creates the `on: push` Runs for the new tip of branch, which a merge moved without a git push;
-// the other AfterPush side effects stay out because the merge path already runs its own webhooks and events.
+// A merge moves the branch without a git push, so its `on: push` Runs are created here; the other AfterPush side effects
+// stay out because the merge path already runs its own webhooks and events.
 func (h *Handler) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch, oldSHA string) {
 	tip, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, branch)
 	if err != nil {
@@ -668,8 +661,7 @@ func (h *Handler) runPushWorkflows(ctx context.Context, repo *model.Repository, 
 	go h.Services.WorkflowRun.OnPush(ctx, repo, userID, []*packp.Command{cmd})
 }
 
-// tryAutoMerge merges pullID as the user who armed auto-merge, or disarms it
-// when that user is unknown or can no longer write the repo.
+// Merges as the user who armed auto-merge, or disarms it when that user is unknown or can no longer write the repo.
 func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 	ctx := context.Background()
 
@@ -713,7 +705,6 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 	}
 }
 
-// hidePullHead withholds a private head repository's name from a viewer who can't read it.
 func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
 	var viewerID *int64
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
@@ -722,11 +713,10 @@ func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
 	h.Services.Pull.HideUnreadableHead(r.Context(), pr, viewerID)
 }
 
-// maxExpandGap bounds one expand request; "Show all" asks for a whole gap of any size.
+// Bounds one expand request; "Show all" asks for a whole gap of any size.
 const maxExpandGap = 100_000
 
-// PullDiffExpandFragment answers a diff's expand control with the hidden lines it reveals, read at the pull request's
-// head, and the rest of the gap's expander row.
+// The hidden lines are read at the pull request's head.
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

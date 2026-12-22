@@ -24,7 +24,6 @@ const (
 	lfsPruneInterval = 24 * time.Hour
 )
 
-// LFSGCService is the hourly sweep that deletes LFS objects no repository links.
 type LFSGCService struct {
 	lfs     *store.LFSStore
 	cfg     config.LFSConfig
@@ -46,7 +45,6 @@ func (s *LFSGCService) WithBackend(b storage.Backend) *LFSGCService {
 	return s
 }
 
-// WithRepos lets Prune read each repository's refs from under reposRoot.
 func (s *LFSGCService) WithRepos(repos *store.RepoStore, reposRoot string) *LFSGCService {
 	s.repos, s.reposRoot = repos, reposRoot
 	return s
@@ -57,7 +55,6 @@ func (s *LFSGCService) WithClock(now func() time.Time) *LFSGCService {
 	return s
 }
 
-// Run sweeps every hour until ctx ends.
 func (s *LFSGCService) Run(ctx context.Context) {
 	ticker := time.NewTicker(lfsSweepInterval)
 	defer ticker.Stop()
@@ -193,7 +190,6 @@ func (s *LFSGCService) pruneRepo(ctx context.Context, r model.Repository, dryRun
 	return len(old), unreferenced, s.lfs.Unlink(ctx, r.ID, unreferenced, cutoff)
 }
 
-// referencedLFSOIDs is the oids of every pointer in the history of any ref of the repository at gitDir.
 func referencedLFSOIDs(gitDir string) (map[string]bool, error) {
 	repo, err := gogit.PlainOpen(gitDir)
 	if err != nil {

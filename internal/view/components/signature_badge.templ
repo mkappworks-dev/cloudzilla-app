@@ -6,18 +6,17 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// SignatureBadge is the verdict pill after a commit's SHA and the popover it opens; unsigned commits render nothing.
-// The popover ships in the page so opening it costs no request.
+// Unsigned commits render nothing. The popover ships in the page so opening it costs no request.
 templ SignatureBadge(r service.SignatureResult) {
 	@signatureWidget(r, false, false)
 }
 
-// SignatureBadgeFloating is SignatureBadge for hosts that clip overflow: the popover is fixed to the viewport.
+// For hosts that clip overflow: the popover is fixed to the viewport.
 templ SignatureBadgeFloating(r service.SignatureResult) {
 	@signatureWidget(r, true, false)
 }
 
-// SignatureIcon is the verdict as a bare status glyph for dense rows such as blame, with a fixed-position popover.
+// A bare status glyph for dense rows such as blame.
 templ SignatureIcon(r service.SignatureResult) {
 	@signatureWidget(r, true, true)
 }

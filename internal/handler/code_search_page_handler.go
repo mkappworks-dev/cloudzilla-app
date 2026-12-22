@@ -58,8 +58,7 @@ func (h *Handler) PageCodeSearch(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.CodeSearch(data))
 }
 
-// searchableRepo resolves a repo filter. A filter naming a repo the viewer can't
-// read matches nothing, exactly like one naming a missing repo: searching every
+// A filter naming a repo the viewer can't read matches nothing, exactly like one naming a missing repo: searching every
 // repo instead would tell the two apart.
 func (h *Handler) searchableRepo(r *http.Request, filter string) (*model.Repository, bool) {
 	ownerName, repoName := splitOwnerRepo(filter)
@@ -73,7 +72,6 @@ func (h *Handler) searchableRepo(r *http.Request, filter string) (*model.Reposit
 	return repo, true
 }
 
-// splitOwnerRepo splits "owner/repo" into its two parts.
 func splitOwnerRepo(s string) (string, string) {
 	for i, c := range s {
 		if c == '/' {
@@ -83,7 +81,6 @@ func splitOwnerRepo(s string) (string, string) {
 	return "", ""
 }
 
-// langToExt maps a language name to its primary file extension for filtering.
 func langToExt(lang string) string {
 	switch lang {
 	case "go":

@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for the OAuth authorization-code flow through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -48,8 +45,7 @@ func (f oauthFlow) createApp(t *testing.T, redirectURIs ...string) (*model.OAuth
 	return app, secret
 }
 
-// browser sends a request the way the signed-in user's browser would: with
-// session and CSRF cookies.
+// Sends session and CSRF cookies, as the signed-in user's browser would.
 func (f oauthFlow) browser(method, target string, form url.Values) *httptest.ResponseRecorder {
 	const csrf = "test-csrf-token"
 	var body io.Reader
@@ -90,15 +86,14 @@ func tokenRequest(form url.Values) *http.Request {
 	return req
 }
 
-// token calls /oauth/token as an OAuth client's backend would: no session, no CSRF token.
+// As an OAuth client's backend would: no session, no CSRF token.
 func (f oauthFlow) token(form url.Values) *httptest.ResponseRecorder {
 	rr := httptest.NewRecorder()
 	f.h.ServeHTTP(rr, tokenRequest(form))
 	return rr
 }
 
-// tokenBasic is token with the client credentials in an HTTP Basic header,
-// form-encoded first as RFC 6749 §2.3.1 requires.
+// The client credentials are form-encoded first, as RFC 6749 §2.3.1 requires.
 func (f oauthFlow) tokenBasic(clientID, secret string, form url.Values) *httptest.ResponseRecorder {
 	req := tokenRequest(form)
 	req.SetBasicAuth(url.QueryEscape(clientID), url.QueryEscape(secret))
@@ -107,7 +102,7 @@ func (f oauthFlow) tokenBasic(clientID, secret string, form url.Values) *httptes
 	return rr
 }
 
-// assertTokenError checks for an RFC 6749 §5.2 error with nothing else in the body.
+// An RFC 6749 §5.2 error has nothing else in the body.
 func assertTokenError(t *testing.T, rr *httptest.ResponseRecorder, status int, code string) {
 	t.Helper()
 	if want := `{"error":"` + code + `"}`; rr.Code != status || strings.TrimSpace(rr.Body.String()) != want {

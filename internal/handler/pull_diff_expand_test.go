@@ -33,8 +33,7 @@ func expandFile(edit map[int]string) []byte {
 	return []byte(b.String())
 }
 
-// seedExpandPull opens feature → main on a 60-line app.txt whose line 30 feature edits, so the diff hides lines 1-26
-// and 34-60.
+// feature edits line 30 of a 60-line app.txt, so the diff hides lines 1-26 and 34-60.
 func seedExpandPull(t *testing.T, private bool) (http.Handler, seededRepo, *service.CodeService) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -57,7 +56,6 @@ func seedExpandPull(t *testing.T, private bool) (http.Handler, seededRepo, *serv
 	return newAPIRouterAt(t, db, reposRoot), r, code
 }
 
-// pageExpandURLs are the unified diff's expand URLs on the files page, by dir.
 func pageExpandURLs(t *testing.T, h http.Handler, r seededRepo) map[string]string {
 	t.Helper()
 	rr := requestAPI(h, http.MethodGet, r.path+"/pulls/1/files", r.owner.token)

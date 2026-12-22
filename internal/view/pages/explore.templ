@@ -61,7 +61,6 @@ templ Explore(data view.ExploreData) {
 					<a href={ templ.SafeURL(exploreURL(view.ExploreData{}, data.Tab, data.Period, 1)) } class="text-sm text-muted-foreground hover:text-foreground hover:underline self-center">Clear filters</a>
 				}
 			</form>
-			<!-- Tab bar -->
 			@components.Tabs("Explore views") {
 				@components.TabLink(exploreURL(data, "trending", data.Period, 1), data.Tab == "trending") {
 					Trending
@@ -74,7 +73,6 @@ templ Explore(data view.ExploreData) {
 				}
 			}
 			if data.Tab == "trending" {
-				<!-- Period pills (only shown for Trending tab) -->
 				<div class="flex gap-2">
 					<a href={ templ.SafeURL(exploreURL(data, "trending", "daily", 1)) } class={ "px-3 py-1 rounded-full text-xs font-medium border", templ.KV("bg-primary text-primary-foreground border-primary", data.Period == "daily"), templ.KV("bg-card text-muted-foreground border-border hover:border-foreground/40", data.Period != "daily") }>
 						Today

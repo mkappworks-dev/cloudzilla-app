@@ -212,7 +212,6 @@
       });
   }
 
-  // Cancels whatever is pending, then fetches for the current query after the debounce.
   function scheduleRemote() {
     clearTimeout(remoteTimer);
     if (remoteCtrl) remoteCtrl.abort();
@@ -425,7 +424,7 @@
     return 0;
   }
 
-  // Rows may be swapped in after render (04's fetch), so ids and selection are derived from the DOM each time.
+  // Server rows are swapped in after render, so ids and selection are derived from the DOM each time.
   function sync() {
     var opts = options();
     if (auto) active = autoIndex(opts);

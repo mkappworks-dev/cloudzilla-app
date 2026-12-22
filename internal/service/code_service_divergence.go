@@ -183,7 +183,6 @@ func (w *paintWalk) oneSided(f uint8) int {
 	return count
 }
 
-// queuedBefore reports whether every queued commit is dated before when.
 func (w *paintWalk) queuedBefore(when int64) bool {
 	for _, n := range w.queue {
 		if n.commit.Committer.When.Unix() >= when {

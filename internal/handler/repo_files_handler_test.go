@@ -181,8 +181,7 @@ func TestUpdateProfileReadme_RefusesAMirroredProfileRepo(t *testing.T) {
 	}
 }
 
-// uploadForm encodes a form as a browser does: multipart, with a file part
-// holding file unless it is nil.
+// Encodes as a browser does: multipart, with a file part unless file is nil.
 func uploadForm(t *testing.T, fields url.Values, file []byte) (contentType string, body []byte) {
 	t.Helper()
 	var b bytes.Buffer
@@ -209,7 +208,6 @@ func uploadForm(t *testing.T, fields url.Values, file []byte) (contentType strin
 	return mw.FormDataContentType(), b.Bytes()
 }
 
-// postUpload posts uploadForm's encoding with a Bearer token.
 func postUpload(t *testing.T, router http.Handler, token, path string, fields url.Values, file []byte) *httptest.ResponseRecorder {
 	t.Helper()
 	contentType, body := uploadForm(t, fields, file)

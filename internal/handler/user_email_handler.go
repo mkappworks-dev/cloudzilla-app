@@ -16,7 +16,6 @@ import (
 
 const additionalEmailFormError = "#additional-email-error"
 
-// AddUserEmail handles POST /settings/emails.
 func (h *Handler) AddUserEmail(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -38,7 +37,6 @@ func (h *Handler) AddUserEmail(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/settings#email")
 }
 
-// RemoveUserEmail handles POST /settings/emails/{id}/remove.
 func (h *Handler) RemoveUserEmail(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -64,7 +62,6 @@ func (h *Handler) RemoveUserEmail(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/settings#email")
 }
 
-// userEmailErrorCode maps a failed add or remove to a SettingsErrorMessage code.
 func userEmailErrorCode(userID int64, err error) string {
 	if _, code, refused := reauthRefusal(userID, err); refused {
 		return code

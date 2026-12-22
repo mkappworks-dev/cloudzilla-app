@@ -25,15 +25,12 @@ var (
 	missing = plumbing.NewHash("1234567890123456789012345678901234567890")
 )
 
-// objects writes git objects to st: a client's store for what it pushes, or
-// the repo's for what the repo already holds.
 type objects struct {
 	t  *testing.T
 	st storer.EncodedObjectStorer
 }
 
-// clock dates each commit after the last, as real history is: the check walks
-// commits newest first.
+// Dates each commit after the last, as real history is: the check walks commits newest first.
 var clock int64
 
 func (o objects) put(encode func(plumbing.EncodedObject) error) plumbing.Hash {
@@ -78,7 +75,6 @@ func (o objects) tag(target plumbing.Hash, typ plumbing.ObjectType) plumbing.Has
 	return o.put((&object.Tag{Name: "v1", Tagger: sig, Message: "v1", TargetType: typ, Target: target}).Encode)
 }
 
-// pack is a pack of hs, which st must hold.
 func (o objects) pack(hs ...plumbing.Hash) []byte {
 	o.t.Helper()
 	var buf bytes.Buffer
@@ -100,15 +96,12 @@ func gitlink(name string, h plumbing.Hash) object.TreeEntry {
 	return object.TreeEntry{Name: name, Mode: filemode.Submodule, Hash: h}
 }
 
-// push is a push of one ref to a new value, carrying the objects in pack.
 type push struct {
 	ref  plumbing.ReferenceName
 	to   plumbing.Hash
 	pack []byte
 }
 
-// send pushes p from the ref's current value, or as a create, and returns the
-// ref's status and whether vet saw it.
 func (r *pushRepo) send(t *testing.T, p push) (status string, vetted bool) {
 	t.Helper()
 	vet := func(*packp.Command) error {
@@ -123,7 +116,6 @@ func (r *pushRepo) send(t *testing.T, p push) (status string, vetted bool) {
 	return refStatus(t, st, p.ref), vetted
 }
 
-// ref is name's value, or the zero hash if it doesn't exist.
 func (r *pushRepo) ref(t *testing.T, name plumbing.ReferenceName) plumbing.Hash {
 	t.Helper()
 	ref, err := r.repo.Storer.Reference(name)
@@ -136,7 +128,6 @@ func (r *pushRepo) ref(t *testing.T, name plumbing.ReferenceName) plumbing.Hash 
 	return ref.Hash()
 }
 
-// expectRefused sends p and checks it was refused with want before vet saw it.
 func (r *pushRepo) expectRefused(t *testing.T, p push, want error) {
 	t.Helper()
 	before := r.ref(t, p.ref)
@@ -162,8 +153,6 @@ func (r *pushRepo) expectApplied(t *testing.T, p push) {
 	}
 }
 
-// Every object reachable from the new value must be present, not just the
-// object itself.
 func TestNewServer_PushMissingObjects_Refused(t *testing.T) {
 	for _, tc := range []struct {
 		name string

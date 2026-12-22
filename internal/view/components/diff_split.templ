@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// DiffWholeTable is the split layout of an added or deleted file: one full-width column, with nothing to pair.
 templ DiffWholeTable(hunks []service.DiffHunk) {
 	<div class="hl overflow-x-auto">
 		<table class="w-full border-collapse text-xs font-mono">
@@ -27,7 +26,6 @@ templ DiffWholeTable(hunks []service.DiffHunk) {
 	</div>
 }
 
-// SplitCell is one side of a split diff row: line number and code, or an empty pair where that side has no line.
 templ SplitCell(c DiffSplitCell, right bool) {
 	if !c.Present {
 		<td class="w-12 bg-muted/30 border-r border-border"></td>
@@ -43,7 +41,7 @@ templ SplitCell(c DiffSplitCell, right bool) {
 }
 
 
-// DiffSplitTable is a read-only split diff for pages with no comments or expanders, such as a commit.
+// For pages with no comments or expanders, such as a commit.
 templ DiffSplitTable(f service.FileDiff) {
 	if f.IsNew || f.IsDelete {
 		@DiffWholeTable(f.Hunks)
@@ -72,7 +70,6 @@ templ DiffSplitTable(f service.FileDiff) {
 	}
 }
 
-// DiffLineNum is the number a single-column diff shows for a line: the old side's for a deletion, else the new side's.
 func DiffLineNum(line service.DiffLine) int {
 	if line.Type == "del" {
 		return line.OldNum
@@ -80,7 +77,7 @@ func DiffLineNum(line service.DiffLine) int {
 	return line.NewNum
 }
 
-// DiffSplitCell is one side of a split row; Present is false where that side has no line.
+// Present is false where that side has no line.
 type DiffSplitCell struct {
 	Present bool
 	Type    string // "add", "del", "ctx"
@@ -89,14 +86,14 @@ type DiffSplitCell struct {
 	HTML    template.HTML
 }
 
-// DiffSplitRow pairs a deleted line (Left) with an added one (Right); WSOnly marks a pair that differs only in whitespace.
+// WSOnly marks a pair that differs only in whitespace.
 type DiffSplitRow struct {
 	Left   DiffSplitCell
 	Right  DiffSplitCell
 	WSOnly bool
 }
 
-// DiffSplitRows pairs a hunk's deleted and added lines index-wise for side-by-side display.
+// Pairs index-wise within each run of deleted and added lines.
 func DiffSplitRows(lines []service.DiffLine) []DiffSplitRow {
 	var rows []DiffSplitRow
 	for i := 0; i < len(lines); {

@@ -20,7 +20,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageIssues renders the filtered, paginated issue list for a repository.
 func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -163,7 +162,6 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageIssueDetail renders the issue detail page with comments and sidebar.
 func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -287,7 +285,6 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageNewIssue renders the new issue form, optionally pre-filled from an issue template.
 func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -356,8 +353,7 @@ func knownTemplateSlug(templates []service.IssueTemplate, slug string) string {
 	return ""
 }
 
-// issueTemplateConfig is the repository's template config. Blank issues stay on without templates, so a config cannot
-// leave the form unreachable.
+// Blank issues stay on without templates, so a config cannot leave the form unreachable.
 func (h *Handler) issueTemplateConfig(ctx context.Context, repo *model.Repository, templates []service.IssueTemplate) service.IssueTemplateConfig {
 	cfg := h.Services.Code.GetIssueTemplateConfig(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
 	if len(templates) == 0 {
@@ -366,8 +362,7 @@ func (h *Handler) issueTemplateConfig(ctx context.Context, repo *model.Repositor
 	return cfg
 }
 
-// presetIssueMetadata preselects a template's labels and assignees. Names match in any case; one that is not a
-// label or collaborator here is dropped, as GitHub does.
+// Names match in any case; one that is not a label or collaborator here is dropped, as GitHub does.
 func presetIssueMetadata(data *view.IssueNewData, t *service.IssueTemplate) {
 	for _, want := range t.Assignees {
 		for _, c := range data.Collaborators {
@@ -386,9 +381,7 @@ func presetIssueMetadata(data *view.IssueNewData, t *service.IssueTemplate) {
 	}
 }
 
-// loadIssueSidebarOptions populates the new-issue metadata picker options
-// (collaborators, labels, milestones). Best-effort: a failed query leaves that
-// picker empty rather than failing the page.
+// Best-effort: a failed query leaves that picker empty rather than failing the page.
 func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewData, repo *model.Repository, owner, repoName string) {
 	ctx := r.Context()
 	if collabs, err := h.Services.Repo.ListAssignable(ctx, repo); err == nil {
@@ -413,12 +406,8 @@ func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewDa
 	}
 }
 
-// applyNewIssueMetadata applies the assignees, labels, priority, and milestone
-// chosen on the new-issue form. Best-effort: one field failing is logged and
-// skipped rather than failing the already-created issue. Returns the kinds of
-// metadata that failed so the caller can surface a single consolidated signal
-// (one log line per submit + an optional ?warn=metadata redirect param) rather
-// than scattered per-field warnings the user never sees.
+// Best-effort: a failing field is logged and skipped rather than failing the already-created issue. Returns the kinds of
+// metadata that failed, so the caller can warn once.
 func (h *Handler) applyNewIssueMetadata(r *http.Request, owner, repoName string, issue *model.Issue) []string {
 	ctx := r.Context()
 	claims, _ := middleware.ClaimsFromContext(ctx)
@@ -480,7 +469,6 @@ func (h *Handler) applyNewIssueMetadata(r *http.Request, owner, repoName string,
 	return failed
 }
 
-// PageNewIssueSubmit handles new issue form submission and redirects to the created issue.
 func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

@@ -11,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// Picking an org as owner must switch the visibility radios to that org's
-// default; the owner options carry the default for the form script to apply.
 func TestRepoNew_OwnerOptionsCarryDefaultVisibility(t *testing.T) {
 	data := view.RepoNewData{
 		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "alice"}},

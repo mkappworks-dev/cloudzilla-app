@@ -10,12 +10,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// IssueStore provides database operations for issues.
 type IssueStore struct {
 	db *sql.DB
 }
 
-// NewIssueStore creates an IssueStore backed by the given database.
 func NewIssueStore(database *sql.DB) *IssueStore {
 	return &IssueStore{db: database}
 }
@@ -24,7 +22,6 @@ func (s *IssueStore) Create(ctx context.Context, issue *model.Issue) error {
 	if issue.Visibility == "" {
 		issue.Visibility = "public"
 	}
-	// Get next number for repo
 	var num int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT COALESCE(MAX(number), 0) + 1 FROM issues WHERE repo_id = $1`,
@@ -50,7 +47,6 @@ func (s *IssueStore) Create(ctx context.Context, issue *model.Issue) error {
 	return nil
 }
 
-// DeleteByID removes an issue; its label, assignee and event rows cascade.
 func (s *IssueStore) DeleteByID(ctx context.Context, id int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM issues WHERE id = $1`, id)
 	return err
@@ -80,9 +76,8 @@ func (s *IssueStore) List(ctx context.Context, repoID int64) ([]model.Issue, err
 	return issues, nil
 }
 
-// issueVisibleTo is the private-issue rule as a SQL predicate on issues alias
-// i for the user ID in placeholder u: its author and whoever RepoService.CanWrite
-// lets in. Issue pages and search share it.
+// The private-issue rule as a SQL predicate on issues alias i for the user ID in placeholder u: its author and
+// whoever RepoService.CanWrite lets in. Issue pages and search share it.
 func issueVisibleTo(i, u string) string {
 	return `(` + i + `.visibility = 'public' OR ` + i + `.author_id = ` + u +
 		` OR EXISTS (SELECT 1 FROM repositories ir WHERE ir.id = ` + i + `.repo_id AND ` + ownedBy("ir", u) + `)` +
@@ -91,10 +86,7 @@ func issueVisibleTo(i, u string) string {
 		` OR EXISTS (SELECT 1 FROM repositories tr_r WHERE tr_r.id = ` + i + `.repo_id AND ` + teamGrants("tr_r", u, `'admin','writer'`) + `))`
 }
 
-// GetByNumber returns a single issue by repo + number.
-// If visibleToUserID is nil, only public issues are returned.
-// If visibleToUserID is set, a private issue is also returned when
-// issueVisibleTo lets that user see it.
+// A nil visibleToUserID sees only public issues.
 func (s *IssueStore) GetByNumber(ctx context.Context, repoID int64, number int, visibleToUserID *int64) (*model.Issue, error) {
 	visClause := `AND ` + issueVisibleTo("i", "$3")
 	args := []interface{}{repoID, number, viewerID(visibleToUserID)}
@@ -141,8 +133,7 @@ func (s *IssueStore) GetByNumber(ctx context.Context, repoID int64, number int, 
 	return &iss, nil
 }
 
-// GetByNumberUnfiltered returns an issue regardless of visibility.
-// Use only in internal service operations that have already enforced their own authorization.
+// Ignores visibility: use only in internal service operations that have already enforced their own authorization.
 func (s *IssueStore) GetByNumberUnfiltered(ctx context.Context, repoID int64, number int) (*model.Issue, error) {
 	var iss model.Issue
 	var closedAt, lockedAt sql.NullTime
@@ -185,10 +176,7 @@ func (s *IssueStore) GetByNumberUnfiltered(ctx context.Context, repoID int64, nu
 	return &iss, nil
 }
 
-// ListByRepo returns issues for the given repo, filtered by optional state and visibility.
-// If visibleToUserID is nil, only public issues are returned.
-// If visibleToUserID is set, private issues that issueVisibleTo lets that user see are
-// returned too.
+// A nil visibleToUserID sees only public issues.
 func (s *IssueStore) ListByRepo(ctx context.Context, repoID int64, state *string, visibleToUserID *int64, page, pageSize int) ([]model.Issue, error) {
 	offset := (page - 1) * pageSize
 
@@ -229,8 +217,7 @@ func (s *IssueStore) ListByRepo(ctx context.Context, repoID int64, state *string
 	return scanIssueRows(rows)
 }
 
-// LinkToPull links an issue to a pull by hand, which also makes a keyword link
-// manual so that editing the PR text no longer removes it.
+// Also makes a keyword link manual, so that editing the PR text no longer removes it.
 func (s *IssueStore) LinkToPull(ctx context.Context, pullID, issueID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO pull_issue_links (pull_id, issue_id, source) VALUES ($1, $2, 'manual')
@@ -252,8 +239,7 @@ func (s *IssueStore) UnlinkFromPull(ctx context.Context, pullID, issueID int64) 
 	return nil
 }
 
-// ReplaceKeywordLinks makes issueIDs the pull's keyword links. Manual links are
-// left alone, including those to issues in issueIDs.
+// Manual links are left alone, including those to issues in issueIDs.
 func (s *IssueStore) ReplaceKeywordLinks(ctx context.Context, pullID int64, issueIDs []int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -283,7 +269,6 @@ func (s *IssueStore) ReplaceKeywordLinks(ctx context.Context, pullID int64, issu
 	return nil
 }
 
-// LinkedIssueIDs returns every issue linked to a pull, in any repo.
 func (s *IssueStore) LinkedIssueIDs(ctx context.Context, pullID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT issue_id FROM pull_issue_links WHERE pull_id = $1 ORDER BY issue_id`, pullID)
@@ -302,9 +287,7 @@ func (s *IssueStore) LinkedIssueIDs(ctx context.Context, pullID int64) ([]int64,
 	return ids, rows.Err()
 }
 
-// ListLinkedToPull returns the issues linked to a pull, in any repo the user can
-// read, that issueVisibleTo lets the user see. A nil user sees only public issues
-// in public repos.
+// Covers any repo the user can read. A nil user sees only public issues in public repos.
 func (s *IssueStore) ListLinkedToPull(ctx context.Context, pullID int64, visibleToUserID *int64) ([]model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
@@ -357,8 +340,7 @@ func (s *IssueStore) ListLinkedToPull(ctx context.Context, pullID int64, visible
 	return issues, rows.Err()
 }
 
-// GetByID returns an issue regardless of visibility, for callers that enforce
-// their own authorization.
+// Ignores visibility, for callers that enforce their own authorization.
 func (s *IssueStore) GetByID(ctx context.Context, id int64) (*model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
@@ -384,7 +366,7 @@ func (s *IssueStore) GetByID(ctx context.Context, id int64) (*model.Issue, error
 	return &issues[0], nil
 }
 
-// UpdateState opens or closes an issue without recording an event. reason is stored on a close, completed when empty.
+// Records no event. reason is stored on a close, completed when empty.
 func (s *IssueStore) UpdateState(ctx context.Context, id int64, state model.IssueState, reason string) error {
 	now := time.Now().UTC()
 	if state == model.IssueStateClosed {
@@ -428,7 +410,6 @@ func (s *IssueStore) UpdateBody(ctx context.Context, id int64, body string) erro
 	return err
 }
 
-// CountPinnedByRepo returns the number of currently pinned issues in a repo.
 func (s *IssueStore) CountPinnedByRepo(ctx context.Context, repoID int64) (int, error) {
 	var count int
 	err := s.db.QueryRowContext(ctx,
@@ -438,7 +419,6 @@ func (s *IssueStore) CountPinnedByRepo(ctx context.Context, repoID int64) (int, 
 	return count, err
 }
 
-// CountOpen counts a repo's open issues that issueVisibleTo lets the user see.
 // A nil user counts only public issues.
 func (s *IssueStore) CountOpen(ctx context.Context, repoID int64, visibleToUserID *int64) (int, error) {
 	var n int
@@ -449,7 +429,6 @@ func (s *IssueStore) CountOpen(ctx context.Context, repoID int64, visibleToUserI
 	return n, err
 }
 
-// SetPinned pins or unpins an issue.
 func (s *IssueStore) SetPinned(ctx context.Context, issueID int64, pinned bool) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE issues SET is_pinned = $1, updated_at = NOW() WHERE id = $2`,
@@ -458,7 +437,6 @@ func (s *IssueStore) SetPinned(ctx context.Context, issueID int64, pinned bool) 
 	return err
 }
 
-// SetLocked locks or unlocks an issue. When locking, locked_at is set to NOW(); when unlocking it is cleared.
 func (s *IssueStore) SetLocked(ctx context.Context, issueID int64, locked bool) error {
 	if locked {
 		_, err := s.db.ExecContext(ctx,
@@ -474,8 +452,7 @@ func (s *IssueStore) SetLocked(ctx context.Context, issueID int64, locked bool) 
 	return err
 }
 
-// ListPinned returns a repo's pinned issues that issueVisibleTo lets the user
-// see, ordered by number ascending. A nil user sees only public issues.
+// A nil user sees only public issues.
 func (s *IssueStore) ListPinned(ctx context.Context, repoID int64, visibleToUserID *int64) ([]model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT i.id, i.repo_id, i.number, i.author_id,
@@ -500,7 +477,7 @@ func scanIssueRows(rows *sql.Rows) ([]model.Issue, error) {
 	return scanIssueRowsCounted(rows, nil)
 }
 
-// scanIssueRowsCounted also reads a trailing COUNT(*) OVER () column into total when it is non-nil.
+// total, when non-nil, takes a trailing COUNT(*) OVER () column.
 func scanIssueRowsCounted(rows *sql.Rows, total *int) ([]model.Issue, error) {
 	issues := []model.Issue{}
 	for rows.Next() {
@@ -602,8 +579,6 @@ func (s *IssueStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int
 	return n, err
 }
 
-// CountDueThisWeekAssignedTo counts open issues assigned to the user whose
-// milestone has a due date within the next seven days.
 func (s *IssueStore) CountDueThisWeekAssignedTo(ctx context.Context, userID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -636,9 +611,7 @@ type IssueListItem struct {
 	CloseReason  string
 }
 
-// AssignedAtForUser returns a map of issue_id → assignment created_at for all
-// open issues assigned to userID. Used alongside ListOpenAssignedToUser to
-// populate WaitingSince without changing the shared IssueListItem type.
+// Separate from ListOpenAssignedToUser so WaitingSince can be filled without changing the shared IssueListItem.
 func (s *IssueStore) AssignedAtForUser(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	const q = `
 		SELECT a.issue_id, a.created_at
@@ -700,7 +673,7 @@ func (s *IssueStore) ListForUser(ctx context.Context, userID int64, mode, state 
 	case "assigned":
 		join = `JOIN issue_assignees ia ON ia.issue_id = i.id`
 		cond = `ia.user_id = $1`
-	default: // "created"
+	default:
 		cond = `i.author_id = $1`
 	}
 	q := `SELECT DISTINCT i.id, i.number, i.title, i.state, i.author_id,
@@ -740,9 +713,8 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 	return s.scanIssueListItems(ctx, q, args...)
 }
 
-// CountsForUser returns issue counts for every account-issues tab in a single
-// round-trip, keyed "<filter>:<state>". The query is composed only from in-code
-// fragments — never caller input — so the concatenation is injection-safe.
+// Keyed "<filter>:<state>". The query is composed only from in-code fragments, never caller input, so the
+// concatenation is injection-safe.
 func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
 	vis := readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1")
 	const (

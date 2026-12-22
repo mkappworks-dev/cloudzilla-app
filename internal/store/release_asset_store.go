@@ -92,8 +92,7 @@ func (s *ReleaseAssetStore) ListByReleases(ctx context.Context, releaseIDs []int
 	return s.list(ctx, `WHERE release_id = ANY($1) ORDER BY created_at, id`, releaseIDs)
 }
 
-// ListByReposDeletedBefore finds the assets of repos a purge with the same
-// cutoff is about to delete, which cascade-deletes their rows.
+// A purge with the same cutoff is about to cascade-delete these rows.
 func (s *ReleaseAssetStore) ListByReposDeletedBefore(ctx context.Context, cutoff time.Time) ([]model.ReleaseAsset, error) {
 	return s.list(ctx,
 		`WHERE repo_id IN (SELECT id FROM repositories WHERE deleted_at IS NOT NULL AND deleted_at < $1)`, cutoff)

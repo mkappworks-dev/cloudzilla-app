@@ -25,8 +25,7 @@ func fakeGoogle(t *testing.T, userinfo map[string]any) {
 	fakeGoogleServing(t, &userinfo)
 }
 
-// fakeGoogleServing answers userinfo requests with *userinfo, which the test may
-// change between calls, and returns the fake's base URL.
+// The test may change *userinfo between calls.
 func fakeGoogleServing(t *testing.T, userinfo *map[string]any) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -261,7 +260,6 @@ func TestGoogleOAuthCallback_RefusesAnAccountLinkedToAnotherGoogleID(t *testing.
 	}
 }
 
-// verifyTOTP submits form to /auth/2fa/verify with the pending cookie from a Google callback.
 func verifyTOTP(t *testing.T, db *sql.DB, pending *http.Cookie, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: testJWTSecret, JWTExpiry: time.Hour, CookieName: testCookieName}}
@@ -274,8 +272,6 @@ func verifyTOTP(t *testing.T, db *sql.DB, pending *http.Cookie, form url.Values)
 	return rr
 }
 
-// seedTOTPEmailMatch gives a verified, TOTP-enabled account a Google identity
-// that matches it by email.
 func seedTOTPEmailMatch(t *testing.T, db *sql.DB, suffix string) (userID int64, googleID string) {
 	t.Helper()
 	userID, email := testutil.SeedUserWithPassword(t, db, suffix, "password1")

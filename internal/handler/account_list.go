@@ -20,7 +20,7 @@ type accountScope struct {
 }
 
 var (
-	// The first scope is the default for a bare URL, as the first tab was before the qualifier bar.
+	// The first scope is the default for a bare URL.
 	accountIssueScopes = []accountScope{
 		{listquery.KeyAssignee, "Assigned", "assigned"},
 		{listquery.KeyAuthor, "Created by you", "created"},
@@ -80,15 +80,13 @@ func redirectAccountList(w http.ResponseWriter, r *http.Request, base string, sc
 	return true
 }
 
-// accountStoreFilter is listStoreFilter plus the repository, which only the account lists can filter on.
 func accountStoreFilter(viewer *middleware.Claims, q listquery.Query, state string, page int) store.ListFilter {
 	f := listStoreFilter(viewer, q, state, page)
 	f.Repo = q.Repo
 	return f
 }
 
-// accountListNav builds the tabs, search bar and paging around an account list. repos are the "owner/name" choices of
-// the repository menu; people are the Author and Assignee choices besides @me.
+// repos are the "owner/name" choices of the repository menu; people are the Author and Assignee choices besides @me.
 func accountListNav(base, noun string, scopes []accountScope, withReview bool, q listquery.Query, state string, counts map[string]int, total, page int, repos, people []string) view.AccountListNav {
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	countState := "open"
@@ -134,8 +132,6 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 	return nav
 }
 
-// accountFilterData is the repository lists' search bar without the menus that belong to one repository (labels and
-// milestones), plus a Repository menu.
 func accountFilterData(base, noun string, withReview bool, q listquery.Query, total int, repos, people []string) components.ListFilterData {
 	d := listFilterData(base, noun, withReview, q, total, people, true, nil, nil)
 	d.Placeholder = "Search, e.g. repo:owner/name"
@@ -212,7 +208,6 @@ func withPullStatusChip(chips []components.ListFilterChip, q listquery.Query, li
 	return append([]components.ListFilterChip{chip}, chips...)
 }
 
-// accountListQuery is the request's query with what the list can't honour taken out, and a notice for each.
 func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	q, notes := foreignQualifiers(listquery.FromValues(v), issues)
 	switch {

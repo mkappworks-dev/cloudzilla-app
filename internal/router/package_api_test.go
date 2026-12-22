@@ -1,7 +1,5 @@
 package router_test
 
-// The package JSON endpoints under /api/repos/{owner}/{repo}/packages that the wire protocol does not give.
-
 import (
 	"bytes"
 	"encoding/json"

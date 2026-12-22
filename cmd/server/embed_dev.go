@@ -7,7 +7,6 @@ import (
 	"os"
 )
 
-// The dev build reads the frontend from the working tree, so editing CSS or JS
-// needs no rebuild. router.New does fs.Sub(frontend, "frontend"), so this root
-// matches the embed root in embed.go — which means running from the repo root.
+// router.New does fs.Sub(frontend, "frontend"), so this root must match the embed root in embed.go; the path is
+// relative, so a dev build has to run from the repo root.
 var frontendFS fs.FS = os.DirFS("cmd/server")

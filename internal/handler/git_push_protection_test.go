@@ -61,7 +61,6 @@ func (n *recordingNotifier) count() int {
 	return len(n.alerts)
 }
 
-// newPushEnv serves a seeded repo with push protection on; tune edits the secret scanning config first.
 func newPushEnv(t *testing.T, db *sql.DB, tune func(*config.SecretScanningConfig)) *pushEnv {
 	t.Helper()
 	reposRoot := t.TempDir()
@@ -116,7 +115,6 @@ func (e *pushEnv) locations(t *testing.T, alertID int64) []model.SecretScanLocat
 	return got
 }
 
-// eventually waits for the scan after the push, which runs in the background.
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

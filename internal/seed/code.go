@@ -158,7 +158,7 @@ func packageJSON(module string, rng *rand.Rand, all []string) string {
 		strings.Join(pickDeps(rng, all), ",\n    ") + "\n  }\n}\n"
 }
 
-// srcFile renders as header + blocks so an appended or removed block maps to known line numbers.
+// Renders as header + blocks so an appended or removed block maps to known line numbers.
 type srcFile struct {
 	header string
 	blocks []string

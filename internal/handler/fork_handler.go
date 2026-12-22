@@ -94,8 +94,8 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tokenMayPlaceRepoIn applies a target-limited token to a destination named in
-// the body, which the auth middleware can't see. "" is the caller's own account.
+// Applies a target-limited token to a destination named in the body, which the auth middleware can't see. "" is the
+// caller's own account.
 func tokenMayPlaceRepoIn(claims middleware.Claims, owner string) bool {
 	return len(claims.Targets) == 0 || model.TargetsCoverOrg(claims.Targets, owner)
 }

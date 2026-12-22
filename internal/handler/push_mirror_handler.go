@@ -53,7 +53,7 @@ type pushMirrorRequest struct {
 	Interval          *string `json:"interval"`
 }
 
-// pushMirrorRepo is the manageable repo the request names, or false once it has answered.
+// Returns false once it has answered the request.
 func (h *Handler) pushMirrorRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -64,8 +64,7 @@ func (h *Handler) pushMirrorRepo(w http.ResponseWriter, r *http.Request) (*model
 	return repo, claims, ok
 }
 
-// decodePushMirrorRequest reads JSON, or the settings form, whose unticked
-// checkboxes are absent rather than false.
+// Reads JSON, or the settings form, whose unticked checkboxes are absent rather than false.
 func decodePushMirrorRequest(w http.ResponseWriter, r *http.Request) (pushMirrorRequest, bool) {
 	var req pushMirrorRequest
 	if isJSON(r) {
@@ -98,7 +97,6 @@ func (req pushMirrorRequest) interval() (time.Duration, error) {
 	return time.ParseDuration(*req.Interval)
 }
 
-// pushMirrorFormError answers a dialog form: an HTMX request puts the message in the dialog, which stays open.
 func pushMirrorFormError(w http.ResponseWriter, r *http.Request, slot, msg string) {
 	if r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, msg)
@@ -188,7 +186,7 @@ func (h *Handler) CreatePushMirror(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, pushMirrorResponse(m))
 }
 
-// pushMirrorID is the {id} of the request, or false once it has answered.
+// Returns false once it has answered the request.
 func pushMirrorID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -275,7 +273,6 @@ func (h *Handler) DeletePushMirror(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// SyncPushMirror queues a sync of one push mirror now.
 func (h *Handler) SyncPushMirror(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.pushMirrorRepo(w, r)
 	if !ok {

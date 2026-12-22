@@ -6,10 +6,6 @@ import (
 	"time"
 )
 
-// totpCode is package-private, so we can test it directly from within the package.
-
-// TestTOTPCode_Deterministic verifies that the same secret and counter always produce
-// the same 6-digit code (TOTP is a pure function of secret + time window).
 func TestTOTPCode_Deterministic(t *testing.T) {
 	secret := "JBSWY3DPEHPK3PXP"
 	code1, err := totpCode(secret, 12345)
@@ -22,8 +18,6 @@ func TestTOTPCode_Deterministic(t *testing.T) {
 	}
 }
 
-// TestTOTPCode_SixDigits verifies that totpCode always returns exactly 6 characters
-// regardless of the counter value (zero-padded if needed).
 func TestTOTPCode_SixDigits(t *testing.T) {
 	secret := "JBSWY3DPEHPK3PXP"
 	for _, counter := range []int64{0, 1, 100, 99999, time.Now().Unix() / 30} {
@@ -37,8 +31,6 @@ func TestTOTPCode_SixDigits(t *testing.T) {
 	}
 }
 
-// TestTOTPCode_DifferentCounters verifies that adjacent counter values produce
-// different codes (collision is cryptographically negligible).
 func TestTOTPCode_DifferentCounters(t *testing.T) {
 	secret := "JBSWY3DPEHPK3PXP"
 	a, _ := totpCode(secret, 1)
@@ -48,8 +40,6 @@ func TestTOTPCode_DifferentCounters(t *testing.T) {
 	}
 }
 
-// TestTOTPCode_InvalidSecret verifies that totpCode returns an error for a secret
-// that is not valid base32, rather than panicking or producing garbage.
 func TestTOTPCode_InvalidSecret(t *testing.T) {
 	_, err := totpCode("not-valid-base32!!!", 0)
 	if err == nil {
@@ -57,12 +47,9 @@ func TestTOTPCode_InvalidSecret(t *testing.T) {
 	}
 }
 
-// TestTOTPService_Verify_ValidCode verifies that the current TOTP window code
-// is accepted by Verify.
 func TestTOTPService_Verify_ValidCode(t *testing.T) {
 	svc := &TOTPService{}
 	secret := "JBSWY3DPEHPK3PXP"
-	// Compute the current code and immediately verify it.
 	code, err := totpCode(secret, time.Now().Unix()/30)
 	if err != nil {
 		t.Fatalf("totpCode: %v", err)
@@ -72,8 +59,6 @@ func TestTOTPService_Verify_ValidCode(t *testing.T) {
 	}
 }
 
-// TestTOTPService_Verify_WrongCode verifies that Verify rejects codes that don't
-// match any of the allowed time windows.
 func TestTOTPService_Verify_WrongCode(t *testing.T) {
 	svc := &TOTPService{}
 	if svc.Verify("JBSWY3DPEHPK3PXP", "000000") {
@@ -85,8 +70,6 @@ func TestTOTPService_Verify_WrongCode(t *testing.T) {
 	}
 }
 
-// TestTOTPService_Verify_AdjacentWindows verifies that Verify accepts codes from
-// the previous and next 30-second windows (T-1, T, T+1) to tolerate clock drift.
 func TestTOTPService_Verify_AdjacentWindows(t *testing.T) {
 	svc := &TOTPService{}
 	secret := "JBSWY3DPEHPK3PXP"
@@ -102,8 +85,6 @@ func TestTOTPService_Verify_AdjacentWindows(t *testing.T) {
 	}
 }
 
-// TestTOTPService_Verify_InvalidSecret verifies that Verify returns false (not panic)
-// when the secret is not valid base32.
 func TestTOTPService_Verify_InvalidSecret(t *testing.T) {
 	svc := &TOTPService{}
 	if svc.Verify("!!!invalid!!!", "123456") {
@@ -111,8 +92,6 @@ func TestTOTPService_Verify_InvalidSecret(t *testing.T) {
 	}
 }
 
-// TestBuildOTPAuthURL_ContainsRequiredComponents verifies that buildOTPAuthURL returns
-// a well-formed otpauth:// URI containing all fields required by authenticator apps.
 func TestBuildOTPAuthURL_ContainsRequiredComponents(t *testing.T) {
 	url := buildOTPAuthURL("alice", "Cloudzilla", "JBSWY3DPEHPK3PXP")
 	if !strings.HasPrefix(url, "otpauth://totp/") {
@@ -135,8 +114,6 @@ func TestBuildOTPAuthURL_ContainsRequiredComponents(t *testing.T) {
 	}
 }
 
-// TestTOTPService_Generate_ReturnsNonEmptyValues verifies that Generate returns a
-// non-empty base32 secret and a valid otpauth:// URL.
 func TestTOTPService_Generate_ReturnsNonEmptyValues(t *testing.T) {
 	svc := &TOTPService{}
 	secret, otpURL, err := svc.Generate("bob", "Cloudzilla")
@@ -151,8 +128,6 @@ func TestTOTPService_Generate_ReturnsNonEmptyValues(t *testing.T) {
 	}
 }
 
-// TestTOTPService_Generate_UniqueSecrets verifies that successive Generate calls
-// produce different secrets (entropy is drawn from crypto/rand).
 func TestTOTPService_Generate_UniqueSecrets(t *testing.T) {
 	svc := &TOTPService{}
 	s1, _, _ := svc.Generate("alice", "Cloudzilla")
@@ -162,8 +137,6 @@ func TestTOTPService_Generate_UniqueSecrets(t *testing.T) {
 	}
 }
 
-// TestTOTPService_GenerateBackupCodes verifies that GenerateBackupCodes returns
-// exactly 10 unique 8-character hex codes and 10 corresponding bcrypt hashes.
 func TestTOTPService_GenerateBackupCodes(t *testing.T) {
 	svc := &TOTPService{}
 	raw, hashes, err := svc.GenerateBackupCodes()
@@ -181,7 +154,6 @@ func TestTOTPService_GenerateBackupCodes(t *testing.T) {
 			t.Errorf("raw[%d] %q: want 8 hex chars", i, code)
 		}
 	}
-	// Codes must be unique.
 	seen := make(map[string]bool)
 	for _, c := range raw {
 		if seen[c] {

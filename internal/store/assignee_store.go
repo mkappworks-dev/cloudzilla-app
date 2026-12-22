@@ -9,13 +9,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// AssigneeStore provides database operations for issue and PR assignees.
 type AssigneeStore struct{ db *sql.DB }
 
-// NewAssigneeStore creates an AssigneeStore backed by the given database.
 func NewAssigneeStore(db *sql.DB) *AssigneeStore { return &AssigneeStore{db: db} }
 
-// AddToIssue reports whether userID was newly assigned.
+// Reports whether userID was newly assigned.
 func (s *AssigneeStore) AddToIssue(ctx context.Context, issueID, userID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO issue_assignees (issue_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -50,7 +48,7 @@ func (s *AssigneeStore) ListByIssue(ctx context.Context, issueID int64) ([]model
 	return scanUsers(rows)
 }
 
-// AddToPull reports whether userID was newly assigned.
+// Reports whether userID was newly assigned.
 func (s *AssigneeStore) AddToPull(ctx context.Context, pullID, userID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO pull_assignees (pull_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,

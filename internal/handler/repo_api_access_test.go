@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: the repo JSON API must not reveal a private repo to a user
-// who cannot read it. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"encoding/json"
@@ -55,8 +52,7 @@ func newAPIRouterWithQuota(t *testing.T, db *sql.DB, reposRoot string, quota con
 
 type repoAPIRoute struct{ method, pattern string }
 
-// repoAPIRoutes lists every repo API and fragment route, so a route added
-// without the read check fails the tests below.
+// Lists every repo API and fragment route, so a route added without the read check fails the tests below.
 func repoAPIRoutes(t *testing.T, h http.Handler) []repoAPIRoute {
 	t.Helper()
 	var routes []repoAPIRoute

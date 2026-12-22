@@ -251,7 +251,6 @@ func RepoNew(data view.RepoNewData) templ.Component {
 	})
 }
 
-// repoVisibilityFieldset is the public/private choice shared by the new and import forms.
 func repoVisibilityFieldset(private bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -297,9 +296,7 @@ func repoVisibilityFieldset(private bool) templ.Component {
 	})
 }
 
-// repoNewCustomSelect is a custom Alpine-driven dropdown matching the app's
-// popup chrome (vs. browser-native <select> chrome). The hidden input keeps
-// the value submittable by the form's JS handler (which reads .value by id).
+// The hidden input keeps the value submittable by the form's JS handler, which reads .value by id.
 func repoNewCustomSelect(id, name string, options []repoNewSelectOption, initial repoNewSelectOption) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -333,7 +330,7 @@ func repoNewCustomSelect(id, name string, options []repoNewSelectOption, initial
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_new.templ`, Line: 206, Col: 32}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_new.templ`, Line: 203, Col: 32}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {

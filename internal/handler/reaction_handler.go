@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// ListReactions returns the fragment-reactions snippet for one comment.
 func (h *Handler) ListReactions(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -53,7 +52,6 @@ func (h *Handler) ListReactions(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// ToggleReaction adds or removes a reaction and returns the updated fragment.
 func (h *Handler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

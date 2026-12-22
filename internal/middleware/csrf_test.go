@@ -57,7 +57,6 @@ func TestCSRF(t *testing.T) {
 	})
 
 	t.Run("POST with matching header token succeeds", func(t *testing.T) {
-		// First, do a GET to get the cookie
 		getReq := httptest.NewRequest("GET", "/", nil)
 		getRec := httptest.NewRecorder()
 		csrf.ServeHTTP(getRec, getReq)
@@ -74,7 +73,6 @@ func TestCSRF(t *testing.T) {
 			t.Fatal("no csrf_token cookie set")
 		}
 
-		// Now POST with the token
 		postReq := httptest.NewRequest("POST", "/api/foo", nil)
 		postReq.AddCookie(&http.Cookie{Name: "csrf_token", Value: csrfToken})
 		postReq.Header.Set("X-CSRF-Token", csrfToken)

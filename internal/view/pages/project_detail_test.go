@@ -54,7 +54,6 @@ func renderBoard(t *testing.T, data view.ProjectDetailData) string {
 	return sb.String()
 }
 
-// jsonEscaped spells s the way json.Marshal escapes < and > inside an HTML attribute.
 func jsonEscaped(s string) string {
 	bs := "\\"
 	return strings.NewReplacer("<", bs+"u003c", ">", bs+"u003e", `"`, bs+"&#34;").Replace(s)
@@ -191,7 +190,6 @@ func TestProjectDetail_CardDialogWriteControls(t *testing.T) {
 		t.Error("writer board still renders the side panel")
 	}
 
-	// The fields scroll in the body and the submit button sits in the footer after them.
 	title, due, submit := strings.Index(dlg, `id="card-title-input"`), strings.Index(dlg, `id="card-due-input"`), strings.Index(dlg, `type="submit"`)
 	if title < 0 || title >= due || due >= submit {
 		t.Errorf("card dialog order = title %d, due date %d, submit %d; want fields before the footer submit", title, due, submit)
@@ -309,7 +307,6 @@ func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 		}
 	}
 
-	// The issues page's editor: Write/Preview tabs, the toolbar, and a preview of the typed text.
 	if n := strings.Count(dlg, "data-md-editor"); n != 1 {
 		t.Errorf("markdown editors = %d, want 1 shared by create and edit", n)
 	}
@@ -327,7 +324,6 @@ func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 		t.Errorf("the description editor should show in create mode and while editing: %q", editor)
 	}
 
-	// Create is the only submit, and only the create footer shows it.
 	if n := strings.Count(dlg, `type="submit"`); n != 1 {
 		t.Errorf("submit buttons = %d, want 1 (Create card)", n)
 	}
@@ -372,7 +368,6 @@ func TestProjectDetail_LinkedItemChipIsALink(t *testing.T) {
 	}
 }
 
-// The edit JSON passes a label colour to the browser only when it is a valid hex colour.
 func TestProjectDetail_CardJSONDropsInvalidLabelColour(t *testing.T) {
 	data := boardData(false)
 	data.Columns[0].Cards[0].Labels = []model.Label{{ID: 5, Name: "x", Color: "red;background:url(x)"}}
@@ -485,7 +480,6 @@ func TestProjectDetail_CardDialogUsesDropdownsForAssigneesAndLabels(t *testing.T
 			t.Errorf("writer card dialog missing %q", want)
 		}
 	}
-	// Two options each: no filter box below the threshold.
 	if strings.Contains(dlg, "data-multiselect-filter") {
 		t.Error("a short option list renders a filter box")
 	}
@@ -499,8 +493,6 @@ func TestProjectDetail_CardDialogUsesDropdownsForAssigneesAndLabels(t *testing.T
 	}
 }
 
-// Linked item and due date sit in the right-hand column with the assignee and label
-// dropdowns; title and description own the left column. Create and edit share this markup.
 func TestProjectDetail_CardDialogSideColumn(t *testing.T) {
 	for _, canWrite := range []bool{true, false} {
 		dlg := cardDialog(t, renderBoard(t, boardData(canWrite)))
@@ -553,8 +545,6 @@ func TestProjectDetail_ReadOnlyCardDialogShowsSelectionAsText(t *testing.T) {
 	}
 }
 
-// The X sits in the header beside the title, for writers and read-only viewers alike, closes
-// through the guarded close(), and is disabled while a request or a field save is running.
 func TestProjectDetail_CardDialogHasACloseX(t *testing.T) {
 	for _, canWrite := range []bool{true, false} {
 		dlg := cardDialog(t, renderBoard(t, boardData(canWrite)))

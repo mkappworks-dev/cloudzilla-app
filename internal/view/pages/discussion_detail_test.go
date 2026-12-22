@@ -22,9 +22,6 @@ func renderReplyFragment(t *testing.T, reply view.RenderedDiscussionReply, count
 	return sb.String()
 }
 
-// A posted reply must come back as an appendable card plus out-of-band swaps
-// that refresh both reply-count spots — that is what makes a new comment land
-// in the timeline and the header without a full page reload.
 func TestDiscussionReplyCreated_RendersReplyAndOOBCounts(t *testing.T) {
 	reply := view.RenderedDiscussionReply{
 		DiscussionReply: model.DiscussionReply{ID: 7, AuthorName: "daisy", Body: "looks good", CreatedAt: time.Now()},
@@ -46,8 +43,6 @@ func TestDiscussionReplyCreated_RendersReplyAndOOBCounts(t *testing.T) {
 	}
 }
 
-// A reader without write access sees neither the answer controls nor a Delete
-// button (the mockup drops reply deletion entirely).
 func TestDiscussionReplyCreated_NoWriteAccessHidesControls(t *testing.T) {
 	reply := view.RenderedDiscussionReply{
 		DiscussionReply: model.DiscussionReply{ID: 9, AuthorName: "yumi", Body: "hi", CreatedAt: time.Now()},

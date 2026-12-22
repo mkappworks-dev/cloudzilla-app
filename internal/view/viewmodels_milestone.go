@@ -38,8 +38,7 @@ type MilestoneSidebarFragData struct {
 	CanWrite      bool
 }
 
-// MilestoneDetailData backs the milestone detail page. The Tab/State/Page
-// fields come from the query string and select which slice of items renders.
+// Tab, State and Page come from the query string and select which slice of items renders.
 type MilestoneDetailData struct {
 	BasePage
 	Repo      model.Repository

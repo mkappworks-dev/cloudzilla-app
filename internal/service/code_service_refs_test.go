@@ -29,7 +29,7 @@ func TestSplitRefPath(t *testing.T) {
 		{"v1/rc/a.go", "v1/rc", "a.go"},
 		// A prefix only matches at a segment boundary.
 		{"fix/render-cache-old/a.go", "fix", "render-cache-old/a.go"},
-		// SHAs and unknown refs keep the first segment, as before.
+		// SHAs and unknown refs keep the first segment.
 		{r.mainTip.String() + "/a.txt", r.mainTip.String(), "a.txt"},
 		{"nope/a.go", "nope", "a.go"},
 	}

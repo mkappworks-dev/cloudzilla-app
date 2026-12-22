@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for NotificationService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -13,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// TestNotification_MarkRead_RemovesFromUnread verifies that MarkRead transitions a specific
-// notification from unread to read, reducing the unread count.
 func TestNotification_MarkRead_RemovesFromUnread(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -27,7 +23,6 @@ func TestNotification_MarkRead_RemovesFromUnread(t *testing.T) {
 	notifStore := store.NewNotificationStore(db)
 	svc := service.NewNotificationService(notifStore, store.NewWatchStore(db), service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, config.GitConfig{}), service.NewEmailService(config.SMTPConfig{}), userSvc)
 
-	// Create a notification directly via the store so we have a known ID.
 	n := &model.Notification{
 		UserID:    ownerID,
 		ActorID:   actorID,
@@ -63,8 +58,6 @@ func TestNotification_MarkRead_RemovesFromUnread(t *testing.T) {
 	}
 }
 
-// TestNotification_MarkAllRead_ClearsAllUnread verifies that MarkAllRead sets every
-// notification for a user to read, bringing the unread count to zero.
 func TestNotification_MarkAllRead_ClearsAllUnread(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -78,7 +71,6 @@ func TestNotification_MarkAllRead_ClearsAllUnread(t *testing.T) {
 		service.NewUserService(store.NewUserStore(db), config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"}),
 	)
 
-	// Seed two unread notifications.
 	for i := range 2 {
 		n := &model.Notification{
 			UserID:    ownerID,
@@ -108,9 +100,6 @@ func TestNotification_MarkAllRead_ClearsAllUnread(t *testing.T) {
 	}
 }
 
-// TestNotification_NotifyIssueComment_SelfAction_Silent verifies the self-action
-// suppression rule: when the actor is also the issue author, no notification is created
-// for the author (they should not receive notifications for their own actions).
 func TestNotification_NotifyIssueComment_SelfAction_Silent(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -126,7 +115,6 @@ func TestNotification_NotifyIssueComment_SelfAction_Silent(t *testing.T) {
 
 	before, _ := svc.CountUnread(context.Background(), authorID)
 
-	// Actor and issue author are the same user — self-action must be suppressed.
 	issue := model.Issue{
 		ID:       1,
 		Number:   1,
@@ -145,8 +133,6 @@ func TestNotification_NotifyIssueComment_SelfAction_Silent(t *testing.T) {
 	}
 }
 
-// TestNotification_NotifyIssueComment_DifferentActor_CreatesNotification verifies that
-// when a different user comments on an issue, the issue author receives a notification.
 func TestNotification_NotifyIssueComment_DifferentActor_CreatesNotification(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -173,7 +159,6 @@ func TestNotification_NotifyIssueComment_DifferentActor_CreatesNotification(t *t
 		Name:      "testrepo_" + suffix,
 		OwnerName: ownerName,
 	}
-	// Actor is different from author — author should receive the notification.
 	svc.NotifyIssueComment(context.Background(), repo, issue, actorID, "commenter_"+suffix)
 
 	after, _ := svc.CountUnread(context.Background(), authorID)
@@ -182,8 +167,6 @@ func TestNotification_NotifyIssueComment_DifferentActor_CreatesNotification(t *t
 	}
 }
 
-// TestNotification_List_ReturnsCreatedNotifications verifies that List returns all
-// notifications for a given user, including those just created.
 func TestNotification_List_ReturnsCreatedNotifications(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

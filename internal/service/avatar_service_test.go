@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for AvatarService. They require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"context"

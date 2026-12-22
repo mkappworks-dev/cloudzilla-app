@@ -15,7 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Config is what `cz-runner register` writes and `cz-runner run` reads. It holds the runner token, so the file is 0600.
+// Holds the runner token, so the file is 0600.
 type Config struct {
 	Server string `yaml:"server"`
 	Token  string `yaml:"token"`
@@ -30,8 +30,8 @@ type Config struct {
 	AllowedImages []string `yaml:"allowed_images"`
 }
 
-// Owner is the value of the cz.runner label. A config written before runner_id existed falls back to a digest of the
-// token, which also identifies one runner and is not the token.
+// A config written before runner_id existed falls back to a digest of the token, which also identifies one runner and
+// is not the token.
 func (c *Config) Owner() string {
 	if c.RunnerID > 0 {
 		return strconv.FormatInt(c.RunnerID, 10)
@@ -40,7 +40,6 @@ func (c *Config) Owner() string {
 	return "t" + hex.EncodeToString(sum[:6])
 }
 
-// DefaultConfigPath is where the config lives when --config is not given.
 func DefaultConfigPath() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -78,8 +77,7 @@ func (c *Config) Save(path string) error {
 	return os.Chmod(path, 0o600)
 }
 
-// ResolveImage picks the image for a Job: the one its workflow asks for if allowed, else the first runs-on label's
-// default. The error is the reason the Job fails with.
+// The error is the reason the Job fails with.
 func (c *Config) ResolveImage(container string, runsOn []string) (string, error) {
 	if container != "" {
 		if err := validImage(container); err != nil {

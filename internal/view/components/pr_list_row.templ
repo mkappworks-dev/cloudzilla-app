@@ -21,11 +21,11 @@ type PRListRowData struct {
 	Unresolved          int  // unresolved review threads; set only for open rows
 	ReviewState         string // "approved", "changes_requested", "required"; empty draws nothing
 	LabelChips          []LabelChipData
-	Reviewers           []string // usernames
-	OpenedAt            string   // pre-formatted relative
+	Reviewers           []string
+	OpenedAt            string
 	HeadBranch          string   // the head → base pair is drawn when both are set
 	BaseBranch          string
-	Query               string   // highlights matching words in the title
+	Query               string
 	SelectID            int64    // when set, adds a selection checkbox for the bulk actions
 	Bulk                BulkRowState
 }
@@ -168,7 +168,7 @@ templ prReviewBadge(state string) {
 	}
 }
 
-// prCIBadge names the check state in words, so it reads without the icon's colour; the count says how many passed.
+// The state is in words so it reads without the icon's colour; the count says how many passed.
 templ prCIBadge(state string, passing, total int) {
 	if total > 0 {
 		switch state {

@@ -59,9 +59,8 @@ func hxTargets(out string) []string {
 	return targets
 }
 
-// targetedID returns the id an hx-target selects. htmx hands the selector to
-// querySelector, which reads an unescaped '.' as a class and rejects a '/', so
-// only "#" plus a plain CSS identifier can reach an element whose id is a path.
+// htmx hands the selector to querySelector, which reads an unescaped '.' as a class and rejects a '/', so only "#" plus a
+// plain CSS identifier can reach an element whose id is a path.
 func targetedID(t *testing.T, selector string) string {
 	t.Helper()
 	m := plainIDSelector.FindStringSubmatch(selector)
@@ -117,8 +116,8 @@ func insertedLineFile(path string) service.FileDiff {
 }
 
 type diffRow struct {
-	code        string   // the line without its +/-/space marker
-	gutter      string   // the line number shown beside it
+	code        string // the line without its +/-/space marker
+	gutter      string
 	commentLine string   // the line its "+" button opens a form for
 	threads     []string // comment bodies rendered right below it
 }

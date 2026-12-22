@@ -48,7 +48,7 @@ func CodeText(text string, html template.HTML) templ.Component {
 	})
 }
 
-// Highlighted code keeps the marker's add/delete color while its tokens take the code theme's.
+// The marker keeps its add/delete color while its tokens take the code theme's.
 func DiffCode(lineType, content string, html template.HTML) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

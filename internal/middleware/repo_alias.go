@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// AliasResolver is the slice of RepoService the alias redirect needs.
 type AliasResolver interface {
 	ResolveAlias(ctx context.Context, owner, name string) (*model.Repository, error)
 	CanRead(ctx context.Context, repo *model.Repository, userID *int64) bool
@@ -47,7 +46,6 @@ func RepoAlias(res AliasResolver, auth func(http.Handler) http.Handler) func(htt
 	}
 }
 
-// redirectToAlias answers with the redirect and reports true when owner/name is an alias of a repo the viewer can read.
 func redirectToAlias(w http.ResponseWriter, r *http.Request, res AliasResolver, owner, name, rest string) bool {
 	repo, err := res.ResolveAlias(r.Context(), owner, name)
 	if err != nil {
@@ -93,8 +91,7 @@ func aliasTarget(u *url.URL, repo *model.Repository, rest string) string {
 	return to
 }
 
-// splitRepoPath reads owner and repo from /{owner}/{repo}/... or /api/repos/{owner}/{repo}/...; rest is the raw
-// (still escaped) remainder. Git transport paths are left to their own handlers.
+// rest is the raw (still escaped) remainder. Git transport paths are left to their own handlers.
 func splitRepoPath(u *url.URL) (owner, name, rest string, ok bool) {
 	segs := strings.Split(strings.TrimPrefix(u.EscapedPath(), "/"), "/")
 	base := 0
@@ -124,7 +121,6 @@ func splitRepoPath(u *url.URL) (owner, name, rest string, ok bool) {
 	return owner, name, rest, true
 }
 
-// missHold withholds a 404 and its body so the middleware can decide between replaying it and redirecting.
 type missHold struct {
 	http.ResponseWriter
 	held bool

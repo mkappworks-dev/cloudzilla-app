@@ -15,13 +15,11 @@ var (
 	ErrRelinkTarget     = errors.New("a package can only be linked to a repository of its path owner")
 )
 
-// WithAccess gives the service what the read, delete and re-link rules ask permissions of.
 func (s *PackageService) WithAccess(repos *RepoService, orgs *OrgService) *PackageService {
 	s.repos, s.orgs = repos, orgs
 	return s
 }
 
-// ListByRepo returns the packages linked to repo, or none when viewerID cannot read it.
 func (s *PackageService) ListByRepo(ctx context.Context, repo *model.Repository, viewerID *int64) ([]model.PackageSummary, error) {
 	if !s.repos.CanRead(ctx, repo, viewerID) {
 		return nil, nil
@@ -69,7 +67,7 @@ func (s *PackageService) ListByOwner(ctx context.Context, ownerName string, view
 	return out, nil
 }
 
-// InOwner returns the package with id under ownerName's path, or ErrPackageNotFound, also when viewerID cannot see it.
+// Returns ErrPackageNotFound also when viewerID cannot see the package.
 func (s *PackageService) InOwner(ctx context.Context, ownerName string, viewerID *int64, id int64) (*model.PackageSummary, error) {
 	list, err := s.ListByOwner(ctx, ownerName, viewerID)
 	if err != nil {
@@ -83,7 +81,6 @@ func (s *PackageService) InOwner(ctx context.Context, ownerName string, viewerID
 	return nil, ErrPackageNotFound
 }
 
-// IsPathOwner reports whether userID may manage every package under ownerName's path.
 func (s *PackageService) IsPathOwner(ctx context.Context, ownerName string, userID int64) bool {
 	owner, err := s.packages.ResolveOwner(ctx, ownerName)
 	return err == nil && s.ownerIsPathOwner(ctx, owner, userID)
@@ -99,7 +96,6 @@ func (s *PackageService) ownerIsPathOwner(ctx context.Context, o store.PathOwner
 	return s.isPathOwner(ctx, p, userID)
 }
 
-// ContainerDetail is a container package with what its page lists.
 type ContainerDetail struct {
 	Package  model.Package
 	Repo     *model.Repository
@@ -140,7 +136,7 @@ func (s *PackageService) ContainerDetail(ctx context.Context, ownerName, name st
 	return d, nil
 }
 
-// Package returns a linked package, or ErrPackageNotFound.
+// Returns ErrPackageNotFound also for a package no Repository is linked to.
 func (s *PackageService) Package(ctx context.Context, id int64) (*model.Package, error) {
 	p, err := s.packages.PackageByID(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && p.RepoID == nil {
@@ -149,8 +145,6 @@ func (s *PackageService) Package(ctx context.Context, id int64) (*model.Package,
 	return p, err
 }
 
-// isPathOwner is true for the user a path starts with, for an owner of the organization it starts with, and for a
-// superadmin in admin mode.
 func (s *PackageService) isPathOwner(ctx context.Context, p *model.Package, userID int64) bool {
 	if p.OwnerUserID != nil && *p.OwnerUserID == userID {
 		return true
@@ -161,9 +155,8 @@ func (s *PackageService) isPathOwner(ctx context.Context, p *model.Package, user
 	return adminmode.Override(ctx, userID)
 }
 
-// Delete removes a whole package: its rows, and the objects of its generic files. A container package's blobs stay
-// for the sweep, which deletes each once no package links it. It needs CanManage on the linked Repository or path
-// ownership, which survives a transfer.
+// A container package's blobs stay for the sweep, which deletes each once no package links it. Deleting needs
+// CanManage on the linked Repository or path ownership, which survives a transfer.
 func (s *PackageService) Delete(ctx context.Context, actorID, packageID int64) error {
 	p, err := s.Package(ctx, packageID)
 	if err != nil {
@@ -189,8 +182,7 @@ func (s *PackageService) Delete(ctx context.Context, actorID, packageID int64) e
 	return nil
 }
 
-// Relink points a package at another Repository of its path owner. The path owner may always; anyone else must
-// manage both the Repository it is linked to and the target.
+// The path owner may always; anyone else must manage both the Repository it is linked to and the target.
 func (s *PackageService) Relink(ctx context.Context, actorID, packageID, repoID int64) error {
 	p, err := s.Package(ctx, packageID)
 	if err != nil {
@@ -225,8 +217,7 @@ func (s *PackageService) Relink(ctx context.Context, actorID, packageID, repoID 
 	return nil
 }
 
-// LinkedPackageID is the id of the package of typ and name linked to repo, or ErrPackageNotFound. It looks the
-// package up by linked Repository, not by path under the Repository's owner, which a transfer leaves behind.
+// Looks the package up by linked Repository, not by path under the Repository's owner, which a transfer leaves behind.
 func (s *PackageService) LinkedPackageID(ctx context.Context, repo *model.Repository, typ, name string) (int64, error) {
 	list, err := s.packages.ListByRepo(ctx, repo.ID)
 	if err != nil {
@@ -240,12 +231,11 @@ func (s *PackageService) LinkedPackageID(ctx context.Context, repo *model.Reposi
 	return 0, ErrPackageNotFound
 }
 
-// InRepo returns the package of typ and name linked to repo, or ErrPackageNotFound, also when viewerID cannot read repo.
+// Returns ErrPackageNotFound also when viewerID cannot read repo.
 func (s *PackageService) InRepo(ctx context.Context, repo *model.Repository, viewerID *int64, typ, name string) (*model.PackageSummary, error) {
 	return s.findInRepo(ctx, repo, viewerID, func(p *model.PackageSummary) bool { return p.Type == typ && p.Name == name })
 }
 
-// InRepoByID is InRepo for a package id, as a form carries it.
 func (s *PackageService) InRepoByID(ctx context.Context, repo *model.Repository, viewerID *int64, id int64) (*model.PackageSummary, error) {
 	return s.findInRepo(ctx, repo, viewerID, func(p *model.PackageSummary) bool { return p.ID == id })
 }
@@ -263,18 +253,17 @@ func (s *PackageService) findInRepo(ctx context.Context, repo *model.Repository,
 	return nil, ErrPackageNotFound
 }
 
-// CountByRepo is how many packages are linked to repoID; the caller has checked that the viewer can read it.
+// The caller has checked that the viewer can read the Repository.
 func (s *PackageService) CountByRepo(ctx context.Context, repoID int64) (int, error) {
 	return s.packages.CountByRepo(ctx, repoID)
 }
 
-// CanDelete reports whether userID may delete or re-link p: path ownership, or CanManage on the Repository it is
-// linked to. It mirrors the rule Delete and Relink enforce, to decide which controls a page shows.
+// Mirrors the rule Delete and Relink enforce, to decide which controls a page shows.
 func (s *PackageService) CanDelete(ctx context.Context, p *model.Package, repo *model.Repository, userID int64) bool {
 	return s.isPathOwner(ctx, p, userID) || repo != nil && s.repos.CanManage(ctx, repo, userID)
 }
 
-// Storage is what the path owner of p stores in packages and the quota it counts against; limit is 0 when there is none.
+// limit is 0 when there is none.
 func (s *PackageService) Storage(ctx context.Context, p *model.Package) (used, limit int64, err error) {
 	var o QuotaOwner
 	if p.OwnerOrgID != nil {

@@ -12,9 +12,9 @@ import (
 
 const ciWorkflowPath = ".cloudzilla/workflows/ci.yml"
 
-// ciWorkflow has no pull_request trigger: the seed creates pull requests through PullService, which would start their
-// Runs in a background goroutine that can outlive the seed. Runs are dispatched on the pull request branches instead,
-// and the Checks tab finds them by head commit.
+// No pull_request trigger: the seed creates pull requests through PullService, which would start their Runs in a
+// background goroutine that can outlive the seed. Runs are dispatched on the pull request branches instead, and the
+// Checks tab finds them by head commit.
 const ciWorkflow = `name: CI
 on:
   push:
@@ -40,8 +40,8 @@ jobs:
 
 const seedRunnerLabel = "ubuntu-latest"
 
-// seedActions gives one of the admin's repositories finished Runs: passed and failed on main, one per unmerged pull
-// request branch, and a cancelled one. A repository-scoped runner plays them through CIRunnerService, as cz-runner would.
+// Finished Runs on one of the admin's repositories: passed and failed on main, one per unmerged pull request branch,
+// and a cancelled one. A repository-scoped runner plays them through CIRunnerService, as cz-runner would.
 func (s *seeder) seedActions() error {
 	admin := s.people[0]
 	r := s.ciRepo(admin)
@@ -89,8 +89,8 @@ func (s *seeder) seedActions() error {
 	return nil
 }
 
-// ciRepo is the admin's repository with the most unmerged pull requests, so its Checks tabs have Runs to show. Every
-// repository the admin owns carries the workflow file; only this one gets Runs.
+// The admin's repository with the most unmerged pull requests, so its Checks tabs have Runs to show. Every repository
+// the admin owns carries the workflow file; only this one gets Runs.
 func (s *seeder) ciRepo(admin *person) *seedRepo {
 	var best *seedRepo
 	for _, r := range s.repos {
@@ -101,8 +101,8 @@ func (s *seeder) ciRepo(admin *person) *seedRepo {
 	return best
 }
 
-// unmergedFeatures are the branches whose pull request stays open or closed. pr.State can't tell: the seed closes
-// pull requests after creating them, so the in-memory copy still reads open.
+// pr.State can't tell which stay unmerged: the seed closes pull requests after creating them, so the in-memory copy
+// still reads open.
 func unmergedFeatures(r *seedRepo) []featureResult {
 	var out []featureResult
 	for _, f := range r.history.Features {
@@ -113,7 +113,7 @@ func unmergedFeatures(r *seedRepo) []featureResult {
 	return out
 }
 
-// playRun claims and finishes each Job of run in turn. A failing Run fails its test Job's last Step.
+// A failing Run fails its test Job's last Step.
 func (s *seeder) playRun(runner *model.CIRunner, runID int64, outcome model.CIStatus) error {
 	for {
 		spec, err := s.svcs.CIRunner.Claim(s.ctx, runner, nil)

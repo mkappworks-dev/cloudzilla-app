@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newAdminedRepo seeds a personal repo with one admin collaborator.
 func newAdminedRepo(t *testing.T, env repoDirsEnv) (repo *model.Repository, adminID int64) {
 	t.Helper()
 	ownerID, ownerName := env.seedUser(t)

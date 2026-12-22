@@ -163,7 +163,6 @@ templ LineThread(data view.ThreadFragData) {
 	</tr>
 }
 
-// reviewSubmitButtons are the two ways to post a comment for someone who may review: into a pending review, or at once.
 templ reviewSubmitButtons(pendingCount int) {
 	<button type="submit" x-on:click="$el.form.elements.pending.value = 'true'" class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">
 		if pendingCount > 0 {
@@ -216,7 +215,6 @@ func copyLinkScript(threadID int64) string {
 	return "czCopy(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(ok => { if (ok) document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })) })"
 }
 
-// LineCommentSlot is the empty row a "+" opens its new-thread form in.
 templ LineCommentSlot(key view.LineCommentKey) {
 	<tr id={ view.LineCommentID(key) }>
 		<td colspan="3" class="p-0"><div id={ view.LineCommentFormID(key) }></div></td>
@@ -227,7 +225,6 @@ func threadURL(data view.ThreadFragData) string {
 	return "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber)
 }
 
-// threadCollapsed is true for a thread that starts as one line: resolved, outdated, or away from its line.
 func threadCollapsed(t view.RenderedThread) bool {
 	return t.Resolved() || t.OutdatedAt != nil || t.Detached
 }
@@ -274,7 +271,6 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 	</form>
 }
 
-// ThreadCommentText is one comment of a thread read on the Conversation tab, where it can't be replied to or edited.
 templ ThreadCommentText(c view.RenderedLineComment) {
 	<li class="min-w-0">
 		<p class="flex flex-wrap items-center gap-x-2 text-xs">

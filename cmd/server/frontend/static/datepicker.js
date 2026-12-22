@@ -1,6 +1,3 @@
-// datepicker.js — calendar date logic (window.CzDate) and the `datePicker` Alpine component
-// rendered by components.DatePicker.
-//
 // A date is { y, m, d } with m in 1..12. All arithmetic runs on these numbers and on day
 // ordinals, never on Date objects: new Date('YYYY-MM-DD') parses as UTC and shifts the day
 // west of Greenwich, and Date maps years 0..99 to 1900..1999.

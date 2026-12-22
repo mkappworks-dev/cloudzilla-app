@@ -16,7 +16,7 @@ const (
 	AdminNewUserErrorSlot = "#newuser-dialog-error"
 )
 
-// AdminUsersPending links the Users page to the invitations on Settings; hidden at zero so a created one can fill it.
+// Hidden rather than absent at zero, so a newly created invitation can fill it.
 templ AdminUsersPending(n int, oob bool) {
 	<p id="admin-users-pending" class="-mt-3 text-[13px] text-muted-foreground" hidden?={ n == 0 } if oob { hx-swap-oob="true" }>
 		<a href="/admin/settings#invitations" class="underline underline-offset-2 hover:text-foreground">{ components.Count(n, "pending invitation", "pending invitations") }</a>
@@ -100,7 +100,6 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 	</form>
 }
 
-// adminDialogLink shows a link once, with Copy; the dialog drops it on close.
 templ adminDialogLink(id, title, description, link string) {
 	<div class="p-5 space-y-4" x-data="{ copy: '' }">
 		@adminDialogHeading(id, title, description)

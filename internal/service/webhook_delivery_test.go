@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for webhook delivery. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"
@@ -33,8 +31,8 @@ func newWebhookFixture(t *testing.T, status int) webhookFixture {
 	suffix := testutil.UniqueSuffix(t)
 	ownerID := testutil.SeedUser(t, db, suffix)
 	repoID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix)
-	// RetryPending sees every test's due rows, and a later server may reuse this
-	// port, so count only this test's path and leave no retry behind.
+	// RetryPending sees every test's due rows, and a later server may reuse this port, so count only this test's path
+	// and leave no retry behind.
 	path := "/hook-" + suffix
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,8 +49,8 @@ func newWebhookFixture(t *testing.T, status int) webhookFixture {
 	return webhookFixture{store: store.NewWebhookStore(db), repoID: repoID, url: srv.URL + path, hits: &hits}
 }
 
-// pendingDelivery stores, past the create-time check, a webhook on the
-// fixture's loopback server with one failed delivery that is due for retry.
+// Stores a webhook past the create-time check, on the fixture's loopback server, with one failed delivery that is due
+// for retry.
 func (f webhookFixture) pendingDelivery(t *testing.T) model.WebhookDelivery {
 	t.Helper()
 	ctx := context.Background()

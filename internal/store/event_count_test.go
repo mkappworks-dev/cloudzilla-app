@@ -1,14 +1,11 @@
 package store_test
 
-// Integration test for the folded activity-feed scope counts;
-// skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"database/sql"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -36,9 +33,9 @@ func TestEventStore_FeedCounts(t *testing.T) {
 	defer cleanup()
 
 	suffix := testutil.UniqueSuffix(t)
-	aliceRepo := insertRepo(t, ctx, db, aliceID, "alice", "ar_"+suffix) // alice owns
-	bobRepo := insertRepo(t, ctx, db, bobID, "bob", "br_"+suffix)       // alice unrelated
-	watchedRepo := insertRepo(t, ctx, db, bobID, "bob", "wr_"+suffix)   // alice watches
+	aliceRepo := insertRepo(t, ctx, db, aliceID, "alice", "ar_"+suffix)
+	bobRepo := insertRepo(t, ctx, db, bobID, "bob", "br_"+suffix)
+	watchedRepo := insertRepo(t, ctx, db, bobID, "bob", "wr_"+suffix)
 
 	if _, err := db.ExecContext(ctx,
 		`INSERT INTO watches (user_id, repo_id, level) VALUES ($1, $2, 'watching')`,
@@ -48,21 +45,21 @@ func TestEventStore_FeedCounts(t *testing.T) {
 	}
 
 	es := store.NewEventStore(db)
-	// 3 events alice performed (no repo) — counted only under "yours".
+	// No repo: counted only under "yours".
 	for i := 0; i < 3; i++ {
 		if err := es.Record(ctx, &model.Event{ActorID: aliceID, ActorName: "alice", EventType: model.EventPush}); err != nil {
 			t.Fatalf("record alice event: %v", err)
 		}
 	}
-	// Event on a repo alice owns — under "all" (not "watching").
+	// Alice owns the repo: under "all", not "watching".
 	if err := es.Record(ctx, &model.Event{ActorID: bobID, ActorName: "bob", RepoID: &aliceRepo, EventType: model.EventPush}); err != nil {
 		t.Fatalf("record alice-repo event: %v", err)
 	}
-	// Event on a repo alice watches — under "all" and "watching".
+	// Alice watches the repo: under "all" and "watching".
 	if err := es.Record(ctx, &model.Event{ActorID: bobID, ActorName: "bob", RepoID: &watchedRepo, EventType: model.EventPush}); err != nil {
 		t.Fatalf("record watched-repo event: %v", err)
 	}
-	// Event on an unrelated repo — under none of alice's scopes.
+	// Unrelated repo: under none of alice's scopes.
 	if err := es.Record(ctx, &model.Event{ActorID: bobID, ActorName: "bob", RepoID: &bobRepo, EventType: model.EventPush}); err != nil {
 		t.Fatalf("record bob-repo event: %v", err)
 	}

@@ -25,15 +25,11 @@ import (
 
 const qrPixelsPerModule = 8
 
-// TOTPService handles all TOTP (RFC 6238) operations.
-// TOTPService manages TOTP two-factor authentication setup and verification.
 type TOTPService struct {
 	store   *store.UserStore
 	notices *EmailService
 }
 
-// NewTOTPService creates a new TOTPService.
-// NewTOTPService creates a TOTPService backed by the given user store.
 func NewTOTPService(s *store.UserStore) *TOTPService {
 	return &TOTPService{store: s}
 }
@@ -44,8 +40,6 @@ func (s *TOTPService) WithSecurityNotices(e *EmailService) *TOTPService {
 	return s
 }
 
-// Generate creates a new TOTP secret for the given user/issuer and returns the
-// base32-encoded secret and an otpauth:// URL suitable for QR code display.
 func (s *TOTPService) Generate(username, issuer string) (secret, otpAuthURL string, err error) {
 	raw := make([]byte, 20)
 	if _, err = rand.Read(raw); err != nil {
@@ -56,8 +50,7 @@ func (s *TOTPService) Generate(username, issuer string) (secret, otpAuthURL stri
 	return secret, otpAuthURL, nil
 }
 
-// EnrolmentQRCode returns the otpauth:// URL for secret as a QR code PNG data URI.
-// It is drawn here, not by a QR web service, so the shared secret never leaves the server.
+// A PNG data URI, drawn here and not by a QR web service, so the shared secret never leaves the server.
 func (s *TOTPService) EnrolmentQRCode(_ context.Context, username, issuer, secret string) (string, error) {
 	// A negative size asks go-qrcode for pixels per module, which keeps module edges crisp.
 	png, err := qrcode.Encode(buildOTPAuthURL(username, issuer, secret), qrcode.Medium, -qrPixelsPerModule)
@@ -75,7 +68,6 @@ func buildOTPAuthURL(username, issuer, secret string) string {
 		"&algorithm=SHA1&digits=6&period=30"
 }
 
-// totpCode computes the 6-digit TOTP code for the given base32 secret and T counter.
 func totpCode(secret string, t int64) (string, error) {
 	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(
 		strings.ToUpper(secret),
@@ -100,7 +92,7 @@ func totpCode(secret string, t int64) (string, error) {
 	return fmt.Sprintf("%06d", code), nil
 }
 
-// Verify checks whether code matches the current TOTP window (T-1, T, T+1).
+// Accepts the previous, current and next 30-second windows.
 func (s *TOTPService) Verify(secret, code string) bool {
 	t := time.Now().Unix() / 30
 	for _, delta := range []int64{-1, 0, 1} {
@@ -115,9 +107,7 @@ func (s *TOTPService) Verify(secret, code string) bool {
 	return false
 }
 
-// Enable verifies the provided code against the pending secret, then persists
-// the secret, enables TOTP, generates backup codes, and stores their hashes.
-// Returns the 10 raw backup codes to be shown to the user once.
+// Returns the raw backup codes, to be shown to the user once.
 func (s *TOTPService) Enable(ctx context.Context, userID int64, secret, code string) ([]string, error) {
 	if !s.Verify(secret, code) {
 		return nil, fmt.Errorf("invalid totp code")
@@ -138,7 +128,6 @@ func (s *TOTPService) Enable(ctx context.Context, userID int64, secret, code str
 	return rawCodes, nil
 }
 
-// Disable verifies the provided code and then disables TOTP, clearing the secret.
 func (s *TOTPService) Disable(ctx context.Context, userID int64, code string) error {
 	u, err := s.store.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -157,8 +146,6 @@ func (s *TOTPService) Disable(ctx context.Context, userID int64, code string) er
 	return nil
 }
 
-// GenerateBackupCodes creates 10 random 8-hex-char backup codes and returns both
-// the raw codes (to show the user) and their bcrypt hashes (to store).
 func (s *TOTPService) GenerateBackupCodes() (rawCodes, hashes []string, err error) {
 	rawCodes = make([]string, 10)
 	hashes = make([]string, 10)
@@ -177,8 +164,7 @@ func (s *TOTPService) GenerateBackupCodes() (rawCodes, hashes []string, err erro
 	return rawCodes, hashes, nil
 }
 
-// VerifyBackupCode checks if the given raw backup code matches one of the stored
-// hashes. On match it removes that code from the DB and returns nil.
+// On match it removes that code from the DB and returns nil.
 func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code string) error {
 	u, err := s.store.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -203,12 +189,11 @@ func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code s
 	return s.store.SetBackupCodes(ctx, userID, remaining)
 }
 
-// StoreSecret persists a newly generated secret without enabling TOTP yet.
+// Does not enable TOTP yet.
 func (s *TOTPService) StoreSecret(ctx context.Context, userID int64, secret string) error {
 	return s.store.SetTOTPSecret(ctx, userID, secret)
 }
 
-// GetUserTOTPState returns whether TOTP is enabled and the stored secret for userID.
 func (s *TOTPService) GetUserTOTPState(ctx context.Context, userID int64) (enabled bool, secret sql.NullString, err error) {
 	u, err := s.store.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -217,14 +202,12 @@ func (s *TOTPService) GetUserTOTPState(ctx context.Context, userID int64) (enabl
 	return u.TOTPEnabled, u.TOTPSecret, nil
 }
 
-// StoreGetUser retrieves a user with TOTP fields by ID.
 func (s *TOTPService) StoreGetUser(ctx context.Context, userID int64) (*model.User, error) {
 	return s.store.GetByIDWithTOTP(ctx, userID)
 }
 
-// GeneratePendingToken creates a short-lived JWT (5 minutes) encoding the userID
-// and, when the sign-in is also linking an OAuth identity, the link to make
-// once the code checks out.
+// Lives 5 minutes. When the sign-in is also linking an OAuth identity, the token carries the link to make once the code
+// checks out.
 func (s *TOTPService) GeneratePendingToken(userID int64, jwtSecret string, link *OAuthLink) (string, error) {
 	claims := jwt.MapClaims{
 		"typ": model.TokenTypePending2FA,
@@ -242,10 +225,9 @@ func (s *TOTPService) GeneratePendingToken(userID int64, jwtSecret string, link 
 	return signed, nil
 }
 
-// ErrInvalidPendingToken is a pending two-factor token that is forged, expired or of another type, such as a session.
+// The token is forged, expired or of another type, such as a session.
 var ErrInvalidPendingToken = errors.New("invalid pending two-factor token")
 
-// ParsePendingToken verifies a token from GeneratePendingToken and returns its user and OAuth link, if any.
 func (s *TOTPService) ParsePendingToken(tokenStr, jwtSecret string) (int64, *OAuthLink, error) {
 	claims := jwt.MapClaims{}
 	_, err := jwt.ParseWithClaims(tokenStr, claims, func(*jwt.Token) (any, error) { return []byte(jwtSecret), nil },

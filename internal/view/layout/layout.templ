@@ -368,7 +368,6 @@ templ Base(base view.BasePage, title string) {
 					}).observe(document.body, {childList: true, subtree: true});
 				})();
 
-				// Theme toggle — persists to localStorage, syncs aria-pressed + icon.
 				(function() {
 					var html = document.documentElement;
 					var STORAGE_KEY = 'cz-theme';
@@ -459,7 +458,6 @@ templ Base(base view.BasePage, title string) {
 			</script>
 			<script>
 				(function() {
-					// Pasting, dropping or attaching an image in a markdown editor uploads it and inserts its markdown.
 					var url = document.body.dataset.attachmentsUrl;
 					if (!url) return;
 					function csrf() { return (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || ''; }
@@ -603,8 +601,7 @@ templ Base(base view.BasePage, title string) {
 	</html>
 }
 
-// switcherLimit is how many entries a topbar dropdown shows unfiltered, so it
-// stays a quick-jump list; the trailing link leads to the full listing.
+// Keeps a topbar dropdown a quick-jump list; the trailing link leads to the full listing.
 const switcherLimit = 8
 
 func capRender[T any](items []T) []T {
@@ -614,8 +611,7 @@ func capRender[T any](items []T) []T {
 	return items
 }
 
-// switcherItemAttrs hides entries past switcherLimit; switcher-filter.js
-// reveals them when the filter matches.
+// switcher-filter.js reveals the hidden entries when the filter matches.
 func switcherItemAttrs(name string, index int) templ.Attributes {
 	class := "whitespace-nowrap"
 	if index >= switcherLimit {
@@ -644,10 +640,8 @@ func switcherAllAttrs(total int, noun, short, base string) templ.Attributes {
 	return attrs
 }
 
-// workspaceContextName labels the topbar's workspace switcher trigger.
-// attachmentsURL is where the page's markdown editors upload pasted images, or
-// "" when they can't: signed out, outside a repo, or on the wiki, whose pages
-// live in git where the attachment sweep can't see what they reference.
+// "" when the page's markdown editors can't upload: signed out, outside a repo, or on the wiki, whose pages live in git
+// where the attachment sweep can't see what they reference.
 func attachmentsURL(base view.BasePage) string {
 	if base.CurrentUser == nil || base.RepoSubnav == nil || base.RepoSubnav.Active == "wiki" {
 		return ""
@@ -668,8 +662,6 @@ func workspaceContextName(base view.BasePage) string {
 	return ""
 }
 
-// firstInitial returns the single-letter avatar fallback used by the workspace
-// switcher (a 5×5 px square — one letter is all that fits).
 func firstInitial(name string) string {
 	if name == "" {
 		return "?"
@@ -677,8 +669,6 @@ func firstInitial(name string) string {
 	return upperASCII(name[:1])
 }
 
-// orgRoleLabel maps the stored role enum to the human label shown as a small
-// badge in the workspace switcher dropdown.
 func orgRoleLabel(role model.OrgRole) string {
 	switch role {
 	case model.OrgRoleOwner:
@@ -797,8 +787,7 @@ templ workspaceChip(name, avatarKey string) {
 	</span>
 }
 
-// workspaceAvatarKey finds name among the viewer's own workspaces; any other
-// owner being viewed keeps its initial.
+// Any owner being viewed that isn't one of the viewer's own workspaces keeps its initial.
 func workspaceAvatarKey(base view.BasePage, name string) string {
 	if base.CurrentUser != nil && name == base.CurrentUser.Username {
 		return base.AvatarKey
@@ -811,8 +800,6 @@ func workspaceAvatarKey(base view.BasePage, name string) string {
 	return ""
 }
 
-// upperASCII uppercases ASCII letters without bringing in unicode/strings.ToUpper —
-// keeps the Templ-generated package small.
 func upperASCII(s string) string {
 	out := make([]byte, len(s))
 	for i := 0; i < len(s); i++ {
@@ -834,7 +821,6 @@ func unreadBadgeText(count int) string {
 	return strconv.Itoa(count)
 }
 
-// notificationsAriaLabel produces a descriptive label for the bell button.
 func notificationsAriaLabel(count int) string {
 	if count == 0 {
 		return "Notifications, none unread"

@@ -1,6 +1,5 @@
 package components
 
-// multiSelectFilterThreshold is the option count above which the popover gets a filter box.
 const multiSelectFilterThreshold = 6
 
 type MultiSelectOption struct {
@@ -11,19 +10,18 @@ type MultiSelectOption struct {
 }
 
 type MultiSelectProps struct {
-	ID          string // trigger id; prefixes the option ids
+	ID          string // prefixes the option ids
 	LabelID     string // id of the visible element that names the field
-	Placeholder string // shown while nothing is selected
-	Empty       string // shown in the popover when the filter matches nothing
+	Placeholder string
+	Empty       string
 	Options     []MultiSelectOption
-	Attrs       templ.Attributes // spread on the root: the x-model binding the selected values
+	Attrs       templ.Attributes
 }
 
-// MultiSelect is a multi-select dropdown driven by multiSelect in static/multiselect.js, which
-// the page must load. `selected` (x-modelable) holds the chosen values as strings, so an
-// x-model in Attrs binds it, and an x-effect in Attrs may set `extra` ({value, label} items
-// that are not in Options) to list a selection the options no longer offer. Closing the
-// popover dispatches multiselect-closed with the selection in detail.selected.
+// Needs static/multiselect.js on the page. `selected` (x-modelable) holds the chosen values as strings, so an x-model in
+// Attrs binds it, and an x-effect in Attrs may set `extra` ({value, label} items that are not in Options) to list a
+// selection the options no longer offer. Closing the popover dispatches multiselect-closed with the selection in
+// detail.selected.
 templ MultiSelect(p MultiSelectProps) {
 	<div
 		class="relative"

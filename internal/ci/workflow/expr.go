@@ -7,16 +7,15 @@ import (
 	"strings"
 )
 
-// Context is what an expression sees. Secrets are deliberately absent: they are resolved on the runner only.
 type Context struct {
 	GitHub map[string]string
 	Env    map[string]string
 	Matrix map[string]string
-	// Secrets is nil on the server, where secrets.* cannot be expanded; the runner sets it, empty for a fork Run.
+	// Nil on the server, where secrets.* cannot be expanded; the runner sets it, empty for a fork Run.
 	Secrets map[string]string
-	// Needs maps a job id to its result: success, failure, cancelled or skipped.
+	// Job id to result: success, failure, cancelled or skipped.
 	Needs map[string]string
-	// Status is the running status success(), failure() and cancelled() report; empty means success.
+	// What success(), failure() and cancelled() report on; empty means success.
 	Status string
 }
 
@@ -32,7 +31,6 @@ var funcArity = map[string][2]int{
 
 var statusFuncs = map[string]bool{"success": true, "failure": true, "always": true, "cancelled": true}
 
-// Expr is a parsed, validated expression.
 type Expr struct {
 	src       string
 	root      node
@@ -55,7 +53,6 @@ type (
 	}
 )
 
-// ParseExpr parses src, with or without a surrounding ${{ }}, and rejects unknown contexts and functions.
 func ParseExpr(src string) (*Expr, error) {
 	s := strings.TrimSpace(src)
 	if strings.HasPrefix(s, "${{") && strings.HasSuffix(s, "}}") {
@@ -301,11 +298,10 @@ func validateRef(path []string) error {
 	return nil
 }
 
-// Eval evaluates the expression to a string, bool, float64 or nil.
+// The result is a string, bool, float64 or nil.
 func (e *Expr) Eval(ctx Context) (any, error) { return eval(e.root, ctx) }
 
-// Bool evaluates e as a condition. A nil Expr is success(), and an expression with no status function is wrapped as
-// success() && expr, as GitHub does.
+// A nil Expr is success(), and an expression with no status function is wrapped as success() && expr, as GitHub does.
 func (e *Expr) Bool(ctx Context) (bool, error) {
 	ok := ctx.Status == "" || ctx.Status == "success"
 	if e == nil {
@@ -502,7 +498,6 @@ type segment struct {
 	expr *Expr
 }
 
-// splitTemplate splits s on ${{ }} and parses each expression.
 func splitTemplate(s string) ([]segment, error) {
 	var segs []segment
 	for {
@@ -530,7 +525,6 @@ func splitTemplate(s string) ([]segment, error) {
 	return segs, nil
 }
 
-// closingBraces finds }} outside a quoted string.
 func closingBraces(s string) int {
 	inStr := false
 	for i := 0; i < len(s); i++ {
@@ -544,7 +538,7 @@ func closingBraces(s string) int {
 	return -1
 }
 
-// Interpolate replaces every ${{ }} in s. A secrets.* reference is an error here: only the runner resolves it.
+// A secrets.* reference is an error on the server: only the runner resolves it.
 func Interpolate(s string, ctx Context) (string, error) {
 	segs, err := splitTemplate(s)
 	if err != nil {

@@ -17,7 +17,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// securityRepo answers the missing-repo 404 to anyone who cannot write, so the tab does not reveal itself.
+// Answers the missing-repo 404 to anyone who cannot write, so the tab does not reveal itself.
 func (h *Handler) securityRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, int64, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	viewer := viewerOf(r)
@@ -28,7 +28,6 @@ func (h *Handler) securityRepo(w http.ResponseWriter, r *http.Request) (*model.R
 	return repo, *viewer, true
 }
 
-// securityAlert loads the alert named by the URL, answering 404 for a malformed or unknown number.
 func (h *Handler) securityAlert(w http.ResponseWriter, r *http.Request, repo *model.Repository) (*model.SecretScanAlert, bool) {
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
 	if err != nil {
@@ -48,7 +47,6 @@ func (h *Handler) securityAlert(w http.ResponseWriter, r *http.Request, repo *mo
 	return alert, true
 }
 
-// PageSecurityAlerts lists a repository's secret scanning alerts.
 func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.securityRepo(w, r)
 	if !ok {
@@ -182,10 +180,10 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 	return row
 }
 
-// hasCommit is false for the all-zero SHA of a web edit that was refused: it names no commit.
+// A refused web edit has the all-zero SHA, which names no commit.
 func hasCommit(sha string) bool { return sha != "" && sha != plumbing.ZeroHash.String() }
 
-// primaryLocation prefers a location a ref reaches: the commit a reader can still open.
+// Prefers a location a ref reaches: the commit a reader can still open.
 func primaryLocation(locs []model.SecretScanLocation) *model.SecretScanLocation {
 	for i := range locs {
 		if locs[i].ReachedRef {
@@ -207,7 +205,6 @@ func firstSighting(evs []model.SecretScanEvent) *model.SecretScanEvent {
 	return nil
 }
 
-// PageSecurityAlert shows one alert.
 func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.securityRepo(w, r)
 	if !ok {
@@ -342,7 +339,6 @@ func (h *Handler) securityEvent(ctx context.Context, repo *model.Repository, ev 
 	return out
 }
 
-// usernameCache resolves each actor once per request; a deleted user reads as "a deleted user".
 type usernameCache struct {
 	users *service.UserService
 	seen  map[int64]string

@@ -29,24 +29,21 @@ const (
 	registryKeyPurpose = "cloudzilla.registry-token.v1"
 )
 
-// ErrRegistryCredentials is a missing or wrong credential; the token endpoint answers it with a Basic challenge.
+// The token endpoint answers it with a Basic challenge.
 var ErrRegistryCredentials = errors.New("invalid registry credentials")
 
-// ErrRegistryToken is a registry token that is malformed, tampered with, expired or for another service.
 var ErrRegistryToken = errors.New("invalid registry token")
 
-// RegistryForbiddenError is a credential that is valid but may not use the registry; Reason names why.
 type RegistryForbiddenError struct{ Reason string }
 
 func (e *RegistryForbiddenError) Error() string { return e.Reason }
 
-// RegistryScope is one requested "repository:<name>:<actions>" scope.
 type RegistryScope struct {
 	Name    string
 	Actions []string
 }
 
-// ParseRegistryScope reads "repository:<name>:<actions>"; any other resource type reports false.
+// Reads "repository:<name>:<actions>"; any other resource type reports false.
 func ParseRegistryScope(s string) (RegistryScope, bool) {
 	rest, ok := strings.CutPrefix(s, "repository:")
 	if !ok {
@@ -65,28 +62,25 @@ func ParseRegistryScope(s string) (RegistryScope, bool) {
 	return RegistryScope{Name: rest[:i], Actions: actions}, true
 }
 
-// RegistryAccess is one granted entry of a token's access list.
 type RegistryAccess struct {
 	Type    string   `json:"type"`
 	Name    string   `json:"name"`
 	Actions []string `json:"actions"`
 }
 
-// RegistryClaims is what a verified registry token says; UserID is 0 for an anonymous caller.
+// UserID is 0 for an anonymous caller.
 type RegistryClaims struct {
 	UserID   int64
 	Username string
 	Access   []RegistryAccess
 }
 
-// Allows reports whether the token grants action on name.
 func (c *RegistryClaims) Allows(name, action string) bool {
 	return slices.ContainsFunc(c.Access, func(a RegistryAccess) bool {
 		return a.Type == "repository" && a.Name == name && slices.Contains(a.Actions, action)
 	})
 }
 
-// RegistryToken is the token endpoint's answer.
 type RegistryToken struct {
 	Token     string
 	ExpiresIn int
@@ -100,7 +94,6 @@ type registryJWTClaims struct {
 	Access   []RegistryAccess `json:"access"`
 }
 
-// RegistryService is the OCI registry's logic: token issue and verify, upload sessions, blobs, manifests, tags.
 type RegistryService struct {
 	registry *store.RegistryStore
 	packages *PackageService
@@ -123,8 +116,7 @@ func NewRegistryService(registry *store.RegistryStore, packages *PackageService,
 	return &RegistryService{registry: registry, packages: packages, cfg: cfg, now: time.Now}
 }
 
-// WithAuth gives the service what the token endpoint checks credentials and access against. baseURL fixes the
-// token realm and the service name clients echo back.
+// baseURL fixes the token realm and the service name clients echo back.
 func (s *RegistryService) WithAuth(tokens *AccessTokenService, repos *RepoService, jwtSecret, baseURL string) *RegistryService {
 	mac := hmac.New(sha256.New, []byte(jwtSecret))
 	mac.Write([]byte(registryKeyPurpose))
@@ -136,20 +128,17 @@ func (s *RegistryService) WithAuth(tokens *AccessTokenService, repos *RepoServic
 	return s
 }
 
-// WithClock replaces the clock token expiry is judged against.
 func (s *RegistryService) WithClock(now func() time.Time) *RegistryService {
 	s.now = now
 	return s
 }
 
-// Realm is the token endpoint URL a challenge points clients at.
 func (s *RegistryService) Realm() string { return s.realm }
 
-// Service is the service name in challenges and in the token's audience.
 func (s *RegistryService) Service() string { return s.service }
 
-// IssueToken checks credentials and returns a token whose access list is the requested scopes intersected with what
-// the caller may do. rawPAT is empty for an anonymous caller, who may ask only for pull on public images.
+// The access list is the requested scopes intersected with what the caller may do. rawPAT is empty for an anonymous
+// caller, who may ask only for pull on public images.
 func (s *RegistryService) IssueToken(ctx context.Context, rawPAT string, requested []RegistryScope) (*RegistryToken, error) {
 	var user *model.User
 	var capability []string
@@ -175,8 +164,8 @@ func (s *RegistryService) IssueToken(ctx context.Context, rawPAT string, request
 	return s.sign(user, access)
 }
 
-// authenticate accepts a personal access token only, never an account password, which would skip two-factor,
-// suspension and SSO. capability is the registry actions the token's scopes allow.
+// Accepts a personal access token only, never an account password, which would skip two-factor, suspension and SSO.
+// capability is the registry actions the token's scopes allow.
 func (s *RegistryService) authenticate(ctx context.Context, rawPAT string) (*model.User, []string, error) {
 	if !strings.HasPrefix(rawPAT, "czp_") {
 		return nil, nil, ErrRegistryCredentials
@@ -205,7 +194,7 @@ func (s *RegistryService) authenticate(ctx context.Context, rawPAT string) (*mod
 	return user, capability, nil
 }
 
-// grant returns the requested actions the caller may take on want.Name, in pull, push, delete order.
+// The actions come back in pull, push, delete order.
 func (s *RegistryService) grant(ctx context.Context, user *model.User, capability []string, want RegistryScope) ([]string, error) {
 	may, err := s.mayDo(ctx, user, want.Name)
 	if err != nil || len(may) == 0 {
@@ -220,7 +209,6 @@ func (s *RegistryService) grant(ctx context.Context, user *model.User, capabilit
 	return granted, nil
 }
 
-// mayDo is every action the caller's repository permissions allow on the image name.
 func (s *RegistryService) mayDo(ctx context.Context, user *model.User, name string) ([]string, error) {
 	segment, image, ok := strings.Cut(name, "/")
 	if !ok || !ValidRegistryName(name) {
@@ -309,7 +297,6 @@ func (s *RegistryService) sign(user *model.User, access []RegistryAccess) (*Regi
 	return &RegistryToken{Token: signed, ExpiresIn: int(registryTokenTTL / time.Second), IssuedAt: issued}, nil
 }
 
-// VerifyToken checks a registry token's signature, audience, type and expiry against the service clock.
 func (s *RegistryService) VerifyToken(raw string) (*RegistryClaims, error) {
 	var claims registryJWTClaims
 	_, err := jwt.ParseWithClaims(raw, &claims, func(*jwt.Token) (any, error) { return s.key, nil },

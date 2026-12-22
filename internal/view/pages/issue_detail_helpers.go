@@ -25,8 +25,7 @@ type issueTimelineEntry struct {
 	Event   *model.IssueEvent
 }
 
-// issueTimeline interleaves comments and events by time; a comment and an event
-// from the same instant keep that order.
+// A comment and an event from the same instant keep that order.
 func issueTimeline(comments []view.RenderedComment, events []model.IssueEvent) []issueTimelineEntry {
 	out := make([]issueTimelineEntry, 0, len(comments)+len(events))
 	for i := range comments {
@@ -39,9 +38,7 @@ func issueTimeline(comments []view.RenderedComment, events []model.IssueEvent) [
 	return out
 }
 
-// issueEventSource is what closed the issue, as link text and URL: the PR,
-// named "#N" in the issue's own repo, or the commit. Both are empty for a
-// close or reopen by hand.
+// A PR in the issue's own repo is named "#N". Both results are empty for a close or reopen by hand.
 func issueEventSource(owner, repoName string, ev model.IssueEvent) (text, href string) {
 	if ev.Type != model.IssueEventClosed || ev.SourceOwner == "" {
 		return "", ""

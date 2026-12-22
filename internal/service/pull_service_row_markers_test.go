@@ -1,7 +1,5 @@
 package service_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"os"
@@ -20,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// commitConflictOnMain adds feature.txt to main with other content than the feature branch gave it.
 func commitConflictOnMain(t *testing.T, bareDir string) {
 	t.Helper()
 	work, err := gogit.PlainClone(t.TempDir(), false, &gogit.CloneOptions{URL: bareDir, ReferenceName: plumbing.NewBranchReferenceName("main")})

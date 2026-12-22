@@ -8,10 +8,7 @@ import (
 	chiCors "github.com/go-chi/cors"
 )
 
-// CORS returns middleware that restricts cross-origin requests to the
-// configured base URL origin. In development (localhost), the Tailwind
-// dev server origin is also permitted.
-// Panics if baseURL is empty or unparseable — must be caught at startup.
+// Panics on an empty or unparseable baseURL, so a bad config is caught at startup.
 func CORS(baseURL string) func(http.Handler) http.Handler {
 	parsed, err := url.Parse(baseURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {

@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 )
 
-// countingListener accepts connections and closes them, counting each.
 func countingListener(t *testing.T) (host, port string, conns *atomic.Int32) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

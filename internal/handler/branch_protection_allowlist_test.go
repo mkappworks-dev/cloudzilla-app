@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// allowPush puts one user on the push allowlist of a rule on pattern.
 func (r editRepo) allowPush(t *testing.T, pattern string, userID int64) {
 	t.Helper()
 	var ruleID int64

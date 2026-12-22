@@ -17,7 +17,7 @@ type pagesIssue struct {
 	id     int64
 }
 
-// seedPageIssue adds an issue to the repo, created age seconds ago.
+// age is in seconds.
 func (e metaEnv) seedPageIssue(t *testing.T, number int, title, state, visibility string, authorID int64, age int) pagesIssue {
 	t.Helper()
 	var id int64
@@ -37,7 +37,7 @@ func (e metaEnv) pagesSQL(t *testing.T, query string, args ...any) {
 	testutil.Exec(t, e.db, query, args...)
 }
 
-// pagesExecRepo runs a statement whose only argument is the repository id.
+// The statement's only argument is the repository id.
 func (e metaEnv) pagesExecRepo(t *testing.T, query string) {
 	t.Helper()
 	testutil.Exec(t, e.db, query, e.repoID)

@@ -17,7 +17,6 @@ const (
 	testCSRFToken = "test-csrf-token"
 )
 
-// countingReader records how many bytes of a request body were read.
 type countingReader struct {
 	r io.Reader
 	n int
@@ -29,13 +28,12 @@ func (c *countingReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// formChain wraps route in the router's order: MaxFormBodySize, then CSRF.
+// The router's order: MaxFormBodySize, then CSRF.
 func formChain(route http.HandlerFunc) http.Handler {
 	return MaxFormBodySize(testFormCap)(CSRF(false)(route))
 }
 
-// formRequest builds a request whose body counts the bytes read from it. A
-// non-empty token goes in the csrf_token cookie, as a browser holds it.
+// A non-empty token goes in the csrf_token cookie, as a browser holds it.
 func formRequest(method, contentType string, body []byte, token string) (*http.Request, *countingReader) {
 	counted := &countingReader{r: bytes.NewReader(body)}
 	req := httptest.NewRequest(method, "/owner/repo/new/main", counted)
@@ -46,8 +44,7 @@ func formRequest(method, contentType string, body []byte, token string) (*http.R
 	return req, counted
 }
 
-// multipartForm encodes an upload of data, after a csrf_token field unless
-// token is empty.
+// The csrf_token field goes first, unless token is empty.
 func multipartForm(t *testing.T, token string, data []byte) (contentType string, body []byte) {
 	t.Helper()
 	var b bytes.Buffer
@@ -304,7 +301,6 @@ func webUploadRequest(contentType string, body []byte, header string) (*http.Req
 	return req, counted
 }
 
-// uploadParts encodes fields, in order, then one file part of data.
 func uploadParts(t *testing.T, fields [][2]string, data []byte) (contentType string, body []byte) {
 	t.Helper()
 	var b bytes.Buffer

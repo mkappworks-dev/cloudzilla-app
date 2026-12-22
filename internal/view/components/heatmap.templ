@@ -26,9 +26,7 @@ templ Heatmap(counts map[time.Time]int, year int) {
 	</div>
 }
 
-// HeatmapLarge renders the same data as Heatmap but with flexible cells that
-// stretch to fill the container width at a fixed height — used inside the repo
-// sidebar's bordered Activity card.
+// Cells stretch to fill the container width at a fixed height.
 templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 	<div class="w-full flex gap-1.5">
 		@heatmapWeekdays("gap-[3px]")
@@ -125,8 +123,7 @@ func heatmapDays(today time.Time, weeks int) []time.Time {
 	return out
 }
 
-// heatmapYearDays returns every day from the Sunday on/before Jan 1 to the
-// Saturday on/after Dec 31 of the year, so the grid is whole weeks.
+// Starts on the Sunday on/before Jan 1 and ends on the Saturday on/after Dec 31, so the grid is whole weeks.
 func heatmapYearDays(year int) []time.Time {
 	start := time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
 	for start.Weekday() != time.Sunday {
@@ -163,8 +160,7 @@ func heatmapMonthLabels(year int) []string {
 	return labels
 }
 
-// heatmapWeekMonthLabels names a month above the week column holding its 1st, "" for every other column. A month
-// whose 1st falls within two columns of the previous label is skipped so names don't overlap.
+// A month whose 1st falls within two columns of the previous label is skipped so names don't overlap.
 func heatmapWeekMonthLabels(days []time.Time) []string {
 	labels := make([]string, len(days)/7)
 	last := -3

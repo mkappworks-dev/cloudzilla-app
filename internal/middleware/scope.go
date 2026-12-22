@@ -73,12 +73,10 @@ func pathSegments(r *http.Request) []string {
 	return strings.Split(strings.Trim(path, "/"), "/")
 }
 
-// TargetAllows reports whether r stays within targets, the repositories
-// ("owner/repo") and organizations ("org") a token is limited to. An
-// organization covers its own routes and every repository it owns. Creating in
-// the caller's own account is never covered; any other request that names
-// neither is left to the token's scopes. A repo route outside
-// /api/repos must be one gitTransportScopes lists, or targets don't limit it.
+// Reports whether r stays within targets: repositories ("owner/repo") and organizations ("org", which covers
+// its own routes and every repository it owns). Creating in the caller's own account is never covered; any
+// other request that names neither is left to the token's scopes. A repo route outside /api/repos must be one
+// gitTransportScopes lists, or targets don't limit it.
 func TargetAllows(targets []string, r *http.Request) bool {
 	seg := pathSegments(r)
 	switch {
@@ -100,8 +98,7 @@ func createsInOwnAccount(seg []string) bool {
 		(len(seg) == 2 || len(seg) == 3 && seg[2] == "from-template")
 }
 
-// acceptedScopes returns the scopes, any one of which admits a scoped token to r.
-// Only routes matched here are open to scoped tokens; nil means closed.
+// Any one of the returned scopes admits r. Only routes matched here are open to scoped tokens; nil means closed.
 func acceptedScopes(r *http.Request) []string {
 	seg := pathSegments(r)
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
@@ -139,7 +136,6 @@ func acceptedScopes(r *http.Request) []string {
 	return gitTransportScopes(r, seg)
 }
 
-// repoAPIScopes handles /api/repos/{rest...}.
 func repoAPIScopes(rest []string, read bool) []string {
 	switch {
 	case len(rest) == 0: // list or create repos
@@ -187,8 +183,8 @@ func repoAPIScopes(rest []string, read bool) []string {
 	return writeScopes
 }
 
-// gitTransportScopes handles /{owner}/{repo}/info/refs, git-upload-pack and git-receive-pack, and the generic
-// package download /{owner}/{repo}/packages/generic/{name}/{version}/{filename}.
+// Handles /{owner}/{repo}/info/refs, git-upload-pack and git-receive-pack, and the generic package download
+// /{owner}/{repo}/packages/generic/{name}/{version}/{filename}.
 func gitTransportScopes(r *http.Request, seg []string) []string {
 	switch {
 	case len(seg) == 7 && seg[2] == "packages" && seg[3] == "generic":
@@ -217,18 +213,14 @@ func gitTransportScopes(r *http.Request, seg []string) []string {
 	return nil
 }
 
-// AllowsRepoWrite reports whether c's scopes admit writing repository content.
 func AllowsRepoWrite(c Claims) bool {
 	return !c.Scoped || slices.ContainsFunc(writeScopes, c.HasScope)
 }
 
-// ScopeAllows reports whether c may make r: always for unscoped claims, otherwise
-// only when one of c's scopes admits r.
 func ScopeAllows(c Claims, r *http.Request) bool {
 	return !c.Scoped || slices.ContainsFunc(acceptedScopes(r), c.HasScope)
 }
 
-// RequiredScope returns the narrowest scope that admits r, or "" when no scope does.
 func RequiredScope(r *http.Request) string {
 	if accepted := acceptedScopes(r); len(accepted) > 0 {
 		return accepted[0]
@@ -236,8 +228,7 @@ func RequiredScope(r *http.Request) string {
 	return ""
 }
 
-// WriteInsufficientScope refuses a scoped token (RFC 6750 §3.1). scope names the
-// scope to request, or is "" when no scope would admit the request.
+// RFC 6750 §3.1. scope is "" when no scope would admit the request.
 func WriteInsufficientScope(w http.ResponseWriter, scope string) {
 	challenge := `Bearer error="insufficient_scope"`
 	if scope != "" {

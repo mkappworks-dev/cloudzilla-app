@@ -127,7 +127,6 @@ func TestAdminCreateUser(t *testing.T) {
 		t.Errorf("reset page for the new account: %d", rr.Code)
 	}
 
-	// Without htmx it's a JSON API.
 	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users", token, newUserForm("json_"+sfx, "json_"+sfx+"@test.invalid", "admin-password"))
 	var out struct {
 		Username string `json:"username"`

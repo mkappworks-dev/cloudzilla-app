@@ -31,8 +31,7 @@ var (
 
 const maxReleaseAssetNameLen = 100
 
-// ReleaseAssetService stores files attached to releases. It does not decide
-// who may upload or read: callers check the repo first.
+// It does not decide who may upload or read: callers check the repo first.
 type ReleaseAssetService struct {
 	assets  *store.ReleaseAssetStore
 	backend storage.Backend
@@ -175,7 +174,6 @@ func (s *ReleaseAssetService) ListByRelease(ctx context.Context, releaseID int64
 	return s.assets.ListByRelease(ctx, releaseID)
 }
 
-// ListByReleases groups the assets of several releases by release id.
 func (s *ReleaseAssetService) ListByReleases(ctx context.Context, releaseIDs []int64) (map[int64][]model.ReleaseAsset, error) {
 	list, err := s.assets.ListByReleases(ctx, releaseIDs)
 	if err != nil {

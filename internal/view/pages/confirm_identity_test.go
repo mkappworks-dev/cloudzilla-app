@@ -16,7 +16,6 @@ import (
 
 var confirmFieldName = regexp.MustCompile(`name="(password|email_code)"`)
 
-// formsOutside returns the forms of page that are not inside the identity dialog.
 func formsOutside(page string) []string {
 	dialog := page[strings.Index(page, `<dialog id="cz-identity-dialog"`):]
 	dialog, _, _ = strings.Cut(dialog, "</dialog>")
@@ -29,7 +28,6 @@ func formsOutside(page string) []string {
 	return out
 }
 
-// A moved form opts into the identity dialog and no longer carries a password or emailed-code field of its own.
 func assertConfirmedInDialog(t *testing.T, page string, kept map[string]bool, formMarkers ...string) {
 	t.Helper()
 	if !strings.Contains(page, `<dialog id="cz-identity-dialog"`) {

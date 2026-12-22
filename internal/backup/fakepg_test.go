@@ -25,8 +25,7 @@ const (
 	fakeVersion  = "99.0"
 )
 
-// writeTool writes an executable shell script; stand-ins for pg_dump and
-// pg_restore keep these tests independent of a Postgres client install.
+// Stand-ins for pg_dump and pg_restore keep these tests independent of a Postgres client install.
 func writeTool(t *testing.T, name, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
@@ -41,7 +40,7 @@ func fakeDump(t *testing.T) string {
 printf '`+fakeDumpBody+`'`)
 }
 
-// fakeRestore copies the dump it is fed to the returned path and its argv to path+".args".
+// Copies the dump it is fed to received and its argv to received+".args".
 func fakeRestore(t *testing.T) (tool, received string) {
 	received = filepath.Join(t.TempDir(), "received")
 	return writeTool(t, "pg_restore", `[ "$1" = "--version" ] && { echo "pg_restore (PostgreSQL) `+fakeVersion+`"; exit 0; }
@@ -58,7 +57,6 @@ func migratedDatabase(t *testing.T, label string) (*sql.DB, string) {
 	return d, dsn
 }
 
-// fixture is a migrated database with a repos root, storage root and host key on disk.
 type fixture struct {
 	db        *sql.DB
 	dsn       string
@@ -262,7 +260,7 @@ echo "connection refused" >&2; exit 1`)
 	})
 	t.Run("unreadable host key", func(t *testing.T) {
 		f := newFixture(t)
-		f.opts.HostKeyPath = t.TempDir() // a directory
+		f.opts.HostKeyPath = t.TempDir()
 		dir := t.TempDir()
 		_, err := backup.Create(ctx, filepath.Join(dir, "b.tar"), nil, f.opts)
 		wantErr(t, err, "read ssh host key")
@@ -295,7 +293,6 @@ type ent struct {
 	body string
 }
 
-// restoreEnv is a restore target plus the fake pg_restore it runs.
 type restoreEnv struct {
 	*target
 	received string
@@ -344,9 +341,7 @@ func newestMigration(t *testing.T) string {
 	return m
 }
 
-// writeArchive builds a tar from a manifest and entries. With a nil manifest
-// it is generated to match the entries, so the entry under test is the only
-// thing wrong with the archive.
+// A nil manifest is generated to match the entries, so the entry under test is the only thing wrong with the archive.
 func writeArchive(t *testing.T, m *backup.Manifest, ents []ent) string {
 	t.Helper()
 	if m == nil {
@@ -690,7 +685,7 @@ func TestRestore_HostKeyPlanning(t *testing.T) {
 	})
 	t.Run("existing path unreadable", func(t *testing.T) {
 		e := newRestoreEnv(t)
-		e.opts.HostKeyPath = t.TempDir() // a directory
+		e.opts.HostKeyPath = t.TempDir()
 		_, err := e.restore(t, archive)
 		wantErr(t, err, "read existing host key")
 	})

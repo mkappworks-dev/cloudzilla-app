@@ -22,9 +22,8 @@ import (
 
 var pushedBranch = plumbing.NewBranchReferenceName("main")
 
-// pushHistory writes commits straight into a bare repo, each dated step after
-// the one before. A zero step dates them all in the same second, as scripted
-// commits and quick rebases are.
+// Each commit is dated step after the one before. A zero step dates them all in the same second, as scripted commits
+// and quick rebases are.
 type pushHistory struct {
 	t     *testing.T
 	repo  *gogit.Repository
@@ -54,7 +53,6 @@ func (h *pushHistory) commitAt(when time.Time, msg string, parents ...plumbing.H
 	return testutil.WriteCommitBy(h.t, h.repo.Storer, sig, msg, parents...)
 }
 
-// line writes n commits in a row on top of parents and returns the last.
 func (h *pushHistory) line(n int, parents ...plumbing.Hash) plumbing.Hash {
 	h.t.Helper()
 	for i := 1; i <= n; i++ {
@@ -70,8 +68,7 @@ func (h *pushHistory) shallowLine(n int) plumbing.Hash {
 	return h.line(n, plumbing.NewHash("0123456789abcdef0123456789abcdef01234567"))
 }
 
-// testPush moves main from old to new, adding the commits in added, newest
-// first. A forced push drops commits main had.
+// added is newest first. A forced push drops commits main had.
 type testPush struct {
 	old, new plumbing.Hash
 	added    []plumbing.Hash

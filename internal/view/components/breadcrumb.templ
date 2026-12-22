@@ -1,25 +1,12 @@
 package components
 
-// BreadcrumbCrumb is a single segment in a Breadcrumb path.
-// Set Href to "" to render as plain text (e.g. for intermediate non-link segments).
-// Set Current=true on the final segment — it renders as an aria-current page label.
+// An empty Href renders as plain text.
 type BreadcrumbCrumb struct {
 	Label   string
 	Href    string
 	Current bool
 }
 
-// Breadcrumb renders a path-style navigation, matching the "owner / repo / file"
-// pattern from the header. Separators (thin diagonal slash SVGs)
-// are inserted automatically between items.
-//
-// Example:
-//
-//	@components.Breadcrumb([]components.BreadcrumbCrumb{
-//	  {Label: "mkappworks", Href: "/mkappworks"},
-//	  {Label: "cloudzilla", Href: "/mkappworks/cloudzilla"},
-//	  {Label: "settings", Current: true},
-//	})
 templ Breadcrumb(crumbs []BreadcrumbCrumb) {
 	<nav aria-label="Breadcrumb" class="flex items-center gap-1 text-sm">
 		for i, c := range crumbs {

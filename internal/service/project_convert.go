@@ -11,21 +11,16 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrNotConvertible: only a titled card with no issue or pull link can become an issue.
 var ErrNotConvertible = errors.New("only a note card without a link can be converted to an issue")
 
-// ErrIssuesDisabled: the repository has issues switched off, so a card cannot become one.
 var ErrIssuesDisabled = errors.New("issues are disabled for this repository")
 
-// WithConvertDeps enables ConvertCardToIssue.
 func (s *ProjectService) WithConvertDeps(issues *IssueService, issueStore *store.IssueStore, labels *store.LabelStore, assignees *store.AssigneeStore) *ProjectService {
 	s.issues, s.issueStore, s.labelStore, s.assigneeStore = issues, issueStore, labels, assignees
 	return s
 }
 
-// ConvertCardToIssue creates a public issue from a note card and links the card to it. The
-// issue gets copies of the card's description, labels and assignees; the card keeps its own fields.
-// The returned issue lets the caller announce it like any other newly opened issue.
+// The issue is public and gets copies of the card's description, labels and assignees; the card keeps its own fields.
 func (s *ProjectService) ConvertCardToIssue(ctx context.Context, projectID, cardID, userID int64) (*model.ProjectCard, *model.Issue, error) {
 	repo, err := s.repoForProject(ctx, projectID)
 	if err != nil {

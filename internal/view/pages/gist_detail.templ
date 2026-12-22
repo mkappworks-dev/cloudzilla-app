@@ -130,7 +130,6 @@ templ GistDetail(data view.GistDetailData) {
 	}
 }
 
-// gistsCrumbURL leads to the owner's gists: the viewer's own list, or the public tab of someone else's profile.
 func gistsCrumbURL(data view.GistDetailData) string {
 	if data.IsOwner {
 		return "/gists?tab=private"
@@ -138,8 +137,7 @@ func gistsCrumbURL(data view.GistDetailData) string {
 	return "/" + data.Gist.OwnerName + "?tab=gists"
 }
 
-// gistForkControl offers Fork to anyone but the owner, who can't fork their own gist; the count is plain text, since
-// nothing lists a gist's forks to link to.
+// The owner can't fork their own gist. The count is plain text, since nothing lists a gist's forks to link to.
 templ gistForkControl(data view.GistDetailData) {
 	if data.CurrentUser == nil {
 		@components.LinkButton("/login", components.ButtonOutline, components.ButtonSizeSM, nil) {
@@ -195,7 +193,7 @@ func gistRawURL(id, filename string) string {
 	return "/gists/" + id + "/raw/" + strings.Join(segments, "/")
 }
 
-// gistLabel is what a gist is called where an id would be unreadable: its description, else its first filename.
+// Used where an id would be unreadable.
 func gistLabel(g model.Gist, files []model.GistFile) string {
 	if g.Description != "" {
 		return g.Description

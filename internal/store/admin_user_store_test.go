@@ -39,7 +39,6 @@ func TestUserStore_NeverZeroActiveSuperadmins(t *testing.T) {
 		t.Errorf("demote with only a suspended other: got %v", err)
 	}
 
-	// Removing someone who isn't an active superadmin never trips the guard.
 	plain := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
 	if _, err := users.Suspend(ctx, plain); err != nil {
 		t.Errorf("suspend plain user: %v", err)

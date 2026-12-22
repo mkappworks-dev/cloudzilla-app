@@ -8,7 +8,6 @@ import (
 	"github.com/alecthomas/chroma/v2"
 )
 
-// Every colour the stylesheet emits must stay readable on the background it is drawn on, including diff rows.
 func TestStylesheet_TokensMeetAAOnTheirBackground(t *testing.T) {
 	rule := regexp.MustCompile(`^(html\S+) \.(hl(?:-\w+)?) \{ (.*) \}$`)
 	colour := regexp.MustCompile(`(?:^|; )color: (#[0-9a-f]{6})`)

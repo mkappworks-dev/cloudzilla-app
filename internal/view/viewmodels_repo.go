@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// RepoData holds template data for the repository home page.
 type RepoData struct {
 	BasePage
 	Repo          model.Repository
@@ -50,7 +49,6 @@ type RepoData struct {
 // ForkSyncCountCap is where a ForkSyncStrip's counts stop: a longer history is shown as "1000+".
 const ForkSyncCountCap = 1000
 
-// ForkSyncStrip is the fork home's "N commits ahead, M behind parent" line.
 type ForkSyncStrip struct {
 	ParentPath   string // owner/name
 	ParentURL    string
@@ -62,7 +60,6 @@ type ForkSyncStrip struct {
 	CompareURL   string // what this branch would send upstream; empty when it has no commits of its own
 }
 
-// ForkSyncCount is n for display, capped.
 func ForkSyncCount(n int) string {
 	if n >= ForkSyncCountCap {
 		return strconv.Itoa(ForkSyncCountCap) + "+"
@@ -70,7 +67,6 @@ func ForkSyncCount(n int) string {
 	return strconv.Itoa(n)
 }
 
-// ForkSyncCommits is "1 commit" or "N commits".
 func ForkSyncCommits(n int) string {
 	if n == 1 {
 		return "1 commit"
@@ -78,7 +74,6 @@ func ForkSyncCommits(n int) string {
 	return ForkSyncCount(n) + " commits"
 }
 
-// NewFileData holds template data for the Add a file page.
 type NewFileData struct {
 	BasePage
 	Owner    string
@@ -96,7 +91,6 @@ type NewFileData struct {
 	RefExists bool
 }
 
-// UploadFilesData holds template data for the Upload files page.
 type UploadFilesData struct {
 	BasePage
 	Owner    string
@@ -113,17 +107,15 @@ type UploadFilesData struct {
 	CommitTarget
 	// RefExists is false in an empty repository, as on NewFileData.
 	RefExists bool
-	// MaxBodyBytes is the request body the server takes, which the form checks before it sends.
+	// The form checks MaxBodyBytes before it sends.
 	MaxBodyBytes int64
 }
 
-// UploadProblem is one reason an upload was refused, naming the file unless Path is blank. AlertURL links a blocked
-// secret's alert.
+// Path is blank when no single file is at fault. AlertURL links a blocked secret's alert.
 type UploadProblem struct {
 	Path, Reason, AlertURL string
 }
 
-// CommitTarget is the new and edit file pages' "Commit to" choice.
 type CommitTarget struct {
 	// Target is "direct" or "branch": where the commit goes. DirectRefusal is
 	// why the displayed branch takes no direct commit, "" when it does.
@@ -136,21 +128,19 @@ type CommitTarget struct {
 	BranchError     string
 }
 
-// EditFileData holds template data for the edit-file page. Path is the file
-// being edited; NewPath, Content and Message are what the form shows.
+// Path is the file being edited; NewPath, Content and Message are what the form shows.
 type EditFileData struct {
 	BasePage
-	Owner    string
-	RepoName string
-	Ref      string
-	Path     string
-	BlobSHA  string
-	NewPath  string
-	Content  string
-	Message  string
-	Error    string
-	Secret   *SecretBlock
-	// ContentError is the inline error on the contents field.
+	Owner        string
+	RepoName     string
+	Ref          string
+	Path         string
+	BlobSHA      string
+	NewPath      string
+	Content      string
+	Message      string
+	Error        string
+	Secret       *SecretBlock
 	ContentError string
 	// Notice and Upstream are set when the file changed after the page
 	// loaded: what the merge did, and the diff of what changed on the branch
@@ -163,36 +153,31 @@ type EditFileData struct {
 	CommitTarget
 }
 
-// NewBranchSelected reports whether the commit-target radio sits on the new
-// branch choice, which a protected branch forces.
+// A protected branch forces the new branch choice.
 func (d CommitTarget) NewBranchSelected() bool {
 	return d.Target == "branch" || d.DirectRefusal != ""
 }
 
-// EditPreviewData holds template data for the edit page's Preview changes tab.
 type EditPreviewData struct {
 	Diff service.FileDiff
-	// Unchanged means neither the path nor the content differs, so there is
-	// nothing to commit.
+	// Unchanged means neither the path nor the content differs, so there is nothing to commit.
 	Unchanged        bool
 	UnchangedMessage string
 }
 
-// RepoNewData holds template data for the new repository form page.
 type RepoNewData struct {
 	BasePage
 	OwnedOrgs          []model.Organization
 	GitignoreTemplates []string
 	LicenseTemplates   []service.License
 
-	// Prefill values read from query params (e.g. the profile-README CTA links
-	// here with ?name=foo&visibility=public&init_readme=1).
+	// Prefill values from query params (e.g. the profile-README CTA links here with
+	// ?name=foo&visibility=public&init_readme=1).
 	DefaultName       string
 	DefaultPrivate    bool
 	DefaultInitReadme bool
-	// DefaultOwner preselects the owner dropdown. Empty falls back to the
-	// signed-in user. Used by org pages that link here with ?owner=stitch-labs
-	// so the new repo lands under the org the user came from.
+	// DefaultOwner preselects the owner dropdown, so a repo created from an org's page lands under it. Empty falls back to
+	// the signed-in user.
 	DefaultOwner string
 }
 
@@ -215,7 +200,7 @@ type RepoForkData struct {
 type ReleaseView struct {
 	model.Release
 	AuthorName string
-	IsLatest   bool   // true for the single newest published, non-draft, non-prerelease release
+	IsLatest   bool   // the newest published, non-draft, non-prerelease release
 	DiffURL    string // compare URL vs the previous release; "" if no compare route
 	BodyHTML   string
 	// Long notes are cut off on the list, with a link to the release.
@@ -228,8 +213,7 @@ type ReleaseView struct {
 
 const expandedReleases = 3
 
-// ExpandRecentReleases opens every draft, which only writers see and are working on, and the first
-// expandedReleases other releases in list order.
+// Drafts always open: only writers see them and are working on them.
 func ExpandRecentReleases(rels []ReleaseView) {
 	published := 0
 	for i := range rels {
@@ -242,7 +226,6 @@ func ExpandRecentReleases(rels []ReleaseView) {
 	}
 }
 
-// ReleasesData holds template data for the releases list page.
 type ReleasesData struct {
 	BasePage
 	Repo     model.Repository
@@ -282,8 +265,8 @@ type ReleaseDetailData struct {
 	Release    model.Release
 	BodyHTML   string
 	CanWrite   bool
-	AuthorName string               // resolved from Release.AuthorID
-	IsLatest   bool                 // true if this is the newest published non-draft non-prerelease release
+	AuthorName string
+	IsLatest   bool                 // the newest published, non-draft, non-prerelease release
 	CommitSHA  string               // full hash of the commit the tag points at; "" if tag cannot be resolved
 	Assets     []model.ReleaseAsset // DownloadURL filled in
 	// Upload limits, for the Add asset control's client-side checks; the server enforces them.
@@ -291,7 +274,6 @@ type ReleaseDetailData struct {
 	MaxAssets     int
 }
 
-// CISettings is the CI/CD section of the repo settings.
 type CISettings struct {
 	Enabled bool
 	Secrets []model.CISecret
@@ -305,7 +287,6 @@ type CISettings struct {
 	OrgName string
 }
 
-// RepoSettingsData holds template data for the repository settings page.
 type RepoSettingsData struct {
 	BasePage
 	Repo              model.Repository
@@ -332,20 +313,17 @@ type RepoSettingsData struct {
 	Confirm components.ConfirmFactors
 }
 
-// RepoTransfersData lists the repositories offered to the viewer.
 type RepoTransfersData struct {
 	BasePage
 	Transfers []IncomingRepoTransfer
 }
 
-// IncomingRepoTransfer is an offer with the collaborators who would keep
-// their access, which the recipient should see before accepting.
+// The recipient should see the collaborators who would keep their access before accepting.
 type IncomingRepoTransfer struct {
 	model.RepoTransfer
 	Collaborators []model.Permission
 }
 
-// BranchProtectionsFragData holds template data for the branch protections HTMX fragment.
 type BranchProtectionsFragData struct {
 	Owner     string
 	RepoName  string
@@ -354,7 +332,6 @@ type BranchProtectionsFragData struct {
 	CanManage bool
 }
 
-// DeployKeysFragData holds template data for the deploy keys HTMX fragment.
 type DeployKeysFragData struct {
 	Owner      string
 	RepoName   string
@@ -363,7 +340,6 @@ type DeployKeysFragData struct {
 	CanManage  bool
 }
 
-// WebhooksFragData holds template data for the webhooks list HTMX fragment.
 type WebhooksFragData struct {
 	Owner     string
 	RepoName  string // empty for an organization's list, where Owner is the organization
@@ -372,10 +348,8 @@ type WebhooksFragData struct {
 	CanManage bool
 }
 
-// HooksPath is the API collection the list's controls act on.
 func (d WebhooksFragData) HooksPath() string { return hooksPath(d.Owner, d.RepoName) }
 
-// Subject names what the webhooks send events for.
 func (d WebhooksFragData) Subject() string {
 	if d.RepoName == "" {
 		return d.Owner
@@ -390,7 +364,6 @@ func hooksPath(owner, repoName string) string {
 	return "/api/repos/" + owner + "/" + repoName + "/hooks"
 }
 
-// WebhookDeliveriesFragData holds template data for the webhook delivery history HTMX fragment.
 type WebhookDeliveriesFragData struct {
 	Owner      string
 	RepoName   string // empty for an organization webhook
@@ -399,10 +372,8 @@ type WebhookDeliveriesFragData struct {
 	CanManage  bool
 }
 
-// HooksPath is the API collection the redeliver control acts on.
 func (d WebhookDeliveriesFragData) HooksPath() string { return hooksPath(d.Owner, d.RepoName) }
 
-// RefsData holds template data for the branches and tags page.
 type RefsData struct {
 	BasePage
 	Repo     model.Repository
@@ -416,7 +387,6 @@ type RefsData struct {
 	CanWrite         bool
 }
 
-// BranchesFragData holds template data for the branches list HTMX fragment: one page of rows for Query and Sort.
 type BranchesFragData struct {
 	Owner         string
 	RepoName      string
@@ -434,7 +404,6 @@ type BranchesFragData struct {
 	TagQuery string
 }
 
-// TagsFragData holds template data for the tags list HTMX fragment.
 type TagsFragData struct {
 	Owner    string
 	RepoName string
@@ -449,7 +418,6 @@ type TagsFragData struct {
 	BranchQuery, BranchSort string
 }
 
-// TreeData holds template data for the repository tree browser page.
 type TreeData struct {
 	BasePage
 	Repo          model.Repository
@@ -474,11 +442,9 @@ type TreeData struct {
 	AllFiles      []string
 }
 
-// TreeLatestCommit summarises the most recent commit touching anything in
-// the current directory. Rendered as a sub-header row above the file listing.
 type TreeLatestCommit struct {
-	SHA       string // short SHA
-	Message   string // first line of commit message
+	SHA       string
+	Message   string
 	Author    string
 	AuthorURL string
 	CommitURL string
@@ -487,7 +453,6 @@ type TreeLatestCommit struct {
 	CI        components.CIBadge
 }
 
-// BlobData holds template data for the file blob viewer page.
 type BlobData struct {
 	BasePage
 	Repo          model.Repository
@@ -519,7 +484,6 @@ type BlobData struct {
 	Plain        bool
 }
 
-// BlameData holds template data for the file blame page.
 type BlameData struct {
 	BasePage
 	Repo         model.Repository
@@ -537,7 +501,6 @@ type BlameData struct {
 	CanManage    bool
 }
 
-// CommitsData holds template data for the commit log page.
 type CommitsData struct {
 	BasePage
 	Repo     model.Repository
@@ -555,7 +518,6 @@ type CommitsData struct {
 	Scanned   int
 }
 
-// CommitData holds template data for the single commit detail page.
 type CommitData struct {
 	BasePage
 	Repo     model.Repository
@@ -570,12 +532,10 @@ type CommitData struct {
 // LargeDiffLines is the most added plus deleted lines a commit page renders expanded; a larger file starts collapsed.
 const LargeDiffLines = 400
 
-// CollapseByDefault reports whether the commit page renders f collapsed: over LargeDiffLines, and with lines to show.
 func CollapseByDefault(f service.FileDiff) bool {
 	return !f.IsBinary && len(f.Hunks) > 0 && f.Added+f.Deleted > LargeDiffLines
 }
 
-// RepoCollaboratorsFragData holds template data for the repository collaborators HTMX fragment.
 type RepoCollaboratorsFragData struct {
 	Owner    string
 	RepoName string
@@ -587,8 +547,6 @@ type RepoCollaboratorsFragData struct {
 	IsOwner    bool
 }
 
-// Repo labels management (settings page)
-// RepoLabelsFragData holds template data for the repository labels HTMX fragment.
 type RepoLabelsFragData struct {
 	Owner    string
 	RepoName string
@@ -597,8 +555,6 @@ type RepoLabelsFragData struct {
 	CanWrite bool
 }
 
-// Star button fragment
-// StarButtonData holds template data for the star/unstar button HTMX fragment.
 type StarButtonData struct {
 	Owner     string
 	RepoName  string
@@ -608,8 +564,6 @@ type StarButtonData struct {
 	LoggedIn  bool
 }
 
-// Watch button fragment
-// WatchButtonData holds template data for the watch/unwatch button HTMX fragment.
 type WatchButtonData struct {
 	Owner    string
 	RepoName string
@@ -619,8 +573,6 @@ type WatchButtonData struct {
 	Count    int
 }
 
-// RepoTopicsFragData is the view model for the repo-topics HTMX fragment.
-// RepoTopicsFragData holds template data for the repository topics HTMX fragment.
 type RepoTopicsFragData struct {
 	Owner     string
 	RepoName  string
@@ -629,8 +581,7 @@ type RepoTopicsFragData struct {
 	CanManage bool
 }
 
-// RepoImportData holds template data for the import form; the Default*
-// fields come from query params, so "Try again" can prefill it.
+// The Default* fields come from query params, so "Try again" can prefill the form.
 type RepoImportData struct {
 	BasePage
 	OwnedOrgs      []model.Organization
@@ -642,13 +593,11 @@ type RepoImportData struct {
 	MirrorIntervals []IntervalOption
 }
 
-// IntervalOption is one choice of a sync-interval picker.
 type IntervalOption struct {
 	Value, Label string
 	Selected     bool
 }
 
-// RepoImportStatusData holds template data for an import's status page.
 type RepoImportStatusData struct {
 	BasePage
 	Job service.ImportJob

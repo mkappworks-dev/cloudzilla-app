@@ -6,8 +6,7 @@ import (
 	"strings"
 )
 
-// PathLine is a file path and line number read in full: it wraps between path segments, and inside one only when the
-// segment alone is wider than the line.
+// Wraps between path segments, and inside one only when the segment alone is wider than the line.
 templ PathLine(path string, line int) {
 	<span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere">@pathSegments(path + ":" + strconv.Itoa(line))</span>
 }

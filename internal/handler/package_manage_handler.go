@@ -42,7 +42,6 @@ func nonNil(s []string) []string {
 	return s
 }
 
-// GetContainerPackage handles GET /api/repos/{owner}/{repo}/packages/container/{name...}.
 func (h *Handler) GetContainerPackage(w http.ResponseWriter, r *http.Request) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok {
@@ -87,8 +86,8 @@ func (h *Handler) GetContainerPackage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// readablePackageRepo is packageRepo for a caller who must be signed in: 401 to nobody, 404 to someone who can't
-// read the repository. Whether they may change the package is the service's rule, not the handler's.
+// 401 to nobody, 404 to someone who can't read the repository. Whether they may change the package is the service's rule,
+// not the handler's.
 func (h *Handler) readablePackageRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, *gitUser, bool) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok || !requirePackageCaller(w, gu) {
@@ -101,7 +100,6 @@ func (h *Handler) readablePackageRepo(w http.ResponseWriter, r *http.Request) (*
 	return repo, gu, true
 }
 
-// linkedPackageID finds the package of typ and name linked to repo, writing a 404 when there is none.
 func (h *Handler) linkedPackageID(w http.ResponseWriter, r *http.Request, repo *model.Repository, typ, name string) (int64, bool) {
 	id, err := h.Services.Package.LinkedPackageID(r.Context(), repo, typ, name)
 	if errors.Is(err, service.ErrPackageNotFound) {
@@ -132,12 +130,10 @@ func (h *Handler) finishPackageChange(w http.ResponseWriter, repo *model.Reposit
 	}
 }
 
-// DeleteContainerPackage handles DELETE /api/repos/{owner}/{repo}/packages/container/{name...}.
 func (h *Handler) DeleteContainerPackage(w http.ResponseWriter, r *http.Request) {
 	h.deleteWholePackage(w, r, model.PackageTypeContainer, chi.URLParam(r, "*"))
 }
 
-// DeleteGenericPackage handles DELETE /api/repos/{owner}/{repo}/packages/generic/{name}.
 func (h *Handler) DeleteGenericPackage(w http.ResponseWriter, r *http.Request) {
 	h.deleteWholePackage(w, r, model.PackageTypeGeneric, chi.URLParam(r, "name"))
 }
@@ -154,8 +150,6 @@ func (h *Handler) deleteWholePackage(w http.ResponseWriter, r *http.Request, typ
 	h.finishPackageChange(w, repo, h.Services.Package.Delete(r.Context(), gu.ID, id))
 }
 
-// RelinkPackage handles POST /api/repos/{owner}/{repo}/packages/relink; the body names the package and the
-// "owner/repo" to move it to.
 func (h *Handler) RelinkPackage(w http.ResponseWriter, r *http.Request) {
 	repo, gu, ok := h.readablePackageRepo(w, r)
 	if !ok {

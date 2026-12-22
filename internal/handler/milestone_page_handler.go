@@ -60,7 +60,6 @@ func (h *Handler) PageMilestones(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageNewMilestone renders the dedicated milestone creation page.
 func (h *Handler) PageNewMilestone(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -90,7 +89,6 @@ func (h *Handler) PageNewMilestone(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PageNewMilestoneSubmit handles the new-milestone form submission.
 func (h *Handler) PageNewMilestoneSubmit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -550,9 +548,7 @@ func (h *Handler) EditMilestoneDue(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, fragments.MilestoneDueSaved(owner, repoName, number, *updated))
 }
 
-// milestoneSetFailureMessage maps SetIssue/SetPull sentinel errors to a
-// user-safe toast. Returns "" when err is not a known sentinel; callers should
-// log the raw error and emit a generic 500 in that case.
+// Returns "" when err is not a known sentinel; callers should log the raw error and emit a generic 500 in that case.
 func milestoneSetFailureMessage(err error) string {
 	switch {
 	case errors.Is(err, service.ErrMilestoneRepoMismatch):
@@ -563,7 +559,6 @@ func milestoneSetFailureMessage(err error) string {
 	return ""
 }
 
-// SetIssueMilestone assigns/removes a milestone from an issue via sidebar.
 func (h *Handler) SetIssueMilestone(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -589,9 +584,7 @@ func (h *Handler) SetIssueMilestone(w http.ResponseWriter, r *http.Request) {
 	}
 	var milestoneID *int64
 	if s := r.FormValue("milestone_id"); s != "" {
-		// A malformed milestone_id used to silently coerce to nil — the
-		// "clear milestone" sentinel — so a "set" with a typo would land as
-		// "clear" with a success toast. Refuse with 400 instead.
+		// Refused rather than coerced to nil, the "clear milestone" sentinel, so a typo can't clear the milestone.
 		id, perr := strconv.ParseInt(s, 10, 64)
 		if perr != nil {
 			writeError(w, http.StatusBadRequest, "invalid milestone id")
@@ -642,7 +635,6 @@ func (h *Handler) SetIssueMilestone(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// SetPullMilestone assigns/removes a milestone from a pull request via sidebar.
 func (h *Handler) SetPullMilestone(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

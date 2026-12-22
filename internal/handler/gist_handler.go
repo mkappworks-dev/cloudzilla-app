@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// CreateGist handles POST /api/gists.
 func (h *Handler) CreateGist(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -39,7 +38,6 @@ func (h *Handler) CreateGist(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, g)
 }
 
-// UpdateGist handles PATCH /api/gists/{id}.
 func (h *Handler) UpdateGist(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -72,7 +70,6 @@ func (h *Handler) UpdateGist(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// DeleteGist handles DELETE /api/gists/{id}.
 func (h *Handler) DeleteGist(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -95,7 +92,6 @@ func (h *Handler) DeleteGist(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// AddFileFragment returns an HTMX fragment for a new gist file row.
 func (h *Handler) AddFileFragment(w http.ResponseWriter, r *http.Request) {
 	idx, _ := strconv.Atoi(r.URL.Query().Get("index"))
 	h.render(w, r, fragments.GistFileRow(idx))

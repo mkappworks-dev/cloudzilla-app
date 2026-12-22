@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: the commit history's filters and merge markers. All tests require TEST_DATABASE_DSN and skip
-// otherwise.
-
 import (
 	"fmt"
 	"net/http"

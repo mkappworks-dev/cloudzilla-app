@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -28,9 +28,6 @@ func openAttentionTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// TestAttentionService_ForUser verifies that ForUser returns open issues
-// assigned to the user that the user did NOT author, filtering out
-// self-authored assignments.
 func TestAttentionService_ForUser(t *testing.T) {
 	db := openAttentionTestDB(t)
 	defer db.Close()
@@ -38,7 +35,6 @@ func TestAttentionService_ForUser(t *testing.T) {
 	ctx := context.Background()
 	suffix := testutil.UniqueSuffix(t)
 
-	// Seed alice (assignee/viewer).
 	var aliceID int64
 	err := db.QueryRowContext(ctx,
 		`INSERT INTO users (username, email, password_hash, is_superadmin)
@@ -49,7 +45,6 @@ func TestAttentionService_ForUser(t *testing.T) {
 		t.Fatalf("insert alice: %v", err)
 	}
 
-	// Seed bob (repo owner + author of issue #1).
 	var bobID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO users (username, email, password_hash, is_superadmin)
@@ -62,7 +57,6 @@ func TestAttentionService_ForUser(t *testing.T) {
 
 	defer testutil.DeleteUsers(t, db, aliceID, bobID)
 
-	// Seed repo owned by bob.
 	var repoID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -73,7 +67,6 @@ func TestAttentionService_ForUser(t *testing.T) {
 		t.Fatalf("insert repo: %v", err)
 	}
 
-	// Issue #1 — authored by bob, assigned to alice (should appear).
 	var issue1ID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO issues (repo_id, number, author_id, title, body, state)
@@ -90,7 +83,6 @@ func TestAttentionService_ForUser(t *testing.T) {
 		t.Fatalf("insert issue1 assignee: %v", err)
 	}
 
-	// Issue #2 — authored by alice, assigned to alice (should be filtered).
 	var issue2ID int64
 	err = db.QueryRowContext(ctx,
 		`INSERT INTO issues (repo_id, number, author_id, title, body, state)

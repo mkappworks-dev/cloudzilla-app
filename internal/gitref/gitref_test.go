@@ -16,8 +16,7 @@ var (
 	freshRef = plumbing.NewBranchReferenceName("fresh")
 )
 
-// refRepo is a bare repo with main at base. next and other are commits on base
-// that no ref points at.
+// next and other are commits on base that no ref points at.
 type refRepo struct {
 	repo              *gogit.Repository
 	base, next, other plumbing.Hash

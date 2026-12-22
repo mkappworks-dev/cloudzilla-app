@@ -29,8 +29,7 @@ func milestoneSummary(m *model.Milestone) components.MetaGroup {
 	return components.MetaGroup{Value: m.Title}
 }
 
-// issueMetaSummary is the phone summary line of an issue's sidebar. It is drawn with the page, so a sidebar edit made
-// on the page shows in it after the next load.
+// Drawn with the page, so a sidebar edit made on the page shows in it after the next load.
 func issueMetaSummary(data view.IssueDetailData) string {
 	priority := components.MetaGroup{Empty: "No priority"}
 	if data.Issue.Priority != nil {

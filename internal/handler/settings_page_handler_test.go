@@ -179,9 +179,8 @@ func TestPageSettings_TOTPQRCodeIsRenderedLocally(t *testing.T) {
 	}
 }
 
-// isQRCodeOf reports whether img shows the QR symbol for want at some recovery
-// level. go-qrcode has no decoder, but its encoder is deterministic, so a
-// module-for-module match with a fresh encoding pins the payload exactly.
+// go-qrcode has no decoder, but its encoder is deterministic, so a module-for-module match with a fresh encoding at some
+// recovery level pins the payload exactly.
 func isQRCodeOf(t *testing.T, img image.Image, want string) bool {
 	t.Helper()
 	b := img.Bounds()

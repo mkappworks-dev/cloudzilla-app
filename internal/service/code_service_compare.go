@@ -16,7 +16,6 @@ import (
 
 const compareCommitLimit = 50
 
-// Comparison is what a pull request from head into base would hold.
 type Comparison struct {
 	Commits      []CommitSummary // newest first, at most compareCommitLimit
 	TotalCommits int

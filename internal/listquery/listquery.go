@@ -1,4 +1,3 @@
-// Package listquery parses the search string of the issue, pull request and discussion lists into qualifiers.
 package listquery
 
 import (
@@ -28,7 +27,7 @@ const (
 	KeyText      = "text"
 )
 
-// Me is the author/assignee value that handlers resolve to the signed-in user.
+// Handlers resolve this author/assignee value to the signed-in user.
 const Me = "@me"
 
 const defaultSort = "newest"
@@ -43,37 +42,36 @@ var (
 	validSorts  = []string{"newest", "oldest", "updated", "comments"}
 )
 
-// Query is a parsed list search. Which states and sorts a list honours is up to its handler.
+// Which states and sorts a list honours is up to its handler.
 type Query struct {
 	Text  string
 	State string
-	// Close is an issue's close reason; the pull request lists ignore it.
+	// An issue's close reason; the pull request lists ignore it.
 	Close string
-	// Category is a discussion category name, unresolved; the issue and pull request lists ignore it.
+	// An unresolved discussion category name; the issue and pull request lists ignore it.
 	Category  string
 	Author    string
 	Assignee  string
 	Labels    []string
 	Milestone string
 	No        []string
-	// Review is a pull request list qualifier; the issue list ignores it.
+	// The issue list ignores it.
 	Review string
-	// CI is a pull request list qualifier: the head commit's checks. The issue list ignores it.
+	// The head commit's checks. The issue list ignores it.
 	CI     string
 	Reason string
-	// Reviewer is a pull request list qualifier: someone with a pending review request. The issue list ignores it.
+	// Someone with a pending review request. The issue list ignores it.
 	Reviewer string
 	Mentions string
-	// Repo is "owner/name"; only the account lists, which span repositories, honour it.
+	// "owner/name"; only the account lists, which span repositories, honour it.
 	Repo string
 	Sort string
 
-	// MilestoneID comes only from the legacy milestone= param, which names an ID, and String drops it: the caller must
-	// resolve it to a title before building links.
+	// Comes only from the legacy milestone= param, which names an ID, and String drops it: the caller must resolve it
+	// to a title before building links.
 	MilestoneID int64
 }
 
-// Parse never fails: a token that is not a known qualifier with a valid value stays free text.
 func Parse(raw string) Query {
 	var q Query
 	var text []string
@@ -88,7 +86,7 @@ func Parse(raw string) Query {
 	return q
 }
 
-// FromValues reads q, then fills any qualifier q left unset from the legacy state, label, milestone and sort params.
+// Reads q, then fills any qualifier q left unset from the legacy state, label, milestone and sort params.
 func FromValues(v url.Values) Query {
 	q := Parse(v.Get("q"))
 	if q.State == "" {
@@ -115,7 +113,7 @@ func FromValues(v url.Values) Query {
 	return q
 }
 
-// String is canonical: equal filters give equal strings, so equal URLs.
+// Canonical: equal filters give equal strings, so equal URLs.
 func (q Query) String() string {
 	var parts []string
 	if q.State != "" {
@@ -169,7 +167,6 @@ func (q Query) String() string {
 	return strings.Join(parts, " ")
 }
 
-// Token renders one qualifier the way String does, for form values.
 func Token(key, value string) string {
 	return key + ":" + quote(value)
 }
@@ -181,15 +178,15 @@ func (q Query) OnlyStates(allowed ...string) Query {
 	return q
 }
 
-// HasFilters reports whether q narrows the list beyond its state tab and sort.
+// The state tab and sort don't count as filters.
 func (q Query) HasFilters() bool {
 	return q.Text != "" || q.Close != "" || q.Category != "" || q.Author != "" || q.Assignee != "" || len(q.Labels) > 0 || q.Milestone != "" ||
 		q.MilestoneID != 0 || len(q.No) > 0 || q.Review != "" || q.CI != "" || q.Reason != "" ||
 		q.Reviewer != "" || q.Mentions != "" || q.Repo != ""
 }
 
-// With returns q with the qualifier added; a single-valued one replaces its current value. An invalid key or value
-// returns q unchanged rather than leaking the token into the free text.
+// A single-valued qualifier replaces its current value. An invalid key or value returns q unchanged rather than leaking
+// the token into the free text.
 func (q Query) With(key, value string) Query {
 	if added := Parse(key + ":" + quote(value)); added.Text != "" {
 		return q
@@ -197,7 +194,7 @@ func (q Query) With(key, value string) Query {
 	return Parse(q.String() + " " + key + ":" + quote(value))
 }
 
-// Without returns q with the qualifier removed. value picks which label or no: entry; the other keys ignore it.
+// value picks which label or no: entry; the other keys ignore it.
 func (q Query) Without(key, value string) Query {
 	q.Labels = slices.Clone(q.Labels)
 	q.No = slices.Clone(q.No)
@@ -238,7 +235,7 @@ func (q Query) Without(key, value string) Query {
 	return q
 }
 
-// Has reports whether q holds the qualifier; value is ignored for text and compared case-insensitively.
+// value is ignored for text and compared case-insensitively.
 func (q Query) Has(key, value string) bool {
 	switch key {
 	case KeyIs:
@@ -277,7 +274,6 @@ func (q Query) Has(key, value string) bool {
 	return false
 }
 
-// set applies one qualifier and reports whether it was valid.
 func (q *Query) set(key, val string) bool {
 	val = strings.TrimSpace(val)
 	if val == "" {
@@ -331,7 +327,7 @@ func (q *Query) set(key, val string) bool {
 	return true
 }
 
-// normalize dedupes case-insensitively, keeping the first spelling, and sorts: AND filters have no order.
+// Dedupes case-insensitively, keeping the first spelling, and sorts: AND filters have no order.
 func (q *Query) normalize() {
 	q.Labels = sortedUnique(q.Labels)
 	q.No = sortedUnique(q.No)
@@ -369,8 +365,8 @@ func without(s []string, v string) []string {
 	return out
 }
 
-// quote drops double quotes: the tokenizer has no escape syntax, so a value holding one could never round-trip. A label
-// named 5" display therefore filters as "5 display".
+// Drops double quotes: the tokenizer has no escape syntax, so a value holding one could never round-trip. A label named
+// 5" display therefore filters as "5 display".
 func quote(v string) string {
 	v = strings.ReplaceAll(v, `"`, "")
 	if strings.ContainsFunc(v, unicode.IsSpace) {
@@ -379,8 +375,6 @@ func quote(v string) string {
 	return v
 }
 
-// tokenize splits on whitespace outside double quotes and drops the quotes, so a value can hold spaces but never a
-// quote.
 func tokenize(raw string) []string {
 	var tokens []string
 	var b strings.Builder
@@ -405,9 +399,9 @@ func tokenize(raw string) []string {
 	return tokens
 }
 
-// Unrecognized lists the free-text tokens that name a qualifier but carry a value it rejects, each with what the list
-// accepts. Parse keeps them as text, so without this a typo such as sort:comments-desc just empties the list. Other
-// word:value tokens (std::vector, 12:30) are ordinary search text and are not reported.
+// Free-text tokens that name a qualifier but carry a value it rejects, each with what the list accepts. Parse keeps
+// them as text, so without this a typo such as sort:comments-desc just empties the list. Other word:value tokens
+// (std::vector, 12:30) are ordinary search text and are not reported.
 func (q Query) Unrecognized() []string {
 	var out []string
 	for _, tok := range tokenize(q.Text) {
@@ -439,9 +433,9 @@ func (q Query) Unrecognized() []string {
 	return out
 }
 
-// UnknownKeys lists the free-text tokens shaped like a qualifier, a plain word, one colon and a value, whose key is no
-// qualifier at all. They are ordinary text, so the list only reports them when nothing matched: std::vector, 12:30 and
-// URLs never qualify, and a query with results is never second-guessed.
+// Free-text tokens shaped like a qualifier, a plain word, one colon and a value, whose key is no qualifier at all. They
+// are ordinary text, so the list only reports them when nothing matched: std::vector, 12:30 and URLs never qualify, and
+// a query with results is never second-guessed.
 func (q Query) UnknownKeys() []string {
 	var out []string
 	for _, tok := range tokenize(q.Text) {

@@ -19,8 +19,7 @@ const (
 	newTokenCookieName    = "cz_new_token"
 )
 
-// setSettingsFlash hands a one-time secret to the next /settings render in a
-// cookie, keeping it out of URLs, browser history, proxy logs and Referer.
+// A cookie keeps the one-time secret out of URLs, browser history, proxy logs and Referer.
 func (h *Handler) setSettingsFlash(w http.ResponseWriter, name, value string) {
 	http.SetCookie(w, &http.Cookie{
 		Name: name, Value: value, Path: "/settings", MaxAge: 300,
@@ -28,7 +27,6 @@ func (h *Handler) setSettingsFlash(w http.ResponseWriter, name, value string) {
 	})
 }
 
-// takeSettingsFlash returns a value set by setSettingsFlash and expires it, so it renders once.
 func (h *Handler) takeSettingsFlash(w http.ResponseWriter, r *http.Request, name string) string {
 	c, err := r.Cookie(name)
 	if err != nil || c.Value == "" {
@@ -151,7 +149,6 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.Settings(data))
 }
 
-// UpdateProfile handles POST /settings/profile.
 func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -203,8 +200,7 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 
 const profileFormError = "#profile-form-error"
 
-// ChangePassword handles POST /settings/password. The change ends every
-// session, so this browser gets a new one.
+// The change ends every session, so this browser gets a new one.
 func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -246,7 +242,6 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings?password_changed=1#password", http.StatusSeeOther)
 }
 
-// DeleteAccount handles POST /settings/delete-account.
 func (h *Handler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -284,7 +279,6 @@ func (h *Handler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// PageNotifications renders the in-app notifications page.
 func (h *Handler) PageNotifications(w http.ResponseWriter, r *http.Request) {
 	if redirectNotificationForm(w, r) {
 		return

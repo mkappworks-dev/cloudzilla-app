@@ -18,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// logEnv is a runner env with storage, a claimed Job and its per-job token.
 type logAPIEnv struct {
 	*runnerEnv
 	spec *runnerapi.JobSpec
@@ -111,7 +110,6 @@ func TestRunnerLog_TokenRules(t *testing.T) {
 	wantCode(t, e.postLog(t, other.spec.Token, 0, 0, "x\n"), http.StatusForbidden)
 	wantCode(t, e.raw(t, http.MethodPost, jobPath(e.spec.JobID, "log")+"?step=0", e.spec.Token, "text/plain", []byte("x\n")), http.StatusBadRequest)
 
-	// The token dies with the Job.
 	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
 	if err := e.svcs.WorkflowRun.FinishJob(context.Background(), e.spec.JobID, "success", ""); err != nil {
 		t.Fatal(err)

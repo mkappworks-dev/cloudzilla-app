@@ -11,8 +11,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// loadMergeInputs reads everything the merge box's state depends on. The Conversation tab renders the box from it and
-// every tab derives its blocker strip from it, so the two can't disagree.
+// The Conversation tab renders the box from these inputs and every tab derives its blocker strip from them, so the two
+// can't disagree.
 func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite, canManage bool) components.MergeabilityBoxData {
 	warn := func(msg string, err error) {
 		slog.Warn("merge inputs: "+msg, "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
@@ -106,7 +106,6 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 	return box
 }
 
-// otherChecks tallies the statuses whose context the base branch doesn't require.
 func otherChecks(statuses []model.CommitStatus, required []string) components.CheckTally {
 	var t components.CheckTally
 	for _, s := range statuses {
@@ -124,8 +123,7 @@ func otherChecks(statuses []model.CommitStatus, required []string) components.Ch
 	return t
 }
 
-// ruleBlocks lists the branch protection rules, beyond reviews and checks, that hold the merge back. A lookup that
-// fails shows none: the merge itself checks again and refuses.
+// A lookup that fails shows no rule: the merge itself checks again and refuses.
 func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *model.PullRequest, box components.MergeabilityBoxData, warn func(string, error)) []components.RuleBlock {
 	if pull.State != model.PRStateOpen || box.Unavailable {
 		return nil
@@ -150,7 +148,6 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 	return out
 }
 
-// blockerStrip turns the merge inputs into the strip under the header; only an open pull request can merge.
 func blockerStrip(box components.MergeabilityBoxData, owner, repoName string, pull *model.PullRequest) []components.Blocker {
 	if pull.State != model.PRStateOpen {
 		return nil
@@ -158,7 +155,6 @@ func blockerStrip(box components.MergeabilityBoxData, owner, repoName string, pu
 	return components.MergeBlockers(box, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number))
 }
 
-// pullBlockers is the strip for a tab that doesn't render the merge box.
 func (h *Handler) pullBlockers(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite, canManage bool) []components.Blocker {
 	if pull.State != model.PRStateOpen {
 		return nil
@@ -166,11 +162,9 @@ func (h *Handler) pullBlockers(ctx context.Context, repo *model.Repository, owne
 	return blockerStrip(h.loadMergeInputs(ctx, repo, owner, repoName, pull, canWrite, canManage), owner, repoName, pull)
 }
 
-// crossRepoResolveNote is shown on a fork pull request's conflicts instead of the resolver button.
 const crossRepoResolveNote = "The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here."
 
-// resolveConflictsOffer decides whether the merge box offers the resolver, reading the conflicts only when a writer
-// could use them so the other tabs' blocker strips cost nothing extra.
+// Reads the conflicts only when a writer could use them, so the other tabs' blocker strips cost nothing extra.
 func (h *Handler) resolveConflictsOffer(ctx context.Context, box *components.MergeabilityBoxData, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite bool, warn func(string, error)) {
 	if !box.HasConflicts || box.Unavailable || !canWrite || pull.State != model.PRStateOpen || repo.ContentReadOnly() {
 		return

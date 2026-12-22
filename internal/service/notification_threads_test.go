@@ -32,7 +32,6 @@ func (e *notifAccessEnv) subscribe(t *testing.T, userID, repoID int64, kind stri
 	e.setThread(t, userID, repoID, kind, number, model.ThreadStateSubscribed)
 }
 
-// subjectKinds lists userID's notification kinds oldest first, with "<null>" for none.
 func (e *notifAccessEnv) subjectKinds(t *testing.T, userID int64) []string {
 	t.Helper()
 	rows, err := e.db.Query(`SELECT COALESCE(subject_kind, '<null>') FROM notifications WHERE user_id = $1 ORDER BY id`, userID)

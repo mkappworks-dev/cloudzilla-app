@@ -12,26 +12,22 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// SSHKeyService manages user SSH public keys for git authentication.
 type SSHKeyService struct {
 	keys       *store.SSHKeyStore
 	users      *store.UserStore
 	deployKeys *store.DeployKeyStore
 }
 
-// NewSSHKeyService creates an SSHKeyService backed by the given stores.
 func NewSSHKeyService(keys *store.SSHKeyStore, users *store.UserStore, deployKeys *store.DeployKeyStore) *SSHKeyService {
 	return &SSHKeyService{keys: keys, users: users, deployKeys: deployKeys}
 }
 
 func (s *SSHKeyService) AddKey(ctx context.Context, userID int64, title, rawPublicKey string) (*model.SSHKey, error) {
-	// Parse and validate the public key
 	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(rawPublicKey))
 	if err != nil {
 		return nil, fmt.Errorf("invalid public key: %w", err)
 	}
 
-	// Compute MD5 fingerprint
 	fingerprint := computeFingerprint(pubKey)
 
 	// The SSH server tries user keys before deploy keys, so a shared fingerprint would authenticate two ways.

@@ -32,12 +32,11 @@ func metaDisclosureAttrs(attrs templ.Attributes) templ.Attributes {
 	return out
 }
 
-// MetaGroup is one field of a MetaDisclosure summary: Value is empty while the field is not set, and Empty says so.
+// Value is empty while the field is not set, and Empty says so.
 type MetaGroup struct {
 	Value, Empty string
 }
 
-// MetaNames is the value of a field with several names: up to two of them, then "+N".
 func MetaNames(names []string) string {
 	if len(names) <= 2 {
 		return strings.Join(names, ", ")
@@ -45,7 +44,7 @@ func MetaNames(names []string) string {
 	return names[0] + ", " + names[1] + " +" + strconv.Itoa(len(names)-2)
 }
 
-// MetaSummary names the fields that are set and counts the others, so the line stays short enough for a phone.
+// Unset fields are only counted, so the line stays short enough for a phone.
 func MetaSummary(groups ...MetaGroup) string {
 	var set, unset []string
 	for _, g := range groups {

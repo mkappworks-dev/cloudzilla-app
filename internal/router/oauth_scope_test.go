@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for OAuth-app scope enforcement through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -58,7 +55,6 @@ func makeJWT(t *testing.T, userID int64, username string) string {
 	return s
 }
 
-// grantOAuthToken runs the authorization-code flow for userID and returns the bearer token.
 func grantOAuthToken(t *testing.T, svc *service.Services, userID int64, scopes ...string) string {
 	t.Helper()
 	ctx := context.Background()

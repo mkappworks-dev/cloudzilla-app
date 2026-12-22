@@ -1,7 +1,5 @@
 package router_test
 
-// The owner Packages tab at /{owner}?tab=packages, its path-owner forms, and package storage in settings.
-
 import (
 	"context"
 	"net/http"
@@ -16,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// ownerOrg is an organization e.owner owns, with a public and a private repository and a container package in each.
 type ownerOrg struct {
 	name                 string
 	id                   int64

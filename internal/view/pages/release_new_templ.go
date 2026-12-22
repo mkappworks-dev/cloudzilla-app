@@ -395,7 +395,7 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 	})
 }
 
-// releaseNewConfig is the x-data expression for the form; the limits mirror the release detail page's.
+// The limits mirror the release detail page's.
 func releaseNewConfig(data view.ReleaseNewData) string {
 	base := "/" + data.Owner + "/" + data.RepoName + "/releases"
 	cfg, _ := json.Marshal(map[string]any{

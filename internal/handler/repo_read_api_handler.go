@@ -14,11 +14,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// maxContentsInlineBytes bounds the JSON body, which base64-encodes the file in memory; a larger file is answered with
-// its metadata and a download_url.
+// Bounds the JSON body, which base64-encodes the file in memory; a larger file is answered with its metadata and a
+// download_url.
 const maxContentsInlineBytes = 1 << 20
 
-// codeReadError answers a failed git read: a missing repository directory, empty repository, ref or path is a 404.
+// A missing repository directory, empty repository, ref or path is a 404.
 func codeReadError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, service.ErrEmptyRepo):
@@ -33,7 +33,6 @@ func codeReadError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// pageOf returns the slice of items that page p covers.
 func pageOf[T any](items []T, p pageParams) []T {
 	start := min(p.offset(), len(items))
 	return items[start:min(start+p.perPage, len(items))]
@@ -82,7 +81,7 @@ func (h *Handler) GetBranch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, one[0])
 }
 
-// markProtected sets Protected on each of branches, answering a 500 itself when the rules can't be read.
+// Answers a 500 itself when the rules can't be read.
 func (h *Handler) markProtected(w http.ResponseWriter, r *http.Request, repo *model.Repository, branches []service.APIBranch) bool {
 	names := make([]string, len(branches))
 	for i, b := range branches {
@@ -156,7 +155,6 @@ func (h *Handler) GetCommit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, commit)
 }
 
-// GetContents serves a file as base64 JSON (metadata only over maxContentsInlineBytes) or a directory as its entries.
 func (h *Handler) GetContents(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
@@ -192,7 +190,7 @@ func (h *Handler) rawURL(owner, repoName, ref, path string) string {
 	return strings.TrimRight(h.Cfg.Server.BaseURL, "/") + "/" + url.PathEscape(owner) + "/" + url.PathEscape(repoName) + "/raw/" + segments(ref) + "/" + segments(path)
 }
 
-// Compare takes "{base}...{head}" as one wildcard because refs may contain "/".
+// Takes "{base}...{head}" as one wildcard because refs may contain "/".
 func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	repo, ok := h.readableRepoJSON(w, r, owner, repoName)

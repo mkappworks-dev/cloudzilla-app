@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for tokens bound to a signing key. They require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"crypto/rand"

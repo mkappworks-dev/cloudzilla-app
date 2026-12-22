@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for password reset through the real route table.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -24,8 +21,7 @@ const resetNewPassword = "new-password-1"
 
 func resetPath(token string) string { return "/auth/password/reset/" + token }
 
-// takeAuditMetadata waits for the goroutine-written audit row for action and targetID,
-// removes it, and returns its metadata.
+// The audit row is written by a goroutine.
 func takeAuditMetadata(t *testing.T, db *sql.DB, action string, targetID int64) map[string]any {
 	t.Helper()
 	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(20 * time.Millisecond) {

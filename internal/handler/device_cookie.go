@@ -18,14 +18,12 @@ func deviceCookieMAC(secret, payload string) string {
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
-// signDeviceCode binds userCode to userID until expiry, so a client can't make up a cookie
-// or reuse another user's.
+// Signed so a client can't make up a cookie or reuse another user's.
 func signDeviceCode(secret string, userID int64, userCode string, expiry time.Time) string {
 	payload := base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(userID, 10) + "|" + userCode + "|" + strconv.FormatInt(expiry.Unix(), 10)))
 	return payload + "." + deviceCookieMAC(secret, payload)
 }
 
-// verifyDeviceCode returns the user code in value when it was signed for userID and hasn't expired.
 func verifyDeviceCode(secret, value string, userID int64, now time.Time) (string, bool) {
 	payload, mac, ok := strings.Cut(value, ".")
 	if !ok || !hmac.Equal([]byte(mac), []byte(deviceCookieMAC(secret, payload))) {

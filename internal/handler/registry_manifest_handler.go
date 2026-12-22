@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// registryManifestOp serves the manifest operations and reports false for any other.
 func (h *Handler) registryManifestOp(w http.ResponseWriter, r *http.Request, route service.RegistryRoute) bool {
 	switch {
 	case route.Op == service.RegistryOpManifest && r.Method == http.MethodPut:

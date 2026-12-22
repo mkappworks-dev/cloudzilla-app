@@ -10,8 +10,7 @@ import (
 	"testing"
 )
 
-// fakeS3 serves path-style PUT/GET/HEAD/DELETE for one bucket. It refuses an
-// unsigned request and one carrying a flexible checksum, which several
+// Serves one bucket, path-style. It refuses an unsigned request and one carrying a flexible checksum, which several
 // S3-compatible servers reject.
 type fakeS3 struct {
 	t       *testing.T
@@ -34,7 +33,7 @@ func NewFakeS3(t *testing.T, bucket string) *FakeS3 {
 	return &FakeS3{Server: srv, fake: f}
 }
 
-// Object returns what is stored under the full key, prefix included.
+// key is the full key, prefix included.
 func (s *FakeS3) Object(key string) ([]byte, bool) {
 	s.fake.mu.Lock()
 	defer s.fake.mu.Unlock()
@@ -42,7 +41,7 @@ func (s *FakeS3) Object(key string) ([]byte, bool) {
 	return b, ok
 }
 
-// SetObject overwrites a stored object, as corruption would.
+// Simulates corruption.
 func (s *FakeS3) SetObject(key string, data []byte) {
 	s.fake.mu.Lock()
 	defer s.fake.mu.Unlock()

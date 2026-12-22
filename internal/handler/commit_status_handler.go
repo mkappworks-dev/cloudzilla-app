@@ -69,7 +69,6 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Kick off auto-merge for any open PR whose head branch tip matches this SHA.
 	go func(owner, repoName, sha string) {
 		ctx := context.Background()
 		openPRs, err := h.Services.Pull.ListOpen(ctx, owner, repoName)

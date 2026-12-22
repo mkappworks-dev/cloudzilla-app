@@ -181,8 +181,8 @@ func (w *paintWalk) start(c *object.Commit, f uint8) *paintNode {
 	return n
 }
 
-// mark gives n the flags f. A commit is queued once at a time, and its pop
-// reads the flags it has by then, which is what git's duplicate entries do.
+// A commit is queued once at a time, and its pop reads the flags it has by then, which is what git's duplicate entries
+// do.
 func (w *paintWalk) mark(n *paintNode, f uint8) {
 	if n.flags&f == f {
 		return
@@ -196,7 +196,6 @@ func (w *paintWalk) mark(n *paintNode, f uint8) {
 	}
 }
 
-// step pops the newest queued commit and passes its flags to its parents.
 func (w *paintWalk) step() error {
 	_, err := w.next()
 	return err
@@ -229,11 +228,8 @@ func (w *paintWalk) next() (*paintNode, error) {
 	return n, nil
 }
 
-// busy reports whether a queued commit isn't known to be below one both sides
-// reach.
 func (w *paintWalk) busy() bool { return w.hasLive(fromA | fromB) }
 
-// hasLive reports whether a queued commit that isn't stale has any of flags f.
 func (w *paintWalk) hasLive(f uint8) bool {
 	for _, n := range w.queue {
 		if n.flags&f != 0 && n.flags&stale == 0 {
@@ -243,7 +239,6 @@ func (w *paintWalk) hasLive(f uint8) bool {
 	return false
 }
 
-// downTo steps until every queued commit is older than when.
 func (w *paintWalk) downTo(ctx context.Context, when time.Time) error {
 	for len(w.queue) > 0 && !w.queue[0].commit.Committer.When.Before(when) {
 		if err := ctx.Err(); err != nil {

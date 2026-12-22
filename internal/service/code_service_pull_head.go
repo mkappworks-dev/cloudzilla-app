@@ -36,7 +36,6 @@ func (s *CodeService) CopyPullHead(ctx context.Context, headOwner, headName, hea
 	return tip, nil
 }
 
-// copyObjects copies tip and every object dst lacks beneath it from src into dst's object store.
 func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
 	// The walk may only skip commits the source store can read; a dst-only commit would fail it.
 	var have []plumbing.Hash
@@ -70,7 +69,6 @@ func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
 	return nil
 }
 
-// SetPullHeadRef points a pull request's head ref in the repository at commit.
 func (s *CodeService) SetPullHeadRef(ctx context.Context, owner, repoName string, number int, commit plumbing.Hash) error {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

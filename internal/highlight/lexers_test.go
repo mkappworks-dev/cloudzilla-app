@@ -12,8 +12,7 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// returnsWithin runs f on its own goroutine so a hung lexer fails the test
-// instead of hanging it; the goroutine leaks on failure.
+// f gets its own goroutine so a hung lexer fails the test instead of hanging it; the goroutine leaks on failure.
 func returnsWithin(d time.Duration, f func()) bool {
 	done := make(chan struct{})
 	go func() {
@@ -28,7 +27,7 @@ func returnsWithin(d time.Duration, f func()) bool {
 	}
 }
 
-// repeatTo repeats s whole, so a closing fence after it starts its own line.
+// Repeats s whole, so a closing fence after it starts its own line.
 func repeatTo(s string, n int) string {
 	return strings.Repeat(s, n/len(s))
 }
@@ -46,12 +45,11 @@ def f(x): return x ** 2 \begin{x} \end{x} <!-- n --> <![CDATA[ o ]]>
 λ ünïcödé → ✓ é \x41 $var @attr &amp;
 `
 
-// Delegating lexers lex their whole input inside Tokenise, before the first
-// deadline check; braces and tags are what make Svelte's slow.
+// Delegating lexers lex their whole input inside Tokenise, before the first deadline check; braces and tags are what
+// make Svelte's slow.
 const fenceSnippet = "{x} {y + 1} <p>{z}</p>\n"
 
-// The Markdown lexer only accepts \w+ fence languages, so Go HTML Template
-// can't be reached through a fence.
+// The Markdown lexer only accepts \w+ fence languages, so Go HTML Template can't be reached through a fence.
 var delegatingFenceLangs = []string{"svelte", "erb", "phtml", "salt"}
 
 func adversarialCorpus() map[string]string {

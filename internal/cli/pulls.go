@@ -50,11 +50,10 @@ type CreatePull struct {
 	Head  string
 	Base  string
 	Draft bool
-	// HeadRepo is "owner/name" of the fork holding Head; empty means the pull request's own repository.
+	// "owner/name" of the fork holding Head; empty means the pull request's own repository.
 	HeadRepo string
 }
 
-// Review states as the server stores them.
 const (
 	ReviewApproved         = "approved"
 	ReviewChangesRequested = "changes_requested"
@@ -65,8 +64,8 @@ func pullPath(r Repo, number int) string {
 	return repoPath(r) + "/pulls/" + strconv.Itoa(number)
 }
 
-// ListPulls pages through every pull request in state ("" and "all" mean any). It also filters on the client, because a
-// server from before the state parameter ignores it.
+// state "" and "all" mean any. It also filters on the client, because a server from before the state parameter ignores
+// it.
 func (c *Client) ListPulls(ctx context.Context, r Repo, state string) ([]Pull, error) {
 	raws, err := c.listAll(ctx, repoPath(r)+"/pulls/", stateQuery(state))
 	if err != nil {
@@ -149,11 +148,10 @@ func stateQuery(state string) url.Values {
 	return q
 }
 
-// maxListPages stops a server that always offers a next page.
+// Stops a server that always offers a next page.
 const maxListPages = 10000
 
-// listAll reads every page of a list endpoint, following the Link header's rel="next". A server that sends no Link
-// header, such as one from before paging, gives one page.
+// A server that sends no Link header, such as one from before paging, gives one page.
 func (c *Client) listAll(ctx context.Context, path string, q url.Values) ([]json.RawMessage, error) {
 	q = cloneValues(q)
 	q.Set("per_page", "100")
@@ -184,7 +182,7 @@ func cloneValues(q url.Values) url.Values {
 	return out
 }
 
-// nextLink returns the rel="next" target of a Link header when it is a path on the same host, else "".
+// "" unless the rel="next" target is a path on the same host.
 func nextLink(h http.Header) string {
 	for _, part := range strings.Split(h.Get("Link"), ",") {
 		target, params, ok := strings.Cut(strings.TrimSpace(part), ">;")
@@ -223,7 +221,7 @@ func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy str
 	return p, err
 }
 
-// ClosePull refuses a pull request that is no longer open: the server would rewrite a merged one as closed.
+// Refuses a pull request that is no longer open: the server would rewrite a merged one as closed.
 func (c *Client) ClosePull(ctx context.Context, r Repo, number int) (Pull, error) {
 	cur, err := c.GetPull(ctx, r, number)
 	if err != nil {
@@ -273,7 +271,6 @@ func decodePull(body []byte) (Pull, error) {
 	return p, nil
 }
 
-// CurrentBranch names the branch checked out in dir.
 func CurrentBranch(dir string) (string, error) {
 	cmd := exec.Command("git", "-C", dir, "branch", "--show-current")
 	var stderr bytes.Buffer

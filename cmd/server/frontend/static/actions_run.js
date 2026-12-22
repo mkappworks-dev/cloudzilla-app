@@ -1,4 +1,3 @@
-// Run page: log search, timestamps toggle, log windows, and opening the step that holds a #L<n> anchor.
 (function () {
   var query = '', matchCase = false, matches = [], total = 0, capped = false, current = 0, searchFailed = false;
 
@@ -157,7 +156,7 @@
     return box ? box.getAttribute(current ? 'data-mark-current-class' : 'data-mark-class') : '';
   }
 
-  // Marks every occurrence of the query in the rows on the page; the server's answer decides the count.
+  // The server's answer decides the count; this only marks the rows on the page.
   function markRows() {
     clearMarks();
     if (!query) return;
@@ -208,7 +207,6 @@
     showCount();
   }
 
-  // Moves to match i (wrapping), loading the window around it when the line is not on the page.
   function goTo(i) {
     if (!matches.length) return;
     current = (i + matches.length) % matches.length;

@@ -1,6 +1,5 @@
-// Package commitquery parses the commit history search string into qualifiers. It follows internal/listquery's grammar:
-// key:value tokens, double-quoted values, the last of a repeated key wins, and a token that is no valid qualifier stays
-// free text.
+// Package commitquery follows internal/listquery's grammar: key:value tokens, double-quoted values, the last of a
+// repeated key wins, and a token that is no valid qualifier stays free text.
 package commitquery
 
 import (
@@ -24,8 +23,8 @@ const (
 
 const dateLayout = "2006-01-02"
 
-// Query is a parsed history search. Text keeps a quoted phrase in its quotes, so Terms can tell it from words. Since and
-// Until are author-date bounds in UTC, both inclusive: Until is the last instant of its day.
+// Text keeps a quoted phrase in its quotes, so Terms can tell it from words. Since and Until are author-date bounds in
+// UTC, both inclusive: Until is the last instant of its day.
 type Query struct {
 	Text   string
 	Author string
@@ -34,7 +33,6 @@ type Query struct {
 	Merges string
 }
 
-// Parse never fails: a token that is not a known qualifier with a valid value stays free text.
 func Parse(raw string) Query {
 	var q Query
 	var text []string
@@ -48,7 +46,7 @@ func Parse(raw string) Query {
 	return q
 }
 
-// String is canonical: equal filters give equal strings, so equal URLs.
+// Canonical: equal filters give equal strings, so equal URLs.
 func (q Query) String() string {
 	var parts []string
 	if q.Author != "" {
@@ -69,17 +67,15 @@ func (q Query) String() string {
 	return strings.Join(parts, " ")
 }
 
-// Token renders one qualifier the way String does.
 func Token(key, value string) string {
 	return key + ":" + quote(value)
 }
 
-// Terms are the words and quoted phrases of the free text, each of which a matching message must contain.
+// A matching message must contain every term.
 func (q Query) Terms() []string { return tokenize(q.Text) }
 
 func (q Query) IsZero() bool { return q == Query{} }
 
-// SinceDate and UntilDate are the bounds as YYYY-MM-DD, or "" when unset, for date inputs.
 func (q Query) SinceDate() string { return dateOrBlank(q.Since) }
 func (q Query) UntilDate() string { return dateOrBlank(q.Until) }
 
@@ -90,8 +86,7 @@ func dateOrBlank(t time.Time) string {
 	return t.Format(dateLayout)
 }
 
-// With returns q with the qualifier set to value, or removed when value is blank. An invalid value returns q unchanged
-// rather than leaking the token into the free text.
+// An invalid value returns q unchanged rather than leaking the token into the free text.
 func (q Query) With(key, value string) Query {
 	if strings.TrimSpace(value) == "" {
 		return q.Without(key)
@@ -132,8 +127,7 @@ func (q Query) Has(key string) bool {
 	return false
 }
 
-// Invalid lists the free-text tokens that name a qualifier but carry a value it rejects, a lone author: included. Parse
-// searched them as text, so the page says so; other word:value tokens are ordinary text.
+// Parse searched these tokens as text, so the page says so; other word:value tokens are ordinary text.
 func (q Query) Invalid() []string {
 	var out []string
 	for _, tok := range tokenize(q.Text) {
@@ -149,7 +143,6 @@ func knownKey(k string) bool {
 	return k == KeyAuthor || k == KeySince || k == KeyUntil || k == KeyMerges
 }
 
-// set applies one qualifier and reports whether it was valid.
 func (q *Query) set(key, val string) bool {
 	val = strings.TrimSpace(val)
 	if val == "" {
@@ -180,7 +173,7 @@ func (q *Query) set(key, val string) bool {
 	return true
 }
 
-// quote drops double quotes: the tokenizer has no escape syntax, so a value holding one could never round-trip.
+// Drops double quotes: the tokenizer has no escape syntax, so a value holding one could never round-trip.
 func quote(v string) string {
 	v = strings.ReplaceAll(v, `"`, "")
 	if strings.ContainsFunc(v, unicode.IsSpace) {
@@ -189,7 +182,6 @@ func quote(v string) string {
 	return v
 }
 
-// tokenize splits on whitespace outside double quotes and drops the quotes.
 func tokenize(raw string) []string {
 	var tokens []string
 	var b strings.Builder

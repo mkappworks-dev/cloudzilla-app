@@ -24,7 +24,6 @@ const (
 	sshSigLineLen = 70
 )
 
-// ErrNoSecretKey means the server can't seal an instance signing key because security.secret_key is not set.
 var ErrNoSecretKey = errors.New("instance signing needs security.secret_key")
 
 type instanceKeyStore interface {
@@ -40,16 +39,15 @@ type InstanceSigner struct {
 	box  *secretbox.Box
 }
 
-// NewInstanceSigner returns a signer; a nil box makes every operation fail with ErrNoSecretKey.
+// A nil box makes Sign and Rotate fail with ErrNoSecretKey.
 func NewInstanceSigner(keys instanceKeyStore, box *secretbox.Box) *InstanceSigner {
 	return &InstanceSigner{keys: keys, box: box}
 }
 
-// InstanceKeyState is what the admin page shows about the signing key.
 type InstanceKeyState struct {
 	// Sealable is false when security.secret_key is unset.
 	Sealable bool
-	// Key is the active key, nil when none has been generated.
+	// nil when none has been generated.
 	Key *model.InstanceSigningKey
 	// Unreadable means the active key was sealed under a different security.secret_key.
 	Unreadable bool
@@ -94,7 +92,6 @@ func (s *InstanceSigner) Sign(ctx context.Context, payload []byte) (string, erro
 	return signSSHSig(signer, sshSigNamespace, payload)
 }
 
-// Rotate retires the active key and makes a new one active.
 func (s *InstanceSigner) Rotate(ctx context.Context) (*model.InstanceSigningKey, error) {
 	if s.box == nil {
 		return nil, ErrNoSecretKey

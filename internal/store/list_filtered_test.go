@@ -1,8 +1,5 @@
 package store_test
 
-// Integration test for IssueStore.ListFiltered and PullStore.ListFiltered;
-// skipped when TEST_DATABASE_DSN is unset.
-
 import (
 	"context"
 	"database/sql"

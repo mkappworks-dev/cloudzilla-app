@@ -21,11 +21,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
-// TestWrapForReceive_ResolvesThinPackRefDelta reproduces the actual
-// thin-pack bug: a packfile whose only object is a REF_DELTA against a
-// base that lives in storage but not in the pack. The unwrapped fast
-// path cannot resolve it; the wrapped parse-with-storage path can. This
-// is the regression guard the manual-only verification used to be.
+// The pack's only object is a REF_DELTA against a base that lives in storage but not in the pack. The unwrapped fast
+// path cannot resolve it; the wrapped parse-with-storage path can.
 func TestWrapForReceive_ResolvesThinPackRefDelta(t *testing.T) {
 	baseContent := []byte("thin-pack base object\n")
 	target := []byte("thin-pack resolved target object\n")
@@ -112,10 +109,8 @@ func seedBlob(t *testing.T, st storer.Storer, content []byte) plumbing.Hash {
 	return h
 }
 
-// buildThinRefDeltaPack assembles a minimal v2 packfile holding a single
-// OBJ_REF_DELTA whose base is identified by hash but not present in the
-// pack — a genuine thin pack. The delta is pure-insert, so resolving it
-// only needs the base for source-size validation.
+// The base is identified by hash but not present in the pack. The delta is pure-insert, so resolving it only needs the
+// base for source-size validation.
 func buildThinRefDeltaPack(t *testing.T, baseHash plumbing.Hash, baseSize int, target []byte) []byte {
 	t.Helper()
 	if len(target) > 127 {
@@ -151,8 +146,6 @@ func buildThinRefDeltaPack(t *testing.T, baseHash plumbing.Hash, baseSize int, t
 	return pack.Bytes()
 }
 
-// packObjectHeader encodes the variable-length type+size header that
-// precedes every object in a packfile.
 func packObjectHeader(objType byte, size int) []byte {
 	c := objType<<4 | byte(size&0x0F)
 	size >>= 4
@@ -165,8 +158,7 @@ func packObjectHeader(objType byte, size int) []byte {
 	return append(out, c)
 }
 
-// deltaVarint encodes a little-endian base-128 size, as used for the
-// source and target sizes in a delta header.
+// Little-endian base-128, as used for the source and target sizes in a delta header.
 func deltaVarint(n int) []byte {
 	var out []byte
 	for {

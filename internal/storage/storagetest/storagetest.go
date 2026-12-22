@@ -12,8 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 )
 
-// Run exercises b. Keys are made unique with prefix, so the suite can share a
-// real bucket with other runs.
+// Keys are made unique with prefix, so the suite can share a real bucket with other runs.
 func Run(t *testing.T, b storage.Backend, prefix string) {
 	t.Helper()
 	ctx := context.Background()

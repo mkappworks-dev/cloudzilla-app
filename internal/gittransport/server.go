@@ -136,8 +136,7 @@ func (c *casStorer) expect(cmds []*packp.Command) {
 	}
 }
 
-// SetEncodedObject notes the commits the pack stores: go-git's pack parser
-// stores each object through it.
+// go-git's pack parser stores each object through here, which is how the pushed commits are noted.
 func (c *casStorer) SetEncodedObject(obj plumbing.EncodedObject) (plumbing.Hash, error) {
 	h, err := c.Storer.SetEncodedObject(obj)
 	if err == nil && obj.Type() == plumbing.CommitObject {

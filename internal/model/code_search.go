@@ -9,7 +9,6 @@ const (
 	SnippetMarkEnd   = "@@/CZ-MARK@@"
 )
 
-// CodeSearchResult represents a single file match from a code search query.
 type CodeSearchResult struct {
 	RepoID    int64   `db:"repo_id"`
 	RepoName  string  `db:"repo_name"`
@@ -17,17 +16,15 @@ type CodeSearchResult struct {
 	FilePath  string  `db:"file_path"`
 	Snippet   string  `db:"snippet"`
 	Rank      float64 `db:"rank"`
-	// Line is the number of the snippet's first line in the file.
+	// The number of the snippet's first line in the file.
 	Line int `db:"line"`
 }
 
-// SnippetPart is a run of snippet text, flagged when the query matched it.
 type SnippetPart struct {
 	Text  string
 	Match bool
 }
 
-// SnippetParts splits Snippet at its match marks.
 func (r CodeSearchResult) SnippetParts() []SnippetPart {
 	var parts []SnippetPart
 	rest := r.Snippet
@@ -48,13 +45,11 @@ func (r CodeSearchResult) SnippetParts() []SnippetPart {
 	return parts
 }
 
-// SnippetLine is one line of a snippet, numbered as in the file.
 type SnippetLine struct {
 	Number int
 	Parts  []SnippetPart
 }
 
-// SnippetLines splits SnippetParts at newlines and numbers the lines from Line.
 func (r CodeSearchResult) SnippetLines() []SnippetLine {
 	first := max(r.Line, 1)
 	lines := []SnippetLine{{Number: first}}

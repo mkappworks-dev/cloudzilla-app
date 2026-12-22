@@ -11,8 +11,8 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
 
-// Logo is the Cloudzilla mark: four semicircles around a solid square, drawn only in currentColor so it takes the
-// theme's ink and the gaps show whatever sits behind it. Matches the cloudzilla.dev mark and static/favicon.svg.
+// Drawn only in currentColor so it takes the theme's ink and the gaps show whatever sits behind it. Matches the
+// cloudzilla.dev mark and static/favicon.svg.
 func Logo(size int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

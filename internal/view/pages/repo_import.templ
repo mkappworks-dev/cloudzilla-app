@@ -226,8 +226,7 @@ templ RepoImportStatus(data view.RepoImportStatusData) {
 	}
 }
 
-// RepoImportStatusPanel polls its own URL until the import finishes; the
-// handler then answers the poll with HX-Redirect to the new repository.
+// Polls its own URL until the import finishes; the handler then answers the poll with HX-Redirect to the new repository.
 templ RepoImportStatusPanel(job service.ImportJob) {
 	switch job.Status {
 		case service.ImportDone:
@@ -271,8 +270,8 @@ func repoImportRetryURL(job service.ImportJob) string {
 	return "/repos/import?" + q.Encode()
 }
 
-// repoImportOwnerOpts is repoOwnerOpts with every owner defaulting to private: the source's visibility is unknown, so an
-// owner's own default must not make the copy public.
+// Every owner defaults to private: the source's visibility is unknown, so an owner's own default must not make the copy
+// public.
 func repoImportOwnerOpts(me string, orgs []model.Organization) []repoNewSelectOption {
 	opts := repoOwnerOpts(me, orgs)
 	for i := range opts {
@@ -281,7 +280,6 @@ func repoImportOwnerOpts(me string, orgs []model.Organization) []repoNewSelectOp
 	return opts
 }
 
-// importDefaultIntervalNote names the interval the mirror gets when the select is left alone.
 func importDefaultIntervalNote(opts []view.IntervalOption) string {
 	for _, o := range opts {
 		if o.Selected {

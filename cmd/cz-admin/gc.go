@@ -94,7 +94,6 @@ func gcCmd() *cobra.Command {
 	return cmd
 }
 
-// refreshRepoSize stores the size of the repo whose git dir is gitDir, wiki included.
 func refreshRepoSize(ctx context.Context, repos *store.RepoStore, gitDir string) error {
 	ownerDir, base := filepath.Split(strings.TrimSuffix(gitDir, string(filepath.Separator)))
 	name := strings.TrimSuffix(base, ".git")
@@ -105,9 +104,7 @@ func refreshRepoSize(ctx context.Context, repos *store.RepoStore, gitDir string)
 	return repos.SetSizeByName(ctx, filepath.Base(ownerDir), name, size)
 }
 
-// resolveRepos returns the bare-repo paths to prune: a single owner/name
-// when repoArg is set, otherwise every <owner>/<repo>.git under root. An
-// unreadable owner directory is skipped rather than failing the run.
+// An unreadable owner directory is skipped rather than failing the run.
 func resolveRepos(root, repoArg string) ([]string, error) {
 	if repoArg != "" {
 		parts := strings.Split(repoArg, "/")

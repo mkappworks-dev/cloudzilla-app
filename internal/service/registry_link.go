@@ -20,7 +20,6 @@ const (
 	maxConfigBytes = 1 << 20
 )
 
-// errLinkRaced means a concurrent push linked the image name first.
 var errLinkRaced = errors.New("image name linked by a concurrent push")
 
 func linkRefusal(owner, reason string) *RegistryError {
@@ -33,8 +32,8 @@ func linkRefusal(owner, reason string) *RegistryError {
 	return regErr(http.StatusForbidden, RegCodeDenied, msg)
 }
 
-// linkPending links a package created by a blob upload to a Repository at its first manifest push. A Repository named
-// like the image's first path segment always wins, so a label can't claim a name that belongs to a Repository.
+// A Repository named like the image's first path segment always wins, so a label can't claim a name that belongs to a
+// Repository.
 func (s *RegistryService) linkPending(ctx context.Context, userID int64, t uploadTarget, name string, doc *manifestDoc) error {
 	owner, image, err := s.resolveOwner(ctx, name)
 	if err != nil {
@@ -88,8 +87,8 @@ func (s *RegistryService) link(ctx context.Context, t uploadTarget, repoID int64
 	return err
 }
 
-// readSourceLabel returns the image config's source label, or "" when there is none. A config over 1 MiB is
-// refused unread: it only matters here, so a name-matched push never pays for it.
+// Returns "" when there is no label. A config over 1 MiB is refused unread: it only matters here, so a name-matched
+// push never pays for it.
 func (s *RegistryService) readSourceLabel(ctx context.Context, packageID int64, ownerName string, doc *manifestDoc) (string, error) {
 	if doc.Config == nil {
 		return "", nil

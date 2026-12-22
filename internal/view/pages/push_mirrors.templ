@@ -109,8 +109,7 @@ templ pushMirrorRow(m view.PushMirrorRow, disabled bool) {
 	</div>
 }
 
-// pushMirrorDialog serves both adding and editing; the token field is
-// write-only, and an empty one keeps the stored token.
+// The token field is write-only, and an empty one keeps the stored token.
 templ pushMirrorDialog(id, title, submit, action, verb string, m view.PushMirrorRow, toast string) {
 	@components.Dialog(id) {
 		@components.DialogHeader() {

@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// CIRunnerStore persists runners and their registration tokens.
 type CIRunnerStore struct{ db *sql.DB }
 
 func NewCIRunnerStore(db *sql.DB) *CIRunnerStore { return &CIRunnerStore{db: db} }
@@ -43,8 +42,8 @@ func (s *CIRunnerStore) InsertRegistrationToken(ctx context.Context, t *model.CI
 	return nil
 }
 
-// ConsumeRegistrationToken marks an unused, unexpired token used and returns it; nil when there is none, so two
-// runners racing for one token cannot both win.
+// Consumes in one statement, so two runners racing for one token cannot both win. Nil when no unused, unexpired
+// token matches.
 func (s *CIRunnerStore) ConsumeRegistrationToken(ctx context.Context, hash string) (*model.CIRegistrationToken, error) {
 	var t model.CIRegistrationToken
 	err := s.db.QueryRowContext(ctx,
@@ -76,7 +75,7 @@ func (s *CIRunnerStore) InsertRunner(ctx context.Context, r *model.CIRunner, tok
 	return nil
 }
 
-// RunnerByTokenHash returns the runner with that token hash, revoked or not, or nil.
+// Revoked runners are returned too; nil means no runner has the token.
 func (s *CIRunnerStore) RunnerByTokenHash(ctx context.Context, hash string) (*model.CIRunner, error) {
 	r, err := scanRunner(s.db.QueryRowContext(ctx, `SELECT `+runnerColumns+` FROM ci_runners WHERE token_hash = $1`, hash))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -125,7 +124,6 @@ func (s *CIRunnerStore) ListOrgRunners(ctx context.Context, orgID int64) ([]mode
 	return s.listRunners(ctx, `WHERE org_id = $1`, orgID)
 }
 
-// Revoke marks the runner revoked; its token stops authenticating on the next request.
 func (s *CIRunnerStore) Revoke(ctx context.Context, id int64) error {
 	if _, err := s.db.ExecContext(ctx, `UPDATE ci_runners SET revoked_at = COALESCE(revoked_at, NOW()) WHERE id = $1`, id); err != nil {
 		return fmt.Errorf("revoke runner: %w", err)
@@ -140,7 +138,6 @@ func (s *CIRunnerStore) TouchRunner(ctx context.Context, id int64, at time.Time)
 	return nil
 }
 
-// CurrentJobs maps each runner of ids that is running a Job to that Job.
 func (s *CIRunnerStore) CurrentJobs(ctx context.Context, ids []int64) (map[int64]model.CIRunnerJob, error) {
 	out := map[int64]model.CIRunnerJob{}
 	if len(ids) == 0 {

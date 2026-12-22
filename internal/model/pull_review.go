@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// PRReviewState represents the state of a pull request review.
 type PRReviewState string
 
 const (
@@ -13,7 +12,6 @@ const (
 	PRReviewDismissed        PRReviewState = "dismissed"
 )
 
-// PullReview represents a reviewer's submitted review on a pull request.
 type PullReview struct {
 	ID          int64         `db:"id"           json:"id"`
 	PullID      int64         `db:"pull_id"      json:"pull_id"`
@@ -23,7 +21,7 @@ type PullReview struct {
 	State       PRReviewState `db:"state"        json:"state"`
 	Body        string        `db:"body"         json:"body"`
 	SubmittedAt *time.Time    `db:"submitted_at" json:"submitted_at,omitempty"`
-	// CommitSHA is the head commit the verdict was given on; empty for reviews from before it was recorded.
+	// The head commit the verdict was given on; empty for reviews from before it was recorded.
 	CommitSHA string `db:"commit_sha" json:"commit_sha,omitempty"`
 	// Set only when State is dismissed.
 	DismissedBy     string     `db:"dismissed_by_name" json:"dismissed_by,omitempty"`
@@ -33,7 +31,7 @@ type PullReview struct {
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
 }
 
-// PullTeamReview is a team asked to review a pull request. Reviewed is set once any member has submitted a review.
+// Reviewed is set once any member has submitted a review.
 type PullTeamReview struct {
 	TeamID    int64     `json:"team_id"`
 	Slug      string    `json:"slug"`

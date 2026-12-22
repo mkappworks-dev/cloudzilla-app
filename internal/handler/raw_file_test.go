@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: the raw file route. All tests require TEST_DATABASE_DSN
-// and skip otherwise.
-
 import (
 	"bytes"
 	"context"

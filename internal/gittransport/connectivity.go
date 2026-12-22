@@ -48,8 +48,8 @@ func newConnectivity(s storer.Storer) *connectivity {
 	}
 }
 
-// check returns an error matching plumbing.ErrObjectNotFound if an object obj
-// reaches is missing. from is the value obj's ref holds, or zero.
+// Returns an error matching plumbing.ErrObjectNotFound if an object obj reaches is missing. from is the value obj's ref
+// holds, or zero.
 func (c *connectivity) check(obj plumbing.EncodedObject, from plumbing.Hash) error {
 	for obj.Type() == plumbing.TagObject {
 		tag, err := object.DecodeTag(c.s, obj)
@@ -117,7 +117,7 @@ func (c *connectivity) loadRefs() error {
 	return nil
 }
 
-// peel is the commit h is or tags, or nil if there is none.
+// Returns nil when h neither is nor tags a commit.
 func (c *connectivity) peel(h plumbing.Hash) *commitInfo {
 	for {
 		if cm, err := c.commit(h); err == nil {
@@ -305,7 +305,6 @@ func AddedCommits(s storer.Storer, tips []plumbing.Hash) ([]*object.Commit, erro
 	return out, nil
 }
 
-// parentsFirst orders cs so that each commit follows its parents among them.
 func parentsFirst(cs []*commitInfo) []*commitInfo {
 	in := make(map[plumbing.Hash]*commitInfo, len(cs))
 	for _, cm := range cs {
@@ -338,7 +337,6 @@ func parentsFirst(cs []*commitInfo) []*commitInfo {
 	return out
 }
 
-// parentTrees are the trees of cm's parents that can be read.
 func (c *connectivity) parentTrees(cm *commitInfo) []*object.Tree {
 	var trees []*object.Tree
 	for _, p := range cm.parents {

@@ -22,11 +22,10 @@ const (
 	ThreadReasonAssign        = "assign"
 	ThreadReasonManual        = "manual"
 
-	// ThreadReasonWatching marks a status derived from a repo watch; it is never stored.
+	// Marks a status derived from a repo watch; it is never stored.
 	ThreadReasonWatching = "watching"
 )
 
-// ThreadSubscription is a user's subscription to, or mute of, one issue, pull request or discussion.
 type ThreadSubscription struct {
 	UserID    int64     `db:"user_id"    json:"user_id"`
 	RepoID    int64     `db:"repo_id"    json:"repo_id"`

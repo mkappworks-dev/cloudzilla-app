@@ -106,7 +106,7 @@ func r2ErrorMessage(t *testing.T, rr *httptest.ResponseRecorder) string {
 	return m["error"]
 }
 
-// exec runs a statement whose only argument is the repository id.
+// The statement's only argument is the repository id.
 func (e r2Env) exec(t *testing.T, query string) {
 	t.Helper()
 	testutil.Exec(t, e.db, query, e.repo.ID)

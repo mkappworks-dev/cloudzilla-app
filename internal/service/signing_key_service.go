@@ -16,13 +16,11 @@ var (
 	ErrSigningKeyTaken    = store.ErrSigningKeyTaken
 	ErrSigningKeyOwned    = errors.New("signing key already on your account")
 	ErrSigningKeyNotFound = errors.New("signing key not found")
-	// ErrSigningKeyRevoked is final: a revoked key cannot be restored, updated or added again.
+	// Final: a revoked key cannot be restored, updated or added again.
 	ErrSigningKeyRevoked = errors.New("this key was revoked and cannot be used again")
 )
 
-// SigningKeyService manages the GPG and SSH public keys that sign commits. They are separate from the
-// authentication keys of SSHKeyService: the same SSH key may be registered as both.
-//
+// These keys are separate from the authentication keys of SSHKeyService: the same SSH key may be registered as both.
 // Remove soft-deletes a key: it keeps verifying commits dated before the removal. Revoke marks it compromised: none of
 // its commits verify. Both are kept as rows so the fingerprint stays reserved to the account.
 type SigningKeyService struct {
@@ -34,14 +32,13 @@ func NewSigningKeyService(gpg *store.GPGKeyStore, sshKeys *store.SSHSigningKeySt
 	return &SigningKeyService{gpg: gpg, ssh: sshKeys}
 }
 
-// AddGPGKey is UpsertGPGKey for callers that do not care whether the key was new.
 func (s *SigningKeyService) AddGPGKey(ctx context.Context, userID int64, armored string) (*model.GPGKey, error) {
 	key, _, err := s.UpsertGPGKey(ctx, userID, armored)
 	return key, err
 }
 
-// UpsertGPGKey registers a new key, or refreshes one the account already owns from an updated block: new expiry,
-// subkeys, UID emails or a revocation certificate. created reports which. A revoked key stays revoked.
+// Registers a new key, or refreshes one the account already owns from an updated block: new expiry, subkeys, UID emails
+// or a revocation certificate. created reports which. A revoked key stays revoked.
 func (s *SigningKeyService) UpsertGPGKey(ctx context.Context, userID int64, armored string) (key *model.GPGKey, created bool, err error) {
 	now := time.Now()
 	p, err := readGPGKey(armored, now)
@@ -94,7 +91,6 @@ func (s *SigningKeyService) UpsertGPGKey(ctx context.Context, userID int64, armo
 	return p.key, false, nil
 }
 
-// ListGPGKeys lists userID's keys; removed ones only with includeRemoved.
 func (s *SigningKeyService) ListGPGKeys(ctx context.Context, userID int64, includeRemoved bool) ([]model.GPGKey, error) {
 	return s.gpg.ListByUser(ctx, userID, includeRemoved)
 }
@@ -111,14 +107,13 @@ func (s *SigningKeyService) RestoreGPGKey(ctx context.Context, keyID, userID int
 	return restored(s.gpg.Restore(ctx, keyID, userID))
 }
 
-// AddSSHKey is UpsertSSHKey for callers that do not care whether the key was new.
 func (s *SigningKeyService) AddSSHKey(ctx context.Context, userID int64, title, rawPublicKey string) (*model.SSHSigningKey, error) {
 	key, _, err := s.UpsertSSHKey(ctx, userID, title, rawPublicKey)
 	return key, err
 }
 
-// UpsertSSHKey registers a new key. Posting a key the account already owns returns it, restoring it first when it was
-// removed. created reports whether a row was inserted.
+// Posting a key the account already owns returns it, restoring it first when it was removed. created reports whether a
+// row was inserted.
 func (s *SigningKeyService) UpsertSSHKey(ctx context.Context, userID int64, title, rawPublicKey string) (key *model.SSHSigningKey, created bool, err error) {
 	normalized, err := parseSigningKey(rawPublicKey)
 	if err != nil {
@@ -156,7 +151,6 @@ func (s *SigningKeyService) UpsertSSHKey(ctx context.Context, userID int64, titl
 	return existing, false, nil
 }
 
-// ListSSHKeys lists userID's keys; removed ones only with includeRemoved.
 func (s *SigningKeyService) ListSSHKeys(ctx context.Context, userID int64, includeRemoved bool) ([]model.SSHSigningKey, error) {
 	return s.ssh.ListByUser(ctx, userID, includeRemoved)
 }
@@ -180,8 +174,8 @@ func foundOrNot(ok bool, err error) error {
 	return err
 }
 
-// classifyGPGTaken tells a key the user already holds from one another account holds, so the 409 can say which. A
-// failed lookup keeps the plain taken error.
+// Tells a key the user already holds from one another account holds, so the 409 can say which. A failed lookup keeps
+// the plain taken error.
 func (s *SigningKeyService) classifyGPGTaken(ctx context.Context, userID int64, fingerprint string, taken error) error {
 	keys, err := s.gpg.ListByUser(ctx, userID, true)
 	if err != nil {

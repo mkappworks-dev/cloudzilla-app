@@ -27,8 +27,7 @@ func (h *Handler) ListRepoTransfers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, transfers)
 }
 
-// AcceptRepoTransfer takes the form field repo, the owner/name the recipient
-// was shown, and refuses the transfer if the repository has moved since.
+// The form field repo is the owner/name the recipient was shown; the transfer is refused if the repository has moved since.
 func (h *Handler) AcceptRepoTransfer(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -131,8 +130,6 @@ func transferID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
-// refreshOrNoContent reloads an HTMX caller's page, which then shows the
-// transfer gone.
 func refreshOrNoContent(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Refresh", "true")

@@ -10,13 +10,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// BlockingReview is a standing request for changes that holds the merge back.
 type BlockingReview struct {
 	ID       int64
 	Reviewer string
 }
 
-// CheckTally counts checks by result; the ones neither passed nor failed are still running.
+// The checks neither passed nor failed are still running.
 type CheckTally struct {
 	Total, Passed, Failed int
 }
@@ -618,7 +617,6 @@ templ mergeConfirmDialog(d MergeabilityBoxData) {
 	}
 }
 
-// Clicking both records the chosen strategy and updates the primary button.
 templ mergeStrategyMenuItem(key, label, desc string) {
 	<button
 		type="button"
@@ -960,7 +958,6 @@ func mergeAfter(auto bool) string {
 	return "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'" + msg + "'}));location.reload();}"
 }
 
-// mergeScope is the Alpine state the merge button, strategy menu and confirm dialog share.
 func mergeScope(d MergeabilityBoxData, defKey, defLabel string) string {
 	squashTitle, squashBody, _ := strings.Cut(d.SquashMessage, "\n")
 	scope, _ := json.Marshal(map[string]any{

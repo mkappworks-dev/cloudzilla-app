@@ -500,7 +500,6 @@ func TestGetBlob_ReportsSHASymlinkAndBranch(t *testing.T) {
 	}
 }
 
-// entryHash returns the hash of the entry at path on branch's tip.
 func (r *tipTestRepo) entryHash(t *testing.T, branch, path string) plumbing.Hash {
 	t.Helper()
 	e, err := r.tipTree(t, branch).FindEntry(path)

@@ -17,9 +17,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// requestSignup answers every valid address with the same page and mails in
-// the background, so neither the response nor its timing shows whether the
-// address has an account.
+// Answers every valid address with the same page and mails in the background, so neither the response nor its timing shows
+// whether the address has an account.
 func (h *Handler) requestSignup(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
 	if !validEmail(email) {
@@ -39,8 +38,7 @@ func (h *Handler) requestSignup(w http.ResponseWriter, r *http.Request) {
 // RFC 5321 caps a path at 256 bytes, angle brackets included.
 const maxEmailBytes = 254
 
-// validEmail accepts a bare address only; refusing display names and CR/LF
-// also keeps it safe to put in the To header.
+// Refusing display names and CR/LF also keeps the address safe to put in the To header.
 func validEmail(s string) bool {
 	if len(s) > maxEmailBytes {
 		return false
@@ -107,8 +105,7 @@ func (h *Handler) PageRegisterCompleteSubmit(w http.ResponseWriter, r *http.Requ
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// registrationOpen writes the redirect itself when it returns false. It also
-// gates outstanding links, so closing registration stops them too.
+// Writes the redirect itself when it returns false. Also gates outstanding links, so closing registration stops them too.
 func (h *Handler) registrationOpen(w http.ResponseWriter, r *http.Request) bool {
 	if !h.Services.SiteSetting.AllowRegistration(r.Context()) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -117,7 +114,7 @@ func (h *Handler) registrationOpen(w http.ResponseWriter, r *http.Request) bool 
 	return true
 }
 
-// usableSignup writes the response itself when it returns false.
+// Writes the response itself when it returns false.
 func (h *Handler) usableSignup(w http.ResponseWriter, r *http.Request) (*model.SignupToken, bool) {
 	signup, err := h.Services.Signup.GetUsable(r.Context(), chi.URLParam(r, "token"))
 	return signup, h.linkLookupOK(w, r, err, service.ErrSignupTokenUnusable, h.renderInvalidSignupLink, "signup: link lookup failed")

@@ -27,7 +27,6 @@ type seededStar struct {
 	trashed          bool
 }
 
-// newStarFixture seeds one repo per entry, starred by a fresh user, and returns the names by their key.
 func newStarFixture(t *testing.T, stars []seededStar) starFixture {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

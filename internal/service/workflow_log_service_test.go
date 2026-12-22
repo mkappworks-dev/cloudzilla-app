@@ -19,8 +19,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// faultBackend wraps a real backend and tracks the keys it holds, so a test can fail a write or run code between a
-// write and the row that follows it.
+// Tracks the keys it holds, so a test can fail a write or run code between a write and the row that follows it.
 type faultBackend struct {
 	storage.Backend
 	mu       sync.Mutex
@@ -66,7 +65,6 @@ type logEnv struct {
 	runRow  model.WorkflowRun
 }
 
-// newLogEnv pushes a workflow and gives back a token for its "test" Job.
 func newLogEnv(t *testing.T, tune func(*config.CIConfig)) *logEnv {
 	t.Helper()
 	e := newCIEnv(t, tune)
@@ -130,7 +128,6 @@ func TestWorkflowLog_ThirtyMiBIsCutAtTwentyWithOneTruncationLine(t *testing.T) {
 		t.Errorf("log ends %q", full[len(full)-120:])
 	}
 
-	// Offsets read back contiguous lines, across chunk boundaries and page boundaries.
 	lines := strings.Split(strings.TrimSuffix(full, "\n"), "\n")
 	var got []string
 	for offset := 0; ; {
@@ -166,7 +163,6 @@ func TestWorkflowLog_ThirtyMiBIsCutAtTwentyWithOneTruncationLine(t *testing.T) {
 		t.Errorf("mid-chunk page = %+v", page)
 	}
 
-	// Chunks after the cap are dropped, and the answer says so.
 	if !e.append(40, 0, "late\n") || strings.Contains(e.full(), "late") {
 		t.Error("a chunk after the cap was stored")
 	}
@@ -564,7 +560,6 @@ func TestWorkflowLog_EachLineCarriesTheTimeItsChunkArrived(t *testing.T) {
 	}
 }
 
-// openCounter records how many chunk objects are open at once.
 type openCounter struct {
 	storage.Backend
 	mu        sync.Mutex
@@ -597,7 +592,7 @@ func (c *openCounter) Get(ctx context.Context, key string) (io.ReadCloser, error
 
 func TestWorkflowLog_SearchOfATwentyMiBLogHoldsOneChunkAtATime(t *testing.T) {
 	e := newLogEnv(t, nil)
-	const lineWidth, perChunk, chunks = 100, 10000, 20 // 20 chunks of 1 MB
+	const lineWidth, perChunk, chunks = 100, 10000, 20
 	for seq := range chunks {
 		e.append(seq, 0, lineBlock(seq*perChunk, perChunk, lineWidth))
 	}

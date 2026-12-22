@@ -1,4 +1,3 @@
-// code-editor.js — swaps each textarea[data-code-editor] for the vendored CodeMirror editor.
 // data-code-path-input names the path input whose value picks the language and accessible name.
 document.addEventListener('DOMContentLoaded', () => {
   if (!window.CzEditor) return;

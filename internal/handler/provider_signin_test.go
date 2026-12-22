@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests for confirming with a fresh Google sign-in. They require
-// TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"net/http"
 	"net/http/httptest"
@@ -13,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// startSignIn posts the confirm button for u and returns the state, with the
-// cookies the browser now holds.
 func (e *linkEnv) startSignIn(u linkUser, returnTo string) (string, []*http.Cookie) {
 	e.t.Helper()
 	rr := e.post("/settings/reauth/google", u.session, url.Values{"return_to": {returnTo}})
@@ -82,8 +77,6 @@ func TestProviderSignIn_GoogleConfirmsOneChangeInThisBrowser(t *testing.T) {
 	}
 }
 
-// Signing in with some other Google account confirms nothing, and a state is
-// good for one callback only.
 func TestProviderSignIn_GoogleRefusesAnotherAccountAndReplays(t *testing.T) {
 	e := newLinkEnv(t)
 	googleID := "g_signin_" + testutil.UniqueSuffix(t)
@@ -107,7 +100,6 @@ func TestProviderSignIn_GoogleRefusesAnotherAccountAndReplays(t *testing.T) {
 	}
 }
 
-// An account with a password confirms with it, not a provider sign-in.
 func TestProviderSignIn_RefusedForPasswordAccounts(t *testing.T) {
 	e := newLinkEnv(t)
 	u := e.user()

@@ -5,9 +5,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// RepoSubnavData is a type alias for view.RepoSubnavInfo. The canonical type
-// lives in `view` (so BasePage can reference it without an import cycle); this
-// alias keeps existing call sites like `fragments.RepoSubnavData{...}` valid.
+// The type lives in `view` so BasePage can reference it without an import cycle.
 type RepoSubnavData = view.RepoSubnavInfo
 
 templ RepoSubnav(data RepoSubnavData) {

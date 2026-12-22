@@ -41,8 +41,7 @@ const noTouchRequired = "no-touch-required"
 // skUserPresent is the FIDO flag a hardware key sets when it was touched.
 const skUserPresent = 0x01
 
-// parseSigningKey checks key is an SSH public key fit to sign requests and
-// returns it in authorized_keys form, keeping a no-touch-required option.
+// Returns the key in authorized_keys form, keeping a no-touch-required option.
 func parseSigningKey(key string) (string, error) {
 	pub, _, options, _, err := ssh.ParseAuthorizedKey([]byte(strings.TrimSpace(key)))
 	if err != nil {
@@ -70,8 +69,6 @@ func parseSigningKey(key string) (string, error) {
 	return normalized, nil
 }
 
-// VerifySignedRequest checks that req, made with token, is signed by the
-// token's key, recently, and for the first time.
 func (s *AccessTokenService) VerifySignedRequest(ctx context.Context, token *model.AccessToken, req model.SignedRequest) error {
 	pub, _, options, _, err := ssh.ParseAuthorizedKey([]byte(token.SigningKey))
 	if err != nil {
@@ -118,9 +115,8 @@ func validNonce(n string) bool {
 // sshsigMagic starts both an SSHSIG blob and the data it signs; see OpenSSH's PROTOCOL.sshsig.
 var sshsigMagic = []byte("SSHSIG")
 
-// verifySSHSig checks blob, an SSHSIG signature as ssh-keygen -Y sign makes,
-// over message in namespace, against pub. With touch, a hardware key's
-// signature must say the key was touched.
+// blob is an SSHSIG signature as ssh-keygen -Y sign makes. With touch, a hardware key's signature must say the key was
+// touched.
 func verifySSHSig(pub ssh.PublicKey, namespace string, message, blob []byte, touch bool) error {
 	if !bytes.HasPrefix(blob, sshsigMagic) {
 		return errors.New("sshsig: missing magic")
@@ -219,8 +215,7 @@ func verifyUntouchedSK(pub ssh.PublicKey, data []byte, s *ssh.Signature) error {
 	return nil
 }
 
-// skApplication returns the FIDO application a hardware key belongs to, which
-// its signatures cover; x/crypto doesn't export it.
+// A hardware key's signatures cover the FIDO application it belongs to; x/crypto doesn't export it.
 func skApplication(pub ssh.PublicKey) (string, error) {
 	var err error
 	var app string

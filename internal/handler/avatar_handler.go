@@ -32,7 +32,6 @@ const (
 
 var avatarKeyRe = regexp.MustCompile(`^avatars/(user|org)/([0-9]{1,19})/([0-9a-f]{64})\.(png|jpg)$`)
 
-// UploadUserAvatar handles POST /settings/avatar.
 func (h *Handler) UploadUserAvatar(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -51,7 +50,6 @@ func (h *Handler) UploadUserAvatar(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/settings")
 }
 
-// RemoveUserAvatar handles POST /settings/avatar/delete.
 func (h *Handler) RemoveUserAvatar(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -65,7 +63,6 @@ func (h *Handler) RemoveUserAvatar(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/settings")
 }
 
-// UploadOrgAvatar handles POST /orgs/{org}/settings/avatar.
 func (h *Handler) UploadOrgAvatar(w http.ResponseWriter, r *http.Request) {
 	claims, org, ok := h.orgAvatarTarget(w, r)
 	if !ok {
@@ -85,7 +82,6 @@ func (h *Handler) UploadOrgAvatar(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/orgs/"+org.Name+"/settings")
 }
 
-// RemoveOrgAvatar handles POST /orgs/{org}/settings/avatar/delete.
 func (h *Handler) RemoveOrgAvatar(w http.ResponseWriter, r *http.Request) {
 	claims, org, ok := h.orgAvatarTarget(w, r)
 	if !ok {
@@ -116,8 +112,7 @@ func (h *Handler) orgAvatarTarget(w http.ResponseWriter, r *http.Request) (middl
 
 var errNoAvatarFile = errors.New("no avatar file")
 
-// avatarFile reads the "avatar" part. CSRF has already parsed the form when
-// the request carried no X-CSRF-Token, in which case FormFile reuses it.
+// CSRF has already parsed the form when the request carried no X-CSRF-Token, in which case FormFile reuses it.
 func avatarFile(r *http.Request) (multipart.File, error) {
 	if r.MultipartForm == nil {
 		if err := r.ParseMultipartForm(AvatarBodyBytes); err != nil {
@@ -131,8 +126,6 @@ func avatarFile(r *http.Request) (multipart.File, error) {
 	return file, err
 }
 
-// avatarError answers htmx with the message in the form's error slot, as the
-// other settings forms do; other clients get the status.
 func avatarError(w http.ResponseWriter, r *http.Request, slot string, err error) {
 	status, msg := avatarErrorStatus(err)
 	if status >= http.StatusInternalServerError {
@@ -163,8 +156,7 @@ func avatarErrorStatus(err error) (int, string) {
 	}
 }
 
-// ServeAvatar handles GET /avatars/*. A key names its content by hash, so the
-// response never changes and can be cached for a year.
+// A key names its content by hash, so the response never changes and can be cached for a year.
 func (h *Handler) ServeAvatar(w http.ResponseWriter, r *http.Request) {
 	key := "avatars/" + chi.URLParam(r, "*")
 	m := avatarKeyRe.FindStringSubmatch(key)
@@ -247,9 +239,7 @@ func etagMatches(header, etag string) bool {
 	return false
 }
 
-// withAvatars looks up the avatars of the named users and orgs, and of the
-// viewer, in one query and puts them on the request context, where
-// components.Avatar finds them.
+// One query for the named users and orgs plus the viewer; components.Avatar reads the result from the request context.
 func (h *Handler) withAvatars(r *http.Request, names ...string) *http.Request {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		names = append(names, claims.Username)
@@ -261,7 +251,6 @@ func (h *Handler) withAvatars(r *http.Request, names ...string) *http.Request {
 	return r.WithContext(components.WithAvatarKeys(r.Context(), keys))
 }
 
-// withKnownAvatars is withAvatars for keys the handler already loaded.
 func withKnownAvatars(r *http.Request, keys map[string]string) *http.Request {
 	return r.WithContext(components.WithAvatarKeys(r.Context(), keys))
 }

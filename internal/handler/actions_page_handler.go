@@ -27,7 +27,6 @@ const (
 	actionsPageSize = 20
 )
 
-// runFilterStatuses are the statuses the list can filter by, as the status select offers them.
 var runFilterStatuses = []model.CIStatus{
 	model.CIStatusWaiting, model.CIStatusQueued, model.CIStatusRunning,
 	model.CIStatusSuccess, model.CIStatusFailure, model.CIStatusCancelled,
@@ -73,7 +72,6 @@ func formatDuration(d time.Duration) string {
 	return fmt.Sprintf("%dh %02dm", s/3600, s%3600/60)
 }
 
-// runTrigger describes who or what started a Run, without markup; the page links the pull request itself.
 func runTrigger(run *model.WorkflowRun, refs service.RunRefs) (text string, pull int, by string) {
 	who := "a user"
 	if run.TriggerUserID != nil {
@@ -90,7 +88,6 @@ func runTrigger(run *model.WorkflowRun, refs service.RunRefs) (text string, pull
 	return "Push by " + who, 0, ""
 }
 
-// onlineRunnerLabels returns the label sets of the runners that can serve the repo and are online now.
 func (h *Handler) onlineRunnerLabels(ctx context.Context, repoID int64) (sets [][]string, registered bool) {
 	var all []model.CIRunner
 	if inst, err := h.Services.CIRunner.ListInstanceRunners(ctx); err == nil {
@@ -117,7 +114,6 @@ func (h *Handler) onlineRunnerLabels(ctx context.Context, repoID int64) (sets []
 	return sets, registered
 }
 
-// missingLabel names the runs-on labels of a queued Job that no online runner can serve, or "" when one can.
 func missingLabel(job model.WorkflowJob, online [][]string) string {
 	for _, labels := range online {
 		if len(job.RunsOn) > 0 && isSubset(job.RunsOn, labels) {
@@ -163,12 +159,9 @@ func statusLabel(s model.CIStatus) string {
 	return "Skipped"
 }
 
-// PageActions handles GET /{owner}/{repo}/actions: the Runs, or with source=statuses the commit statuses external CI
-// posts.
 func (h *Handler) PageActions(w http.ResponseWriter, r *http.Request) { h.pageActions(w, r, false) }
 
-// PageChecks handles GET /{owner}/{repo}/checks. With CI on it is the old address of Actions; with ci.enabled off the
-// Actions routes do not exist, so it keeps showing the commit statuses external CI posts.
+// With ci.enabled off the Actions routes do not exist, so this keeps showing the commit statuses external CI posts.
 func (h *Handler) PageChecks(w http.ResponseWriter, r *http.Request) {
 	if h.Cfg.CI.Enabled {
 		target := "/" + chi.URLParam(r, "owner") + "/" + chi.URLParam(r, "repo") + "/actions"
@@ -297,7 +290,6 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	h.render(w, r, pages.Actions(data))
 }
 
-// parseFailure points at a workflow file whose newest Run failed to parse, on the first page only.
 func (h *Handler) parseFailure(repo *model.Repository, runs []model.WorkflowRun) *view.ParseFailureBanner {
 	seen := map[string]bool{}
 	for _, run := range runs {
@@ -376,7 +368,6 @@ func runEnd(run *model.WorkflowRun) time.Time {
 
 var parseErrLine = regexp.MustCompile(`^(.*?):(\d+):\d+: (.*)$`)
 
-// PageActionsRun handles GET /{owner}/{repo}/actions/runs/{number}.
 func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	repo, run, _, ok := h.readableRun(r)
 	if !ok {
@@ -499,7 +490,6 @@ func cancelledNote(run *model.WorkflowRun, refs service.RunRefs) string {
 	return "Cancelled by " + who + " after " + runDuration(run)
 }
 
-// fillParseError lists the workflow file with each parse error under the line it names.
 func (h *Handler) fillParseError(d *view.ActionsRunData, run *model.WorkflowRun) {
 	byLine := map[int]string{}
 	var first string
@@ -526,7 +516,6 @@ func (h *Handler) fillParseError(d *view.ActionsRunData, run *model.WorkflowRun)
 	d.FileURL = d.WorkflowURL
 }
 
-// selectJob picks the Job whose log shows: the one in ?job=, else a running one, else the first failure, else the first.
 func selectJob(jobs []model.WorkflowJob, param string) *model.WorkflowJob {
 	if len(jobs) == 0 {
 		return nil
@@ -548,7 +537,6 @@ func selectJob(jobs []model.WorkflowJob, param string) *model.WorkflowJob {
 	return &jobs[0]
 }
 
-// jobGraph groups Jobs into stages: a Job sits one stage after the deepest Job it needs.
 func jobGraph(jobs []model.WorkflowJob, runURL string, selected *model.WorkflowJob) [][]view.JobView {
 	depth := map[string]int{}
 	var resolve func(key string, seen map[string]bool) int
@@ -656,7 +644,6 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 	return jd, runner
 }
 
-// fillLog reads the window of lines [start, start+limit) of the Job's log into jd, under the Steps whose ranges hold them.
 // The live tail starts only when the window reaches the end of the log, so a poll never appends lines that do not follow
 // the last row.
 func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.WorkflowJob, steps []model.WorkflowStep, runURL string, start, limit int) {
@@ -685,8 +672,6 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 	}
 }
 
-// rerunFailedLabel names the default re-run button after the Job statuses it re-runs, or is empty when no Job failed
-// or was cancelled.
 func rerunFailedLabel(jobs []model.WorkflowJob) string {
 	failed := slices.ContainsFunc(jobs, func(j model.WorkflowJob) bool { return j.Status == model.CIStatusFailure })
 	cancelled := slices.ContainsFunc(jobs, func(j model.WorkflowJob) bool { return j.Status == model.CIStatusCancelled })
@@ -701,7 +686,6 @@ func rerunFailedLabel(jobs []model.WorkflowJob) string {
 	return ""
 }
 
-// nameRerunButton points the job panel's no-log advice at the button that re-runs this Job.
 func nameRerunButton(jd *view.JobDetail, status model.CIStatus, failedLabel string) {
 	button := "Re-run all jobs"
 	if failedLabel != "" && (status == model.CIStatusFailure || status == model.CIStatusCancelled) {
@@ -733,7 +717,6 @@ func tailURL(runURL string, jobID int64, offset int) string {
 	return fmt.Sprintf("%s/jobs/%d/tail?offset=%d", runURL, jobID, offset)
 }
 
-// stepViews puts each line of a log window (starting at line index first) under the Step whose line range holds it.
 // Lines in no Step's range, such as the truncation notice, go under a trailing "Job output" group.
 func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, first int) []view.StepView {
 	out := make([]view.StepView, 0, len(steps)+1)
@@ -770,9 +753,8 @@ func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, fi
 	return out
 }
 
-// failureLineNo is the 1-based line of the first marked line (see failureLine) of the Job's first failed Step that wrote
-// output, or that Step's last line when none is marked. It reads the Step in windows, so it finds a line past the first
-// one the page renders; the cost is one pass over a Step of at most ci.max_log_bytes, paid only for a failed Job.
+// It reads the Step in windows, so it finds a line past the first one the page renders; the cost is one pass over a Step of
+// at most ci.max_log_bytes, paid only for a failed Job.
 func (h *Handler) failureLineNo(ctx context.Context, jobID int64, steps []model.WorkflowStep) int {
 	for _, st := range steps {
 		if st.Status != model.CIStatusFailure || st.LastLine <= st.FirstLine {
@@ -795,7 +777,6 @@ func (h *Handler) failureLineNo(ctx context.Context, jobID int64, steps []model.
 	return 0
 }
 
-// timedLine stamps the line at window index i with the time of its chunk.
 func timedLine(ll view.LogLine, times []time.Time, i int) view.LogLine {
 	if i < len(times) {
 		ll.Time = times[i].Local().Format("15:04:05")
@@ -815,12 +796,10 @@ func logLine(index int, text string) view.LogLine {
 	return ll
 }
 
-// failureLine matches a failing log line: a FAIL or ERROR prefix (also after
-// "--- ") and a non-zero exit status or code. The match runs on the raw line, so ANSI colours don't matter.
+// The match runs on the raw line, so ANSI colours don't matter.
 var failureLine = regexp.MustCompile(`^\s*(--- )?(FAIL|ERROR)\b|\bexit (status|code)[: ]+[1-9]\d*\b`)
 
-// PageActionsJobTail handles GET .../jobs/{jobID}/tail?offset=: the lines past offset, as out-of-band appends
-// to their Step, and the next poll. When the Job has ended it asks the page to reload so every status settles.
+// When the Job has ended it asks the page to reload so every status settles.
 func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 	repo, run, job, _, ok := h.readableJob(r)
 	if !ok {
@@ -865,8 +844,7 @@ func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 // logWindowAround is how many lines of a window lie before the line it is centred on; the window holds LogWindowStep.
 const logWindowAround = view.LogWindowStep / 2
 
-// PageActionsJobLogWindow handles GET .../jobs/{jobID}/log-window: the Job's log body for one window of lines, for the
-// page to swap in. ?start= and ?end= are line offsets (end exclusive); a span over MaxLogLineLimit is trimmed on the side
+// ?start= and ?end= are line offsets (end exclusive); a span over MaxLogLineLimit is trimmed on the side
 // ?dir=before|after did not ask for. ?around=<line> centres a window on a 1-based line.
 func (h *Handler) PageActionsJobLogWindow(w http.ResponseWriter, r *http.Request) {
 	repo, run, job, _, ok := h.readableJob(r)
@@ -927,8 +905,6 @@ func (h *Handler) PageActionsJobLogWindow(w http.ResponseWriter, r *http.Request
 	h.render(w, r, pages.ActionsLogWindow(jd))
 }
 
-// PageActionsJobLogSearch handles GET .../jobs/{jobID}/log-search: the same answer for the run page's own script,
-// under the page's session cookie and with the page's plain 404.
 func (h *Handler) PageActionsJobLogSearch(w http.ResponseWriter, r *http.Request) {
 	_, _, job, _, ok := h.readableJob(r)
 	if !ok {

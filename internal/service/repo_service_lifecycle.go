@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// deleteGuard returns ErrForbidden if the caller is not an owner.
 func deleteGuard(isOwner bool) error {
 	if !isOwner {
 		return fmt.Errorf("only the repo owner or org owner can delete a repo: %w", ErrForbidden)

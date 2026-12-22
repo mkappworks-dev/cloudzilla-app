@@ -15,10 +15,8 @@ import (
 	"strings"
 )
 
-// repoCopier writes the tree under root into a tar below prefix. Within each
-// repository the refs go in before objects/: git writes an object before it
-// moves a ref to it, so every ref in the copy resolves even when a push lands
-// mid-copy. A plain copier (the storage root) has no repositories to order.
+// Within each repository the refs go in before objects/: git writes an object before it moves a ref to it, so every ref
+// in the copy resolves even when a push lands mid-copy. A plain copier (the storage root) has no repositories to order.
 type repoCopier struct {
 	tw     *tar.Writer
 	root   string
@@ -36,8 +34,7 @@ func (c *repoCopier) run(ctx context.Context) error {
 	return c.walk(ctx, "")
 }
 
-// walk descends the owner directories; a directory holding HEAD and objects/
-// is a git dir, whatever it is called, so `.deleted.<unix>` copies are kept.
+// A directory holding HEAD and objects/ is a git dir, whatever it is called, so `.deleted.<unix>` copies are kept.
 func (c *repoCopier) walk(ctx context.Context, rel string) error {
 	entries, err := os.ReadDir(c.disk(rel))
 	if err != nil {
@@ -107,9 +104,8 @@ func (c *repoCopier) copyGitDir(ctx context.Context, rel string) error {
 	return c.copyTree(ctx, path.Join(rel, "objects"), false)
 }
 
-// copyTree copies rel and everything under it. In objects/, pack/ goes last:
-// a repack writes the new pack before it deletes the loose objects, so loose
-// files listed first and packs listed last can't both miss an object.
+// In objects/, pack/ goes last: a repack writes the new pack before it deletes the loose objects, so loose files listed
+// first and packs listed last can't both miss an object.
 func (c *repoCopier) copyTree(ctx context.Context, rel string, mem bool) error {
 	if err := c.writeDir(rel); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -159,9 +155,8 @@ func (c *repoCopier) copyEntry(ctx context.Context, rel string, e fs.DirEntry, m
 	return nil
 }
 
-// copyFile skips a file that vanished since the directory was listed: a lock
-// or a loose object being replaced. mem reads the whole file first, for the
-// small ref files that a push rewrites in place.
+// A file that vanished since the directory was listed is skipped: a lock or a loose object being replaced. mem reads
+// the whole file first, for the small ref files that a push rewrites in place.
 func (c *repoCopier) copyFile(rel string, mem bool) error {
 	f, err := os.Open(c.disk(rel))
 	if errors.Is(err, fs.ErrNotExist) {

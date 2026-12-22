@@ -21,7 +21,6 @@ func countRows(t *testing.T, dsn, table string) int {
 	return n
 }
 
-// Runs the commands with the pg_dump and pg_restore on PATH, which must be major 18 or newer; skips without them.
 func TestBackupThenRestore_WithTheRealPostgresTools(t *testing.T) {
 	requirePgTools(t)
 	srcDSN := scratchDatabase(t, true)

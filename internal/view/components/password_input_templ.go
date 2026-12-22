@@ -9,8 +9,7 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// PasswordInput is a full-width password field with a show/hide toggle. Edge's
-// own reveal button is hidden so the field never shows two.
+// Edge's own reveal button is hidden so the field never shows two.
 func PasswordInput(attrs templ.Attributes) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

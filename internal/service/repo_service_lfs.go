@@ -6,13 +6,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// WithLFS makes forks and template copies carry their source's LFS links.
 func (s *RepoService) WithLFS(lfs *store.LFSStore) *RepoService {
 	s.lfs = lfs
 	return s
 }
 
-// checkLFSCopy refuses a copy of repoID that would take o past its LFS quota.
 func (s *RepoService) checkLFSCopy(ctx context.Context, repoID int64, o QuotaOwner) error {
 	if s.lfs == nil {
 		return nil

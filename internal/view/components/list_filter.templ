@@ -9,8 +9,8 @@ import (
 type ListFilterOption struct {
 	Token   string
 	Label   string
-	Sub     string // second line
-	Color   string // hex dot before the label
+	Sub     string
+	Color   string
 	Checked bool
 	Divider bool // draws a rule above, to set apart the no: choice
 }
@@ -33,7 +33,6 @@ type ListFilterChip struct {
 	RemoveHref string
 }
 
-// ListFilterData drives the search field, filter menus and chips above an issue or pull request list.
 // Every control is a plain GET, so the list works without JavaScript.
 type ListFilterData struct {
 	Action      string
@@ -168,7 +167,6 @@ func hasFilterMenus(d ListFilterData) bool {
 	return false
 }
 
-// activeFilterMenus counts the menus with a choice made, for the Filters button's badge.
 func activeFilterMenus(d ListFilterData) int {
 	n := 0
 	for _, m := range d.Menus {
@@ -185,7 +183,7 @@ func activeFilterMenus(d ListFilterData) int {
 	return n
 }
 
-// listFilterMenu is a popover menu, or with inline an accordion section of the phone Filters panel.
+// inline draws an accordion section of the phone Filters panel instead of a popover.
 templ listFilterMenu(action string, m ListFilterMenu, inline bool) {
 	<details
 		class={ "group/menu", templ.KV("sm:relative", !inline), templ.KV("max-lg:hidden", !inline && !m.Sort), templ.KV("min-w-0", m.Sort) }

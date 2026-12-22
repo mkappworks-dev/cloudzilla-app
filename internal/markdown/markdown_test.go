@@ -592,7 +592,6 @@ func TestRender_HighlightsFencedCodeInAKnownLanguage(t *testing.T) {
 
 func TestRender_HighlightingSharesOneBudgetPerDocument(t *testing.T) {
 	markdown.SetHighlightCap(t, 4<<10)
-	// Each fence is under the document cap; together they are over it.
 	fence := "```go\n" + strings.Repeat("// "+strings.Repeat("x", 97)+"\n", 30) + "```\n\n"
 	got := markdown.Render(fence + fence)
 	if n := strings.Count(got, `<pre class="hl"><code class="language-go">`); n != 1 {

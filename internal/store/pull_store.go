@@ -27,17 +27,15 @@ type PullListItem struct {
 	CrossRepo bool
 }
 
-// PullStore provides database operations for pull requests.
 type PullStore struct {
 	db *sql.DB
 }
 
-// NewPullStore creates a PullStore backed by the given database.
 func NewPullStore(database *sql.DB) *PullStore {
 	return &PullStore{db: database}
 }
 
-// headRepoID is the head repository to store: the base itself unless the PR names another.
+// The base itself, unless the PR names another repository.
 func headRepoID(pr *model.PullRequest) int64 {
 	if pr.HeadRepoID != nil {
 		return *pr.HeadRepoID
@@ -50,8 +48,7 @@ func crossRepoColumn(a string) string {
 	return "((" + a + ".head_repo_id IS NOT NULL AND " + a + ".head_repo_id <> " + a + ".repo_id) OR (" + a + ".head_repo_id IS NULL AND " + a + ".head_repo_label <> '')) AS cross_repo"
 }
 
-// setHeadRepo fills the head repository fields of a pull request read from the database. A head that is gone has no
-// id but still has its label, and the PR is still a cross-repository one.
+// A head that is gone has no id but still has its label, and the PR is still a cross-repository one.
 func setHeadRepo(pr *model.PullRequest, id sql.NullInt64, label string) {
 	if id.Valid {
 		pr.HeadRepoID = &id.Int64
@@ -197,7 +194,7 @@ func (s *PullStore) UpdateState(ctx context.Context, id int64, state model.PRSta
 	}
 }
 
-// SetMergedRange records the tips a merge saw. A recorded range is kept; only one backfill left empty is replaced.
+// The tips a merge saw. A recorded range is kept; only one backfill left empty is replaced.
 func (s *PullStore) SetMergedRange(ctx context.Context, id int64, baseSHA, headSHA string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE pull_requests SET merged_base_sha = $2, merged_head_sha = $3
@@ -207,14 +204,13 @@ func (s *PullStore) SetMergedRange(ctx context.Context, id int64, baseSHA, headS
 	return err
 }
 
-// SetMergedCommit records the commit a merge left at the tip of base.
 func (s *PullStore) SetMergedCommit(ctx context.Context, id int64, sha string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE pull_requests SET merged_commit_sha = $2 WHERE id = $1 AND state = 'merged'`, id, sha)
 	return err
 }
 
-// MergedWithoutRange lists merged PRs whose range was never recorded or rebuilt, with their repos' owner and name.
+// Merged PRs whose range was never recorded or rebuilt.
 func (s *PullStore) MergedWithoutRange(ctx context.Context) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, r.owner_name, r.name, pr.number, pr.head_branch, pr.base_branch
@@ -266,7 +262,7 @@ func (s *PullStore) UpdateBody(ctx context.Context, id int64, body string) error
 	return err
 }
 
-// SetAutoMerge arms auto-merge as byUserID, or disarms it when enabled is false.
+// byUserID is who arms it; disarming clears it.
 func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID *int64) error {
 	var strat sql.NullString
 	if strategy != "" {
@@ -379,7 +375,7 @@ func scanPullRows(rows *sql.Rows) ([]model.PullRequest, error) {
 	return scanPullRowsCounted(rows, nil)
 }
 
-// scanPullRowsCounted also reads a trailing COUNT(*) OVER () column into total when it is non-nil.
+// total, when non-nil, takes a trailing COUNT(*) OVER () column.
 func scanPullRowsCounted(rows *sql.Rows, total *int) ([]model.PullRequest, error) {
 	prs := []model.PullRequest{}
 	for rows.Next() {
@@ -468,8 +464,7 @@ func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, weeks int) 
 	return out, rows.Err()
 }
 
-// CountOpen counts a repo's open pull requests, drafts included: what the list's Open tab shows and the repo's Pull
-// requests tab announces.
+// Drafts included: what the list's Open tab shows and the repo's Pull requests tab announces.
 func (s *PullStore) CountOpen(ctx context.Context, repoID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -523,7 +518,7 @@ func (s *PullStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int,
 	return n, err
 }
 
-// CountOpenAuthoredBy is the Pull requests tab's badge: the count of the "Created by you" list that tab opens on.
+// The Pull requests tab's badge: the count of the "Created by you" list that tab opens on.
 func (s *PullStore) CountOpenAuthoredBy(ctx context.Context, userID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
@@ -537,9 +532,8 @@ func (s *PullStore) CountOpenAuthoredBy(ctx context.Context, userID int64) (int,
 	return n, err
 }
 
-// CountsForUser returns pull-request counts for every account-pulls tab in a
-// single round-trip, keyed "<filter>:<state>". The query is composed only from
-// in-code fragments — never caller input — so the concatenation is injection-safe.
+// Keyed "<filter>:<state>". The query is composed only from in-code fragments, never caller input, so the
+// concatenation is injection-safe.
 func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
 	vis := readableBy("r", "$1")
 	const (
@@ -572,8 +566,7 @@ func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string
 	}, nil
 }
 
-// ListLinkedToIssue returns the pulls linked to an issue, in any repo the viewer
-// can read. A nil viewer sees only pulls in public repos.
+// Covers any repo the viewer can read. A nil viewer sees only pulls in public repos.
 func (s *PullStore) ListLinkedToIssue(ctx context.Context, issueID int64, viewer *int64) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
@@ -623,9 +616,7 @@ func (s *PullStore) ListLinkedToIssue(ctx context.Context, issueID int64, viewer
 	return prs, rows.Err()
 }
 
-// AssignedAtForUser returns a map of pull_id → assignment created_at for all
-// open PRs assigned to userID. Used alongside ListForUser("assigned") to
-// populate WaitingSince without changing the shared PullListItem type.
+// Separate from ListForUser("assigned") so WaitingSince can be filled without changing the shared PullListItem.
 func (s *PullStore) AssignedAtForUser(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	const q = `
 		SELECT pa.pull_id, pa.created_at
@@ -658,7 +649,7 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 	case "assigned":
 		join = `JOIN pull_assignees pa ON pa.pull_id = p.id`
 		cond = `pa.user_id = $1`
-	default: // "created"
+	default:
 		cond = `p.author_id = $1`
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
@@ -731,7 +722,6 @@ func (s *PullStore) UpdateHeadSHAByBranch(ctx context.Context, repoID int64, hea
 	return err
 }
 
-// GetManyByIDs fetches full PullRequest rows by a set of IDs. Used for batching CI-check lookups.
 func (s *PullStore) GetManyByIDs(ctx context.Context, ids []int64) ([]model.PullRequest, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -790,8 +780,7 @@ type HeadPull struct {
 	Title               string
 }
 
-// ListOpenByHeadBranches lists, per branch of repoID, the open pull requests that use it as their head: those in repoID
-// first, then those in other repositories. Branches with none are absent from the map.
+// Pull requests in repoID come first, then those in other repositories. Branches with none are absent from the map.
 func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, branches []string) (map[string][]HeadPull, error) {
 	out := map[string][]HeadPull{}
 	if len(branches) == 0 {
@@ -822,8 +811,8 @@ func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, br
 	return out, rows.Err()
 }
 
-// CloseFromHead closes the open pull requests of other repositories whose head is headRepoID (only branch, when it
-// isn't empty) and records why on each timeline, as the ghost user: nobody on the base acted.
+// An empty branch closes for every branch. The reason goes on each timeline as the ghost user: nobody on the base
+// acted.
 func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string) (int, error) {
 	res, err := s.db.ExecContext(ctx,
 		`WITH closed AS (

@@ -2,8 +2,8 @@ package components
 
 import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
 
-// PullStateCardData is what a merged or closed pull request ends with. BranchAction is "delete" or "restore" for a
-// merged pull request's head branch and "" for neither; the handler leaves it empty for viewers who can't write.
+// BranchAction is "delete" or "restore" for a merged pull request's head branch and "" for neither; the handler leaves it
+// empty for viewers who can't write.
 type PullStateCardData struct {
 	State        model.PRState
 	CanWrite     bool
@@ -12,12 +12,10 @@ type PullStateCardData struct {
 	// CommitURL and CommitSHA name the commit a merge left on base; empty for a pull request merged before it was recorded.
 	CommitURL string
 	CommitSHA string
-	// APIBase is the pull request's API path, which the buttons call.
 	APIBase string
 }
 
-// PullStateCard is the closing card on a merged or closed pull request. Buttons are gated on CanWrite; every viewer
-// sees the text and the merge commit link.
+// Buttons are gated on CanWrite; every viewer sees the text and the merge commit link.
 templ PullStateCard(d PullStateCardData) {
 	<div id="pull-state-card" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
 		<p class="text-[13px] text-muted-foreground">

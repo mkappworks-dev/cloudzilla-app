@@ -43,10 +43,8 @@ func NewCISecretService(secrets *store.CISecretStore, box *secretbox.Box, repoSv
 	return &CISecretService{secrets: secrets, box: box, repoSvc: repoSvc}
 }
 
-// HasKey reports whether secrets can be saved on this Instance.
 func (s *CISecretService) HasKey() bool { return s.box != nil }
 
-// List returns the repo's secrets without values.
 func (s *CISecretService) List(ctx context.Context, repoID int64) ([]model.CISecret, error) {
 	rows, err := s.secrets.List(ctx, repoID, false)
 	if err != nil {
@@ -64,7 +62,6 @@ func secretModels(rows []store.SecretRow, repoID, orgID int64) []model.CISecret 
 	return out
 }
 
-// ListOrg returns the organization's secrets without values.
 func (s *CISecretService) ListOrg(ctx context.Context, orgID int64) ([]model.CISecret, error) {
 	rows, err := s.secrets.ListOrg(ctx, orgID, false)
 	if err != nil {
@@ -73,7 +70,6 @@ func (s *CISecretService) ListOrg(ctx context.Context, orgID int64) ([]model.CIS
 	return secretModels(rows, 0, orgID), nil
 }
 
-// ListInherited returns the secrets repoID gets from its organization, without values; none for a user's repo.
 func (s *CISecretService) ListInherited(ctx context.Context, repoID int64) ([]model.CISecret, error) {
 	rows, err := s.secrets.ListOrgOfRepo(ctx, repoID, false)
 	if err != nil {
@@ -99,8 +95,7 @@ func (s *CISecretService) seal(name, value string) ([]byte, error) {
 	return sealed, nil
 }
 
-// SaveOrg adds an organization secret or replaces the value of the one with this name. The caller has checked that
-// userID owns the organization.
+// The caller has checked that userID owns the organization.
 func (s *CISecretService) SaveOrg(ctx context.Context, orgID, userID int64, name, value string) error {
 	sealed, err := s.seal(name, value)
 	if err != nil {
@@ -120,7 +115,7 @@ func (s *CISecretService) SaveOrg(ctx context.Context, orgID, userID int64, name
 	return s.secrets.UpsertOrg(ctx, orgID, name, sealed, userID)
 }
 
-// DeleteOrg removes an organization secret; the caller has checked ownership.
+// The caller has checked ownership.
 func (s *CISecretService) DeleteOrg(ctx context.Context, orgID int64, name string) error {
 	ok, err := s.secrets.DeleteOrg(ctx, orgID, name)
 	if err != nil {
@@ -132,7 +127,6 @@ func (s *CISecretService) DeleteOrg(ctx context.Context, orgID int64, name strin
 	return nil
 }
 
-// Save adds a secret or replaces the value of the one with this name.
 func (s *CISecretService) Save(ctx context.Context, repo *model.Repository, userID int64, name, value string) error {
 	if !s.repoSvc.CanManage(ctx, repo, userID) {
 		return ErrCISecretForbidden
@@ -169,9 +163,8 @@ func (s *CISecretService) Delete(ctx context.Context, repo *model.Repository, us
 	return nil
 }
 
-// Values returns the secrets a Run of repoID can read by name, opened: those of the organization that owns the repo,
-// overridden by the repo's own of the same name. A value that no longer opens (the key changed) is left out and
-// logged, so one bad row cannot fail a claim. The caller withholds them from a fork Run.
+// The repo's own secrets override its organization's of the same name. A value that no longer opens (the key changed)
+// is left out and logged, so one bad row cannot fail a claim. The caller withholds them from a fork Run.
 func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]string, error) {
 	orgRows, err := s.secrets.ListOrgOfRepo(ctx, repoID, true)
 	if err != nil {

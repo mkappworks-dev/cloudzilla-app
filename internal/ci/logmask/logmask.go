@@ -11,11 +11,11 @@ import (
 
 const Redacted = "***"
 
-// minLineLen is the shortest line of a multi-line secret that is masked on its own; shorter ones ("EOF", "}") would
-// redact ordinary log text.
+// Lines of a multi-line secret shorter than this ("EOF", "}") are not masked on their own: they would redact ordinary
+// log text.
 const minLineLen = 4
 
-// Masker replaces each secret, and its base64 and URL-encoded forms, with Redacted. The zero value and nil mask nothing.
+// The zero value and nil mask nothing.
 type Masker struct {
 	r       *strings.Replacer
 	secrets []string
@@ -66,7 +66,6 @@ func New(secrets []string) *Masker {
 	return &Masker{r: strings.NewReplacer(pairs...), secrets: slices.Clone(secrets)}
 }
 
-// Combine masks everything any of ms masks; nil entries add nothing.
 func Combine(ms ...*Masker) *Masker {
 	var all []string
 	for _, m := range ms {

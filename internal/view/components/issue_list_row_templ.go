@@ -34,7 +34,7 @@ type IssueListRowData struct {
 	Labels   []LabelChipData
 	Priority string
 	Comments int
-	Query    string // highlights matching words in the title
+	Query    string
 	LiAttrs  templ.Attributes
 	// SelectID, when set, adds a selection checkbox for the bulk actions.
 	SelectID int64

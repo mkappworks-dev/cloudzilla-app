@@ -15,7 +15,6 @@ var starSortLabels = map[string]string{
 	model.StarSortStars:   "Most stars",
 }
 
-// starsURL is /stars with f and page, leaving out the defaults so the plain page keeps its bare address.
 func starsURL(f model.StarFilter, page int) string {
 	v := url.Values{}
 	if f.Query != "" {
@@ -36,7 +35,6 @@ func starsURL(f model.StarFilter, page int) string {
 	return "/stars?" + v.Encode()
 }
 
-// starsPageURL is the page step pages away from the current one, or "" when that page doesn't exist.
 func starsPageURL(data view.AccountStarsData, step int) string {
 	p := data.Stars.Page + step
 	if p < 1 || p > data.Stars.TotalPages {

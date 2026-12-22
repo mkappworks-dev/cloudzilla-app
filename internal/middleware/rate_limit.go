@@ -43,8 +43,7 @@ func (l *rateLimiter) middleware(next http.Handler) http.Handler {
 	})
 }
 
-// UserLimiter allows each signed-in user limit events per window. Counts live in
-// this process, so each instance of a multi-instance deployment counts alone.
+// Counts live in this process, so each instance of a multi-instance deployment counts alone.
 type UserLimiter struct {
 	limit   int
 	counter *fixedWindow
@@ -91,7 +90,7 @@ func rateLimitKey(r *http.Request) string {
 	return netip.PrefixFrom(addr, 64).Masked().String()
 }
 
-// fixedWindow counts requests per key in windows that start at a key's first request.
+// A key's window starts at its first request.
 type fixedWindow struct {
 	window time.Duration
 	now    func() time.Time
@@ -110,9 +109,7 @@ func newFixedWindow(window time.Duration, now func() time.Time) *fixedWindow {
 	return &fixedWindow{window: window, now: now, windows: map[string]*rateWindow{}}
 }
 
-// take charges one request to key, reporting how many of limit remain and
-// when key's window resets. ok is false, and nothing is charged, once the
-// window's limit is spent.
+// ok is false, and nothing is charged, once the window's limit is spent.
 func (c *fixedWindow) take(key string, limit int) (remaining int, reset time.Time, ok bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

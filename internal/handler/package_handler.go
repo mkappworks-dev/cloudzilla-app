@@ -58,9 +58,8 @@ func genericFileView(repo *model.Repository, name, version string, f model.Packa
 	}
 }
 
-// packageCaller resolves who is asking: nil for an anonymous request. A Basic PAT is checked against the route's
-// scope here because auth never sees one; a PAT without it gets a plain 403, as for git. ok is false when the
-// response is written.
+// Returns nil for an anonymous request. A Basic PAT is checked against the route's scope here because auth never sees one;
+// a PAT without it gets a plain 403, as for git. ok is false when the response is written.
 func (h *Handler) packageCaller(w http.ResponseWriter, r *http.Request) (*gitUser, bool) {
 	gu, err := h.resolveGitUser(r)
 	if err != nil {
@@ -92,8 +91,7 @@ func (h *Handler) packageRepo(w http.ResponseWriter, r *http.Request, gu *gitUse
 	return repo, true
 }
 
-// writablePackageRepo answers who may change a repository's packages: 401 to nobody, 404 to someone who can't read
-// the repository, 403 to a reader.
+// 401 to nobody, 404 to someone who can't read the repository, 403 to a reader.
 func (h *Handler) writablePackageRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, *gitUser, bool) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok || !requirePackageCaller(w, gu) {
@@ -110,8 +108,6 @@ func (h *Handler) writablePackageRepo(w http.ResponseWriter, r *http.Request) (*
 	return repo, gu, true
 }
 
-// UploadGenericFile handles PUT /api/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}; the body
-// is the file.
 func (h *Handler) UploadGenericFile(w http.ResponseWriter, r *http.Request) {
 	name, version, filename := chi.URLParam(r, "name"), chi.URLParam(r, "version"), chi.URLParam(r, "filename")
 	if !service.ValidGenericSegment(name) || !service.ValidGenericSegment(version) || !service.ValidGenericSegment(filename) {
@@ -162,8 +158,7 @@ func (h *Handler) packageErrorStatus(err error) (int, string) {
 	}
 }
 
-// DownloadGenericFile handles GET and HEAD /{owner}/{repo}/packages/generic/{name}/{version}/{filename}. Read
-// access is checked on every request and every refusal, an unreadable repo included, is the same 404, so a private
+// Read access is checked on every request and every refusal, an unreadable repo included, is the same 404, so a private
 // repo's files can't be told from missing ones.
 func (h *Handler) DownloadGenericFile(w http.ResponseWriter, r *http.Request) {
 	gu, err := h.resolveGitUser(r)
@@ -227,7 +222,6 @@ func (h *Handler) DownloadGenericFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ListPackages handles GET /api/repos/{owner}/{repo}/packages.
 func (h *Handler) ListPackages(w http.ResponseWriter, r *http.Request) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok {
@@ -255,7 +249,6 @@ func (h *Handler) ListPackages(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// GetGenericPackage handles GET /api/repos/{owner}/{repo}/packages/generic/{name}.
 func (h *Handler) GetGenericPackage(w http.ResponseWriter, r *http.Request) {
 	gu, ok := h.packageCaller(w, r)
 	if !ok {
@@ -288,7 +281,6 @@ func (h *Handler) GetGenericPackage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// DeleteGenericFile handles DELETE .../packages/generic/{name}/{version}/{filename}.
 func (h *Handler) DeleteGenericFile(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.writablePackageRepo(w, r)
 	if !ok {
@@ -298,7 +290,6 @@ func (h *Handler) DeleteGenericFile(w http.ResponseWriter, r *http.Request) {
 	h.finishPackageChange(w, repo, err)
 }
 
-// DeleteGenericVersion handles DELETE .../packages/generic/{name}/{version}.
 func (h *Handler) DeleteGenericVersion(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.writablePackageRepo(w, r)
 	if !ok {
@@ -308,21 +299,19 @@ func (h *Handler) DeleteGenericVersion(w http.ResponseWriter, r *http.Request) {
 	h.finishPackageChange(w, repo, err)
 }
 
-// packageFormRequest is a Packages-page form's repository, package and poster.
 type packageFormRequest struct {
 	Repo   *model.Repository
 	Pkg    *model.PackageSummary
 	UserID int64
 }
 
-// ownerPackageRequest is an owner Packages tab form's package and poster.
 type ownerPackageRequest struct {
 	Pkg    *model.PackageSummary
 	UserID int64
 }
 
-// packageForm resolves the package a Packages-page form names, which must be linked to the repository in the URL
-// and readable by the poster; anything else is a 404. What the poster may do with it is the caller's rule.
+// The package must be linked to the repository in the URL and readable by the poster; anything else is a 404. What the
+// poster may do with it is the caller's rule.
 func (h *Handler) packageForm(w http.ResponseWriter, r *http.Request) (packageFormRequest, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -351,7 +340,6 @@ func (h *Handler) packageForm(w http.ResponseWriter, r *http.Request) (packageFo
 	return packageFormRequest{Repo: repo, Pkg: p, UserID: claims.UserID}, true
 }
 
-// packageFormError answers a refused or failed change with the message the page shows as a toast.
 func packageFormError(w http.ResponseWriter, r *http.Request, err error) {
 	var regErr *service.RegistryError
 	switch {
@@ -371,7 +359,7 @@ func packageFormError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// DeletePackageTag handles POST /{owner}/{repo}/packages/tags/delete: a tag, or an untagged manifest by digest.
+// Deletes a tag, or an untagged manifest by digest.
 func (h *Handler) DeletePackageTag(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.packageForm(w, r)
 	if !ok {
@@ -388,8 +376,7 @@ func (h *Handler) DeletePackageTag(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, packageURL(form.Repo, form.Pkg.Type, form.Pkg.Name))
 }
 
-// DeletePackageVersion handles POST /{owner}/{repo}/packages/versions/delete. The package goes with its last
-// version, so the redirect goes to the list when it is gone.
+// The package goes with its last version, so the redirect goes to the list when it is gone.
 func (h *Handler) DeletePackageVersion(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.packageForm(w, r)
 	if !ok {
@@ -410,7 +397,6 @@ func (h *Handler) DeletePackageVersion(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, to)
 }
 
-// DeletePackage handles POST /{owner}/{repo}/packages/delete; the whole package needs its name typed.
 func (h *Handler) DeletePackage(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.packageForm(w, r)
 	if !ok {
@@ -431,7 +417,6 @@ func (h *Handler) DeletePackage(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/"+form.Repo.OwnerName+"/"+form.Repo.Name+"/packages")
 }
 
-// RelinkPackageForm handles POST /{owner}/{repo}/packages/relink; repo names a Repository of the path owner.
 func (h *Handler) RelinkPackageForm(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.packageForm(w, r)
 	if !ok {
@@ -453,8 +438,8 @@ func (h *Handler) RelinkPackageForm(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, packageURL(target, form.Pkg.Type, form.Pkg.Name))
 }
 
-// ownerPackageForm resolves the package an owner Packages tab form names. It must sit under the path in the URL and be
-// visible to the poster, else 404; only the path owner may change it, else 403.
+// The package must sit under the path in the URL and be visible to the poster, else 404; only the path owner may change
+// it, else 403.
 func (h *Handler) ownerPackageForm(w http.ResponseWriter, r *http.Request) (ownerPackageRequest, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -483,7 +468,6 @@ func (h *Handler) ownerPackageForm(w http.ResponseWriter, r *http.Request) (owne
 	return ownerPackageRequest{Pkg: p, UserID: claims.UserID}, true
 }
 
-// DeleteOwnerPackage handles POST /{owner}/-/packages/delete; the whole package needs its name typed.
 func (h *Handler) DeleteOwnerPackage(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.ownerPackageForm(w, r)
 	if !ok {
@@ -500,7 +484,6 @@ func (h *Handler) DeleteOwnerPackage(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/"+form.Pkg.OwnerName+"?tab=packages")
 }
 
-// RelinkOwnerPackage handles POST /{owner}/-/packages/relink; repo names a Repository of the path owner.
 func (h *Handler) RelinkOwnerPackage(w http.ResponseWriter, r *http.Request) {
 	form, ok := h.ownerPackageForm(w, r)
 	if !ok {

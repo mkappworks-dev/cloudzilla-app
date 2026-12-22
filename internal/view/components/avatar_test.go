@@ -75,7 +75,6 @@ func TestAvatarStack_OneNameOrAListThatOpens(t *testing.T) {
 			t.Errorf("want %q in %s", want, four)
 		}
 	}
-	// Two people who share an initial are told apart in the opened list.
 	two := stack(false, "ada", "alan")
 	for _, name := range []string{"ada", "alan"} {
 		if !strings.Contains(two, `<span class="truncate">`+name+"</span>") || !strings.Contains(two, `href="/`+name+`"`) {

@@ -5,8 +5,7 @@ import (
 	"time"
 )
 
-// Attachment is an image stored for a repo's markdown. Its Token names it in
-// URLs; who may read it follows from the repo.
+// Token names the image in URLs; who may read it follows from the repo.
 type Attachment struct {
 	Token       string
 	RepoID      int64
@@ -17,7 +16,6 @@ type Attachment struct {
 	CreatedAt   time.Time
 }
 
-// URL is the path markdown links to.
 func (a Attachment) URL() string {
 	return "/attachments/" + a.Token + path.Ext(a.StorageKey)
 }

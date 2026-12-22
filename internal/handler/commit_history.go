@@ -13,11 +13,9 @@ import (
 
 const commitsPageSize = 30
 
-// historyFormKeys are the fields the history popovers send beside q.
 var historyFormKeys = []string{commitquery.KeyAuthor, commitquery.KeySince, commitquery.KeyUntil, commitquery.KeyMerges}
 
-// redirectHistoryForm folds a submitted popover's fields into q and redirects to the canonical ?q= URL at base, which
-// the caller builds from the validated route. A blank field clears its qualifier.
+// base must be built from the validated route, since it is the redirect target. A blank field clears its qualifier.
 func redirectHistoryForm(w http.ResponseWriter, r *http.Request, base string) bool {
 	v := r.URL.Query()
 	q := commitquery.Parse(v.Get("q"))

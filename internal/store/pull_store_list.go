@@ -8,7 +8,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ListFiltered returns one page of the repo's pull requests that f matches, plus the total across all pages.
+// The int is the total across all pages.
 func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter) ([]model.PullRequest, int, error) {
 	b := &listBuilder{args: []any{repoID}}
 	where := []string{"pr.repo_id = $1", pullStateCond(b, f.State)}
@@ -47,8 +47,7 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 	return prs, total, nil
 }
 
-// ListPage returns one page of the repo's pull requests, newest number first, and how many match in all. state is
-// "open" (drafts included), "closed", "merged", or empty for every state.
+// state is "open" (drafts included), "closed", "merged", or empty for every state. The int is the total across all pages.
 func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, limit, offset int) ([]model.PullRequest, int, error) {
 	where := `pr.repo_id = $1 AND ($2 = '' OR pr.state = $2)`
 	rows, err := s.db.QueryContext(ctx,
@@ -77,8 +76,7 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 	return prs, total, err
 }
 
-// pullStateCond is the predicate for a list state: "open" includes drafts, "ready" is open minus drafts, and no state
-// at all matches every state.
+// "open" includes drafts, "ready" is open minus drafts, and no state at all matches every state.
 func pullStateCond(b *listBuilder, state string) string {
 	switch state {
 	case "open":
@@ -93,12 +91,11 @@ func pullStateCond(b *listBuilder, state string) string {
 	return "TRUE"
 }
 
-// PullStateCounts are a repo's pull request totals per list tab; Open includes drafts.
+// Open includes drafts.
 type PullStateCounts struct {
 	Open, Merged, Closed int
 }
 
-// CountByState returns the per-tab pull request totals, ignoring any filter.
 func (s *PullStore) CountByState(ctx context.Context, repoID int64) (PullStateCounts, error) {
 	var c PullStateCounts
 	err := s.db.QueryRowContext(ctx,
@@ -113,9 +110,6 @@ func (s *PullStore) CountByState(ctx context.Context, repoID int64) (PullStateCo
 	return c, nil
 }
 
-// reviewStateExpr is the SQL for a pull request's review state, as the merge check reads it: any changes requested wins,
-// then enough approvals (at least one), then "required" when its base branch demands approvals it lacks. The ghost user's
-// reviews do not count.
 // ReviewRequirement is what a base branch's protection rule demands: Count approvals, given on the current head commit
 // when FreshOnly.
 type ReviewRequirement struct {
@@ -123,6 +117,9 @@ type ReviewRequirement struct {
 	FreshOnly bool
 }
 
+// reviewStateExpr is the SQL for a pull request's review state, as the merge check reads it: any changes requested wins,
+// then enough approvals (at least one), then "required" when its base branch demands approvals it lacks. The ghost user's
+// reviews do not count.
 func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) string {
 	branches := make([]string, 0, len(required))
 	counts := make([]int32, 0, len(required))
@@ -146,7 +143,6 @@ func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) stri
 		ELSE 'none' END)`
 }
 
-// ReviewStates returns each pull request's review state, keyed by ID.
 func (s *PullStore) ReviewStates(ctx context.Context, pullIDs []int64, required map[string]ReviewRequirement) (map[int64]string, error) {
 	out := make(map[int64]string, len(pullIDs))
 	if len(pullIDs) == 0 {
@@ -171,7 +167,6 @@ func (s *PullStore) ReviewStates(ctx context.Context, pullIDs []int64, required 
 	return out, rows.Err()
 }
 
-// BaseBranches returns the distinct base branches of the repo's pull requests.
 func (s *PullStore) BaseBranches(ctx context.Context, repoID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT base_branch FROM pull_requests WHERE repo_id = $1`, repoID)
 	if err != nil {

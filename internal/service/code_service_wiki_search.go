@@ -25,7 +25,6 @@ const (
 	wikiSnippetLead = 60
 )
 
-// WikiTextSegment is a run of plain text; Match marks a run that matched the query.
 type WikiTextSegment struct {
 	Text  string
 	Match bool
@@ -36,9 +35,8 @@ type WikiSearchHit struct {
 	Title         string
 	TitleSegments []WikiTextSegment
 	// Snippet is the first matching line after the title, cut around the match.
-	Snippet []WikiTextSegment
-	Matches int
-	// TitleMatch is true when a word matched the title or the slug.
+	Snippet    []WikiTextSegment
+	Matches    int
 	TitleMatch bool
 	// LastEdit is nil when the history could not be read.
 	LastEdit *WikiRevision
@@ -52,9 +50,7 @@ type WikiSearchResult struct {
 	Pages int
 }
 
-// WikiSearch matches every word of query, ignoring case, against each HEAD page's
-// slug and Markdown. There is no index: pages are read per request, skipping blobs
-// over 1 MiB.
+// There is no index: pages are read per request, skipping blobs over 1 MiB.
 func (s *CodeService) WikiSearch(ctx context.Context, owner, repoName, query string) (WikiSearchResult, error) {
 	query = strings.TrimSpace(query)
 	if utf8.RuneCountInString(query) > wikiMaxQuery {

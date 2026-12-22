@@ -27,7 +27,7 @@ func SplitCompareHead(head string) (repo, branch string) {
 	return repo, branch
 }
 
-// CompareHeadRepos lists every repository of the base's fork network the viewer can read, the base first.
+// The base comes first.
 func (s *PullService) CompareHeadRepos(ctx context.Context, base *model.Repository, viewerID *int64) ([]model.Repository, error) {
 	root, err := s.repos.ForkRootID(ctx, base.ID)
 	if err != nil {
@@ -46,7 +46,6 @@ func (s *PullService) CompareHeadRepos(ctx context.Context, base *model.Reposito
 	return out, nil
 }
 
-// ResolveCompareHead finds the head repository "owner/name" of a compare against base, which the viewer may read.
 // Nothing about a repository the viewer can't read is revealed: it is ErrCompareHeadUnavailable like a missing one.
 func (s *PullService) ResolveCompareHead(ctx context.Context, base *model.Repository, viewerID *int64, headOwner, headName string) (*model.Repository, error) {
 	head, err := s.repos.GetByOwnerAndName(ctx, headOwner, headName)

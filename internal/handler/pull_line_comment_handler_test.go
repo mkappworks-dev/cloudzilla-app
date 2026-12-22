@@ -33,7 +33,6 @@ func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	}
 }
 
-// anchorThreadsToHead anchors the pull request's threads to the feature tip's files, as the Files tab does on load.
 func anchorThreadsToHead(t *testing.T, db *sql.DB, r raceRepo, pullID int64) {
 	t.Helper()
 	commit, err := r.git.CommitObject(branchHash(t, r.git, "feature"))

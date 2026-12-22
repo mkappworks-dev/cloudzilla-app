@@ -33,8 +33,7 @@ func newGroupTestService(t *testing.T) (*SSOService, *sql.DB, *fakeDir) {
 	return svc, db, dir
 }
 
-// saveDirLDAP saves dir as the LDAP provider through SaveSettings, so the sync
-// password is sealed as the settings page seals it, and turns it on.
+// Goes through SaveSettings, so the sync password is sealed as the settings page seals it.
 func saveDirLDAP(t *testing.T, svc *SSOService, dir *fakeDir, extra map[string]string) {
 	t.Helper()
 	ctx := context.Background()
@@ -118,7 +117,6 @@ func TestLDAPGroups_SignInPromotesAndDemotes(t *testing.T) {
 		t.Errorf("demotions audited: %d, want 1", n)
 	}
 
-	// Signing in again with the same groups changes and audits nothing.
 	signIn(t, svc, "ann", "pw")
 	if n := auditCount(t, db, model.AuditActionLDAPRoleDemote, u.ID); n != 1 {
 		t.Errorf("demotions audited after a no-op sign-in: %d, want 1", n)
@@ -195,7 +193,7 @@ func TestLDAPGroups_NoMapLeavesRolesAlone(t *testing.T) {
 	}
 }
 
-// provision signs each name in with no mapping saved, so roles start as set.
+// Signs in with no mapping saved, so roles start as set.
 func provision(t *testing.T, svc *SSOService, dir *fakeDir, names ...string) map[string]int64 {
 	t.Helper()
 	saveDirLDAP(t, svc, dir, nil)
@@ -288,8 +286,8 @@ func TestLDAPSync_ErrorsChangeNothing(t *testing.T) {
 	}
 }
 
-// OpenLDAP answers noSuchObject for an entry the sync account may not see, so
-// a sync account that can't see the superadmin group must not demote anyone.
+// OpenLDAP answers noSuchObject for an entry the sync account may not see, so a sync account that can't see the
+// superadmin group must not demote anyone.
 func TestLDAPSync_StopsWhenTheSuperadminGroupIsInvisible(t *testing.T) {
 	svc, db, dir := newGroupTestService(t)
 	testutil.SeedSuperadmin(t, db, testutil.UniqueSuffix(t))
@@ -345,7 +343,6 @@ func TestLDAPSync_AbandonsARunThatDemotesEveryLDAPSuperadmin(t *testing.T) {
 		t.Errorf("abandonments audited: %d", n)
 	}
 
-	// One superadmin left in the group is enough to go ahead.
 	dir.add(testUserDN("ann"), "pw", "", testAdminsDN)
 	if _, err := svc.SyncLDAPRoles(context.Background()); err != nil {
 		t.Fatal(err)
@@ -401,7 +398,6 @@ func TestLDAPSettings_SyncPasswordIsSealed(t *testing.T) {
 		return out
 	}
 
-	// Blank keeps it.
 	if err := svc.SaveSettings(ctx, "ldap", with()); err != nil {
 		t.Fatal(err)
 	}
@@ -442,7 +438,6 @@ func TestLDAPSettings_SyncPasswordIsSealed(t *testing.T) {
 		t.Errorf("stored %q, %q", cfg.Config[model.LDAPKeyGroupMap], cfg.Config[model.LDAPKeySyncInterval])
 	}
 
-	// A new password at a new host is fine; clearing the DN drops the password.
 	if err := svc.SaveSettings(ctx, "ldap", with(model.LDAPKeyHost, "localhost", model.LDAPKeySyncPassword, "new")); err != nil {
 		t.Fatal(err)
 	}

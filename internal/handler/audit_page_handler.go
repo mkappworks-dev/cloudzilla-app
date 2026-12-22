@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageAuditLog serves GET /admin/audit-log
 func (h *Handler) PageAuditLog(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 

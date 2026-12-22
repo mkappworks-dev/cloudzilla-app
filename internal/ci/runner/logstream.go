@@ -13,22 +13,19 @@ import (
 )
 
 const (
-	// flushBytes is how much complete-line output waits before it is posted without the timer.
 	flushBytes = 256 << 10
-	// maxPartialLine is how long an unterminated line may grow before it is posted anyway, so a progress bar that
-	// never prints a newline still shows up.
+	// An unterminated line longer than this is posted anyway, so a progress bar that never prints a newline still shows
+	// up.
 	maxPartialLine = 64 << 10
 	postTries      = 3
 )
 
-// logSink is where a Job's log chunks go.
 type logSink interface {
 	PostLog(ctx context.Context, jobID int64, token string, step, seq int, data []byte) (bool, error)
 }
 
-// logStream posts a Job's output to the server in chunks of whole lines, masking secrets first. Lines are held until
-// a newline arrives, so a secret cannot be split across two chunks. A failed or refused post is dropped after retries:
-// a log is not worth failing a build for.
+// Lines are held until a newline arrives, so a secret cannot be split across two chunks. A failed or refused post is
+// dropped after retries: a log is not worth failing a build for.
 type logStream struct {
 	sink   logSink
 	jobID  int64
@@ -68,7 +65,7 @@ func (l *logStream) tick(every time.Duration) {
 	}
 }
 
-// Writer returns the writer for Step step; switching steps posts what the previous one left, so no chunk mixes two.
+// Switching steps posts what the previous one left, so no chunk mixes two.
 func (l *logStream) Writer(step int) io.Writer { return stepWriter{l, step} }
 
 type stepWriter struct {
@@ -91,7 +88,6 @@ func (w stepWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// Close posts what is left, including an unterminated last line, and stops the timer.
 func (l *logStream) Close() {
 	close(l.done)
 	l.mu.Lock()
@@ -99,7 +95,6 @@ func (l *logStream) Close() {
 	l.flush(true)
 }
 
-// flush posts the complete lines in the buffer, or all of it with all, or an over-long partial line.
 func (l *logStream) flush(all bool) {
 	cut := len(l.buf)
 	if !all {

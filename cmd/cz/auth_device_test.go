@@ -32,7 +32,6 @@ func (c *testClock) Sleep(ctx context.Context, d time.Duration) error {
 	return nil
 }
 
-// deviceHarness is a fake Cloudzilla that answers the device endpoints from a script.
 type deviceHarness struct {
 	*harness
 	dev      *httptest.Server

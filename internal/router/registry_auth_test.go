@@ -1,8 +1,5 @@
 package router_test
 
-// The /v2 challenge, the token endpoint and the middleware in front of every registry operation, driven the way
-// docker drives them. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -37,8 +34,7 @@ type registryAccess struct {
 	Actions []string `json:"actions"`
 }
 
-// registryEnv has owner's public repo "pub" and private repo "priv", each with one linked image, and reader, a
-// reader collaborator on priv. stranger has no access to either.
+// reader is a reader collaborator on priv; stranger has no access to either repo. Each repo has one linked image.
 type registryEnv struct {
 	h                                http.Handler
 	svc                              *service.Services
@@ -147,7 +143,7 @@ func (e *registryEnv) do(method, target, authorization string) *httptest.Respons
 	return serve(e.h, req)
 }
 
-// token asks /v2/token as docker does: Basic with the PAT as the password, or no credentials when pat is "".
+// As docker does: Basic with the PAT as the password, or no credentials when pat is "".
 func (e *registryEnv) token(pat string, scopes ...string) *httptest.ResponseRecorder {
 	target := "/v2/token?service=localhost"
 	for _, s := range scopes {
@@ -160,7 +156,6 @@ func (e *registryEnv) token(pat string, scopes ...string) *httptest.ResponseReco
 	return serve(e.h, req)
 }
 
-// bearer returns a registry token for pat and scopes, failing the test when the endpoint refuses.
 func (e *registryEnv) bearer(t *testing.T, pat string, scopes ...string) string {
 	t.Helper()
 	rr := e.token(pat, scopes...)
@@ -193,7 +188,6 @@ func tokenFrom(t *testing.T, rr *httptest.ResponseRecorder) string {
 	return body.Token
 }
 
-// grantedAccess reads the access list out of a registry token without verifying it.
 func grantedAccess(t *testing.T, token string) []registryAccess {
 	t.Helper()
 	parts := strings.Split(token, ".")
@@ -213,7 +207,6 @@ func grantedAccess(t *testing.T, token string) []registryAccess {
 	return claims.Access
 }
 
-// actionsFor returns the actions the token grants on name, nil when it grants none.
 func actionsFor(t *testing.T, rr *httptest.ResponseRecorder, name string) []string {
 	t.Helper()
 	for _, a := range grantedAccess(t, tokenFrom(t, rr)) {

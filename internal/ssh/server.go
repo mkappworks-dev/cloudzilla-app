@@ -32,8 +32,7 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 )
 
-// sshIdleTimeout closes a connection idle this long. It resets on any
-// transfer, so it bounds slow-loris connections without cutting an active push.
+// Resets on any transfer, so it bounds slow-loris connections without cutting an active push.
 const sshIdleTimeout = 60 * time.Second
 
 type Server struct {
@@ -76,7 +75,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 func (s *Server) loadOrGenerateHostKey() (ssh.Signer, error) {
 	keyPath := s.cfg.SSHHostKey
 
-	// Try to load existing key
 	keyData, err := os.ReadFile(keyPath)
 	if err == nil {
 		signer, err := gossh.ParsePrivateKey(keyData)
@@ -85,7 +83,6 @@ func (s *Server) loadOrGenerateHostKey() (ssh.Signer, error) {
 		}
 	}
 
-	// Generate new key
 	_, privKey, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("generate ed25519 key: %w", err)
@@ -119,7 +116,6 @@ func (s *Server) publicKeyHandler(ctx ssh.Context, key ssh.PublicKey) bool {
 		return false
 	}
 
-	// 1. Try user SSH key (existing behaviour)
 	user, err := s.services.SSHKey.AuthenticatePublicKey(ctx, gosshKey)
 	if err == nil {
 		ctx.SetValue("cloudzilla_user", user)
@@ -130,7 +126,6 @@ func (s *Server) publicKeyHandler(ctx ssh.Context, key ssh.PublicKey) bool {
 		return false
 	}
 
-	// 2. Try deploy key
 	dk, err := s.services.DeployKey.AuthenticatePublicKey(ctx, gosshKey)
 	if err == nil {
 		keyID := dk.ID
@@ -148,8 +143,7 @@ func (s *Server) publicKeyHandler(ctx ssh.Context, key ssh.PublicKey) bool {
 	return false
 }
 
-// addressAllowed applies the IP allowlist to the connection's address. There
-// is no PROXY protocol support, so behind a TCP proxy this is the proxy's.
+// There is no PROXY protocol support, so behind a TCP proxy this is the proxy's address.
 func (s *Server) addressAllowed(ctx ssh.Context) bool {
 	var addr netip.Addr
 	if tcp, ok := ctx.RemoteAddr().(*net.TCPAddr); ok {
@@ -233,7 +227,6 @@ func (s *Server) sessionHandler(session ssh.Session) {
 	if dkVal != nil {
 		dk := dkVal.(*model.DeployKey)
 
-		// Enforce repo binding — deploy key is scoped to one repo
 		if repo.ID != dk.RepoID {
 			exitWithError(session, "deploy key not authorized for this repository\n")
 			return
@@ -248,12 +241,10 @@ func (s *Server) sessionHandler(session ssh.Session) {
 			}
 		}
 
-		// Enforce read-only restriction
 		if gitCmd == "git-receive-pack" && dk.ReadOnly {
 			exitWithError(session, "deploy key is read-only\n")
 			return
 		}
-		// pusherName stays "" for deploy key pushes
 	} else {
 		user := userVal.(*model.User)
 		pusherName = user.Username
@@ -294,7 +285,6 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		return
 	}
 
-	// Dispatch push webhooks for each updated branch.
 	if gitCmd == "git-receive-pack" {
 		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName}, commands, vet.Scan())
 	}
@@ -302,9 +292,8 @@ func (s *Server) sessionHandler(session ssh.Session) {
 	_ = session.Exit(0)
 }
 
-// canSee reports whether the caller may learn that repo exists: anyone who can
-// read it, and a deploy key for it. Any other caller is told it doesn't exist, as
-// for a missing repo, so a private repo's existence isn't confirmed.
+// Anyone who can't read the repo, and holds no deploy key for it, is told it doesn't exist, so a private repo's
+// existence isn't confirmed.
 func (s *Server) canSee(ctx context.Context, repo *model.Repository, userVal, dkVal any) bool {
 	if dkVal != nil {
 		return repo.ID == dkVal.(*model.DeployKey).RepoID || s.services.Repo.CanRead(ctx, repo, nil)
@@ -312,25 +301,21 @@ func (s *Server) canSee(ctx context.Context, repo *model.Repository, userVal, dk
 	return s.services.Repo.CanRead(ctx, repo, &userVal.(*model.User).ID)
 }
 
-// exitWithError reports a failure on stderr, which git prints as-is, and ends the
-// session with status 1. Stdout carries the pack protocol, where git would read
-// the message's first four bytes as a pkt-line length.
-// Write and Exit fail only once the client has gone, so their errors are dropped.
+// Uses stderr, which git prints as-is: stdout carries the pack protocol, where git would read the message's first four
+// bytes as a pkt-line length. Write and Exit fail only once the client has gone, so their errors are dropped.
 func exitWithError(session ssh.Session, format string, args ...any) {
 	_, _ = fmt.Fprintf(session.Stderr(), format, args...)
 	_ = session.Exit(1)
 }
 
-// isFlushOnly reports whether the client's request is a lone flush-pkt, which git
-// sends when it needs nothing (ls-remote, an up-to-date fetch or push) and go-git
-// rejects as malformed.
+// git sends a lone flush-pkt when it needs nothing (ls-remote, an up-to-date fetch or push), and go-git rejects it as
+// malformed.
 func isFlushOnly(r *bufio.Reader) bool {
 	p, err := r.Peek(len(pktline.FlushPkt))
 	return err == nil && bytes.Equal(p, pktline.FlushPkt)
 }
 
-// execGitService runs the git pack protocol over the SSH session and returns
-// the commands go-git applied (non-nil only for git-receive-pack).
+// The commands are the ones go-git applied (non-nil only for git-receive-pack).
 func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Repository, gitRepo *gogit.Repository, vet *service.PushVet, ownerName, repoName, pusherName string) (applied []*packp.Command, err error) {
 	var transferred func() int64
 	defer func() {

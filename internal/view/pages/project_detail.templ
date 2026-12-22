@@ -27,7 +27,7 @@ type cardEditorState struct {
 	Column      string `json:"column"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
-	// DescriptionHTML is server-rendered markdown; the card view shows it with x-html.
+	// Server-rendered markdown; the card view shows it with x-html.
 	DescriptionHTML string            `json:"description_html"`
 	DueDate         string            `json:"due_date"`
 	Assignees       []model.CardUser  `json:"assignees"`
@@ -39,7 +39,7 @@ type cardEditorState struct {
 	LinkState       string            `json:"link_state"`
 }
 
-// cardEditorJSON is the card's state, read by kanban.js when the card dialog opens.
+// kanban.js reads it when the card dialog opens.
 func cardEditorJSON(card service.KanbanCardView, column string) string {
 	s := cardEditorState{
 		ID:              card.ID,
@@ -94,8 +94,6 @@ func labelOptions(labels []model.Label) []components.MultiSelectOption {
 	return opts
 }
 
-// emptyOptionsText is what a dropdown says when it lists nothing: the repo has no options at
-// all, or the filter matched none.
 func emptyOptionsText(options int, none string) string {
 	if options == 0 {
 		return none
@@ -267,9 +265,9 @@ templ ProjectDetail(data view.ProjectDetailData) {
 	}
 }
 
-// boardScrollCue names the columns past the board's edges (the edge fade alone read as a cut column at 820) and scrolls
-// to them. It is a row of its own above the columns, not floated over them, so no header or count sits under it. The
-// row shows while the board overflows at all, which only a resize changes, so scrolling never moves the columns.
+// Names the columns past the board's edges, since the edge fade alone read as a cut column at 820. It is a row of its own
+// above the columns, not floated over them, so no header or count sits under it. The row shows while the board overflows at
+// all, which only a resize changes, so scrolling never moves the columns.
 templ boardScrollCue() {
 	<div class="mb-2 hidden items-center justify-end gap-2 group-has-[[data-board-columns][data-scroll-more]]/board:flex">
 		<button
@@ -291,9 +289,9 @@ templ boardScrollCue() {
 	</div>
 }
 
-// boardStagePicker shows one column at a time below sm, once kanbanBoard has picked a stage; without JavaScript it stays
-// hidden and the columns scroll sideways. The stages wrap rather than scroll, so every name and count is in view.
-// boardFilter keeps each data-stage-count equal to its column's count; a stage with no match says so by its "0 of N".
+// Shows one column at a time below sm, once kanbanBoard has picked a stage; without JavaScript it stays hidden and the
+// columns scroll sideways. The stages wrap rather than scroll, so every name and count is in view. boardFilter keeps each
+// data-stage-count equal to its column's count; a stage with no match says so by its "0 of N".
 templ boardStagePicker(cols []service.KanbanColumnView) {
 	<div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
 		<div role="group" aria-label="Stages" class="flex flex-wrap gap-1">
@@ -324,10 +322,8 @@ func columnDeletePrompt(cards int) string {
 	return "Delete this column and its " + strconv.Itoa(cards) + " cards?"
 }
 
-// boardFilterBar filters the board's cards in the browser (boardFilter in kanban.js), over what the page already holds:
-// the search field and the Assignee, Label and Type menus. The state is kept in the URL hash. The summary row comes
-// first: a menu opens over what is beneath the toolbar, and Clear filters and the paused-drag note must stay in view.
-// It also shows with no filter set, so the first tick in a menu does not push that menu down.
+// The summary row comes first: a menu opens over what is beneath the toolbar, and Clear filters and the paused-drag note
+// must stay in view. It also shows with no filter set, so the first tick in a menu does not push that menu down.
 // Below sm an open menu takes a row of its own in the flow, so it pushes the stage strip down instead of covering it.
 templ boardFilterBar(cols []service.KanbanColumnView) {
 	<div x-data="boardFilter" data-options={ boardFilterOptionsJSON(cols) } class="flex flex-col gap-2" @click.outside="menu = ''" @keydown.escape="menu = ''">
@@ -367,7 +363,7 @@ templ boardFilterBar(cols []service.KanbanColumnView) {
 	</div>
 }
 
-// boardFilterMenu is one menu of boardFilterBar. Assignee and Label tick any number; Type picks one.
+// Assignee and Label tick any number; Type picks one.
 templ boardFilterMenu(title, key, count string) {
 	<details x-bind:open="menu === key" x-data={ "{ key: '" + key + "' }" } x-on:toggle="menu = $el.open ? key : (menu === key ? '' : menu)">
 		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
@@ -436,8 +432,7 @@ templ addColumnDialog() {
 
 const cardClass = "group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60"
 
-// cardDragClass: while a card is dragged, kanban.js marks it data-dragging and it stands as a dashed outline where it
-// would land.
+// While a card is dragged, kanban.js marks it data-dragging and it stands as a dashed outline where it would land.
 const cardDragClass = "not-in-data-filtering:cursor-grab data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible"
 
 templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column string) {
@@ -582,7 +577,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 	</li>
 }
 
-// cardLinkState is the linked item's state as coloured words: a badge would compete with the card's labels.
+// Coloured words, since a badge would compete with the card's labels.
 templ cardLinkState(card service.KanbanCardView) {
 	if card.LinkKind == "pull" && card.LinkState == string(model.PRStateMerged) {
 		<span class="font-medium text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]">Merged</span>
@@ -597,7 +592,7 @@ templ cardLinkState(card service.KanbanCardView) {
 	}
 }
 
-// cardMoveItem reorders the card in its column; cardMenu disables the moves that would change nothing.
+// cardMenu disables the moves that would change nothing.
 templ cardMoveItem(label, where string) {
 	<button
 		type="button"
@@ -632,8 +627,7 @@ templ linkKindIcon(kind string) {
 	}
 }
 
-// targetResults is the picker dropdown; it is position:fixed because the dialog body's
-// overflow-y-auto would clip an absolutely positioned list.
+// position:fixed because the dialog body's overflow-y-auto would clip an absolutely positioned list.
 templ targetResults() {
 	<div
 		x-show="showList"
@@ -665,8 +659,8 @@ templ targetResults() {
 	</div>
 }
 
-// cardDialog creates a card in a column, or shows a note card as a detail view whose fields
-// writers edit and save one at a time; read-only viewers get the view without controls.
+// Creates a card in a column, or shows a note card whose fields writers edit and save one at a time; read-only viewers get
+// the view without controls.
 templ cardDialog(data view.ProjectDetailData) {
 	<dialog
 		id="card-dialog"
@@ -1032,7 +1026,6 @@ templ cardDialog(data view.ProjectDetailData) {
 	</dialog>
 }
 
-// cardEditButton is the pencil that opens a field of the card view for editing.
 templ cardEditButton(label string, attrs templ.Attributes) {
 	<button
 		type="button"
@@ -1048,7 +1041,6 @@ templ cardEditButton(label string, attrs templ.Attributes) {
 	</button>
 }
 
-// cardFieldLabel names a side-column field and, for writers, carries its save status.
 templ cardFieldLabel(id, label, field string, canWrite bool) {
 	<div class="mb-1 flex min-h-7 items-center gap-2">
 		<span id={ id } class="text-[12px] font-medium text-muted-foreground">{ label }</span>
@@ -1058,7 +1050,6 @@ templ cardFieldLabel(id, label, field string, canWrite bool) {
 	</div>
 }
 
-// cardFieldStatus says whether the field's own save is running, done or failed.
 templ cardFieldStatus(field string) {
 	<span
 		role="status"
@@ -1070,7 +1061,6 @@ templ cardFieldStatus(field string) {
 	></span>
 }
 
-// cardFieldActions are the Save and Cancel buttons of a field edited in place.
 templ cardFieldActions(field, save, blank string) {
 	<div class="flex items-center gap-2">
 		@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
@@ -1107,8 +1097,7 @@ script setProjectClosedJS(owner, repoName string, projectID int64, closed bool) 
 	});
 }
 
-// boardFilterCard is what the board filter reads off a card: its searchable text, assignee usernames, label names and
-// kind ("issue", "pull" or "note").
+// Kind is "issue", "pull" or "note".
 type boardFilterCard struct {
 	Text      string   `json:"t"`
 	Assignees []string `json:"a"`
@@ -1139,8 +1128,8 @@ type boardFilterOptions struct {
 	Labels    []boardFilterLabel `json:"labels"`
 }
 
-// boardFilterOptionsJSON lists the assignees and labels on the board's cards, so the menus offer only what filters
-// something. It reads the cards, not the repository, because a reader has no label or people list loaded.
+// Reads the cards, not the repository: the menus offer only what filters something, and a reader has no label or people list
+// loaded.
 func boardFilterOptionsJSON(cols []service.KanbanColumnView) string {
 	opts := boardFilterOptions{Assignees: []string{}, Labels: []boardFilterLabel{}}
 	seenA, seenL := map[string]bool{}, map[string]bool{}

@@ -9,10 +9,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// LabelStore provides database operations for repository labels.
 type LabelStore struct{ db *sql.DB }
 
-// NewLabelStore creates a LabelStore backed by the given database.
 func NewLabelStore(db *sql.DB) *LabelStore { return &LabelStore{db: db} }
 
 func (s *LabelStore) Create(ctx context.Context, label *model.Label) error {
@@ -153,7 +151,6 @@ func (s *LabelStore) ListByDiscussion(ctx context.Context, discussionID int64) (
 	return scanLabels(rows)
 }
 
-// ListByDiscussionIDs batch-fetches labels for multiple discussions, keyed by discussion ID.
 func (s *LabelStore) ListByDiscussionIDs(ctx context.Context, discussionIDs []int64) (map[int64][]model.Label, error) {
 	result := make(map[int64][]model.Label)
 	if len(discussionIDs) == 0 {
@@ -180,7 +177,6 @@ func (s *LabelStore) ListByDiscussionIDs(ctx context.Context, discussionIDs []in
 	return result, rows.Err()
 }
 
-// ListByIssueIDs batch-fetches labels for multiple issues. Returns a map of issueID → labels.
 func (s *LabelStore) ListByIssueIDs(ctx context.Context, issueIDs []int64) (map[int64][]model.Label, error) {
 	if len(issueIDs) == 0 {
 		return map[int64][]model.Label{}, nil
@@ -214,7 +210,6 @@ func (s *LabelStore) ListByIssueIDs(ctx context.Context, issueIDs []int64) (map[
 	return result, rows.Err()
 }
 
-// ListByPullIDs batch-fetches labels for multiple PRs. Returns a map of pullID → labels.
 func (s *LabelStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (map[int64][]model.Label, error) {
 	if len(pullIDs) == 0 {
 		return map[int64][]model.Label{}, nil

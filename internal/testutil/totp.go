@@ -12,17 +12,14 @@ import (
 	"time"
 )
 
-// TestTOTPSecret is a valid base32 TOTP secret for EnableTOTP.
 const TestTOTPSecret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
-// EnableTOTP turns on two-factor authentication for userID with TestTOTPSecret.
 func EnableTOTP(t *testing.T, db *sql.DB, userID int64) {
 	t.Helper()
 	Exec(t, db, `UPDATE users SET totp_enabled = TRUE, totp_secret = $1 WHERE id = $2`, TestTOTPSecret, userID)
 }
 
-// TOTPCode returns the current RFC 6238 code for secret. It is written apart
-// from TOTPService so a bug there cannot make the tests agree with it.
+// Written apart from TOTPService so a bug there cannot make the tests agree with it.
 func TOTPCode(t *testing.T, secret string) string {
 	t.Helper()
 	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
@@ -39,8 +36,7 @@ func TOTPCode(t *testing.T, secret string) string {
 	return fmt.Sprintf("%06d", code%1_000_000)
 }
 
-// SeedPasswordlessUser inserts a user with no password, as Google sign-up creates
-// them, linked to googleID. The user is deleted when the test ends.
+// A user with no password, as Google sign-up creates them.
 func SeedPasswordlessUser(t *testing.T, db *sql.DB, suffix, googleID string) int64 {
 	t.Helper()
 	var id int64

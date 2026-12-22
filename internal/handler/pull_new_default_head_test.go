@@ -21,7 +21,6 @@ func setBranch(t *testing.T, r raceRepo, name string, hash plumbing.Hash) {
 	}
 }
 
-// newestOrphan stores a commit without parents, dated after every other one.
 func newestOrphan(t *testing.T, r raceRepo) plumbing.Hash {
 	t.Helper()
 	main, err := r.git.CommitObject(r.mainTip)

@@ -14,13 +14,12 @@ const (
 	jobPrefix   = "cz-job-"
 )
 
-// labels tag everything the runner creates so Sweep can find what a dead runner left. rest is appended after them.
 func (e *Executor) labels(jobID int64, rest ...string) []string {
 	return append([]string{fmt.Sprintf("--label=%s=%s", labelRunner, e.Config.Owner()), fmt.Sprintf("--label=%s=%d", labelJob, jobID)}, rest...)
 }
 
-// Sweep removes the containers, volumes and networks this runner labelled and no longer holds a Job for: what a
-// kill -9 or a crash left. Two runners sharing one config on one host would sweep each other's Jobs, so don't.
+// Sweep removes what a kill -9 or a crash left. Two runners sharing one config on one host would sweep each other's
+// Jobs, so don't.
 func (e *Executor) Sweep(ctx context.Context) {
 	d := docker{bin: e.Docker}
 	filter := "--filter=label=" + labelRunner + "=" + e.Config.Owner()
@@ -52,7 +51,6 @@ func (e *Executor) Sweep(ctx context.Context) {
 	}
 }
 
-// SweepEvery runs Sweep on a timer until ctx ends.
 func (e *Executor) SweepEvery(ctx context.Context, every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()

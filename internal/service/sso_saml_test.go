@@ -44,8 +44,7 @@ type samlSigner struct {
 	certDER []byte
 }
 
-// GetKeyPair makes the signer a dsig.X509KeyStore; goxmldsig's MemoryX509KeyStore
-// can't be built from a key the tests already hold.
+// goxmldsig's MemoryX509KeyStore can't be built from a key the tests already hold.
 func (s *samlSigner) GetKeyPair() (*rsa.PrivateKey, []byte, error) { return s.key, s.certDER, nil }
 
 func newSAMLSigner() *samlSigner {
@@ -108,8 +107,8 @@ const (
 	samlProtocolNS = "urn:oasis:names:tc:SAML:2.0:protocol"
 )
 
-// samlResponseRoot declares xmlns:saml on the Response, not the Assertion, the way
-// Keycloak does: exclusive C14N must pull the declaration into the signed bytes.
+// Declares xmlns:saml on the Response, not the Assertion, the way Keycloak does: exclusive C14N must pull the
+// declaration into the signed bytes.
 func samlResponseRoot(status string) *etree.Element {
 	root := etree.NewElement("samlp:Response")
 	root.CreateAttr("xmlns:samlp", samlProtocolNS)
@@ -120,7 +119,7 @@ func samlResponseRoot(status string) *etree.Element {
 	return root
 }
 
-// samlAssertionElement is the unsigned assertion for s, with no namespace declaration of its own.
+// Unsigned, with no namespace declaration of its own.
 func samlAssertionElement(t *testing.T, s samlSpec) *etree.Element {
 	t.Helper()
 	var b strings.Builder
@@ -153,9 +152,8 @@ func samlAssertionElement(t *testing.T, s samlSpec) *etree.Element {
 	return doc.Root()
 }
 
-// signSAMLElement envelops a signature in el, which must declare its own namespaces,
-// with exclusive C14N. tweak adjusts the signing context, for example to pick SHA-1
-// or another ID attribute.
+// el must declare its own namespaces. tweak adjusts the signing context, for example to pick SHA-1 or another ID
+// attribute.
 func signSAMLElement(t *testing.T, signer *samlSigner, el *etree.Element, tweak func(*dsig.SigningContext)) *etree.Element {
 	t.Helper()
 	ctx := dsig.NewDefaultSigningContext(signer)
@@ -170,9 +168,8 @@ func signSAMLElement(t *testing.T, signer *samlSigner, el *etree.Element, tweak 
 	return signed
 }
 
-// signSAMLAssertion signs an assertion as it will sit under the Response: the library
-// canonicalizes a detached copy that carries the in-scope declarations, which are then
-// dropped again so only the Response declares them, as in the Keycloak capture.
+// Signs an assertion as it will sit under the Response: the library canonicalizes a detached copy that carries the
+// in-scope declarations, which are then dropped again so only the Response declares them, as in the Keycloak capture.
 func signSAMLAssertion(t *testing.T, signer *samlSigner, a *etree.Element, tweak func(*dsig.SigningContext)) *etree.Element {
 	t.Helper()
 	scratch := samlResponseRoot(samlSuccess)
@@ -197,7 +194,6 @@ func serializeSAML(t *testing.T, root *etree.Element) string {
 	return out
 }
 
-// samlResponseOf serializes a Response holding children, in order.
 func samlResponseOf(t *testing.T, children ...*etree.Element) string {
 	t.Helper()
 	root := samlResponseRoot(samlSuccess)
@@ -594,7 +590,7 @@ func TestSAMLAuthnRequestURL(t *testing.T) {
 	}
 }
 
-// The HTTP-Redirect binding caps RelayState at 80 bytes; over that it is dropped.
+// The HTTP-Redirect binding caps RelayState at 80 bytes.
 func TestSAMLAuthnRequestURL_RelayStateLimit(t *testing.T) {
 	svc, _ := newSSOTestService(t)
 	saveSAML(t, svc, idpSigner(), true)

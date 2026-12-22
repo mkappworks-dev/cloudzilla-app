@@ -30,7 +30,6 @@ var ErrSecretCheckFailed = errors.New("internal error checking for secrets")
 
 const postReceiveMarkBatch = 1000
 
-// SecretAlertNotifier tells repository admins about an alert a scan after the push opened.
 type SecretAlertNotifier interface {
 	NotifySecretAlert(ctx context.Context, repo *model.Repository, alert *model.SecretScanAlert)
 }
@@ -41,7 +40,7 @@ type CloudzillaTokenResolver interface {
 	ResolveLiveToken(ctx context.Context, repo *model.Repository, value string) (live bool, err error)
 }
 
-// SecretScanFunc is secretscan.Scan with a failure mode, so a broken scanner can be told apart from a clean blob.
+// Unlike secretscan.Scan it can fail, so a broken scanner can be told apart from a clean blob.
 type SecretScanFunc func(path string, content []byte, maxBytes int) ([]secretscan.Finding, error)
 
 type PushScanService struct {
@@ -86,7 +85,6 @@ func (s *PushScanService) WithNotifier(n SecretAlertNotifier) *PushScanService {
 	return s
 }
 
-// singleAlertNotifier adapts NotificationService, whose digest form takes a count, to one alert at a time.
 type singleAlertNotifier struct{ n *NotificationService }
 
 func (a singleAlertNotifier) NotifySecretAlert(ctx context.Context, repo *model.Repository, alert *model.SecretScanAlert) {
@@ -98,13 +96,13 @@ func (s *PushScanService) WithTokenResolver(r CloudzillaTokenResolver) *PushScan
 	return s
 }
 
-// WithPostReceiveDone calls f when each scan after a push ends; tests use it to wait for the background work.
+// Tests use it to wait for the background work.
 func (s *PushScanService) WithPostReceiveDone(f func()) *PushScanService {
 	s.postReceiveDone = f
 	return s
 }
 
-// WithScanner replaces the scanner; tests use it to count scans and to make one fail or stall.
+// Tests use it to count scans and to make one fail or stall.
 func (s *PushScanService) WithScanner(f SecretScanFunc) *PushScanService {
 	s.scan = f
 	return s
@@ -173,7 +171,7 @@ type PushScan struct {
 	budgeted bool
 }
 
-// Begin starts the scan of one push to gitRepo. Call Expect with the push's commands before the first ref is vetted.
+// Call Expect with the push's commands before the first ref is vetted.
 func (s *PushScanService) Begin(repo *model.Repository, gitRepo *gogit.Repository, pusherID int64) *PushScan {
 	return &PushScan{
 		svc:           s,
@@ -190,7 +188,7 @@ func (s *PushScanService) Begin(repo *model.Repository, gitRepo *gogit.Repositor
 	}
 }
 
-// ForCommit is the scan of a commit made in the browser: nothing has scanned it yet, and it has one parent at most.
+// A commit made in the browser: nothing has scanned it yet, and it has one parent at most.
 func (s *PushScanService) ForCommit(repo *model.Repository, gitRepo *gogit.Repository, pusherID int64, commit plumbing.Hash) *PushScan {
 	p := s.Begin(repo, gitRepo, pusherID)
 	p.walked = true
@@ -210,8 +208,7 @@ func (p *PushScan) Expect(cmds []*packp.Command) {
 	}
 }
 
-// Check refuses a ref whose new commits add a secret that push protection blocks. It fails open (nil) when the scan
-// cannot finish; PostReceive then scans what is left.
+// It fails open (nil) when the scan cannot finish; PostReceive then scans what is left.
 func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 	if cmd.Action() == packp.Delete {
 		return nil
@@ -275,8 +272,8 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 	}
 }
 
-// blocks reports whether push protection refuses the high-confidence finding f; revoked marks a token deleted just now.
-// A failed read fails open: it is logged and the scan marked incomplete, and PostReceive settles f.
+// revoked marks a token deleted just now. A failed read fails open: it is logged and the scan marked incomplete, and
+// PostReceive settles f.
 func (p *PushScan) blocks(ctx context.Context, cmd *packp.Command, commit plumbing.Hash, f pathFinding) (block, revoked bool) {
 	revoked, handled, err := p.revokeLeakedToken(ctx, cmd, commit, f)
 	if err != nil {
@@ -312,8 +309,7 @@ func (p *PushScan) sightingOf(cmd *packp.Command, commit plumbing.Hash, f pathFi
 	return model.SecretSighting{CommitSHA: commit.String(), FilePath: f.Path, Ref: cmd.Name.String(), ActorID: p.pusherID}
 }
 
-// noteClosed records a sighting of a closed alert's value. At check time the push may still be refused, so only the
-// location is added; the scan after the push adds the event.
+// At check time the push may still be refused, so only the location is added; the scan after the push adds the event.
 func (p *PushScan) noteClosed(ctx context.Context, f pathFinding, sg model.SecretSighting, kind string) error {
 	if kind == model.SecretEventBlocked {
 		if sg.CommitSHA == plumbing.ZeroHash.String() {
@@ -427,8 +423,7 @@ func (p *PushScan) walk() {
 	}
 }
 
-// scanCommits scans the commits not yet scanned, in order, until the budget or a scanner failure ends it; what it
-// did not reach is left for PostReceive.
+// What the budget or a scanner failure keeps it from reaching is left for PostReceive.
 func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) {
 	for _, c := range commits {
 		if p.scanned[c.Hash] {
@@ -460,7 +455,7 @@ func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 	return p.scanTree(ctx, c.Hash, tree, bases, "")
 }
 
-// scanTree scans the blobs tree adds over bases, the same trees one level down in the commit's parents.
+// bases are the same directory's trees in the commit's parents.
 func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *object.Tree, bases []*object.Tree, prefix string) bool {
 	known := make(map[plumbing.Hash]bool)
 	for _, b := range bases {
@@ -653,7 +648,6 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 	p.notifyReached(ctx, blocked)
 }
 
-// blockedBeforeRecording returns the blocked alerts whose value the applied commits carry: a ref is about to reach them.
 func (p *PushScan) blockedBeforeRecording(ctx context.Context, applied []*object.Commit) []model.SecretScanAlert {
 	if p.svc.notifier == nil {
 		return nil
@@ -675,8 +669,7 @@ func (p *PushScan) blockedBeforeRecording(ctx context.Context, applied []*object
 	return alerts
 }
 
-// notifyReached tells repository admins about each alert that was blocked before this push and a ref now reaches; it
-// is the first time they hear of it, since a blocked push notifies no one.
+// This is the first time admins hear of these alerts, since a blocked push notifies no one.
 func (p *PushScan) notifyReached(ctx context.Context, was []model.SecretScanAlert) {
 	for i := range was {
 		now, err := p.svc.alerts.Get(ctx, p.repo.ID, was[i].Number)

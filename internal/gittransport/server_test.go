@@ -29,9 +29,8 @@ var (
 	topicRef = plumbing.NewBranchReferenceName("topic")
 )
 
-// pushRepo is a bare repo with main at base. web is a commit on base that no
-// ref points at: what a merge or web edit writes after a client read main.
-// pack carries pushed, the client's commit on base, which the repo lacks.
+// web is a commit on base that no ref points at: what a merge or web edit writes after a client read main. pack carries
+// pushed, the client's commit on base, which the repo lacks.
 type pushRepo struct {
 	dir               string
 	repo              *gogit.Repository
@@ -77,8 +76,6 @@ func (r *pushRepo) get(t *testing.T, name plumbing.ReferenceName) plumbing.Hash 
 	return ref.Hash()
 }
 
-// advertise opens a receive-pack session that vets refs with vet, which may be
-// nil, and sends the ref advertisement.
 func (r *pushRepo) advertise(t *testing.T, vet func(*packp.Command) error) transport.ReceivePackSession {
 	t.Helper()
 	ep, err := transport.NewEndpoint("/")
@@ -95,7 +92,6 @@ func (r *pushRepo) advertise(t *testing.T, vet func(*packp.Command) error) trans
 	return sess
 }
 
-// request is a push of cmds and the pack, without report-status.
 func (r *pushRepo) request(cmds ...*packp.Command) *packp.ReferenceUpdateRequest {
 	req := packp.NewReferenceUpdateRequest()
 	req.Commands = cmds
@@ -103,7 +99,7 @@ func (r *pushRepo) request(cmds ...*packp.Command) *packp.ReferenceUpdateRequest
 	return req
 }
 
-// receive sends cmds and the pack; it may run off the test goroutine.
+// May run off the test goroutine.
 func (r *pushRepo) receive(sess transport.ReceivePackSession, cmds ...*packp.Command) (*packp.ReportStatus, error) {
 	req := r.request(cmds...)
 	_ = req.Capabilities.Set(capability.ReportStatus)
@@ -407,7 +403,6 @@ func (s idleStream) Read([]byte) (int, error) {
 
 func (idleStream) Close() error { return nil }
 
-// git sends no pack when every command is a delete.
 func TestNewServer_DeleteOnly_ReadsNoPack(t *testing.T) {
 	for _, tc := range []struct {
 		name string

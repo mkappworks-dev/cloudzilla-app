@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for PullStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"slices"
@@ -12,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedPullDeps seeds an owner user and repo, returning the pull store,
-// repo ID, and owner ID for use in pull request tests.
 func seedPullDeps(t *testing.T) (*store.PullStore, int64, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -23,8 +19,6 @@ func seedPullDeps(t *testing.T) (*store.PullStore, int64, int64) {
 	return store.NewPullStore(db), repoID, ownerID
 }
 
-// TestPullStore_Create_AssignsIDAndNumber verifies that Create inserts a pull request,
-// assigns a non-zero database ID, and assigns a repo-scoped sequential number.
 func TestPullStore_Create_AssignsIDAndNumber(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 
@@ -48,8 +42,6 @@ func TestPullStore_Create_AssignsIDAndNumber(t *testing.T) {
 	}
 }
 
-// TestPullStore_GetByNumber_ReturnsCorrectPR verifies that GetByNumber finds a pull
-// request by its repo-scoped number after creation.
 func TestPullStore_GetByNumber_ReturnsCorrectPR(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 
@@ -77,8 +69,6 @@ func TestPullStore_GetByNumber_ReturnsCorrectPR(t *testing.T) {
 	}
 }
 
-// TestPullStore_GetByNumber_Unknown_Error verifies that GetByNumber returns an error
-// when no pull request with the given number exists in the repository.
 func TestPullStore_GetByNumber_Unknown_Error(t *testing.T) {
 	ps, repoID, _ := seedPullDeps(t)
 
@@ -88,8 +78,6 @@ func TestPullStore_GetByNumber_Unknown_Error(t *testing.T) {
 	}
 }
 
-// TestPullStore_UpdateState_Closed verifies that UpdateState transitions an open pull
-// request to the closed state and persists the change in the database.
 func TestPullStore_UpdateState_Closed(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 
@@ -118,8 +106,6 @@ func TestPullStore_UpdateState_Closed(t *testing.T) {
 	}
 }
 
-// TestPullStore_SetDraft_True verifies that SetDraft can mark a non-draft pull
-// request as a draft and the flag is persisted.
 func TestPullStore_SetDraft_True(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 
@@ -149,8 +135,6 @@ func TestPullStore_SetDraft_True(t *testing.T) {
 	}
 }
 
-// TestPullStore_ListOpen_ReturnsOpenPRs verifies that ListOpen returns only open pull
-// requests for a repository, excluding merged or closed ones.
 func TestPullStore_ListOpen_ReturnsOpenPRs(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 
@@ -189,7 +173,6 @@ func TestPullStore_ListOpen_ReturnsOpenPRs(t *testing.T) {
 			t.Errorf("ListOpen must return only open PRs, got state %q", pr.State)
 		}
 	}
-	// The open PR must be in the results.
 	found := false
 	for _, pr := range prs {
 		if pr.ID == open.ID {
@@ -201,10 +184,7 @@ func TestPullStore_ListOpen_ReturnsOpenPRs(t *testing.T) {
 	}
 }
 
-// TestPullStore_ListLinkedToIssue_ReturnsMatchingPRs verifies that
-// ListLinkedToIssue returns the PRs explicitly linked to an issue via the
-// pull_issue_links table, and excludes PRs that are not linked. (Explicit
-// links are distinct from #N references parsed out of a PR body.)
+// Explicit links (pull_issue_links) are distinct from #N references parsed out of a PR body.
 func TestPullStore_ListLinkedToIssue_ReturnsMatchingPRs(t *testing.T) {
 	ps, repoID, ownerID := seedPullDeps(t)
 	ctx := context.Background()

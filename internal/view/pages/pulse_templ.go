@@ -26,7 +26,7 @@ func peakOf(values []int) int {
 	return peak
 }
 
-// hasActivity is false for a window with no events; an all-zero chart draws only a flat baseline that reads as broken.
+// An all-zero chart draws only a flat baseline that reads as broken.
 func hasActivity(chart []int) bool {
 	for _, n := range chart {
 		if n > 0 {
@@ -36,7 +36,7 @@ func hasActivity(chart []int) bool {
 	return false
 }
 
-// zeroMuted drops a count's accent when it is 0, so "0 closed" doesn't read as a red alert.
+// Without the accent, "0 closed" doesn't read as a red alert.
 func zeroMuted(count int, accent string) string {
 	if count == 0 {
 		return "text-muted-foreground"
@@ -44,7 +44,7 @@ func zeroMuted(count int, accent string) string {
 	return accent
 }
 
-// statText formats a count; a negative one means the card has no such row and renders empty.
+// A negative count means the card has no such row.
 func statText(n int) string {
 	if n < 0 {
 		return ""

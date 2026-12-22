@@ -1,7 +1,5 @@
 package handler_test
 
-// Router-level tests for avatar upload and serving. They require TEST_DATABASE_DSN.
-
 import (
 	"bytes"
 	"context"
@@ -72,8 +70,6 @@ func avatarPNG(t *testing.T, c color.Color) []byte {
 	return buf.Bytes()
 }
 
-// multipartBody builds a form with the file under "avatar", declared with the
-// given filename and Content-Type, plus any extra fields.
 func multipartBody(t *testing.T, filename, contentType string, data []byte, fields map[string]string) (*bytes.Buffer, string) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -414,7 +410,6 @@ func TestAvatar_RendersOnIdentitySurfaces(t *testing.T) {
 	assertContains(t, e.page(t, "/orgs/"+org.Name+"/settings", user.token), orgSrc)
 	assertContains(t, e.page(t, "/organizations", user.token), orgSrc)
 
-	// The other user has none and keeps initials.
 	if strings.Contains(e.page(t, "/"+other.name, other.token), `src="/avatars/user/`+strconv.FormatInt(other.id, 10)) {
 		t.Error("a user without an avatar rendered an image")
 	}
@@ -483,7 +478,6 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	assertContains(t, e.page(t, repoPath+"/discussions", viewer.token), commenterSrc)
 	assertContains(t, e.page(t, "/gists", viewer.token), authorSrc)
 
-	// The htmx comment fragment carries the new comment's avatar too.
 	form := strings.NewReader("body=more")
 	req := httptest.NewRequest(http.MethodPost, "/api/repos"+repoPath+"/issues/"+strconv.Itoa(issue.Number)+"/comments", form)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -496,7 +490,6 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	}
 	assertContains(t, rr.Body.String(), commenterSrc)
 
-	// So does the htmx discussion reply fragment.
 	req = httptest.NewRequest(http.MethodPost, "/api/repos"+repoPath+"/discussions/"+strconv.Itoa(discussion.Number)+"/replies", strings.NewReader("body=me+too"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+commenter.token)

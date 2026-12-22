@@ -16,7 +16,6 @@ import (
 // BranchSortName orders the branches page by name; any other sort is by last commit, newest first.
 const BranchSortName = "name"
 
-// BranchRow is one row of the branches page: the branch, its tip commit and its divergence from the default branch.
 // A default row has no counts; HasCounts is false when they couldn't be read.
 type BranchRow struct {
 	Name, Hash      string
@@ -31,7 +30,7 @@ type BranchRow struct {
 	HasCounts       bool
 }
 
-// BranchPage is one page of ListBranchPage. Page is the page shown, the last one when the one asked for is past the end.
+// Page is the page shown, the last one when the one asked for is past the end.
 type BranchPage struct {
 	Rows  []BranchRow
 	Total int
@@ -43,8 +42,7 @@ type tipCommit struct {
 	when, committed                  time.Time
 }
 
-// ListBranchPage filters the branches by a case-insensitive substring of their name, sorts them (default branch first),
-// and returns one page of rows. Only the page's rows are compared with the default branch.
+// Only the page's rows are compared with the default branch.
 func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defaultBranch, query, sort string, page, pageSize int) (*BranchPage, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -136,7 +134,7 @@ func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defau
 	return out, nil
 }
 
-// tipCommit reads a branch tip's summary, cached by hash so that sorting by date reads each tip once.
+// Cached by hash so that sorting by date reads each tip once.
 func (s *CodeService) tipCommit(repo *gogit.Repository, h plumbing.Hash) (tipCommit, error) {
 	if t, ok := s.tips.get(h); ok {
 		return t, nil

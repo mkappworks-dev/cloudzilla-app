@@ -85,7 +85,6 @@ func TestPullStore_ReadyAndCIFilters(t *testing.T) {
 			}
 		})
 	}
-	// Ready leaves drafts out, and merged stays out of ready.
 	if got := involving(store.ListFilter{State: "ready", Sort: "oldest"}); !reflect.DeepEqual(got, []int64{passing, failing, errored, pending, noChecks}) {
 		t.Errorf("account ready = %v", got)
 	}

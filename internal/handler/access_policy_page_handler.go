@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageAdminAccessPolicies renders GET /admin/access-policies.
 func (h *Handler) PageAdminAccessPolicies(w http.ResponseWriter, r *http.Request) {
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	frag, err := h.ipAllowlistFrag(r.Context(), r)

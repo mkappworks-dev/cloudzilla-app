@@ -17,7 +17,7 @@ type FollowEntry struct {
 	FollowedAt time.Time
 }
 
-// FollowPage is one page of a followers or following list. Page is clamped to [1, TotalPages].
+// Page is clamped to [1, TotalPages].
 type FollowPage struct {
 	Entries    []FollowEntry
 	Page       int

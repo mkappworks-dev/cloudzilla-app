@@ -18,8 +18,6 @@ import (
 
 const afterPushTimeout = 5 * time.Minute
 
-// PushService runs what follows a ref update that reached a branch, whether by
-// git push or by a commit made in the browser.
 type PushService struct {
 	repos   *RepoService
 	code    *CodeService
@@ -33,13 +31,11 @@ type PushService struct {
 	pushes  *PushMirrorService
 }
 
-// WithWorkflowRuns makes a push create workflow Runs.
 func (s *PushService) WithWorkflowRuns(r *WorkflowRunService) *PushService {
 	s.runs = r
 	return s
 }
 
-// WithPushMirrors makes a push queue the repo's push mirrors.
 func (s *PushService) WithPushMirrors(p *PushMirrorService) *PushService {
 	s.pushes = p
 	return s
@@ -49,17 +45,14 @@ func NewPushService(repos *RepoService, code *CodeService, webhook *WebhookServi
 	return &PushService{repos: repos, code: code, webhook: webhook, events: events, closer: closer, index: index, deps: deps}
 }
 
-// WithSecretScan enables the scan after the push; it also covers AfterWebCommit.
+// Also covers AfterWebCommit.
 func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 	s.secrets = scan
 	return s
 }
 
-// AfterPush fires the push webhooks and records activity, closes issues named by
-// pushed commits, ingests stats, re-indexes code and parses dependencies, each in
-// the background. commands must be only the refs that applied. An actor with no
-// Username (a deploy key) records no activity and closes no issues. scan is the push's secret scan, or nil when
-// there is none to finish.
+// commands must be only the refs that applied. An actor with no Username (a deploy key) records no activity and closes
+// no issues. scan is nil when there is none to finish.
 func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan) {
 	if scan != nil {
 		concurrency.Go("secret_scan.post_receive", func() {
@@ -127,7 +120,6 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 	})
 }
 
-// AfterWebCommit runs AfterPush for the branch a commit made in the browser moved.
 func (s *PushService) AfterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate) {
 	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
@@ -151,8 +143,6 @@ const (
 	pushPayloadWalkCap   = 2048
 )
 
-// dispatchRefWebhooks sends a push event per updated branch, and a create or delete event per branch or tag the
-// push made or removed.
 func (s *PushService) dispatchRefWebhooks(repo model.Repository, gitRepo *gogit.Repository, pusher string, commands []*packp.Command) {
 	for _, cmd := range commands {
 		refType := ""
@@ -185,7 +175,6 @@ func (s *PushService) dispatchRefWebhooks(repo model.Repository, gitRepo *gogit.
 	}
 }
 
-// PushRefOf describes cmd for a push payload, walking at most pushPayloadWalkCap of the commits it added.
 func PushRefOf(gitRepo *gogit.Repository, cmd *packp.Command) PushRef {
 	ref := PushRef{Ref: cmd.Name.String(), Before: cmd.Old.String(), After: cmd.New.String(), Created: cmd.Action() == packp.Create}
 	if gitRepo == nil {
@@ -213,8 +202,7 @@ func PushRefOf(gitRepo *gogit.Repository, cmd *packp.Command) PushRef {
 	return ref
 }
 
-// dispatchSynchronize sends pull_request synchronize to the base repository of every open pull request whose head
-// branch the push moved, in this repository or in another one it is a fork of.
+// The base repository may be this one or another one it is a fork of.
 func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
 	for _, cmd := range commands {
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {

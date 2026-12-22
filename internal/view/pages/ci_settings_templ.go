@@ -14,7 +14,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// ciToggleCard is the repo's CI switch. Flipping it posts at once and reloads, so the warning below it is always true.
+// Flipping the switch posts at once and reloads, so the warning below it is always true.
 func ciToggleCard(d view.CISettings) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

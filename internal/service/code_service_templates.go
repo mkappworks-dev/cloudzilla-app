@@ -13,7 +13,6 @@ import (
 
 var reSlugDisallowed = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
 
-// IssueTemplate is one Markdown issue template, with its GitHub-style front matter parsed out of Body.
 type IssueTemplate struct {
 	Slug  string // URL-safe key: filename without .md extension
 	Name  string // front matter name, else the filename with dashes and underscores as spaces
@@ -28,12 +27,10 @@ type IssueTemplate struct {
 // prTemplateDirs are searched in order, the way GitHub, Gitea and Forgejo look; "" is the repository root.
 var prTemplateDirs = []string{".github", "", "docs", ".gitea", ".forgejo"}
 
-// templateName converts a filename to a display name.
-// "bug_report.md" → "bug report", "feature-request.md" → "feature request"
 func templateName(filename string) string {
 	name := strings.TrimSuffix(filename, ".md")
 	if name == filename {
-		return name // no .md suffix — return as-is
+		return name
 	}
 	name = strings.ReplaceAll(name, "-", " ")
 	name = strings.ReplaceAll(name, "_", " ")
@@ -85,8 +82,6 @@ func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, de
 	return nil, nil
 }
 
-// IssueTemplateConfig is .github/ISSUE_TEMPLATE/config.yml: whether the chooser offers a blank issue, and links to
-// other places to ask.
 type IssueTemplateConfig struct {
 	BlankIssuesEnabled bool
 	ContactLinks       []IssueContactLink
@@ -192,7 +187,6 @@ func isRegularFile(e *object.TreeEntry) bool {
 	return e.Mode == filemode.Regular || e.Mode == filemode.Executable
 }
 
-// fileFold finds a regular file in tree by case-insensitive name.
 func fileFold(tree *object.Tree, name string) *object.TreeEntry {
 	for i := range tree.Entries {
 		if e := &tree.Entries[i]; isRegularFile(e) && strings.EqualFold(e.Name, name) {
@@ -202,7 +196,6 @@ func fileFold(tree *object.Tree, name string) *object.TreeEntry {
 	return nil
 }
 
-// subtreeFold finds a directory in tree by case-insensitive name.
 func subtreeFold(tree *object.Tree, name string) *object.Tree {
 	for i := range tree.Entries {
 		if e := &tree.Entries[i]; e.Mode == filemode.Dir && strings.EqualFold(e.Name, name) {
@@ -253,8 +246,7 @@ func (l *stringList) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// parseIssueTemplate splits front matter off content. Front matter that is unclosed or not valid YAML is
-// left in Body, so a template is never silently cut short.
+// Front matter that is unclosed or not valid YAML is left in Body, so a template is never silently cut short.
 func parseIssueTemplate(filename, content string) IssueTemplate {
 	t := IssueTemplate{Name: templateName(filename), Body: content}
 	meta, body, ok := splitFrontMatter(content)
@@ -276,7 +268,6 @@ func parseIssueTemplate(filename, content string) IssueTemplate {
 	return t
 }
 
-// splitFrontMatter returns the text between a leading "---" line and the next "---" line, and what follows it.
 func splitFrontMatter(content string) (meta, body string, ok bool) {
 	first, rest, found := strings.Cut(content, "\n")
 	if !found || strings.TrimRight(first, " \t\r") != "---" {

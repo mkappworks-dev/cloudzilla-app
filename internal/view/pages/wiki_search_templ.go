@@ -20,7 +20,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// wikiSlugDiffers is false when the slug is just the title with spaces as hyphens, so the result needn't repeat it.
+// When the slug is just the title with spaces as hyphens, the result needn't repeat it.
 func wikiSlugDiffers(slug, title string) bool {
 	return !strings.EqualFold(slug, strings.ReplaceAll(strings.TrimSpace(title), " ", "-"))
 }

@@ -22,26 +22,22 @@ type contextKey string
 
 const claimsKey contextKey = "claims"
 
-// Claims holds the authenticated user's identity extracted from a JWT, PAT or OAuth-app token.
 type Claims struct {
 	UserID       int64
 	Username     string
 	IsSuperadmin bool
 	// Scoped marks a token (an OAuth-app token or a PAT) limited to Scopes.
 	// Sessions are unscoped and act with the user's full access.
-	Scoped bool
-	Scopes []string
-	// SessionVersion is the user's session version when a session JWT was issued.
+	Scoped         bool
+	Scopes         []string
 	SessionVersion int
-	// PAT marks a personal access token, named TokenName. A token with Targets
-	// is limited to those repositories and organizations; see TargetAllows.
+	// A PAT with Targets is limited to those repositories and organizations; see TargetAllows.
 	PAT       bool
 	TokenName string
 	Targets   []string
 }
 
-// SessionStates reports a user's current session state; bumping the version
-// ends every session JWT issued before. Implemented by UserService.
+// Bumping the version ends every session JWT issued before.
 type SessionStates interface {
 	SessionState(ctx context.Context, userID int64) (model.SessionState, error)
 }
@@ -82,31 +78,26 @@ func (o authOptions) sessionLive(ctx context.Context, c Claims) (Claims, bool) {
 	return c, true
 }
 
-// HasScope reports whether the credential grants scope. Unscoped credentials grant every scope.
 func (c Claims) HasScope(scope string) bool {
 	return !c.Scoped || slices.Contains(c.Scopes, scope)
 }
 
-// PATValidator is implemented by AccessTokenService. Defined here to avoid import cycle.
-// PATValidator validates a raw personal access token and returns the associated user ID.
+// Defined here to avoid an import cycle.
 type PATValidator interface {
 	Validate(ctx context.Context, rawToken string) (*model.AccessToken, *model.User, error)
 	UpdateLastUsed(ctx context.Context, tokenID int64) error
 }
 
-// SignedRequestVerifier is implemented by AccessTokenService: it checks the
-// signature a token bound to a key needs on every request.
+// Checks the signature a token bound to a key needs on every request.
 type SignedRequestVerifier interface {
 	VerifySignedRequest(ctx context.Context, token *model.AccessToken, req model.SignedRequest) error
 }
 
-// OAuthTokenResolver resolves a raw OAuth-app bearer token to its user and granted scopes.
-// Implemented by OAuthAppService; defined here to avoid import cycle.
+// Defined here to avoid an import cycle.
 type OAuthTokenResolver interface {
 	ResolveOAuthToken(ctx context.Context, rawToken string) (*model.User, []string, error)
 }
 
-// ClaimsFromContext extracts the authenticated user claims from a request context.
 func ClaimsFromContext(ctx context.Context) (Claims, bool) {
 	c, ok := ctx.Value(claimsKey).(Claims)
 	return c, ok
@@ -123,8 +114,7 @@ func alreadyAuthenticated(w http.ResponseWriter, r *http.Request, next http.Hand
 	return true
 }
 
-// Auth returns middleware that requires a valid JWT cookie, Bearer token, or PAT.
-// onUnauthorized handles unauthenticated requests (redirect to /login for HTML, JSON 401 for API).
+// onUnauthorized redirects to /login for HTML and answers a JSON 401 for the API.
 func Auth(secret, cookieName string, patValidator PATValidator, oauthResolver OAuthTokenResolver, onUnauthorized http.HandlerFunc, opts ...AuthOption) func(http.Handler) http.Handler {
 	o := applyAuthOptions(opts)
 	return func(next http.Handler) http.Handler {
@@ -156,7 +146,6 @@ func Auth(secret, cookieName string, patValidator PATValidator, oauthResolver OA
 	}
 }
 
-// OptionalAuth returns middleware that reads auth credentials if present but allows unauthenticated requests.
 func OptionalAuth(secret, cookieName string, patValidator PATValidator, oauthResolver OAuthTokenResolver, opts ...AuthOption) func(http.Handler) http.Handler {
 	o := applyAuthOptions(opts)
 	return func(next http.Handler) http.Handler {
@@ -183,7 +172,6 @@ func OptionalAuth(secret, cookieName string, patValidator PATValidator, oauthRes
 	}
 }
 
-// serveOAuth handles r when tokenStr is a live OAuth-app token, reporting whether it did.
 // IsSuperadmin stays false: instance-admin power is never delegated to an app.
 func serveOAuth(w http.ResponseWriter, r *http.Request, next http.Handler, resolver OAuthTokenResolver, tokenStr string) bool {
 	if resolver == nil || strings.HasPrefix(tokenStr, "czp_") || isSessionJWT(r, tokenStr) {
@@ -201,8 +189,7 @@ func serveOAuth(w http.ResponseWriter, r *http.Request, next http.Handler, resol
 	return true
 }
 
-// servePAT handles r when tokenStr is a valid personal access token, reporting
-// whether it did. A token bound to a key must carry its signature.
+// A token bound to a key must carry its signature.
 func servePAT(w http.ResponseWriter, r *http.Request, next http.Handler, v PATValidator, tokenStr string) bool {
 	if v == nil || !strings.HasPrefix(tokenStr, "czp_") {
 		return false
@@ -227,19 +214,15 @@ func servePAT(w http.ResponseWriter, r *http.Request, next http.Handler, v PATVa
 	return true
 }
 
-// PATClaims returns the claims a personal access token carries: its owner's
-// identity, limited to the token's scopes. IsSuperadmin stays false, as for
-// OAuth-app tokens: instance administration is for sessions only.
+// IsSuperadmin stays false, as for OAuth-app tokens: instance administration is for sessions only.
 func PATClaims(t *model.AccessToken, u *model.User) Claims {
 	return Claims{UserID: u.ID, Username: u.Username, Scoped: true, Scopes: t.Scopes, PAT: true, TokenName: t.Name, Targets: t.Targets}
 }
 
 const maxSignedBody = 1 << 20
 
-// signedRequest checks the signature of a request made with token, a token
-// bound to a key; see AccessTokenService.VerifySignedRequest. It hashes the
-// body, so it returns r with the body restored. It fails closed: a validator
-// that can't verify signatures refuses every key-bound token.
+// signedRequest hashes the body, so it returns r with the body restored. It fails closed: a validator that
+// can't verify signatures refuses every key-bound token.
 func signedRequest(r *http.Request, v PATValidator, token *model.AccessToken) (*http.Request, bool) {
 	sv, ok := v.(SignedRequestVerifier)
 	if !ok {
@@ -270,8 +253,7 @@ func signedRequest(r *http.Request, v PATValidator, token *model.AccessToken) (*
 
 const TargetRefusal = "this token isn't allowed for that repository or organization"
 
-// writeAccountSuspended answers a suspended user's token, which must never
-// fall through to anonymous access on optional-auth routes.
+// A suspended user's token must never fall through to anonymous access on optional-auth routes.
 func writeAccountSuspended(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusForbidden)
@@ -285,8 +267,7 @@ func writeSignatureRequired(w http.ResponseWriter) {
 	_, _ = w.Write([]byte(`{"error":"this token needs each request signed with its key"}`))
 }
 
-// serveScoped passes r on with claims, or refuses it when their scopes don't
-// admit r. A refused token is never downgraded to anonymous on optional-auth routes.
+// A refused token is never downgraded to anonymous on optional-auth routes.
 func serveScoped(w http.ResponseWriter, r *http.Request, next http.Handler, claims Claims) {
 	if !ScopeAllows(claims, r) {
 		WriteInsufficientScope(w, RequiredScope(r))
@@ -301,7 +282,6 @@ func serveScoped(w http.ResponseWriter, r *http.Request, next http.Handler, clai
 	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), claimsKey, claims)))
 }
 
-// RequireSuperadmin returns middleware that calls onForbidden if the authenticated user is not a superadmin.
 func RequireSuperadmin(onForbidden http.HandlerFunc) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -353,11 +333,9 @@ func touchLastUsed(v PATValidator, tokenID int64) {
 }
 
 func extractToken(r *http.Request, cookieName string) string {
-	// Check Authorization header first
 	if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
 		return strings.TrimPrefix(auth, "Bearer ")
 	}
-	// Fall back to cookie
 	if cookie, err := r.Cookie(cookieName); err == nil {
 		return cookie.Value
 	}

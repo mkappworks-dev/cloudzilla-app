@@ -8,13 +8,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// EventStore provides database operations for activity feed events.
 type EventStore struct{ db *sql.DB }
 
-// NewEventStore creates an EventStore backed by the given database.
 func NewEventStore(db *sql.DB) *EventStore { return &EventStore{db: db} }
 
-// Record inserts one event row.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	var repoID *int64
 	if e.RepoID != nil {
@@ -35,12 +32,9 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	return nil
 }
 
-// issueInvolvementEvents / pullInvolvementEvents select event IDs for issues
-// and PRs the user ($1) is involved in (author, assignee, requested reviewer,
-// or mentioned). Both restrict results to repositories the user can read, so
-// the personalised feed never surfaces private-repo activity — including raw
-// comment-body snippets — to users without access. ListForFeed and FeedCounts
-// share these fragments so their predicates cannot drift apart.
+// Both restrict results to repositories the user can read, so the personalised feed never surfaces private-repo
+// activity, including raw comment-body snippets, to users without access. ListForFeed and FeedCounts share these
+// fragments so their predicates cannot drift apart.
 var issueInvolvementEvents = `
     SELECT ie.id FROM events ie
     JOIN issues i ON i.repo_id = ie.repo_id AND i.number = (ie.payload->>'number')::int
@@ -66,7 +60,6 @@ var pullInvolvementEvents = `
                       WHERE c.pull_id = p.id AND m.user_id = $1))
       AND ` + readableBy("r", "$1")
 
-// ListForFeed returns limit rows of the user's personalised feed from offset: watched/owned repos plus involved issues and PRs.
 func (s *EventStore) ListForFeed(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.payload, e.created_at
@@ -92,7 +85,6 @@ func (s *EventStore) ListForFeed(ctx context.Context, userID int64, limit, offse
 	return scanEvents(rows)
 }
 
-// ListByRepo returns paginated events for a single repo.
 func (s *EventStore) ListByRepo(ctx context.Context, repoID int64, page, pageSize int) ([]model.Event, error) {
 	offset := (page - 1) * pageSize
 	if offset < 0 {
@@ -111,7 +103,6 @@ func (s *EventStore) ListByRepo(ctx context.Context, repoID int64, page, pageSiz
 	return scanEvents(rows)
 }
 
-// ListByActor returns paginated public-repo events for a single actor.
 // Private-repo events are excluded so this is safe to call from public profile pages.
 func (s *EventStore) ListByActor(ctx context.Context, actorID int64, page, pageSize int) ([]model.Event, error) {
 	offset := (page - 1) * pageSize
@@ -134,8 +125,7 @@ func (s *EventStore) ListByActor(ctx context.Context, actorID int64, page, pageS
 	return scanEvents(rows)
 }
 
-// ListWatching returns limit events from offset in repos the user watches (non-ignoring),
-// excluding private repos the user cannot access.
+// Excludes private repos the user cannot access.
 func (s *EventStore) ListWatching(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.payload, e.created_at
@@ -157,7 +147,6 @@ func (s *EventStore) ListWatching(ctx context.Context, userID int64, limit, offs
 	return scanEvents(rows)
 }
 
-// ListOwnActivity returns limit events from offset that the user performed, across all repos.
 func (s *EventStore) ListOwnActivity(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, created_at
@@ -172,9 +161,8 @@ func (s *EventStore) ListOwnActivity(ctx context.Context, userID int64, limit, o
 	return scanEvents(rows)
 }
 
-// FeedCounts returns the total event count for each activity-feed scope in a
-// single round-trip, keyed "all", "yours", and "watching". The "all" and
-// "watching" predicates mirror ListForFeed and ListWatching respectively.
+// Keyed "all", "yours" and "watching". The "all" and "watching" predicates mirror ListForFeed and ListWatching
+// respectively.
 func (s *EventStore) FeedCounts(ctx context.Context, userID int64) (map[string]int, error) {
 	var all, yours, watching int
 	err := s.db.QueryRowContext(ctx,
@@ -223,7 +211,7 @@ func scanEvents(rows *sql.Rows) ([]model.Event, error) {
 	return events, rows.Err()
 }
 
-// renameEventText relabels the events of repoID; events.payload is left as recorded.
+// events.payload is left as recorded.
 func renameEventText(ctx context.Context, x dbExec, repoID int64, ownerName, repoName string) error {
 	if _, err := x.ExecContext(ctx,
 		`UPDATE events SET owner_name = $2, repo_name = $3

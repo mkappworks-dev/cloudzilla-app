@@ -13,14 +13,13 @@ type fakeDirEntry struct {
 	uac      string
 }
 
-// fakeDir is a directory that answers binds and base-scope searches over
-// one connection, as OpenLDAP and AD do, and records what it was asked.
+// Answers binds and base-scope searches over one connection, as OpenLDAP and AD do, and records what it was asked.
 type fakeDir struct {
 	host, port string
 
 	mu      sync.Mutex
 	entries map[string]*fakeDirEntry
-	// searchCode, when set, answers every search with that resultCode.
+	// When set, answers every search with this resultCode.
 	searchCode byte
 	binds      []string
 	searches   []string

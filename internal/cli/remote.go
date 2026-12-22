@@ -22,7 +22,6 @@ var (
 	nameChars = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 )
 
-// RepoFromRemote reads the origin remote of the checkout containing dir.
 func RepoFromRemote(dir, host string) (Repo, error) {
 	cmd := exec.Command("git", "-C", dir, "remote", "get-url", "origin")
 	var stderr bytes.Buffer
@@ -43,7 +42,6 @@ func RepoFromRemote(dir, host string) (Repo, error) {
 	return ParseRemote(strings.TrimSpace(string(out)), host)
 }
 
-// ParseRemote accepts HTTP(S) and SSH remote URLs and the scp-like user@host:owner/repo form.
 func ParseRemote(remote, host string) (Repo, error) {
 	want, err := url.Parse(NormalizeHost(host))
 	if err != nil || want.Host == "" {
@@ -79,7 +77,6 @@ func ParseRemote(remote, host string) (Repo, error) {
 	return splitRepo(path, remote)
 }
 
-// ParseRepo accepts owner/repo, host/owner/repo or any remote form ParseRemote does.
 func ParseRepo(s, host string) (Repo, error) {
 	s = strings.TrimSpace(s)
 	if strings.Contains(s, "://") || scpRemote.MatchString(s) {
@@ -108,7 +105,7 @@ func splitRepo(path, shown string) (Repo, error) {
 	return Repo{Owner: owner, Name: name}, nil
 }
 
-// hostPort drops the scheme's default port so https://h and https://h:443 compare equal.
+// Drops the scheme's default port so https://h and https://h:443 compare equal.
 func hostPort(u *url.URL) string {
 	h, port := strings.ToLower(u.Hostname()), u.Port()
 	if port == "" || port == "443" && u.Scheme == "https" || port == "80" && u.Scheme == "http" {

@@ -27,14 +27,12 @@ const (
 	fakeToolVersion = "99.0"
 )
 
-// sharedDSN is the test database's DSN; the test is skipped without one.
 func sharedDSN(t *testing.T) string {
 	t.Helper()
 	testutil.OpenTestDB(t)
 	return os.Getenv("TEST_DATABASE_DSN")
 }
 
-// scratchDatabase creates a database next to the test one and returns its DSN. It is dropped when the test ends.
 func scratchDatabase(t *testing.T, migrate bool) string {
 	t.Helper()
 	admin := testutil.OpenTestDB(t)
@@ -60,7 +58,6 @@ func scratchDatabase(t *testing.T, migrate bool) string {
 	return u.String()
 }
 
-// instanceConfig is the slice of config.yaml the backup, restore and seed commands read.
 type instanceConfig struct {
 	dsn, reposRoot, hostKey, storageRoot string
 	s3Bucket                             string
@@ -77,7 +74,6 @@ func newInstanceConfig(t *testing.T, dsn string) instanceConfig {
 	}
 }
 
-// file writes the config and returns its path.
 func (c instanceConfig) file(t *testing.T) string {
 	t.Helper()
 	storage := "  backend: local\n  local:\n    root: " + c.storageRoot + "\n"
@@ -93,7 +89,6 @@ func (c instanceConfig) file(t *testing.T) string {
 	return p
 }
 
-// runAdmin executes cmd against the config at cfgPath and returns what it printed.
 func runAdmin(t *testing.T, cmd *cobra.Command, cfgPath string, stdin io.Reader, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 	prev := cfgFile
@@ -111,7 +106,7 @@ func runAdmin(t *testing.T, cmd *cobra.Command, cfgPath string, stdin io.Reader,
 	return out.String(), errOut.String(), err
 }
 
-// writeTool writes an executable shell script; stand-ins for pg_dump and pg_restore keep these tests independent of a Postgres client install.
+// Stand-ins for pg_dump and pg_restore keep these tests independent of a Postgres client install.
 func writeTool(t *testing.T, name, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
@@ -126,14 +121,13 @@ func fakeDump(t *testing.T) string {
 printf '`+fakeDumpBody+`'`)
 }
 
-// fakeRestore drains the dump it is fed; the restored database stays empty, and the command migrates it afterwards.
+// Drains the dump it is fed; the restored database stays empty, and the command migrates it afterwards.
 func fakeRestore(t *testing.T) string {
 	return writeTool(t, "pg_restore", `[ "$1" = "--version" ] && { echo "pg_restore (PostgreSQL) `+fakeToolVersion+`"; exit 0; }
 cat > /dev/null`)
 }
 
-// requirePgTools skips unless real pg_dump and pg_restore on PATH are at least the test server's major version;
-// CI runners ship older clients, which backup refuses.
+// CI runners ship clients older than the test server, which backup refuses.
 func requirePgTools(t *testing.T) {
 	t.Helper()
 	var versionNum string

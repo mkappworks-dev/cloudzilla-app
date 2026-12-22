@@ -1,7 +1,5 @@
 package router_test
 
-// Registry and generic package paths after an organization rename. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -17,7 +15,6 @@ type renamedOrg struct {
 	img              image
 }
 
-// renamedOrgImage pushes an image to each of the org's packages, then renames the org.
 func (e *registryEnv) renamedOrgImage(t *testing.T) renamedOrg {
 	t.Helper()
 	org := e.newOrg(t)

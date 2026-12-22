@@ -49,7 +49,6 @@ type ConflictFile struct {
 // Unresolvable names the first conflict the browser can't express, empty when there is none.
 type Unresolvable struct{ Path, Cause string }
 
-// PullConflicts is the conflict set of merging base into head, at the tips it was read from.
 type PullConflicts struct {
 	BaseTip, HeadTip plumbing.Hash
 	Files            []ConflictFile
@@ -246,7 +245,6 @@ func readTexts(repo *gogit.Repository, mbHash plumbing.Hash, inMB bool, headHash
 	return mb, head, base, bm || bh || bb, nil
 }
 
-// Choice names how one conflicting path is resolved.
 type Choice string
 
 const (
@@ -256,7 +254,6 @@ const (
 	ChoiceContent Choice = "content" // the supplied text; only for a text conflict
 )
 
-// ConflictResolution settles one path of PullConflicts.
 type ConflictResolution struct {
 	Path    string
 	Choice  Choice
@@ -355,7 +352,6 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName,
 	return RefUpdate{Branch: head, Old: headCommit.Hash, New: newHash}, nil
 }
 
-// applyResolutions writes each resolution into merged, refusing a set that isn't exactly the conflicting files.
 func applyResolutions(repo *gogit.Repository, merged map[string]mergeFile, sides conflictSides, files []ConflictFile, resolutions []ConflictResolution) error {
 	byPath := make(map[string]ConflictResolution, len(resolutions))
 	for _, r := range resolutions {

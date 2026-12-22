@@ -38,12 +38,9 @@ type gitUser struct {
 	ReadOnly bool     // the token's scopes don't admit writing repository content
 }
 
-// resolveGitUser returns the authenticated user for git operations, or nil for an
-// anonymous request. It checks claims first, set by the auth middleware after it
-// enforced token scopes, then HTTP Basic Auth whose password is a PAT (git CLI:
-// username:czp_xxx). Auth never sees a Basic PAT, so its scopes and targets are
-// enforced here: the error says what the token lacks for r. Callers answer
-// it with 403, not 401, because on a 401 git's credential helper erases the token.
+// Claims are set by the auth middleware after it enforced token scopes. Auth never sees a Basic PAT, so its scopes and
+// targets are enforced here: the error says what the token lacks for r. Callers answer it with 403, not 401, because on a
+// 401 git's credential helper erases the token.
 func (h *Handler) resolveGitUser(r *http.Request) (*gitUser, error) {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		return &gitUser{ID: claims.UserID, Username: claims.Username, Targets: claims.Targets, ReadOnly: !middleware.AllowsRepoWrite(claims)}, nil
@@ -127,7 +124,6 @@ func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner,
 	return nil, nil, false
 }
 
-// isUploadPackRequest reports whether r is a fetch: the ref advertisement for upload-pack or the pack request itself.
 func isUploadPackRequest(r *http.Request) bool {
 	switch {
 	case strings.HasSuffix(r.URL.Path, "/info/refs"):
@@ -187,8 +183,7 @@ func gitMovedRedirect(w http.ResponseWriter, r *http.Request, moved *model.Repos
 	http.Redirect(w, r, loc, code)
 }
 
-// gitCanPush answers a push the caller may not make. A reader gets a 403, not a
-// 401, so git's credential helper keeps their credential.
+// A reader gets a 403, not a 401, so git's credential helper keeps their credential.
 func (h *Handler) gitCanPush(w http.ResponseWriter, r *http.Request, repo *model.Repository, gu *gitUser) bool {
 	switch {
 	case gu == nil:
@@ -313,7 +308,6 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 		metrics.GitOp("http", "upload-pack", exchanged, n)
 	}()
 
-	// Handle gzip-encoded bodies
 	body := io.Reader(r.Body)
 	if r.Header.Get("Content-Encoding") == "gzip" {
 		gr, err := gzip.NewReader(body)
@@ -399,7 +393,6 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 		metrics.GitOp("http", "receive-pack", exchanged, n)
 	}()
 
-	// Handle gzip-encoded bodies
 	body := io.ReadCloser(r.Body)
 	if r.Header.Get("Content-Encoding") == "gzip" {
 		gr, err := gzip.NewReader(r.Body)

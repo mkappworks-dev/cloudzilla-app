@@ -33,7 +33,6 @@ func snapshotCard(t *testing.T, db *sql.DB, cardID int64) cardSnapshot {
 	return s
 }
 
-// convertableCard is a titled card with a description, due date, assignee and label.
 func (e *projBoardEnv) convertableCard(t *testing.T, db *sql.DB) (projectID, cardID int64) {
 	t.Helper()
 	p := e.project(t, "board")

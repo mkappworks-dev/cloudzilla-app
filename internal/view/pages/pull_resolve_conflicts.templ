@@ -8,8 +8,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
-// PullResolveConflicts is the in-browser conflict resolver. Its state lives in the Alpine component of
-// static/resolve-conflicts.js, which reads the conflicts from the embedded JSON.
+// Its state lives in the Alpine component of static/resolve-conflicts.js, which reads the conflicts from the embedded JSON.
 templ PullResolveConflicts(data view.PullResolveData) {
 	@layout.Base(data.BasePage, "Resolve conflicts · #"+strconv.Itoa(data.Number)+" · "+data.Owner+"/"+data.RepoName) {
 		@templ.JSONScript("resolver-data", data.Payload)

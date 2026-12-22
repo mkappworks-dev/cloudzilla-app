@@ -28,8 +28,6 @@ var (
 	ErrNoSuchUserEmail              = errors.New("no user has that username and email")
 )
 
-// EmailVerificationService proves a user controls their address with a
-// single-use link sent to it.
 type EmailVerificationService struct {
 	store   *store.EmailVerificationStore
 	users   *store.UserStore
@@ -90,7 +88,6 @@ func (s *EmailVerificationService) notifyAddressChanged(username, oldEmail, newE
 	})
 }
 
-// LinkPending reports whether a live link for userID's current address is out.
 func (s *EmailVerificationService) LinkPending(ctx context.Context, userID int64) (bool, error) {
 	return s.store.LinkPending(ctx, userID)
 }

@@ -32,7 +32,6 @@ func (e mirrorEnv) getMirror(t *testing.T, repoID int64) *model.RepoMirror {
 	return m
 }
 
-// runLoop runs the scheduler until the test ends, then checks it stopped.
 func (e mirrorEnv) runLoop(t *testing.T) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())

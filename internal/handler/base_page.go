@@ -52,9 +52,8 @@ func basePage(r *http.Request, services *service.Services) BasePage {
 	return page
 }
 
-// readableRepo loads a repo for a signed-in viewer. A repo the viewer can't read
-// gets the same 404 as a missing one, so callers must run it before any
-// CanWrite/CanManage 403, or that 403 would confirm a private repo exists.
+// A repo the viewer can't read gets the same 404 as a missing one, so callers must run this before any CanWrite/CanManage
+// 403, or that 403 would confirm a private repo exists.
 func (h *Handler) readableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string, viewerID int64) (*model.Repository, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, &viewerID) {
@@ -64,7 +63,6 @@ func (h *Handler) readableRepo(w http.ResponseWriter, r *http.Request, owner, re
 	return repo, true
 }
 
-// readableRepoPage is readableRepo for pages an anonymous viewer can open.
 func (h *Handler) readableRepoPage(w http.ResponseWriter, r *http.Request, owner, repoName string) (*model.Repository, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {

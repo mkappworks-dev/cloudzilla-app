@@ -66,7 +66,7 @@ type ImportRequest struct {
 	MirrorInterval time.Duration
 }
 
-// ImportJob is a snapshot of one import. It never holds credentials.
+// It never holds credentials.
 type ImportJob struct {
 	ID        string
 	UserID    int64
@@ -92,8 +92,7 @@ type importJob struct {
 	progress *importProgress
 }
 
-// ImportService runs imports in the background. Jobs live in memory: a
-// restart drops imports in flight, and RemoveStaleTemp clears their clones.
+// Jobs live in memory: a restart drops imports in flight, and RemoveStaleTemp clears their clones.
 type ImportService struct {
 	lfs          *LFSService
 	repo         *RepoService
@@ -125,7 +124,6 @@ func (s *ImportService) WithMirrors(m *MirrorService) *ImportService {
 	return s
 }
 
-// WithSecretScans queues a history scan once an import has published its repository.
 func (s *ImportService) WithSecretScans(q secretScanQueue) *ImportService {
 	s.scans = q
 	return s
@@ -291,7 +289,6 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, job *im
 	return nil
 }
 
-// WithLFS makes an import copy the LFS objects its history points to.
 func (s *ImportService) WithLFS(lfs *LFSService) *ImportService {
 	s.lfs = lfs
 	return s
@@ -375,7 +372,6 @@ func (s *ImportService) finish(job *importJob, failure string) {
 	metrics.Imports.WithLabelValues(result).Inc()
 }
 
-// JobCounts reports the jobs not yet finished, by state.
 func (s *ImportService) JobCounts() (queued, running int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

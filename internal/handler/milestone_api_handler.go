@@ -167,7 +167,6 @@ func (h *Handler) UpdateMilestone(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Handle state transitions
 	if req.State == "closed" {
 		m, err := h.Services.Milestone.Close(r.Context(), owner, repoName, number, &claims.UserID)
 		if err != nil {

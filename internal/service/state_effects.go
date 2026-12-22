@@ -7,9 +7,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// StateEffects is the fan-out of a change to an issue or pull request: webhook, notification, activity feed and
-// timeline. The single-item handlers and BulkService both call it, so an action has one implementation. Any part may be
-// nil, which skips its step.
+// The fan-out of a change to an issue or pull request. The single-item handlers and BulkService both call it, so an
+// action has one implementation. Any part may be nil, which skips its step.
 type StateEffects struct {
 	webhooks   *WebhookService
 	notifs     *NotificationService
@@ -21,7 +20,7 @@ func NewStateEffects(webhooks *WebhookService, notifs *NotificationService, acti
 	return &StateEffects{webhooks: webhooks, notifs: notifs, activity: activity, pullEvents: pullEvents}
 }
 
-// IssueStateChanged detaches the fan-out from ctx, which a finished request cancels.
+// Detaches the fan-out from ctx, which a finished request cancels.
 func (e *StateEffects) IssueStateChanged(ctx context.Context, repo *model.Repository, actorID int64, actorName string, issue *model.Issue) {
 	if e == nil {
 		return
@@ -39,8 +38,8 @@ func (e *StateEffects) IssueStateChanged(ctx context.Context, repo *model.Reposi
 	})
 }
 
-// PullStateChanged appends the closed or reopened timeline event before returning, so the redirect shows it, and
-// detaches the rest from ctx.
+// Appends the closed or reopened timeline event before returning, so the redirect shows it, and detaches the rest from
+// ctx.
 func (e *StateEffects) PullStateChanged(ctx context.Context, repo *model.Repository, actorID int64, actorName string, pr *model.PullRequest) {
 	if e == nil {
 		return

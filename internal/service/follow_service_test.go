@@ -18,7 +18,6 @@ type followEnv struct {
 	names []string
 }
 
-// newFollowEnv seeds n users, testuser_<i><suffix>.
 func newFollowEnv(t *testing.T, n int) followEnv {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

@@ -15,15 +15,11 @@ import (
 // the raw driver text, with its constraint name, never reaches a page.
 var ErrUnknownDiscussionCategory = errors.New("unknown discussion category")
 
-// DiscussionStore provides database operations for repository discussions and replies.
 type DiscussionStore struct{ db *sql.DB }
 
-// NewDiscussionStore creates a DiscussionStore backed by the given database.
 func NewDiscussionStore(db *sql.DB) *DiscussionStore { return &DiscussionStore{db: db} }
 
-// ---- Categories ----
-
-// Categories are a fixed, instance-wide set seeded by migration — no runtime create/delete.
+// A fixed, instance-wide set seeded by migration, so there is no runtime create or delete.
 
 func (s *DiscussionStore) ListCategories(ctx context.Context) ([]model.DiscussionCategory, error) {
 	rows, err := s.db.QueryContext(ctx,
@@ -55,9 +51,6 @@ func (s *DiscussionStore) GetCategory(ctx context.Context, id int64) (*model.Dis
 	return &c, err
 }
 
-// ---- Discussions ----
-
-// NextNumber returns the next sequential discussion number for the repo.
 func (s *DiscussionStore) NextNumber(ctx context.Context, repoID int64) (int, error) {
 	var max sql.NullInt64
 	err := s.db.QueryRowContext(ctx,
@@ -91,8 +84,8 @@ func (s *DiscussionStore) Create(ctx context.Context, d *model.Discussion) error
 	return err
 }
 
-// DiscussionListFilter selects one page of a repo's discussions. CategoryID 0 means every category; State is "open",
-// "answered" or "closed", where closed means locked without an answer.
+// CategoryID 0 means every category. State is "open", "answered" or "closed", where closed means locked without
+// an answer.
 type DiscussionListFilter struct {
 	CategoryID int64
 	State      string
@@ -107,8 +100,7 @@ type DiscussionListFilter struct {
 	Offset int
 }
 
-// ListPage returns one page of the repo's discussions and how many match in all. Body is left empty: the list never
-// shows it.
+// Body is left empty: the list never shows it.
 func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f DiscussionListFilter) ([]model.Discussion, int, error) {
 	b := &listBuilder{args: []any{repoID}}
 	where := []string{"d.repo_id = $1", discussionStatePredicate(f.State)}
@@ -176,7 +168,6 @@ func discussionStatePredicate(state string) string {
 	}
 }
 
-// DiscussionCounts tallies a repo's discussions by state across every category, and by category across every state.
 type DiscussionCounts struct {
 	Open, Answered, Closed int
 	ByCategory             map[int64]int
@@ -215,7 +206,7 @@ func (s *DiscussionStore) Counts(ctx context.Context, repoID int64) (DiscussionC
 	return c, rows.Err()
 }
 
-// ReplyStats returns, per discussion, its reply count and its repliers in order of first reply.
+// Repliers are in order of first reply.
 func (s *DiscussionStore) ReplyStats(ctx context.Context, discussionIDs []int64) (map[int64]int, map[int64][]string, error) {
 	counts := map[int64]int{}
 	repliers := map[int64][]string{}
@@ -246,7 +237,6 @@ func (s *DiscussionStore) ReplyStats(ctx context.Context, discussionIDs []int64)
 	return counts, repliers, rows.Err()
 }
 
-// Authors lists who started the repo's discussions, by name, for the list's Author menu.
 func (s *DiscussionStore) Authors(ctx context.Context, repoID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT DISTINCT author_name FROM discussions WHERE repo_id = $1 AND author_name <> '' ORDER BY author_name LIMIT 100`, repoID)
@@ -361,9 +351,7 @@ func (s *DiscussionStore) SetCategory(ctx context.Context, id, categoryID int64)
 	return nil
 }
 
-// ---- Replies ----
-
-// CreateReply also bumps the discussion's updated_at, so sort:updated means last activity.
+// Also bumps the discussion's updated_at, so sort:updated means last activity.
 func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.DiscussionReply) error {
 	return s.db.QueryRowContext(ctx,
 		`WITH r AS (
@@ -378,7 +366,7 @@ func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.Discussi
 	).Scan(&reply.ID, &reply.CreatedAt, &reply.UpdatedAt)
 }
 
-// GetReply returns a reply by id, or nil when there is none.
+// Nil when there is no such reply.
 func (s *DiscussionStore) GetReply(ctx context.Context, id int64) (*model.DiscussionReply, error) {
 	var r model.DiscussionReply
 	err := s.db.QueryRowContext(ctx,

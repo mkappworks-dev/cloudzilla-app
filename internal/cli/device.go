@@ -21,14 +21,12 @@ var (
 	ErrDeviceInvalidGrant    = errors.New("the login code is no longer valid; run `cz auth login` again")
 )
 
-// deviceScopes is what the browser flow may request; repo:admin is deliberately absent
-// because the server refuses it for device logins.
+// repo:admin is deliberately absent because the server refuses it for device logins.
 var deviceScopes = []string{"repo:read", "repo:write", "issues:write", "pulls:write", "packages:read", "packages:write"}
 
 const defaultDeviceScope = "repo:write"
 
-// ValidateDeviceScopes splits space-separated values, drops duplicates and refuses
-// anything the server would reject, so the user sees why before any request.
+// Refuses anything the server would reject, so the user sees why before any request.
 func ValidateDeviceScopes(in []string) ([]string, error) {
 	var out []string
 	seen := map[string]bool{}
@@ -70,7 +68,6 @@ type DeviceCode struct {
 	Interval        int    `json:"interval"`
 }
 
-// Clock lets tests run the poll loop without waiting.
 type Clock interface {
 	Now() time.Time
 	Sleep(ctx context.Context, d time.Duration) error
@@ -113,8 +110,8 @@ func (c *Client) RequestDeviceCode(ctx context.Context, scopes []string, deviceN
 	return &dc, nil
 }
 
-// PollDeviceToken sleeps after each response, never on a fixed ticker: the server enforces
-// the interval from the previous poll and answers an early one with slow_down.
+// Sleeps after each response, never on a fixed ticker: the server enforces the interval from the previous poll and
+// answers an early one with slow_down.
 func (c *Client) PollDeviceToken(ctx context.Context, dc *DeviceCode, clk Clock) (string, error) {
 	interval := time.Duration(dc.Interval) * time.Second
 	if interval <= 0 {
@@ -176,7 +173,7 @@ func (c *Client) PollDeviceToken(ctx context.Context, dc *DeviceCode, clk Clock)
 	}
 }
 
-// postForm skips Client.Do: the device endpoints are unauthenticated, and Do always sends a Bearer header.
+// Skips Client.Do: the device endpoints are unauthenticated, and Do always sends a Bearer header.
 func (c *Client) postForm(ctx context.Context, path string, form url.Values) (*http.Response, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, NormalizeHost(c.Host)+path, strings.NewReader(form.Encode()))
 	if err != nil {

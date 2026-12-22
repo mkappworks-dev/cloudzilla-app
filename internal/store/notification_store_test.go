@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for NotificationStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"slices"
@@ -12,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedNotifDeps seeds a user and repo and returns the notification store,
-// userID, actorID, and repoID for use in notification tests.
 func seedNotifDeps(t *testing.T) (*store.NotificationStore, int64, int64, int64, string, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -25,7 +21,6 @@ func seedNotifDeps(t *testing.T) (*store.NotificationStore, int64, int64, int64,
 	return store.NewNotificationStore(db), userID, actorID, repoID, ownerName, "testrepo_" + suffix
 }
 
-// makeNotif builds a minimal unread notification struct for the given user/actor/repo.
 func makeNotif(userID, actorID, repoID int64, ownerName, repoName string) *model.Notification {
 	return &model.Notification{
 		UserID:    userID,
@@ -39,8 +34,6 @@ func makeNotif(userID, actorID, repoID int64, ownerName, repoName string) *model
 	}
 }
 
-// TestNotificationStore_Create_AssignsID verifies that Create inserts a notification
-// and assigns a non-zero database ID.
 func TestNotificationStore_Create_AssignsID(t *testing.T) {
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
 
@@ -53,8 +46,6 @@ func TestNotificationStore_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestNotificationStore_ListByUser_ReturnsCreated verifies that ListByUser returns
-// the notification we just created.
 func TestNotificationStore_ListByUser_ReturnsCreated(t *testing.T) {
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
 
@@ -72,8 +63,6 @@ func TestNotificationStore_ListByUser_ReturnsCreated(t *testing.T) {
 	}
 }
 
-// TestNotificationStore_CountUnread_IncreasesOnCreate verifies that CountUnread
-// increases after a new unread notification is created for the user.
 func TestNotificationStore_CountUnread_IncreasesOnCreate(t *testing.T) {
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
 
@@ -191,8 +180,6 @@ func TestNotificationStore_CountUnread_RowsWithoutASubjectKindCountEachOnTheirOw
 	}
 }
 
-// TestNotificationStore_MarkRead_DecreasesCount verifies that MarkRead marks a single
-// notification as read, reducing the unread count.
 func TestNotificationStore_MarkRead_DecreasesCount(t *testing.T) {
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
 
@@ -215,12 +202,9 @@ func TestNotificationStore_MarkRead_DecreasesCount(t *testing.T) {
 	}
 }
 
-// TestNotificationStore_MarkAllRead_ZeroCount verifies that MarkAllRead sets all
-// notifications for the user to read, bringing CountUnread to zero.
 func TestNotificationStore_MarkAllRead_ZeroCount(t *testing.T) {
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
 
-	// Seed two unread notifications.
 	for i := range 2 {
 		n := makeNotif(userID, actorID, repoID, owner, repo)
 		n.SubjectID = int64(i + 10)

@@ -9,8 +9,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Google links on an address both sides verified; LDAP and SAML must not
-// follow, since only the IdP operator vouches for the address they assert.
+// Google links on an address both sides verified; LDAP and SAML must not follow, since only the IdP operator vouches
+// for the address they assert.
 func TestFindOrProvisionUser_DoesNotLinkAVerifiedEmail(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

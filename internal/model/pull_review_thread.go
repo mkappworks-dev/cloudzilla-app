@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// PullReviewThread is a line comment and its replies, anchored to one line of a pull request's diff.
 type PullReviewThread struct {
 	ID             int64      `db:"id"              json:"id"`
 	PullID         int64      `db:"pull_id"         json:"pull_id"`

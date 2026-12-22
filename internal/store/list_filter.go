@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// ListFilter narrows and pages a repo's issue or pull request list. Names match case-insensitively.
+// Names match case-insensitively.
 type ListFilter struct {
 	Text        string
 	Author      string
@@ -57,7 +57,7 @@ func (b *listBuilder) arg(v any) string {
 	return "$" + strconv.Itoa(len(b.args))
 }
 
-// where returns the filter's predicates, ANDed by the caller. The table's users row must be aliased "u".
+// The caller ANDs the predicates. The table's users row must be aliased "u".
 func (f ListFilter) where(t listTable, b *listBuilder) []string {
 	a := t.alias
 	var w []string
@@ -134,13 +134,13 @@ func (f ListFilter) orderBy(t listTable) string {
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// escapeLike makes s literal inside a LIKE pattern whose escape character is a backslash.
+// For a LIKE pattern whose escape character is a backslash.
 func escapeLike(s string) string {
 	return likeEscaper.Replace(s)
 }
 
-// ciPredicate matches the combined state CombineStates gives the pull request's head commit: any error or failure is
-// failing, else any pending is pending, else every status passing. "none" is a head with no statuses at all.
+// Mirrors CombineStates on the pull request's head commit: any error or failure is failing, else any pending is
+// pending, else every status passing. "none" is a head with no statuses at all.
 func ciPredicate(ci string) string {
 	const statuses = `FROM commit_statuses cs WHERE cs.repo_id = pr.repo_id AND cs.sha = pr.head_sha`
 	switch ci {

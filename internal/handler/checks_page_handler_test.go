@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for /checks on an Instance with ci.enabled off, where it still lists commit statuses. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"net/http"

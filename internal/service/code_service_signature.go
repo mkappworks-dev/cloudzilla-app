@@ -29,7 +29,6 @@ func (s *CodeService) verifySignatures(ctx context.Context, commits []*object.Co
 	return res
 }
 
-// summarizeCommits is summarizeCommit for a list, with signatures verified in one batch.
 func (s *CodeService) summarizeCommits(ctx context.Context, commits []*object.Commit) []CommitSummary {
 	results := s.verifySignatures(ctx, commits)
 	out := make([]CommitSummary, len(commits))

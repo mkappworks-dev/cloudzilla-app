@@ -16,9 +16,8 @@ import (
 	"strconv"
 )
 
-// LabelChip draws a label pill as a tint of the label's colour over the page, with text that keeps 4.5:1 contrast in
-// both themes. Both themes share the tint; only the text colour differs.
-// A colour that isn't #rgb or #rrggbb gets the neutral muted pill.
+// Both themes share the tint; only the text colour differs, and it keeps 4.5:1 contrast in both. A colour that isn't #rgb
+// or #rrggbb gets the neutral muted pill.
 func LabelChip(name, hex string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -45,7 +44,7 @@ func LabelChip(name, hex string) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(style)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 16, Col: 246}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 15, Col: 246}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -58,7 +57,7 @@ func LabelChip(name, hex string) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 16, Col: 255}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 15, Col: 255}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -76,7 +75,7 @@ func LabelChip(name, hex string) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 18, Col: 174}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 17, Col: 174}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -121,7 +120,6 @@ type labelChipColors struct {
 	darkFg rgb
 }
 
-// labelChipStyle sets the CSS variables LabelChip's classes read.
 func labelChipStyle(hex string) (string, bool) {
 	c, ok := parseLabelHex(hex)
 	if !ok {

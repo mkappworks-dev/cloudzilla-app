@@ -33,7 +33,6 @@ func (c *queryCounter) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.T
 
 func (c *queryCounter) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
-// countingRouter serves the env's repo through a connection that counts every query it sends.
 func (e *actionsEnv) countingRouter(t *testing.T) (http.Handler, *queryCounter) {
 	t.Helper()
 	cfg, err := pgx.ParseConfig(os.Getenv("TEST_DATABASE_DSN"))
@@ -65,7 +64,7 @@ func getVia(h http.Handler, path, token string) string {
 	return rr.Body.String()
 }
 
-// commitsOnMain adds n commits to main and returns every commit on it, newest first.
+// Returns every commit on main, newest first.
 func (e *actionsEnv) commitsOnMain(t *testing.T, n int) []string {
 	t.Helper()
 	code := service.NewCodeService(config.GitConfig{ReposRoot: filepath.Dir(filepath.Dir(e.r.gitDir))})
@@ -85,7 +84,6 @@ func (e *actionsEnv) commitsOnMain(t *testing.T, n int) []string {
 	return shas
 }
 
-// reportOnRun posts a status per SHA owned by the env's first Run.
 func (e *actionsEnv) reportOnRun(t *testing.T, state model.CommitStatusState, shas ...string) {
 	t.Helper()
 	var runID int64

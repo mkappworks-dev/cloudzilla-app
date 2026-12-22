@@ -9,15 +9,14 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// AlertVariant controls the visual treatment of an Alert banner.
 type AlertVariant string
 
 const (
-	AlertDefault     AlertVariant = "default"     // neutral, card-toned
-	AlertInfo        AlertVariant = "info"        // accent/primary tint, for informational notes
-	AlertSuccess     AlertVariant = "success"     // green tint
-	AlertWarning     AlertVariant = "warning"     // amber tint
-	AlertDestructive AlertVariant = "destructive" // red tint, for errors
+	AlertDefault     AlertVariant = "default"
+	AlertInfo        AlertVariant = "info"
+	AlertSuccess     AlertVariant = "success"
+	AlertWarning     AlertVariant = "warning"
+	AlertDestructive AlertVariant = "destructive"
 )
 
 func alertVariantClass(v AlertVariant) string {
@@ -35,25 +34,7 @@ func alertVariantClass(v AlertVariant) string {
 	}
 }
 
-// Alert renders a banner with a colored border + tinted background, used for
-// inline status messages (errors, warnings, success confirmations, tips).
-//
-// Compose with AlertTitle and AlertDescription, plus an optional leading icon.
-// The leading icon should be the first child and is automatically positioned
-// via the `[&>svg]:absolute` selector on the wrapper.
-//
-// Example:
-//
-//	@components.Alert(components.AlertDestructive) {
-//	  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-//	       stroke-width="2" aria-hidden="true" focusable="false">
-//	    <circle cx="12" cy="12" r="10"></circle>
-//	    <line x1="12" y1="8" x2="12" y2="12"></line>
-//	    <line x1="12" y1="16" x2="12.01" y2="16"></line>
-//	  </svg>
-//	  @components.AlertTitle() { "Merge blocked" }
-//	  @components.AlertDescription() { "There are conflicts in 3 files." }
-//	}
+// An optional leading icon must be the first child; `[&>svg]:absolute` positions it.
 func Alert(variant AlertVariant) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -124,7 +105,6 @@ func Alert(variant AlertVariant) templ.Component {
 	})
 }
 
-// AlertTitle is the bold heading line of an Alert.
 func AlertTitle() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -159,8 +139,6 @@ func AlertTitle() templ.Component {
 	})
 }
 
-// AlertDescription is the body text of an Alert. Renders at small size with
-// relaxed line height so multi-line content is readable.
 func AlertDescription() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

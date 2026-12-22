@@ -33,9 +33,7 @@ func isWikiName(name string) bool {
 	return strings.HasSuffix(strings.ToLower(name), wikiSuffix)
 }
 
-// ValidateRepoName is ValidateName plus the names a new repo may not take.
-// Git access keeps using ValidateName: repos created before the reservation
-// still need to be reachable.
+// Git access keeps using ValidateName: repos created before the reservation still need to be reachable.
 func ValidateRepoName(name string) error {
 	if err := ValidateName(name); err != nil {
 		return err

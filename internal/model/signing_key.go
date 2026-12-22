@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// GPGKey is an armored OpenPGP public key registered to sign commits.
 type GPGKey struct {
 	ID          int64       `db:"id"          json:"id"`
 	UserID      int64       `db:"user_id"     json:"user_id"`
@@ -18,7 +17,7 @@ type GPGKey struct {
 	Emails      []string    `db:"-"           json:"emails"`
 }
 
-// GPGSubkey is a subkey of a GPGKey; only those with CanSign verify commits.
+// Only subkeys with CanSign verify commits.
 type GPGSubkey struct {
 	ID          int64      `db:"id"          json:"id"`
 	GPGKeyID    int64      `db:"gpg_key_id"  json:"-"`
@@ -30,7 +29,7 @@ type GPGSubkey struct {
 	RemovedAt   *time.Time `db:"removed_at"  json:"removed_at"`
 }
 
-// SSHSigningKey is an SSH public key registered to sign commits, separate from the auth keys in ssh_keys.
+// Separate from the auth keys in ssh_keys.
 type SSHSigningKey struct {
 	ID          int64      `db:"id"          json:"id"`
 	UserID      int64      `db:"user_id"     json:"user_id"`
@@ -49,7 +48,7 @@ const (
 	SigningKeyRevoked = "revoked"
 )
 
-// SigningKeyStatus is revoked over removed over active: revocation is final and shows whatever else happened.
+// Revoked over removed over active: revocation is final and shows whatever else happened.
 func SigningKeyStatus(removedAt, revokedAt *time.Time) string {
 	switch {
 	case revokedAt != nil:

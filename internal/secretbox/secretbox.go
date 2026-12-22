@@ -1,5 +1,5 @@
-// Package secretbox encrypts secrets the server must read back later, such
-// as a mirror's upstream token, under security.secret_key.
+// Package secretbox encrypts secrets the server must read back later, such as a mirror's upstream token, under
+// security.secret_key.
 package secretbox
 
 import (
@@ -12,25 +12,22 @@ import (
 	"fmt"
 )
 
-// MinKeyLen is the shortest security.secret_key accepted.
 const MinKeyLen = 32
 
 const version1 byte = 0x01
 
 var (
-	// ErrNoKey means security.secret_key is not set.
 	ErrNoKey = errors.New("security.secret_key is not set")
-	// ErrUndecryptable covers a wrong key, a wrong purpose, tampering and
-	// unknown formats alike, so callers can't tell them apart.
+	// Covers a wrong key, a wrong purpose, tampering and unknown formats alike, so callers can't tell them apart.
 	ErrUndecryptable = errors.New("stored secret can't be decrypted")
 )
 
-// Box seals and opens secrets. A nil *Box is valid and returns ErrNoKey.
+// A nil *Box is valid and returns ErrNoKey.
 type Box struct {
 	key []byte
 }
 
-// New returns nil for an empty key, so the server runs without one.
+// Returns nil for an empty key, so the server runs without one.
 func New(key []byte) (*Box, error) {
 	if len(key) == 0 {
 		return nil, nil
@@ -41,8 +38,7 @@ func New(key []byte) (*Box, error) {
 	return &Box{key: append([]byte(nil), key...)}, nil
 }
 
-// Seal encrypts plaintext for purpose. The result is a version byte, a nonce
-// and the AES-256-GCM ciphertext; purpose is bound as additional data.
+// The result is a version byte, a nonce and the AES-256-GCM ciphertext; purpose is bound as additional data.
 func (b *Box) Seal(purpose string, plaintext []byte) ([]byte, error) {
 	aead, err := b.aead(purpose)
 	if err != nil {
@@ -56,7 +52,6 @@ func (b *Box) Seal(purpose string, plaintext []byte) ([]byte, error) {
 	return aead.Seal(out, out[1:], plaintext, []byte(purpose)), nil
 }
 
-// Open decrypts a value from Seal with the same purpose.
 func (b *Box) Open(purpose string, sealed []byte) ([]byte, error) {
 	aead, err := b.aead(purpose)
 	if err != nil {
@@ -73,8 +68,7 @@ func (b *Box) Open(purpose string, sealed []byte) ([]byte, error) {
 	return plaintext, nil
 }
 
-// aead derives a separate key per purpose, so a leak of one use's key or a
-// cross-purpose oracle can't reach another's secrets.
+// A separate key per purpose, so a leak of one use's key or a cross-purpose oracle can't reach another's secrets.
 func (b *Box) aead(purpose string) (cipher.AEAD, error) {
 	if b == nil {
 		return nil, ErrNoKey

@@ -6,8 +6,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
-// authCardHero is the centered cloud icon + monospace eyebrow + heading block
-// shared by every sign-in / sign-up / verify surface.
 templ authCardHero(eyebrow, heading, sub string) {
 	<div class="text-center mb-6">
 		<a href="/" class="inline-flex" aria-label="Cloudzilla home">
@@ -21,7 +19,6 @@ templ authCardHero(eyebrow, heading, sub string) {
 	</div>
 }
 
-// authGoogleOption is the "or" divider and Google button the sign-in card ends with, for the sign-up cards.
 templ authGoogleOption() {
 	<div class="my-5 flex items-center gap-3 text-[12px] text-muted-foreground">
 		<span class="flex-1 h-px border-t border-border"></span>
@@ -38,7 +35,6 @@ templ authGoogleOption() {
 // components.Input fields on the sign-in and sign-up cards.
 var authPasswordClass = "bg-transparent text-sm shadow-xs focus:outline-solid focus:border-input"
 
-// nextInput carries the post-sign-in return path through a sign-in form.
 templ nextInput(next string) {
 	if next != "" {
 		<input type="hidden" name="next" value={ next }/>

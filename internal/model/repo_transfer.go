@@ -2,8 +2,7 @@ package model
 
 import "time"
 
-// RepoTransfer is a repository offered to another user. It moves only once
-// they accept; the owner and name fields are the repository's current ones.
+// The repository moves only once the recipient accepts; the owner and name fields are its current ones.
 type RepoTransfer struct {
 	ID            int64     `db:"id"           json:"id"`
 	RepoID        int64     `db:"repo_id"      json:"repo_id"`
@@ -19,7 +18,7 @@ type RepoTransfer struct {
 	CreatedAt     time.Time `db:"created_at"   json:"created_at"`
 }
 
-// FullName is owner/repo, what the recipient sees and confirms when accepting.
+// What the recipient sees and confirms when accepting.
 func (t RepoTransfer) FullName() string {
 	return t.OwnerName + "/" + t.RepoName
 }

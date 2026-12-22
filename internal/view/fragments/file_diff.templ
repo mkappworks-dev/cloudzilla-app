@@ -5,9 +5,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// FileDiff renders one file's diff as a bordered card: path and stats header,
-// then its hunks, or a note for a binary or empty diff. A non-empty id is the
-// anchor an outline links to.
+// A non-empty id is the anchor an outline links to.
 templ FileDiff(f service.FileDiff, id string) {
 	<article
 		if id != "" {

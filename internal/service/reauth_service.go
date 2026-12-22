@@ -37,8 +37,7 @@ var (
 	ErrSignInMismatch    = errors.New("that sign-in doesn't confirm this account")
 )
 
-// Confirmation is what the user gave to confirm a sensitive action. OneTimeCode
-// is a code that was emailed, or that a fresh provider sign-in left in the browser.
+// OneTimeCode is a code that was emailed, or that a fresh provider sign-in left in the browser.
 type Confirmation struct {
 	Password    string
 	Code        string
@@ -56,10 +55,8 @@ type Factors struct {
 	Email     bool
 }
 
-// Passwordless reports whether the account confirms without a password or 2FA.
 func (f Factors) Passwordless() bool { return !f.Password && !f.Code }
 
-// None reports whether the account has no way to confirm at all.
 func (f Factors) None() bool {
 	return f.Passwordless() && !f.Directory && f.Provider == "" && !f.Email
 }
@@ -94,8 +91,7 @@ func (s *ReauthService) WithProviderSignIn(states *store.OAuthStateStore, sso *S
 	return s
 }
 
-// Confirm checks c against the factors userID has; see Factors. An account
-// with no way to confirm is refused, never let through.
+// An account with no way to confirm is refused, never let through.
 func (s *ReauthService) Confirm(ctx context.Context, userID int64, c Confirmation) (*model.User, error) {
 	return s.confirm(ctx, userID, c, false)
 }
@@ -144,7 +140,6 @@ func (s *ReauthService) confirm(ctx context.Context, userID int64, c Confirmatio
 	return u, nil
 }
 
-// Factors reports what userID confirms sensitive actions with.
 func (s *ReauthService) Factors(ctx context.Context, userID int64) (Factors, error) {
 	u, err := s.users.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -180,9 +175,8 @@ func (s *ReauthService) factorsOf(ctx context.Context, u *model.User) (Factors, 
 	return f, ssoID, nil
 }
 
-// SendEmailCode mails userID a one-time code to confirm a sensitive action
-// with, when the account has no password or 2FA. The code replaces any earlier
-// one; codes go out at most once a minute and five times an hour.
+// For accounts with no password or 2FA. The code replaces any earlier one; codes go out at most once a minute and five
+// times an hour.
 func (s *ReauthService) SendEmailCode(ctx context.Context, userID int64) error {
 	u, err := s.users.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -236,7 +230,6 @@ func emailCodeMessage(username, code string) (subject, body string) {
 			code, html.EscapeString(username))
 }
 
-// spendOneTimeCode reports whether code is userID's live one-time code, using it up if so.
 func (s *ReauthService) spendOneTimeCode(ctx context.Context, userID int64, code string) (bool, error) {
 	code = strings.TrimSpace(code)
 	hash, err := s.users.LiveReauthCode(ctx, userID)
@@ -249,8 +242,7 @@ func (s *ReauthService) spendOneTimeCode(ctx context.Context, userID int64, code
 	return s.users.SpendReauthCode(ctx, userID, hash)
 }
 
-// BeginProviderSignIn starts a fresh sign-in with provider for userID, an
-// account that confirms that way, and returns the state the provider hands back.
+// Returns the state the provider hands back.
 func (s *ReauthService) BeginProviderSignIn(ctx context.Context, userID int64, provider string) (string, time.Time, error) {
 	f, err := s.Factors(ctx, userID)
 	if err != nil {
@@ -279,7 +271,6 @@ func (s *ReauthService) FinishGoogleSignIn(ctx context.Context, state, googleID 
 	})
 }
 
-// FinishSAMLSignIn is FinishGoogleSignIn for a SAML response that signed in accountID.
 func (s *ReauthService) FinishSAMLSignIn(ctx context.Context, state string, accountID int64) (int64, string, error) {
 	return s.finishSignIn(ctx, state, func(u *model.User) bool { return u.ID == accountID })
 }
@@ -308,8 +299,7 @@ func (s *ReauthService) finishSignIn(ctx context.Context, state string, signedIn
 	return userID, code, nil
 }
 
-// NotifyTokenAdmin mails userID that their personal access token tokenName made
-// an administrative change, which a repo:admin token does without a prompt.
+// A repo:admin token makes administrative changes without a prompt, so its owner is told by mail.
 func (s *ReauthService) NotifyTokenAdmin(userID int64, tokenName, change string) {
 	if s.email == nil {
 		return
@@ -331,8 +321,7 @@ func (s *ReauthService) NotifyTokenAdmin(userID int64, tokenName, change string)
 	})
 }
 
-// CheckSecondFactor verifies a sign-in's TOTP code, or else its backup code,
-// against the same attempt window, so the code can't be guessed at /auth/2fa either.
+// Shares Confirm's attempt window, so the code can't be guessed at /auth/2fa either.
 func (s *ReauthService) CheckSecondFactor(ctx context.Context, userID int64, code, backupCode string) error {
 	u, err := s.users.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -368,7 +357,7 @@ func (s *ReauthService) claim(ctx context.Context, userID int64) error {
 	return nil
 }
 
-// LockedUntil returns when userID may try confirming again after too many failures, or the zero time if they may now.
+// Returns the zero time if they may try now.
 func (s *ReauthService) LockedUntil(ctx context.Context, userID int64) (time.Time, error) {
 	return s.users.ReauthLockedUntil(ctx, userID, reauthFailureLimit, reauthFailureWindow)
 }

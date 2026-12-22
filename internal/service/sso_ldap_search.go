@@ -12,19 +12,16 @@ const (
 	ldapResultNoSuchObject = 32
 )
 
-// errLDAPNoSuchObject is the one answer that means the Directory has no such
-// entry; every other failure says nothing about the account.
+// The one answer that means the Directory has no such entry; every other failure says nothing about the account.
 var errLDAPNoSuchObject = errors.New("ldap: no such object")
 
-// ldapEntry holds an entry's attribute values, keyed by lowercased attribute type.
+// Keyed by lowercased attribute type.
 type ldapEntry map[string][]string
 
-// ldapMaxSearchMessages bounds the replies read for one base-scope search:
-// one entry, the done message, and referrals a server may add.
+// One entry, the done message, and referrals a server may add.
 const ldapMaxSearchMessages = 16
 
-// readEntry reads attrs of the entry at dn itself (scope baseObject), so the
-// filter needs no user input.
+// Reads the entry at dn itself (scope baseObject), so the filter needs no user input.
 func (c *ldapConn) readEntry(dn string, attrs ...string) (ldapEntry, error) {
 	id := c.nextID()
 	_ = c.conn.SetDeadline(time.Now().Add(10 * time.Second))
@@ -75,13 +72,12 @@ func (c *ldapConn) readEntry(dn string, attrs ...string) (ldapEntry, error) {
 	return nil, errors.New("ldap search: too many replies")
 }
 
-// encodeLDAPSearchRequest asks for attrs of baseDN alone, with the filter
-// (objectClass=*), which every entry matches.
+// The filter is (objectClass=*), which every entry matches.
 //
-//	SearchRequest ::= [APPLICATION 3] SEQUENCE {
-//	    baseObject LDAPDN, scope ENUMERATED, derefAliases ENUMERATED,
-//	    sizeLimit INTEGER, timeLimit INTEGER, typesOnly BOOLEAN,
-//	    filter Filter, attributes AttributeSelection }
+// SearchRequest ::= [APPLICATION 3] SEQUENCE {
+// baseObject LDAPDN, scope ENUMERATED, derefAliases ENUMERATED,
+// sizeLimit INTEGER, timeLimit INTEGER, typesOnly BOOLEAN,
+// filter Filter, attributes AttributeSelection }
 func encodeLDAPSearchRequest(msgID int, baseDN string, attrs []string) []byte {
 	body := berEncodeOctetString(baseDN)
 	body = append(body, berWrap(0x0a, []byte{0})...) // scope: baseObject
@@ -98,8 +94,8 @@ func encodeLDAPSearchRequest(msgID int, baseDN string, attrs []string) []byte {
 	return berWrap(0x30, append(berEncodeInteger(msgID), berWrap(0x63, body)...))
 }
 
-// berNext splits the first TLV off data. A hostile server controls these
-// bytes, so every length is checked against what's there.
+// Splits the first TLV off data. A hostile server controls these bytes, so every length is checked against what's
+// there.
 func berNext(data []byte) (tag byte, value, rest []byte, err error) {
 	if len(data) < 2 {
 		return 0, nil, nil, errors.New("ldap: truncated element")
@@ -134,7 +130,6 @@ func berInt(v []byte) (int, error) {
 	return n, nil
 }
 
-// parseLDAPMessage returns an LDAPMessage's ID, protocolOp tag and body.
 func parseLDAPMessage(data []byte) (id int, op byte, body []byte, err error) {
 	tag, msg, _, err := berNext(data)
 	if err != nil {
@@ -157,7 +152,6 @@ func parseLDAPMessage(data []byte) (id int, op byte, body []byte, err error) {
 	return id, op, body, err
 }
 
-// parseLDAPResultCode reads the resultCode that opens an LDAPResult.
 func parseLDAPResultCode(body []byte) (int, error) {
 	tag, v, _, err := berNext(body)
 	if err != nil {
@@ -169,8 +163,7 @@ func parseLDAPResultCode(body []byte) (int, error) {
 	return berInt(v)
 }
 
-// parseLDAPSearchEntry reads SearchResultEntry ::= SEQUENCE { objectName,
-// attributes SEQUENCE OF SEQUENCE { type, vals SET OF value } }.
+// SearchResultEntry ::= SEQUENCE { objectName, attributes SEQUENCE OF SEQUENCE { type, vals SET OF value } }.
 func parseLDAPSearchEntry(body []byte) (ldapEntry, error) {
 	tag, _, rest, err := berNext(body)
 	if err != nil {

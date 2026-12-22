@@ -26,8 +26,6 @@ import (
 
 const oauthTestRedirect = "https://client.test/cb"
 
-// oauthAppToken authorizes an app for userID and returns the bearer token the
-// app receives.
 func oauthAppToken(t *testing.T, svc *service.Services, appOwnerID, userID int64) string {
 	t.Helper()
 	ctx := context.Background()

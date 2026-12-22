@@ -19,9 +19,8 @@ import (
 
 const passwordResetNotice = "Your password was changed and every session was signed out. Sign in with the new password."
 
-// ForgotPasswordSubmit handles POST /auth/password/forgot. Like requestSignup,
-// it answers every valid address alike and mails in the background, so neither
-// the response nor its timing shows whether the address has an account.
+// Like requestSignup, it answers every valid address alike and mails in the background, so neither the response nor its
+// timing shows whether the address has an account.
 func (h *Handler) ForgotPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	data := view.ForgotPasswordData{BasePage: basePage(r, h.Services), Available: h.Services.PasswordReset.Available()}
 	if !data.Available {
@@ -46,8 +45,7 @@ func (h *Handler) ForgotPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.ForgotPassword(data))
 }
 
-// ResetPasswordSubmit handles POST /auth/password/reset/{token}. It never signs
-// anyone in: sign-in stays the one path that applies allow_login and TOTP.
+// Never signs anyone in: sign-in stays the one path that applies allow_login and TOTP.
 func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	token := chi.URLParam(r, "token")
 	link, err := h.Services.PasswordReset.Check(r.Context(), token)

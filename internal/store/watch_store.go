@@ -9,13 +9,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// WatchStore provides database operations for repository watch subscriptions.
 type WatchStore struct{ db *sql.DB }
 
-// NewWatchStore creates a WatchStore backed by the given database.
 func NewWatchStore(db *sql.DB) *WatchStore { return &WatchStore{db: db} }
 
-// Set upserts the watch level for a user/repo pair.
 func (s *WatchStore) Set(ctx context.Context, userID, repoID int64, level string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO watches (user_id, repo_id, level)
@@ -26,7 +23,6 @@ func (s *WatchStore) Set(ctx context.Context, userID, repoID int64, level string
 	return err
 }
 
-// Delete removes the watch row for a user/repo pair.
 func (s *WatchStore) Delete(ctx context.Context, userID, repoID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`DELETE FROM watches WHERE user_id = $1 AND repo_id = $2`,
@@ -35,7 +31,7 @@ func (s *WatchStore) Delete(ctx context.Context, userID, repoID int64) error {
 	return err
 }
 
-// Get returns the watch row for a user/repo pair, or nil if not found.
+// Nil if there is no row.
 func (s *WatchStore) Get(ctx context.Context, userID, repoID int64) (*model.Watch, error) {
 	var w model.Watch
 	err := s.db.QueryRowContext(ctx,
@@ -52,9 +48,7 @@ func (s *WatchStore) Get(ctx context.Context, userID, repoID int64) (*model.Watc
 	return &w, nil
 }
 
-// ListWatchersByRepo returns user IDs of all watchers for a repo.
-// If level is empty, returns all non-ignoring watchers.
-// If level is a specific value, returns only watchers at that level.
+// An empty level means every level but "ignoring".
 func (s *WatchStore) ListWatchersByRepo(ctx context.Context, repoID int64, level string) ([]int64, error) {
 	var rows *sql.Rows
 	var err error
@@ -84,7 +78,6 @@ func (s *WatchStore) ListWatchersByRepo(ctx context.Context, repoID int64, level
 	return ids, rows.Err()
 }
 
-// ListRunWatchers returns the repo's watchers who asked to hear about its failed CI Runs.
 func (s *WatchStore) ListRunWatchers(ctx context.Context, repoID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT w.user_id FROM watches w JOIN users u ON u.id = w.user_id

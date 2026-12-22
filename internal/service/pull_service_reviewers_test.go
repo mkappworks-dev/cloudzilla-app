@@ -1,7 +1,5 @@
 package service_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"os"
@@ -20,11 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedRepoWithCODEOWNERS initialises a bare repo with:
-//   - main: README.md + CODEOWNERS commited
-//   - featureBranch: main.go added on top
-//
-// Returns the CodeService pointed at reposRoot.
 func seedRepoWithCODEOWNERS(t *testing.T, reposRoot, owner, name, featureBranch, codeowners string) *service.CodeService {
 	t.Helper()
 
@@ -108,7 +101,6 @@ func TestSuggestReviewers_FallsBackToContributors(t *testing.T) {
 	ownerName := "testuser_" + suffix
 	repoID := testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 
-	// Seed a second user who is the top contributor.
 	topSuffix := suffix + "_top"
 	topID := testutil.SeedUser(t, db, topSuffix)
 	topUsername := "testuser_" + topSuffix
@@ -117,7 +109,6 @@ func TestSuggestReviewers_FallsBackToContributors(t *testing.T) {
 	contribStore := store.NewContributorStatsStore(db)
 	week := time.Now().UTC()
 
-	// topID has more commits than ownerID.
 	if err := contribStore.UpsertStats(ctx, repoID, topID, week, 50, 0, 0); err != nil {
 		t.Fatalf("seed top contributor: %v", err)
 	}
@@ -160,12 +151,11 @@ func TestSuggestReviewers_PrefersCodeOwners(t *testing.T) {
 	repoName := "testrepo_" + suffix
 	_ = testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 
-	// Seed "bob" — the CODEOWNERS assignee for *.go files.
 	bobSuffix := suffix + "_bob"
 	bobID := testutil.SeedUser(t, db, bobSuffix)
 	_ = bobID
 
-	// Update bob's username in the DB to a predictable value so CODEOWNERS can reference it.
+	// A predictable username, so CODEOWNERS can reference it.
 	bobUsername := "bob_" + suffix
 	if _, err := db.ExecContext(context.Background(),
 		`UPDATE users SET username=$1 WHERE id=$2`, bobUsername, bobID); err != nil {
@@ -184,7 +174,7 @@ func TestSuggestReviewers_PrefersCodeOwners(t *testing.T) {
 		nil, nil, czconfig.GitConfig{},
 	)
 
-	// Update the repo's default_branch to "main" so GetCodeOwners reads from the right ref.
+	// GetCodeOwners reads the default branch.
 	if _, err := db.ExecContext(context.Background(),
 		`UPDATE repositories SET default_branch='main' WHERE owner_name=$1 AND name=$2`,
 		ownerName, repoName); err != nil {

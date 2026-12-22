@@ -40,7 +40,7 @@ templ VerifyEmail(data view.VerifyEmailData) {
 	}
 }
 
-// verifyEmailNextStep names what to do about a dead link, which depends on being signed in and on outgoing email.
+// What to do about a dead link depends on being signed in and on outgoing email.
 func verifyEmailNextStep(data view.VerifyEmailData) string {
 	switch {
 	case !data.CanResend && verifyEmailViewerIsAdmin(data):
@@ -57,7 +57,7 @@ func verifyEmailViewerIsAdmin(data view.VerifyEmailData) bool {
 	return data.CurrentUser != nil && data.CurrentUser.IsSuperadmin
 }
 
-// verifyEmailNextLink draws the next step for verifyEmailNextStep's sentence. The verified state uses it too.
+// The verified state uses it too.
 templ verifyEmailNextLink(data view.VerifyEmailData) {
 	if !data.CanResend && data.Link.State != model.EmailVerificationVerified && verifyEmailViewerIsAdmin(data) {
 		@components.LinkButton("/admin/settings#email-verification", components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {

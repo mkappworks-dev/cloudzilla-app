@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for /search/palette and /search/palette/files; they require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"encoding/json"
 	"net/http"

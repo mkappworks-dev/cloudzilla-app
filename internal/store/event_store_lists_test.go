@@ -45,7 +45,7 @@ func newEventFixture(t *testing.T) eventFixture {
 	return f
 }
 
-// record inserts an event created age ago, so ordering does not depend on insert timing.
+// Backdated by age, so ordering does not depend on insert timing.
 func (f eventFixture) record(t *testing.T, actor int64, repo *int64, typ string, age time.Duration) int64 {
 	t.Helper()
 	e := &model.Event{ActorID: actor, RepoID: repo, EventType: typ}

@@ -1,5 +1,3 @@
-// Package backup writes and reads the single-tar archive behind
-// `cz-admin backup` and `restore`.
 package backup
 
 import (
@@ -22,14 +20,13 @@ const (
 	storageDir   = "storage"
 	hostKeyName  = "ssh_host_key"
 
-	// The manifest comes first in the tar but needs counts only known at the
-	// end, so it is written into a fixed slot and patched in place.
+	// The manifest comes first in the tar but needs counts only known at the end, so it is written into a fixed slot
+	// and patched in place.
 	manifestSlot = 4096
 	// A tar header block; the manifest's data starts one block into the file.
 	tarBlock = 512
 )
 
-// Section names, as keys of Manifest.Sections.
 const (
 	SectionManifest = "manifest"
 	SectionDatabase = "database"
@@ -43,7 +40,7 @@ type Section struct {
 	Bytes int64 `json:"bytes"`
 }
 
-// ObjectStorage records a backend whose data the archive does not hold.
+// Records a backend whose data the archive does not hold.
 type ObjectStorage struct {
 	Backend string `json:"backend"`
 	Bucket  string `json:"bucket,omitempty"`
@@ -59,8 +56,7 @@ type Manifest struct {
 	ObjectStorage     *ObjectStorage     `json:"object_storage,omitempty"`
 }
 
-// slot is the manifest as JSON padded with spaces to exactly manifestSlot
-// bytes, which keeps it valid JSON.
+// Padding with spaces up to manifestSlot keeps it valid JSON.
 func (m Manifest) slot() ([]byte, error) {
 	b, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
@@ -83,10 +79,7 @@ func decodeManifest(r io.Reader) (*Manifest, error) {
 	return &m, nil
 }
 
-// checkEntry validates a tar entry before anything is extracted. It returns
-// the section the entry belongs to and, for git-repos, its path below the
-// repos root. Only regular files and directories are accepted, and only at
-// clean, relative, slash-separated paths.
+// Runs before anything is extracted. rel is the path below the section's root, set only inside git-repos and storage.
 func checkEntry(name string, typ byte) (section, rel string, err error) {
 	if typ != tar.TypeReg && typ != tar.TypeDir {
 		return "", "", fmt.Errorf("entry %q has unsupported type %q: only regular files and directories are restored", name, typ)

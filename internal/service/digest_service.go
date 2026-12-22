@@ -26,7 +26,6 @@ func NewDigestService(users *store.UserStore, notifs *NotificationService, email
 	return &DigestService{users: users, notifs: notifs, email: email}
 }
 
-// DigestResult counts one slot's digests.
 type DigestResult struct {
 	Sent, Failed int
 }

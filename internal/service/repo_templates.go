@@ -25,7 +25,6 @@ var licenseTemplates = []License{
 	{Key: "unlicense", Name: "The Unlicense"},
 }
 
-// gitignoreFileNames maps a template name to its embed file basename.
 // "C++" cannot be a clean embed path segment, so it ships as "Cpp.gitignore".
 var gitignoreFileNames = map[string]string{
 	"Go":     "Go",

@@ -15,7 +15,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// WikiRevision is one commit that changed a page's file.
 type WikiRevision struct {
 	SHA         string
 	Message     string
@@ -31,7 +30,6 @@ type WikiRevision struct {
 	prevBlob plumbing.Hash
 }
 
-// WikiRevisionList is one page of a wiki page's revisions, newest first.
 type WikiRevisionList struct {
 	Revisions  []WikiRevision
 	Total      int
@@ -39,7 +37,6 @@ type WikiRevisionList struct {
 	TotalPages int
 }
 
-// WikiRevisionsPerPage is the page size of a wiki page's history.
 const WikiRevisionsPerPage = 30
 
 func newWikiRevision(c *object.Commit, slug string) WikiRevision {
@@ -173,8 +170,7 @@ func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error
 	return revs, err
 }
 
-// WikiPageRevisions returns one page of a wiki page's revisions, newest first;
-// a page past the end is clamped to the last one. A missing page or wiki has none.
+// A page past the end is clamped to the last one. A missing page or wiki has none.
 func (s *CodeService) WikiPageRevisions(ctx context.Context, owner, repoName, slug string, page, perPage int) (WikiRevisionList, error) {
 	list := WikiRevisionList{Page: 1, TotalPages: 1}
 	repo, err := s.openWikiHistory(ctx, owner, repoName)
@@ -230,13 +226,10 @@ func wikiPageLastEdits(repo *gogit.Repository, slugs []string) (map[string]WikiR
 	return out, err
 }
 
-// ErrWikiRevisionNotFound is returned when a SHA names no revision of the page.
 var ErrWikiRevisionNotFound = errors.New("wiki: revision not found")
 
 var wikiRevisionSHA = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
-// WikiRevisionDetail is one revision of a page: its changes against the page's
-// previous revision and the page's Markdown as it was.
 type WikiRevisionDetail struct {
 	Revision WikiRevision
 	// Number counts from 1 for the page's first revision.

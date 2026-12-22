@@ -39,7 +39,6 @@ var (
 
 var runnerLabelRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
-// JobToken is what a verified per-job token grants: read access to one repo for one running Job.
 type JobToken struct {
 	JobID  int64
 	RunID  int64
@@ -51,7 +50,7 @@ type JobToken struct {
 	NoSecrets bool
 }
 
-// CIRunnerService owns runners, their tokens and the per-job token. Scheduling stays in WorkflowRunService.
+// Scheduling stays in WorkflowRunService.
 type CIRunnerService struct {
 	runners *store.CIRunnerStore
 	runs    *WorkflowRunService
@@ -60,7 +59,6 @@ type CIRunnerService struct {
 	secrets *CISecretService
 }
 
-// WithSecrets lets a claim carry the repo's secrets to a Run that may have them.
 func (s *CIRunnerService) WithSecrets(src *CISecretService) *CIRunnerService {
 	s.secrets = src
 	return s
@@ -84,8 +82,8 @@ func hashSecret(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// CreateRegistrationToken makes a one-time token for a runner of repo's scope, or of the Instance when repo is nil.
-// The caller has already checked that userID may manage that scope. The raw token is returned once and never stored.
+// repo is nil for a runner of the whole Instance. The caller has already checked that userID may manage that scope. The
+// raw token is returned once and never stored.
 func (s *CIRunnerService) CreateRegistrationToken(ctx context.Context, repo *model.Repository, userID int64) (string, error) {
 	raw, hash, err := newSecret(registrationTokenPrefix)
 	if err != nil {
@@ -101,8 +99,7 @@ func (s *CIRunnerService) CreateRegistrationToken(ctx context.Context, repo *mod
 	return raw, nil
 }
 
-// CreateOrgRegistrationToken makes a one-time token for a runner that serves only repositories owned by orgID. The
-// caller has already checked that userID owns the organization.
+// The caller has already checked that userID owns the organization.
 func (s *CIRunnerService) CreateOrgRegistrationToken(ctx context.Context, orgID, userID int64) (string, error) {
 	raw, hash, err := newSecret(registrationTokenPrefix)
 	if err != nil {
@@ -116,7 +113,6 @@ func (s *CIRunnerService) CreateOrgRegistrationToken(ctx context.Context, orgID,
 	return raw, nil
 }
 
-// Register trades a one-time registration token for a runner and its long-lived token.
 func (s *CIRunnerService) Register(ctx context.Context, regToken, name string, labels []string, version string) (*model.CIRunner, string, error) {
 	labels = slices.Compact(slices.Sorted(slices.Values(labels)))
 	if len(labels) == 0 {
@@ -152,8 +148,7 @@ func (s *CIRunnerService) Register(ctx context.Context, regToken, name string, l
 	return r, raw, nil
 }
 
-// Authenticate returns the runner a token belongs to and records the contact. A revoked runner fails here, so a
-// revoke takes effect on its next request.
+// A revoked runner fails here, so a revoke takes effect on its next request.
 func (s *CIRunnerService) Authenticate(ctx context.Context, raw string) (*model.CIRunner, error) {
 	if !strings.HasPrefix(raw, runnerTokenPrefix) {
 		return nil, ErrRunnerUnauthorized
@@ -186,18 +181,17 @@ func (s *CIRunnerService) ListOrgRunners(ctx context.Context, orgID int64) ([]mo
 	return s.runners.ListOrgRunners(ctx, orgID)
 }
 
-// GetRunner returns a runner by id for the management pages.
 func (s *CIRunnerService) GetRunner(ctx context.Context, id int64) (*model.CIRunner, error) {
 	return s.runners.GetRunner(ctx, id)
 }
 
-// Revoke cuts a runner off. The caller has checked the right to manage its scope.
+// The caller has checked the right to manage its scope.
 func (s *CIRunnerService) Revoke(ctx context.Context, runnerID int64) error {
 	return s.runners.Revoke(ctx, runnerID)
 }
 
-// Claim hands runner the oldest queued Job it may run, with a fresh per-job token, or nil when there is none.
-// offered narrows the runner's registered labels; an empty list offers all of them.
+// Claim returns nil when there is no Job to run. offered narrows the runner's registered labels; an empty list offers
+// all of them.
 func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, offered []string) (*runnerapi.JobSpec, error) {
 	labels := runner.Labels
 	if len(offered) > 0 {
@@ -274,7 +268,6 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 	return spec, nil
 }
 
-// held loads a Job and checks that runner holds it.
 func (s *CIRunnerService) held(ctx context.Context, runner *model.CIRunner, jobID int64) (*model.WorkflowJob, error) {
 	job, err := s.runs.GetJob(ctx, jobID)
 	if err != nil {
@@ -286,7 +279,7 @@ func (s *CIRunnerService) held(ctx context.Context, runner *model.CIRunner, jobI
 	return job, nil
 }
 
-// Heartbeat renews the lease and reports whether the runner should carry on.
+// The bool is whether the runner should carry on.
 func (s *CIRunnerService) Heartbeat(ctx context.Context, runner *model.CIRunner, jobID int64) (bool, error) {
 	if _, err := s.held(ctx, runner, jobID); err != nil {
 		return false, err
@@ -294,7 +287,6 @@ func (s *CIRunnerService) Heartbeat(ctx context.Context, runner *model.CIRunner,
 	return s.runs.RenewLease(ctx, jobID, runner.ID)
 }
 
-// SetStep records a Step's status for a Job the runner holds.
 func (s *CIRunnerService) SetStep(ctx context.Context, runner *model.CIRunner, jobID int64, position int, status model.CIStatus) error {
 	job, err := s.held(ctx, runner, jobID)
 	if err != nil {
@@ -306,7 +298,6 @@ func (s *CIRunnerService) SetStep(ctx context.Context, runner *model.CIRunner, j
 	return s.runs.SetStepStatus(ctx, jobID, position, status)
 }
 
-// Finish records the result of a Job the runner holds.
 func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jobID int64, result model.CIStatus, message string) error {
 	if _, err := s.held(ctx, runner, jobID); err != nil {
 		return err
@@ -331,7 +322,7 @@ func (s *CIRunnerService) forkHeadRepo(ctx context.Context, run *model.WorkflowR
 	return head
 }
 
-// VerifyJobToken returns what a per-job token grants, or ErrRunnerUnauthorized once its Job is no longer running.
+// Returns ErrRunnerUnauthorized once the token's Job is no longer running.
 func (s *CIRunnerService) VerifyJobToken(ctx context.Context, raw string) (*JobToken, error) {
 	if !strings.HasPrefix(raw, JobTokenPrefix) {
 		return nil, ErrRunnerUnauthorized
@@ -354,7 +345,6 @@ func (s *CIRunnerService) VerifyJobToken(ctx context.Context, raw string) (*JobT
 	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, NoSecrets: run.NoSecrets}, nil
 }
 
-// Run fails the Jobs of silent runners every few seconds until ctx ends.
 func (s *CIRunnerService) Run(ctx context.Context) {
 	t := time.NewTicker(lostJobSweepEvery)
 	defer t.Stop()
@@ -372,7 +362,6 @@ func (s *CIRunnerService) Run(ctx context.Context) {
 	}
 }
 
-// CurrentJobs maps each of runners that is running a Job to it.
 func (s *CIRunnerService) CurrentJobs(ctx context.Context, runners []model.CIRunner) (map[int64]model.CIRunnerJob, error) {
 	ids := make([]int64, len(runners))
 	for i, r := range runners {

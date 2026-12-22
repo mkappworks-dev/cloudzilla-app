@@ -105,7 +105,6 @@ func (s *LanguageService) Composition(ctx context.Context, repo *model.Repositor
 	}
 	comp := make(map[string]int64)
 	err = s.code.WalkTree(ctx, commit, func(path string, size int64) error {
-		// Skip if any ancestor directory is excluded.
 		for dir := filepath.Dir(path); dir != "." && dir != "/" && dir != ""; dir = filepath.Dir(dir) {
 			if excludedDirs[filepath.Base(dir)] {
 				return nil
@@ -156,10 +155,7 @@ func (s *LanguageService) Percentages(ctx context.Context, repo *model.Repositor
 	return rankLanguages(comp, 0), nil
 }
 
-// TopLanguageFor returns the language with the largest byte count in the repo's
-// default tree. Ties are broken by alphabetical order. Returns ("", nil) when
-// no recognised code is found (including repos containing only empty source
-// files or only excluded extensions like Markdown).
+// Ties go to the alphabetically first language. Returns ("", nil) when no recognised code is found.
 func (s *LanguageService) TopLanguageFor(ctx context.Context, repo *model.Repository, ref string) (string, error) {
 	comp, err := s.Composition(ctx, repo, ref)
 	if err != nil {

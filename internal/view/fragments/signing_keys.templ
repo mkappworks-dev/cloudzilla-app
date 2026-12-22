@@ -23,7 +23,6 @@ func gpgSigningSubkey(k model.GPGKey) string {
 	return ""
 }
 
-// gpgFingerprint groups a fingerprint in fours, the way gpg prints it.
 func gpgFingerprint(fp string) string {
 	var b strings.Builder
 	for i, r := range fp {

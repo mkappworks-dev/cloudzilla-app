@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// bulkSelect is the selection bar of a list page, nil unless the viewer can triage.
 func bulkSelect(canTriage bool, r *http.Request, action, noun, stateAction string, labels []model.Label, milestones []model.Milestone, people []string) *components.BulkSelectData {
 	if !canTriage {
 		return nil
@@ -32,12 +31,10 @@ func bulkSelect(canTriage bool, r *http.Request, action, noun, stateAction strin
 	return d
 }
 
-// BulkIssues applies one action to the issues ticked on the repository's issue list.
 func (h *Handler) BulkIssues(w http.ResponseWriter, r *http.Request) {
 	h.bulk(w, r, service.BulkIssues, "issues", h.PageIssues)
 }
 
-// BulkPulls applies one action to the pull requests ticked on the repository's pull request list.
 func (h *Handler) BulkPulls(w http.ResponseWriter, r *http.Request) {
 	h.bulk(w, r, service.BulkPulls, "pulls", h.PagePulls)
 }
@@ -119,7 +116,6 @@ func (h *Handler) bulk(w http.ResponseWriter, r *http.Request, kind service.Bulk
 	page(w, get)
 }
 
-// bulkReturnURL is the list address to redraw: the submitted one when it is the list at listPath, else the bare list.
 func bulkReturnURL(raw, listPath string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.IsAbs() || u.Host != "" || u.Path != listPath {

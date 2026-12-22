@@ -16,9 +16,8 @@ const mirrorPollInterval = 30 * time.Second
 // so another instance never claims a sync that is still finishing.
 const mirrorLeaseSlack = time.Minute
 
-// Run claims due mirrors and syncs them, at most mirror.max_concurrent at a
-// time on this instance, until ctx ends. Syncs still running then are
-// Shutdown's to stop.
+// At most mirror.max_concurrent syncs run at a time on this instance. Syncs still running when ctx ends are Shutdown's
+// to stop.
 func (s *MirrorService) Run(ctx context.Context) {
 	ticker := time.NewTicker(mirrorPollInterval)
 	defer ticker.Stop()
@@ -34,7 +33,6 @@ func (s *MirrorService) Run(ctx context.Context) {
 	}
 }
 
-// Wake makes Run look for due mirrors now rather than at its next poll.
 func (s *MirrorService) Wake() {
 	select {
 	case s.wake <- struct{}{}:
@@ -42,8 +40,7 @@ func (s *MirrorService) Wake() {
 	}
 }
 
-// SyncNow makes a mirror due and wakes the loop. A sync already holding the
-// mirror's lease is left to finish.
+// A sync already holding the mirror's lease is left to finish.
 func (s *MirrorService) SyncNow(ctx context.Context, repoID int64) error {
 	if err := s.mirrors.MarkDue(ctx, repoID); err != nil {
 		return err

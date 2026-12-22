@@ -6,12 +6,11 @@ import (
 	"fmt"
 )
 
-// PullFileViewStore holds the files each user has marked viewed in a pull request.
 type PullFileViewStore struct{ db *sql.DB }
 
 func NewPullFileViewStore(db *sql.DB) *PullFileViewStore { return &PullFileViewStore{db: db} }
 
-// Upsert records blob as the content the user viewed at path.
+// blob is the content the user viewed at path.
 func (s *PullFileViewStore) Upsert(ctx context.Context, userID, pullID int64, path, blob string) error {
 	_, err := s.db.ExecContext(ctx, `
 INSERT INTO pull_file_views (user_id, pull_id, path, blob_sha) VALUES ($1, $2, $3, $4)
@@ -31,7 +30,7 @@ func (s *PullFileViewStore) Delete(ctx context.Context, userID, pullID int64, pa
 	return nil
 }
 
-// ListByUser returns the user's marks on the pull request as path -> blob.
+// Maps path to blob.
 func (s *PullFileViewStore) ListByUser(ctx context.Context, userID, pullID int64) (map[string]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT path, blob_sha FROM pull_file_views WHERE user_id=$1 AND pull_id=$2`, userID, pullID)
 	if err != nil {

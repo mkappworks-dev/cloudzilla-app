@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// UserData holds template data for the user profile page.
 type UserData struct {
 	BasePage
 	User             model.User
@@ -39,16 +38,15 @@ type UserData struct {
 	// Follow is the header's Follow button; unused on your own profile.
 	Follow FollowButtonData
 
-	// Tab nav counters (always populated)
 	ReposTotal int
 	StarsTotal int
 	GistsTotal int
 
-	// Repositories tab — populated only when ?tab=repositories
+	// Populated only when ?tab=repositories.
 	RepoTabRepos          []model.Repository
-	RepoTabRoles          map[int64]string        // viewer's role per repo ID
-	RepoTabLanguages      []string                // distinct primary languages for filter chips
-	RepoTabStars          map[int64]int           // star count per repo ID
+	RepoTabRoles          map[int64]string // viewer's role per repo ID
+	RepoTabLanguages      []string         // for filter chips
+	RepoTabStars          map[int64]int
 	RepoTabTopics         map[int64][]model.Topic // up to 3 topics per repo ID
 	RepoTabActiveQuery    string
 	RepoTabActiveType     string // "sources" | "forks" | "templates" | ""
@@ -57,17 +55,17 @@ type UserData struct {
 	RepoTabPage           int
 	RepoTabTotalPages     int
 
-	// Stars tab — populated only when ?tab=stars
+	// Populated only when ?tab=stars.
 	StarredRepos       []model.Repository
 	StarsTabPage       int
 	StarsTabTotalPages int
 
-	// Followers and Following tabs — populated only when ?tab=followers or ?tab=following
+	// Populated only when ?tab=followers or ?tab=following.
 	FollowTabRows       []FollowRow
 	FollowTabPage       int
 	FollowTabTotalPages int
 
-	// Gists tab — populated only when ?tab=gists
+	// Populated only when ?tab=gists.
 	GistsTabItems      []GistTabItem
 	GistsTabPage       int
 	GistsTabTotalPages int
@@ -79,15 +77,14 @@ type FollowButtonData struct {
 	LoggedIn  bool
 }
 
-// FollowRow is one person on the Followers or Following tab. Button is unused when the row is the viewer.
+// Button is unused when the row is the viewer.
 type FollowRow struct {
 	model.FollowEntry
 	Button FollowButtonData
 	IsSelf bool
 }
 
-// FollowSwapData is what a follow or unfollow sends back: the new button and the counts that changed. Only a profile
-// header shows the counts, so each goes out only when the request came from that user's profile.
+// Only a profile header shows the counts, so each goes out only when the request came from that user's profile.
 type FollowSwapData struct {
 	Button            FollowButtonData
 	FolloweeFollowers int
@@ -97,7 +94,6 @@ type FollowSwapData struct {
 	OnFollowerProfile bool
 }
 
-// GistTabItem is one gist row on the profile Gists tab, with its derived language label.
 type GistTabItem struct {
 	model.Gist
 	FileCount     int
@@ -105,7 +101,6 @@ type GistTabItem struct {
 	FirstFile     string
 }
 
-// OrgData holds template data for the organization profile page.
 type OrgData struct {
 	BasePage
 	// Tabs is drawn in the page, under the organization's header, rather than in the site header.
@@ -133,20 +128,17 @@ type OrgData struct {
 	Confirm       components.ConfirmFactors // owners only: promoting a member asks for these
 }
 
-// OrgListData holds template data for the organizations listing page.
 type OrgListData struct {
 	BasePage
 	Entries []OrgListEntry
 }
 
-// OrgListEntry is one organization row with the viewer's role and member count.
 type OrgListEntry struct {
 	Org         model.Organization
 	Role        model.OrgRole
 	MemberCount int
 }
 
-// OrgSettingsData holds template data for the organization settings page.
 type OrgSettingsData struct {
 	BasePage
 	Org         model.Organization
@@ -166,12 +158,11 @@ type OrgSettingsData struct {
 	Confirm components.ConfirmFactors
 }
 
-// OrgMembersFragData holds template data for the org members HTMX fragment.
 type OrgMembersFragData struct {
 	OrgName   string
 	Members   []model.OrgMember
 	CanManage bool
-	ViewerID  int64 // for marking the viewer's own row with a "You" badge
+	ViewerID  int64
 	// People renders the People tab's list (#org-people-list), whose actions carry its filter back so the swapped list
 	// stays filtered; otherwise the settings card's #org-members-list.
 	People     bool
@@ -200,23 +191,21 @@ func (d OrgMembersFragData) ListID() string {
 	return "org-members-list"
 }
 
-// OrgTeamsFragData holds template data for the org settings team list.
 type OrgTeamsFragData struct {
 	OrgName string
 	Teams   []model.Team
 }
 
-// TeamMembersFragData holds template data for the team members HTMX fragment.
 type TeamMembersFragData struct {
 	OrgName  string
 	TeamSlug string
 	Members  []model.TeamMember
-	// Candidates are the usernames of org members not yet in the team; only filled for an owner.
+	// Filled only for an owner: the usernames of org members not yet in the team.
 	Candidates []string
 	CanManage  bool
 }
 
-// TeamReposFragData holds template data for the team repositories HTMX fragment; only an org owner sees it.
+// Only an org owner sees it.
 type TeamReposFragData struct {
 	OrgName  string
 	TeamSlug string
@@ -225,7 +214,6 @@ type TeamReposFragData struct {
 	Candidates []string
 }
 
-// OrgTeamData holds template data for a team page.
 type OrgTeamData struct {
 	BasePage
 	Org       model.Organization
@@ -236,10 +224,9 @@ type OrgTeamData struct {
 	CanManage bool
 }
 
-// NewOrganizationData holds template data for the new-organization form page.
 type NewOrganizationData struct {
 	BasePage
-	Error       string // non-empty re-renders the form with an error banner
-	Name        string // preserved on validation-error re-render
-	Description string // preserved on re-render
+	Error       string
+	Name        string
+	Description string
 }

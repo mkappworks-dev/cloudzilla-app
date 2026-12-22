@@ -174,10 +174,7 @@ func (h *Handler) PublishRelease(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// releaseSideEffects fires fn in a goroutine wrapped in panic recovery. The
-// outcome of the side-effect must never propagate to the request response, but
-// a panic in a hot release goroutine would crash the whole server — so we log
-// and contain it instead.
+// A panic in fn would crash the whole server, so it is logged and contained.
 func releaseSideEffects(h *Handler, label, owner, repoName string, releaseID int64, fn func()) {
 	go func() {
 		defer func() {
@@ -276,13 +273,12 @@ func (h *Handler) ListReleases(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// releaseJSON is a release with its assets, as the read endpoints return it.
 type releaseJSON struct {
 	model.Release
 	Assets []model.ReleaseAsset `json:"assets"`
 }
 
-// releasesWithAssets attaches assets in one query. The caller has already dropped hidden drafts.
+// The caller has already dropped hidden drafts.
 func (h *Handler) releasesWithAssets(r *http.Request, repo *model.Repository, releases []model.Release) ([]releaseJSON, error) {
 	ids := make([]int64, len(releases))
 	for i, rel := range releases {
@@ -425,9 +421,8 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Skip the "published" webhook + audit event when the release is created as
-	// a draft; PublishRelease fires them at the moment the draft is promoted.
-	// Otherwise consumers would see two `published` events per release.
+	// PublishRelease fires the "published" webhook and audit event when a draft is promoted; firing them here too would send
+	// consumers two.
 	if !release.IsDraft {
 		repoID := release.RepoID
 		releaseSideEffects(h, "create release", owner, repoName, release.ID, func() {
@@ -446,10 +441,8 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, release)
 }
 
-// releaseCreateErrorMessage maps known service-level errors to a user-safe
-// string. Returns "" when err is not a known sentinel; callers should log the
-// raw error server-side and emit a generic 500 instead of leaking err.Error()
-// (which can contain CZ_GIT_REPOS_ROOT path fragments via go-git wraps).
+// Returns "" when err is not a known sentinel; callers should log the raw error and emit a generic 500 instead of leaking
+// err.Error(), which can contain CZ_GIT_REPOS_ROOT path fragments via go-git wraps.
 func releaseCreateErrorMessage(err error, tagName string) string {
 	switch {
 	case errors.Is(err, service.ErrReleaseTagInUse):

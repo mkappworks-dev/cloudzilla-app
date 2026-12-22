@@ -21,7 +21,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// RegistryError is a failure the wire protocol answers with an OCI error body.
 type RegistryError struct {
 	Status  int
 	Code    string
@@ -81,26 +80,23 @@ func newUUID() (string, error) {
 
 var blobDigestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
-// ValidBlobDigest reports whether digest is a lowercase sha256 digest, the only algorithm the registry stores.
+// sha256 is the only algorithm the registry stores.
 func ValidBlobDigest(digest string) bool { return blobDigestRe.MatchString(digest) }
 
 // blobKey is hex only so it passes storage.ValidKey whatever the digest says.
 func blobKey(digest string) string { return "registry/" + digest[len("sha256:"):] }
 
-// WithBackend gives the service the object store blobs are put in.
 func (s *RegistryService) WithBackend(b storage.Backend) *RegistryService {
 	s.backend = b
 	return s
 }
 
-// WithSpoolDir names the directory uploads spool to.
 func (s *RegistryService) WithSpoolDir(dir string) *RegistryService {
 	s.spoolDir = dir
 	return s
 }
 
-// ResetSpool empties dir and forgets every open session: a restart loses in-flight uploads, so a session row
-// whose file is gone must not count against its user's caps.
+// A restart loses in-flight uploads, so a session row whose file is gone must not count against its user's caps.
 func (s *RegistryService) ResetSpool(ctx context.Context, dir string) error {
 	if err := os.RemoveAll(dir); err != nil {
 		return fmt.Errorf("empty registry spool: %w", err)
@@ -118,7 +114,6 @@ type UploadState struct {
 	Bytes int64
 }
 
-// uploadTarget is the package an upload or pull acts on.
 type uploadTarget struct {
 	packageID int64
 	owner     store.PathOwner
@@ -141,8 +136,8 @@ func (s *RegistryService) resolveOwner(ctx context.Context, name string) (store.
 	return owner, image, err
 }
 
-// readTarget finds the package a pull acts on. A private, soft-deleted, unknown or someone else's pending name all
-// answer NAME_UNKNOWN. Pending packages are readable by their creator only, so a pusher can HEAD what they sent.
+// A private, soft-deleted, unknown or someone else's pending name all answer NAME_UNKNOWN. Pending packages are
+// readable by their creator only, so a pusher can HEAD what they sent.
 func (s *RegistryService) readTarget(ctx context.Context, userID int64, name string) (uploadTarget, error) {
 	owner, image, err := s.resolveOwner(ctx, name)
 	if err != nil {
@@ -169,7 +164,7 @@ func (s *RegistryService) readTarget(ctx context.Context, userID int64, name str
 	return uploadTarget{}, errNameUnknown
 }
 
-// linkedTarget is the linked package at the path when the viewer may read it, sql.ErrNoRows when none is linked.
+// Returns sql.ErrNoRows when no package is linked at the path.
 func (s *RegistryService) linkedTarget(ctx context.Context, userID int64, owner store.PathOwner, image string) (uploadTarget, error) {
 	pkgID, repoID, err := s.registry.LinkedPackage(ctx, owner, image)
 	if err != nil {
@@ -192,8 +187,7 @@ func (s *RegistryService) linkedTarget(ctx context.Context, userID int64, owner 
 	return uploadTarget{packageID: pkgID, owner: owner}, nil
 }
 
-// writeTarget is readTarget for a caller who pushes: a reader of a linked package is DENIED, and with create set a
-// new name gets a pending package for the caller.
+// A reader of a linked package is DENIED, and with create set a new name gets a pending package for the caller.
 func (s *RegistryService) writeTarget(ctx context.Context, userID int64, name string, create bool) (uploadTarget, error) {
 	t, err := s.readTarget(ctx, userID, name)
 	switch {
@@ -223,7 +217,6 @@ func (s *RegistryService) linkedRepo(ctx context.Context, t uploadTarget) (int64
 	return s.registry.PackageRepo(ctx, t.packageID)
 }
 
-// startPending creates the caller's pending package for a name no Repository owns yet.
 func (s *RegistryService) startPending(ctx context.Context, userID int64, name string) (uploadTarget, error) {
 	owner, image, err := s.resolveOwner(ctx, name)
 	if err != nil {
@@ -264,7 +257,6 @@ func removeSpool(paths []string) {
 	}
 }
 
-// StartUpload opens an upload session for userID on name.
 func (s *RegistryService) StartUpload(ctx context.Context, userID int64, name string) (*UploadState, error) {
 	if s.backend == nil || s.spoolDir == "" {
 		return nil, errNoStorage
@@ -296,8 +288,8 @@ func (s *RegistryService) StartUpload(ctx context.Context, userID int64, name st
 	return &UploadState{ID: id}, nil
 }
 
-// session loads the open session id for userID on name. Another user's session, another package's, an expired one
-// and one whose spool file is gone all answer BLOB_UPLOAD_UNKNOWN.
+// Another user's session, another package's, an expired one and one whose spool file is gone all answer
+// BLOB_UPLOAD_UNKNOWN.
 func (s *RegistryService) session(ctx context.Context, userID int64, name, id string) (*store.UploadSession, uploadTarget, error) {
 	if !uuidRe.MatchString(id) {
 		return nil, uploadTarget{}, errUploadUnknown
@@ -340,7 +332,6 @@ func (s *RegistryService) lockSession(id string) (unlock func()) {
 	}
 }
 
-// UploadStatus reports how many bytes the session holds.
 func (s *RegistryService) UploadStatus(ctx context.Context, userID int64, name, id string) (*UploadState, error) {
 	sess, _, err := s.session(ctx, userID, name, id)
 	if err != nil {
@@ -349,7 +340,6 @@ func (s *RegistryService) UploadStatus(ctx context.Context, userID int64, name, 
 	return &UploadState{ID: sess.ID, Bytes: sess.Bytes}, nil
 }
 
-// CancelUpload drops the session and its spool file.
 func (s *RegistryService) CancelUpload(ctx context.Context, userID int64, name, id string) error {
 	if uuidRe.MatchString(id) {
 		defer s.lockSession(id)()
@@ -366,11 +356,10 @@ func (s *RegistryService) dropSession(ctx context.Context, sess *store.UploadSes
 	return s.registry.DeleteSession(ctx, sess.ID)
 }
 
-// ContentRange is an optional "start-end" a client sent with a chunk.
 type ContentRange struct{ Start, End int64 }
 
-// AppendUpload appends body to the session. A range, when sent, must start where the session ends (else 416 with the
-// Range of what it holds) and span exactly the bytes sent.
+// A range, when sent, must start where the session ends (else 416 with the Range of what it holds) and span exactly the
+// bytes sent.
 func (s *RegistryService) AppendUpload(ctx context.Context, userID int64, name, id string, body io.Reader, rng *ContentRange) (*UploadState, error) {
 	if uuidRe.MatchString(id) {
 		defer s.lockSession(id)()
@@ -392,7 +381,7 @@ func rangeNotSatisfiable(have int64) *RegistryError {
 	return e
 }
 
-// UploadRange formats the Range header: the inclusive span of bytes held, "0-0" when empty.
+// The inclusive span of bytes held, "0-0" when empty.
 func UploadRange(have int64) string { return uploadRange(have) }
 
 func uploadRange(have int64) string {
@@ -402,8 +391,8 @@ func uploadRange(have int64) string {
 	return "0-" + strconv.FormatInt(have-1, 10)
 }
 
-// appendSpool copies body onto the spool file and records the new size. It writes at most what every cap allows
-// and, when the body is longer, truncates back and refuses, so a refused chunk leaves the session as it was.
+// It writes at most what every cap allows and, when the body is longer, truncates back and refuses, so a refused chunk
+// leaves the session as it was.
 func (s *RegistryService) appendSpool(ctx context.Context, sess *store.UploadSession, t uploadTarget, body io.Reader, rng *ContentRange) (int64, error) {
 	if rng != nil && rng.Start != sess.Bytes {
 		return 0, rangeNotSatisfiable(sess.Bytes)
@@ -450,8 +439,8 @@ func (s *RegistryService) appendSpool(ctx context.Context, sess *store.UploadSes
 	return n, nil
 }
 
-// allowance is how many more bytes the session may take and the error to answer when a body goes past it. The
-// tightest of the blob cap, the user's in-flight cap and the owner's quota wins.
+// The tightest of the blob cap, the user's in-flight cap and the owner's quota wins. The *RegistryError is the answer
+// to a body that goes past it.
 func (s *RegistryService) allowance(ctx context.Context, sess *store.UploadSession, t uploadTarget) (int64, *RegistryError, error) {
 	allowed := s.cfg.MaxBlobBytes - sess.Bytes
 	refusal := regErr(http.StatusRequestEntityTooLarge, RegCodeSizeInvalid, "blob exceeds the maximum size")
@@ -479,8 +468,7 @@ func (s *RegistryService) allowance(ctx context.Context, sess *store.UploadSessi
 	return max(allowed, 0), refusal, nil
 }
 
-// CompleteUpload ends the session: the optional final chunk in body is appended, the sha256 and size are checked,
-// and the blob is stored and linked to the package. It returns the digest.
+// body is the optional final chunk.
 func (s *RegistryService) CompleteUpload(ctx context.Context, userID int64, name, id, digest string, body io.Reader, rng *ContentRange) (string, error) {
 	if !ValidBlobDigest(digest) {
 		return "", errDigestInvalid()
@@ -540,9 +528,9 @@ func hashFile(path string) (string, int64, error) {
 	return hex.EncodeToString(h.Sum(nil)), n, nil
 }
 
-// storeBlob links the blob to the package, putting the object first when no row says it is stored. The link is
-// written under FOR SHARE on the blob row so the sweep cannot delete the object between the check and the link; a
-// row that vanished since is the sweep having won, and the object is put again.
+// The object is put first when no row says it is stored. The link is written under FOR SHARE on the blob row so the
+// sweep cannot delete the object between the check and the link; a row that vanished since is the sweep having won, and
+// the object is put again.
 func (s *RegistryService) storeBlob(ctx context.Context, packageID int64, digest, path string, size int64) error {
 	linked, err := s.registry.LinkExistingBlob(ctx, packageID, digest)
 	if err != nil || linked {
@@ -559,7 +547,6 @@ func (s *RegistryService) storeBlob(ctx context.Context, packageID int64, digest
 	return s.registry.InsertAndLinkBlob(ctx, packageID, digest, size)
 }
 
-// StatBlob is the size of the blob name links at digest.
 func (s *RegistryService) StatBlob(ctx context.Context, userID int64, name, digest string) (int64, error) {
 	if !ValidBlobDigest(digest) {
 		return 0, errDigestInvalid()
@@ -575,7 +562,7 @@ func (s *RegistryService) StatBlob(ctx context.Context, userID int64, name, dige
 	return size, err
 }
 
-// OpenBlob streams the blob; the caller closes it.
+// The caller closes the reader.
 func (s *RegistryService) OpenBlob(ctx context.Context, userID int64, name, digest string) (io.ReadCloser, int64, error) {
 	size, err := s.StatBlob(ctx, userID, name, digest)
 	if err != nil {
@@ -591,8 +578,8 @@ func (s *RegistryService) OpenBlob(ctx context.Context, userID int64, name, dige
 	return rc, size, nil
 }
 
-// MountBlob links the blob at digest from another package into name, when userID may read that package. It
-// reports false, never an error, for everything else, so the client falls back to a normal upload.
+// It reports false, never an error, when there is nothing userID may mount, so the client falls back to a normal
+// upload.
 func (s *RegistryService) MountBlob(ctx context.Context, userID int64, name, from, digest string) (bool, error) {
 	if !ValidBlobDigest(digest) || from == name {
 		return false, nil

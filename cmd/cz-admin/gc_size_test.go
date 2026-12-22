@@ -1,7 +1,5 @@
 package main
 
-// Integration test for the size refresh after gc. It requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"os"

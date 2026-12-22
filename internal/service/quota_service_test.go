@@ -25,7 +25,6 @@ type quotaEnv struct {
 	quota *service.QuotaService
 }
 
-// newQuotaEnv wires a QuotaService with cfg into the repo and org services, as service.New does.
 func newQuotaEnv(t *testing.T, cfg config.QuotaConfig) quotaEnv {
 	t.Helper()
 	e := newRepoDirsEnv(t)

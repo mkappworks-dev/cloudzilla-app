@@ -12,10 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// AccessTokenStore provides database operations for personal access tokens.
 type AccessTokenStore struct{ db *sql.DB }
 
-// NewAccessTokenStore creates an AccessTokenStore backed by the given database.
 func NewAccessTokenStore(db *sql.DB) *AccessTokenStore { return &AccessTokenStore{db: db} }
 
 type queryRower interface {
@@ -26,7 +24,7 @@ func (s *AccessTokenStore) Create(ctx context.Context, t *model.AccessToken) err
 	return s.insert(ctx, s.db, t)
 }
 
-// CreateTx inserts t inside tx, for callers that must commit it with other changes.
+// For callers that must commit the token with other changes.
 func (s *AccessTokenStore) CreateTx(ctx context.Context, tx *sql.Tx, t *model.AccessToken) error {
 	return s.insert(ctx, tx, t)
 }
@@ -107,8 +105,7 @@ func (s *AccessTokenStore) GetByHash(ctx context.Context, tokenHash string) (*mo
 	return t, nil
 }
 
-// ClaimNonce records nonce for tokenID until ttl from now, reporting false
-// when it was already used, so a signed request can't be replayed.
+// Reports false when the nonce was already used, so a signed request can't be replayed.
 func (s *AccessTokenStore) ClaimNonce(ctx context.Context, tokenID int64, nonce string, ttl time.Duration) (bool, error) {
 	if _, err := s.db.ExecContext(ctx,
 		`DELETE FROM access_token_nonces WHERE token_id = $1 AND expires_at < NOW()`, tokenID); err != nil {
@@ -144,8 +141,7 @@ func (s *AccessTokenStore) Delete(ctx context.Context, tokenID, userID int64) er
 	return err
 }
 
-// TargetID returns the id of what a token target, "owner/repo" or "org", names
-// now, or 0 for nothing.
+// A target is "owner/repo" or "org"; 0 means it names nothing.
 func (s *AccessTokenStore) TargetID(ctx context.Context, target string) (int64, error) {
 	query, args := `SELECT id FROM organizations WHERE lower(name) = lower($1) ORDER BY name = $1 DESC LIMIT 1`, []any{target}
 	if owner, name, ok := strings.Cut(target, "/"); ok {

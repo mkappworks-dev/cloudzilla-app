@@ -502,7 +502,6 @@ func TestDiscussionStore_ListPageSearchFiltersAndSorts(t *testing.T) {
 	other := f.discussion(t, f.general, "snakeXcase names")
 	testutil.Exec(t, db, `UPDATE discussions SET body = 'how does TRACING work' WHERE id = $1`, body.ID)
 	testutil.Exec(t, db, `UPDATE discussions SET author_name = 'Daisy' WHERE id = $1`, body.ID)
-	// Spread created_at so newest and oldest are unambiguous.
 	for i, d := range []*model.Discussion{tracing, body, pct, snake, other} {
 		testutil.Exec(t, db, `UPDATE discussions SET created_at = NOW() - make_interval(hours => $2), updated_at = NOW() - make_interval(hours => $2) WHERE id = $1`, d.ID, 10-i)
 	}

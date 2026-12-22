@@ -19,7 +19,6 @@ const (
 	maxWorkflowFileBytes = 1 << 20
 )
 
-// WorkflowFile is one file of a commit's workflows directory.
 type WorkflowFile struct {
 	Path    string
 	Content []byte

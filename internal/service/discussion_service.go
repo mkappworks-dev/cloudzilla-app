@@ -10,34 +10,25 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// MaxTitleLen caps the size of any user-supplied issue/PR/discussion title.
-// Enforced at the service layer so all callers (forms, JSON API, inline edit)
-// get the same bound regardless of which handler fronts the call.
+// Enforced in the service layer so every caller (forms, JSON API, inline edit) gets the same bound.
 const MaxTitleLen = 256
 
-// ErrTitleTooLong is returned when a title exceeds MaxTitleLen.
 var ErrTitleTooLong = errors.New("title is too long")
 
-// ErrTitleRequired is returned when an issue title is empty after trimming.
 var ErrTitleRequired = errors.New("title is required")
 
-// ErrUnknownDiscussionCategory is returned when a discussion names a category
-// that doesn't exist.
 var ErrUnknownDiscussionCategory = store.ErrUnknownDiscussionCategory
 
-// DiscussionService manages repository discussions, replies, and categories.
 type DiscussionService struct {
 	discussions *store.DiscussionStore
 	repos       *store.RepoStore
 	threads     threadAutoSubscriber
 }
 
-// NewDiscussionService creates a DiscussionService backed by the given stores.
 func NewDiscussionService(discussions *store.DiscussionStore, repos *store.RepoStore) *DiscussionService {
 	return &DiscussionService{discussions: discussions, repos: repos}
 }
 
-// WithThreadSubscriptions makes participation subscribe the user to the thread.
 func (s *DiscussionService) WithThreadSubscriptions(t threadAutoSubscriber) *DiscussionService {
 	s.threads = t
 	return s
@@ -112,16 +103,13 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 	return d, nil
 }
 
-// ErrInvalidReplyParent is returned for a parent_id that names no reply of the discussion.
 var ErrInvalidReplyParent = errors.New("parent_id must name a reply in this discussion")
 
-// ErrReplyBodyRequired is returned for a reply with an empty body.
 var ErrReplyBodyRequired = errors.New("body is required")
 
-// ErrAnswerNotInDiscussion is returned when the answer names no reply of the discussion.
 var ErrAnswerNotInDiscussion = errors.New("reply does not belong to this discussion")
 
-// ErrNestedAnswer is returned when a reply to a reply is marked as the answer: a thread is read from its root.
+// A thread is read from its root, so a nested reply can't be the answer.
 var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
 
 // CreateReply posts a reply to parentID when set. It is stored under parentID's thread root, so threads are one level
@@ -162,7 +150,7 @@ func (s *DiscussionService) ListReplies(ctx context.Context, discussionID int64)
 	return s.discussions.ListReplies(ctx, discussionID)
 }
 
-// SetAnswer marks replyID as the answer, or clears it when nil. Only a top-level reply can be the answer.
+// A nil replyID clears the answer. Only a top-level reply can be the answer.
 func (s *DiscussionService) SetAnswer(ctx context.Context, discussionID int64, replyID *int64) error {
 	if replyID != nil {
 		reply, err := s.discussions.GetReply(ctx, *replyID)

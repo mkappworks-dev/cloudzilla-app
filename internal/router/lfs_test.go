@@ -27,7 +27,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// lfsEnv has owner's public repo "pub" and private repo "priv", with reader a reader on priv.
+// reader is a reader on priv only.
 type lfsEnv struct {
 	cfg                              *config.Config
 	h                                http.Handler
@@ -146,7 +146,7 @@ func (e *lfsEnv) batch(t *testing.T, repo, authorization, operation, oid string,
 	return rr.Code, resp.Objects[0]
 }
 
-// transfer follows a batch action the way git-lfs does, with the action's headers.
+// Sends the action's headers, as git-lfs does.
 func (e *lfsEnv) transfer(t *testing.T, method string, obj batchObject, action, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	a, ok := obj.Actions[action]
@@ -321,7 +321,6 @@ func TestLFS_Quota(t *testing.T) {
 	e := newLFSEnv(t, func(c *config.Config) { c.Quota.User.LFSBytes = int64(len(first)) })
 
 	e.push(t, "pub", e.ownerPAT, first, firstOID)
-	// The same object in another repository of the owner is counted once.
 	e.push(t, "priv", e.ownerPAT, first, firstOID)
 	if code, _ := e.batch(t, "pub", basic(e.ownerPAT), "upload", secondOID, len(second)); code != http.StatusInsufficientStorage {
 		t.Errorf("over quota batch: got %d, want 507", code)
@@ -362,7 +361,6 @@ func TestLFS_SweepDeletesOnlyUnlinkedObjects(t *testing.T) {
 	if stored(aloneOID) || !stored(sharedOID) {
 		t.Errorf("after the grace: unlinked stored=%v, linked stored=%v", stored(aloneOID), stored(sharedOID))
 	}
-	// A reaped object can be uploaded again.
 	e.push(t, "pub", e.ownerPAT, alone, aloneOID)
 	if !stored(aloneOID) {
 		t.Error("re-upload after the sweep stored nothing")

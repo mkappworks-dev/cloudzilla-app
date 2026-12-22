@@ -29,12 +29,11 @@ const (
 	webhookMaxAttempts = 5
 )
 
-// WebhookURLError is a payload URL refused at create time; its message is safe to show the user.
+// Refused at create time; the message is safe to show the user.
 type WebhookURLError struct{ Reason string }
 
 func (e *WebhookURLError) Error() string { return e.Reason }
 
-// WebhookService dispatches signed webhook payloads to registered endpoints with retry.
 type WebhookService struct {
 	webhooks   *store.WebhookStore
 	client     *http.Client
@@ -45,7 +44,7 @@ type WebhookService struct {
 	queueMax int
 }
 
-// webhookQueueMax bounds one webhook's backlog in memory; past it a delivery is recorded for the retry worker, unordered.
+// Past this many in memory, one webhook's deliveries are recorded for the retry worker, unordered.
 const webhookQueueMax = 1000
 
 type queuedDelivery struct {
@@ -54,7 +53,6 @@ type queuedDelivery struct {
 	payload []byte
 }
 
-// NewWebhookService creates a WebhookService backed by the given webhook store.
 func NewWebhookService(webhooks *store.WebhookStore, cfg config.WebhookConfig) *WebhookService {
 	return &WebhookService{
 		webhooks:   webhooks,
@@ -64,8 +62,7 @@ func NewWebhookService(webhooks *store.WebhookStore, cfg config.WebhookConfig) *
 	}
 }
 
-// newWebhookHTTPClient vets every address at dial time, which also covers
-// DNS answers that change after the webhook was created.
+// Every address is vetted at dial time, which also covers DNS answers that change after the webhook was created.
 func newWebhookHTTPClient(allowLocal bool) *http.Client {
 	dialer := &net.Dialer{Timeout: webhookTimeout, KeepAlive: 30 * time.Second}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
@@ -84,7 +81,7 @@ func newWebhookHTTPClient(allowLocal bool) *http.Client {
 	}
 }
 
-// checkWebhookURL catches a bad URL early; dialPublic is what enforces the policy on every delivery.
+// Catches a bad URL early; dialPublic is what enforces the policy on every delivery.
 func checkWebhookURL(ctx context.Context, rawURL string, allowLocal bool) error {
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
@@ -108,7 +105,6 @@ func (s *WebhookService) Create(ctx context.Context, repoID int64, url, secret, 
 	return s.create(ctx, &model.Webhook{RepoID: repoID, URL: url, Secret: secret, Events: events})
 }
 
-// CreateForOrg adds a webhook that fires for every repository the organization owns.
 func (s *WebhookService) CreateForOrg(ctx context.Context, orgID int64, url, secret, events string) (*model.Webhook, error) {
 	return s.create(ctx, &model.Webhook{OrgID: orgID, URL: url, Secret: secret, Events: events})
 }
@@ -169,8 +165,8 @@ func (s *WebhookService) ListDeliveriesForOrg(ctx context.Context, webhookID, or
 	return s.webhooks.ListDeliveriesWithRetry(ctx, webhookID)
 }
 
-// Dispatch is fire-and-forget; call as `go s.Dispatch(...)`.
-// A nil service sends nothing, for handler tests that wire only the services they exercise.
+// Call as `go s.Dispatch(...)`. A nil service sends nothing, for handler tests that wire only the services they
+// exercise.
 func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	if s == nil {
 		return
@@ -195,7 +191,7 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	}
 }
 
-// enqueue sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
+// Sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
 func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte) {
 	s.queueMu.Lock()
@@ -214,8 +210,8 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 	s.queueMu.Unlock()
 }
 
-// deferToRetry records a delivery as due now with no attempt made, so the retry worker sends it with the full number
-// of attempts and the backlog lives in the database rather than in goroutines.
+// Recorded as due now with no attempt made, so the retry worker sends it with the full number of attempts and the
+// backlog lives in the database rather than in goroutines.
 func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte) {
 	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Error: "delivery queue full; sent by the retry worker"}
 	if err := s.webhooks.LogDelivery(ctx, d); err != nil {
@@ -228,8 +224,8 @@ func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, eve
 	}
 }
 
-// stillActive re-reads a queued delivery's webhook, which may have been deleted, disabled or repointed while it
-// waited. A failed read falls back to the webhook as Dispatch saw it.
+// A queued delivery's webhook may have been deleted, disabled or repointed while it waited. A failed read falls back to
+// the webhook as Dispatch saw it.
 func (s *WebhookService) stillActive(ctx context.Context, queued model.Webhook) (model.Webhook, bool) {
 	current, err := s.webhooks.GetByID(ctx, queued.ID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -284,7 +280,6 @@ func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event st
 	}
 }
 
-// retry is the one path for scheduled retries and manual redelivery.
 func (s *WebhookService) retry(ctx context.Context, wh model.Webhook, d model.WebhookDelivery) {
 	attempt := d.AttemptCount + 1
 	code, err := s.send(ctx, wh, d.Event, []byte(d.Payload))
@@ -294,7 +289,7 @@ func (s *WebhookService) retry(ctx context.Context, wh model.Webhook, d model.We
 	}
 }
 
-// send makes one delivery attempt; err is set when no response came back.
+// err is set only when no response came back.
 func (s *WebhookService) send(ctx context.Context, wh model.Webhook, event string, payload []byte) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, wh.URL, bytes.NewReader(payload))
 	if err != nil {
@@ -336,8 +331,8 @@ func deliveryError(err error) string {
 	return err.Error()
 }
 
-// nextWebhookRetry returns nil once retrying can't help: success, the attempt
-// limit, or a private address, which stays refused until the host's DNS changes.
+// nil once retrying can't help: success, the attempt limit, or a private address, which stays refused until the host's
+// DNS changes.
 func nextWebhookRetry(attempt, code int, err error) *time.Time {
 	var blocked *PrivateNetworkError
 	if (err == nil && code >= 200 && code < 300) || errors.As(err, &blocked) || attempt >= webhookMaxAttempts {
@@ -353,8 +348,6 @@ func computeHMAC(payload []byte, secret string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// webhookBackoff returns the delay before the next retry for a given attempt number.
-// Attempt 1 → 1 min, 2 → 5 min, 3 → 30 min, 4 → 2 h, 5+ → 8 h.
 func webhookBackoff(attempt int) time.Duration {
 	switch {
 	case attempt <= 1:
@@ -370,8 +363,7 @@ func webhookBackoff(attempt int) time.Duration {
 	}
 }
 
-// RetryPending re-delivers all due webhook deliveries and waits for them, so
-// the next tick doesn't list a delivery that is still in flight.
+// Waits for the deliveries, so the next tick doesn't list one that is still in flight.
 func (s *WebhookService) RetryPending(ctx context.Context) error {
 	pending, err := s.webhooks.ListPendingRetry(ctx)
 	if err != nil {
@@ -382,7 +374,6 @@ func (s *WebhookService) RetryPending(ctx context.Context) error {
 	for _, d := range pending {
 		wh, err := s.webhooks.GetByID(ctx, d.WebhookID)
 		if err != nil {
-			// Webhook deleted; clear retry
 			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "webhook deleted")
 			continue
 		}
@@ -396,7 +387,6 @@ func (s *WebhookService) RetryPending(ctx context.Context) error {
 	return nil
 }
 
-// RedeliverByID re-sends a specific delivery immediately (manual redeliver).
 func (s *WebhookService) RedeliverByID(ctx context.Context, deliveryID, repoID int64) error {
 	d, err := s.webhooks.GetDeliveryByID(ctx, deliveryID)
 	if err != nil {
@@ -429,8 +419,7 @@ func (s *WebhookService) RedeliverForOrg(ctx context.Context, deliveryID, orgID 
 	return nil
 }
 
-// UpdateEvents updates the event filter list for a webhook.
-// events is a comma-separated string, e.g. "push,issues".
+// events is comma-separated, e.g. "push,issues".
 func (s *WebhookService) UpdateEvents(ctx context.Context, webhookID, repoID int64, events string) error {
 	if events == "" {
 		return fmt.Errorf("events must not be empty")
@@ -445,14 +434,14 @@ func (s *WebhookService) UpdateEventsForOrg(ctx context.Context, webhookID, orgI
 	return s.webhooks.UpdateWebhookEventsForOrg(ctx, webhookID, orgID, events)
 }
 
-// Events a hook can subscribe to. A new hook gets the first three; ping always reaches the hook it greets.
+// A new hook gets the first three; ping always reaches the hook it greets.
 var WebhookEvents = []string{
 	"push", "issues", "pull_request", "issue_comment", "create", "delete", "repository",
 	"workflow_run", "release", "pull_request_review",
 }
 
-// PushRef is one ref update of a push, as its push event reports it. Commits lists at most pushPayloadCommitCap of
-// the commits the update added, oldest first; TotalCommits counts them all up to pushPayloadWalkCap.
+// Commits lists at most pushPayloadCommitCap of the commits the update added, oldest first; TotalCommits counts them
+// all up to pushPayloadWalkCap.
 type PushRef struct {
 	Ref          string
 	Before       string
@@ -496,7 +485,7 @@ func (s *WebhookService) PushPayload(repo model.Repository, pusher string, ref P
 	return payload
 }
 
-// RefPayload is the body of a create or delete event; refType is "branch" or "tag" and ref the short name.
+// refType is "branch" or "tag" and ref the short name.
 func (s *WebhookService) RefPayload(repo model.Repository, sender, refType, ref, sha string) map[string]any {
 	return map[string]any{
 		"ref":        ref,
@@ -507,8 +496,8 @@ func (s *WebhookService) RefPayload(repo model.Repository, sender, refType, ref,
 	}
 }
 
-// CommentPayload is the body of an issue_comment event: a comment on an issue's or a pull request's conversation.
-// Exactly one of issue and pull is set, and names the payload key.
+// For a comment on an issue's or a pull request's conversation. Exactly one of issue and pull is set, and names the
+// payload key.
 func (s *WebhookService) CommentPayload(action string, repo model.Repository, c model.Comment, issue *model.Issue, pull *model.PullRequest) map[string]any {
 	payload := map[string]any{
 		"action": action,
@@ -529,7 +518,6 @@ func (s *WebhookService) CommentPayload(action string, repo model.Repository, c 
 	return payload
 }
 
-// SynchronizePayload is the pull_request event a push to a PR's head branch sends.
 func (s *WebhookService) SynchronizePayload(repo model.Repository, pr model.PullRequest, before, after string) map[string]any {
 	payload := s.PullPayload("synchronize", repo, pr)
 	payload["before"] = before
@@ -537,7 +525,7 @@ func (s *WebhookService) SynchronizePayload(repo model.Repository, pr model.Pull
 	return payload
 }
 
-// RepositoryPayload is the body of a repository event; old is the repository as it was before a rename or transfer.
+// old is the repository as it was before a rename or transfer.
 func (s *WebhookService) RepositoryPayload(action string, repo, old model.Repository) map[string]any {
 	changes := map[string]any{}
 	if old.Name != repo.Name {
@@ -549,8 +537,8 @@ func (s *WebhookService) RepositoryPayload(action string, repo, old model.Reposi
 	return map[string]any{"action": action, "changes": changes, "repository": repositoryPayload(repo)}
 }
 
-// Ping sends a ping event to wh alone, whatever its events, so a new hook can check its endpoint and secret. scope is
-// the repository or organization object of the payload, under key.
+// Sent to wh alone, whatever its events, so a new hook can check its endpoint and secret. scope is the repository or
+// organization object of the payload, under key.
 func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any) {
 	payload, err := json.Marshal(map[string]any{
 		"zen":     "Keep it logically awesome.",
@@ -564,15 +552,13 @@ func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any
 	s.deliver(context.Background(), wh, "ping", payload)
 }
 
-// RepoPingScope and OrgPingScope are the objects a ping names its hook's owner with.
 func RepoPingScope(repo model.Repository) map[string]any { return repositoryPayload(repo) }
 
 func OrgPingScope(org model.Organization) map[string]any {
 	return map[string]any{"id": org.ID, "name": org.Name}
 }
 
-// repositoryPayload is the repository object of every payload built from a model.Repository. full_name and owner
-// change on a rename or transfer; id never does.
+// full_name and owner change on a rename or transfer; id never does.
 func repositoryPayload(repo model.Repository) map[string]any {
 	ownerType := "User"
 	if repo.OrgID != 0 {
@@ -625,8 +611,7 @@ func (s *WebhookService) PullPayload(action string, repo model.Repository, pr mo
 	}
 }
 
-// ReviewRequestPayload is a pull_request event whose action is review_requested or review_request_removed, naming
-// either the user (requested_reviewer) or the team (requested_team) it is about.
+// action is review_requested or review_request_removed; exactly one of the user and the team is set.
 func (s *WebhookService) ReviewRequestPayload(action string, repo model.Repository, pr model.PullRequest, reviewer *model.User, team *model.Team) map[string]any {
 	payload := s.PullPayload(action, repo, pr)
 	if reviewer != nil {
@@ -638,8 +623,7 @@ func (s *WebhookService) ReviewRequestPayload(action string, repo model.Reposito
 	return payload
 }
 
-// ReviewPayload is the body of a pull_request_review event. state is the one submitted, which differs from
-// review.State when a Comment left a standing verdict in place.
+// state is the one submitted, which differs from review.State when a Comment left a standing verdict in place.
 func (s *WebhookService) ReviewPayload(repo model.Repository, pr model.PullRequest, review model.PullReview, state string, comments []model.PullLineComment) map[string]any {
 	published := make([]map[string]any, 0, len(comments))
 	for _, c := range comments {
@@ -658,7 +642,6 @@ func (s *WebhookService) ReviewPayload(repo model.Repository, pr model.PullReque
 	return payload
 }
 
-// WorkflowRunPayload is the body of a workflow_run event, sent when a Run reaches a final status.
 func (s *WebhookService) WorkflowRunPayload(repo model.Repository, run model.WorkflowRun, runURL string) map[string]any {
 	branch := strings.TrimPrefix(strings.TrimPrefix(run.Ref, "refs/heads/"), "refs/tags/")
 	return map[string]any{

@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// createUser inserts a user through UserStore.Create and deletes it when the test ends.
 func createUser(t *testing.T, db *sql.DB, username, email string) *model.User {
 	t.Helper()
 	u := &model.User{Username: username, Email: email, PasswordHash: "hash"}

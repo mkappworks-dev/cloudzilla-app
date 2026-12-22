@@ -23,7 +23,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// bareRepoWithCommit makes a bare repo whose main branch holds one commit.
 func bareRepoWithCommit(t *testing.T, dir string) (*gogit.Repository, plumbing.Hash) {
 	t.Helper()
 	repo := testutil.InitBareRepo(t, dir)
@@ -134,7 +133,6 @@ func TestRepoCopier_OrdersRefsBeforeObjectsAndSkipsScratch(t *testing.T) {
 	}
 }
 
-// extractAll replays a tar of repos into dir through the production checks.
 func extractAll(t *testing.T, buf *bytes.Buffer, dir string) {
 	t.Helper()
 	x := extractor{root: dir}

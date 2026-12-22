@@ -18,7 +18,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// PatchFormat picks what WriteCommitPatch writes.
 type PatchFormat int
 
 const (

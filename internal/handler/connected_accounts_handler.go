@@ -13,8 +13,6 @@ import (
 
 const settingsNoticeCookieName = "cz_settings_notice"
 
-// ConnectGoogle handles POST /settings/connected-accounts/google (form: password, code).
-// After re-authentication it sends the browser to Google with a state bound to this account.
 func (h *Handler) ConnectGoogle(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -46,8 +44,7 @@ func (h *Handler) ConnectGoogle(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, authURL, http.StatusSeeOther)
 }
 
-// googleLinkCallback finishes ConnectGoogle: it links the Google account or refuses,
-// and never creates an account or signs anyone in.
+// Never creates an account or signs anyone in.
 func (h *Handler) googleLinkCallback(w http.ResponseWriter, r *http.Request, state string) {
 	http.SetCookie(w, &http.Cookie{Name: oauthLinkStateCookie, MaxAge: -1, Path: googleCallbackPath, HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure})
 
@@ -86,7 +83,6 @@ func (h *Handler) googleLinkCallback(w http.ResponseWriter, r *http.Request, sta
 	http.Redirect(w, r, "/settings#connected-accounts", http.StatusSeeOther)
 }
 
-// DisconnectGoogle handles POST /settings/connected-accounts/google/disconnect (form: password, code).
 func (h *Handler) DisconnectGoogle(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

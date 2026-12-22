@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// boxFixture is a repo with an open PR (feature, behind main by one commit) and a reviewer who requested changes.
 type boxFixture struct {
 	raceRepo
 	app           http.Handler

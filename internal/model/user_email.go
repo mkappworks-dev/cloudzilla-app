@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// UserEmail is an address besides User.Email. It credits commits once verified and does nothing else.
+// An address besides User.Email. It credits commits once verified and does nothing else.
 type UserEmail struct {
 	ID         int64
 	UserID     int64

@@ -27,7 +27,6 @@ func priorityIsSet(current *string, key string) bool {
 	return current != nil && *current == key
 }
 
-// linkedRepoPath is the "owner/repo" a linked item lives in.
 func linkedRepoPath(owner, repoName, otherRepo string) string {
 	if otherRepo != "" {
 		return otherRepo
@@ -76,8 +75,7 @@ templ priorityBadge(p string) {
 	}
 }
 
-// IssuePrioritySidebar renders the Priority sidebar section. The Alpine "open"
-// variable must be supplied by an ancestor x-data scope (see LabelSidebar).
+// The Alpine "open" variable must be supplied by an ancestor x-data scope (see LabelSidebar).
 templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 	{{ postURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/priority" }}
 	<div id="issue-priority" class="space-y-2">
@@ -227,11 +225,11 @@ templ IssueLinkedPullsSidebar(data view.IssueLinkedPullsSidebarData) {
 	</div>
 }
 
-// IssueEditFormID is the form the title input joins from outside the body card, so one Save covers both.
+// The title input joins this form from outside the body card, so one Save covers both.
 const IssueEditFormID = "issue-edit-form"
 
-// IssueTitleSection is the title and its Edit button, or in edit mode just the input: the body card's form owns Save
-// and Cancel. oob swaps the section in with the response of the combined save; titleErr marks the input invalid.
+// In edit mode this is just the input: the body card's form owns Save and Cancel. oob swaps the section in with the response
+// of the combined save; titleErr marks the input invalid.
 templ IssueTitleSection(owner, repoName string, number int, title string, canWrite, editing, oob bool, titleErr string) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/title" }}
 	<div
@@ -284,9 +282,6 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 	</div>
 }
 
-// mdToolbarButton renders one toolbar icon button. onClick is an Alpine
-// expression — typically a wrap() that surrounds the textarea selection with
-// markdown markers.
 templ mdToolbarButton(label, onClick string) {
 	<button type="button" aria-label={ label } x-on:click={ onClick } class="h-7 w-7 grid place-items-center rounded-sm hover:bg-muted hover:text-foreground">
 		{ children... }

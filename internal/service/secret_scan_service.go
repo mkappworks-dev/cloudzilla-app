@@ -22,18 +22,17 @@ import (
 
 const backfillDetail = "history scan"
 
-// SecretTokenResolver decides what a cloudzilla_token finding means. Without one, such findings are dropped as not
-// live, since a czp_ lookalike that matches no stored hash is not a secret. TokenRevoker implements it.
+// Decides what a cloudzilla_token finding means. Without one, such findings are dropped as not live, since a czp_
+// lookalike that matches no stored hash is not a secret.
 type SecretTokenResolver interface {
 	ResolveToken(ctx context.Context, repo *model.Repository, value string) (TokenOutcome, error)
 }
 
-// SecretScanNotifier is the part of NotificationService a scan reports through.
 type SecretScanNotifier interface {
 	NotifySecretAlert(ctx context.Context, repo model.Repository, alert *model.SecretScanAlert, count int)
 }
 
-// SecretScanService scans a repository's whole reachable history once, in the background, and records what it finds.
+// Scans a repository's whole reachable history once, in the background.
 type SecretScanService struct {
 	scans    *store.SecretScanStore
 	repos    *store.RepoStore
@@ -53,13 +52,11 @@ func NewSecretScanService(scans *store.SecretScanStore, repos *store.RepoStore, 
 	return &SecretScanService{scans: scans, repos: repos, alerts: alerts, notifier: notifier, git: git, cfg: cfg, wake: make(chan struct{}, 1)}
 }
 
-// WithTokenResolver plugs in the check for cloudzilla_token findings.
 func (s *SecretScanService) WithTokenResolver(r SecretTokenResolver) *SecretScanService {
 	s.tokens = r
 	return s
 }
 
-// MarkPending queues a new scan of the repository and wakes the loop.
 func (s *SecretScanService) MarkPending(ctx context.Context, repoID int64) error {
 	if err := s.scans.MarkPending(ctx, repoID); err != nil {
 		return err
@@ -71,12 +68,12 @@ func (s *SecretScanService) MarkPending(ctx context.Context, repoID int64) error
 	return nil
 }
 
-// ScanState returns the scan's state ('pending', 'running', 'done' or 'failed') and whether it stopped at its budget.
+// The state is 'pending', 'running', 'done' or 'failed'; the bool is whether the scan stopped at its budget.
 func (s *SecretScanService) ScanState(ctx context.Context, repoID int64) (string, bool, error) {
 	return s.scans.State(ctx, repoID)
 }
 
-// ScanRepo scans one repository now and returns the alerts it opened. It does not touch the scan state: RunBackfill does.
+// Returns the alerts it opened. It does not touch the scan state: RunBackfill does.
 func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository) (opened []*model.SecretScanAlert, incomplete bool, err error) {
 	dir, err := RepoDir(s.git.ReposRoot, repo.OwnerName, repo.Name+".git")
 	if err != nil {

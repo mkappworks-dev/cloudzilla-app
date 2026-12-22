@@ -11,7 +11,6 @@ import (
 
 var postMethod = regexp.MustCompile(`(?i)\smethod="post"`)
 
-// postFormsWithoutCSRFField returns the line of every method="post" form in src whose first child is not the CSRF field.
 func postFormsWithoutCSRFField(src string) []int {
 	var lines []int
 	for i := 0; ; {

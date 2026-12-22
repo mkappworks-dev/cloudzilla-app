@@ -7,7 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-// wikiNamingRule is the one rule for a page title, shown on the new and edit forms.
 const wikiNamingRule = "Letters, numbers, spaces, hyphens and underscores, up to 100 characters. “Deployment checklist” gets the URL /wiki/Deployment-checklist."
 
 func wikiHistoryURL(owner, repoName, slug string) string {
@@ -21,7 +20,7 @@ func wikiRevisionAuthor(rev view.WikiRevisionView) string {
 	return rev.AuthorName
 }
 
-// wikiAuthorName links the author to their profile, or shows the git name when the address matches no account.
+// Shows the git name when the address matches no account.
 templ wikiAuthorName(rev view.WikiRevisionView, class string) {
 	if rev.AuthorUsername != "" {
 		<a href={ templ.SafeURL("/" + rev.AuthorUsername) } title={ rev.AuthorName } class={ class + " hover:underline" }>{ rev.AuthorUsername }</a>

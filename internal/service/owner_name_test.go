@@ -92,9 +92,6 @@ func TestUniqueUsername_SkipsOwnerNamesInAnyCase(t *testing.T) {
 	}
 }
 
-// "admin" is reserved, so both logins fall back to the same name and the
-// second needs a suffix.
-
 func TestWarnShadowedOwnerNames_NamesAnAccountCalledV2(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	users := store.NewUserStore(db)

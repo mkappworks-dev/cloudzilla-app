@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// ManifestRecord is a manifest as stored: the exact bytes, and the blobs and children it names.
 type ManifestRecord struct {
 	Digest       string
 	MediaType    string
@@ -22,7 +21,6 @@ type ManifestRecord struct {
 	Children     []string
 }
 
-// StoredManifest is a manifest read back for a pull.
 type StoredManifest struct {
 	ID        int64
 	Digest    string
@@ -47,12 +45,10 @@ func digestArgs(first []any, digests []string) []any {
 	return args
 }
 
-// LinkedBlobs returns those of digests the package links.
 func (s *RegistryStore) LinkedBlobs(ctx context.Context, packageID int64, digests []string) (map[string]bool, error) {
 	return s.digestSet(ctx, `SELECT digest FROM package_blobs WHERE package_id = $1 AND digest IN (`, packageID, digests)
 }
 
-// ManifestDigests returns those of digests that are manifests of the package.
 func (s *RegistryStore) ManifestDigests(ctx context.Context, packageID int64, digests []string) (map[string]bool, error) {
 	return s.digestSet(ctx, `SELECT digest FROM package_manifests WHERE package_id = $1 AND digest IN (`, packageID, digests)
 }
@@ -77,8 +73,7 @@ func (s *RegistryStore) digestSet(ctx context.Context, prefix string, packageID 
 	return found, rows.Err()
 }
 
-// PutManifest stores the manifest with its reference rows and, when tag is not empty, points the tag at it. A
-// manifest already stored under the digest is kept as it is.
+// An empty tag points no tag at it. A manifest already stored under the digest is kept as it is.
 func (s *RegistryStore) PutManifest(ctx context.Context, packageID int64, m ManifestRecord, tag string, pusherID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -118,7 +113,6 @@ func (s *RegistryStore) PutManifest(ctx context.Context, packageID int64, m Mani
 	return tx.Commit()
 }
 
-// ManifestByDigest returns the package's manifest at digest, or sql.ErrNoRows.
 func (s *RegistryStore) ManifestByDigest(ctx context.Context, packageID int64, digest string) (*StoredManifest, error) {
 	var m StoredManifest
 	err := s.db.QueryRowContext(ctx, `SELECT id, digest, media_type, content, platforms FROM package_manifests WHERE package_id = $1 AND digest = $2`,
@@ -129,7 +123,6 @@ func (s *RegistryStore) ManifestByDigest(ctx context.Context, packageID int64, d
 	return &m, nil
 }
 
-// ManifestByTag returns the manifest the package's tag points at, or sql.ErrNoRows.
 func (s *RegistryStore) ManifestByTag(ctx context.Context, packageID int64, tag string) (*StoredManifest, error) {
 	var m StoredManifest
 	err := s.db.QueryRowContext(ctx, `SELECT m.id, m.digest, m.media_type, m.content, m.platforms FROM package_tags t
@@ -141,7 +134,6 @@ func (s *RegistryStore) ManifestByTag(ctx context.Context, packageID int64, tag 
 	return &m, nil
 }
 
-// IsManifestChild reports whether an index of the package names digest.
 func (s *RegistryStore) IsManifestChild(ctx context.Context, packageID int64, digest string) (bool, error) {
 	var held bool
 	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM package_manifest_children c
@@ -152,8 +144,6 @@ func (s *RegistryStore) IsManifestChild(ctx context.Context, packageID int64, di
 	return held, nil
 }
 
-// DeleteManifest removes the manifest and, by cascade, its tags and reference rows. It reports false when the
-// package has no such manifest.
 func (s *RegistryStore) DeleteManifest(ctx context.Context, packageID int64, digest string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_manifests WHERE package_id = $1 AND digest = $2`, packageID, digest)
 	if err != nil {
@@ -163,7 +153,7 @@ func (s *RegistryStore) DeleteManifest(ctx context.Context, packageID int64, dig
 	return n > 0, err
 }
 
-// DeleteTag removes the tag and leaves its manifest. It reports false when the package has no such tag.
+// Leaves the tag's manifest in place.
 func (s *RegistryStore) DeleteTag(ctx context.Context, packageID int64, name string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_tags WHERE package_id = $1 AND name = $2`, packageID, name)
 	if err != nil {
@@ -173,7 +163,6 @@ func (s *RegistryStore) DeleteTag(ctx context.Context, packageID int64, name str
 	return n > 0, err
 }
 
-// BlobReferenced reports whether a manifest of the package names the blob.
 func (s *RegistryStore) BlobReferenced(ctx context.Context, packageID int64, digest string) (bool, error) {
 	var held bool
 	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM package_manifest_blobs b
@@ -184,7 +173,6 @@ func (s *RegistryStore) BlobReferenced(ctx context.Context, packageID int64, dig
 	return held, nil
 }
 
-// UnlinkBlob removes the package's link to the blob. It reports false when there was none.
 func (s *RegistryStore) UnlinkBlob(ctx context.Context, packageID int64, digest string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_blobs WHERE package_id = $1 AND digest = $2`, packageID, digest)
 	if err != nil {
@@ -194,7 +182,7 @@ func (s *RegistryStore) UnlinkBlob(ctx context.Context, packageID int64, digest 
 	return n > 0, err
 }
 
-// TagNames lists up to limit tag names after last in byte order; a negative limit lists them all.
+// Names after last, in byte order; a negative limit lists them all.
 func (s *RegistryStore) TagNames(ctx context.Context, packageID int64, last string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT name FROM package_tags
 		WHERE package_id = $1 AND ($2 = '' OR name COLLATE "C" > $2 COLLATE "C")
@@ -214,11 +202,10 @@ func (s *RegistryStore) TagNames(ctx context.Context, packageID int64, last stri
 	return names, rows.Err()
 }
 
-// ErrImageNameTaken is a name another package linked first.
+// Another package linked the name first.
 var ErrImageNameTaken = errors.New("image name taken")
 
-// LinkPackage links a pending package to a Repository and ends its pending expiry. It returns sql.ErrNoRows when
-// the package is no longer pending and ErrImageNameTaken when another package holds the name by now.
+// Ends the pending expiry. sql.ErrNoRows means the package is no longer pending.
 func (s *RegistryStore) LinkPackage(ctx context.Context, packageID, repoID int64) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE packages SET repo_id = $2, pending_expires_at = NULL, updated_at = NOW()
 		WHERE id = $1 AND repo_id IS NULL`, packageID, repoID)
@@ -234,18 +221,16 @@ func (s *RegistryStore) LinkPackage(ctx context.Context, packageID, repoID int64
 	return nil
 }
 
-// Referrer is a manifest whose subject is the digest asked about.
 type Referrer struct {
 	Digest       string
 	MediaType    string
 	Size         int64
 	ArtifactType string
-	// Annotations are the manifest's own, which the referrers descriptor repeats.
+	// The manifest's own, which the referrers descriptor repeats.
 	Annotations map[string]string
 }
 
-// Referrers lists the package's manifests whose subject is subject, oldest first. A non-empty artifactType keeps
-// only the manifests of that type.
+// Oldest first. An empty artifactType keeps every type.
 func (s *RegistryStore) Referrers(ctx context.Context, packageID int64, subject, artifactType string) ([]Referrer, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT digest, media_type, size, COALESCE(artifact_type, ''), content FROM package_manifests
 		WHERE package_id = $1 AND subject_digest = $2 AND ($3 = '' OR artifact_type = $3)

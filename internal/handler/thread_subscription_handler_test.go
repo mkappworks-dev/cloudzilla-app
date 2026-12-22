@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for the thread subscription endpoint. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"net/http"

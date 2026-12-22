@@ -14,8 +14,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport/server"
 )
 
-// GitHTTPHandler serves the bare repo at gitDir over smart HTTP at any path,
-// for fetches and pushes. A non-empty user requires those basic-auth credentials.
+// Serves at any path. A non-empty user requires those basic-auth credentials.
 func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 	t.Helper()
 	repo, err := gogit.PlainOpen(gitDir)
@@ -77,7 +76,6 @@ func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 	})
 }
 
-// ServeGitHTTP serves GitHTTPHandler on a test server and returns a clone URL.
 func ServeGitHTTP(t *testing.T, gitDir, user, pass string) string {
 	t.Helper()
 	srv := httptest.NewServer(GitHTTPHandler(t, gitDir, user, pass))
@@ -85,8 +83,7 @@ func ServeGitHTTP(t *testing.T, gitDir, user, pass string) string {
 	return srv.URL + "/source.git"
 }
 
-// SourceRepo is a bare repo for import tests: main → First, develop → Second
-// (a child of First), tag v1 → First, HEAD → develop, and refs/pull/1/head →
+// main → First, develop → Second (a child of First), tag v1 → First, HEAD → develop, and refs/pull/1/head →
 // Second, which an import must leave behind.
 type SourceRepo struct {
 	Dir           string

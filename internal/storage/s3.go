@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// S3Backend keeps objects in an S3-compatible bucket, every key under prefix.
 type S3Backend struct {
 	client *s3.Client
 	bucket string
@@ -119,8 +118,7 @@ func (b *S3Backend) Exists(ctx context.Context, key string) (bool, error) {
 	return true, nil
 }
 
-// isNotFound also takes a bare 404, which is all HeadObject gets: a HEAD
-// response has no body to carry the NoSuchKey code.
+// A bare 404 is all HeadObject gets: a HEAD response has no body to carry the NoSuchKey code.
 func isNotFound(err error) bool {
 	if err == nil {
 		return false

@@ -7,7 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// advisoryManagers is every package manager the advisory feed covers: its OSV ecosystem and its version order.
 var advisoryManagers = map[string]struct {
 	ecosystem string
 	scheme    versionScheme
@@ -24,7 +23,6 @@ func versionSchemeFor(mgr string) (versionScheme, bool) {
 	return m.scheme, ok
 }
 
-// AdvisoryMatch is one advisory that affects a dependency's pinned version.
 type AdvisoryMatch struct {
 	OSVID    string
 	Summary  string
@@ -45,8 +43,8 @@ func cleanPin(mgr, version string) string {
 	return version
 }
 
-// matchAdvisories returns the advisories, among rows for one package, whose ranges or versions include version, one
-// match per advisory in OSV id order. ok is false when the manager has no order or version does not parse under it.
+// One match per advisory, in OSV id order. ok is false when the manager has no order or version does not parse under
+// it.
 func matchAdvisories(mgr, version string, rows []model.AffectedAdvisory) (matches []AdvisoryMatch, ok bool) {
 	scheme, known := versionSchemeFor(mgr)
 	if !known {
@@ -106,7 +104,7 @@ func (e rangeEvent) version() string {
 	return e.Limit
 }
 
-// sortedEvents parses and orders a range's events; an event whose version does not parse is dropped.
+// An event whose version does not parse is dropped.
 func sortedEvents(scheme versionScheme, r model.AdvisoryRange) []rangeEvent {
 	events := make([]rangeEvent, 0, len(r.Events))
 	for _, ev := range r.Events {
@@ -177,7 +175,6 @@ func evalRange(mgr string, scheme versionScheme, v parsedVersion, r model.Adviso
 	return m, true
 }
 
-// closingEvent is the first event that ends an affected interval.
 func closingEvent(events []rangeEvent) *rangeEvent {
 	for i := range events {
 		if events[i].Introduced == "" {

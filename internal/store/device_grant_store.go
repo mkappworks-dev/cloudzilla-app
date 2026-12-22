@@ -13,7 +13,6 @@ import (
 
 var ErrTooManyGrants = errors.New("too many live device grants")
 
-// DeviceGrantStore provides database operations for device-code login grants.
 type DeviceGrantStore struct{ db *sql.DB }
 
 func NewDeviceGrantStore(db *sql.DB) *DeviceGrantStore { return &DeviceGrantStore{db: db} }
@@ -33,9 +32,8 @@ func scanDeviceGrant(row rowScanner) (*model.DeviceGrant, error) {
 	return g, nil
 }
 
-// Create inserts g unless requester_ip already holds maxLive unexpired grants. The count and
-// the insert are one statement, but two concurrent requests can both pass it; the per-hour
-// request limiter on the route bounds that overshoot.
+// The count and the insert are one statement, but two concurrent requests can both pass it; the per-hour request
+// limiter on the route bounds that overshoot.
 func (s *DeviceGrantStore) Create(ctx context.Context, g *model.DeviceGrant, maxLive int, now time.Time) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO device_grants (device_code_hash, user_code, scopes, device_name, requester_ip, interval_secs, expires_at)
@@ -64,8 +62,7 @@ func (s *DeviceGrantStore) GetPendingByUserCode(ctx context.Context, userCode st
 		`SELECT `+deviceGrantColumns+` FROM device_grants WHERE user_code = $1 AND status = 'pending' AND expires_at > $2`, userCode, now))
 }
 
-// Approve records userID's decision and the scopes they kept. Only a pending, unexpired
-// grant changes, so a second click or a late one is sql.ErrNoRows.
+// Only a pending, unexpired grant changes, so a second click or a late one is sql.ErrNoRows.
 func (s *DeviceGrantStore) Approve(ctx context.Context, userCode string, userID int64, scopes []string, now time.Time) error {
 	return s.decide(ctx, userCode, userID, model.DeviceGrantApproved, strings.Join(scopes, ","), now)
 }
@@ -88,8 +85,8 @@ func (s *DeviceGrantStore) decide(ctx context.Context, userCode string, userID i
 	return nil
 }
 
-// Touch records a poll and reports whether it came before last_polled_at plus the interval.
-// An early poll also lengthens the interval by 5 s, as RFC 8628 §3.5 asks of slow_down.
+// Reports whether the poll came too early. An early poll also lengthens the interval by 5 s, as RFC 8628 §3.5
+// asks of slow_down.
 func (s *DeviceGrantStore) Touch(ctx context.Context, id int64, now time.Time) (bool, error) {
 	var tooFast bool
 	err := s.db.QueryRowContext(ctx,
@@ -108,9 +105,8 @@ func (s *DeviceGrantStore) Touch(ctx context.Context, id int64, now time.Time) (
 	return tooFast, nil
 }
 
-// Redeem claims an approved, unexpired grant for good and runs insert in the same
-// transaction, so a token exists exactly when the grant is consumed. A concurrent second
-// Redeem waits on the row lock, then finds the grant consumed and gets sql.ErrNoRows.
+// insert runs in the transaction that claims the grant, so a token exists exactly when the grant is consumed. A
+// concurrent second Redeem waits on the row lock, then finds the grant consumed and gets sql.ErrNoRows.
 func (s *DeviceGrantStore) Redeem(ctx context.Context, deviceHash string, now time.Time,
 	insert func(ctx context.Context, tx *sql.Tx, g *model.DeviceGrant) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)

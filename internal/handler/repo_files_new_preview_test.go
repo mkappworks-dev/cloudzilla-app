@@ -84,7 +84,6 @@ func TestNewFilePage_FilenameStartsThePathInTheFolder(t *testing.T) {
 	if !strings.Contains(body, `value=".cloudzilla/workflows/ci.yml"`) {
 		t.Error("the path does not start as .cloudzilla/workflows/ci.yml")
 	}
-	// A name that climbs out of the folder is ignored.
 	body = send(t, r.api, http.MethodGet, r.owner.token, r.path+"/new/main/docs?filename=../x", nil, false).Body.String()
 	if !strings.Contains(body, `value="docs/"`) {
 		t.Error("a filename with a slash changed the path")

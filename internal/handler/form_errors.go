@@ -18,14 +18,12 @@ const (
 
 const pullIntoMirrorMessage = "Pull mirrors are read-only; open the pull request upstream."
 
-// createFailedMessage returns the page text for a failed create. Errors the user
-// can act on get their own message; anything else is logged and replaced,
-// because store and driver errors carry constraint names and SQLSTATEs.
-// pullNoChangesMessage is the compare page's sentence for a head with nothing the base lacks.
 func pullNoChangesMessage(base string) string {
 	return base + " already has everything on this branch. Pick a different head branch."
 }
 
+// Errors the user can act on get their own message; anything else is logged and replaced, because store and driver errors
+// carry constraint names and SQLSTATEs.
 func createFailedMessage(err error, what string, logAttrs ...any) string {
 	switch {
 	case errors.Is(err, service.ErrTitleTooLong):

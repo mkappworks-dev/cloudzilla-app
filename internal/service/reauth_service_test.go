@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for confirming sensitive actions. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"bytes"
 	"compress/flate"
@@ -585,7 +583,6 @@ func TestReauthService_EmailCodesAreCappedPerHour(t *testing.T) {
 	}
 }
 
-// A provider sign-in confirms only the account that started it, once.
 func TestReauthService_ProviderSignInIsBoundToItsAccount(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	users := store.NewUserStore(db)
@@ -627,7 +624,6 @@ func TestReauthService_ProviderSignInIsBoundToItsAccount(t *testing.T) {
 	}
 }
 
-// A SAML sign-in to confirm asks the IdP to authenticate again.
 func TestSSOService_SAMLRequestCanForceAuthentication(t *testing.T) {
 	svc, db := newVerificationServices(t, config.SMTPConfig{})
 	ctx := context.Background()

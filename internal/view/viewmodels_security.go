@@ -6,7 +6,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SecretTypes is the filter's order: the labels are the scanner's pattern ids, spelled for people.
+// In the filter's order; the ids are the scanner's pattern ids.
 var SecretTypes = []struct{ ID, Label string }{
 	{"aws_access_key_id", "AWS access key ID"},
 	{"private_key", "Private key"},
@@ -15,7 +15,6 @@ var SecretTypes = []struct{ ID, Label string }{
 	{"generic_api_key", "Generic API key"},
 }
 
-// SecretBlock is a web commit refused by push protection, for the editor's alert.
 type SecretBlock struct {
 	TypeLabel, Path string
 	Line, More      int
@@ -45,8 +44,7 @@ func SecretResolutionLabel(resolution string) string {
 	return resolution
 }
 
-// SecretHintDisplay spells the stored hint: the first and last four characters get an ellipsis between them, and a
-// private key's key kind becomes its header line.
+// A hint is the secret's first and last four characters, or a private key's key kind, which becomes its header line.
 func SecretHintDisplay(secretType, hint string) string {
 	if secretType == "private_key" {
 		if hint == "PRIVATE" {
@@ -141,8 +139,8 @@ type SecretEventView struct {
 	Count int
 }
 
-// FoldBlockedEvents merges each run of adjacent blocked events by the same actor and ref into one event carrying the
-// run's count and its latest time. Events keep their input order, so any other event splits a run.
+// Merges only adjacent blocked events by the same actor and ref; events keep their input order, so any other event splits a
+// run.
 func FoldBlockedEvents(events []SecretEventView) []SecretEventView {
 	out := make([]SecretEventView, 0, len(events))
 	for _, ev := range events {
@@ -205,8 +203,8 @@ type SecretAlertData struct {
 	DefaultCommitURL string
 }
 
-// SecretHowToFix is the numbered list on the alert page. A token is revoked by the instance itself, so its steps differ.
-// An edit refused before it was committed left nothing in history, so its steps don't warn about clones.
+// A token is revoked by the instance itself, so its steps differ. An edit refused before it was committed left nothing in
+// history, so its steps don't warn about clones.
 func SecretHowToFix(secretType string, committed bool) []string {
 	stays := func(what string) string {
 		if committed {

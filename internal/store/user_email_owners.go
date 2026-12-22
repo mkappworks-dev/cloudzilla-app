@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// VerifiedEmailOwners maps each lower-cased address in emails to the account that has verified it, in two queries. An
-// address verified nowhere is left out; the unique indexes on users.email and user_emails.email make the owner unique.
+// An address verified nowhere is left out; the unique indexes on users.email and user_emails.email make the owner
+// unique. Keys are lower-cased.
 func (s *UserStore) VerifiedEmailOwners(ctx context.Context, emails []string) (map[string]int64, error) {
 	out := map[string]int64{}
 	if len(emails) == 0 {

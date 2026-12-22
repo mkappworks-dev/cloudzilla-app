@@ -22,8 +22,7 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// NewSigningKey returns a fresh Ed25519 signer and its public key in
-// authorized_keys form, for tokens bound to a key.
+// The string is the public key in authorized_keys form.
 func NewSigningKey(t *testing.T) (ssh.Signer, string) {
 	t.Helper()
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
@@ -37,8 +36,7 @@ func NewSigningKey(t *testing.T) (ssh.Signer, string) {
 	return signer, strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
 }
 
-// SignSSHSig returns the base64 SSHSIG blob of message in namespace, as
-// ssh-keygen -Y sign makes it.
+// The base64 blob `ssh-keygen -Y sign` makes.
 func SignSSHSig(t *testing.T, signer ssh.Signer, namespace string, message []byte) string {
 	t.Helper()
 	sum := sha512.Sum512(message)
@@ -59,8 +57,6 @@ func SignSSHSig(t *testing.T, signer ssh.Signer, namespace string, message []byt
 	return base64.StdEncoding.EncodeToString(blob)
 }
 
-// SignHTTPRequest signs req for a token bound to signer's key, as a script
-// would: it sets the timestamp, a fresh nonce and the signature headers.
 func SignHTTPRequest(t *testing.T, signer ssh.Signer, req *http.Request) {
 	t.Helper()
 	var body []byte
@@ -88,8 +84,7 @@ func SignHTTPRequest(t *testing.T, signer ssh.Signer, req *http.Request) {
 	req.Header.Set("X-Cloudzilla-Signature", SignSSHSig(t, signer, model.SignedRequestNamespace, sr.Message()))
 }
 
-// HardwareKey stands in for a FIDO security key holding an sk-ssh-ed25519 or
-// sk-ecdsa-sha2-nistp256 key.
+// Stands in for a FIDO security key holding an sk-ssh-ed25519 or sk-ecdsa-sha2-nistp256 key.
 type HardwareKey struct {
 	keyType string
 	pubBlob []byte
@@ -102,8 +97,7 @@ const (
 	skApp      = "ssh:"
 )
 
-// NewHardwareKey returns a stand-in sk-ssh-ed25519 security key and its
-// public key in authorized_keys form.
+// The string is the public key in authorized_keys form.
 func NewHardwareKey(t *testing.T) (*HardwareKey, string) {
 	t.Helper()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
@@ -119,7 +113,6 @@ func NewHardwareKey(t *testing.T) (*HardwareKey, string) {
 	return &HardwareKey{keyType: skEd25519, pubBlob: blob, sign: sign}, skEd25519 + " " + base64.StdEncoding.EncodeToString(blob)
 }
 
-// NewHardwareECDSAKey is NewHardwareKey for an sk-ecdsa-sha2-nistp256 key.
 func NewHardwareECDSAKey(t *testing.T) (*HardwareKey, string) {
 	t.Helper()
 	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -146,13 +139,11 @@ func NewHardwareECDSAKey(t *testing.T) (*HardwareKey, string) {
 	return &HardwareKey{keyType: skECDSA256, pubBlob: blob, sign: sign}, skECDSA256 + " " + base64.StdEncoding.EncodeToString(blob)
 }
 
-// SignSSHSig is SignSSHSig for the security key; touched sets its
-// user-presence flag, as a touch does. See OpenSSH's PROTOCOL.u2f.
+// touched sets the user-presence flag, as a touch does. See OpenSSH's PROTOCOL.u2f.
 func (k *HardwareKey) SignSSHSig(message []byte, touched bool) string {
 	return k.SignSSHSigIn(model.SignedRequestNamespace, message, touched)
 }
 
-// SignSSHSigIn is SignSSHSig in another namespace, such as "git" for commits.
 func (k *HardwareKey) SignSSHSigIn(namespace string, message []byte, touched bool) string {
 	sum := sha512.Sum512(message)
 	signed := append([]byte("SSHSIG"), ssh.Marshal(struct {

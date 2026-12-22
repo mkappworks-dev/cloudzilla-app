@@ -1,9 +1,7 @@
 package components
 
-// ConfirmDialog: page-global confirmation modal mounted once near </body>.
-// Triggered by hx-confirm (htmx) or data-confirm-action (non-htmx).
-// A <template data-confirm-details> inside the trigger is copied under the message, for links and lists.
-// Also wires data-toast sugar (htmx success + cross-redirect via sessionStorage).
+// Mount once per page. hx-confirm (htmx) or data-confirm-action (non-htmx) opens it, and a <template data-confirm-details>
+// inside the trigger is copied under the message, for links and lists.
 templ ConfirmDialog() {
 	<dialog
 		id="cz-confirm-dialog"

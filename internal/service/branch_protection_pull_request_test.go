@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for the require_pull_request rule flag.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"

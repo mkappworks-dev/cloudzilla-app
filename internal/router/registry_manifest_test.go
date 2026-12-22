@@ -1,7 +1,5 @@
 package router_test
 
-// Manifests, tags and linking over the /v2 wire protocol. Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"bytes"
 	"context"
@@ -25,7 +23,6 @@ const (
 	mtDockerList     = "application/vnd.docker.distribution.manifest.list.v2+json"
 )
 
-// image is a manifest pushed by pushImage, with the blobs it names.
 type image struct {
 	manifest []byte
 	digest   string
@@ -33,7 +30,6 @@ type image struct {
 	layer    []byte
 }
 
-// pushBlobs uploads a config and one layer to name and returns the manifest naming them.
 func (e *registryEnv) pushBlobs(t *testing.T, auth, name string, labels map[string]string) image {
 	t.Helper()
 	cfg := map[string]any{"architecture": "amd64", "os": "linux", "config": map[string]any{"Labels": labels}, "nonce": string(payload(t, "cfg"))}
@@ -157,7 +153,7 @@ func TestManifest_RefusesWhatItCannotStore(t *testing.T) {
 	}
 }
 
-// pushIndex pushes an index naming the given images' manifests, each already pushed to name.
+// The children must already be pushed to name.
 func (e *registryEnv) pushIndex(t *testing.T, auth, name, tag string, children ...image) image {
 	t.Helper()
 	var descs []any
@@ -374,7 +370,7 @@ func TestManifest_ARenameOfTheLinkedRepositoryLeavesThePathWorking(t *testing.T)
 
 const sourceLabel = "org.opencontainers.image.source"
 
-// linkedRepo is the Repository the container package at name is linked to, 0 while it is pending or absent.
+// 0 while the package is pending or absent.
 func (e *registryEnv) linkedRepo(t *testing.T, name string) int64 {
 	t.Helper()
 	image := strings.TrimPrefix(name, e.owner+"/")
@@ -395,7 +391,6 @@ func (e *registryEnv) repoID(t *testing.T, name string) int64 {
 	return repo.ID
 }
 
-// firstPush pushes an image to a name with no package yet and returns the manifest response.
 func (e *registryEnv) firstPush(t *testing.T, pat, name string, labels map[string]string) *httptest.ResponseRecorder {
 	t.Helper()
 	auth := e.pushAuth(t, pat, name)

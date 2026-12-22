@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// AdvisoryService loads OSV advisory feeds and matches dependencies against them.
 type AdvisoryService struct {
 	store  *store.AdvisoryStore
 	client *http.Client
@@ -21,13 +20,11 @@ func NewAdvisoryService(st *store.AdvisoryStore) *AdvisoryService {
 	return &AdvisoryService{store: st}
 }
 
-// WithHTTPClient sets the client a sync from an https URL uses.
 func (s *AdvisoryService) WithHTTPClient(c *http.Client) *AdvisoryService {
 	s.client = c
 	return s
 }
 
-// AdvisoryEcosystemReport is what one sync did to one package manager's feed.
 type AdvisoryEcosystemReport struct {
 	PackageMgr string
 	Loaded     int
@@ -35,7 +32,6 @@ type AdvisoryEcosystemReport struct {
 	GitOnly    int
 }
 
-// AdvisorySyncReport is what one sync did.
 type AdvisorySyncReport struct {
 	Ecosystems []AdvisoryEcosystemReport
 	// Unsupported counts affected entries in ecosystems the dependency graph does not read.
@@ -122,12 +118,10 @@ func feedSource(from string) string {
 	return u.String()
 }
 
-// FeedStatus returns the last sync of each package manager that has a feed.
 func (s *AdvisoryService) FeedStatus(ctx context.Context) ([]model.AdvisoryFeed, error) {
 	return s.store.ListFeeds(ctx)
 }
 
-// Why a dependency was not checked against advisories.
 const (
 	AdvisoryReasonRange       = "range"
 	AdvisoryReasonNoVersion   = "no_version"
@@ -150,7 +144,6 @@ var severityRank = map[string]int{
 	model.SeverityCritical: 4, model.SeverityHigh: 3, model.SeverityModerate: 2, model.SeverityLow: 1,
 }
 
-// WorstSeverity is the most severe match's severity, or "" with no matches.
 func (v AdvisoryVerdict) WorstSeverity() string {
 	worst := ""
 	for _, m := range v.Matches {
@@ -161,7 +154,7 @@ func (v AdvisoryVerdict) WorstSeverity() string {
 	return worst
 }
 
-// ForDependencies returns one verdict per dependency, in order, from one feed query and one batched advisory query.
+// Verdicts are in the order of deps.
 func (s *AdvisoryService) ForDependencies(ctx context.Context, deps []model.RepoDependency) ([]AdvisoryVerdict, error) {
 	verdicts := make([]AdvisoryVerdict, len(deps))
 	if len(deps) == 0 {

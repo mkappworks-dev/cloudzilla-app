@@ -175,8 +175,7 @@ templ IssueNew(data view.IssueNewData) {
 	}
 }
 
-// issueNewTemplateChip switches the form to a template by loading the page again, which drops what was typed.
-// issue-new.js asks first, with the data-confirm-* text, once something was.
+// Loading the page again drops what was typed, so issue-new.js asks first, with the data-confirm-* text, once something was.
 templ issueNewTemplateChip(href, name, about string, selected bool) {
 	<a
 		data-template-chip
@@ -217,8 +216,7 @@ templ issueNewTemplateCard(href, name, about string) {
 	</a>
 }
 
-// issueNewMetaSection renders one placeholder section of the new-issue metadata
-// sidebar, shown to reporters without write access who cannot set metadata.
+// For reporters without write access, who cannot set metadata.
 templ issueNewMetaSection(title, emptyText string, divided bool) {
 	<section class={ "space-y-2", templ.KV("border-t border-border pt-3 lg:pt-6", divided) } aria-label={ title }>
 		<h3 class="text-[12px] font-medium text-muted-foreground">{ title }</h3>
@@ -226,9 +224,7 @@ templ issueNewMetaSection(title, emptyText string, divided bool) {
 	</section>
 }
 
-// issueNewPicker renders the heading row and dropdown-panel chrome shared by
-// every new-issue metadata picker. Children are the menu items. The dropdown is
-// driven by the ancestor `open` Alpine scope, so only one picker is open at a time.
+// The dropdown is driven by the ancestor `open` Alpine scope, so only one picker is open at a time.
 templ issueNewPicker(section, heading, menuHeading, triggerLabel string, plus bool) {
 	<div class="flex items-center justify-between">
 		<h3 class="text-[12px] font-medium text-muted-foreground">{ heading }</h3>
@@ -262,7 +258,6 @@ templ issueNewPicker(section, heading, menuHeading, triggerLabel string, plus bo
 	</div>
 }
 
-// issueNewMenuLink is an anchor-style row at the foot of a picker dropdown.
 templ issueNewMenuLink(href string) {
 	<a
 		href={ templ.SafeURL(href) }
@@ -561,7 +556,7 @@ func issueNewSidebarState(data view.IssueNewData) string {
 		", summary() { const n = " + components.MetaNamesJS + ", s = " + components.MetaSummaryJS + "; return s([[n(this.assignees), 'No assignees'], [n(this.labels.map(id => this.labelNames[id] || id)), 'No labels'], [this.priority, 'No priority'], [this.milestoneNames[this.milestone], 'No milestone']]) } }"
 }
 
-// issueNewMetaSummary is the summary line before Alpine takes it over: the template's preset assignees and labels.
+// The summary line before Alpine takes it over: the template's preset assignees and labels.
 func issueNewMetaSummary(data view.IssueNewData) string {
 	var labels []string
 	for _, l := range data.Labels {

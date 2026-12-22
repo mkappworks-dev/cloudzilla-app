@@ -9,8 +9,7 @@ import (
 
 var boardNames = []string{"Roadmap", "Sprint planning", "Bug triage", "Release checklist"}
 
-// seedProjects gives every third eligible repo one or two boards. The first one gets
-// two, the second closed, so a seeded instance always has both board states.
+// The first eligible repo gets two boards, the second closed, so a seeded instance always has both board states.
 func (s *seeder) seedProjects() error {
 	picked := 0
 	for _, r := range s.repos {
@@ -43,7 +42,7 @@ func (s *seeder) seedProjects() error {
 	return nil
 }
 
-// cardAssignable leaves out org owners: they are not collaborators, so only a user-owned repo may assign its owner.
+// Leaves out org owners: they are not collaborators, so only a user-owned repo may assign its owner.
 func (r *seedRepo) cardAssignable() []*person {
 	if r.OrgID == 0 {
 		return r.contributors

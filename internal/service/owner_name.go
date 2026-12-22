@@ -35,7 +35,6 @@ var reservedOwnerNames = map[string]bool{
 // its URL now belongs to a route.
 var shadowedOwnerNames = []string{"v2"}
 
-// WarnShadowedOwnerNames logs, and returns, each of shadowedOwnerNames that a user or organization already holds.
 func WarnShadowedOwnerNames(ctx context.Context, users *store.UserStore) []string {
 	var found []string
 	for _, name := range shadowedOwnerNames {
@@ -52,8 +51,7 @@ func WarnShadowedOwnerNames(ctx context.Context, users *store.UserStore) []strin
 	return found
 }
 
-// ValidateOwnerName checks a new user or organization name. It runs only on
-// create: names stored before the rule existed keep working.
+// Runs only on create: names stored before the rule existed keep working.
 func ValidateOwnerName(name string) error {
 	if !ownerNameRe.MatchString(name) {
 		return fmt.Errorf("%w: use 1-39 letters, digits, - or _, starting with a letter or digit", ErrInvalidOwnerName)
@@ -64,8 +62,7 @@ func ValidateOwnerName(name string) error {
 	return nil
 }
 
-// fitOwnerName shapes an auto-provisioned name to the owner-name rule,
-// returning fallback when nothing valid is left.
+// Returns fallback when nothing valid is left.
 func fitOwnerName(base, fallback string) string {
 	name := strings.Trim(base, "_-")
 	if len(name) > maxOwnerNameLen {
@@ -77,9 +74,7 @@ func fitOwnerName(base, fallback string) string {
 	return name
 }
 
-// freeOwnerName returns base, or base with the lowest numeric suffix from 2,
-// that no user or org holds in any case. The suffix replaces base's tail when
-// needed to stay within the length limit.
+// The suffix replaces base's tail when needed to stay within the length limit.
 func freeOwnerName(ctx context.Context, users *store.UserStore, base string) string {
 	candidate := base
 	for i := 2; ; i++ {

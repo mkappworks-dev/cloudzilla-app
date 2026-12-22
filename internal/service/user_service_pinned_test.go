@@ -88,7 +88,6 @@ func TestUserService_PinUnpin(t *testing.T) {
 	}
 }
 
-// runTogether starts every call at once and returns their errors in order.
 func runTogether(calls ...func() error) []error {
 	errs := make([]error, len(calls))
 	start := make(chan struct{})

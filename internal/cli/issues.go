@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Issue holds the fields the tables show; Raw is the server's JSON for --json.
+// Raw is the server's JSON for --json.
 type Issue struct {
 	Number     int       `json:"number"`
 	Title      string    `json:"title"`
@@ -36,7 +36,7 @@ type Label struct {
 	Name string `json:"name"`
 }
 
-// PartialIssueError reports a create that succeeded but whose label or assignee step did not.
+// The create succeeded but its label or assignee step did not.
 type PartialIssueError struct {
 	Issue Issue
 	Step  string
@@ -53,8 +53,7 @@ func issuePath(r Repo, number int) string {
 	return repoPath(r) + "/issues/" + strconv.Itoa(number)
 }
 
-// ListIssues pages through every issue in state ("" means any). It also filters on the client, because a server from
-// before the state parameter ignores it.
+// state "" means any. It also filters on the client, because a server from before the state parameter ignores it.
 func (c *Client) ListIssues(ctx context.Context, r Repo, state string) ([]Issue, error) {
 	raws, err := c.listAll(ctx, repoPath(r)+"/issues/", stateQuery(state))
 	if err != nil {
@@ -155,7 +154,7 @@ func (c *Client) ListLabels(ctx context.Context, r Repo) ([]Label, error) {
 	return labels, nil
 }
 
-// ResolveLabels maps names to IDs ahead of creating anything, so an unknown label leaves no half-made issue.
+// Runs ahead of creating anything, so an unknown label leaves no half-made issue.
 func (c *Client) ResolveLabels(ctx context.Context, r Repo, names []string) ([]int64, error) {
 	if len(names) == 0 {
 		return nil, nil
@@ -195,7 +194,7 @@ func (c *Client) AddIssueAssignee(ctx context.Context, r Repo, number int, usern
 	return err
 }
 
-// CreateIssueWith creates the issue, then applies labels and assignees; a failure after creation returns a *PartialIssueError.
+// A failure after creation returns a *PartialIssueError.
 func (c *Client) CreateIssueWith(ctx context.Context, r Repo, title, body string, labels, assignees []string) (Issue, error) {
 	ids, err := c.ResolveLabels(ctx, r, labels)
 	if err != nil {

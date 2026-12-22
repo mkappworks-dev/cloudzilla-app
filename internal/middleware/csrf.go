@@ -18,11 +18,8 @@ import (
 // formValueMemory is what FormValue passes to ParseMultipartForm.
 const formValueMemory = 32 << 20
 
-// CSRF implements double-submit cookie CSRF protection.
-// It sets a non-HttpOnly cookie with a random token and validates that
-// state-changing requests include the same token in the X-CSRF-Token header
-// (for HTMX/AJAX) or in a "csrf_token" form field (for plain HTML forms).
-// CSRF returns middleware that enforces double-submit cookie CSRF protection on state-changing requests.
+// Double-submit cookie: state-changing requests must repeat the cookie's token in X-CSRF-Token (HTMX/AJAX) or
+// in a "csrf_token" form field (plain HTML forms).
 func CSRF(secure bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +42,6 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Read or generate CSRF token
 			cookie, err := r.Cookie("csrf_token")
 			var token string
 			if err != nil || cookie.Value == "" {
@@ -69,7 +65,6 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Safe methods don't need validation
 			if r.Method == "GET" || r.Method == "HEAD" || r.Method == "OPTIONS" {
 				next.ServeHTTP(w, r)
 				return
@@ -100,14 +95,13 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Skip CSRF for API endpoints using Bearer token (not cookie-based).
-			// Require a valid "Bearer <token>" format to prevent bypass with garbage headers.
+			// A Bearer token is not an ambient credential. The length check stops an empty "Bearer " header from
+			// bypassing CSRF.
 			if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") && len(auth) > 7 {
 				next.ServeHTTP(w, r)
 				return
 			}
 
-			// Validate CSRF token from header (HTMX/AJAX) or form field (plain HTML forms)
 			submitted := r.Header.Get("X-CSRF-Token")
 			switch {
 			case submitted != "":

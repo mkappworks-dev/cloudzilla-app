@@ -101,7 +101,7 @@ func maskedSpan(alert *model.SecretScanAlert) string {
 	return string(hint[:4]) + snippetMask + string(hint[4:])
 }
 
-// CommitOnBranch reports whether branch's tip reaches sha. A missing branch or commit is false, not an error.
+// A missing branch or commit is false, not an error.
 func (s *CodeService) CommitOnBranch(ctx context.Context, owner, repoName, sha, branch string) (bool, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

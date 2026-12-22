@@ -1,7 +1,5 @@
 package handler_test
 
-// Router-level tests for markdown image attachments. They require TEST_DATABASE_DSN.
-
 import (
 	"bytes"
 	"encoding/json"

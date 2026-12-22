@@ -34,7 +34,7 @@ func newGistFixture(t *testing.T) gistFixture {
 	}
 }
 
-// add creates a gist whose created_at is age in the past, so list ordering is deterministic.
+// Backdated by age, so list ordering is deterministic.
 func (f gistFixture) add(t *testing.T, id, desc string, public bool, age time.Duration, filenames ...string) *model.Gist {
 	t.Helper()
 	g := &model.Gist{ID: f.prefix + id, OwnerID: f.ownerID, OwnerName: f.owner, Description: desc, Public: public}

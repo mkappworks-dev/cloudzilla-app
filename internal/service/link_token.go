@@ -10,8 +10,7 @@ import (
 
 const linkTokenBytes = 32
 
-// newLinkToken returns a token for a single-use link, and the SHA-256
-// that is stored in its place.
+// hash is the SHA-256 that is stored in place of raw.
 func newLinkToken() (raw, hash string, err error) {
 	b := make([]byte, linkTokenBytes)
 	if _, err := rand.Read(b); err != nil {

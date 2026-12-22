@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// templateRepo commits files to master of acme/app and returns a CodeService reading it.
 func templateRepo(t *testing.T, files map[string]string) *CodeService {
 	t.Helper()
 	root := t.TempDir()

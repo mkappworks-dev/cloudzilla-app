@@ -22,14 +22,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 )
 
-// TreeEntry represents a single file or directory in a git tree.
 type TreeEntry struct {
 	Name  string
 	IsDir bool
 	URL   string
 }
 
-// TreeResult holds the directory listing returned by GetTree.
 type TreeResult struct {
 	Entries     []TreeEntry
 	Ref         string
@@ -37,7 +35,6 @@ type TreeResult struct {
 	Breadcrumbs []BreadcrumbPart
 }
 
-// BlobResult holds the content of a single file as numbered lines.
 type BlobResult struct {
 	Ref       string
 	Path      string
@@ -56,7 +53,7 @@ type BlobResult struct {
 	LFS *LFSObject
 }
 
-// GetTree returns tree entries for the given path (empty = root).
+// An empty path is the root.
 func (s *CodeService) GetTree(ctx context.Context, owner, repoName, ref, path string) (*TreeResult, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -117,7 +114,6 @@ func (s *CodeService) GetTree(ctx context.Context, owner, repoName, ref, path st
 	}, nil
 }
 
-// GetBlob returns file content. Sets IsBinary=true for binary files.
 func (s *CodeService) GetBlob(ctx context.Context, owner, repoName, ref, path string) (*BlobResult, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -222,8 +218,7 @@ func (s *CodeService) GetRawBlobBounded(ctx context.Context, owner, repoName, re
 // file the same way GetBlob does.
 const binarySniffBytes = 8000
 
-// RawBlob is a file's content at a ref, open for streaming. The caller must
-// Close it.
+// The caller must Close it.
 type RawBlob struct {
 	io.ReadCloser
 	Size     int64
@@ -264,7 +259,6 @@ func (s *CodeService) OpenRawBlob(ctx context.Context, owner, repoName, ref, pat
 	return &RawBlob{ReadCloser: ioutil.NewReadCloser(br, rc), Size: f.Size, IsBinary: isBinary}, nil
 }
 
-// readmeNames are the root file names the repo page looks for, in order.
 var readmeNames = []string{"README.md", "readme.md", "Readme.md"}
 
 // RepoReadme renders the README at the root of the default branch with its relative links and images resolved against
@@ -286,10 +280,8 @@ func (s *CodeService) RepoReadme(ctx context.Context, ownerName, repoName, defau
 	return "", ""
 }
 
-// GetProfileReadme reads README.md from the root of the given repo's default
-// branch and renders it as HTML. Returns empty template.HTML when the repo,
-// commit, or README does not exist. Unexpected infrastructure errors (corrupt
-// repo, unreadable blob) are logged at warn level and also yield empty HTML.
+// Empty when the repo, commit or README does not exist. Unexpected errors (corrupt repo, unreadable blob) are logged
+// and also yield empty HTML.
 func (s *CodeService) GetProfileReadme(ctx context.Context, ownerName, repoName, defaultBranch string) template.HTML {
 	raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, "README.md")
 	if err != nil {

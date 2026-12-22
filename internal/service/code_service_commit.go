@@ -14,7 +14,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
-// CommitSummary holds abbreviated commit metadata for list views.
 type CommitSummary struct {
 	Hash       string
 	FullHash   string
@@ -28,7 +27,6 @@ type CommitSummary struct {
 
 func (c CommitSummary) IsMerge() bool { return len(c.Parents) > 1 }
 
-// CommitLog holds a paginated list of commits for a ref.
 type CommitLog struct {
 	Commits  []CommitSummary
 	Ref      string
@@ -38,7 +36,6 @@ type CommitLog struct {
 	HasMore  bool
 }
 
-// DiffLine represents one line in a unified diff with type (add/del/ctx) and line numbers.
 type DiffLine struct {
 	Type    string // "add", "del", "ctx"
 	Content string
@@ -47,13 +44,11 @@ type DiffLine struct {
 	HTML    template.HTML `json:"-"`
 }
 
-// DiffHunk groups contiguous diff lines under a unified diff hunk header.
 type DiffHunk struct {
 	Header string
 	Lines  []DiffLine
 }
 
-// FileDiff holds the complete diff for a single file including all hunks and stats.
 type FileDiff struct {
 	OldPath  string
 	NewPath  string
@@ -70,7 +65,6 @@ type FileDiff struct {
 	NewBlob plumbing.Hash
 }
 
-// DisplayPath returns the path to show: the new path, or old path when deleted.
 func (f FileDiff) DisplayPath() string {
 	if f.IsDelete {
 		return f.OldPath
@@ -78,7 +72,6 @@ func (f FileDiff) DisplayPath() string {
 	return f.NewPath
 }
 
-// CommitDetail holds full metadata and file diffs for a single commit.
 type CommitDetail struct {
 	Hash         string
 	FullHash     string
@@ -94,7 +87,6 @@ type CommitDetail struct {
 	Signature    SignatureResult
 }
 
-// GetCommits returns a paginated commit log for the given ref.
 func (s *CodeService) GetCommits(ctx context.Context, owner, repoName, ref string, page, pageSize int) (*CommitLog, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -162,7 +154,6 @@ func (s *CodeService) GetCommit(ctx context.Context, owner, repoName, sha string
 	return d, err
 }
 
-// GetVerifiedCommit is GetCommit plus the signature verdict.
 func (s *CodeService) GetVerifiedCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, error) {
 	d, c, err := s.loadCommit(ctx, owner, repoName, sha)
 	if err != nil {
@@ -378,7 +369,7 @@ func chunkLines(chunk gogitdiff.Chunk) []string {
 	return strings.Split(strings.TrimSuffix(chunk.Content(), "\n"), "\n")
 }
 
-// CommitSubjects maps each full SHA that names a commit in the repo to its subject; statuses can name any string, so refs are never resolved.
+// Statuses can name any string, so refs are never resolved: only a full SHA maps to its subject.
 func (s *CodeService) CommitSubjects(ctx context.Context, owner, repoName string, shas []string) map[string]string {
 	subjects := make(map[string]string, len(shas))
 	repo, err := s.openRepo(ctx, owner, repoName)

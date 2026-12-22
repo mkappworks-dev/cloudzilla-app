@@ -6,8 +6,7 @@ import (
 	"strings"
 )
 
-// ListInvolving returns one page of the pull requests that involve userID (authored, assigned, mentioned or awaiting
-// their review) in repos they can read, narrowed by f, plus the total across all pages.
+// Involving means authored, assigned, mentioned or awaiting their review. The int is the total across all pages.
 func (s *PullStore) ListInvolving(ctx context.Context, userID int64, f ListFilter) ([]PullListItem, int, error) {
 	b := &listBuilder{args: []any{userID}}
 	where := []string{

@@ -18,7 +18,6 @@ func assigneeUsername(r *http.Request) string {
 		_ = r.ParseForm()
 		return r.FormValue("username")
 	}
-	// fallback: JSON body
 	var body struct {
 		Username string `json:"username"`
 	}

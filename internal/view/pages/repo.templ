@@ -33,7 +33,6 @@ templ Repo(data view.RepoData) {
 				@mirrorBanner(*data.Mirror)
 			}
 
-			<!-- Repo header -->
 			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="repo-title">
 				<div class="min-w-0">
 					<h1 id="repo-title" class="text-xl tracking-tight font-medium mb-1.5 flex items-center gap-2.5 flex-wrap">
@@ -62,7 +61,6 @@ templ Repo(data view.RepoData) {
 					}
 				</div>
 
-				<!-- Action group: Watch / Star / Fork (each: button + count) -->
 				<div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full" role="group" aria-label="Repository actions">
 					<div
 						id="watch-button"
@@ -123,15 +121,13 @@ templ Repo(data view.RepoData) {
 
 			@repoSummaryStrip(data)
 
-			<!-- Two-column layout -->
 			<div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
-				<!-- LEFT — Code / README. x-data scope drives the "Go to file" filter. -->
+				// x-data drives the "Go to file" filter.
 				<div
 					class="flex flex-col gap-6 min-w-0"
 					x-data={ "{ q: '', files: " + fileListJSON(data.AllFiles) + " }" }
 				>
-					<!-- Branch + actions row -->
 					@RepoToolbar(RepoToolbarProps{
 						Owner:      data.Owner,
 						RepoName:   data.RepoName,
@@ -158,7 +154,6 @@ templ Repo(data view.RepoData) {
 						</span>
 					}
 
-					<!-- File tree (hidden while the file finder is active) -->
 					if len(data.Entries) > 0 {
 						<section x-show="!q" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="files-heading">
 							<h2 id="files-heading" class="sr-only">Files at { data.Repo.DefaultBranch }</h2>
@@ -232,7 +227,6 @@ templ Repo(data view.RepoData) {
 
 					@FileFinderResults(data.Owner, data.RepoName, data.Repo.DefaultBranch, data.AllFiles)
 
-					<!-- README -->
 					if data.ReadmeHTML != "" {
 						<article class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="readme-heading">
 							<header class="px-5 py-3 border-b border-border bg-muted flex items-center gap-2">
@@ -252,9 +246,7 @@ templ Repo(data view.RepoData) {
 					}
 				</div>
 
-				<!-- RIGHT — About sidebar -->
 				<aside class="space-y-8 min-w-0" aria-label="About this repository">
-					<!-- About -->
 					<section aria-labelledby="about-heading">
 						<h2 id="about-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
 							<span>About</span>
@@ -306,7 +298,6 @@ templ Repo(data view.RepoData) {
 							</li>
 						</ul>
 
-						<!-- Topics: SSR initial render, HTMX swaps in fresh list -->
 						<div
 							id="repo-topics"
 							hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/topics" }
@@ -321,7 +312,6 @@ templ Repo(data view.RepoData) {
 						</div>
 					</section>
 
-					<!-- Releases -->
 					<section aria-labelledby="releases-heading">
 						<h2 id="releases-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
 							<span>
@@ -347,7 +337,6 @@ templ Repo(data view.RepoData) {
 						}
 					</section>
 
-					<!-- Languages -->
 					if len(data.Languages) > 0 {
 						<section aria-labelledby="lang-heading">
 							<h2 id="lang-heading" class="text-[13px] font-medium mb-3">Languages</h2>
@@ -355,7 +344,6 @@ templ Repo(data view.RepoData) {
 						</section>
 					}
 
-					<!-- Contributors -->
 					<section aria-labelledby="contrib-heading">
 						<h2 id="contrib-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
 							<span>
@@ -382,7 +370,6 @@ templ Repo(data view.RepoData) {
 						}
 					</section>
 
-					<!-- Activity heatmap -->
 					if len(data.Heatmap) > 0 {
 						<section aria-labelledby="activity-heading">
 							<h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
@@ -397,7 +384,6 @@ templ Repo(data view.RepoData) {
 						</section>
 					}
 
-					<!-- Insights -->
 					<section aria-labelledby="insights-heading">
 						<h2 id="insights-heading" class="text-[13px] font-medium mb-3">Insights</h2>
 						<ul class="rounded-md border border-border bg-card overflow-hidden text-[12px]">
@@ -456,7 +442,7 @@ templ Repo(data view.RepoData) {
 	}
 }
 
-// featuredRelease is the newest release a reader would see, so a writer's draft never features as released.
+// Skips drafts, so a writer's draft never features as released.
 func featuredRelease(rels []model.Release) model.Release {
 	for _, r := range rels {
 		if !r.IsDraft {
@@ -466,7 +452,6 @@ func featuredRelease(rels []model.Release) model.Release {
 	return rels[0]
 }
 
-// newestDraft is the draft a writer is working on, listed apart from the featured release.
 func newestDraft(rels []model.Release) (model.Release, bool) {
 	for _, r := range rels {
 		if r.IsDraft {
@@ -483,8 +468,7 @@ func releaseName(r model.Release) string {
 	return r.TagName
 }
 
-// repoSummaryStrip repeats the sidebar's headline facts above the files below lg, where the sidebar follows the whole
-// README.
+// Repeats the sidebar's headline facts, since below lg the sidebar follows the whole README.
 templ repoSummaryStrip(data view.RepoData) {
 	<nav class="lg:hidden flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground" aria-label="Repository summary">
 		if len(data.Releases) > 0 {
@@ -534,7 +518,6 @@ func languagesSummary(langs []components.LangBarItem) string {
 	return strings.Join(parts, ", ")
 }
 
-// releaseCard renders the latest-release summary block in the sidebar.
 templ releaseCard(data view.RepoData, rel model.Release) {
 	<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(rel.TagName)) } class="block rounded-md border border-border bg-card p-4 hover:border-foreground/30">
 		<p class="text-[13px] font-medium flex items-center gap-2">
@@ -569,7 +552,6 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 	</a>
 }
 
-// insightRow renders one entry of the sidebar Insights list.
 templ insightRow(href, label, count string) {
 	<li class="border-b border-border last:border-b-0">
 		<a href={ templ.SafeURL(href) } class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-muted/40">
@@ -585,8 +567,6 @@ templ insightRow(href, label, count string) {
 	</li>
 }
 
-// repoHomeRefHref points the default branch at the repo home and other refs at
-// the tree browser.
 func repoHomeRefHref(owner, repoName, defaultBranch string) func(string) templ.SafeURL {
 	return func(ref string) templ.SafeURL {
 		if ref == defaultBranch {
@@ -596,8 +576,7 @@ func repoHomeRefHref(owner, repoName, defaultBranch string) func(string) templ.S
 	}
 }
 
-// fileListJSON renders the lowercased file paths as a JSON array literal, used
-// by the Alpine-driven "Go to file" finder for its no-match check.
+// Lowercased for the Alpine-driven "Go to file" finder's no-match check.
 func fileListJSON(files []string) string {
 	lower := make([]string, len(files))
 	for i, f := range files {
@@ -606,7 +585,6 @@ func fileListJSON(files []string) string {
 	return components.JSLiteral(lower)
 }
 
-// websiteHref normalises a stored website value into an absolute URL.
 func websiteHref(site string) string {
 	if strings.HasPrefix(site, "http://") || strings.HasPrefix(site, "https://") {
 		return site
@@ -614,14 +592,12 @@ func websiteHref(site string) string {
 	return "https://" + site
 }
 
-// websiteLabel strips the scheme for display.
 func websiteLabel(site string) string {
 	site = strings.TrimPrefix(site, "https://")
 	site = strings.TrimPrefix(site, "http://")
 	return strings.TrimSuffix(site, "/")
 }
 
-// heatmapTotal sums every day's commit count in the heatmap window.
 func heatmapTotal(counts map[time.Time]int) int {
 	total := 0
 	for _, n := range counts {
@@ -676,8 +652,6 @@ templ mirrorSyncIcon(class string) {
 	<svg class={ class } width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path><path d="M3 21v-5h5"></path><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path><path d="M21 3v5h-5"></path></svg>
 }
 
-// mirrorBanner is option A of the mirror mockups: a strip above the header
-// that turns red while the last sync is failing.
 templ mirrorBanner(m view.MirrorBanner) {
 	if m.Failed {
 		<div role="alert" class="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm">
@@ -747,7 +721,6 @@ templ forkSyncStrip(f view.ForkSyncStrip) {
 	</div>
 }
 
-// emptyRepoSetup is what a writer sees in a repository with no commits: the clone URL and the commands that push to it.
 templ emptyRepoSetup(data view.RepoData) {
 	{{ branch := shellArg(data.Repo.DefaultBranch) }}
 	<section

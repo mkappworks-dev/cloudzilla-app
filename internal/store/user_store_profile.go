@@ -11,8 +11,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// UpdateProfile reports whether the email changed. A new address starts
-// unverified, and links already sent to the old one stop working.
+// Reports whether the email changed. A new address starts unverified, and links already sent to the old one stop
+// working.
 func (s *UserStore) UpdateProfile(ctx context.Context, userID int64, name, email, bio, company, location string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -86,7 +86,6 @@ func (s *UserStore) UpdateKeyboardShortcuts(ctx context.Context, userID int64, o
 	return nil
 }
 
-// GetLayoutPrefs reads what every page's layout needs about its viewer.
 func (s *UserStore) GetLayoutPrefs(ctx context.Context, userID int64) (model.LayoutPrefs, error) {
 	var p model.LayoutPrefs
 	err := s.db.QueryRowContext(ctx,
@@ -109,7 +108,6 @@ func (s *UserStore) UpdateKeepEmailPrivate(ctx context.Context, userID int64, ke
 	return nil
 }
 
-// ListUsersForDigest returns users who have email notifications enabled with the given digest mode.
 func (s *UserStore) ListUsersForDigest(ctx context.Context, digestMode string) ([]model.User, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+userColumns+` FROM users WHERE email_notifications = TRUE AND email_digest = $1`,
@@ -122,9 +120,8 @@ func (s *UserStore) ListUsersForDigest(ctx context.Context, digestMode string) (
 	return scanFullUsers(rows)
 }
 
-// SwapAvatarKey sets the user's avatar key and returns the one it replaced,
-// read under the row lock so two concurrent swaps each see the other's key.
-// It returns sql.ErrNoRows when the user doesn't exist.
+// Returns the key it replaced, read under the row lock so two concurrent swaps each see the other's key. sql.ErrNoRows
+// means the user doesn't exist.
 func (s *UserStore) SwapAvatarKey(ctx context.Context, userID int64, key string) (string, error) {
 	var old string
 	err := s.db.QueryRowContext(ctx,
@@ -139,8 +136,7 @@ func (s *UserStore) SwapAvatarKey(ctx context.Context, userID int64, key string)
 	return old, nil
 }
 
-// AvatarKeysByOwnerName maps each user or org name that has an avatar to its
-// key. Users and orgs share one namespace, so a name matches at most one row.
+// Users and orgs share one namespace, so a name matches at most one row.
 func (s *UserStore) AvatarKeysByOwnerName(ctx context.Context, names []string) (map[string]string, error) {
 	keys := map[string]string{}
 	if len(names) == 0 {
@@ -171,8 +167,7 @@ func (s *UserStore) AvatarKeysByOwnerName(ctx context.Context, names []string) (
 	return keys, rows.Err()
 }
 
-// ClaimDigest records that slot's digest for the user and reports whether this
-// call claimed it; a second instance claiming the same slot gets false.
+// False means another instance already claimed the slot.
 func (s *UserStore) ClaimDigest(ctx context.Context, userID int64, slot time.Time) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE users SET last_digest_at = $2 WHERE id = $1 AND (last_digest_at IS NULL OR last_digest_at < $2)`,

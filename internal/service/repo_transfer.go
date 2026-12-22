@@ -29,10 +29,9 @@ func (s *RepoService) WithTransferStore(transfers *store.RepoTransferStore) *Rep
 	return s
 }
 
-// TransferRepo hands repo to the user or org named newOwnerName, which resolves
-// user first, as /{owner} does. The requester must own the repo, and must own
-// a receiving org too. A repo for another user only moves once they accept, so
-// TransferRepo returns that pending transfer instead of moving anything.
+// newOwnerName resolves user first, as /{owner} does. The requester must own the repo, and must own a receiving org
+// too. A repo for another user only moves once they accept, so TransferRepo returns that pending transfer instead of
+// moving anything.
 func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, requestingUserID int64, newOwnerName string) (*model.RepoTransfer, error) {
 	if !s.IsOwner(ctx, repo, requestingUserID) {
 		return nil, fmt.Errorf("only the repo owner can transfer ownership")
@@ -55,8 +54,6 @@ func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, 
 	})
 }
 
-// transferTarget resolves name, user first, to a user or to an org the
-// requester owns.
 func (s *RepoService) transferTarget(ctx context.Context, requesterID int64, name string) (userID, orgID int64, err error) {
 	user, err := s.users.GetByUsername(ctx, name)
 	if err == nil {
@@ -90,7 +87,6 @@ func (s *RepoService) offerTransfer(ctx context.Context, repo *model.Repository,
 	return s.transfers.GetPending(ctx, t.ID)
 }
 
-// AcceptTransfer moves the repo of transfer id to userID, its recipient.
 // offered is the owner/name the recipient was shown.
 func (s *RepoService) AcceptTransfer(ctx context.Context, id, userID int64, offered string) (*model.Repository, error) {
 	t, repo, err := s.incomingTransfer(ctx, id, userID)
@@ -117,7 +113,6 @@ func (s *RepoService) AcceptTransfer(ctx context.Context, id, userID int64, offe
 	return s.repos.GetByID(ctx, repo.ID)
 }
 
-// DeclineTransfer ends transfer id, offered to userID, without moving anything.
 func (s *RepoService) DeclineTransfer(ctx context.Context, id, userID int64) (*model.RepoTransfer, error) {
 	t, err := s.transfers.GetPending(ctx, id)
 	if err != nil {
@@ -129,7 +124,7 @@ func (s *RepoService) DeclineTransfer(ctx context.Context, id, userID int64) (*m
 	return t, s.transfers.Delete(ctx, t.ID)
 }
 
-// CancelTransfer withdraws repo's pending transfer; any owner of the repo may.
+// Any owner of the repo may cancel.
 func (s *RepoService) CancelTransfer(ctx context.Context, repo *model.Repository, userID int64) (*model.RepoTransfer, error) {
 	if !s.IsOwner(ctx, repo, userID) {
 		return nil, fmt.Errorf("only the repo owner can cancel a transfer: %w", ErrForbidden)
@@ -145,7 +140,6 @@ func (s *RepoService) PendingTransfer(ctx context.Context, repoID int64) (*model
 	return s.transfers.GetPendingByRepo(ctx, repoID)
 }
 
-// ListIncomingTransfers returns the transfers userID can accept.
 func (s *RepoService) ListIncomingTransfers(ctx context.Context, userID int64) ([]model.RepoTransfer, error) {
 	all, err := s.transfers.ListPendingForRecipient(ctx, userID)
 	if err != nil {
@@ -160,7 +154,6 @@ func (s *RepoService) ListIncomingTransfers(ctx context.Context, userID int64) (
 	return live, nil
 }
 
-// incomingTransfer returns transfer id and its repo when userID may accept it.
 // A transfer whose requester no longer owns the repo has lapsed.
 func (s *RepoService) incomingTransfer(ctx context.Context, id, userID int64) (*model.RepoTransfer, *model.Repository, error) {
 	t, err := s.transfers.GetPending(ctx, id)
@@ -180,8 +173,7 @@ func (s *RepoService) incomingTransfer(ctx context.Context, id, userID int64) (*
 	return t, repo, nil
 }
 
-// moveRepo moves repo's git and wiki dirs to newOwnerName/newName, then runs
-// update to point the row there, moving the dirs back if it fails.
+// update points the row at the new path; the dirs move back if it fails.
 func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newOwnerName, newName string, update func() error) error {
 	if err := ValidateName(newOwnerName); err != nil {
 		return fmt.Errorf("%w: owner %q", ErrInvalidRepoPath, newOwnerName)

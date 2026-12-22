@@ -11,12 +11,11 @@ type DiscussionCategory struct {
 	Description string `db:"description" json:"description"`
 }
 
-// QACategoryName is the one category whose replies can be marked as the answer.
+// The one category whose replies can be marked as the answer.
 const QACategoryName = "Q&A"
 
 func (c DiscussionCategory) AcceptsAnswers() bool { return c.Name == QACategoryName }
 
-// Discussion represents a threaded discussion post in a repository.
 type Discussion struct {
 	ID         int64         `db:"id"          json:"id"`
 	RepoID     int64         `db:"repo_id"      json:"repo_id"`
@@ -33,12 +32,11 @@ type Discussion struct {
 	UpdatedAt  time.Time     `db:"updated_at"   json:"updated_at"`
 }
 
-// DiscussionReply represents a reply within a discussion thread.
 type DiscussionReply struct {
 	ID           int64         `db:"id"            json:"id"`
 	DiscussionID int64         `db:"discussion_id" json:"discussion_id"`
 	ParentID     sql.NullInt64 `db:"parent_id"     json:"parent_id"`
-	// ReplyToID is the reply this one answered; ParentID is always that reply's thread root.
+	// The reply this one answered; ParentID is always that reply's thread root.
 	ReplyToID  sql.NullInt64 `db:"reply_to_id"   json:"reply_to_id"`
 	AuthorID   int64         `db:"author_id"     json:"author_id"`
 	AuthorName string        `db:"author_name"   json:"author_name"`

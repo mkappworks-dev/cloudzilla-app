@@ -8,14 +8,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ReactionStore provides database operations for comment reactions.
 type ReactionStore struct{ db *sql.DB }
 
-// NewReactionStore creates a ReactionStore backed by the given database.
 func NewReactionStore(db *sql.DB) *ReactionStore { return &ReactionStore{db: db} }
 
-// Toggle adds the reaction if it does not exist, or removes it if it does.
-// Returns true if the reaction was added, false if removed.
+// True means the reaction was added, false that it was removed.
 func (s *ReactionStore) Toggle(ctx context.Context, userID, commentID int64, emoji string) (bool, error) {
 	var existing int64
 	err := s.db.QueryRowContext(ctx,
@@ -47,7 +44,6 @@ func (s *ReactionStore) Toggle(ctx context.Context, userID, commentID int64, emo
 	return false, nil
 }
 
-// CommentBelongsToRepo returns true if the comment with the given id belongs to the given repo.
 func (s *ReactionStore) CommentBelongsToRepo(ctx context.Context, commentID, repoID int64) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx,
@@ -60,8 +56,7 @@ func (s *ReactionStore) CommentBelongsToRepo(ctx context.Context, commentID, rep
 	return exists, nil
 }
 
-// ListByComment returns one ReactionSummary per emoji that has at least one reaction on commentID.
-// callerID=0 means anonymous — UserReacted will always be false.
+// callerID 0 means anonymous, so UserReacted is always false.
 func (s *ReactionStore) ListByComment(ctx context.Context, commentID, callerID int64) ([]model.ReactionSummary, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT emoji, COUNT(*) AS count, BOOL_OR(user_id = $2) AS user_reacted
@@ -86,8 +81,7 @@ func (s *ReactionStore) ListByComment(ctx context.Context, commentID, callerID i
 	return out, rows.Err()
 }
 
-// toggleTarget adds or removes a reaction on one target column. column is a
-// trusted in-package literal (never request input), so interpolating it is safe.
+// column is a trusted in-package literal (never request input), so interpolating it is safe.
 func (s *ReactionStore) toggleTarget(ctx context.Context, userID int64, column string, targetID int64, emoji string) (bool, error) {
 	var existing int64
 	err := s.db.QueryRowContext(ctx,

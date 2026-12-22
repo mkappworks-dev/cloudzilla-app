@@ -11,15 +11,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
-// TestWrapForReceive_HidesPackfileWriter is the load-bearing invariant
-// for this package. If the wrapped value ever satisfies PackfileWriter,
-// go-git's UpdateObjectStorage will take its broken fast path and thin
-// packs will fail again.
+// If the wrapped value ever satisfies PackfileWriter, go-git's UpdateObjectStorage takes its broken fast path and thin
+// packs fail.
 func TestWrapForReceive_HidesPackfileWriter(t *testing.T) {
 	underlying := filesystem.NewStorage(memfs.New(), cache.NewObjectLRUDefault())
 
-	// Precondition: filesystem.Storage MUST implement PackfileWriter,
-	// otherwise the wrapping is unnecessary and this whole package
+	// If filesystem.Storage stops implementing PackfileWriter, the wrapping is unnecessary and this whole package
 	// should be reconsidered.
 	if _, ok := any(underlying).(storer.PackfileWriter); !ok {
 		t.Fatal("precondition violated: filesystem.Storage no longer implements storer.PackfileWriter")

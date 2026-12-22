@@ -7,16 +7,15 @@ import (
 	"unicode/utf8"
 )
 
-// AvatarSize controls the diameter of the avatar.
 type AvatarSize string
 
 const (
-	AvatarSizeXS      AvatarSize = "xs"      // 20px — inline with text
-	AvatarSizeSM      AvatarSize = "sm"      // 24px — list rows
-	AvatarSizeDefault AvatarSize = "default" // 28px — nav bar
-	AvatarSizeMD      AvatarSize = "md"      // 32px — activity feed
-	AvatarSizeLG      AvatarSize = "lg"      // 40px — profile chrome
-	AvatarSizeXL      AvatarSize = "xl"      // 64px — settings
+	AvatarSizeXS      AvatarSize = "xs"
+	AvatarSizeSM      AvatarSize = "sm"
+	AvatarSizeDefault AvatarSize = "default"
+	AvatarSizeMD      AvatarSize = "md"
+	AvatarSizeLG      AvatarSize = "lg"
+	AvatarSizeXL      AvatarSize = "xl"
 )
 
 func avatarSizeClass(s AvatarSize) string {
@@ -71,17 +70,13 @@ func firstRune(s string) string {
 	return s[:size]
 }
 
-// Avatar renders the uploaded avatar of the user or org called name, looked up
-// in the keys the handler put on ctx with WithAvatarKeys, or initials when
-// there is none. `alt` is what screen readers announce; pass "" for purely
-// decorative avatars to keep them out of the a11y tree.
+// The image comes from the keys the handler put on ctx with WithAvatarKeys. Pass alt "" for purely decorative avatars to
+// keep them out of the a11y tree.
 templ Avatar(name string, size AvatarSize, alt string) {
 	@AvatarImage(name, AvatarURL(avatarKeyFor(ctx, name)), size, alt)
 }
 
-// AvatarImage renders the image at url over initials from name, or only the
-// initials when url is "". The layout hides an img[data-avatar] that fails to
-// load, so a missing object falls back to the initials beneath it.
+// The layout hides an img[data-avatar] that fails to load, so a missing object falls back to the initials beneath it.
 templ AvatarImage(name, url string, size AvatarSize, alt string) {
 	if url != "" {
 		<span class={ "relative inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground", avatarSizeClass(size) } { avatarLabel(alt)... }>
@@ -175,7 +170,7 @@ templ AvatarStack(people []string, noun, nounPlural string, showNoun bool) {
 	}
 }
 
-// AccountChip links a user or an organization by avatar and handle: both live at /{name}.
+// Users and organizations both live at /{name}.
 templ AccountChip(name string) {
 	if name == ghostUsername {
 		<span class="inline-flex max-w-full items-center gap-1.5 text-xs text-foreground">

@@ -10,13 +10,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ExploreStore provides database queries for trending repositories and users.
 type ExploreStore struct{ db *sql.DB }
 
-// NewExploreStore creates an ExploreStore backed by the given database.
 func NewExploreStore(db *sql.DB) *ExploreStore { return &ExploreStore{db: db} }
 
-// ExploreFilter narrows and pages the public repository listing.
 type ExploreFilter struct {
 	Text     string
 	Language string
@@ -24,7 +21,6 @@ type ExploreFilter struct {
 	Offset   int
 }
 
-// ExploreOrder picks how ListPublicRepos sorts.
 type ExploreOrder int
 
 const (
@@ -47,8 +43,7 @@ func exploreWhere(f ExploreFilter, args []any) (string, []any) {
 	return w, args
 }
 
-// ListPublicRepos returns one page of public repos matching f and the total that match. since only
-// affects ExploreByTrending, which ranks by stars gained after it.
+// since only affects ExploreByTrending, which ranks by stars gained after it.
 func (s *ExploreStore) ListPublicRepos(ctx context.Context, order ExploreOrder, since time.Time, f ExploreFilter) ([]model.RepositoryWithStats, int, error) {
 	where, args := exploreWhere(f, nil)
 
@@ -96,7 +91,6 @@ ORDER BY star_count DESC, r.created_at DESC, r.id DESC`
 	return repos, total, err
 }
 
-// PublicLanguages lists the primary languages of public repos, most used first.
 func (s *ExploreStore) PublicLanguages(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
 SELECT primary_language FROM repositories

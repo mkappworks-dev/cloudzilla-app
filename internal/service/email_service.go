@@ -17,7 +17,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// EmailService sends transactional emails via SMTP. Email is skipped when SMTP host is empty.
+// Email is skipped when the SMTP host is empty.
 type EmailService struct {
 	cfg     config.SMTPConfig
 	timeout time.Duration
@@ -29,13 +29,12 @@ type EmailService struct {
 	deliver func(Email) error
 }
 
-// Email is one message. Headers are added after the standard ones, in order.
+// Headers are added after the standard ones, in order.
 type Email struct {
 	To, Subject, HTML string
 	Headers           [][2]string
 }
 
-// NewEmailService creates an EmailService from the given SMTP configuration.
 func NewEmailService(cfg config.SMTPConfig) *EmailService {
 	s := &EmailService{cfg: cfg, timeout: 30 * time.Second}
 	s.send = s.Send
@@ -252,7 +251,7 @@ func secretAlertSummary(n *model.Notification) string {
 	return "a secret (" + n.SubjectTitle + ")"
 }
 
-// mentionThreadKind names a mention's thread; a mention older than subject_kind is called a thread.
+// A mention older than subject_kind is called a thread.
 func mentionThreadKind(kind string) string {
 	switch kind {
 	case model.ThreadKindIssue:

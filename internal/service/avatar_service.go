@@ -18,9 +18,7 @@ var (
 	ErrStorageUnconfigured = errors.New("avatar storage is not configured")
 )
 
-// AvatarService stores avatars as objects and points users.avatar_key and
-// organizations.avatar_key at them. Keys carry the content hash, so an object
-// never changes once written.
+// Keys carry the content hash, so an object never changes once written.
 type AvatarService struct {
 	users   *store.UserStore
 	orgs    *store.OrgStore
@@ -128,9 +126,7 @@ func (s *AvatarService) DeleteObject(ctx context.Context, key string) {
 	}
 }
 
-// KeysByOwnerName maps the user and org names among names that have an avatar
-// to their keys. Avatars are decoration, so a failed lookup logs and returns
-// an empty map: the page falls back to initials.
+// Avatars are decoration, so a failed lookup logs and returns an empty map: the page falls back to initials.
 func (s *AvatarService) KeysByOwnerName(ctx context.Context, names ...string) map[string]string {
 	seen := make(map[string]bool, len(names))
 	unique := make([]string, 0, len(names))

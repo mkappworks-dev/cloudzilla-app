@@ -24,8 +24,7 @@ var (
 	ErrRepoMirror   = errors.New("repository is a pull mirror")
 )
 
-// CheckContentWritable refuses any change to a repo's refs or commits. Every
-// git-content write calls it, whatever the caller's role.
+// Every git-content write calls it, whatever the caller's role.
 func CheckContentWritable(repo *model.Repository) error {
 	switch {
 	case repo.IsArchived:
@@ -36,7 +35,6 @@ func CheckContentWritable(repo *model.Repository) error {
 	return nil
 }
 
-// PushRefusal is what a git client shows for a push CheckContentWritable refuses.
 func PushRefusal(err error) string {
 	if errors.Is(err, ErrRepoMirror) {
 		return "Repository is a mirror and is read-only."
@@ -44,9 +42,7 @@ func PushRefusal(err error) string {
 	return "Repository is archived and read-only."
 }
 
-// ValidateName checks that a repository or owner name is safe for filesystem
-// use and URL routing. Names must start with an alphanumeric character and
-// contain only alphanumeric, dot, underscore, or hyphen characters.
+// The rules keep a name safe for filesystem use and URL routing.
 func ValidateName(name string) error {
 	if len(name) == 0 || len(name) > 100 {
 		return fmt.Errorf("%w: must be 1-100 characters", ErrInvalidRepoName)
@@ -62,14 +58,12 @@ func ValidateName(name string) error {
 
 type HeadPull = store.HeadPull
 
-// HeadPulls are the open pull requests that use one branch as their head. Hidden counts those in repositories the viewer
-// cannot read, which are never named.
+// Hidden counts the pull requests in repositories the viewer cannot read, which are never named.
 type HeadPulls struct {
 	Here, Elsewhere []HeadPull
 	Hidden          int
 }
 
-// RepoService manages repository creation, access control, and git directory lifecycle.
 type RepoService struct {
 	lfs              *store.LFSStore
 	repos            *store.RepoStore
@@ -93,7 +87,7 @@ type RepoService struct {
 	cfg              config.GitConfig
 }
 
-// WithAfterMove calls f in the background with the repository as it was before each rename or transfer.
+// f runs in the background with the repository as it was before each rename or transfer.
 func (s *RepoService) WithAfterMove(f func(old model.Repository)) *RepoService {
 	s.afterMove = f
 	return s
@@ -104,7 +98,6 @@ func NewRepoService(repos *store.RepoStore, users *store.UserStore, orgs *store.
 	return &RepoService{repos: repos, users: users, orgs: orgs, contributorStats: contributorStats, code: code, cfg: cfg, noreplyHost: defaultNoreplyHost}
 }
 
-// WithServerCommits sets how the repository initial commit is committed and signed.
 func (s *RepoService) WithServerCommits(c serverCommitter) *RepoService {
 	s.commits = c
 	return s
@@ -115,25 +108,21 @@ func (s *RepoService) WithNoreplyHostFrom(baseURL string) *RepoService {
 	return s
 }
 
-// WithReleaseAssets removes a purged repo's release asset objects.
 func (s *RepoService) WithReleaseAssets(a *ReleaseAssetService) *RepoService {
 	s.releaseAssets = a
 	return s
 }
 
-// WithPackages removes a purged repo's generic package objects.
 func (s *RepoService) WithPackages(p *PackageService) *RepoService {
 	s.packages = p
 	return s
 }
 
-// WithWorkflowLogs removes a purged repo's Job logs and artifacts.
 func (s *RepoService) WithWorkflowLogs(l *WorkflowLogService) *RepoService {
 	s.workflowLogs = l
 	return s
 }
 
-// WithAttachments removes a purged repo's attachments.
 func (s *RepoService) WithAttachments(a *AttachmentService) *RepoService {
 	s.attachments = a
 	return s
@@ -149,7 +138,6 @@ func (s *RepoService) WithAliasStore(a *store.RepoAliasStore) *RepoService {
 	return s
 }
 
-// WithMirrorStore lets RenameRepo see a running sync.
 func (s *RepoService) WithMirrorStore(m *store.MirrorStore) *RepoService {
 	s.mirrors = m
 	return s
@@ -170,7 +158,7 @@ func (s *RepoService) WithPullStore(pulls *store.PullStore) *RepoService {
 	return s
 }
 
-// ListVisibleTo is CanRead applied to every repo; viewerID is nil for anonymous viewers.
+// viewerID is nil for anonymous viewers.
 func (s *RepoService) ListVisibleTo(ctx context.Context, viewerID *int64) ([]model.Repository, error) {
 	if viewerID == nil {
 		return s.repos.ListPublic(ctx)
@@ -182,7 +170,6 @@ func (s *RepoService) CountForUser(ctx context.Context, userID int64) (int, erro
 	return s.repos.CountForUser(ctx, userID)
 }
 
-// CountListedForUser counts the repositories ListForUser lists under "all".
 func (s *RepoService) CountListedForUser(ctx context.Context, userID int64) (int, error) {
 	return s.repos.CountListedForUser(ctx, userID)
 }
@@ -243,10 +230,7 @@ func (s *RepoService) ListByOwner(ctx context.Context, ownerUsername string) ([]
 	return s.repos.GetByOwnerNameList(ctx, ownerUsername)
 }
 
-// ListByOwnerVisibleTo returns the owner's repositories filtered to those the
-// viewer is allowed to see: public repos plus any private repo the viewer owns,
-// administers as an org owner, or has been granted a collaborator role on.
-// Pass nil for viewerID for anonymous viewers.
+// viewerID is nil for anonymous viewers.
 func (s *RepoService) ListByOwnerVisibleTo(ctx context.Context, ownerUsername string, viewerID *int64) ([]model.Repository, error) {
 	repos, err := s.repos.ListByOwnerReadableBy(ctx, ownerUsername, storeViewer(viewerID))
 	if err != nil || !adminModeFor(ctx, viewerID) {
@@ -262,7 +246,7 @@ func (s *RepoService) ListByOwnerVisibleTo(ctx context.Context, ownerUsername st
 	return repos, nil
 }
 
-// ListSwitcherNames returns up to limit names from ListByOwnerVisibleTo, newest first, and the full count.
+// Returns the newest names first, and the full count.
 func (s *RepoService) ListSwitcherNames(ctx context.Context, ownerUsername string, viewerID *int64, limit int) ([]string, int, error) {
 	names, total, err := s.repos.ListNamesByOwnerReadableBy(ctx, ownerUsername, storeViewer(viewerID), false, limit)
 	if err != nil || !adminModeFor(ctx, viewerID) {
@@ -278,8 +262,8 @@ func (s *RepoService) ListSwitcherNames(ctx context.Context, ownerUsername strin
 	return names, total, nil
 }
 
-// adminModeFor reports whether viewerID carries admin mode, without recording a use: the callers ask
-// adminmode.Override only once the unfiltered list shows something the ordinary check hid.
+// It doesn't record a use: the callers ask adminmode.Override only once the unfiltered list shows something the
+// ordinary check hid.
 func adminModeFor(ctx context.Context, viewerID *int64) bool {
 	st := adminmode.FromContext(ctx)
 	return viewerID != nil && st != nil && st.UserID() == *viewerID

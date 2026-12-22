@@ -21,7 +21,6 @@ const (
 	BlockerMergeList       BlockerKind = "merge_list"
 )
 
-// RuleBlock is a branch protection rule holding the merge back, with the sentence the merge box and strip show for it.
 type RuleBlock struct {
 	Kind  BlockerKind
 	Label string

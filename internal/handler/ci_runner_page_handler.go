@@ -26,7 +26,6 @@ func runnerStatus(r model.CIRunner, now time.Time) string {
 	return "offline"
 }
 
-// runnersFrag builds the runners card. Fleet adds the version and current Job columns.
 func (h *Handler) runnersFrag(ctx context.Context, runners []model.CIRunner, base, desc string, fleet bool) view.RunnersFragData {
 	jobs, err := h.Services.CIRunner.CurrentJobs(ctx, runners)
 	if err != nil {
@@ -66,7 +65,6 @@ func (h *Handler) repoRunnersFrag(ctx context.Context, repo *model.Repository) (
 	return h.runnersFrag(ctx, runners, "/"+repo.OwnerName+"/"+repo.Name+"/settings/runners", repoRunnersDesc, false), nil
 }
 
-// PageAdminRunners renders GET /admin/runners; the route is superadmin-only.
 func (h *Handler) PageAdminRunners(w http.ResponseWriter, r *http.Request) {
 	frag, err := h.adminRunnersFrag(r.Context())
 	if err != nil {

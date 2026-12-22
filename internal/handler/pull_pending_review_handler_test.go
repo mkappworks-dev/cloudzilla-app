@@ -21,7 +21,6 @@ type pendingFixture struct {
 	base           string
 }
 
-// newPendingFixture has author hold one pending suggestion comment; writer has write access too.
 func newPendingFixture(t *testing.T) pendingFixture {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -130,7 +129,6 @@ func TestPendingComment_ReaderCannotStartAReview(t *testing.T) {
 
 func TestPendingReview_DiscardThenSubmitPublishes(t *testing.T) {
 	f := newPendingFixture(t)
-	// Another user's discard leaves the author's review alone.
 	if rr := requestAPI(f.api, http.MethodDelete, f.base+"/reviews/pending", f.writer.token); rr.Code != http.StatusNoContent {
 		t.Errorf("discard with nothing pending: want 204, got %d", rr.Code)
 	}

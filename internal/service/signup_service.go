@@ -19,15 +19,13 @@ const signupLinkTTL = 24 * time.Hour
 
 var ErrSignupTokenUnusable = store.ErrSignupTokenUnusable
 
-// SignupMailer sends the two emails of email-first signup.
 type SignupMailer interface {
 	Enabled() bool
 	SendSignupLink(to, link string) error
 	SendAccountExists(to, loginURL string) error
 }
 
-// SignupService runs email-first signup: an account is created only from a
-// link mailed to its address, so /register never reveals whether one exists.
+// An account is created only from a link mailed to its address, so /register never reveals whether one exists.
 type SignupService struct {
 	tokens  *store.SignupTokenStore
 	users   *store.UserStore
@@ -44,8 +42,8 @@ func (s *SignupService) Enabled() bool {
 	return s.mailer.Enabled()
 }
 
-// Request sends the address a signup link, or a sign-in reminder if it already
-// has an account. It sends nothing if the address was mailed in the last 5 minutes.
+// Sends a signup link, or a sign-in reminder if the address already has an account. It sends nothing if the address was
+// mailed in the last 5 minutes.
 func (s *SignupService) Request(ctx context.Context, email string) error {
 	token, err := newSignupToken()
 	if err != nil {
@@ -70,9 +68,7 @@ func (s *SignupService) GetUsable(ctx context.Context, token string) (*model.Sig
 	return s.tokens.GetUsableByHash(ctx, hashSignupToken(token))
 }
 
-// Complete creates the account for a usable link. It returns
-// ErrSignupTokenUnusable if the link was used, expired, or its email
-// registered since it was loaded.
+// Returns ErrSignupTokenUnusable if the link was used, expired, or its email registered since it was loaded.
 func (s *SignupService) Complete(ctx context.Context, token, username, password string) (*model.User, error) {
 	if err := ValidateOwnerName(username); err != nil {
 		return nil, err

@@ -42,7 +42,6 @@ func TestValidateBranchName(t *testing.T) {
 			t.Errorf("ValidateBranchName(%q) = %v, want ErrInvalidName", name, err)
 		}
 	}
-	// Tags may start with a dash as far as git is concerned.
 	if err := ValidateName("-x"); err != nil {
 		t.Errorf("ValidateName(-x) = %v, want nil", err)
 	}

@@ -1,8 +1,5 @@
 package handler
 
-// White-box tests for resolveGitUser (unexported method) and GitInfoRefs access control.
-// Tests that require TEST_DATABASE_DSN are skipped when that env var is not set.
-
 import (
 	"context"
 	"database/sql"
@@ -22,9 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newBrokenGitHandler builds a Handler backed by a broken DB.
-// All store queries will fail, making it suitable for unit tests
-// that only exercise logic that runs before any DB call.
 func newBrokenGitHandler() *Handler {
 	db, _ := sql.Open("pgx", "postgres://localhost:1/nonexistent?connect_timeout=1")
 	stores := &store.Stores{
@@ -41,8 +35,6 @@ func newBrokenGitHandler() *Handler {
 	return New(svc, cfg)
 }
 
-// newRealGitHandler builds a Handler backed by the test database.
-// Skips t if TEST_DATABASE_DSN is not set.
 func newRealGitHandler(t *testing.T) (*Handler, *sql.DB) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_DSN")
@@ -82,14 +74,12 @@ func newRealGitHandler(t *testing.T) (*Handler, *sql.DB) {
 	return New(svc, cfg), db
 }
 
-// gitInfoRefsRouter returns a chi router that dispatches GitInfoRefs.
 func gitInfoRefsRouter(h *Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Get("/{owner}/{repo}/info/refs", h.GitInfoRefs)
 	return r
 }
 
-// seedGitUser inserts a test user and returns its ID and username.
 func seedGitUser(t *testing.T, db *sql.DB, suffix string) (int64, string) {
 	t.Helper()
 	username := "gitu_" + suffix
@@ -108,7 +98,6 @@ func seedGitUser(t *testing.T, db *sql.DB, suffix string) (int64, string) {
 	return id, username
 }
 
-// seedRepo inserts a repository and returns its ID and name.
 func seedGitRepo(t *testing.T, db *sql.DB, ownerID int64, ownerName, suffix string, private bool) (int64, string) {
 	t.Helper()
 	repoName := "gitr_" + suffix
@@ -127,10 +116,6 @@ func seedGitRepo(t *testing.T, db *sql.DB, ownerID int64, ownerName, suffix stri
 	return repoID, repoName
 }
 
-// --- resolveGitUser unit tests (no DB required) ---
-
-// TestResolveGitUser_NoAuth_ReturnsNil verifies that resolveGitUser returns nil
-// when the request has neither JWT claims in context nor Basic Auth credentials.
 func TestResolveGitUser_NoAuth_ReturnsNil(t *testing.T) {
 	h := newBrokenGitHandler()
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -139,8 +124,6 @@ func TestResolveGitUser_NoAuth_ReturnsNil(t *testing.T) {
 	}
 }
 
-// TestResolveGitUser_BasicAuth_NoCZPPrefix_ReturnsNil verifies that Basic Auth with
-// a plain password (not prefixed "czp_") is ignored and resolveGitUser returns nil.
 func TestResolveGitUser_BasicAuth_NoCZPPrefix_ReturnsNil(t *testing.T) {
 	h := newBrokenGitHandler()
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -150,9 +133,7 @@ func TestResolveGitUser_BasicAuth_NoCZPPrefix_ReturnsNil(t *testing.T) {
 	}
 }
 
-// TestResolveGitUser_BasicAuth_CZPPrefix_InvalidToken_ReturnsNil verifies that a
-// czp_-prefixed password that fails token validation results in a nil gitUser.
-// The broken DB causes AccessToken.Validate to return an error, simulating an unknown token.
+// The broken DB makes AccessToken.Validate return an error, simulating an unknown token.
 func TestResolveGitUser_BasicAuth_CZPPrefix_InvalidToken_ReturnsNil(t *testing.T) {
 	h := newBrokenGitHandler()
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -162,10 +143,7 @@ func TestResolveGitUser_BasicAuth_CZPPrefix_InvalidToken_ReturnsNil(t *testing.T
 	}
 }
 
-// --- GitInfoRefs access control integration tests ---
-
-// TestGitInfoRefs_UnknownRepo_NoAuth_401 verifies that an anonymous request for a
-// repository that does not exist gets the 401 challenge a private repository gets.
+// An unknown repository gets the same 401 challenge a private one gets.
 func TestGitInfoRefs_UnknownRepo_NoAuth_401(t *testing.T) {
 	h, _ := newRealGitHandler(t)
 	router := gitInfoRefsRouter(h)
@@ -180,9 +158,7 @@ func TestGitInfoRefs_UnknownRepo_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestGitInfoRefs_PrivateRepo_UploadPack_NoAuth_401 verifies that an anonymous request
-// to clone (upload-pack) a private repository is rejected with 401 and a WWW-Authenticate header
-// (prompts the git CLI to ask for credentials).
+// The challenge prompts the git CLI to ask for credentials.
 func TestGitInfoRefs_PrivateRepo_UploadPack_NoAuth_401(t *testing.T) {
 	h, db := newRealGitHandler(t)
 	suffix := testutil.UniqueSuffix(t) + "_priv"
@@ -203,8 +179,6 @@ func TestGitInfoRefs_PrivateRepo_UploadPack_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestGitInfoRefs_PublicRepo_ReceivePack_NoAuth_401 verifies that even a public repository
-// requires authentication for push (receive-pack) — read-public does not imply write-public.
 func TestGitInfoRefs_PublicRepo_ReceivePack_NoAuth_401(t *testing.T) {
 	h, db := newRealGitHandler(t)
 	suffix := testutil.UniqueSuffix(t) + "_pub"
@@ -222,8 +196,6 @@ func TestGitInfoRefs_PublicRepo_ReceivePack_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestGitInfoRefs_InvalidService_400 verifies that an unrecognised "service" query parameter
-// is rejected with HTTP 400 before any git protocol processing occurs.
 // A public repo is used so the request can reach the service-param check.
 func TestGitInfoRefs_InvalidService_400(t *testing.T) {
 	h, db := newRealGitHandler(t)

@@ -58,7 +58,6 @@ func (f closerFixture) otherRepo(t *testing.T, role string) int64 {
 	return id
 }
 
-// linkedIssue seeds an open issue by author in repoID and links it to the pull.
 func (f closerFixture) linkedIssue(t *testing.T, repoID, author int64) int64 {
 	t.Helper()
 	var id int64

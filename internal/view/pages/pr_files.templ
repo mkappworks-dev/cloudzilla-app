@@ -365,7 +365,6 @@ templ pullFilesBody(data view.PullFilesData) {
 						setSingle(on);
 					});
 				}
-				// Scroll-spy: highlight the file nearest the top while scrolling.
 				if ('IntersectionObserver' in window && sections.length) {
 					var spy = new IntersectionObserver(function (entries) {
 						if (singleOn()) return;
@@ -506,8 +505,6 @@ templ diffViewOption(button, label string) {
 	</button>
 }
 
-// prFileDiff renders one file's unified diff as a 2-column table so the
-// fragments.LineComments rows (which span colspan="2") slot in cleanly.
 templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ filePath := f.DisplayPath() }}
 	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
@@ -785,8 +782,7 @@ func filesNoun(n int) string {
 	return "files"
 }
 
-// prFileTreeNode is a compact tree node for the 260px sidebar (the standalone
-// components.DiffFileTree is sized for a wider w-72 panel).
+// components.DiffFileTree is sized for a wider w-72 panel; this one fits the 260px sidebar.
 type prFileTreeNode struct {
 	Name     string
 	Item     *components.DiffFileTreeItem
@@ -825,7 +821,7 @@ func prBuildFileTree(items []components.DiffFileTreeItem) []*prFileTreeNode {
 		sort.Slice(out, func(i, j int) bool {
 			di, dj := out[i].Item == nil, out[j].Item == nil
 			if di != dj {
-				return di // directories first
+				return di
 			}
 			return out[i].Name < out[j].Name
 		})

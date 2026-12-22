@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageForgotPassword handles GET /auth/password/forgot.
 func (h *Handler) PageForgotPassword(w http.ResponseWriter, r *http.Request) {
 	data := view.ForgotPasswordData{
 		BasePage:  basePage(r, h.Services),
@@ -23,8 +22,8 @@ func (h *Handler) PageForgotPassword(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.ForgotPassword(data))
 }
 
-// authContact names whom a signed-out visitor can ask. The dead-link pages answer any token to anyone, so it lists
-// administrators only while email is off, when the public forgot-password page already names them.
+// The dead-link pages answer any token to anyone, so administrators are listed only while email is off, when the public
+// forgot-password page already names them.
 func (h *Handler) authContact(ctx context.Context) view.AuthContact {
 	contact := h.Services.SiteSetting.RecoveryContact(ctx)
 	c := view.AuthContact{Contact: contact, Href: service.RecoveryContactHref(contact)}
@@ -34,8 +33,7 @@ func (h *Handler) authContact(ctx context.Context) view.AuthContact {
 	return c
 }
 
-// PageResetPassword handles GET /auth/password/reset/{token}. It only checks
-// the link: mail scanners fetch links, and a GET that spent it would leave a dead one.
+// Only checks the link: mail scanners fetch links, and a GET that spent it would leave a dead one.
 func (h *Handler) PageResetPassword(w http.ResponseWriter, r *http.Request) {
 	token := chi.URLParam(r, "token")
 	link, err := h.Services.PasswordReset.Check(r.Context(), token)

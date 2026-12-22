@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -19,7 +19,6 @@ func TestPullReviewStore_ListPullIDsAwaitingReviewer(t *testing.T) {
 
 	suffix := testutil.UniqueSuffix(t)
 
-	// alice owns the repo; bob is requested as reviewer.
 	var repoID int64
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO repositories (owner_id, owner_name, name, description, private, default_branch)
@@ -60,7 +59,6 @@ func TestPullReviewStore_ListPullIDsAwaitingReviewer(t *testing.T) {
 		t.Errorf("ListByPullIDs: want bob's review, got %+v", listed[pullID])
 	}
 
-	// alice was never requested as a reviewer.
 	got, err = s.ListPullIDsAwaitingReviewer(ctx, aliceID)
 	if err != nil {
 		t.Fatalf("ListPullIDsAwaitingReviewer(alice): %v", err)

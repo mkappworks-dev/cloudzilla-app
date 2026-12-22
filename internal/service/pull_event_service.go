@@ -17,8 +17,7 @@ func NewPullEventService(events *store.PullEventStore) *PullEventService {
 	return &PullEventService{events: events}
 }
 
-// Record writes a timeline event. A failed write must not fail the action that
-// triggered it — callers log the returned error and continue.
+// A failed write must not fail the action that triggered it: callers log the returned error and continue.
 func (s *PullEventService) Record(ctx context.Context, pullID, actorID int64, actorName, eventType, detail string) error {
 	e := &model.PullEvent{
 		PullID:    pullID,

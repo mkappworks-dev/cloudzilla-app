@@ -10,10 +10,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrSigningKeyTaken means the key's fingerprint or key ID is already registered, by any account.
+// The fingerprint or key ID may be registered by any account.
 var ErrSigningKeyTaken = errors.New("signing key already registered")
 
-// GPGKeyStore provides database operations for GPG signing keys, their subkeys and UID emails.
 type GPGKeyStore struct{ db *sql.DB }
 
 func NewGPGKeyStore(db *sql.DB) *GPGKeyStore { return &GPGKeyStore{db: db} }
@@ -74,8 +73,7 @@ func insertGPGChildren(ctx context.Context, tx *sql.Tx, key *model.GPGKey) error
 	return nil
 }
 
-// Update replaces the stored key whose ID is key.ID with key's content, subkeys and UID emails included. The caller
-// merges the sticky states first.
+// The caller merges the sticky states first.
 func (s *GPGKeyStore) Update(ctx context.Context, key *model.GPGKey) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -115,7 +113,7 @@ func signingKeyInsertError(op string, err error) error {
 	return fmt.Errorf("%s: %w", op, err)
 }
 
-// FindByFingerprint returns the key with that fingerprint whoever owns it, or nil.
+// Finds the key whoever owns it; nil when there is none.
 func (s *GPGKeyStore) FindByFingerprint(ctx context.Context, fingerprint string) (*model.GPGKey, error) {
 	row := s.db.QueryRowContext(ctx, `SELECT `+gpgKeyColumns+` FROM gpg_keys WHERE fingerprint = $1`, fingerprint)
 	k, err := scanGPGKey(row)
@@ -132,8 +130,7 @@ func (s *GPGKeyStore) FindByFingerprint(ctx context.Context, fingerprint string)
 	return &keys[0], nil
 }
 
-// ListByUser returns userID's keys, newest first. Removed keys come back only with includeRemoved; a revoked key
-// always does.
+// Removed keys come back only with includeRemoved; a revoked key always does.
 func (s *GPGKeyStore) ListByUser(ctx context.Context, userID int64, includeRemoved bool) ([]model.GPGKey, error) {
 	filter := ""
 	if !includeRemoved {
@@ -159,8 +156,7 @@ func (s *GPGKeyStore) ListByUser(ctx context.Context, userID int64, includeRemov
 	return keys, s.attachChildren(ctx, keys)
 }
 
-// ListByKeyIDs returns every key whose primary or subkey long ID is in keyIDs, removed and revoked ones included, with
-// subkeys and UID emails, in three queries however many IDs there are.
+// Removed and revoked keys are included.
 func (s *GPGKeyStore) ListByKeyIDs(ctx context.Context, keyIDs []string) ([]model.GPGKey, error) {
 	if len(keyIDs) == 0 {
 		return nil, nil
@@ -192,7 +188,6 @@ func (s *GPGKeyStore) ListByKeyIDs(ctx context.Context, keyIDs []string) ([]mode
 	return keys, s.attachChildren(ctx, keys)
 }
 
-// attachChildren fills Subkeys and Emails of keys in two queries.
 func (s *GPGKeyStore) attachChildren(ctx context.Context, keys []model.GPGKey) error {
 	if len(keys) == 0 {
 		return nil
@@ -240,20 +235,19 @@ func (s *GPGKeyStore) attachChildren(ctx context.Context, keys []model.GPGKey) e
 	return emails.Err()
 }
 
-// Remove soft-deletes userID's key from now on; false means no such key of theirs. Removing twice keeps the first date.
+// False means the user has no such key. Removing twice keeps the first date.
 func (s *GPGKeyStore) Remove(ctx context.Context, keyID, userID int64) (bool, error) {
 	return execOwned(ctx, s.db, "gpg key remove",
 		`UPDATE gpg_keys SET removed_at = COALESCE(removed_at, NOW()) WHERE id = $1 AND user_id = $2`, keyID, userID)
 }
 
-// Revoke marks userID's key compromised; false means no such key of theirs.
+// False means the user has no such key.
 func (s *GPGKeyStore) Revoke(ctx context.Context, keyID, userID int64) (bool, error) {
 	return execOwned(ctx, s.db, "gpg key revoke",
 		`UPDATE gpg_keys SET revoked_at = COALESCE(revoked_at, NOW()) WHERE id = $1 AND user_id = $2`, keyID, userID)
 }
 
-// Restore re-activates userID's removed key. found is false when userID has no such key; revoked when it is revoked
-// and so stays as it is.
+// found is false when userID has no such key; revoked when it is revoked and so stays as it is.
 func (s *GPGKeyStore) Restore(ctx context.Context, keyID, userID int64) (found, revoked bool, err error) {
 	ok, err := execOwned(ctx, s.db, "gpg key restore",
 		`UPDATE gpg_keys SET removed_at = NULL WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, keyID, userID)
@@ -267,7 +261,7 @@ func (s *GPGKeyStore) Restore(ctx context.Context, keyID, userID int64) (found, 
 	return err == nil, revoked, err
 }
 
-// execOwned runs an UPDATE scoped to one owner's row; false means it matched nothing.
+// False means the UPDATE matched nothing.
 func execOwned(ctx context.Context, db *sql.DB, op, query string, args ...any) (bool, error) {
 	res, err := db.ExecContext(ctx, query, args...)
 	if err != nil {

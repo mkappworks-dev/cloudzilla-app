@@ -111,7 +111,6 @@ func TestRepoSettings_ListsInheritedOrgSecretsByNameOnly(t *testing.T) {
 	if page.Code != http.StatusOK || !strings.Contains(body, "ORG_DEPLOY") || !strings.Contains(body, "from organization") {
 		t.Fatalf("repo settings lacks the inherited secret: %d", page.Code)
 	}
-	// A user's repo of the same owner never shows the org's secret.
 	own := e.form(t, http.MethodGet, "/"+e.owner.name+"/proj/settings", e.owner.token, nil, false)
 	if strings.Contains(own.Body.String(), "ORG_DEPLOY") {
 		t.Error("a user repo lists an organization's secret")

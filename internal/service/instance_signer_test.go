@@ -52,7 +52,6 @@ func newInstanceStack(t *testing.T, box *secretbox.Box) instanceStack {
 	}
 }
 
-// signedCommit returns a commit signed through the signer, the way a server-made commit will be.
 func signedCommit(t *testing.T, s *InstanceSigner, msg string) *object.Commit {
 	t.Helper()
 	sig := object.Signature{Name: "Cloudzilla", Email: "noreply@example.test", When: time.Unix(1_700_000_000, 0).UTC()}

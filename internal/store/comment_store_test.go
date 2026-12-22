@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for CommentStore. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -11,8 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedCommentDeps seeds an owner, repo, and issue for comment tests.
-// Returns the comment store, issue ID, author ID, and repo ID.
 func seedCommentDeps(t *testing.T) (*store.CommentStore, int64, int64, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -34,8 +30,6 @@ func seedCommentDeps(t *testing.T) (*store.CommentStore, int64, int64, int64) {
 	return store.NewCommentStore(db), issue.ID, ownerID, repoID
 }
 
-// TestCommentStore_Create_AssignsID verifies that Create inserts a comment and returns
-// it with a non-zero database ID.
 func TestCommentStore_Create_AssignsID(t *testing.T) {
 	cs, issueID, authorID, repoID := seedCommentDeps(t)
 
@@ -54,8 +48,6 @@ func TestCommentStore_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestCommentStore_GetByID_ReturnsCorrectComment verifies that GetByID retrieves the
-// comment by its database ID with the correct body.
 func TestCommentStore_GetByID_ReturnsCorrectComment(t *testing.T) {
 	cs, issueID, authorID, repoID := seedCommentDeps(t)
 
@@ -73,8 +65,6 @@ func TestCommentStore_GetByID_ReturnsCorrectComment(t *testing.T) {
 	}
 }
 
-// TestCommentStore_GetByID_Unknown_Error verifies that GetByID returns an error when
-// the requested comment ID does not exist.
 func TestCommentStore_GetByID_Unknown_Error(t *testing.T) {
 	cs, _, _, _ := seedCommentDeps(t)
 
@@ -84,8 +74,6 @@ func TestCommentStore_GetByID_Unknown_Error(t *testing.T) {
 	}
 }
 
-// TestCommentStore_Update_ChangesBody verifies that Update replaces the comment body
-// and the returned comment reflects the new value.
 func TestCommentStore_Update_ChangesBody(t *testing.T) {
 	cs, issueID, authorID, repoID := seedCommentDeps(t)
 
@@ -103,8 +91,6 @@ func TestCommentStore_Update_ChangesBody(t *testing.T) {
 	}
 }
 
-// TestCommentStore_ListByIssue_ReturnsComments verifies that ListByIssue returns all
-// comments for the given issue, including the one just created.
 func TestCommentStore_ListByIssue_ReturnsComments(t *testing.T) {
 	cs, issueID, authorID, repoID := seedCommentDeps(t)
 
@@ -122,8 +108,6 @@ func TestCommentStore_ListByIssue_ReturnsComments(t *testing.T) {
 	}
 }
 
-// TestCommentStore_Delete_RemovesRow verifies that Delete removes the comment so that
-// GetByID returns an error afterward.
 func TestCommentStore_Delete_RemovesRow(t *testing.T) {
 	cs, issueID, authorID, repoID := seedCommentDeps(t)
 

@@ -30,7 +30,6 @@ func (h *Handler) AddSSHKey(w http.ResponseWriter, r *http.Request) {
 		EmailCode string `json:"email_code"`
 	}
 
-	// Handle form data from HTMX or JSON
 	if isFormEncoded(r) {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request")
@@ -63,7 +62,6 @@ func (h *Handler) AddSSHKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if this is an HTMX request - if so, return the updated list
 	if r.Header.Get("HX-Request") == "true" {
 		keys, _ := h.Services.SSHKey.ListByUser(r.Context(), claims.UserID)
 		if keys == nil {
@@ -73,7 +71,6 @@ func (h *Handler) AddSSHKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Otherwise return JSON
 	writeJSON(w, http.StatusCreated, key)
 }
 
@@ -114,7 +111,6 @@ func (h *Handler) DeleteSSHKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if this is an HTMX request - if so, return the updated list
 	if r.Header.Get("HX-Request") == "true" {
 		keys, _ := h.Services.SSHKey.ListByUser(r.Context(), claims.UserID)
 		if keys == nil {

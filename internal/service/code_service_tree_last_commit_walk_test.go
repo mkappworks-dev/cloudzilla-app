@@ -14,8 +14,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
-// oracleLastCommit is the per-entry walk the shared walk replaced, kept as the reference for
-// TestLastCommitsInDir_MatchesPerEntryWalk.
+// oracleLastCommit walks once per entry, as the reference for TestLastCommitsInDir_MatchesPerEntryWalk.
 func oracleLastCommit(repo *gogit.Repository, head *object.Commit, path string) (*object.Commit, error) {
 	names := strings.Split(path, "/")
 	c := head

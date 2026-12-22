@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// savedReplyValidate is a pure validation helper (also tested in unit tests).
 func savedReplyValidate(title, body string) string {
 	if strings.TrimSpace(title) == "" {
 		return "title is required"
@@ -20,12 +19,10 @@ func savedReplyValidate(title, body string) string {
 	return ""
 }
 
-// SavedReplyService manages user-defined saved reply templates for comments.
 type SavedReplyService struct {
 	replies *store.SavedReplyStore
 }
 
-// NewSavedReplyService creates a SavedReplyService backed by the given store.
 func NewSavedReplyService(replies *store.SavedReplyStore) *SavedReplyService {
 	return &SavedReplyService{replies: replies}
 }

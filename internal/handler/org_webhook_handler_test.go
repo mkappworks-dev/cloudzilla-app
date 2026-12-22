@@ -125,7 +125,6 @@ func TestOrgWebhooks_OwnerCreatesListsAndDeletes(t *testing.T) {
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "https://example.test/h") {
 		t.Fatalf("list = %d: %s", rr.Code, rr.Body)
 	}
-	// The repository's own endpoint doesn't list the organization's hook.
 	rr = e.do(http.MethodGet, "/api/repos/"+e.orgName+"/app/hooks/", e.ownerTok, "")
 	if rr.Code != http.StatusOK || strings.TrimSpace(rr.Body.String()) != "[]" {
 		t.Errorf("repo hooks = %d: %s; want []", rr.Code, rr.Body)

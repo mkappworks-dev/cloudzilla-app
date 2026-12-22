@@ -2,7 +2,6 @@ package service
 
 import "testing"
 
-// assertOrder checks that every version sorts strictly before the next under scheme.
 func assertOrder(t *testing.T, scheme versionScheme, ordered []string) {
 	t.Helper()
 	for i := 0; i+1 < len(ordered); i++ {

@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageRegister renders the public registration form when allow_registration is enabled.
 func (h *Handler) PageRegister(w http.ResponseWriter, r *http.Request) {
 	if _, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -30,7 +29,6 @@ func (h *Handler) PageRegister(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.Register(view.RegisterData{BasePage: basePage(r, h.Services)}))
 }
 
-// PageRegisterSubmit creates a new user account, sets the auth cookie, and redirects on success.
 func (h *Handler) PageRegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if !h.Services.SiteSetting.AllowRegistration(r.Context()) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -108,7 +106,7 @@ func createAccountErrorMessage(err error) string {
 	return "Could not create account. If you already have one, sign in instead."
 }
 
-// createAccountErrorField is the form field a failed create is about; the generic failure goes on email, its usual cause.
+// The generic failure goes on email, its usual cause.
 func createAccountErrorField(err error) string {
 	if errors.Is(err, service.ErrUsernameTaken) || errors.Is(err, service.ErrInvalidOwnerName) {
 		return "username"

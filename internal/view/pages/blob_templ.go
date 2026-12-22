@@ -1045,8 +1045,8 @@ func blobHasMenu(data view.BlobData) bool {
 	return (!data.IsBinary && data.LFSOID == "") || data.CanEdit || data.CanDelete
 }
 
-// blobActionsMenu holds the toolbar actions that don't fit below sm; the card
-// drops overflow-hidden there so the menu isn't clipped by a short file.
+// Holds the toolbar actions that don't fit below sm; the card drops overflow-hidden there so the menu isn't clipped by a
+// short file.
 func blobActionsMenu(data view.BlobData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1290,7 +1290,6 @@ func boolAttr(b bool) string {
 	return "false"
 }
 
-// humanBytes renders a byte count as a short human-readable string (B/KB/MB).
 func humanBytes(n int64) string {
 	const (
 		kb = 1024

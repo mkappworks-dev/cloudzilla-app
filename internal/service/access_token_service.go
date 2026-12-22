@@ -16,17 +16,14 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrScopeRequired is returned when a personal access token would be created without scopes.
 var ErrScopeRequired = errors.New("at least one scope is required")
 
-// AccessTokenService manages personal access token (PAT) generation and validation.
 type AccessTokenService struct {
 	tokens  *store.AccessTokenStore
 	users   *store.UserStore
 	targets *adminTargets
 }
 
-// NewAccessTokenService creates an AccessTokenService backed by the given stores.
 func NewAccessTokenService(tokens *store.AccessTokenStore, users *store.UserStore) *AccessTokenService {
 	return &AccessTokenService{tokens: tokens, users: users}
 }
@@ -37,9 +34,7 @@ const MaxAdminTokenLifetime = 90 * 24 * time.Hour
 
 var ErrAdminTokenNoExpiry = errors.New("a repo:admin token must expire within 90 days")
 
-// CheckNewToken validates a new token's scopes, expiry and signing key, and
-// returns the scopes deduplicated and the key normalized. Callers run it before
-// asking for the password, so a typo doesn't spend a confirmation attempt.
+// Callers run it before asking for the password, so a typo doesn't spend a confirmation attempt.
 func CheckNewToken(scopes []string, expiresAt *time.Time, signingKey string) ([]string, string, error) {
 	scopes, err := validateTokenScopes(scopes)
 	if err != nil {
@@ -80,19 +75,16 @@ func validateTokenScopes(requested []string) ([]string, error) {
 	return scopes, nil
 }
 
-// Generate creates a new PAT, stores only its SHA-256 hash, and returns the raw token once.
-// It returns ErrScopeRequired without scopes and ErrInvalidScope for an unknown one.
+// Only the SHA-256 hash is stored, so the raw token is returned once.
 func (s *AccessTokenService) Generate(ctx context.Context, userID int64, name string, scopes []string, expiresAt *time.Time) (string, *model.AccessToken, error) {
 	return s.GenerateWithKey(ctx, userID, name, scopes, expiresAt, "")
 }
 
-// GenerateWithKey is Generate for a token bound to signingKey, an SSH public
-// key: every request with it must be signed (see VerifySignedRequest).
+// Every request with a token bound to signingKey, an SSH public key, must be signed (see VerifySignedRequest).
 func (s *AccessTokenService) GenerateWithKey(ctx context.Context, userID int64, name string, scopes []string, expiresAt *time.Time, signingKey string) (string, *model.AccessToken, error) {
 	return s.Create(ctx, userID, NewToken{Name: name, Scopes: scopes, ExpiresAt: expiresAt, SigningKey: signingKey})
 }
 
-// NewToken is what a personal access token is created with.
 type NewToken struct {
 	Name       string
 	Scopes     []string
@@ -112,9 +104,8 @@ func (s *AccessTokenService) WithAdminTargets(repos *RepoService, orgs *OrgServi
 	return s
 }
 
-// Check validates t for userID and returns it normalized: scopes deduplicated,
-// the key in authorized_keys form, targets canonical. Callers run it before
-// asking for the password, so a typo doesn't spend a confirmation attempt.
+// Check returns t normalized. Callers run it before asking for the password, so a typo doesn't spend a confirmation
+// attempt.
 func (s *AccessTokenService) Check(ctx context.Context, userID int64, t NewToken) (NewToken, error) {
 	scopes, key, err := CheckNewToken(t.Scopes, t.ExpiresAt, t.SigningKey)
 	if err != nil {
@@ -154,7 +145,6 @@ func (s *AccessTokenService) Check(ctx context.Context, userID int64, t NewToken
 	return t, nil
 }
 
-// newToken builds a token record and its raw value without storing either.
 func newToken(userID int64, nt NewToken) (string, *model.AccessToken, error) {
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
@@ -175,7 +165,6 @@ func newToken(userID int64, nt NewToken) (string, *model.AccessToken, error) {
 	}, nil
 }
 
-// Create checks nt (see Check) and creates the token, returning the raw token once.
 func (s *AccessTokenService) Create(ctx context.Context, userID int64, nt NewToken) (string, *model.AccessToken, error) {
 	nt, err := s.Check(ctx, userID, nt)
 	if err != nil {
@@ -191,7 +180,6 @@ func (s *AccessTokenService) Create(ctx context.Context, userID int64, nt NewTok
 	return rawHex, t, nil
 }
 
-// Validate checks a raw PAT and returns the token record and its owner.
 func (s *AccessTokenService) Validate(ctx context.Context, rawToken string) (*model.AccessToken, *model.User, error) {
 	if !strings.HasPrefix(rawToken, "czp_") {
 		return nil, nil, errors.New("not a PAT")
@@ -238,7 +226,6 @@ func (s *AccessTokenService) voidStaleTargets(ctx context.Context, t *model.Acce
 	return nil
 }
 
-// UpdateLastUsed updates last_used_at for a token. Intended to be called asynchronously.
 func (s *AccessTokenService) UpdateLastUsed(ctx context.Context, tokenID int64) error {
 	return s.tokens.UpdateLastUsed(ctx, tokenID)
 }

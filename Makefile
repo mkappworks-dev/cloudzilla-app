@@ -72,12 +72,10 @@ dev-build:                         ## Regenerate templates and build the dev ser
 	$(TEMPL) generate ./internal/view/...
 	CGO_ENABLED=0 $(GO) build -tags dev -o $(DEV_BINARY) ./cmd/server/.
 
-# Two processes: air rebuilds and restarts, Tailwind rebuilds the stylesheet.
-# The browser is refreshed by the dev server itself (internal/devreload), so
-# there is no proxy, no second port and nothing polling for the restart.
 mockups: setup-tailwind                ## Serve the static UI mockups on :4000 (PORT=n to change)
 	node mockups/server.js $(PORT)
 
+# The dev server refreshes the browser itself (internal/devreload), so this needs no proxy or second port.
 dev: download-mermaid download-htmx build-css generate-templ  ## Rebuild, restart and refresh the browser on save
 	@(trap 'kill 0' SIGINT; \
 		$(AIR) & \

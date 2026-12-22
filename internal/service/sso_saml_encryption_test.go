@@ -42,8 +42,7 @@ func mustRSAKey(bits int) *rsa.PrivateKey {
 	return k
 }
 
-// saveEncryptedSAML saves SAML with encryption in mode and spEncKey as its
-// keypair, sealed as SaveSettings would, without generating a key per test.
+// Seals spEncKey as SaveSettings would, without generating a key per test.
 func saveEncryptedSAML(t *testing.T, svc *SSOService, mode string) {
 	t.Helper()
 	svc.WithSecrets(samlTestBox())
@@ -66,9 +65,9 @@ type encOpts struct {
 	dataAlg, keyAlg string
 	digest, mgf     string // URIs; empty leaves the element out
 	to              *rsa.PublicKey
-	// keyBeside puts the EncryptedKey beside EncryptedData instead of in its KeyInfo.
+	// Puts the EncryptedKey beside EncryptedData instead of in its KeyInfo.
 	keyBeside bool
-	// tamper flips a byte of the data ciphertext.
+	// Flips a byte of the data ciphertext.
 	tamper bool
 }
 
@@ -79,8 +78,7 @@ var testHashes = map[string]crypto.Hash{
 	xmlenc11NS + "mgf1sha256": crypto.SHA256,
 }
 
-// encryptSAMLElement returns the EncryptedAssertion an IdP would send for el,
-// serialized without the namespace declarations its ancestors make.
+// Serialized without the namespace declarations its ancestors make.
 func encryptSAMLElement(t *testing.T, el *etree.Element, o encOpts) *etree.Element {
 	t.Helper()
 	if o.to == nil {
@@ -157,7 +155,7 @@ func signedAssertion(t *testing.T, id string) *etree.Element {
 	return signSAMLAssertion(t, idpSigner(), samlAssertionElement(t, validSAMLSpec(id)), nil)
 }
 
-// signedResponseOf signs a Response holding children, as an IdP that signs the whole response does.
+// Signs as an IdP that signs the whole response does.
 func signedResponseOf(t *testing.T, signer *samlSigner, children ...*etree.Element) string {
 	t.Helper()
 	root := samlResponseRoot(samlSuccess)

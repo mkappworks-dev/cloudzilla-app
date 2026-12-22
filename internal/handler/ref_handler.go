@@ -26,7 +26,6 @@ const (
 	branchPageSize     = 20
 )
 
-// refuseRefForm shows a refused create inside its dialog for HTMX, and as JSON otherwise.
 func refuseRefForm(w http.ResponseWriter, r *http.Request, slot string, status int, msg string) {
 	if r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, msg)
@@ -35,7 +34,6 @@ func refuseRefForm(w http.ResponseWriter, r *http.Request, slot string, status i
 	writeError(w, status, msg)
 }
 
-// branchList reads the page of branch rows for the q, sort and page the request carries, in its query string or form.
 func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *model.Repository, canWrite bool) (view.BranchesFragData, error) {
 	q := strings.TrimSpace(r.FormValue("q"))
 	sort := ""
@@ -74,7 +72,6 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 	}, nil
 }
 
-// tagsFrag filters tags by the request's tq, a case-insensitive substring as in the branch search.
 func (h *Handler) tagsFrag(r *http.Request, repo *model.Repository, tags []service.TagInfo, canWrite bool) view.TagsFragData {
 	releases := map[string]string{}
 	list, err := h.Services.Release.ListByRepo(r.Context(), repo.OwnerName, repo.Name, false)
@@ -306,8 +303,7 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
 }
 
-// dispatchRefEvent sends the create or delete webhook for a ref changed in the browser and queues the repository's push
-// mirrors; sha "" reads the ref's new target.
+// sha "" reads the ref's new target.
 func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
 	if sha == "" {
 		sha = h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, ref)

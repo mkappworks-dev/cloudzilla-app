@@ -39,7 +39,6 @@ func dialogOf(t *testing.T, page, id string) string {
 	return m
 }
 
-// Archive, delete and a visibility change each ask for the repository name in a labelled field.
 func TestRepoSettings_DestructiveDialogsAskForTheName(t *testing.T) {
 	for _, private := range []bool{false, true} {
 		page := settingsPage(t, private)
@@ -75,7 +74,6 @@ func TestRepoSettings_VisibilityDialogConfirmsOnlyForMakingPublic(t *testing.T) 
 	}
 }
 
-// The buttons that open the dialogs are outline, not filled; the filled one is the dialog's own submit.
 func TestRepoSettings_DangerRowsAreNotFilled(t *testing.T) {
 	page := settingsPage(t, false)
 	for _, id := range []string{"archive-dialog", "delete-repo-dialog", "visibility-dialog"} {
@@ -158,7 +156,6 @@ func TestAdminUser_SuspendAndRevokeAreNotFilled(t *testing.T) {
 	}
 }
 
-// A branch is the one row action that names itself: a red Delete, and a confirmation titled with the branch.
 func TestBranchDelete_IsLabelledAndNamesTheBranch(t *testing.T) {
 	out := render(t, fragments.BranchesList(view.BranchesFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, DefaultBranch: "main",

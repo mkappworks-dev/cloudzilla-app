@@ -5,13 +5,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Statuses the Actions pages draw. A commit status of an external CI adds "error" and "pending" on top.
+// A commit status of an external CI adds "error" and "pending" on top.
 const (
 	SourceWorkflows = "workflows"
 	SourceStatuses  = "statuses"
 )
 
-// RunRow is one Run in the list.
 type RunRow struct {
 	Number       int
 	URL          string
@@ -36,7 +35,6 @@ type RunRow struct {
 	CanApprove bool
 }
 
-// ActionsFilter is the list's current filter values.
 type ActionsFilter struct {
 	Source   string
 	Workflow string
@@ -49,7 +47,6 @@ func (f ActionsFilter) Active() bool {
 	return f.Workflow != "" || f.Branch != "" || f.Status != "" || f.Event != ""
 }
 
-// DispatchData is the Run workflow popover.
 type DispatchData struct {
 	Workflows []service.DispatchWorkflow
 	Branches  []string
@@ -58,7 +55,6 @@ type DispatchData struct {
 	Action    string
 }
 
-// ParseFailureBanner warns that a workflow file did not parse on its latest Run.
 type ParseFailureBanner struct {
 	File string
 	URL  string
@@ -66,7 +62,6 @@ type ParseFailureBanner struct {
 	Ref  string
 }
 
-// ActionsData is the view model for GET /{owner}/{repo}/actions.
 type ActionsData struct {
 	BasePage
 	// Flash is the sentence for a refused control, from a fixed set keyed by ?err=.
@@ -84,8 +79,7 @@ type ActionsData struct {
 	// HasRuns is true once the repo has any Run, so an empty page with filters means "no match".
 	HasRuns bool
 	// Legacy is the /checks page of an Instance with CI off: statuses only, no filters or controls.
-	Legacy bool
-	// RepoCIOff says the repo's CI switch is off.
+	Legacy    bool
 	RepoCIOff bool
 	CanWrite  bool
 	CanManage bool
@@ -99,16 +93,14 @@ type ActionsData struct {
 	NewWorkflowURL string
 }
 
-// NothingToFilter is the first page of Runs of a repository that has none, with no filter set: the filters would
-// narrow an empty list, so the page leaves them out.
+// With no Runs and no filter set, the filters would narrow an empty list, so the page leaves them out.
 func (d ActionsData) NothingToFilter() bool {
 	return !d.Legacy && d.Filter.Source != SourceStatuses && !d.Filter.Active() && !d.HasRuns && d.PrevURL == ""
 }
 
-// NoWorkflows is a repository with no Runs and no workflow file, so the page leads with adding one, not Run workflow.
+// The page then leads with adding a workflow, not Run workflow.
 func (d ActionsData) NoWorkflows() bool { return d.NothingToFilter() && !d.HasWorkflowFiles }
 
-// JobView is one Job in the graph, the nav and the selected-job header.
 type JobView struct {
 	ID       int64
 	Name     string
@@ -125,7 +117,6 @@ const (
 	LogWindowFirst = 5000
 )
 
-// LogLine is one numbered line of a Job's log.
 type LogLine struct {
 	No    int
 	Spans []LogSpan
@@ -136,7 +127,6 @@ type LogLine struct {
 	SameTime bool
 }
 
-// StepView is a Step with the log lines in its range.
 type StepView struct {
 	Position int
 	Name     string
@@ -151,7 +141,6 @@ type StepView struct {
 	Outside             bool
 }
 
-// ArtifactRow is one downloadable Artifact.
 type ArtifactRow struct {
 	Name, Size, SHA, SHAShort, Expires, URL, Job string
 }
@@ -163,7 +152,6 @@ type FileLine struct {
 	Error string
 }
 
-// ActionsRunData is the view model for GET /{owner}/{repo}/actions/runs/{n}.
 type ActionsRunData struct {
 	BasePage
 	Flash           string
@@ -212,7 +200,6 @@ type ActionsRunData struct {
 	Artifacts []ArtifactRow
 }
 
-// JobDetail is the selected Job: its header, the reason it has no log, or its steps with their lines.
 type JobDetail struct {
 	ID   int64
 	Name string
@@ -243,11 +230,10 @@ type JobDetail struct {
 	FailureLine int
 }
 
-// Earlier and Later say whether the log has lines before and after the window.
 func (j JobDetail) Earlier() bool { return j.WindowStart > 0 }
 func (j JobDetail) Later() bool   { return j.WindowEnd < j.TotalLines }
 
-// TailData is one poll's answer: every Step with its status and the lines past the last offset, and the next poll.
+// Holds every Step with its status, but only the lines past the last offset.
 type TailData struct {
 	Job     int64
 	NextURL string

@@ -12,8 +12,7 @@ const (
 	DeviceGrantConsumed = "consumed"
 )
 
-// DeviceGrant is a pending `cz auth login`: the device code's hash, the short code the
-// user types in the browser, and what the user decided.
+// A pending `cz auth login`. UserCode is the short code the user types in the browser.
 type DeviceGrant struct {
 	ID             int64
 	DeviceCodeHash string

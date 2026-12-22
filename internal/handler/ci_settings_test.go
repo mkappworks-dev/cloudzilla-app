@@ -31,7 +31,6 @@ func TestCISettings_ManagerSavesAWriteOnlySecretAndNobodyReadsItBack(t *testing.
 	mustContain(t, page, "DEPLOY_TOKEN", "Enable CI for this repository", "Secrets", `id="secret-dialog"`)
 	mustNotContain(t, page, "hunter2-secret")
 
-	// Replacing keeps one row; a bad name is refused with its reason and keeps the form's slot.
 	if r := save(e.r.owner.token, "DEPLOY_TOKEN", "second-value"); r.code != http.StatusOK {
 		t.Fatalf("replace = %d", r.code)
 	}

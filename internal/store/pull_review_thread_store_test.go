@@ -1,7 +1,5 @@
 package store_test
 
-// Requires TEST_DATABASE_DSN and skips otherwise.
-
 import (
 	"context"
 	"testing"

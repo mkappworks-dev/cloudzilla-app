@@ -13,13 +13,11 @@ import (
 // AdvisoryStore holds the OSV advisories loaded by `cz-admin advisories sync`.
 type AdvisoryStore struct{ db *sql.DB }
 
-// NewAdvisoryStore creates an AdvisoryStore backed by the given database.
 func NewAdvisoryStore(db *sql.DB) *AdvisoryStore { return &AdvisoryStore{db: db} }
 
 const advisoryChunk = 1000
 
-// ReplaceEcosystem replaces one package manager's advisories in one transaction and records the sync in
-// advisory_feeds. Each document's Affected must hold only entries of mgr, and OSV ids must be unique.
+// Each document's Affected must hold only entries of mgr, and OSV ids must be unique.
 func (s *AdvisoryStore) ReplaceEcosystem(ctx context.Context, mgr string, docs []model.AdvisoryDocument, source string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -116,7 +114,6 @@ func insertAffected(ctx context.Context, tx *sql.Tx, mgr string, docs []model.Ad
 	return nil
 }
 
-// ListFeeds returns every package manager's last sync, by manager.
 func (s *AdvisoryStore) ListFeeds(ctx context.Context) ([]model.AdvisoryFeed, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT package_mgr, synced_at, advisory_count, source FROM advisory_feeds ORDER BY package_mgr`)
@@ -135,7 +132,6 @@ func (s *AdvisoryStore) ListFeeds(ctx context.Context) ([]model.AdvisoryFeed, er
 	return feeds, rows.Err()
 }
 
-// ListAffected returns the affected entries, joined to their advisories, of every package in pairs, in one query.
 func (s *AdvisoryStore) ListAffected(ctx context.Context, pairs []model.PackageRef) ([]model.AffectedAdvisory, error) {
 	if len(pairs) == 0 {
 		return nil, nil

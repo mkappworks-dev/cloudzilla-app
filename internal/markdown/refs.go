@@ -15,9 +15,7 @@ import (
 // The leading class keeps a#3, &#38;, /x/#3 and ## from reading as references.
 var refRe = regexp.MustCompile(`(^|[^\w&/#])#(\d+)\b`)
 
-// RefNumbers returns the distinct #N numbers in src, in first-seen order. It
-// scans raw text, so it can over-report numbers inside code; callers only use
-// it to bound a lookup.
+// Scans raw text, so it can over-report numbers inside code; callers only use it to bound a lookup.
 func RefNumbers(src string) []int {
 	var out []int
 	seen := map[int]bool{}
@@ -32,9 +30,8 @@ func RefNumbers(src string) []int {
 	return out
 }
 
-// RenderWithRefs is RenderCtx plus links from #N to repoBase/kind/N for every N
-// that kinds maps to "issues" or "pulls". Code, code blocks and existing links
-// are left alone.
+// kinds maps a number to "issues" or "pulls"; #N links to repoBase/kind/N only when it is listed. Code, code blocks and
+// existing links are left alone.
 func RenderWithRefs(ctx context.Context, src, repoBase string, kinds map[int]string) string {
 	return render(ctx, src, parser.WithASTTransformers(
 		util.Prioritized[parser.ASTTransformer](&refLinker{base: repoBase, kinds: kinds}, 998),
@@ -64,7 +61,6 @@ func (t *refLinker) Transform(doc *ast.Document, reader text.Reader, _ parser.Co
 	}
 }
 
-// split replaces tn with text and link nodes when s holds a known reference.
 func (t *refLinker) split(tn *ast.Text, s string) {
 	parent := tn.Parent()
 	if parent == nil {
@@ -110,7 +106,6 @@ func ownedText(s string) *ast.Text {
 	return ast.NewText(text.NewSingleLineValueFromString(s, text.IdentityDecoder))
 }
 
-// lineBreakOnly carries tn's line-break flags when a link ends the segment.
 func lineBreakOnly(tn *ast.Text) *ast.Text {
 	t := ownedText("")
 	t.SetSoftLineBreak(tn.SoftLineBreak())

@@ -49,7 +49,7 @@ templ AccountStars(data view.AccountStarsData) {
 	}
 }
 
-// StarsView is the part of /stars an unstar re-renders: the chips, the rows and the pager.
+// The part of /stars an unstar re-renders.
 templ StarsView(data view.AccountStarsData) {
 	<div id="stars-view" class="space-y-5">
 		if len(data.Languages) > 0 {
@@ -102,7 +102,7 @@ templ starsChip(label, href string, active bool) {
 	}
 }
 
-// starsUnstarButton unstars fullName; return tells the handler to answer with the list at that address.
+// return tells the handler to answer with the list at that address.
 templ starsUnstarButton(fullName, returnURL string) {
 	@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 		"type":             "button",
@@ -118,7 +118,6 @@ templ starsUnstarButton(fullName, returnURL string) {
 	}
 }
 
-// StarsUnstarSwap answers an unstar from /stars: the list without the row, and the subnav with the new count.
 templ StarsUnstarSwap(data view.AccountStarsData) {
 	@StarsView(data)
 	if data.AccountSubnav != nil {

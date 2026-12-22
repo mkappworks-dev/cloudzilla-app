@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for linking a Google sign-in to an existing account by email.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"

@@ -24,7 +24,7 @@ func (s *GistStore) Unstar(ctx context.Context, gistID string, userID int64) err
 	return nil
 }
 
-// Social returns the star and fork counts of a gist and whether viewerID (0 for none) has starred it.
+// viewerID is 0 for none.
 func (s *GistStore) Social(ctx context.Context, gistID string, viewerID int64) (model.GistSocial, error) {
 	var out model.GistSocial
 	err := s.db.QueryRowContext(ctx, `

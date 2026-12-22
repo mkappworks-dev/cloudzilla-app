@@ -104,8 +104,7 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, review)
 }
 
-// DiscardPendingReview deletes the caller's pending review with its comments. It needs only read access: whoever holds
-// pending comments must be able to drop them even after losing write access.
+// Needs only read access: whoever holds pending comments must be able to drop them even after losing write access.
 func (h *Handler) DiscardPendingReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -129,8 +128,7 @@ func (h *Handler) DiscardPendingReview(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// DismissReview clears a reviewer's request for changes. Repo admins and owners only: writers can merge, so they must
-// not be able to remove the check on themselves.
+// Repo admins and owners only: writers can merge, so they must not be able to remove the check on themselves.
 func (h *Handler) DismissReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

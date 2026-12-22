@@ -10,7 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// OSVEcosystem names the OSV ecosystem of a package manager, or "" for one with no feed.
+// Returns "" for a package manager with no feed.
 func OSVEcosystem(mgr string) string {
 	return advisoryManagers[mgr].ecosystem
 }
@@ -31,7 +31,6 @@ var osvSeverities = map[string]string{
 	"CRITICAL": model.SeverityCritical,
 }
 
-// OSVDocument is one parsed OSV record: the affected entries of supported ecosystems, and what was skipped.
 type OSVDocument struct {
 	model.AdvisoryDocument
 	Withdrawn bool
@@ -63,7 +62,6 @@ type osvRecord struct {
 
 var errOSVNoID = errors.New("osv: document has no id")
 
-// ParseOSV reads one OSV JSON document.
 func ParseOSV(data []byte) (OSVDocument, error) {
 	var rec osvRecord
 	if err := json.Unmarshal(data, &rec); err != nil {

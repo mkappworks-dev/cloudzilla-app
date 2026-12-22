@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// RequestExport handles POST /settings/export.
 func (h *Handler) RequestExport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -39,7 +38,7 @@ func (h *Handler) RequestExport(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings#export", http.StatusSeeOther)
 }
 
-// DownloadExport handles POST /settings/export/{id}/download. It is a POST so the confirmation travels in the body.
+// A POST so the confirmation travels in the body.
 func (h *Handler) DownloadExport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

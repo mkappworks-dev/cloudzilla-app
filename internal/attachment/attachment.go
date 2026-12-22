@@ -1,6 +1,5 @@
-// Package attachment checks the image a user pastes into markdown. Unlike
-// avatars, attachments are stored as uploaded: re-encoding would flatten
-// animated GIFs.
+// Package attachment checks the image a user pastes into markdown. Unlike avatars, attachments are stored as uploaded:
+// re-encoding would flatten animated GIFs.
 package attachment
 
 import (
@@ -33,9 +32,8 @@ var (
 	ErrInvalidImage    = errors.New("attachment: image could not be read")
 )
 
-// types maps a sniffed Content-Type to its stored extension and the image
-// package's format name. Decoders register process-wide, so the format the
-// header decodes as is checked against it.
+// Maps a sniffed Content-Type to its stored extension and the image package's format name. Decoders register
+// process-wide, so the format the header decodes as is checked against it.
 var types = map[string]struct{ ext, format string }{
 	"image/png":  {"png", "png"},
 	"image/jpeg": {"jpg", "jpeg"},
@@ -43,15 +41,13 @@ var types = map[string]struct{ ext, format string }{
 	"image/webp": {"webp", "webp"},
 }
 
-// File is a validated upload, ready to store.
 type File struct {
 	Data        []byte
 	Ext         string
 	ContentType string
 }
 
-// Validate reads at most MaxBytes from r. The type comes from the bytes alone;
-// a filename or declared Content-Type is never consulted.
+// The type comes from the bytes alone; a filename or declared Content-Type is never consulted.
 func Validate(r io.Reader) (File, error) {
 	data, err := io.ReadAll(io.LimitReader(r, MaxBytes+1))
 	if err != nil {
@@ -75,8 +71,7 @@ func Validate(r io.Reader) (File, error) {
 	return File{Data: data, Ext: t.ext, ContentType: contentType}, nil
 }
 
-// NewToken returns 128 random bits as hex. It is the attachment's name in
-// URLs and object keys; access is still checked against the repo.
+// The token is the attachment's name in URLs and object keys; access is still checked against the repo.
 func NewToken() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {

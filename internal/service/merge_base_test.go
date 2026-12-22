@@ -42,8 +42,6 @@ func TestIsAncestor_MatchesReachability(t *testing.T) {
 	}
 }
 
-// mergeBases must return exactly the common ancestors that no other one
-// reaches, on any history.
 func TestMergeBases_MatchesReachability(t *testing.T) {
 	rng := rand.New(rand.NewPCG(7, 8))
 	for range 200 {
@@ -86,8 +84,6 @@ func TestMergeBases_MatchesReachability(t *testing.T) {
 	}
 }
 
-// findMergeBase must pick what go-git's Commit.MergeBase picked before it, on
-// any history, including which of several criss-cross merge bases.
 func TestFindMergeBase_MatchesGoGit(t *testing.T) {
 	rng := rand.New(rand.NewPCG(5, 6))
 	for range 200 {
@@ -147,8 +143,7 @@ func TestIsAncestor_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	}
 }
 
-// A force push that drops a merge reads none of the merged branch, whose
-// history is missing below its last five commits.
+// The merged branch's history is missing below its last five commits.
 func TestIsAncestor_ForcePushDroppingAMerge(t *testing.T) {
 	tests := []struct {
 		name string
@@ -179,8 +174,7 @@ func TestIsAncestor_ForcePushDroppingAMerge(t *testing.T) {
 
 func TestFindMergeBase_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	tests := []struct {
-		name string
-		// build returns the PR's base and head tips and their merge base.
+		name  string
 		build func(h *pushHistory, fork plumbing.Hash) (base, head, want plumbing.Hash)
 	}{
 		{"base moved on", func(h *pushHistory, fork plumbing.Hash) (base, head, want plumbing.Hash) {

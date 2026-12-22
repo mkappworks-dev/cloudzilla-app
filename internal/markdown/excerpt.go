@@ -8,8 +8,8 @@ import (
 	"github.com/yuin/goldmark/v2/parser"
 )
 
-// Excerpt is src as one line of plain text, for a preview too small for rendered Markdown. Raw HTML is left out, as
-// Render does, so a src of nothing else gives "".
+// One line of plain text, for a preview too small for rendered Markdown. Raw HTML is left out, as Render does, so a src
+// of nothing else gives "".
 func Excerpt(src string) string {
 	source := []byte(src)
 	doc := parser.New(parser.WithExtensions(extension.NewGFMParser())).Parse(source)

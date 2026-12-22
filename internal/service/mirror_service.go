@@ -27,7 +27,6 @@ import (
 
 const mirrorCredentialPurpose = "mirror-credential"
 
-// mirrorSideEffectTimeout bounds a sync's post-fetch work, as for a push.
 const mirrorSideEffectTimeout = 5 * time.Minute
 
 // Not a mirror's +refs/*:refs/*, which would also copy GitHub's refs/pull/*.
@@ -44,7 +43,6 @@ type MirrorSyncError struct {
 func (e *MirrorSyncError) Error() string { return e.Msg }
 func (e *MirrorSyncError) Unwrap() error { return e.Err }
 
-// MirrorService keeps pull mirrors in step with their upstreams.
 type MirrorService struct {
 	lfs       *LFSService
 	mirrors   *store.MirrorStore
@@ -75,24 +73,20 @@ func NewMirrorService(mirrors *store.MirrorStore, repoStore *store.RepoStore, re
 		secrets: secrets, git: git, cfg: cfg, wake: make(chan struct{}, 1), stopCtx: stopCtx, stop: stop}
 }
 
-// secretScanQueue is the part of SecretScanService that mirror syncs and imports queue history scans through.
 type secretScanQueue interface {
 	MarkPending(ctx context.Context, repoID int64) error
 }
 
-// WithSecretScans queues a history scan after each sync that moved refs.
 func (s *MirrorService) WithSecretScans(q secretScanQueue) *MirrorService {
 	s.scans = q
 	return s
 }
 
-// WithNotifications tells the repo's admins when a healthy mirror starts failing.
 func (s *MirrorService) WithNotifications(n *NotificationService) *MirrorService {
 	s.notifs = n
 	return s
 }
 
-// WithPushMirrors makes a sync that moved refs queue the repo's push mirrors.
 func (s *MirrorService) WithPushMirrors(p *PushMirrorService) *MirrorService {
 	s.pushes = p
 	return s
@@ -103,12 +97,11 @@ func (s *MirrorService) Get(ctx context.Context, repoID int64) (*model.RepoMirro
 	return s.mirrors.Get(ctx, repoID)
 }
 
-// ListAll returns every mirror on the instance, the longest failure streak first.
+// Longest failure streak first.
 func (s *MirrorService) ListAll(ctx context.Context) ([]model.RepoMirror, error) {
 	return s.mirrors.ListAll(ctx)
 }
 
-// SealToken encrypts an upstream token for storage.
 func (s *MirrorService) SealToken(token string) ([]byte, error) {
 	return sealMirrorToken(s.secrets, token)
 }
@@ -123,16 +116,12 @@ func sealMirrorToken(box *secretbox.Box, token string) ([]byte, error) {
 
 const lfsPendingMsg = "Git LFS: the last fetch of objects didn't finish."
 
-// WithLFS makes a sync copy the LFS objects the fetched history points to.
 func (s *MirrorService) WithLFS(lfs *LFSService) *MirrorService {
 	s.lfs = lfs
 	return s
 }
 
-// Sync fetches the upstream's branches and tags into the mirror, pruning
-// what the upstream dropped, follows its default branch, and runs the
-// side effects of a push for the refs that moved. Failures the admins can
-// act on are a *MirrorSyncError.
+// Failures the admins can act on are a *MirrorSyncError.
 func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	installImportTransport()
 	repo, err := s.repoStore.GetByID(ctx, m.RepoID)
@@ -253,8 +242,7 @@ func (s *MirrorService) syncError(ctx context.Context, repo *model.Repository, g
 	return &MirrorSyncError{Msg: msg, Err: err}
 }
 
-// followHead points HEAD and the default branch at branch, the upstream's
-// default as an import would choose it.
+// branch is the upstream's default as an import would choose it.
 func (s *MirrorService) followHead(ctx context.Context, repo *model.Repository, local *gogit.Repository, branch string) error {
 	target := plumbing.NewBranchReferenceName(branch)
 	if head, err := local.Storer.Reference(plumbing.HEAD); err != nil || head.Target() != target {
@@ -300,7 +288,6 @@ func (s *MirrorService) afterSync(ctx context.Context, repo *model.Repository, l
 	}
 }
 
-// mirroredRefs maps the branches and tags a sync manages to their hashes.
 func mirroredRefs(repo *gogit.Repository) (map[plumbing.ReferenceName]plumbing.Hash, error) {
 	iter, err := repo.Storer.IterReferences()
 	if err != nil {
@@ -316,7 +303,6 @@ func mirroredRefs(repo *gogit.Repository) (map[plumbing.ReferenceName]plumbing.H
 	return refs, err
 }
 
-// refChanges is the push that would have turned before into after.
 func refChanges(before, after map[plumbing.ReferenceName]plumbing.Hash) []*packp.Command {
 	var cmds []*packp.Command
 	for name, old := range before {
@@ -338,11 +324,9 @@ var (
 	ErrMirrorInterval  = errors.New("invalid sync interval")
 )
 
-// Enabled reports whether mirror.enabled is set.
 func (s *MirrorService) Enabled() bool { return s.cfg.Enabled }
 
-// Interval resolves a requested sync interval: zero means the default, and
-// anything outside mirror.min_interval to MaxMirrorInterval is refused.
+// A zero requested means the default.
 func (s *MirrorService) Interval(requested time.Duration) (time.Duration, error) {
 	return resolveMirrorInterval(s.cfg, requested)
 }
@@ -358,7 +342,6 @@ func resolveMirrorInterval(cfg config.MirrorConfig, requested time.Duration) (ti
 	return requested, nil
 }
 
-// MirrorIntervalChoice is one option of a form's sync-interval picker.
 type MirrorIntervalChoice struct {
 	Value   string
 	Label   string
@@ -367,7 +350,6 @@ type MirrorIntervalChoice struct {
 
 var mirrorIntervalPresets = []time.Duration{10 * time.Minute, time.Hour, 8 * time.Hour, 24 * time.Hour, 7 * 24 * time.Hour}
 
-// IntervalChoices are the presets this instance allows, plus its default.
 func (s *MirrorService) IntervalChoices() []MirrorIntervalChoice {
 	return mirrorIntervalChoices(s.cfg)
 }
@@ -441,8 +423,7 @@ type MirrorUpdate struct {
 	Interval     *time.Duration
 }
 
-// Update saves u and returns the fields it changed. A new source or new
-// credentials are tried at once; a new interval counts from the last sync.
+// A new source or new credentials are tried at once; a new interval counts from the last sync.
 func (s *MirrorService) Update(ctx context.Context, repoID int64, u MirrorUpdate) (*model.RepoMirror, []string, error) {
 	m, err := s.mirrors.Get(ctx, repoID)
 	if err != nil {
@@ -504,9 +485,7 @@ func (s *MirrorService) Update(ctx context.Context, repoID int64, u MirrorUpdate
 
 var ErrMirrorSyncRunning = errors.New("a sync is running")
 
-// Stop turns a mirror into a regular repository, deleting its stored token.
-// It refuses while a sync runs, which would force-fetch over pushes to the
-// now writable repo.
+// Refuses while a sync runs, which would force-fetch over pushes to the now writable repo.
 func (s *MirrorService) Stop(ctx context.Context, repoID int64) error {
 	deleted, err := s.mirrors.DeleteUnleased(ctx, repoID)
 	if err != nil {

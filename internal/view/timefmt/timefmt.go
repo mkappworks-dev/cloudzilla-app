@@ -150,7 +150,6 @@ func plural(n int, unit string) string {
 	return strconv.Itoa(n) + " " + unit + "s"
 }
 
-// In is a future t relative to now: "in 6 hours".
 func In(t time.Time) string {
 	d := time.Until(t)
 	if d < time.Minute {
@@ -159,8 +158,7 @@ func In(t time.Time) string {
 	return "in " + Span(d)
 }
 
-// Span rounds d to the minute, then moves up a unit only when the
-// rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
+// Moves up a unit only when the rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
 func Span(d time.Duration) string {
 	if m := round(d, time.Minute); m < 60 {
 		return plural(max(m, 1), "minute")

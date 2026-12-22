@@ -22,7 +22,6 @@ var (
 // maxOSVDocumentBytes caps one decompressed document, so a zip bomb fails one entry instead of the sync.
 const maxOSVDocumentBytes = 16 << 20
 
-// osvInput is every OSV document of one sync input.
 type osvInput struct {
 	docs      []OSVDocument
 	malformed int

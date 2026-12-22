@@ -49,8 +49,8 @@ templ paletteHeading(label string) {
 	<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">{ label }</div>
 }
 
-// PaletteResults is the server half of the ⌘K palette's list. Rows copy the markup command-palette.js builds from
-// the layout's <template>s; the script fills each icon slot from its data-icon.
+// Rows copy the markup command-palette.js builds from the layout's <template>s; the script fills each icon slot from its
+// data-icon.
 templ PaletteResults(res *service.PaletteResults, repoScoped bool) {
 	if len(res.Issues) > 0 {
 		@paletteHeading("Issues and pull requests")

@@ -24,7 +24,6 @@ func TestPrune(t *testing.T) {
 	}
 	st := repo.Storer
 
-	// Reachable chain: blob → tree → commit, anchored by a branch ref.
 	blob := writeObject(t, st, plumbing.BlobObject, []byte("reachable blob\n"))
 	tree := writeTree(t, st, "file.txt", blob)
 	commit := writeCommit(t, st, tree)
@@ -35,9 +34,7 @@ func TestPrune(t *testing.T) {
 	oldOrphan := writeObject(t, st, plumbing.BlobObject, []byte("old orphan\n"))
 	youngOrphan := writeObject(t, st, plumbing.BlobObject, []byte("young orphan\n"))
 
-	// Age the whole reachable chain and the old orphan past the grace
-	// period; only the young orphan stays recent. This proves the chain
-	// is kept by reachability, not by age.
+	// Age the reachable chain too, which proves it is kept by reachability and not by age.
 	old := time.Now().Add(-30 * 24 * time.Hour)
 	for _, h := range []plumbing.Hash{blob, tree, commit, oldOrphan} {
 		ageObject(t, repoPath, h, old)
@@ -124,9 +121,8 @@ func TestPrune_RejectsSymlinkedObjectsDir(t *testing.T) {
 		t.Fatalf("SetReference: %v", err)
 	}
 
-	// Relative, in-repo symlink: go-git's chroot resolves it (so the
-	// reachability walk still succeeds), leaving locateObjectsDir as the
-	// guard that must reject it.
+	// go-git's chroot resolves a relative, in-repo symlink, so the reachability walk still succeeds and
+	// locateObjectsDir is the guard that must reject it.
 	objects := filepath.Join(repoPath, "objects")
 	if err := os.Rename(objects, filepath.Join(repoPath, "objects-real")); err != nil {
 		t.Fatalf("rename objects: %v", err)

@@ -1,5 +1,4 @@
-// Package gitref moves refs with compare-and-swap, so a writer can't overwrite
-// a ref update it never saw.
+// Package gitref moves refs with compare-and-swap, so a writer can't overwrite a ref update it never saw.
 package gitref
 
 import (
@@ -10,18 +9,13 @@ import (
 	"github.com/go-git/go-git/v5/storage"
 )
 
-// ErrMoved means a ref no longer held the value an update was computed from,
-// so the update was not applied.
 var ErrMoved = errors.New("ref changed since it was read")
 
-// Move moves name from one hash to another, creating it when from is zero and
-// deleting it when to is zero, and fails with ErrMoved if the ref doesn't hold
-// from.
+// Creates the ref when from is zero and deletes it when to is zero. Fails with ErrMoved if the ref doesn't hold from.
 func Move(st storer.ReferenceStorer, name plumbing.ReferenceName, from, to plumbing.Hash) error {
-	// go-git can't require a ref to be absent or delete one conditionally, and
-	// CheckAndSetReference on a deleted ref leaves an empty loose file that
-	// breaks every ref listing; checking first narrows these gaps to the
-	// instant before the write.
+	// go-git can't require a ref to be absent or delete one conditionally, and CheckAndSetReference on a deleted ref
+	// leaves an empty loose file that breaks every ref listing; checking first narrows these gaps to the instant before
+	// the write.
 	cur, err := st.Reference(name)
 	switch {
 	case errors.Is(err, plumbing.ErrReferenceNotFound):

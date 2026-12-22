@@ -1,6 +1,5 @@
 package view
 
-// ThreadSubscriptionData drives the sidebar Notifications control on issue, pull request and discussion pages.
 type ThreadSubscriptionData struct {
 	Owner    string
 	RepoName string

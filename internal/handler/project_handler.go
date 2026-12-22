@@ -100,7 +100,7 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// updateProjectRequest closes or reopens a board, or renames it when Name is set.
+// Renames the board when Name is set; otherwise closes or reopens it.
 type updateProjectRequest struct {
 	Closed      bool    `json:"closed"`
 	Name        *string `json:"name"`
@@ -318,8 +318,7 @@ func (h *Handler) UpdateCardDetails(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// UpdateCardFields saves the fields named in the body and leaves the others as stored, so the
-// card modal can save one field at a time.
+// Saves only the fields named in the body, so the card modal can save one field at a time.
 func (h *Handler) UpdateCardFields(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -353,7 +352,6 @@ func (h *Handler) UpdateCardFields(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, card)
 }
 
-// cardPatch reads the fields of a partial card update; a key that is absent stays unset.
 func cardPatch(raw map[string]json.RawMessage) (model.CardPatch, error) {
 	var p model.CardPatch
 	for key, v := range raw {

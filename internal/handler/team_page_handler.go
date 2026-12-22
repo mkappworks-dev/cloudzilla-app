@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// teamMembersData lists a team's members and, for an owner, the org members who can still be added.
 func (h *Handler) teamMembersData(r *http.Request, org *model.Organization, team *model.Team, viewerID int64) (view.TeamMembersFragData, []string) {
 	ctx := r.Context()
 	members, err := h.Services.Team.ListMembers(ctx, org.ID, viewerID, team.Slug)
@@ -42,7 +41,6 @@ func (h *Handler) teamMembersData(r *http.Request, org *model.Organization, team
 	return data, names
 }
 
-// teamReposData lists an owner's view of a team's grants and the org repositories it could still be given.
 func (h *Handler) teamReposData(r *http.Request, org *model.Organization, team *model.Team, viewerID int64) view.TeamReposFragData {
 	ctx := r.Context()
 	data := view.TeamReposFragData{OrgName: org.Name, TeamSlug: team.Slug}
@@ -73,7 +71,7 @@ func (h *Handler) renderTeamRepos(w http.ResponseWriter, r *http.Request, org *m
 	h.render(w, r, fragments.TeamRepos(h.teamReposData(r, org, team, viewerID)))
 }
 
-// teamGrantsOf lists the team lines of an org repo's collaborator section; the caller has already checked CanManage.
+// The caller has already checked CanManage.
 func (h *Handler) teamGrantsOf(ctx context.Context, repo *model.Repository) []model.TeamRepoGrant {
 	if repo.OrgID == 0 {
 		return nil
@@ -95,7 +93,7 @@ func (h *Handler) renderTeamMembers(w http.ResponseWriter, r *http.Request, org 
 	h.render(w, h.withAvatars(r, names...), fragments.TeamMembers(data))
 }
 
-// PageOrgTeam renders a team to any member of its organization; outsiders get a 404, like a missing team.
+// Open to any member of the organization; outsiders get a 404, like a missing team.
 func (h *Handler) PageOrgTeam(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

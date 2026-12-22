@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedRepoFiles is a public repo whose main branch holds files.
 func seedRepoFiles(t *testing.T, reposRoot string, r seededRepo, files map[string]string) {
 	t.Helper()
 	if _, err := gogit.PlainInit(filepath.Join(reposRoot, r.owner.name, r.name+".git"), true); err != nil {

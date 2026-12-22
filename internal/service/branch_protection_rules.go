@@ -25,7 +25,6 @@ var (
 	errRulesUnwired   = errors.New("branch protection rules need WithRules")
 )
 
-// MergeBlockKind names a merge-box blocker that a protection rule adds.
 type MergeBlockKind string
 
 const (
@@ -35,7 +34,7 @@ const (
 	MergeBlockNotListed  MergeBlockKind = "merge_list"
 )
 
-// MergeBlock is one rule holding a merge back: Label is for the merge box, Err for the refusal.
+// Label is for the merge box, Err for the refusal.
 type MergeBlock struct {
 	Kind  MergeBlockKind
 	Label string
@@ -58,8 +57,6 @@ type ruleDeps struct {
 	audit    *AuditService
 }
 
-// WithRules gives the service what the rules beyond reviews and checks need: the pull request's threads, commits and
-// CODEOWNERS, team membership for allowlists and owners, and who counts as a repository admin for the bypass.
 func (s *BranchProtectionService) WithRules(
 	repos *store.RepoStore, users *store.UserStore, teams *store.TeamStore, threads *store.PullReviewThreadStore,
 	code *CodeService, instance *InstanceSigner, access repoManagers, audit *AuditService,
@@ -68,8 +65,7 @@ func (s *BranchProtectionService) WithRules(
 	return s
 }
 
-// allowed reports whether userID may take the action kind restricts: always while the rule doesn't restrict it. A
-// restriction whose list deletions emptied admits nobody.
+// A restriction whose list deletions emptied admits nobody.
 func (s *BranchProtectionService) allowed(ctx context.Context, rule *model.BranchProtection, kind model.AllowanceKind, userID int64) (bool, error) {
 	restricted := rule.RestrictPushes
 	if kind == model.AllowanceMerge {
@@ -84,7 +80,6 @@ func (s *BranchProtectionService) allowed(ctx context.Context, rule *model.Branc
 	return s.protections.IsAllowed(ctx, rule.ID, kind, userID)
 }
 
-// bypassed turns refusal into nil when the rule lets repository admins skip it and userID is one, recording the use.
 // It asks about admin only after the rule has refused, so adminmode counts the access as an override only then.
 func (s *BranchProtectionService) bypassed(ctx context.Context, repoID int64, rule *model.BranchProtection, userID int64, action, ref string, refusal error) error {
 	if refusal == nil || !rule.AllowAdminBypass || userID == 0 || s.rules == nil {
@@ -112,8 +107,7 @@ func (s *BranchProtectionService) bypassed(ctx context.Context, repoID int64, ru
 	return nil
 }
 
-// MergeBlocks lists the rules beyond reviews and checks that hold pr back under strategy, for the merge box shown to
-// userID. A viewer off the merge list gets a block of their own, unless admin bypass would let them merge anyway.
+// A viewer off the merge list gets a block of their own, unless admin bypass would let them merge anyway.
 func (s *BranchProtectionService) MergeBlocks(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA, strategy string, userID int64) ([]MergeBlock, error) {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, pr.BaseBranch)
 	if err != nil || rule == nil {
@@ -279,7 +273,6 @@ func (s *BranchProtectionService) serverSigns(what string) func(context.Context)
 	}
 }
 
-// unsignedInPush returns ErrUnsignedCommit naming the first commit cmd brings that isn't verified.
 func (s *BranchProtectionService) unsignedInPush(ctx context.Context, gitRepo *gogit.Repository, cmd *packp.Command) error {
 	if cmd.Action() == packp.Delete {
 		return nil
@@ -422,7 +415,7 @@ func joinOwners(owners []string, limit int) string {
 	return out
 }
 
-// ownerSets is, per distinct set of owners, a changed path's: the last CODEOWNERS rule that matches a path owns it.
+// One entry per distinct set of owners. The last CODEOWNERS rule that matches a path owns it.
 func ownerSets(rules []model.CodeOwnerRule, paths []string) [][]string {
 	var sets [][]string
 	seen := map[string]bool{}
@@ -485,8 +478,7 @@ func (s *BranchProtectionService) ownerIDs(ctx context.Context, repo *model.Repo
 
 func isNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }
 
-// ResolveAllowances turns the names typed into a rule's allowlist into entries: a username, or "org/team" for a team
-// of the repository's organization.
+// A name is a username, or "org/team" for a team of the repository's organization.
 func (s *BranchProtectionService) ResolveAllowances(ctx context.Context, repo *model.Repository, names []string) ([]model.BranchAllowance, error) {
 	if len(names) > 0 && s.rules == nil {
 		return nil, errRulesUnwired

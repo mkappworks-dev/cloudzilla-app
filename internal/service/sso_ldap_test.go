@@ -24,8 +24,7 @@ func bindResponse(resultCode byte) []byte {
 	return []byte{0x30, 0x0c, 0x02, 0x01, 0x01, 0x61, 0x07, 0x0a, 0x01, resultCode, 0x04, 0x00, 0x04, 0x00}
 }
 
-// fakeLDAP answers every bind with resultCode and reports the raw BindRequests
-// it received.
+// Answers every bind with resultCode and reports the raw BindRequests it received.
 func fakeLDAP(t *testing.T, resultCode byte) (host, port string, requests <-chan []byte) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -35,8 +34,7 @@ func fakeLDAP(t *testing.T, resultCode byte) (host, port string, requests <-chan
 	return serveFakeLDAP(t, ln, resultCode)
 }
 
-// fakeLDAPS is fakeLDAP behind TLS with a certificate from a fresh self-signed
-// CA, which it returns as a pool.
+// Uses a certificate from a fresh self-signed CA, which it returns as a pool.
 func fakeLDAPS(t *testing.T, resultCode byte) (host, port string, ca *x509.CertPool) {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -317,8 +315,7 @@ func TestAuthenticateLDAP_ProvisionsThenRecognisesTheUser(t *testing.T) {
 	}
 }
 
-// The username lands in a DN template; an attacker must not be able to
-// change which entry is bound.
+// The username lands in a DN template; an attacker must not be able to change which entry is bound.
 func TestAuthenticateLDAP_EscapesTheUsernameInTheBindDN(t *testing.T) {
 	svc, _ := newSSOTestService(t)
 	host, port, requests := fakeLDAP(t, 0)

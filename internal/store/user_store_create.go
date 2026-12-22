@@ -46,8 +46,7 @@ func (s *UserStore) CreateFromInvitation(ctx context.Context, u *model.User, inv
 	})
 }
 
-// CreateFromSignupToken inserts u with the email of the link it claims, verified:
-// only its owner could have opened the link.
+// The email is verified because only its owner could have opened the link.
 func (s *UserStore) CreateFromSignupToken(ctx context.Context, u *model.User, tokenHash string) error {
 	return s.insertClaimed(ctx, "user create from signup token", u, true, ErrSignupTokenUnusable, func(tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx,
@@ -64,11 +63,9 @@ func (s *UserStore) CreateFromSignupToken(ctx context.Context, u *model.User, to
 	})
 }
 
-// insertClaimed runs claim and inserts u in one transaction, so a failed insert
-// releases the claim and concurrent submits can't both redeem one link. An email
-// registered after the claim is reported as unusable, the rule every claim's
-// predicate already applies.
-// after, when set, runs once u has its ID, in the same transaction.
+// claim and the insert share one transaction, so a failed insert releases the claim and concurrent submits can't both
+// redeem one link. An email registered after the claim is reported as unusable, the rule every claim's predicate
+// already applies. after, when set, runs once u has its ID, in the same transaction.
 func (s *UserStore) insertClaimed(ctx context.Context, op string, u *model.User, emailVerified bool, unusable error, claim func(*sql.Tx) error, after ...func(*sql.Tx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -118,9 +115,8 @@ func insertUser(ctx context.Context, db dbtx, u *model.User, emailVerified bool)
 	return nil
 }
 
-// ownerNameTakenCond holds when $1, in any case, is a username or an org name:
-// both are the first URL segment and a directory under the repos root. Inserts
-// check it in the same statement; case variants inserted concurrently can still race.
+// Users and orgs share one namespace: both are the first URL segment and a directory under the repos root. Inserts check
+// it in the same statement; case variants inserted concurrently can still race.
 const ownerNameTakenCond = `(EXISTS (SELECT 1 FROM users WHERE lower(username) = lower($1))
 	OR EXISTS (SELECT 1 FROM organizations WHERE lower(name) = lower($1)))`
 

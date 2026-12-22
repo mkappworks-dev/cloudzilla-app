@@ -1,12 +1,11 @@
 package model
 
-// AuditChoice is one value a filter on /admin/audit-log accepts, with the words an administrator reads for it.
 type AuditChoice struct {
 	Value, Label string
 }
 
-// AuditActions is every action the log records, in the order the filter lists them. A new AuditAction constant
-// needs a row here; audit_labels_test.go fails otherwise.
+// In the order the filter lists them. A new AuditAction constant needs a row here; audit_labels_test.go fails
+// otherwise.
 var AuditActions = []AuditChoice{
 	{AuditActionLogin, "Signed in"},
 	{AuditActionOAuthConnect, "Connected a sign-in provider"},
@@ -88,8 +87,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionLDAPSyncAbandon, "Abandoned an LDAP sync"},
 }
 
-// AuditTargetTypes is every kind of target the log records, in the order the filter lists them. The literals are
-// targets that handlers record without a constant.
+// In the order the filter lists them. The literals are targets that handlers record without a constant.
 var AuditTargetTypes = []AuditChoice{
 	{"user", "User"},
 	{AuditTargetRepo, "Repository"},
@@ -100,10 +98,10 @@ var AuditTargetTypes = []AuditChoice{
 	{AuditTargetIPAllowlistRule, "IP allowlist rule"},
 }
 
-// AuditActionLabel is the readable name of an action, or "" for a value the log does not know.
+// "" for a value the log does not know.
 func AuditActionLabel(action string) string { return auditLabel(AuditActions, action) }
 
-// AuditTargetLabel is the readable name of a target type, or "" for a value the log does not know.
+// "" for a value the log does not know.
 func AuditTargetLabel(target string) string { return auditLabel(AuditTargetTypes, target) }
 
 func auditLabel(choices []AuditChoice, value string) string {

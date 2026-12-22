@@ -10,11 +10,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// MilestoneEditFormID is the form the title input joins from outside the body card, so one Save covers both.
+// The title input joins this form from outside the body card, so one Save covers both.
 const MilestoneEditFormID = "milestone-edit-form"
 
-// MilestoneTitleSection is the title and its Edit button, or in edit mode just the input: the body card's form owns
-// Save and Cancel. oob swaps the section in with the response of the combined save.
+// In edit mode this is just the input: the body card's form owns Save and Cancel. oob swaps the section in with the response
+// of the combined save.
 templ MilestoneTitleSection(owner, repoName string, number int, title string, canWrite, editing, oob bool) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/title" }}
 	<div
@@ -57,16 +57,13 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 	</div>
 }
 
-// MilestoneTitleSaved answers a title edit. htmx sets document.title from a
-// <title> inside a <head>, and the breadcrumb swaps out of band.
+// htmx sets document.title from a <title> inside a <head>, and the breadcrumb swaps out of band.
 templ MilestoneTitleSaved(owner, repoName string, number int, title string, oob bool) {
 	<head><title>{ title } · { owner }/{ repoName } — Cloudzilla</title></head>
 	@MilestoneTitleSection(owner, repoName, number, title, true, false, oob)
 	@MilestoneBreadcrumbTitle(title, true)
 }
 
-// MilestoneDueSaved answers a due-date edit, swapping the header's due line
-// out of band.
 templ MilestoneDueSaved(owner, repoName string, number int, m model.Milestone) {
 	@MilestoneDueSection(owner, repoName, number, m.DueDate, true, false)
 	@MilestoneHeaderDue(m, true)

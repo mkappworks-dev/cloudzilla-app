@@ -121,7 +121,7 @@ func TestRepoAlias_HTMXGetUsesHXRedirect(t *testing.T) {
 	}
 }
 
-// sameReply compares what a client can see of two responses, minus the per-request values.
+// Leaves out the per-request values.
 func sameReply(t *testing.T, label string, got, want *httptest.ResponseRecorder) {
 	t.Helper()
 	if got.Code != want.Code {

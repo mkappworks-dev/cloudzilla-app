@@ -132,8 +132,7 @@ func (h *Handler) EditIssueTitle(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	// Re-derive canWrite from current claims rather than hardcoding true; this
-	// matters if permissions were revoked between the gate check and now.
+	// Re-derived rather than hardcoded true: permissions may have been revoked since the gate check.
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, userID)
 	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, false, ""))
 }
@@ -204,8 +203,7 @@ func (h *Handler) EditIssueBody(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// EditIssueTitleAndBody saves the title and description the edit form sends together. It checks the title first, so a
-// bad one writes neither, and answers a failure into the form's error slot.
+// Checks the title first, so a bad one writes neither field.
 func (h *Handler) EditIssueTitleAndBody(w http.ResponseWriter, r *http.Request) {
 	owner, repoName, number, repo, userID, ok := h.issueWriteContext(w, r)
 	if !ok {

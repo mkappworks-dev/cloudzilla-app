@@ -41,8 +41,7 @@ func (s *RepoService) personalOwner(ctx context.Context, id int64, username stri
 	return owner, nil
 }
 
-// RepoTarget is the namespace a new repo lands in: OwnerID for a personal
-// repo, OrgID for an org repo.
+// OwnerID is set for a personal repo, OrgID for an org repo.
 type RepoTarget struct {
 	ActorID   int64
 	OwnerName string
@@ -124,8 +123,7 @@ func (s *RepoService) Create(ctx context.Context, ownerID int64, ownerUsername, 
 	return r, nil
 }
 
-// initBareRepo creates an empty bare repo whose HEAD names defaultBranch;
-// go-git would otherwise point it at master, which readers of HEAD then miss.
+// go-git would otherwise point HEAD at master, which readers of HEAD then miss.
 func initBareRepo(path, defaultBranch string) error {
 	_, err := gogit.PlainInitWithOptions(path, &gogit.PlainInitOptions{
 		Bare:        true,

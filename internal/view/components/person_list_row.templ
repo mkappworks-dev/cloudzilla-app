@@ -4,10 +4,10 @@ type PersonListRowData struct {
 	Name     string
 	Subtitle string
 	Badge    string // e.g. "Owner"; empty omits it
-	Query    string // highlights matching words in the name
+	Query    string
 }
 
-// PersonListRow is a user or an organization: both live at /{name}.
+// Users and organizations both live at /{name}.
 templ PersonListRow(d PersonListRowData) {
 	<li class="flex items-center gap-4 px-4 py-3.5">
 		@Avatar(d.Name, AvatarSizeLG, d.Name)

@@ -1,7 +1,5 @@
 package store_test
 
-// MoveCard reorder + IDOR integration tests. Require TEST_DATABASE_DSN; skip otherwise.
-
 import (
 	"context"
 	"database/sql"
@@ -13,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedProjectWithColumns inserts a project and N columns, returns (projectID, columnIDs).
 func seedProjectWithColumns(t *testing.T, db *sql.DB, repoID int64, colNames []string) (int64, []int64) {
 	t.Helper()
 	ctx := context.Background()
@@ -41,7 +38,6 @@ func seedProjectWithColumns(t *testing.T, db *sql.DB, repoID int64, colNames []s
 	return projectID, colIDs
 }
 
-// seedCard inserts a note-only card into the given column at MAX+1.
 func seedCard(t *testing.T, s *store.ProjectStore, columnID int64, note string) *model.ProjectCard {
 	t.Helper()
 	card := &model.ProjectCard{ColumnID: columnID, Note: note}
@@ -51,7 +47,6 @@ func seedCard(t *testing.T, s *store.ProjectStore, columnID int64, note string) 
 	return card
 }
 
-// readPositions returns (id, position) tuples for a column ordered by position.
 func readPositions(t *testing.T, db *sql.DB, columnID int64) []struct {
 	ID  int64
 	Pos int
@@ -85,8 +80,6 @@ func readPositions(t *testing.T, db *sql.DB, columnID int64) []struct {
 	return out
 }
 
-// TestProjectStore_MoveCard_SameColumn_Down verifies moving a card to a later
-// position within the same column shifts intermediate cards up by one.
 func TestProjectStore_MoveCard_SameColumn_Down(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -99,9 +92,8 @@ func TestProjectStore_MoveCard_SameColumn_Down(t *testing.T) {
 	b := seedCard(t, s, cols[0], "B")
 	c := seedCard(t, s, cols[0], "C")
 	d := seedCard(t, s, cols[0], "D")
-	// Initial: [A=0, B=1, C=2, D=3]
+	// [A=0, B=1, C=2, D=3] -> [B=0, C=1, A=2, D=3]
 
-	// Move A from 0 to 2: expected order [B=0, C=1, A=2, D=3]
 	if err := s.MoveCard(context.Background(), projectID, a.ID, cols[0], 2); err != nil {
 		t.Fatalf("MoveCard: %v", err)
 	}
@@ -119,8 +111,6 @@ func TestProjectStore_MoveCard_SameColumn_Down(t *testing.T) {
 	}
 }
 
-// TestProjectStore_MoveCard_SameColumn_Up verifies moving a card to an earlier
-// position within the same column shifts intermediate cards down by one.
 func TestProjectStore_MoveCard_SameColumn_Up(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -133,9 +123,8 @@ func TestProjectStore_MoveCard_SameColumn_Up(t *testing.T) {
 	b := seedCard(t, s, cols[0], "B")
 	c := seedCard(t, s, cols[0], "C")
 	d := seedCard(t, s, cols[0], "D")
-	// Initial: [A=0, B=1, C=2, D=3]
+	// [A=0, B=1, C=2, D=3] -> [A=0, D=1, B=2, C=3]
 
-	// Move D from 3 to 1: expected order [A=0, D=1, B=2, C=3]
 	if err := s.MoveCard(context.Background(), projectID, d.ID, cols[0], 1); err != nil {
 		t.Fatalf("MoveCard: %v", err)
 	}
@@ -153,8 +142,6 @@ func TestProjectStore_MoveCard_SameColumn_Up(t *testing.T) {
 	}
 }
 
-// TestProjectStore_MoveCard_CrossColumn verifies moving a card between columns
-// closes the gap in the source column and opens a slot in the destination.
 func TestProjectStore_MoveCard_CrossColumn(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -168,11 +155,8 @@ func TestProjectStore_MoveCard_CrossColumn(t *testing.T) {
 	c := seedCard(t, s, cols[0], "C")
 	x := seedCard(t, s, cols[1], "X")
 	y := seedCard(t, s, cols[1], "Y")
-	// todo: [A=0, B=1, C=2]
-	// doing: [X=0, Y=1]
+	// todo [A=0, B=1, C=2], doing [X=0, Y=1] -> todo [A=0, C=1], doing [X=0, B=1, Y=2]
 
-	// Move B (todo:1) to doing position 1.
-	// Expected todo: [A=0, C=1], doing: [X=0, B=1, Y=2].
 	if err := s.MoveCard(context.Background(), projectID, b.ID, cols[1], 1); err != nil {
 		t.Fatalf("MoveCard: %v", err)
 	}
@@ -198,9 +182,7 @@ func TestProjectStore_MoveCard_CrossColumn(t *testing.T) {
 	}
 }
 
-// TestProjectStore_MoveCard_CrossColumn_AppendToEnd verifies moving a card to
-// a destination column at newPosition == len(dest) (the production path: the
-// kanban JS always appends to the end of the list).
+// The production path: the kanban JS always appends to the end of the list.
 func TestProjectStore_MoveCard_CrossColumn_AppendToEnd(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -213,11 +195,8 @@ func TestProjectStore_MoveCard_CrossColumn_AppendToEnd(t *testing.T) {
 	c2 := seedCard(t, s, cols[0], "c2")
 	c3 := seedCard(t, s, cols[1], "c3")
 	c4 := seedCard(t, s, cols[1], "c4")
-	// todo: [c1=0, c2=1]
-	// doing: [c3=0, c4=1]
+	// todo [c1=0, c2=1], doing [c3=0, c4=1] -> todo [c2=0], doing [c3=0, c4=1, c1=2]
 
-	// Move c1 from todo to doing at position 2 (= current length of doing).
-	// Expected todo: [c2=0], doing: [c3=0, c4=1, c1=2].
 	if err := s.MoveCard(context.Background(), projectID, c1.ID, cols[1], 2); err != nil {
 		t.Fatalf("MoveCard: %v", err)
 	}
@@ -249,8 +228,6 @@ func TestProjectStore_MoveCard_CrossColumn_AppendToEnd(t *testing.T) {
 	}
 }
 
-// TestProjectStore_MoveCard_SamePosition_NoChange verifies moving a card to
-// its current position does not corrupt positions.
 func TestProjectStore_MoveCard_SamePosition_NoChange(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -278,8 +255,7 @@ func TestProjectStore_MoveCard_SamePosition_NoChange(t *testing.T) {
 	}
 }
 
-// TestProjectStore_MoveCard_CrossProject_Rejected: attacker presents the
-// victim's cardID with their own projectID + column. Source-side IDOR guard.
+// Source-side IDOR guard: the attacker presents the victim's cardID with their own projectID and column.
 func TestProjectStore_MoveCard_CrossProject_Rejected(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -302,9 +278,8 @@ func TestProjectStore_MoveCard_CrossProject_Rejected(t *testing.T) {
 	}
 }
 
-// TestProjectStore_MoveCard_AttackerCardToVictimColumn_Rejected: attacker
-// uses their own cardID but targets a column in another project. Destination
-// IDOR guard (defense in depth — service-layer also checks this).
+// Destination IDOR guard: the attacker moves their own card to a column in another project. Defense in depth, as
+// the service layer checks this too.
 func TestProjectStore_MoveCard_AttackerCardToVictimColumn_Rejected(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -322,11 +297,9 @@ func TestProjectStore_MoveCard_AttackerCardToVictimColumn_Rejected(t *testing.T)
 		t.Fatalf("MoveCard: want ErrCardNotInProject, got %v", err)
 	}
 
-	// Victim column must be untouched.
 	if got := readPositions(t, db, victimCols[0]); len(got) != 1 || got[0].Pos != 0 {
 		t.Errorf("victim column tampered: got %+v", got)
 	}
-	// Attacker card must remain in its original column.
 	if got := readPositions(t, db, attackerCols[0]); len(got) != 1 || got[0].ID != attackerCard.ID {
 		t.Errorf("attacker card moved: got %+v", got)
 	}
@@ -352,7 +325,6 @@ func TestProjectStore_MoveCard_PositionOutOfRange_Rejected(t *testing.T) {
 	}
 }
 
-// seedNamedProject inserts a project with a specific name and returns its ID.
 func seedNamedProject(t *testing.T, db *sql.DB, repoID int64, name string) int64 {
 	t.Helper()
 	var id int64
@@ -366,7 +338,6 @@ func seedNamedProject(t *testing.T, db *sql.DB, repoID int64, name string) int64
 	return id
 }
 
-// seedIssueRow inserts an issue and returns its ID.
 func seedIssueRow(t *testing.T, db *sql.DB, repoID, authorID int64, number int, state string) int64 {
 	t.Helper()
 	var id int64
@@ -380,7 +351,6 @@ func seedIssueRow(t *testing.T, db *sql.DB, repoID, authorID int64, number int, 
 	return id
 }
 
-// seedPullRow inserts a pull request and returns its ID.
 func seedPullRow(t *testing.T, db *sql.DB, repoID, authorID int64, number int, state string) int64 {
 	t.Helper()
 	var id int64
@@ -395,7 +365,6 @@ func seedPullRow(t *testing.T, db *sql.DB, repoID, authorID int64, number int, s
 	return id
 }
 
-// seedLinkedCard inserts a card linked to an issue or PR (one of issueID/pullID set).
 func seedLinkedCard(t *testing.T, s *store.ProjectStore, columnID int64, issueID, pullID *int64) {
 	t.Helper()
 	if err := s.CreateCard(context.Background(), &model.ProjectCard{ColumnID: columnID, IssueID: issueID, PullID: pullID}); err != nil {
@@ -403,9 +372,6 @@ func seedLinkedCard(t *testing.T, s *store.ProjectStore, columnID int64, issueID
 	}
 }
 
-// TestProjectStore_ListByRepoWithStats_Counts verifies the aggregate counts:
-// every card counts toward CardCount, and only those in the last column toward
-// DoneCount, whatever state their issue or pull request is in.
 func TestProjectStore_ListByRepoWithStats_Counts(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -448,8 +414,6 @@ func TestProjectStore_ListByRepoWithStats_Counts(t *testing.T) {
 	}
 }
 
-// TestProjectStore_SetProjectClosed_AndStatusFilter verifies close/reopen and
-// that the status filter and CountByStatus track closed_at.
 func TestProjectStore_SetProjectClosed_AndStatusFilter(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -510,8 +474,6 @@ func TestProjectStore_SetProjectClosed_AndStatusFilter(t *testing.T) {
 	}
 }
 
-// TestProjectStore_ListByRepoWithStats_SearchFilter verifies the name filter is
-// a case-insensitive substring match.
 func TestProjectStore_ListByRepoWithStats_SearchFilter(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)

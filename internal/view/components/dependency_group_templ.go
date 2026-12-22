@@ -666,8 +666,7 @@ func dependencyAdvisoryCell(a DependencyAdvisory) templ.Component {
 	})
 }
 
-// severityBadgeClass tones a badge by severity; the severity is also in the badge text, so colour is never the only
-// signal.
+// The severity is also in the badge text, so colour is never the only signal.
 func severityBadgeClass(severity string) string {
 	switch severity {
 	case "critical", "high":

@@ -56,7 +56,6 @@ func (e *notifAccessEnv) seedUser(t *testing.T, name string) int64 {
 	return testutil.SeedUser(t, e.db, name+"_"+e.suffix)
 }
 
-// privateRepo returns a private personal repo owned by ownerID that the actor can write to.
 func (e *notifAccessEnv) privateRepo(t *testing.T, ownerID int64) model.Repository {
 	t.Helper()
 	ctx := context.Background()

@@ -44,7 +44,6 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 	status := func(req *http.Request) int { return serve(h, req).Code }
 	profile := url.Values{"display_name": {"Set By Admin"}}
 
-	// Outside admin mode a superadmin is a normal user.
 	for name, path := range map[string]string{"repo settings": repoPath + "/settings", "org settings": "/orgs/" + orgName + "/settings"} {
 		if got := status(browserRequest(http.MethodGet, path, admin, nil)); got != http.StatusForbidden {
 			t.Errorf("%s as a superadmin outside admin mode: got %d, want 403", name, got)
@@ -60,7 +59,6 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 		t.Errorf("private repo settings outside admin mode: got %d, want 404", got)
 	}
 
-	// Entering needs the confirmation.
 	enter := func(form url.Values) *http.Response {
 		return serve(h, browserRequest(http.MethodPost, "/admin/mode", admin, form)).Result()
 	}
@@ -85,7 +83,6 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 	}
 	withMode := func(req *http.Request) *http.Request { req.AddCookie(modeCookie); return req }
 
-	// In admin mode, in this browser, the settings open and change.
 	for name, path := range map[string]string{"repo settings": repoPath + "/settings", "private repo settings": privPath + "/settings", "org settings": "/orgs/" + orgName + "/settings"} {
 		if got := status(withMode(browserRequest(http.MethodGet, path, admin, nil))); got != http.StatusOK {
 			t.Errorf("%s in admin mode: got %d, want 200", name, got)
@@ -104,7 +101,6 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 		t.Error("the admin-mode change did not apply")
 	}
 
-	// Another browser, a bearer-header session and git don't get it.
 	if got := status(browserRequest(http.MethodGet, repoPath+"/settings", admin, nil)); got != http.StatusForbidden {
 		t.Errorf("another browser: got %d, want 403", got)
 	}
@@ -117,11 +113,10 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 		t.Error("git over HTTP honoured admin mode for a private repo")
 	}
 
-	// Entering and the change are audited.
 	waitForAudit(t, db, adminID, "admin.mode.enter", 1)
 	waitForAudit(t, db, adminID, "admin.mode.action", 1)
 
-	// The viewer's own repos need nothing: reading a repo does not log.
+	// Reading one of the viewer's own repos does not log.
 	before := countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = 'admin.mode.action'`, adminID)
 	status(withMode(browserRequest(http.MethodGet, privPath+"/settings", admin, nil)))
 	time.Sleep(200 * time.Millisecond)
@@ -129,7 +124,6 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 		t.Error("viewing under admin mode must not be logged")
 	}
 
-	// Leaving ends it at once.
 	if got := status(withMode(browserRequest(http.MethodPost, "/admin/mode/leave", admin, url.Values{}))); got >= 400 {
 		t.Errorf("leave: got %d", got)
 	}
@@ -139,7 +133,7 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 	waitForAudit(t, db, adminID, "admin.mode.leave", 1)
 }
 
-// waitForAudit polls for audit rows, which AuditService.Record writes in the background.
+// AuditService.Record writes in the background.
 func waitForAudit(t *testing.T, db *sql.DB, actorID int64, action string, want int) {
 	t.Helper()
 	var n int
@@ -197,7 +191,6 @@ func TestAdminMode_LogoutEndsItAndTheActionIsAuditedWithItsRequest(t *testing.T)
 	waitForAudit(t, db, adminID, "admin.mode.leave", 1)
 }
 
-// Once the attempts are spent, the dialog is told when confirming opens again, and the page renders it locked.
 func TestAdminMode_LockoutSaysWhenItEnds(t *testing.T) {
 	h, _, db := newVerificationRouter(t, config.SMTPConfig{})
 	suffix := testutil.UniqueSuffix(t)

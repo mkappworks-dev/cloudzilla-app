@@ -13,25 +13,21 @@ import (
 
 var ErrDeployKeyExists = errors.New("this key is already registered as a deploy key")
 
-// DeployKeyService manages repository deploy keys used for SSH authentication.
 type DeployKeyService struct {
 	keys    *store.DeployKeyStore
 	sshKeys *store.SSHKeyStore
 }
 
-// NewDeployKeyService creates a DeployKeyService backed by the given stores.
 func NewDeployKeyService(keys *store.DeployKeyStore, sshKeys *store.SSHKeyStore) *DeployKeyService {
 	return &DeployKeyService{keys: keys, sshKeys: sshKeys}
 }
 
-// Add parses and validates the public key, checks uniqueness, then stores the deploy key.
 func (s *DeployKeyService) Add(ctx context.Context, repoID int64, title, rawPublicKey string, readOnly bool) (*model.DeployKey, error) {
 	pubKey, _, _, _, err := gossh.ParseAuthorizedKey([]byte(rawPublicKey))
 	if err != nil {
 		return nil, fmt.Errorf("invalid public key: %w", err)
 	}
 
-	// computeFingerprint is package-level in ssh_key_service.go (same package)
 	fingerprint := computeFingerprint(pubKey)
 
 	// SSH auth binds a key to one repo at handshake, before the command names the repo.
@@ -43,7 +39,6 @@ func (s *DeployKeyService) Add(ctx context.Context, repoID int64, title, rawPubl
 		return nil, err
 	}
 
-	// Cross-table uniqueness: reject if already registered as a user SSH key
 	_, err = s.sshKeys.GetByFingerprint(ctx, fingerprint)
 	if err == nil {
 		return nil, errors.New("this key is already registered as a user SSH key")
@@ -73,7 +68,6 @@ func (s *DeployKeyService) Delete(ctx context.Context, keyID, repoID int64) erro
 	return s.keys.Delete(ctx, keyID, repoID)
 }
 
-// AuthenticatePublicKey looks up a deploy key by fingerprint during SSH handshake.
 func (s *DeployKeyService) AuthenticatePublicKey(ctx context.Context, pubKey gossh.PublicKey) (*model.DeployKey, error) {
 	fingerprint := computeFingerprint(pubKey)
 	dk, err := s.keys.GetByFingerprint(ctx, fingerprint)

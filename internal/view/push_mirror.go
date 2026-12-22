@@ -1,7 +1,6 @@
 package view
 
-// PushMirrorSettings is the settings page's push-mirror card. It never holds a
-// token, only whether one is stored.
+// Never holds a token, only whether one is stored.
 type PushMirrorSettings struct {
 	APIURL  string
 	Mirrors []PushMirrorRow
@@ -12,10 +11,8 @@ type PushMirrorSettings struct {
 	Disabled bool
 }
 
-// AtLimit reports whether no more push mirrors can be added.
 func (s PushMirrorSettings) AtLimit() bool { return len(s.Mirrors) >= s.Limit }
 
-// PushMirrorRow is one push mirror as the card lists it.
 type PushMirrorRow struct {
 	ID                                   string
 	RemoteURL, RemoteLabel, AuthUsername string
@@ -28,7 +25,6 @@ type PushMirrorRow struct {
 	Failing bool
 	Error   string
 	Note    string
-	// Synced is true once a sync has succeeded.
 	Synced  bool
 	URL     string
 	SyncURL string

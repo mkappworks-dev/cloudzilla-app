@@ -21,7 +21,6 @@ func addBodyFlags(cmd *cobra.Command, b *bodyFlags) {
 	cmd.Flags().StringVarP(&b.file, "body-file", "F", "", "read the body from a file (- for standard input)")
 }
 
-// Overridden in tests; the real one runs the editor on the file with the terminal attached.
 var runEditor = func(ctx context.Context, a *app, editor, path string) error {
 	parts := strings.Fields(editor)
 	cmd := exec.CommandContext(ctx, parts[0], append(parts[1:], path)...)
@@ -29,7 +28,6 @@ var runEditor = func(ctx context.Context, a *app, editor, path string) error {
 	return cmd.Run()
 }
 
-// readBody returns the body from --body, --body-file or, on a terminal with neither, $VISUAL/$EDITOR; otherwise it is empty.
 func (a *app) readBody(ctx context.Context, b bodyFlags, cmd *cobra.Command) (string, error) {
 	hasBody, hasFile := cmd.Flags().Changed("body"), b.file != ""
 	switch {

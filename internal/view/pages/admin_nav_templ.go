@@ -371,7 +371,7 @@ func adminSidebarItems(sections []adminSection) []components.SettingsSidebarItem
 	return items
 }
 
-// adminSettingsLayout puts the sections beside a settings menu; static/settings-sections.js shows one at a time.
+// static/settings-sections.js shows one section at a time.
 func adminSettingsLayout(sections []adminSection) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

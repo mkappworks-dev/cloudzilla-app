@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: code search must not reveal whether a private repo exists.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"database/sql"

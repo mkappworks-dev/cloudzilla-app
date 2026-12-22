@@ -12,17 +12,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// AuditLogStore provides read/write access to the audit_log table.
-// AuditLogStore provides database operations for audit log entries.
 type AuditLogStore struct{ db *sql.DB }
 
-// NewAuditLogStore creates a new AuditLogStore.
-// NewAuditLogStore creates an AuditLogStore backed by the given database.
 func NewAuditLogStore(db *sql.DB) *AuditLogStore {
 	return &AuditLogStore{db: db}
 }
 
-// Create inserts a new audit entry and populates e.ID.
 func (s *AuditLogStore) Create(ctx context.Context, e *model.AuditEntry) error {
 	meta, err := json.Marshal(e.Metadata)
 	if err != nil {
@@ -43,7 +38,6 @@ func (s *AuditLogStore) Create(ctx context.Context, e *model.AuditEntry) error {
 	return nil
 }
 
-// Count returns the total number of entries matching the filter.
 func (s *AuditLogStore) Count(ctx context.Context, f model.AuditFilter) (int, error) {
 	query, args := buildAuditQuery("SELECT COUNT(*) FROM audit_log", f)
 	var n int
@@ -53,7 +47,7 @@ func (s *AuditLogStore) Count(ctx context.Context, f model.AuditFilter) (int, er
 	return n, nil
 }
 
-// auditOrder maps f's sort key to a whitelisted ORDER BY, ending in id so pages never overlap.
+// Only whitelisted columns, ending in id so pages never overlap.
 func auditOrder(f model.AuditFilter) string {
 	dir, col := "ASC", ""
 	if f.Desc || f.Sort == "" {
@@ -72,8 +66,7 @@ func auditOrder(f model.AuditFilter) string {
 	return col + " " + dir + ", audit_log.id " + dir
 }
 
-// List returns a page of audit entries, newest first unless f sorts otherwise.
-// page is 1-based; pageSize is the number of rows to return.
+// page is 1-based.
 func (s *AuditLogStore) List(ctx context.Context, f model.AuditFilter, page, pageSize int) ([]model.AuditEntry, error) {
 	if page < 1 {
 		page = 1
@@ -132,8 +125,7 @@ func (s *AuditLogStore) List(ctx context.Context, f model.AuditFilter, page, pag
 	return entries, nil
 }
 
-// buildAuditQuery appends f's WHERE clause to base. Ordering stays in List:
-// Postgres rejects ORDER BY created_at in Count's aggregate query.
+// Ordering stays in List: Postgres rejects ORDER BY created_at in Count's aggregate query.
 func buildAuditQuery(base string, f model.AuditFilter) (string, []any) {
 	var (
 		conds []string

@@ -9,28 +9,25 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// BlameLine is the per-row view-model rendered by BlameRow.
 type BlameLine struct {
 	LineNumber  int
 	Code        string
 	CodeHTML    template.HTML
 	AuthorName  string
-	// AuthorUsername is the account the author address belongs to, "" when it matches none.
+	// AuthorUsername is "" when the author address matches no account.
 	AuthorUsername string
 	AuthorEmail    string
 	ShortSHA    string
 	Subject     string
 	CommittedAt time.Time
 	CommitURL   string
-	// HunkStart is true for the first row in a run of consecutive lines from
-	// the same commit. Non-first rows render a single "·" placeholder instead
-	// of the full author/SHA/date metadata.
+	// HunkStart is true for the first row in a run of consecutive lines from the same commit.
 	HunkStart bool
 	Signature service.SignatureResult
 }
 
-// BlameRow renders one line. Below sm the commit column is hidden so the code keeps the width, and each run of lines
-// opens with a full-width row naming its commit instead.
+// Below sm the commit column is hidden so the code keeps the width, and each run of lines opens with a full-width row
+// naming its commit instead.
 templ BlameRow(line BlameLine) {
 	if line.HunkStart {
 		<tr class={ "sm:hidden bg-muted/40", templ.KV("border-t border-border", line.LineNumber > 1) }>

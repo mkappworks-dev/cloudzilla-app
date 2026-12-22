@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: lists that span owners show a viewer only the repos
-// they can read. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"encoding/json"

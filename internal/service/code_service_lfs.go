@@ -27,7 +27,6 @@ func (s *CodeService) LFSPointers(ctx context.Context, owner, repoName, branch s
 	return pointersAmong(repo, hashes)
 }
 
-// pointersAmong reads the pointer files among the objects hashes names.
 func pointersAmong(repo *gogit.Repository, hashes []plumbing.Hash) ([]LFSObject, error) {
 	var out []LFSObject
 	for _, h := range hashes {

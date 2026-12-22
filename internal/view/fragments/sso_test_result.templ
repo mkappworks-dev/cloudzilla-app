@@ -2,7 +2,6 @@ package fragments
 
 import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
 
-// SSOTestResult lists what POST /admin/sso/test tried, in order.
 templ SSOTestResult(checks []model.SSOCheck) {
 	<ul class="rounded-md border border-border bg-muted/40 p-3 flex flex-col gap-1.5 text-xs">
 		for _, c := range checks {

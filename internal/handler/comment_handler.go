@@ -20,7 +20,6 @@ type createCommentRequest struct {
 	Body string `json:"body"`
 }
 
-// commentEventBody trims a comment body to a short snippet for the activity feed.
 func commentEventBody(body string) string {
 	const max = 280
 	r := []rune(strings.TrimSpace(body))
@@ -109,7 +108,6 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Enforce lock: non-managers cannot comment on locked issues.
 	if issue.IsLocked {
 		if !h.Services.Repo.CanManage(r.Context(), repo, claims.UserID) {
 			writeError(w, http.StatusForbidden, "issue is locked")
@@ -276,8 +274,6 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The comment must belong to the repo in the URL so the path identifies a
-	// single comment unambiguously.
 	if existing, err := h.Services.Comment.GetByID(r.Context(), id); err != nil || existing.RepoID != repo.ID || !h.commentUnderURL(r, existing, claims.UserID) {
 		writeError(w, http.StatusNotFound, "comment not found")
 		return
@@ -343,9 +339,8 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// commentUnderURL reports whether c belongs to the issue or pull request the URL
-// names. UpdateComment and DeleteComment serve both route trees, and the OAuth
-// scope gate relies on the path to tell issue comments from pull request comments.
+// UpdateComment and DeleteComment serve both route trees, and the OAuth scope gate relies on the path to tell issue
+// comments from pull request comments.
 func (h *Handler) commentUnderURL(r *http.Request, c *model.Comment, viewerID int64) bool {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))

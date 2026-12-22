@@ -9,10 +9,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// CommitStatusStore provides database operations for commit status checks.
 type CommitStatusStore struct{ db *sql.DB }
 
-// NewCommitStatusStore creates a CommitStatusStore backed by the given database.
 func NewCommitStatusStore(db *sql.DB) *CommitStatusStore { return &CommitStatusStore{db: db} }
 
 func (s *CommitStatusStore) Upsert(ctx context.Context, cs *model.CommitStatus) error {
@@ -57,8 +55,7 @@ func (s *CommitStatusStore) ListBySHA(ctx context.Context, repoID int64, sha str
 	return statuses, rows.Err()
 }
 
-// GetCombined returns the aggregated worst-case state for all contexts on a SHA.
-// Returns empty string if no statuses.
+// Empty when the SHA has no statuses.
 func (s *CommitStatusStore) GetCombined(ctx context.Context, repoID int64, sha string) (model.CommitStatusState, error) {
 	statuses, err := s.ListBySHA(ctx, repoID, sha)
 	if err != nil {
@@ -67,8 +64,7 @@ func (s *CommitStatusStore) GetCombined(ctx context.Context, repoID int64, sha s
 	return CombineStates(statuses), nil
 }
 
-// CombineStates returns the worst state among statuses: error > failure > pending > success.
-// Returns empty string if statuses is empty.
+// Worst first: error > failure > pending > success. Empty when there are none.
 func CombineStates(statuses []model.CommitStatus) model.CommitStatusState {
 	if len(statuses) == 0 {
 		return ""
@@ -89,7 +85,6 @@ func CombineStates(statuses []model.CommitStatus) model.CommitStatusState {
 	return result
 }
 
-// ListRecentSHAs returns the repo's SHAs that have statuses, most recently updated first.
 func (s *CommitStatusStore) ListRecentSHAs(ctx context.Context, repoID int64, limit, offset int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT sha FROM commit_statuses WHERE repo_id = $1
@@ -112,7 +107,6 @@ func (s *CommitStatusStore) ListRecentSHAs(ctx context.Context, repoID int64, li
 	return shas, rows.Err()
 }
 
-// ListBySHAs returns the statuses for the given SHAs, ordered by sha then context.
 func (s *CommitStatusStore) ListBySHAs(ctx context.Context, repoID int64, shas []string) ([]model.CommitStatus, error) {
 	if len(shas) == 0 {
 		return nil, nil
@@ -145,8 +139,7 @@ func (s *CommitStatusStore) ListBySHAs(ctx context.Context, repoID int64, shas [
 	return statuses, rows.Err()
 }
 
-// CIStatusRow is one commit status with the number of the Run that owns it; RunID and RunNumber are nil for a status
-// an outside system posted.
+// RunID and RunNumber are nil for a status an outside system posted.
 type CIStatusRow struct {
 	SHA       string
 	State     model.CommitStatusState
@@ -154,8 +147,7 @@ type CIStatusRow struct {
 	RunNumber *int
 }
 
-// ListCIBySHAs returns the state and owning Run of every status on the given SHAs in one query, so a page of commits
-// costs the same however many rows it has.
+// One query, so a page of commits costs the same however many rows it has.
 func (s *CommitStatusStore) ListCIBySHAs(ctx context.Context, repoID int64, shas []string) ([]CIStatusRow, error) {
 	if len(shas) == 0 {
 		return nil, nil
@@ -188,8 +180,8 @@ func (s *CommitStatusStore) ListCIBySHAs(ctx context.Context, repoID int64, shas
 	return out, rows.Err()
 }
 
-// ListStatesByPullIDs returns the state of every status on each pull request's stored head commit, the commit the list
-// filters' ci: qualifier reads. A pull request with none is absent.
+// Reads each pull request's stored head commit, the commit the list filters' ci: qualifier reads. A pull request
+// with no statuses is absent.
 func (s *CommitStatusStore) ListStatesByPullIDs(ctx context.Context, pullIDs []int64) (map[int64][]model.CommitStatusState, error) {
 	out := map[int64][]model.CommitStatusState{}
 	if len(pullIDs) == 0 {

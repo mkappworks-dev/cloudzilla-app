@@ -9,10 +9,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// GistStore provides database operations for gists and their files.
 type GistStore struct{ db *sql.DB }
 
-// NewGistStore creates a GistStore backed by the given database.
 func NewGistStore(db *sql.DB) *GistStore { return &GistStore{db: db} }
 
 func (s *GistStore) Create(ctx context.Context, g *model.Gist, files []model.GistFile) error {
@@ -185,9 +183,8 @@ func scanGists(rows *sql.Rows) ([]model.Gist, error) {
 	return gists, rows.Err()
 }
 
-// gistOrderBy maps a sort key to a fixed ORDER BY clause. prefix is the column
-// qualifier ("g." for the joined query, "" otherwise). The result is composed
-// only from constants — never caller input — so it is safe to concatenate.
+// prefix is the column qualifier ("g." for the joined query, "" otherwise). The result is composed only from
+// constants, never caller input, so it is safe to concatenate.
 func gistOrderBy(prefix, sortBy string) string {
 	switch sortBy {
 	case "created":
@@ -234,7 +231,7 @@ func (s *GistStore) ListWithCounts(ctx context.Context, ownerFilter, sortBy stri
 	return result, rows.Err()
 }
 
-// LoadFilenames batches gist_files lookups to avoid an N+1 in list views.
+// Batched to avoid an N+1 in list views.
 func (s *GistStore) LoadFilenames(ctx context.Context, gistIDs []string) (map[string][]string, error) {
 	if len(gistIDs) == 0 {
 		return map[string][]string{}, nil

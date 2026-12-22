@@ -1,5 +1,4 @@
-// release-assets.js — the `releaseAssetUpload` Alpine component on the release detail page,
-// and window.CzReleaseAssets.upload, which the new-release form reuses.
+// The new-release form (release-new.js) reuses window.CzReleaseAssets.upload.
 (() => {
   const csrf = () => (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 

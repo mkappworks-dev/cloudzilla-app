@@ -22,9 +22,8 @@ const (
 	dsigRSASHA256    = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
 )
 
-// handSignedAssertion signs a by hand, where goxmldsig's signing context ties the
-// digest to the signature hash and always writes "#"+ID: it lets a test pick the
-// Reference URI and the digest algorithm independently of the RSA-SHA256 signature.
+// goxmldsig's signing context ties the digest to the signature hash and always writes "#"+ID; signing by hand lets a
+// test pick the Reference URI and the digest algorithm independently of the RSA-SHA256 signature.
 func handSignedAssertion(t *testing.T, signer *samlSigner, a *etree.Element, uri, digestAlg string, digestHash crypto.Hash) *etree.Element {
 	t.Helper()
 	scratch := samlResponseRoot(samlSuccess)
@@ -103,7 +102,7 @@ func TestHandleSAMLCallback_RefusesWrappedAndForgedAssertions(t *testing.T) {
 		return samlAssertionElement(t, s)
 	}
 	signatureOf := func(el *etree.Element) *etree.Element { return el.FindElement("./Signature").Copy() }
-	// responseSignature is what an IdP that signs the Response (and not the assertion) emits.
+	// What an IdP that signs the Response (and not the assertion) emits.
 	responseSignature := func() *etree.Element {
 		return signatureOf(signSAMLElement(t, idpSigner(), samlResponseRoot(samlSuccess), nil))
 	}

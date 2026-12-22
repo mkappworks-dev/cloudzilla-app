@@ -1,7 +1,5 @@
 package store_test
 
-// Integration tests for RepoAliasStore and the alias rules in RepoStore.
-
 import (
 	"context"
 	"database/sql"

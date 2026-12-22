@@ -13,7 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// CreateSavedReply handles POST /api/user/replies
 func (h *Handler) CreateSavedReply(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -56,7 +55,6 @@ func (h *Handler) CreateSavedReply(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-// UpdateSavedReply handles PATCH /api/user/replies/{id}
 func (h *Handler) UpdateSavedReply(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -108,7 +106,6 @@ func (h *Handler) UpdateSavedReply(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// DeleteSavedReply handles DELETE /api/user/replies/{id}
 func (h *Handler) DeleteSavedReply(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -134,7 +131,6 @@ func (h *Handler) DeleteSavedReply(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListSavedRepliesFragment handles GET /api/user/replies: the editor's picker for HTMX, JSON otherwise.
 func (h *Handler) ListSavedRepliesFragment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

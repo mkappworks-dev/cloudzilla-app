@@ -1,16 +1,5 @@
-// kanban.js — Alpine components for the project board.
-//
-// The board root declares x-data="kanbanBoard" with data-owner, data-repo-name,
-// data-project-id and data-can-write. Cards carry data-drag="kanban-card" and
-// data-card-id; columns carry data-drop="kanban-column", data-column-id and a
-// [data-cards] list. Cards that open the card dialog carry data-card-open and
-// data-card-json; a click anywhere on one opens it, and its title is the
-// data-card-open-trigger button keyboard users reach. The button doesn't cover
-// the card, since Firefox won't start a drag from a button. Each column's "+ Add item" button carries data-add-card and
-// data-column-name.
-//
-// The dialog creates a card in one POST, or shows a card whose fields a writer edits and
-// saves one at a time through PATCH .../fields.
+// A click anywhere on a [data-card-open] card opens it, and its title is the data-card-open-trigger button keyboard users
+// reach. The button doesn't cover the card, since Firefox won't start a drag from a button.
 document.addEventListener('alpine:init', () => {
   const projectURL = (el, path) => {
     const root = el.closest('[data-project-id]');
@@ -104,7 +93,7 @@ document.addEventListener('alpine:init', () => {
 
   const linkFromJSON = (kind, id, number, title, state) => (kind ? { kind, id, number, title, state } : null);
 
-  // savedFromResponse reads the PATCH .../fields reply, which describes the whole card.
+  // The PATCH .../fields reply describes the whole card.
   const savedFromResponse = (card) => ({
     title: card.title,
     description: card.note,
@@ -358,7 +347,6 @@ document.addEventListener('alpine:init', () => {
       return document.getElementById(DESCRIPTION_ID);
     },
 
-    // setDescription fills the shared markdown editor and shows its Write tab with an empty preview.
     setDescription(text) {
       const ta = this.descriptionTextarea();
       if (!ta) return;
@@ -409,7 +397,6 @@ document.addEventListener('alpine:init', () => {
       this.$nextTick(() => focusWhenShown(this.editButton(name)));
     },
 
-    // finishEdit closes a field edited in place once its save is done.
     finishEdit(name) {
       this.editor.fields[name].editing = false;
       this.$nextTick(() => focusWhenShown(this.editButton(name)));
@@ -492,7 +479,6 @@ document.addEventListener('alpine:init', () => {
         f.error = err.message;
         // A field edited in place keeps the typed text to retry; the others show the stored value again.
         if (!f.editing) this.resetDraft(editor, name);
-        // Stay open on the error.
         editor.closeWhenSaved = false;
       }
       this.closeIfSaved(editor);
@@ -730,7 +716,6 @@ document.addEventListener('alpine:init', () => {
       return placed;
     },
 
-    // placeCard puts the card before another one, or last in the column.
     async placeCard(card, col, before = null) {
       const list = col.querySelector('[data-cards]') || col;
       list.insertBefore(card, before);
@@ -754,7 +739,7 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // A card's actions menu. It sits inside kanbanBoard, whose moveCard and reorderCard its items call.
+  // It sits inside kanbanBoard, whose moveCard and reorderCard its items call.
   Alpine.data('cardMenu', () => ({
     moveOpen: false,
     // The moves that would change nothing. Top and bottom are the column's own; up and down count shown cards only.
@@ -786,10 +771,9 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // The board filter. Search, Assignee, Label and Type narrow every column at once, in the browser, over the cards the
-  // page already holds. A card must match every menu that is set, and any one of the choices in a menu. The state is the
-  // URL hash (#q=assignee:daisy label:bug type:pull text), so a filtered board can be shared. Dragging is paused while
-  // a filter is active: a drop position counts the whole column, which a filtered column hides.
+  // A card must match every menu that is set, and any one of the choices in a menu. The state is the URL hash
+  // (#q=assignee:daisy label:bug type:pull text), so a filtered board can be shared. Dragging is paused while a filter is
+  // active: a drop position counts the whole column, which a filtered column hides.
   Alpine.data('boardFilter', () => ({
     options: { assignees: [], labels: [] },
     text: '',
@@ -1013,8 +997,7 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // columnMenu is a column header's ⋯ popover. Delete column swaps the menu for an inline
-  // confirmation in the same popover; a failed delete keeps it open with the error.
+  // A failed delete keeps the popover open with the error.
   Alpine.data('columnMenu', () => ({
     open: false,
     confirming: false,
@@ -1076,8 +1059,6 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
-  // linkPicker searches the repo's issues and PRs by title fragment or #number and
-  // dispatches card-link-picked with the pick.
   Alpine.data('linkPicker', () => ({
     text: '',
     results: [],

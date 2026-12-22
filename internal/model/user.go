@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// ErrAccountSuspended is returned wherever a suspended account tries to sign
-// in or use a token or key. It lives here so the middleware can match it.
+// Returned wherever a suspended account tries to sign in or use a token or key. It lives here so the middleware can
+// match it.
 var ErrAccountSuspended = errors.New("this account is suspended")
 
 type User struct {
@@ -44,7 +44,7 @@ type User struct {
 	KeyboardShortcuts  bool           `db:"keyboard_shortcuts"  json:"-"`
 }
 
-// LayoutPrefs is what every page's layout needs about its viewer, read in one query.
+// What every page's layout needs about its viewer, read in one query.
 type LayoutPrefs struct {
 	CodeLight, CodeDark string
 	AvatarKey           string
@@ -59,8 +59,8 @@ func (u *User) Suspended() bool {
 	return u.SuspendedAt != nil
 }
 
-// SessionState is what each session request reads from the user row: the
-// version its JWT must carry, and the role, which may have changed since.
+// Read from the user row on each session request: the version its JWT must carry, and the role, which may have changed
+// since.
 type SessionState struct {
 	Version      int
 	IsSuperadmin bool
@@ -73,7 +73,7 @@ const (
 	EmailDigestNever     = "never"
 )
 
-// EmailDigestModes must stay in step with the users.email_digest CHECK constraint.
+// Must stay in step with the users.email_digest CHECK constraint.
 var EmailDigestModes = []string{EmailDigestImmediate, EmailDigestDaily, EmailDigestWeekly, EmailDigestNever}
 
 type NotificationPrefs struct {

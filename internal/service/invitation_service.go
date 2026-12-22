@@ -21,7 +21,6 @@ var (
 	ErrInvalidOrgRole        = errors.New("role must be owner or member")
 )
 
-// InvitationService manages invite tokens for user registration.
 type InvitationService struct {
 	store *store.InvitationStore
 	orgs  *store.OrgStore
@@ -32,7 +31,6 @@ func (s *InvitationService) WithOrgs(orgs *store.OrgStore) *InvitationService {
 	return s
 }
 
-// NewInvitationService creates an InvitationService backed by the given store.
 func NewInvitationService(s *store.InvitationStore) *InvitationService {
 	return &InvitationService{store: s}
 }

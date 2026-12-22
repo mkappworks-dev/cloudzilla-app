@@ -11,8 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageRepoTransfers lists the repositories offered to the viewer, each with
-// the other collaborators, who keep their access if it is accepted.
+// Lists the other collaborators too, who keep their access if the transfer is accepted.
 func (h *Handler) PageRepoTransfers(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

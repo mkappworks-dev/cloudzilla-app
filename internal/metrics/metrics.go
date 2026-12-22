@@ -1,4 +1,3 @@
-// Package metrics declares every Cloudzilla Prometheus metric on a private registry.
 package metrics
 
 import (
@@ -78,12 +77,11 @@ func init() {
 
 func SetBuildInfo(version string) { buildInfo.WithLabelValues(version).Set(1) }
 
-// RegisterDB exports the pool's stats as go_sql_*{db_name="cloudzilla"}.
 func RegisterDB(db *sql.DB) error {
 	return Registry.Register(collectors.NewDBStatsCollector(db, "cloudzilla"))
 }
 
-// RegisterImportJobs reads the gauge at scrape time, because the jobs live in ImportService's memory.
+// Read at scrape time, because the jobs live in ImportService's memory.
 func RegisterImportJobs(counts func() (queued, running int)) error {
 	return Registry.Register(&importJobsCollector{counts: counts})
 }
@@ -102,14 +100,12 @@ func (c *importJobsCollector) Collect(ch chan<- prometheus.Metric) {
 
 func Handler() http.Handler { return promhttp.HandlerFor(Registry, promhttp.HandlerOpts{}) }
 
-// Mux serves only GET /metrics.
 func Mux() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", Handler())
 	return mux
 }
 
-// GitOp records one transport exchange.
 func GitOp(transport, service string, ok bool, bytes int64) {
 	result := "ok"
 	if !ok {

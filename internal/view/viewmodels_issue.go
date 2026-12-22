@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// IssuesData holds template data for the issue list page.
 type IssuesData struct {
 	BasePage
 	Repo         model.Repository
@@ -40,7 +39,6 @@ type IssuesData struct {
 	Bulk *components.BulkSelectData
 }
 
-// IssueDetailData holds template data for the issue detail page.
 type IssueDetailData struct {
 	BasePage
 	Repo               model.Repository
@@ -111,10 +109,9 @@ type IssueNewData struct {
 	Selected string
 	// SelectedTemplate is the applied template's slug; empty on a blank issue.
 	SelectedTemplate string
-	// ShowForm is true when the form should be shown (vs. the template chooser).
-	ShowForm bool
-	CanWrite bool
-	Error    string
+	ShowForm         bool
+	CanWrite         bool
+	Error            string
 	// Title is what the user typed, kept across a failed submit; TitleError sits on the title field.
 	Title      string
 	TitleError string
@@ -128,8 +125,6 @@ type IssueNewData struct {
 	PresetLabels    []string
 }
 
-// Fragment data structs
-// IssueDetailFragData holds template data for the issue detail HTMX fragment.
 type IssueDetailFragData struct {
 	Issue    model.Issue
 	Owner    string
@@ -137,8 +132,6 @@ type IssueDetailFragData struct {
 	BodyHTML string
 }
 
-// Label sidebar fragments
-// IssueLabelSidebarData holds template data for the issue label sidebar HTMX fragment.
 type IssueLabelSidebarData struct {
 	Owner       string
 	RepoName    string
@@ -148,8 +141,6 @@ type IssueLabelSidebarData struct {
 	CanWrite    bool
 }
 
-// Assignee sidebar fragments
-// IssueAssigneeSidebarData holds template data for the issue assignee sidebar HTMX fragment.
 type IssueAssigneeSidebarData struct {
 	Owner         string
 	RepoName      string

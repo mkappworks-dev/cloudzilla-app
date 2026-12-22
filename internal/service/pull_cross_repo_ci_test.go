@@ -22,8 +22,7 @@ type forkCIEnv struct {
 	pull    *model.PullRequest
 }
 
-// newForkCIEnv forks the base as a second user, gives the fork a fix-x branch with a pull_request workflow and opens
-// a pull request from it through the real services, so the Run is created the way production creates it.
+// Opens the pull request through the real services, so the Run is created the way production creates it.
 func newForkCIEnv(t *testing.T) *forkCIEnv {
 	t.Helper()
 	e := &forkCIEnv{ciEnv: newCIEnv(t, nil)}
@@ -46,7 +45,7 @@ func newForkCIEnv(t *testing.T) *forkCIEnv {
 	return e
 }
 
-// waitForRuns waits for the background Run creation that opening a pull request starts.
+// Opening a pull request creates its Runs in the background.
 func (e *forkCIEnv) waitForRuns(n int) []model.WorkflowRun {
 	e.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

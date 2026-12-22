@@ -45,7 +45,7 @@ func (h *Handler) UpdateSiteSetting(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
-// UpdateTerms saves the Markdown behind /terms; an empty body restores the default text.
+// An empty body restores the default text.
 func (h *Handler) UpdateTerms(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -176,7 +176,7 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
-// invitationRefusal is the message and status for an address the invitation service refuses, or "" for any other error.
+// Returns "" for an error that isn't a refusal.
 func invitationRefusal(err error) (string, int) {
 	switch {
 	case errors.Is(err, service.ErrEmailTaken):
@@ -191,8 +191,7 @@ func invitationRefusal(err error) (string, int) {
 	return "", 0
 }
 
-// AdminVerifyEmail handles POST /api/admin/users/verify-email: a superadmin
-// vouches for a user's address when no SMTP server can send the link.
+// A superadmin vouches for a user's address when no SMTP server can send the link.
 func (h *Handler) AdminVerifyEmail(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
@@ -257,7 +256,6 @@ func (h *Handler) DeleteInvitation(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
-// RotateInstanceSigningKey handles POST /api/admin/signing-key/rotate.
 func (h *Handler) RotateInstanceSigningKey(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {

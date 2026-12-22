@@ -123,7 +123,6 @@ func SettingsErrorMessage(code string) string {
 	return "Something went wrong."
 }
 
-// settingsNoticeMessage returns "" for an unknown code, so nothing renders.
 func settingsNoticeMessage(code string) string {
 	switch code {
 	case "google_connected":
@@ -161,7 +160,6 @@ func displayNameOr(name, username string) string {
 	return username
 }
 
-// contactActionLabel names what the recovery contact button does, from its href.
 func contactActionLabel(href string) string {
 	if strings.HasPrefix(href, "mailto:") {
 		return "Email the administrator"

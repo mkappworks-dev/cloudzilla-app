@@ -227,7 +227,6 @@ func chromeAuthor(d PullChromeData) string {
 	return d.Pull.AuthorName
 }
 
-// chromeActor is who the header's sentence is about: whoever merged a merged PR, otherwise its author.
 func chromeActor(d PullChromeData) string {
 	if d.Pull.State == model.PRStateMerged && d.MergedBy != "" {
 		return d.MergedBy

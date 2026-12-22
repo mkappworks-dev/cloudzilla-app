@@ -1,10 +1,5 @@
 package service_test
 
-// Integration test for CommitStatsService.CommitsForUserSince.
-// Seeds three days of upserts (commit_day_counts) within the lookback
-// window plus one stale row outside it, then asserts the total matches
-// the in-window sum.
-
 import (
 	"context"
 	"database/sql"
@@ -12,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -69,7 +64,6 @@ func TestCommitStatsService_CommitsForUserSince(t *testing.T) {
 			t.Fatalf("upsert offset %d: %v", offset, err)
 		}
 	}
-	// Stale row 30 days back — should not contribute when days=7.
 	if err := statsStore.UpsertCount(ctx, repoID, aliceID, today.AddDate(0, 0, -30), 100); err != nil {
 		t.Fatalf("upsert stale: %v", err)
 	}

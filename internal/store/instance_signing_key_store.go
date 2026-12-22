@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// InstanceSigningKeyStore provides database operations for the keys the server signs its own commits with.
 type InstanceSigningKeyStore struct{ db *sql.DB }
 
 func NewInstanceSigningKeyStore(db *sql.DB) *InstanceSigningKeyStore {
@@ -26,7 +25,7 @@ func scanInstanceKey(row interface{ Scan(...any) error }) (*model.InstanceSignin
 	return &k, nil
 }
 
-// Active returns the key in use, or nil when none has been generated.
+// Nil when no key has been generated.
 func (s *InstanceSigningKeyStore) Active(ctx context.Context) (*model.InstanceSigningKey, error) {
 	k, err := scanInstanceKey(s.db.QueryRowContext(ctx,
 		`SELECT `+instanceKeyColumns+` FROM instance_signing_keys WHERE retired_at IS NULL`))
@@ -39,7 +38,7 @@ func (s *InstanceSigningKeyStore) Active(ctx context.Context) (*model.InstanceSi
 	return k, nil
 }
 
-// CreateIfNoActive stores key unless a key is already active; false means another caller got there first.
+// False means another caller got there first.
 func (s *InstanceSigningKeyStore) CreateIfNoActive(ctx context.Context, key *model.InstanceSigningKey) (bool, error) {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO instance_signing_keys (public_key, fingerprint, sealed_private)
@@ -55,7 +54,6 @@ func (s *InstanceSigningKeyStore) CreateIfNoActive(ctx context.Context, key *mod
 	return true, nil
 }
 
-// Rotate retires the active key, if any, and stores key as the new active one.
 func (s *InstanceSigningKeyStore) Rotate(ctx context.Context, key *model.InstanceSigningKey) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -79,7 +77,7 @@ func (s *InstanceSigningKeyStore) Rotate(ctx context.Context, key *model.Instanc
 	return tx.Commit()
 }
 
-// ListByFingerprints returns the active and retired keys with any of the SHA256 fingerprints, in one query.
+// Retired keys are included.
 func (s *InstanceSigningKeyStore) ListByFingerprints(ctx context.Context, fingerprints []string) ([]model.InstanceSigningKey, error) {
 	if len(fingerprints) == 0 {
 		return nil, nil

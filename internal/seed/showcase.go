@@ -21,7 +21,7 @@ var showcaseLabels = []label{
 
 type topicText struct{ title, body string }
 
-// story is one connected set of work: the same bug is an issue, a pull request, a card and a release note.
+// One connected set of work: the same bug is an issue, a pull request, a card and a release note.
 type story struct {
 	area                                  string
 	bug, slow, feature, doc, choice, done topicText
@@ -75,7 +75,7 @@ var stories = []story{
 	},
 }
 
-// showcase fills one repository with hand-written content, where the other steps leave gaps at random.
+// Hand-written content, where the other steps leave gaps at random.
 type showcase struct {
 	*seeder
 	r          *seedRepo
@@ -87,8 +87,8 @@ type showcase struct {
 	pulls      map[string]*model.PullRequest
 }
 
-// seedShowcase gives every repository one of each thing its pages can show, with every field set. It runs after the
-// random steps, whose gaps stay on purpose: filters such as "no milestone" need something to find.
+// Gives every repository one of each thing its pages can show, with every field set. It runs after the random steps,
+// whose gaps stay on purpose: filters such as "no milestone" need something to find.
 func (s *seeder) seedShowcase() error {
 	for i, r := range s.repos {
 		c := &showcase{
@@ -105,7 +105,7 @@ func (s *seeder) seedShowcase() error {
 	return nil
 }
 
-// crew returns a contributor by position; small repositories repeat people.
+// Small repositories repeat people.
 func (c *showcase) crew(i int) *person { return c.r.contributors[i%len(c.r.contributors)] }
 
 func (c *showcase) day(d int) *time.Time {
@@ -241,7 +241,7 @@ func (c *showcase) seedIssues() error {
 	return err
 }
 
-// seedPrivateIssue names a contributor and someone without write access: only the contributor may see it in their inbox.
+// Names a contributor and someone without write access: only the contributor may see it in their inbox.
 func (c *showcase) seedPrivateIssue() error {
 	r := c.r
 	issue, err := c.svcs.Issue.Create(c.ctx, r.OwnerName, r.Name, c.owner.ID, "Rotate the "+c.st.area+" access key",
@@ -274,7 +274,7 @@ const (
 	noteTitleLine = 1
 )
 
-// noteLongLine is wider than any diff column, to check how wrapped lines look.
+// Wider than any diff column, to check how wrapped lines look.
 const noteLongLine = "    limits = { rows = 100, retries = 3, timeout_seconds = 30, keep_last = 5, notify_on_failure = true, notify_on_success = false, contact = \"the team that owns this page\" }"
 
 func notePage(title string) string {
@@ -288,8 +288,8 @@ type check struct {
 
 func lowerFirst(s string) string { return strings.ToLower(s[:1]) + s[1:] }
 
-// seedPulls opens a reviewed pull request, a draft and a closed one. Merged ones come from the backdated history: a
-// merge made here would put a commit dated today on every repository's main branch.
+// Merged pull requests come from the backdated history: a merge made here would put a commit dated today on every
+// repository's main branch.
 func (c *showcase) seedPulls() error {
 	r, st := c.r, c.st
 	passed := []check{{"tests", "128 tests passed", model.CommitStatusSuccess}, {"lint", "No problems", model.CommitStatusSuccess}}
@@ -413,8 +413,7 @@ func (c *showcase) review(pr *model.PullRequest, author *person, reviewers []mod
 	return nil
 }
 
-// seedConflict opens a pull request that can't merge. Its base is a release branch, because a conflict with main would
-// need a commit dated today there.
+// The base is a release branch, because a conflict with main would need a commit dated today there.
 func (c *showcase) seedConflict() error {
 	r, area := c.r, c.st.area
 	author, base, head := c.crew(1), "release/next", "fix/"+area+"-limits"
@@ -443,8 +442,8 @@ func (c *showcase) seedConflict() error {
 	return nil
 }
 
-// seedUnopenedBranch pushes work nobody has opened a pull request for, which the new pull request page suggests. That
-// page takes the newest branch and breaks ties by name, so this runs after the other branches and sorts before them.
+// Work nobody has opened a pull request for, which the new pull request page suggests. That page takes the newest
+// branch and breaks ties by name, so this runs after the other branches and sorts before them.
 func (c *showcase) seedUnopenedBranch() error {
 	branch := "chore/" + c.st.area + "-notes"
 	if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, c.r.OwnerName, c.r.Name, "main", branch, "docs/notes/"+c.st.area+".md",
@@ -509,7 +508,7 @@ func (c *showcase) seedBoard() error {
 	return nil
 }
 
-// stored rereads the repository: the struct from Create predates the feature flags' column defaults.
+// Rereads the repository: the struct from Create predates the feature flags' column defaults.
 func (c *showcase) stored() (*model.Repository, error) {
 	return c.svcs.Repo.Get(c.ctx, c.r.OwnerName, c.r.Name)
 }
@@ -623,7 +622,7 @@ func (c *showcase) seedWiki() error {
 	return c.svcs.Code.WikiPageSetOrder(c.ctx, r.OwnerName, r.Name, order, c.owner.author)
 }
 
-// attachAssets is skipped without a storage backend, which only the seed's own tests leave out.
+// Skipped without a storage backend, which only the seed's own tests leave out.
 func (s *seeder) attachAssets(r *seedRepo, rel *model.Release) error {
 	for _, a := range []struct{ name, content string }{
 		{r.Name + "-" + rel.TagName + "-linux-amd64.txt", strings.Repeat("Demo build of "+r.Name+" "+rel.TagName+"\n", 400)},

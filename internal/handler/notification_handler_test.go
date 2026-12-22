@@ -1,7 +1,5 @@
 package handler_test
 
-// Integration tests for notification handler. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"encoding/json"
@@ -21,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newNotifHandler builds a Handler with only the Notification service and auth config.
 func newNotifHandler(db *sql.DB) *handler.Handler {
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
@@ -45,7 +42,6 @@ func newNotifHandler(db *sql.DB) *handler.Handler {
 	return handler.New(svc, cfg)
 }
 
-// notifRouter wraps notification handler methods in a chi.Mux.
 func notifRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Patch("/api/notifications/{id}/read", h.MarkNotificationRead)
@@ -54,12 +50,10 @@ func notifRouter(h *handler.Handler) *chi.Mux {
 	return r
 }
 
-// notifRouterWithAuth wraps the notification router in Auth middleware.
 func notifRouterWithAuth(h *handler.Handler) http.Handler {
 	return middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(notifRouter(h))
 }
 
-// seedNotification inserts a single unread notification for the given user and returns its ID.
 func seedNotification(t *testing.T, db *sql.DB, userID, actorID, repoID int64, ownerName, repoName string) int64 {
 	t.Helper()
 	ns := store.NewNotificationStore(db)
@@ -79,8 +73,6 @@ func seedNotification(t *testing.T, db *sql.DB, userID, actorID, repoID int64, o
 	return n.ID
 }
 
-// TestGetUnreadCount_NoAuth_401 verifies that GET /api/notifications/unread-count
-// returns HTTP 401 when no Authorization header is present.
 func TestGetUnreadCount_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newNotifHandler(db)
@@ -95,8 +87,6 @@ func TestGetUnreadCount_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestGetUnreadCount_Authenticated_ReturnsCount verifies that an authenticated request
-// returns HTTP 200 with a JSON object containing the "count" field.
 func TestGetUnreadCount_Authenticated_ReturnsCount(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -123,8 +113,6 @@ func TestGetUnreadCount_Authenticated_ReturnsCount(t *testing.T) {
 	}
 }
 
-// TestMarkAllNotificationsRead_NoAuth_401 verifies that POST /api/notifications/read-all
-// returns HTTP 401 when no Authorization header is present.
 func TestMarkAllNotificationsRead_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newNotifHandler(db)
@@ -139,8 +127,6 @@ func TestMarkAllNotificationsRead_NoAuth_401(t *testing.T) {
 	}
 }
 
-// TestMarkAllNotificationsRead_Authenticated_204 verifies that an authenticated POST
-// to /api/notifications/read-all marks all notifications read and returns HTTP 204.
 func TestMarkAllNotificationsRead_Authenticated_204(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

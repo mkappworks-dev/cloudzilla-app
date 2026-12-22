@@ -17,16 +17,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newTestRepoWithCommits initializes a bare repo at <root>/<owner>/<name>.git
-// and pushes a chain of commits with the given author times. Returns the
-// CodeService configured to read from `root`. Production code only ever sees
-// bare repos under ReposRoot, so this mirrors that exactly.
+// Production code only ever sees bare repos under ReposRoot, so this mirrors that exactly.
 func newTestRepoWithCommits(t *testing.T, owner, name string, times []time.Time) *CodeService {
 	t.Helper()
 	return newTestRepoWithCommitsBy(t, owner, name, "tester@example.com", times)
 }
 
-// newTestRepoWithCommitsBy is newTestRepoWithCommits with every commit authored by email.
 func newTestRepoWithCommitsBy(t *testing.T, owner, name, email string, times []time.Time) *CodeService {
 	t.Helper()
 	root := t.TempDir()
@@ -37,7 +33,6 @@ func newTestRepoWithCommitsBy(t *testing.T, owner, name, email string, times []t
 	}
 	testutil.InitBareRepo(t, bareDir)
 
-	// Non-bare working repo to author commits in, then push to the bare repo.
 	workDir := t.TempDir()
 	work, err := gogit.PlainInit(workDir, false)
 	if err != nil {
@@ -70,8 +65,7 @@ func newTestRepoWithCommitsBy(t *testing.T, owner, name, email string, times []t
 	}); err != nil {
 		t.Fatalf("create remote: %v", err)
 	}
-	// go-git defaults to master for PlainInit. Push both naming conventions
-	// so resolveRef("HEAD") can find a commit regardless.
+	// PlainInit defaults to master.
 	if err := work.Push(&gogit.PushOptions{
 		RemoteName: "bare",
 		RefSpecs:   []gitconfig.RefSpec{"refs/heads/master:refs/heads/master"},
@@ -79,8 +73,7 @@ func newTestRepoWithCommitsBy(t *testing.T, owner, name, email string, times []t
 		t.Fatalf("push: %v", err)
 	}
 
-	// Bare repos created via PlainInit have HEAD -> refs/heads/master already,
-	// but be explicit so the test doesn't depend on that default.
+	// PlainInit already points HEAD at master, but be explicit so the test doesn't depend on that default.
 	bare, err := gogit.PlainOpen(bareDir)
 	if err != nil {
 		t.Fatalf("open bare: %v", err)

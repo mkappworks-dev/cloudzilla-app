@@ -118,8 +118,8 @@ func TestGhostUserMigration_SeedsTheOnlyUserAndItCannotSignIn(t *testing.T) {
 	}
 }
 
-// Run again on a fresh schema with the migration's objects removed, as on an
-// install from before it where someone already holds the name.
+// Runs again with the migration's objects removed, as on an install from before it where someone already holds the
+// name.
 func TestGhostUserMigration_TakesAFreeNameWhenGhostIsHeld(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 	sql, err := os.ReadFile(ghostUserMigration)

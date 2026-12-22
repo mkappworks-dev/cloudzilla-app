@@ -29,7 +29,6 @@ type createWebhookRequest struct {
 	EmailCode string `json:"email_code"`
 }
 
-// webhookInput is a create-webhook request, whether the JSON API's or the settings dialog's HTMX form.
 type webhookInput struct {
 	url, secret, events string
 	confirm             service.Confirmation
@@ -57,7 +56,7 @@ func readWebhookInput(w http.ResponseWriter, r *http.Request) (webhookInput, boo
 	return in, true
 }
 
-// readWebhookEvents reads the event filter of an update request, answering 400 itself when it is invalid.
+// Answers 400 itself when the filter is invalid.
 func readWebhookEvents(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
@@ -278,7 +277,6 @@ func (h *Handler) ListWebhookDeliveries(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, deliveries)
 }
 
-// UpdateWebhook handles PATCH /api/repos/{owner}/{repo}/hooks/{id} — updates event filter.
 func (h *Handler) UpdateWebhook(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -325,7 +323,6 @@ func (h *Handler) UpdateWebhook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// RedeliverWebhook handles POST /api/repos/{owner}/{repo}/hooks/{id}/redeliver
 func (h *Handler) RedeliverWebhook(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

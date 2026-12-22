@@ -52,7 +52,6 @@ type APICommit struct {
 	Parents   []string  `json:"parents"`
 }
 
-// APIFileChange is one file of a commit or comparison, without its patch.
 type APIFileChange struct {
 	Filename         string `json:"filename"`
 	PreviousFilename string `json:"previous_filename,omitempty"`
@@ -150,7 +149,7 @@ func apiFileChanges(files []FileDiff) []APIFileChange {
 	return out
 }
 
-// APIBranches lists every branch by name, with the full commit SHA. Protected is left for the caller to fill.
+// Protected is left for the caller to fill.
 func (s *CodeService) APIBranches(ctx context.Context, owner, repoName, defaultBranch string) ([]APIBranch, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -200,8 +199,7 @@ func (s *CodeService) APITags(ctx context.Context, owner, repoName string) ([]AP
 	return tags, nil
 }
 
-// APICommits returns one page of the log from ref, newest committer date first, limited to commits that touch path
-// when it is set. hasNext reports whether a commit follows the page.
+// path, when set, limits the log to commits that touch it.
 func (s *CodeService) APICommits(ctx context.Context, owner, repoName, ref, path string, page, perPage int) (commits []APICommit, hasNext bool, err error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
@@ -322,8 +320,7 @@ func (s *CodeService) APICompare(ctx context.Context, owner, repoName, headOwner
 	return out, nil
 }
 
-// APIContents reads path at ref: an *APIFile or an *APIDir. A file over maxInline comes back with its metadata only
-// (Encoding "none", no Content) and is never read.
+// A file over maxInline comes back with its metadata only (Encoding "none", no Content) and is never read.
 func (s *CodeService) APIContents(ctx context.Context, owner, repoName, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

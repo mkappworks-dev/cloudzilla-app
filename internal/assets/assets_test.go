@@ -22,8 +22,6 @@ var appJS = strings.Repeat("console.log('cloudzilla');\n", 100)
 // The first 16 hex digits of sha256(appJS).
 const appJSHash = "ad71a82d6e3c3fec"
 
-// newSet builds the hashing Set the release build serves from. Under the dev
-// tag New answers with a dev Set instead, so those cases have nothing to say.
 func newSet(t *testing.T) assets.Set {
 	t.Helper()
 	if newIsDev {
@@ -58,8 +56,7 @@ func TestURL(t *testing.T) {
 	}
 }
 
-// During an upgrade an old instance can still be asked for the new hash, so
-// only the hash of the bytes being served earns a year-long cache.
+// During an upgrade an old instance can still be asked for the new hash.
 func TestServeHTTP_CachesOnlyTheCurrentVersionForever(t *testing.T) {
 	set := newSet(t)
 	for target, want := range map[string]string{
@@ -126,7 +123,6 @@ func TestServeHTTP_UncompressedUnlessGzipAccepted(t *testing.T) {
 	}
 }
 
-// A range of a gzip response must index the gzip bytes, not the original file.
 func TestServeHTTP_RangeOfGzipBody(t *testing.T) {
 	set := newSet(t)
 	full := get(set, "/static/app.js", map[string]string{"Accept-Encoding": "gzip"}).Body.Bytes()
@@ -151,9 +147,6 @@ func TestServeHTTP_ServesOnlyFiles(t *testing.T) {
 	}
 }
 
-// Tests elsewhere clear the default in their cleanup, so the package-level URL
-// has to survive it: Set is an interface, and a nil one stored inside a non-nil
-// wrapper would pass a plain nil check and panic on the next call.
 func TestSetDefault_NilClearsTheDefault(t *testing.T) {
 	assets.SetDefault(newSet(t))
 	if got, want := assets.URL("/static/app.js"), "/static/app.js?v="+appJSHash; got != want {
@@ -167,9 +160,7 @@ func TestSetDefault_NilClearsTheDefault(t *testing.T) {
 	}
 }
 
-// A dev Set reads the working tree, so every answer has to come from the file
-// as it is now. A real temp dir, not fstest.MapFS, because these cases turn on
-// writes that land after the Set exists.
+// A real temp dir, not fstest.MapFS, because these cases turn on writes that land after the Set exists.
 
 func newDevSet(t *testing.T) (assets.Set, string) {
 	t.Helper()
@@ -188,8 +179,7 @@ func writeFile(t *testing.T, dir, name, body string) {
 	}
 }
 
-// The dev build tag is the only thing that puts a dev Set into a binary, and
-// the cases above reach NewDev directly, so this is what covers the wiring.
+// The other dev cases reach NewDev directly, so this is what covers the build-tag wiring.
 func TestNew_FollowsTheBuildTag(t *testing.T) {
 	dir := t.TempDir()
 	set, err := assets.New(os.DirFS(dir))
@@ -216,8 +206,7 @@ func TestNewDev_URLFollowsTheFileOnDisk(t *testing.T) {
 	}
 }
 
-// countingFS counts the reads that reach the filesystem. It answers Stat
-// itself, so fs.Stat can't fall back to Open and inflate the count.
+// Answers Stat itself, so fs.Stat can't fall back to Open and inflate the count.
 type countingFS struct {
 	dir   fs.FS
 	opens int
@@ -226,8 +215,6 @@ type countingFS struct {
 func (c *countingFS) Open(name string) (fs.File, error)     { c.opens++; return c.dir.Open(name) }
 func (c *countingFS) Stat(name string) (fs.FileInfo, error) { return fs.Stat(c.dir, name) }
 
-// The layout asks for eight assets per page render, one of them a 5.3 MB
-// mermaid bundle, so hashing an unchanged file again is 2.5ms of pure waste.
 func TestNewDev_ReadsTheFileAgainOnlyAfterAnEdit(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "app.js", appJS)
@@ -268,8 +255,6 @@ func TestNewDev_ServesAFileCreatedAfterTheSet(t *testing.T) {
 	}
 }
 
-// The release path memoizes the gzip body per file in a sync.Once, which would
-// pin one edit for the rest of the session, so dev never gzips.
 func TestNewDev_RevalidatesAndNeverGzips(t *testing.T) {
 	set, _ := newDevSet(t)
 	rr := get(set, "/static/app.js", map[string]string{"Accept-Encoding": "gzip"})
@@ -287,8 +272,6 @@ func TestNewDev_RevalidatesAndNeverGzips(t *testing.T) {
 	}
 }
 
-// Each save refreshes the page, and no-store would re-send every asset on each
-// one — including a 5.3 MB mermaid bundle, re-parsed every time.
 func TestNewDev_UnchangedFileRevalidatesTo304(t *testing.T) {
 	set, dir := newDevSet(t)
 	etag := get(set, "/static/app.js", nil).Header().Get("ETag")
@@ -304,8 +287,6 @@ func TestNewDev_UnchangedFileRevalidatesTo304(t *testing.T) {
 		t.Errorf("304 carried %d bytes of body", rr.Body.Len())
 	}
 
-	// After an edit the same validator must no longer match, or the browser
-	// would keep showing the previous stylesheet.
 	writeFile(t, dir, "static/app.js", appJS+"console.log('edited');\n")
 	rr = get(set, "/static/app.js", map[string]string{"If-None-Match": etag})
 	if rr.Code != http.StatusOK {

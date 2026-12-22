@@ -15,8 +15,7 @@ var (
 	ErrVerificationCooldown = errors.New("a verification email was sent too recently")
 )
 
-// EmailVerificationStore keeps email verification tokens by their SHA-256.
-// Methods that touch both tables lock the users row first, so they cannot
+// Tokens are kept by their SHA-256. Methods that touch both tables lock the users row first, so they cannot
 // deadlock with UserStore.UpdateProfile.
 type EmailVerificationStore struct {
 	db *sql.DB
@@ -26,10 +25,8 @@ func NewEmailVerificationStore(database *sql.DB) *EmailVerificationStore {
 	return &EmailVerificationStore{db: database}
 }
 
-// Issue makes tokenHash the user's only live token, bound to their current
-// email, and returns that email and the username. The cooldown counts every
-// link to the address as well as the user's own, so recreating the account or
-// moving the address to another one doesn't reset it.
+// Replaces any live token the user had. The cooldown counts every link to the address as well as the user's own,
+// so recreating the account or moving the address to another one doesn't reset it.
 func (s *EmailVerificationStore) Issue(ctx context.Context, userID int64, tokenHash string, ttl, cooldown time.Duration) (email, username string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -85,7 +82,6 @@ func (s *EmailVerificationStore) Issue(ctx context.Context, userID int64, tokenH
 	return email, username, nil
 }
 
-// Lookup reports what consuming tokenHash now would do, without consuming it.
 func (s *EmailVerificationStore) Lookup(ctx context.Context, tokenHash string) (model.EmailVerificationLink, error) {
 	var expired, used, emailMatches bool
 	var link model.EmailVerificationLink
@@ -108,7 +104,7 @@ func (s *EmailVerificationStore) Lookup(ctx context.Context, tokenHash string) (
 	return link, nil
 }
 
-// LinkPending reports whether userID holds a live link for their current address.
+// The link must be for the user's current address.
 func (s *EmailVerificationStore) LinkPending(ctx context.Context, userID int64) (bool, error) {
 	var pending bool
 	err := s.db.QueryRowContext(ctx,
@@ -132,8 +128,7 @@ func tokenState(expired, used, emailMatches bool) model.EmailVerificationState {
 	return model.EmailVerificationPending
 }
 
-// Consume verifies the token's user and spends every live token they hold.
-// The user is returned only when the result is EmailVerificationVerified.
+// Spends every live token the user holds. The user is returned only when the result is EmailVerificationVerified.
 func (s *EmailVerificationStore) Consume(ctx context.Context, tokenHash string) (model.EmailVerificationState, *model.User, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

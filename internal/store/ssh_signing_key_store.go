@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SSHSigningKeyStore provides database operations for SSH keys that sign commits.
 type SSHSigningKeyStore struct{ db *sql.DB }
 
 func NewSSHSigningKeyStore(db *sql.DB) *SSHSigningKeyStore { return &SSHSigningKeyStore{db: db} }
@@ -36,7 +35,7 @@ func (s *SSHSigningKeyStore) Create(ctx context.Context, key *model.SSHSigningKe
 	return nil
 }
 
-// FindByFingerprint returns the key with that SHA256 fingerprint whoever owns it, or nil.
+// The key whoever owns it, or nil.
 func (s *SSHSigningKeyStore) FindByFingerprint(ctx context.Context, fingerprint string) (*model.SSHSigningKey, error) {
 	k, err := scanSSHSigningKey(s.db.QueryRowContext(ctx,
 		`SELECT `+sshSigningKeyColumns+` FROM ssh_signing_keys WHERE fingerprint = $1`, fingerprint))
@@ -49,8 +48,7 @@ func (s *SSHSigningKeyStore) FindByFingerprint(ctx context.Context, fingerprint 
 	return &k, nil
 }
 
-// ListByUser returns userID's keys, newest first. Removed keys come back only with includeRemoved; a revoked key
-// always does.
+// Removed keys come back only with includeRemoved; a revoked key always does.
 func (s *SSHSigningKeyStore) ListByUser(ctx context.Context, userID int64, includeRemoved bool) ([]model.SSHSigningKey, error) {
 	filter := ""
 	if !includeRemoved {
@@ -73,20 +71,19 @@ func (s *SSHSigningKeyStore) ListByUser(ctx context.Context, userID int64, inclu
 	return keys, rows.Err()
 }
 
-// Remove soft-deletes userID's key from now on; false means no such key of theirs. Removing twice keeps the first date.
+// False means userID has no such key. Removing twice keeps the first date.
 func (s *SSHSigningKeyStore) Remove(ctx context.Context, keyID, userID int64) (bool, error) {
 	return execOwned(ctx, s.db, "ssh signing key remove",
 		`UPDATE ssh_signing_keys SET removed_at = COALESCE(removed_at, NOW()) WHERE id = $1 AND user_id = $2`, keyID, userID)
 }
 
-// Revoke marks userID's key compromised; false means no such key of theirs.
+// False means userID has no such key.
 func (s *SSHSigningKeyStore) Revoke(ctx context.Context, keyID, userID int64) (bool, error) {
 	return execOwned(ctx, s.db, "ssh signing key revoke",
 		`UPDATE ssh_signing_keys SET revoked_at = COALESCE(revoked_at, NOW()) WHERE id = $1 AND user_id = $2`, keyID, userID)
 }
 
-// Restore re-activates userID's removed key. found is false when userID has no such key; revoked when it is revoked
-// and so stays as it is.
+// found is false when userID has no such key; revoked when it is revoked and so stays as it is.
 func (s *SSHSigningKeyStore) Restore(ctx context.Context, keyID, userID int64) (found, revoked bool, err error) {
 	ok, err := execOwned(ctx, s.db, "ssh signing key restore",
 		`UPDATE ssh_signing_keys SET removed_at = NULL WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, keyID, userID)

@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// LabelService manages repository labels and their assignment to issues and PRs.
 type LabelService struct {
 	labels      *store.LabelStore
 	repos       *store.RepoStore
@@ -17,7 +16,6 @@ type LabelService struct {
 	discussions *store.DiscussionStore
 }
 
-// NewLabelService creates a LabelService backed by the given stores.
 func NewLabelService(labels *store.LabelStore, repos *store.RepoStore, issues *store.IssueStore, pulls *store.PullStore, discussions *store.DiscussionStore) *LabelService {
 	return &LabelService{labels: labels, repos: repos, issues: issues, pulls: pulls, discussions: discussions}
 }

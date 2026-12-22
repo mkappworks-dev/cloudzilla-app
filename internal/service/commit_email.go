@@ -87,8 +87,7 @@ func userByAuthorEmail(ctx context.Context, users *store.UserStore, email string
 	return u, err
 }
 
-// ResolveCommitAuthors maps each address in emails to the username of the account it belongs to. Addresses that
-// resolve to nobody are left out.
+// Addresses that resolve to nobody are left out.
 func (s *UserService) ResolveCommitAuthors(ctx context.Context, emails []string) (map[string]string, error) {
 	out := make(map[string]string, len(emails))
 	for _, email := range emails {

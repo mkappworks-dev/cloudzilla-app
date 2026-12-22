@@ -19,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// pushRemote is a bare repo served over smart HTTP that accepts pushes.
 type pushRemote struct {
 	git *gogit.Repository
 	url string

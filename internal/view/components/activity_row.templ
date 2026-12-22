@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// CommitLine is one commit shown in a push activity row.
 type CommitLine struct {
 	SHA     string
 	Message string
@@ -17,9 +16,9 @@ type ActivityRowData struct {
 	Actor       string
 	RepoName    string // "owner/repo"
 	Ref         string // "#341" — inline on line 1; empty for star/fork/member/push
-	RefURL      string // link target for Ref
+	RefURL      string
 	Title       string // line-2 subject text; empty when unavailable
-	When        string // pre-formatted relative
+	When        string
 	Branch      string       // push: branch name
 	Commits     []CommitLine // push: up to 3 commit summaries
 	CommitTotal int          // push: total commits in the push

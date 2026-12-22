@@ -15,7 +15,6 @@ type orgRepoOwners struct {
 	repo                 *model.Repository
 }
 
-// orgRepoByCreator has one of two org owners create a private org repo.
 func (e repoDirsEnv) orgRepoByCreator(t *testing.T, name string) orgRepoOwners {
 	t.Helper()
 	ctx := context.Background()

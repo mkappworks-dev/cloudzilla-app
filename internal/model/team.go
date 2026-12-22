@@ -17,7 +17,6 @@ type TeamMember struct {
 	Username string `db:"username" json:"username"`
 }
 
-// TeamRepoGrant is a team's role on one repository of its organization.
 type TeamRepoGrant struct {
 	TeamID   int64  `json:"team_id"`
 	TeamName string `json:"team"`

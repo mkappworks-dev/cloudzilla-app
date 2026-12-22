@@ -183,7 +183,6 @@ func TestLanguageService_TopLanguageFor(t *testing.T) {
 		t.Errorf("top language: want Go, got %q", top)
 	}
 
-	// Empty repo (no detected code) → "" with nil error.
 	emptyFiles := map[string]string{
 		"README.md": "just docs\n",
 	}

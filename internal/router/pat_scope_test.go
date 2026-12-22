@@ -1,8 +1,5 @@
 package router_test
 
-// Integration tests for personal access token scope enforcement through the real
-// route table. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"net/http"
@@ -24,8 +21,7 @@ func mintPAT(t *testing.T, svc *service.Services, userID int64, scopes ...string
 	return raw
 }
 
-// seedPrivateRepo creates a private repo on disk and in the database, so only a
-// request carrying its owner's identity can read it.
+// Private, so only a request carrying its owner's identity can read it.
 func seedPrivateRepo(t *testing.T, svc *service.Services, userID int64, username, suffix string) string {
 	t.Helper()
 	name := "patrepo_" + suffix

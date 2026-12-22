@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for PullService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"testing"
@@ -13,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newPullSvc builds a PullService backed by the test database, seeding an owner and repo.
-// Returns the service, ownerID, ownerName, and repoName.
 func newPullSvc(t *testing.T) (*service.PullService, int64, string, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -28,8 +24,6 @@ func newPullSvc(t *testing.T) (*service.PullService, int64, string, string) {
 	return svc, ownerID, ownerName, repoName
 }
 
-// TestPullService_Create_AssignsID verifies that Create inserts a PR with a non-zero ID
-// and the correct initial state (open).
 func TestPullService_Create_AssignsID(t *testing.T) {
 	svc, ownerID, ownerName, repoName := newPullSvc(t)
 
@@ -46,8 +40,6 @@ func TestPullService_Create_AssignsID(t *testing.T) {
 	}
 }
 
-// TestPullService_Create_DraftPR verifies that a PR created with isDraft=true
-// is stored as a draft.
 func TestPullService_Create_DraftPR(t *testing.T) {
 	svc, ownerID, ownerName, repoName := newPullSvc(t)
 
@@ -61,8 +53,6 @@ func TestPullService_Create_DraftPR(t *testing.T) {
 	}
 }
 
-// TestPullService_Create_UnknownRepo_Error verifies that Create returns an error
-// when the repository does not exist.
 func TestPullService_Create_UnknownRepo_Error(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -77,8 +67,6 @@ func TestPullService_Create_UnknownRepo_Error(t *testing.T) {
 	}
 }
 
-// TestPullService_List_ReturnsCreatedPR verifies that List returns PRs that were
-// previously created in the repository.
 func TestPullService_List_ReturnsCreatedPR(t *testing.T) {
 	svc, ownerID, ownerName, repoName := newPullSvc(t)
 
@@ -97,8 +85,6 @@ func TestPullService_List_ReturnsCreatedPR(t *testing.T) {
 	}
 }
 
-// TestPullService_SetState_Close verifies that SetState transitions a PR from open to closed
-// and the returned PR reflects the new state.
 func TestPullService_SetState_Close(t *testing.T) {
 	svc, ownerID, ownerName, repoName := newPullSvc(t)
 
@@ -117,8 +103,6 @@ func TestPullService_SetState_Close(t *testing.T) {
 	}
 }
 
-// TestPullService_SetState_MergedCannotBeUpdated verifies that attempting to change
-// the state of an already-merged PR returns an error (merged state is final).
 func TestPullService_SetState_MergedCannotBeUpdated(t *testing.T) {
 	svc, ownerID, ownerName, repoName := newPullSvc(t)
 
@@ -128,12 +112,10 @@ func TestPullService_SetState_MergedCannotBeUpdated(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	// Mark as merged directly.
 	if _, err := svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateMerged); err != nil {
 		t.Fatalf("SetState merged: %v", err)
 	}
 
-	// Attempting to re-open a merged PR must fail.
 	_, err = svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateOpen)
 	if err == nil {
 		t.Error("SetState must fail when PR is already merged")

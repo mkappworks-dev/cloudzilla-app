@@ -47,7 +47,6 @@ const (
 	defaultDeviceName  = "cz CLI"
 )
 
-// DeviceCode is what a client gets when it asks to log in.
 type DeviceCode struct {
 	DeviceCode string
 	UserCode   string
@@ -55,7 +54,7 @@ type DeviceCode struct {
 	Interval   int
 }
 
-// DeviceToken is the result of a successful poll; AccessToken is shown once.
+// AccessToken is shown once.
 type DeviceToken struct {
 	AccessToken string
 	Scopes      []string
@@ -79,7 +78,6 @@ func NewDeviceGrantService(grants *store.DeviceGrantStore, tokens *store.AccessT
 
 func (s *DeviceGrantService) WithEmail(e *EmailService) *DeviceGrantService { s.email = e; return s }
 
-// NotifyApproved mails userID that a device login was approved on their account.
 func (s *DeviceGrantService) NotifyApproved(userID int64, deviceName, ip string, scopes []string) {
 	if s.email == nil {
 		return
@@ -104,11 +102,9 @@ func (s *DeviceGrantService) NotifyApproved(userID int64, deviceName, ip string,
 	})
 }
 
-// SetClock replaces the time source, for tests.
 func (s *DeviceGrantService) SetClock(now func() time.Time) { s.now = now }
 
-// Create starts a login for the client at ip. Scopes default to repo:write; repo:admin and
-// unknown scopes are ErrInvalidScope.
+// Scopes default to repo:write; repo:admin and unknown scopes are ErrInvalidScope.
 func (s *DeviceGrantService) Create(ctx context.Context, ip string, scopes []string, deviceName string) (*DeviceCode, error) {
 	if len(scopes) == 0 {
 		scopes = []string{model.ScopeRepoWrite}
@@ -159,7 +155,7 @@ func (s *DeviceGrantService) Create(ctx context.Context, ip string, scopes []str
 	}, nil
 }
 
-// Poll answers the client's token request: a poll error, or the token on the first poll after approval.
+// The token is returned only on the first poll after approval.
 func (s *DeviceGrantService) Poll(ctx context.Context, deviceCode string) (*DeviceToken, error) {
 	now := s.now()
 	hash := hashDeviceCode(deviceCode)
@@ -206,7 +202,6 @@ func (s *DeviceGrantService) Poll(ctx context.Context, deviceCode string) (*Devi
 	return &DeviceToken{AccessToken: raw, Scopes: g.Scopes, UserID: userID, TokenName: name}, nil
 }
 
-// Lookup returns the pending grant for a code as the user typed it.
 func (s *DeviceGrantService) Lookup(ctx context.Context, userCode string) (*model.DeviceGrant, error) {
 	code, ok := normalizeUserCode(userCode)
 	if !ok {

@@ -13,13 +13,11 @@ import (
 
 var ErrOrgNameTaken = errors.New("name already taken")
 
-// ErrLastOrgOwner: an org with no owner can be neither managed nor deleted.
+// An org with no owner can be neither managed nor deleted.
 var ErrLastOrgOwner = errors.New("organization would have no owner")
 
-// OrgStore provides database operations for organizations and their membership.
 type OrgStore struct{ db *sql.DB }
 
-// NewOrgStore creates an OrgStore backed by the given database.
 func NewOrgStore(db *sql.DB) *OrgStore { return &OrgStore{db: db} }
 
 func (s *OrgStore) Create(ctx context.Context, o *model.Organization) error {
@@ -80,15 +78,12 @@ func (s *OrgStore) UpdateRepoDefaults(ctx context.Context, id int64, visibility,
 	return nil
 }
 
-// ErrOrgHasRepos: the org_id cascade would silently wipe every live repo,
-// issue, PR and comment of the org.
+// The org_id cascade would silently wipe every live repo, issue, PR and comment of the org.
 var ErrOrgHasRepos = errors.New("organization still has repositories")
 
-// Delete removes an org with no live repos and returns its soft-deleted ones,
-// whose rows the cascade drops. The org row lock holds off a repo created or
-// transferred into the org (their FK checks need that row) until the check
-// below has seen it; the repo row locks do the same for a restore. avatarKey is
-// read under the same lock.
+// Returns the org's soft-deleted repos, whose rows the cascade drops. The org row lock holds off a repo created or
+// transferred into the org (their FK checks need that row) until the check below has seen it; the repo row locks
+// do the same for a restore. avatarKey is read under the same lock.
 func (s *OrgStore) Delete(ctx context.Context, id int64) (deleted []model.Repository, avatarKey string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -134,7 +129,6 @@ func (s *OrgStore) Delete(ctx context.Context, id int64) (deleted []model.Reposi
 	return deleted, avatarKey, nil
 }
 
-// UpdateProfile returns sql.ErrNoRows when no row matches id.
 func (s *OrgStore) UpdateProfile(ctx context.Context, id int64, displayName, description, website, location, contactEmail string) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE organizations
@@ -168,8 +162,7 @@ func (s *OrgStore) AddMember(ctx context.Context, orgID, userID int64, role mode
 	return nil
 }
 
-// SetOwner makes userID an owner, adding them if they aren't a member. It
-// can't drop an owner, so it needs no last-owner check.
+// Adds userID if they aren't a member. It can't drop an owner, so it needs no last-owner check.
 func (s *OrgStore) SetOwner(ctx context.Context, orgID, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner')
@@ -189,10 +182,9 @@ func (s *OrgStore) RemoveMember(ctx context.Context, orgID, userID int64) error 
 		 DELETE FROM org_members WHERE org_id = $1 AND user_id = $2`)
 }
 
-// changeMember applies change with the org row locked, refusing one that takes
-// away the last owner. UserStore.DeleteWithOwnedRepos takes the same lock, so
-// two owners leaving, being demoted or deleting their accounts at once cannot
-// each count the other as the one who stays.
+// Locks the org row and refuses a change that takes away the last owner. UserStore.DeleteWithOwnedRepos takes the
+// same lock, so two owners leaving, being demoted or deleting their accounts at once cannot each count the other
+// as the one who stays.
 func (s *OrgStore) changeMember(ctx context.Context, orgID, userID int64, dropsOwner bool, change string, args ...any) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -243,8 +235,7 @@ func (s *OrgStore) ListMembers(ctx context.Context, orgID int64) ([]model.OrgMem
 	return s.SearchMembers(ctx, orgID, "", "")
 }
 
-// SearchMembers lists the members whose username or display name contains q, in any case, holding role; an empty q
-// or role doesn't filter. The leading wildcard can't use an index; an org's members are few.
+// An empty q or role doesn't filter. The leading wildcard can't use an index; an org's members are few.
 func (s *OrgStore) SearchMembers(ctx context.Context, orgID int64, q string, role model.OrgRole) ([]model.OrgMember, error) {
 	where := []string{"om.org_id = $1"}
 	args := []any{orgID}
@@ -317,7 +308,6 @@ func (s *OrgStore) ListByMember(ctx context.Context, userID int64) ([]model.Orga
 	return orgs, rows.Err()
 }
 
-// ListNames returns every organization's name, alphabetically.
 func (s *OrgStore) ListNames(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT name FROM organizations ORDER BY name`)
 	if err != nil {
@@ -335,8 +325,7 @@ func (s *OrgStore) ListNames(ctx context.Context) ([]string, error) {
 	return names, rows.Err()
 }
 
-// SwapAvatarKey sets the org's avatar key and returns the one it replaced,
-// read under the row lock. It returns sql.ErrNoRows when the org doesn't exist.
+// Returns the key it replaced, read under the row lock.
 func (s *OrgStore) SwapAvatarKey(ctx context.Context, orgID int64, key string) (string, error) {
 	var old string
 	err := s.db.QueryRowContext(ctx,
@@ -351,13 +340,12 @@ func (s *OrgStore) SwapAvatarKey(ctx context.Context, orgID int64, key string) (
 	return old, nil
 }
 
-// ErrOrgChanged: the org's name is no longer the one the caller read.
+// The org's name is no longer the one the caller read.
 var ErrOrgChanged = errors.New("organization changed since it was read")
 
-// Rename gives the org row newName and leaves oldName as an alias. The org row
-// lock serializes two renames of one org; the owner-name trigger lets the
-// update fail for a user's name and drops any alias at newName. The text names
-// kept in events and notifications follow, as for a repository rename.
+// Leaves oldName as an alias. The org row lock serializes two renames of one org; the owner-name trigger lets the
+// update fail for a user's name and drops any alias at newName. The text names kept in events and notifications
+// follow, as for a repository rename.
 func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -410,7 +398,7 @@ func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string
 	return tx.Commit()
 }
 
-// ResolveAlias returns the org that used to be called name, or sql.ErrNoRows.
+// name is one the org used to have; an unknown one is sql.ErrNoRows.
 func (s *OrgStore) ResolveAlias(ctx context.Context, name string) (*model.Organization, error) {
 	var id int64
 	if err := s.db.QueryRowContext(ctx, `SELECT org_id FROM org_aliases WHERE lower(name) = lower($1)`, name).Scan(&id); err != nil {

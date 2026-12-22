@@ -53,7 +53,7 @@ var shortcutGroups = []shortcutGroup{
 	}},
 }
 
-// shortcutsDialog lists the keyboard shortcuts; shortcuts.js opens it on "?" and on any [data-shortcuts-open].
+// shortcuts.js opens it on "?" and on any [data-shortcuts-open].
 func shortcutsDialog(base view.BasePage) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

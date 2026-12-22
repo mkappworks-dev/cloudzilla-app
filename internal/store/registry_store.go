@@ -8,15 +8,13 @@ import (
 	"time"
 )
 
-// RegistryStore persists registry blobs, manifests, tags and upload sessions.
 type RegistryStore struct{ db *sql.DB }
 
 func NewRegistryStore(db *sql.DB) *RegistryStore { return &RegistryStore{db: db} }
 
-// ownerClause matches a package's path owner; $1 is the user id and $2 the organization id, one of them zero.
+// $1 is the user id and $2 the organization id, one of them zero.
 const ownerClause = `(($1 <> 0 AND p.owner_user_id = $1) OR ($2 <> 0 AND p.owner_org_id = $2))`
 
-// LinkedPackage returns the id and Repository of the container package linked at the path, or sql.ErrNoRows.
 func (s *RegistryStore) LinkedPackage(ctx context.Context, owner PathOwner, name string) (id, repoID int64, err error) {
 	err = s.db.QueryRowContext(ctx, `SELECT p.id, p.repo_id FROM packages p
 		WHERE p.type = 'container' AND p.name = $3 AND p.repo_id IS NOT NULL AND `+ownerClause,
@@ -27,7 +25,6 @@ func (s *RegistryStore) LinkedPackage(ctx context.Context, owner PathOwner, name
 	return id, repoID, nil
 }
 
-// PendingPackage returns creatorID's unexpired pending package at the path, or sql.ErrNoRows.
 func (s *RegistryStore) PendingPackage(ctx context.Context, owner PathOwner, name string, creatorID int64, now time.Time) (int64, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx, `SELECT p.id FROM packages p
@@ -39,7 +36,6 @@ func (s *RegistryStore) PendingPackage(ctx context.Context, owner PathOwner, nam
 	return id, nil
 }
 
-// CountPending is how many unexpired pending packages creatorID holds.
 func (s *RegistryStore) CountPending(ctx context.Context, creatorID int64, now time.Time) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM packages
@@ -50,8 +46,8 @@ func (s *RegistryStore) CountPending(ctx context.Context, creatorID int64, now t
 	return n, nil
 }
 
-// DeleteExpiredPending removes creatorID's expired pending package at the path, which would otherwise hold the
-// unique name, and returns the spool files of its sessions for the caller to delete.
+// An expired pending package would otherwise hold the unique name. Returns the spool files of its sessions for the
+// caller to delete.
 func (s *RegistryStore) DeleteExpiredPending(ctx context.Context, owner PathOwner, name string, creatorID int64, now time.Time) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		WITH gone AS (
@@ -75,8 +71,7 @@ func (s *RegistryStore) DeleteExpiredPending(ctx context.Context, owner PathOwne
 	return paths, rows.Err()
 }
 
-// CreatePending inserts a pending package and returns its id; a concurrent insert of the same key returns
-// ErrPendingExists.
+// A concurrent insert of the same key returns ErrPendingExists.
 func (s *RegistryStore) CreatePending(ctx context.Context, owner PathOwner, name string, creatorID int64, expires time.Time) (int64, error) {
 	var userID, orgID any
 	if owner.OrgID != 0 {
@@ -96,10 +91,10 @@ func (s *RegistryStore) CreatePending(ctx context.Context, owner PathOwner, name
 	return id, nil
 }
 
-// ErrPendingExists is a pending package that another request created first.
+// Another request created the pending package first.
 var ErrPendingExists = errors.New("pending package exists")
 
-// UploadSession is one open blob upload; Bytes is how much of the spool file is committed to it.
+// Bytes is how much of the spool file is committed to the session.
 type UploadSession struct {
 	ID        string
 	PackageID int64
@@ -107,7 +102,7 @@ type UploadSession struct {
 	Bytes     int64
 	TempPath  string
 	CreatedAt time.Time
-	// PendingExpiresAt is set while the session's package is still pending.
+	// Set while the session's package is still pending.
 	PendingExpiresAt *time.Time
 }
 
@@ -120,7 +115,6 @@ func (s *RegistryStore) CreateSession(ctx context.Context, sess UploadSession) e
 	return nil
 }
 
-// Session returns the session with id, or sql.ErrNoRows.
 func (s *RegistryStore) Session(ctx context.Context, id string) (*UploadSession, error) {
 	var u UploadSession
 	err := s.db.QueryRowContext(ctx, `SELECT u.id, u.package_id, u.user_id, u.bytes, u.temp_path, u.created_at,
@@ -147,7 +141,7 @@ func (s *RegistryStore) DeleteSession(ctx context.Context, id string) error {
 	return nil
 }
 
-// DeleteAllSessions drops every session; the spool they point into is gone after a restart.
+// The spool the sessions point into is gone after a restart.
 func (s *RegistryStore) DeleteAllSessions(ctx context.Context) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM package_upload_sessions`); err != nil {
 		return fmt.Errorf("delete upload sessions: %w", err)
@@ -155,7 +149,6 @@ func (s *RegistryStore) DeleteAllSessions(ctx context.Context) error {
 	return nil
 }
 
-// OpenSessions is the number of sessions userID started at or after notBefore and the bytes they hold.
 func (s *RegistryStore) OpenSessions(ctx context.Context, userID int64, notBefore time.Time) (count int, bytes int64, err error) {
 	err = s.db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM package_upload_sessions
 		WHERE user_id = $1 AND created_at >= $2`, userID, notBefore).Scan(&count, &bytes)
@@ -165,7 +158,6 @@ func (s *RegistryStore) OpenSessions(ctx context.Context, userID int64, notBefor
 	return count, bytes, nil
 }
 
-// BlobSize is the size of the blob packageID links at digest, or sql.ErrNoRows.
 func (s *RegistryStore) BlobSize(ctx context.Context, packageID int64, digest string) (int64, error) {
 	var size int64
 	err := s.db.QueryRowContext(ctx, `SELECT b.size FROM package_blobs pb JOIN registry_blobs b ON b.digest = pb.digest
@@ -176,8 +168,8 @@ func (s *RegistryStore) BlobSize(ctx context.Context, packageID int64, digest st
 	return size, nil
 }
 
-// LinkExistingBlob links a blob whose row exists, holding FOR SHARE on that row so the sweep cannot delete the
-// object before the link commits. It reports false when there is no row.
+// Holds FOR SHARE on the blob row so the sweep cannot delete the object before the link commits. False means there is
+// no row.
 func (s *RegistryStore) LinkExistingBlob(ctx context.Context, packageID int64, digest string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -198,7 +190,6 @@ func (s *RegistryStore) LinkExistingBlob(ctx context.Context, packageID int64, d
 	return true, tx.Commit()
 }
 
-// InsertAndLinkBlob records a blob whose object is already stored and links it.
 func (s *RegistryStore) InsertAndLinkBlob(ctx context.Context, packageID int64, digest string, size int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -217,7 +208,7 @@ func (s *RegistryStore) InsertAndLinkBlob(ctx context.Context, packageID int64, 
 	return tx.Commit()
 }
 
-// linkBlob restarts the link's grace on a repeat, so the sweep can't take it from a push that is about to name it.
+// Restarts the link's grace on a repeat, so the sweep can't take it from a push that is about to name it.
 func linkBlob(ctx context.Context, tx *sql.Tx, packageID int64, digest string) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO package_blobs (package_id, digest) VALUES ($1, $2) ON CONFLICT (package_id, digest) DO UPDATE SET created_at = NOW()`, packageID, digest); err != nil {
 		return fmt.Errorf("link blob: %w", err)
@@ -228,7 +219,7 @@ func linkBlob(ctx context.Context, tx *sql.Tx, packageID int64, digest string) e
 	return nil
 }
 
-// CopyBlobLink links the blob fromPackage holds into toPackage. It reports false when fromPackage has no link.
+// False means fromPackage has no link.
 func (s *RegistryStore) CopyBlobLink(ctx context.Context, fromPackage, toPackage int64, digest string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -250,7 +241,6 @@ func (s *RegistryStore) CopyBlobLink(ctx context.Context, fromPackage, toPackage
 	return true, tx.Commit()
 }
 
-// PackageRepo is the Repository a linked package belongs to.
 func (s *RegistryStore) PackageRepo(ctx context.Context, packageID int64) (int64, error) {
 	var repoID int64
 	if err := s.db.QueryRowContext(ctx, `SELECT repo_id FROM packages WHERE id = $1 AND repo_id IS NOT NULL`, packageID).Scan(&repoID); err != nil {

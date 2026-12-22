@@ -71,7 +71,6 @@ templ diffExpandButton(e view.DiffExpander, dir, label, width string) {
 	</button>
 }
 
-// DiffExpansion is the rows one expand click swaps in for its expander row.
 templ DiffExpansion(data view.DiffExpansion) {
 	if data.Above != nil {
 		@DiffExpanderRow(*data.Above)

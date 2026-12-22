@@ -1,4 +1,3 @@
-// Package concurrency holds shared goroutine primitives so handler, ssh, and cmd-server can use one implementation.
 package concurrency
 
 import (
@@ -17,8 +16,7 @@ var tracked struct {
 	idle    []chan struct{}
 }
 
-// Go runs fn in a new goroutine with panic recovery; a panicking fire-and-forget side-effect must not kill the process.
-// Wait waits for it.
+// Recovers panics: a panicking fire-and-forget side effect must not kill the process.
 func Go(label string, fn func()) {
 	tracked.Lock()
 	tracked.running++
@@ -46,7 +44,6 @@ func finish() {
 	}
 }
 
-// Wait blocks until every goroutine started by Go has returned, or ctx ends.
 func Wait(ctx context.Context) error {
 	tracked.Lock()
 	if tracked.running == 0 {
@@ -68,8 +65,7 @@ func Wait(ctx context.Context) error {
 	}
 }
 
-// Every calls fn after first, then every interval, until ctx ends. A run that
-// overlaps a tick delays the next run rather than stacking another.
+// A run that overlaps a tick delays the next run rather than stacking another.
 func Every(ctx context.Context, first, interval time.Duration, fn func(context.Context)) {
 	timer := time.NewTimer(first)
 	defer timer.Stop()

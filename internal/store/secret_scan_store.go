@@ -10,13 +10,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SecretScanStore keeps the per-repository history-scan state in repo_secret_scans.
 type SecretScanStore struct{ db *sql.DB }
 
 func NewSecretScanStore(db *sql.DB) *SecretScanStore { return &SecretScanStore{db: db} }
 
-// Claim leases one repository whose scan is pending, failed or running under an expired lease, and marks it running.
-// A failed scan carries its retry time in lease_until, so it is invisible until then. ok is false when none is due.
+// Takes a scan that is pending, failed or running under an expired lease. A failed scan carries its retry time in
+// lease_until, so it is invisible until then. ok is false when none is due.
 func (s *SecretScanStore) Claim(ctx context.Context, lease time.Duration) (repoID int64, ok bool, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`UPDATE repo_secret_scans SET state = 'running', lease_until = NOW() + make_interval(secs => $1)
@@ -36,7 +35,7 @@ func (s *SecretScanStore) Claim(ctx context.Context, lease time.Duration) (repoI
 	return repoID, true, nil
 }
 
-// MarkPending queues a fresh scan. One already running finishes first and leaves the row pending.
+// A scan already running finishes first and leaves the row pending.
 func (s *SecretScanStore) MarkPending(ctx context.Context, repoID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO repo_secret_scans (repo_id) VALUES ($1)
@@ -48,7 +47,7 @@ func (s *SecretScanStore) MarkPending(ctx context.Context, repoID int64) error {
 	return nil
 }
 
-// Finish records a scan's end. A MarkPending that arrived during it keeps the row pending.
+// A MarkPending that arrived during the scan keeps the row pending.
 func (s *SecretScanStore) Finish(ctx context.Context, repoID int64, incomplete bool) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE repo_secret_scans SET state = CASE WHEN state = 'pending' THEN 'pending' ELSE 'done' END,
@@ -60,7 +59,6 @@ func (s *SecretScanStore) Finish(ctx context.Context, repoID int64, incomplete b
 	return nil
 }
 
-// Fail records a failed scan and keeps it from being claimed again for retryAfter.
 func (s *SecretScanStore) Fail(ctx context.Context, repoID int64, msg string, retryAfter time.Duration) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE repo_secret_scans SET state = 'failed', error = $2, lease_until = NOW() + make_interval(secs => $3)
@@ -71,7 +69,7 @@ func (s *SecretScanStore) Fail(ctx context.Context, repoID int64, msg string, re
 	return nil
 }
 
-// State returns the scan state and whether the last scan stopped at its budget. A repository with no row reads as done.
+// incomplete means the last scan stopped at its budget. A repository with no row reads as done.
 func (s *SecretScanStore) State(ctx context.Context, repoID int64) (state string, incomplete bool, err error) {
 	err = s.db.QueryRowContext(ctx, `SELECT state, incomplete FROM repo_secret_scans WHERE repo_id = $1`, repoID).Scan(&state, &incomplete)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -80,7 +78,6 @@ func (s *SecretScanStore) State(ctx context.Context, repoID int64) (state string
 	return state, incomplete, err
 }
 
-// HasLocation reports whether the repository already has an alert for hash with this exact location.
 func (s *SecretScanStore) HasLocation(ctx context.Context, repoID int64, hash string, loc model.SecretSighting) (bool, error) {
 	var found bool
 	err := s.db.QueryRowContext(ctx,

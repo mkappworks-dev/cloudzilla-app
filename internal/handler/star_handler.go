@@ -137,8 +137,7 @@ func (h *Handler) renderStarButtonFragment(w http.ResponseWriter, r *http.Reques
 	}))
 }
 
-// starsPageMoved is the /stars address of page when it isn't the page back asked for, as when the unstar emptied the
-// last page and the list clamped to the one before.
+// The list clamps to an earlier page when the unstar emptied the last one.
 func starsPageMoved(back url.Values, page int) (string, bool) {
 	asked, err := strconv.Atoi(back.Get("page"))
 	if err != nil {
@@ -159,7 +158,6 @@ func starsPageMoved(back url.Values, page int) (string, bool) {
 	return "/stars?" + q.Encode(), true
 }
 
-// starsReturn reads the /stars address an Unstar button on that page sends as return, and with it its filter and page.
 func starsReturn(r *http.Request) (url.Values, bool) {
 	if r.Header.Get("HX-Request") != "true" {
 		return nil, false

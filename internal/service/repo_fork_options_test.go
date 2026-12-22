@@ -198,7 +198,6 @@ func TestRepoService_Fork_DefaultBranchOnly(t *testing.T) {
 	}
 }
 
-// A source's settings can name any default branch, and HEAD doesn't follow.
 func TestRepoService_Fork_DefaultBranchOnly_FollowsTheSettingsDefault(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	ctx := context.Background()

@@ -18,13 +18,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Handler holds all application services and configuration needed by HTTP handlers.
 type Handler struct {
 	Services *service.Services
 	Cfg      *config.Config
 }
 
-// New creates a Handler wiring the given services and configuration.
 func New(services *service.Services, cfg *config.Config) *Handler {
 	return &Handler{Services: services, Cfg: cfg}
 }
@@ -43,27 +41,24 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
-// writeFieldError is writeError for a message about one form field, which the page shows beside that field.
 func writeFieldError(w http.ResponseWriter, status int, field, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg, "field": field})
 }
 
-// isFormEncoded reports whether r carries a URL-encoded form. fetch() sends the
-// media type with ";charset=UTF-8" appended, so only the media type is compared.
+// fetch() sends the media type with ";charset=UTF-8" appended, so only the media type is compared.
 func isFormEncoded(r *http.Request) bool {
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	return mediaType == "application/x-www-form-urlencoded"
 }
 
-// isJSON compares only the media type: clients send it in any case and with parameters.
+// Compares only the media type: clients send it in any case and with parameters.
 func isJSON(r *http.Request) bool {
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	return mediaType == "application/json"
 }
 
-// renderFormError puts msg in slot, the error area of an HTMX form. It answers
-// 200 because the layout's htmx config skips swaps on 4xx; the form and the
-// data-toast listener tell success from error by HX-Retarget.
+// Answers 200 because the layout's htmx config skips swaps on 4xx; the form and the data-toast listener tell success from
+// error by HX-Retarget.
 func renderFormError(w http.ResponseWriter, slot, msg string) {
 	w.Header().Set("HX-Retarget", slot)
 	w.Header().Set("HX-Reswap", "innerHTML")
@@ -71,7 +66,6 @@ func renderFormError(w http.ResponseWriter, slot, msg string) {
 	_, _ = w.Write([]byte(`<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">` + html.EscapeString(msg) + `</div>`))
 }
 
-// renderFormErrorComponent is renderFormError for a message with markup of its own.
 func renderFormErrorComponent(w http.ResponseWriter, r *http.Request, slot string, c templ.Component) {
 	w.Header().Set("HX-Retarget", slot)
 	w.Header().Set("HX-Reswap", "innerHTML")
@@ -81,8 +75,7 @@ func renderFormErrorComponent(w http.ResponseWriter, r *http.Request, slot strin
 	}
 }
 
-// settingsError answers an HTMX settings form with JSON, which the layout shows
-// as an error toast; a plain text body would only show the HTTP status.
+// HTMX gets JSON, which the layout shows as an error toast; a plain text body would only show the HTTP status.
 func settingsError(w http.ResponseWriter, r *http.Request, status int, msg string) {
 	if r.Header.Get("HX-Request") == "true" {
 		writeError(w, status, msg)
@@ -91,8 +84,7 @@ func settingsError(w http.ResponseWriter, r *http.Request, status int, msg strin
 	http.Error(w, msg, status)
 }
 
-// redirectAfterSave answers a saved settings form. Its data-toast stashes the
-// message for the next page only when the response carries HX-Redirect or HX-Refresh.
+// The form's data-toast stashes the message for the next page only when the response carries HX-Redirect or HX-Refresh.
 func redirectAfterSave(w http.ResponseWriter, r *http.Request, to string) {
 	if r.Header.Get("HX-Request") == "true" {
 		if onlyHashDiffers(r.Header.Get("HX-Current-URL"), to) {
@@ -108,8 +100,6 @@ func redirectAfterSave(w http.ResponseWriter, r *http.Request, to string) {
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
-// onlyHashDiffers reports whether navigating from current to to would be a
-// same-document fragment navigation.
 func onlyHashDiffers(current, to string) bool {
 	from, err := url.Parse(current)
 	if err != nil || current == "" {
@@ -155,9 +145,7 @@ func (h *Handler) setAuthCookie(w http.ResponseWriter, token string) {
 	})
 }
 
-// linkLookupOK reports whether a token link's lookup succeeded, writing the
-// response itself when it didn't: the invalid-link page for an unusable link,
-// a 500 logged as logMsg for anything else.
+// Writes the response itself when it returns false: the invalid-link page for an unusable link, a logged 500 otherwise.
 func (h *Handler) linkLookupOK(w http.ResponseWriter, r *http.Request, err, unusable error, renderInvalid func(http.ResponseWriter, *http.Request), logMsg string) bool {
 	switch {
 	case err == nil:
@@ -171,7 +159,6 @@ func (h *Handler) linkLookupOK(w http.ResponseWriter, r *http.Request, err, unus
 	return false
 }
 
-// viewerOf returns the signed-in user's ID, or nil for an anonymous request.
 func viewerOf(r *http.Request) *int64 {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		return &claims.UserID
@@ -179,8 +166,7 @@ func viewerOf(r *http.Request) *int64 {
 	return nil
 }
 
-// readableRepoJSON is readableRepo with a JSON 404, for API and fragment routes.
-// It must run before anything that would answer an existing repo differently.
+// Must run before anything that would answer an existing repo differently.
 func (h *Handler) readableRepoJSON(w http.ResponseWriter, r *http.Request, owner, repoName string) (*model.Repository, bool) {
 	var viewerID *int64
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
@@ -198,12 +184,10 @@ func (h *Handler) writableRepoJSON(w http.ResponseWriter, r *http.Request, owner
 	return h.permittedRepoJSON(w, r, owner, repoName, userID, h.Services.Repo.CanWrite)
 }
 
-// webCommitActor is who a commit made in the browser counts as when its push side effects run.
 func webCommitActor(c middleware.Claims) service.CloseActor {
 	return service.CloseActor{UserID: c.UserID, Username: c.Username, Targets: c.Targets}
 }
 
-// contentWritableRepoJSON also refuses a repo whose git content is read-only.
 func (h *Handler) contentWritableRepoJSON(w http.ResponseWriter, r *http.Request, owner, repoName string, userID int64) (*model.Repository, bool) {
 	repo, ok := h.writableRepoJSON(w, r, owner, repoName, userID)
 	if !ok {

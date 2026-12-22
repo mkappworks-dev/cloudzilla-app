@@ -152,7 +152,6 @@ func renderComponent(t *testing.T, c templ.Component) string {
 	return sb.String()
 }
 
-// divByID returns the <div> carrying id, through its matching </div>.
 func divByID(t *testing.T, html, id string) string {
 	t.Helper()
 	at := strings.Index(html, `id="`+id+`"`)

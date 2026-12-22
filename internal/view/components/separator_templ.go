@@ -9,7 +9,6 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// SeparatorOrientation controls whether the separator is a horizontal or vertical rule.
 type SeparatorOrientation string
 
 const (
@@ -17,13 +16,8 @@ const (
 	SeparatorVertical   SeparatorOrientation = "vertical"
 )
 
-// Separator renders a thin divider. Horizontal separators use a semantic <hr>;
-// vertical separators use a <div role="separator" aria-orientation="vertical">
-// because HTML's <hr> can't be rotated in a flex/inline context.
-//
-// When `decorative` is true the separator is hidden from assistive tech (role=none)
-// — use this for purely visual dividers between unrelated regions where the
-// surrounding markup already conveys structure.
+// Vertical separators use a <div> because an <hr> can't be rotated in a flex/inline context. decorative hides the separator
+// from assistive tech, for dividers where the surrounding markup already conveys structure.
 func Separator(orientation SeparatorOrientation, decorative bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

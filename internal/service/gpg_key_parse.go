@@ -21,7 +21,6 @@ var (
 	ErrGPGNoSigningKey = errors.New("this GPG key has no key that can sign")
 )
 
-// parsedGPGKey is a readable key block before the add or update rules judge it.
 type parsedGPGKey struct {
 	key *model.GPGKey
 	// revokedNow is go-crypto's verdict at the parse time, which counts a future-dated or unexpired revocation.
@@ -29,7 +28,6 @@ type parsedGPGKey struct {
 	canSign    bool
 }
 
-// parseGPGKey reads one armored public key and checks a new key can verify commits at now.
 func parseGPGKey(armored string, now time.Time) (*model.GPGKey, error) {
 	p, err := readGPGKey(armored, now)
 	if err != nil {

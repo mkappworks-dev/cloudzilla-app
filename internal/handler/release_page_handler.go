@@ -24,10 +24,9 @@ const (
 	releaseListBytes = 1200
 )
 
-// leadingWhatsChanged matches the "What's changed" heading generated release notes open with.
 var leadingWhatsChanged = regexp.MustCompile(`(?i)\A\s*#{1,6}[ \t]*what(?:'|’)?s changed:?[ \t]*\r?\n+`)
 
-// releaseListBody drops that heading on the list, where each card's own title already says what the notes are.
+// Each card's own title already says what the notes are, so the generated heading is dropped on the list.
 func releaseListBody(body string) string {
 	return leadingWhatsChanged.ReplaceAllString(body, "")
 }

@@ -134,8 +134,7 @@ func (s *CommitStatsService) LookbackForUser(ctx context.Context, userID int64, 
 	return out, nil
 }
 
-// HeatmapForYear returns a day→commit-count map covering the given calendar year
-// (zeros materialized so the grid is regular) plus the year's commit total.
+// Zeros are materialized so the grid is regular. The int is the year's commit total.
 func (s *CommitStatsService) HeatmapForYear(ctx context.Context, userID int64, year int) (map[time.Time]int, int, error) {
 	start := time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
 	end := time.Date(year, time.December, 31, 0, 0, 0, 0, time.UTC)

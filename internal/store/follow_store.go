@@ -12,7 +12,7 @@ type FollowStore struct{ db *sql.DB }
 
 func NewFollowStore(db *sql.DB) *FollowStore { return &FollowStore{db: db} }
 
-// Follow records that followerID follows followeeID and reports whether a row was inserted.
+// Reports whether a row was inserted.
 func (s *FollowStore) Follow(ctx context.Context, followerID, followeeID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -87,7 +87,7 @@ func (s *FollowStore) Counts(ctx context.Context, userID int64) (model.FollowCou
 	return c, nil
 }
 
-// PairCounts returns how many follow followeeID and how many followerID follows: the two counts a follow changes.
+// The two counts a follow changes: followeeID's followers and followerID's following.
 func (s *FollowStore) PairCounts(ctx context.Context, followeeID, followerID int64) (followers, following int, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`SELECT (SELECT COUNT(*) FROM user_follows WHERE followee_id = $1),
@@ -100,17 +100,15 @@ func (s *FollowStore) PairCounts(ctx context.Context, followeeID, followerID int
 	return followers, following, nil
 }
 
-// ListFollowers returns the users following userID, newest follow first.
 func (s *FollowStore) ListFollowers(ctx context.Context, userID int64, limit, offset int) ([]model.FollowEntry, error) {
 	return s.list(ctx, `JOIN user_follows f ON f.follower_id = u.id WHERE f.followee_id = $1`, userID, limit, offset)
 }
 
-// ListFollowing returns the users userID follows, newest follow first.
 func (s *FollowStore) ListFollowing(ctx context.Context, userID int64, limit, offset int) ([]model.FollowEntry, error) {
 	return s.list(ctx, `JOIN user_follows f ON f.followee_id = u.id WHERE f.follower_id = $1`, userID, limit, offset)
 }
 
-// list runs a fixed join clause, never one built from input.
+// join must be a fixed clause, never one built from input.
 func (s *FollowStore) list(ctx context.Context, join string, userID int64, limit, offset int) ([]model.FollowEntry, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT u.id, u.username, u.name, u.location, u.bio, u.avatar_key, f.created_at

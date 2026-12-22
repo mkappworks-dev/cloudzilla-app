@@ -23,7 +23,7 @@ const signupBaseURL = "https://cz.test"
 
 type sentSignupMail struct{ kind, to, url string }
 
-// fakeSignupMailer reports mail on a channel because /register sends it from a goroutine.
+// Reports mail on a channel because /register sends it from a goroutine.
 type fakeSignupMailer struct{ sent chan sentSignupMail }
 
 func newFakeSignupMailer() *fakeSignupMailer {
@@ -98,7 +98,6 @@ func cleanupSignup(t *testing.T, db *sql.DB, email string) {
 	})
 }
 
-// requestSignupLink submits /register for email and returns the token from the emailed link.
 func requestSignupLink(t *testing.T, db *sql.DB, h *handler.Handler, mailer *fakeSignupMailer, email string) string {
 	t.Helper()
 	enableRegistration(t, db)
@@ -122,8 +121,7 @@ func TestPageRegister_SignupEnabled_AsksOnlyForEmail(t *testing.T) {
 	}
 }
 
-// The heart of the design: nothing in the response depends on whether the
-// address has an account.
+// Nothing in the response may depend on whether the address has an account.
 func TestPageRegisterSubmit_SignupEnabled_SameResponseForNewAndExistingEmail(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

@@ -18,7 +18,6 @@ import (
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-// uploads builds UploadedFiles from path, content pairs.
 func uploads(pairs ...string) []UploadedFile {
 	var files []UploadedFile
 	for i := 0; i < len(pairs); i += 2 {
@@ -224,7 +223,6 @@ func TestCommitFiles_LeavesTheBranchWhenAFileFailsToOpen(t *testing.T) {
 	}
 }
 
-// zeros reads as an endless run of zero bytes without allocating.
 type zeros struct{}
 
 func (zeros) Read(p []byte) (int, error) {
@@ -232,8 +230,8 @@ func (zeros) Read(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// TestCommitFiles_HoldsOneFileAtATime commits four 25 MB files. Each one must be closed before the next opens, and
-// by the time the last opens the heap must not still hold the first three.
+// Each file must be closed before the next opens, and by the time the last opens the heap must not still hold the first
+// three.
 func TestCommitFiles_HoldsOneFileAtATime(t *testing.T) {
 	if testing.Short() {
 		t.Skip("writes 100 MB of objects")

@@ -32,15 +32,13 @@ func withCredential(r *http.Request, c resolvedCredential) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), credentialKey, c))
 }
 
-// credentialFor returns what is known about raw, matching the exact string so a
-// request can't borrow another credential's result.
+// Matches the exact string so a request can't borrow another credential's result.
 func credentialFor(ctx context.Context, raw string) (resolvedCredential, bool) {
 	c, ok := ctx.Value(credentialKey).(resolvedCredential)
 	return c, ok && c.raw == raw
 }
 
-// ValidatePAT validates rawToken with v, reusing the result APIRateLimit stored
-// for this request when it already looked the token up.
+// Reuses the result APIRateLimit stored for this request when it already looked the token up.
 func ValidatePAT(r *http.Request, v PATValidator, rawToken string) (*model.AccessToken, *model.User, error) {
 	if c, ok := credentialFor(r.Context(), rawToken); ok && c.kind == credentialPAT {
 		return c.token, c.user, c.err
@@ -55,14 +53,12 @@ func resolveOAuth(r *http.Request, resolver OAuthTokenResolver, rawToken string)
 	return resolver.ResolveOAuthToken(r.Context(), rawToken)
 }
 
-// isSessionJWT reports whether APIRateLimit already found rawToken to be a session JWT.
 func isSessionJWT(r *http.Request, rawToken string) bool {
 	c, ok := credentialFor(r.Context(), rawToken)
 	return ok && c.kind == credentialSession
 }
 
-// parseSessionJWT checks tokenStr's HMAC signature and expiry with secret. It
-// doesn't check the session version.
+// Doesn't check the session version.
 func parseSessionJWT(secret, tokenStr string) (Claims, bool) {
 	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {

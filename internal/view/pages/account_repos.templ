@@ -101,15 +101,13 @@ templ AccountRepos(data view.AccountReposData) {
 	}
 }
 
-// repoMenuItem is one selectable row in a filter dropdown.
 type repoMenuItem struct {
 	Label  string
 	URL    string
 	Active bool
 }
 
-// repoFilterMenu renders a select-styled trigger that opens a custom dropdown
-// panel. key scopes it within the page-level `openMenu` Alpine state.
+// key scopes the menu within the page-level `openMenu` Alpine state.
 templ repoFilterMenu(key, triggerLabel, ariaLabel, header string, items []repoMenuItem) {
 	<div class="relative" x-on:click.outside={ "openMenu === '" + key + "' && (openMenu = null)" }>
 		<button
@@ -174,7 +172,7 @@ func repoRoleLabel(ownerID, userID int64) string {
 	return "Collaborator"
 }
 
-// repoRoleColorClass keeps the owner in foreground weight and the collaborator muted; a blue owner read as a link.
+// A blue owner read as a link.
 func repoRoleColorClass(ownerID, userID int64) string {
 	if ownerID == userID {
 		return "text-foreground font-medium"
@@ -193,7 +191,6 @@ func reposEmptyMessage(filtered bool) string {
 	return "No repositories yet."
 }
 
-// reposURL builds a /repos link, omitting params left at their defaults.
 func reposURL(filter, language, sortBy string, page int) string {
 	v := url.Values{}
 	if filter != "" && filter != "all" {
@@ -288,4 +285,3 @@ func repoLanguageMenu(data view.AccountReposData) []repoMenuItem {
 	}
 	return items
 }
-

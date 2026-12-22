@@ -29,8 +29,6 @@ var (
 	ErrPasswordResetInvalid     = errors.New("this password reset link isn't valid")
 )
 
-// PasswordResetService lets someone who forgot their password set a new one
-// from a single-use link, mailed to the account's address or issued by an admin.
 type PasswordResetService struct {
 	store   *store.PasswordResetStore
 	users   *store.UserStore
@@ -48,7 +46,6 @@ func (s *PasswordResetService) Available() bool {
 	return s.email.Enabled()
 }
 
-// AdminContacts names the active superadmins a user without email recovery can ask for a link.
 func (s *PasswordResetService) AdminContacts(ctx context.Context) []string {
 	names, err := s.users.ListActiveSuperadminUsernames(ctx, adminContactLimit)
 	if err != nil {
@@ -97,9 +94,8 @@ func (s *PasswordResetService) Request(ctx context.Context, email string) error 
 	return s.email.Send(to, "Reset your Cloudzilla password", passwordResetEmailBody(s.linkURL(raw), u.Username))
 }
 
-// IssueLink returns a 24-hour link for userID instead of mailing it, replacing
-// any outstanding one. issuedBy is model.PasswordResetByAdmin or PasswordResetByCLI.
-// A suspended account gets ErrUserSuspended, since its link couldn't be spent.
+// Replaces any outstanding link. issuedBy is model.PasswordResetByAdmin or PasswordResetByCLI. A suspended account gets
+// ErrUserSuspended, since its link couldn't be spent.
 func (s *PasswordResetService) IssueLink(ctx context.Context, userID int64, issuedBy string) (string, error) {
 	if issuedBy != model.PasswordResetByAdmin && issuedBy != model.PasswordResetByCLI {
 		return "", fmt.Errorf("password reset issue link: unknown issuer %q", issuedBy)
@@ -129,7 +125,7 @@ func (s *PasswordResetService) linkURL(raw string) string {
 	return s.baseURL + "/auth/password/reset/" + raw
 }
 
-// Check reports the account rawToken would reset, without spending it.
+// Does not spend the token.
 func (s *PasswordResetService) Check(ctx context.Context, rawToken string) (model.PasswordResetLink, error) {
 	hash, ok := hashLinkToken(rawToken)
 	if !ok {
@@ -138,9 +134,8 @@ func (s *PasswordResetService) Check(ctx context.Context, rawToken string) (mode
 	return s.store.Lookup(ctx, hash)
 }
 
-// Reset spends rawToken to set newPassword and sign the account out everywhere.
-// An account with 2FA must also give a TOTP or backup code as code. A failed
-// check leaves the link usable. It returns the user and who issued the link.
+// An account with 2FA must also give a TOTP or backup code as code. A failed check leaves the link usable. The returned
+// string is who issued the link.
 func (s *PasswordResetService) Reset(ctx context.Context, rawToken, newPassword, code string) (*model.User, string, error) {
 	switch {
 	case len(newPassword) < MinPasswordLen:

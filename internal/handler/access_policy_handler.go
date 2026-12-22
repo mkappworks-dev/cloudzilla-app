@@ -19,7 +19,6 @@ import (
 // moves a refused confirmation's message from it into the dialog.
 const ipAllowlistConfirmSlot = "#ip-allowlist-confirm-error"
 
-// AddIPAllowlistRule handles POST /api/admin/ip-allowlist.
 func (h *Handler) AddIPAllowlistRule(w http.ResponseWriter, r *http.Request) {
 	cidr, label := r.FormValue("cidr"), r.FormValue("label")
 	// Checked before the confirmation, so a typo doesn't spend an attempt.
@@ -32,12 +31,10 @@ func (h *Handler) AddIPAllowlistRule(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// EnableIPAllowlistRule handles POST /api/admin/ip-allowlist/{id}/enable.
 func (h *Handler) EnableIPAllowlistRule(w http.ResponseWriter, r *http.Request) {
 	h.setIPAllowlistRuleEnabled(w, r, true)
 }
 
-// DisableIPAllowlistRule handles POST /api/admin/ip-allowlist/{id}/disable.
 func (h *Handler) DisableIPAllowlistRule(w http.ResponseWriter, r *http.Request) {
 	h.setIPAllowlistRuleEnabled(w, r, false)
 }
@@ -56,7 +53,6 @@ func (h *Handler) setIPAllowlistRuleEnabled(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-// DeleteIPAllowlistRule handles POST /api/admin/ip-allowlist/{id}/delete.
 func (h *Handler) DeleteIPAllowlistRule(w http.ResponseWriter, r *http.Request) {
 	id, ok := ipAllowlistRuleID(w, r)
 	if !ok {

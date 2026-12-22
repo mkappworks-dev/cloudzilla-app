@@ -44,7 +44,7 @@ func formatUserCode(code string) string {
 	return code[:4] + "-" + code[4:]
 }
 
-// PageDeviceEntry handles GET /login/device. Any user_code in the query is ignored on purpose.
+// Any user_code in the query is ignored on purpose.
 func (h *Handler) PageDeviceEntry(w http.ResponseWriter, r *http.Request) {
 	if _, ok := middleware.ClaimsFromContext(r.Context()); !ok {
 		http.Redirect(w, r, view.WithNext("/login", devicePath), http.StatusSeeOther)
@@ -62,7 +62,6 @@ func (h *Handler) renderDeviceEntry(w http.ResponseWriter, r *http.Request, stat
 	h.render(w, r, pages.DeviceEntry(view.DeviceEntryData{BasePage: basePage(r, h.Services), Error: msg}))
 }
 
-// DeviceLookup handles POST /login/device: the user types the code from their terminal.
 func (h *Handler) DeviceLookup(w http.ResponseWriter, r *http.Request) {
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	if err := r.ParseForm(); err != nil {
@@ -83,7 +82,6 @@ func (h *Handler) DeviceLookup(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, devicePath+"/confirm", http.StatusSeeOther)
 }
 
-// deviceGrantFromCookie returns the grant the user entered, or sends them back to the entry page.
 func (h *Handler) deviceGrantFromCookie(w http.ResponseWriter, r *http.Request) (*model.DeviceGrant, bool) {
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	// Only POST /login/device is rate limited, so a cookie the client could forge would be a free guessing oracle.
@@ -118,7 +116,6 @@ func (h *Handler) renderDeviceConfirm(w http.ResponseWriter, r *http.Request, cl
 	}))
 }
 
-// PageDeviceConfirm handles GET /login/device/confirm.
 func (h *Handler) PageDeviceConfirm(w http.ResponseWriter, r *http.Request) {
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	g, ok := h.deviceGrantFromCookie(w, r)
@@ -128,13 +125,11 @@ func (h *Handler) PageDeviceConfirm(w http.ResponseWriter, r *http.Request) {
 	h.renderDeviceConfirm(w, r, claims, g, g.Scopes, http.StatusOK, "")
 }
 
-// PageDeviceApproveRedirect answers the GET a provider sign-in returns to after a failed
-// approval rendered at the POST URL.
+// A provider sign-in returns here with a GET after a failed approval rendered at the POST URL.
 func (h *Handler) PageDeviceApproveRedirect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, devicePath+"/confirm", http.StatusSeeOther)
 }
 
-// DeviceApprove handles POST /login/device/approve.
 func (h *Handler) DeviceApprove(w http.ResponseWriter, r *http.Request) {
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	if err := r.ParseForm(); err != nil {

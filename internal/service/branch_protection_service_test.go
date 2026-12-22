@@ -1,9 +1,5 @@
 package service_test
 
-// Integration tests for BranchProtectionService.CheckPush, CheckPushCommand
-// and CheckMerge.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"errors"
@@ -21,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newBPSvc builds a BranchProtectionService backed by the test database.
 func newBPSvc(t *testing.T) (*service.BranchProtectionService, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -37,7 +32,6 @@ func newBPSvc(t *testing.T) (*service.BranchProtectionService, int64) {
 	return svc, repoID
 }
 
-// seedBranchProtection inserts a branch protection rule and registers cleanup.
 func seedBranchProtection(t *testing.T, svc *service.BranchProtectionService, bp *model.BranchProtection) {
 	t.Helper()
 	if err := svc.Create(context.Background(), bp); err != nil {
@@ -45,10 +39,6 @@ func seedBranchProtection(t *testing.T, svc *service.BranchProtectionService, bp
 	}
 }
 
-// --- CheckPush tests ---
-
-// TestCheckPush_NoRule_Passes verifies that CheckPush returns nil when no branch
-// protection rule matches the target branch (pushes are unrestricted by default).
 func TestCheckPush_NoRule_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	err := svc.CheckPush(context.Background(), repoID, 0, "main", false)
@@ -57,9 +47,6 @@ func TestCheckPush_NoRule_Passes(t *testing.T) {
 	}
 }
 
-// TestCheckPush_ForcePushBlocked_ReturnsError verifies that CheckPush returns
-// ErrForcePushBlocked when the matching rule has BlockForcePush=true and the
-// push is a force push.
 func TestCheckPush_ForcePushBlocked_ReturnsError(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	bp := &model.BranchProtection{
@@ -75,8 +62,6 @@ func TestCheckPush_ForcePushBlocked_ReturnsError(t *testing.T) {
 	}
 }
 
-// TestCheckPush_ForcePushAllowed_Passes verifies that a force push is allowed when
-// the matching rule does not block force pushes (BlockForcePush=false).
 func TestCheckPush_ForcePushAllowed_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	bp := &model.BranchProtection{
@@ -92,8 +77,6 @@ func TestCheckPush_ForcePushAllowed_Passes(t *testing.T) {
 	}
 }
 
-// TestCheckPush_NormalPush_Passes verifies that a normal (non-force) push is always
-// allowed even when BlockForcePush=true (the rule only blocks force pushes).
 func TestCheckPush_NormalPush_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	bp := &model.BranchProtection{
@@ -109,11 +92,8 @@ func TestCheckPush_NormalPush_Passes(t *testing.T) {
 	}
 }
 
-// TestCheckPush_UnmatchedBranch_Passes verifies that a push to a branch not covered
-// by any protection rule is always allowed.
 func TestCheckPush_UnmatchedBranch_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
-	// Rule only covers "main", not "feature".
 	bp := &model.BranchProtection{
 		RepoID:         repoID,
 		Pattern:        "main",
@@ -180,10 +160,6 @@ func TestCheckPushCommand_ReadsHistoryOnlyForARuleThatBlocksForcePushes(t *testi
 	}
 }
 
-// --- CheckMerge tests ---
-
-// TestCheckMerge_NoRule_Passes verifies that CheckMerge returns nil when no branch
-// protection rule covers the PR's base branch.
 func TestCheckMerge_NoRule_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	pr := &model.PullRequest{
@@ -196,8 +172,6 @@ func TestCheckMerge_NoRule_Passes(t *testing.T) {
 	}
 }
 
-// TestCheckMerge_InsufficientReviews_ReturnsError verifies that CheckMerge returns
-// ErrInsufficientReviews when the rule requires more approvals than are present.
 func TestCheckMerge_InsufficientReviews_ReturnsError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -211,7 +185,6 @@ func TestCheckMerge_InsufficientReviews_ReturnsError(t *testing.T) {
 		store.NewCommitStatusStore(db),
 	)
 
-	// Require 2 approvals.
 	bp := &model.BranchProtection{
 		RepoID:             repoID,
 		Pattern:            "main",
@@ -221,7 +194,6 @@ func TestCheckMerge_InsufficientReviews_ReturnsError(t *testing.T) {
 		t.Fatalf("create protection rule: %v", err)
 	}
 
-	// PR with 0 approvals.
 	pr := &model.PullRequest{
 		ID:         -999, // no reviews seeded
 		BaseBranch: "main",
@@ -232,8 +204,6 @@ func TestCheckMerge_InsufficientReviews_ReturnsError(t *testing.T) {
 	}
 }
 
-// TestCheckMerge_SufficientReviews_Passes verifies that CheckMerge returns nil when
-// the number of approvals meets the required review count.
 func TestCheckMerge_SufficientReviews_Passes(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -247,7 +217,6 @@ func TestCheckMerge_SufficientReviews_Passes(t *testing.T) {
 		store.NewCommitStatusStore(db),
 	)
 
-	// Require 1 approval.
 	bp := &model.BranchProtection{
 		RepoID:             repoID,
 		Pattern:            "main",
@@ -257,7 +226,6 @@ func TestCheckMerge_SufficientReviews_Passes(t *testing.T) {
 		t.Fatalf("create protection rule: %v", err)
 	}
 
-	// Seed a PR and an 'approved' review.
 	var prID int64
 	if err := db.QueryRowContext(context.Background(),
 		`INSERT INTO pull_requests (repo_id, number, author_id, title, body, state, head_branch, base_branch, is_draft)
@@ -287,8 +255,6 @@ func TestCheckMerge_SufficientReviews_Passes(t *testing.T) {
 	}
 }
 
-// TestCheckMerge_StatusCheckMissing_ReturnsError verifies that CheckMerge returns
-// ErrStatusCheckFailed when a required CI context has no status record for headSHA.
 func TestCheckMerge_StatusCheckMissing_ReturnsError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -302,7 +268,6 @@ func TestCheckMerge_StatusCheckMissing_ReturnsError(t *testing.T) {
 		store.NewCommitStatusStore(db),
 	)
 
-	// Require "ci/test" status check.
 	bp := &model.BranchProtection{
 		RepoID:              repoID,
 		Pattern:             "main",
@@ -312,7 +277,6 @@ func TestCheckMerge_StatusCheckMissing_ReturnsError(t *testing.T) {
 		t.Fatalf("create protection rule: %v", err)
 	}
 
-	// No commit status seeded for this SHA.
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
 	err := svc.CheckMerge(context.Background(), repoID, pr, "deadbeef00000000000000000000000000000000", service.MergeBy{})
 	if !errors.Is(err, service.ErrStatusCheckFailed) {
@@ -320,8 +284,6 @@ func TestCheckMerge_StatusCheckMissing_ReturnsError(t *testing.T) {
 	}
 }
 
-// TestCheckMerge_StatusCheckFailed_ReturnsError verifies that CheckMerge returns
-// ErrStatusCheckFailed when a required CI context exists but its state is not "success".
 func TestCheckMerge_StatusCheckFailed_ReturnsError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -344,7 +306,6 @@ func TestCheckMerge_StatusCheckFailed_ReturnsError(t *testing.T) {
 		t.Fatalf("create protection rule: %v", err)
 	}
 
-	// Seed a "failure" commit status for the required context.
 	headSHA := "failsha0000000000000000000000000000000000"
 	if _, err := db.ExecContext(context.Background(),
 		`INSERT INTO commit_statuses (repo_id, sha, context, state, target_url, description, creator_id)
@@ -365,8 +326,6 @@ func TestCheckMerge_StatusCheckFailed_ReturnsError(t *testing.T) {
 	}
 }
 
-// TestCheckMerge_AllStatusChecksPassing_Passes verifies that CheckMerge returns nil
-// when all required CI contexts have a "success" state for headSHA.
 func TestCheckMerge_AllStatusChecksPassing_Passes(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -389,7 +348,6 @@ func TestCheckMerge_AllStatusChecksPassing_Passes(t *testing.T) {
 		t.Fatalf("create protection rule: %v", err)
 	}
 
-	// Seed "success" statuses for both required contexts.
 	headSHA := "goodsha0000000000000000000000000000000000"
 	for _, ctx := range []string{"ci/test", "ci/lint"} {
 		if _, err := db.ExecContext(context.Background(),

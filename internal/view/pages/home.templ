@@ -17,7 +17,6 @@ templ Home(data view.HomeData) {
 	@layout.Base(data.BasePage, "Overview") {
 		<div class="space-y-8">
 
-			<!-- Header row -->
 			<div class="flex flex-wrap items-end justify-between gap-3">
 				<div>
 					if data.BasePage.CurrentUser != nil {
@@ -82,13 +81,10 @@ templ Home(data view.HomeData) {
 				</section>
 			}
 
-			<!-- Main two-column layout -->
 			<div class={ "grid gap-8", templ.KV("lg:grid-cols-[1fr_320px]", homeHasSidebar(data)) }>
 
-				<!-- LEFT column -->
 				<div class="space-y-10 min-w-0">
 
-					<!-- Needs your attention -->
 					<section aria-labelledby="attention-heading">
 						<div class="flex items-center justify-between mb-4">
 							<h2 id="attention-heading" class="text-[13px] font-medium">Needs your attention</h2>
@@ -113,13 +109,11 @@ templ Home(data view.HomeData) {
 						}
 					</section>
 
-					<!-- Repositories -->
 					<section aria-labelledby="repos-heading">
 						<div class="flex items-center justify-between mb-4">
 							<h2 id="repos-heading" class="text-[13px] font-medium">Your repositories</h2>
 							if data.BasePage.CurrentUser != nil {
 								<div class="flex items-center gap-1.5" x-data="{ openMenu: null }">
-									<!-- Filter dropdown -->
 									<div class="relative" x-on:click.outside="openMenu === 'filter' && (openMenu = null)">
 										<button
 											type="button"
@@ -154,7 +148,6 @@ templ Home(data view.HomeData) {
 											}
 										</div>
 									</div>
-									<!-- Sort dropdown -->
 									<div class="relative" x-on:click.outside="openMenu === 'sort' && (openMenu = null)">
 										<button
 											type="button"
@@ -284,7 +277,6 @@ templ Home(data view.HomeData) {
 						}
 					</section>
 
-					<!-- Commit activity heatmap -->
 					if data.Heatmap != nil {
 						<section aria-labelledby="commits-heading" x-data="{ openMenu: null }">
 							<div class="flex items-center justify-between mb-4">
@@ -305,10 +297,8 @@ templ Home(data view.HomeData) {
 				</div>
 
 				if homeHasSidebar(data) {
-					<!-- RIGHT rail / sidebar -->
 					<aside class="space-y-8 min-w-0" aria-label="Sidebar">
 
-						<!-- Activity -->
 						if len(data.Activity) > 0 {
 							<section aria-labelledby="activity-heading">
 								<div class="flex items-center justify-between mb-3">
@@ -323,7 +313,6 @@ templ Home(data view.HomeData) {
 							</section>
 						}
 
-						<!-- Templates -->
 						if len(data.Templates) > 0 {
 							<section aria-labelledby="templates-heading">
 								<div class="flex items-center justify-between mb-3">
@@ -355,7 +344,7 @@ templ Home(data view.HomeData) {
 	}
 }
 
-// repoIcon is RepoListRow's glyph: like that row, visibility goes in a badge, not the icon.
+// Like RepoListRow's glyph, this doesn't show visibility: that goes in a badge.
 templ repoIcon() {
 	<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
 		<path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path>
@@ -414,7 +403,6 @@ func heatmapCountLabel(total, year int) string {
 	}
 }
 
-// commaInt formats a non-negative integer with thousands separators.
 func commaInt(n int) string {
 	s := strconv.Itoa(n)
 	out := ""
@@ -467,9 +455,7 @@ func repoSortLabel(sort string) string {
 	}
 }
 
-// homeURL builds a "/" link preserving repo sort, repo filter, and the heatmap
-// year together, so changing one control never resets the others. Each param
-// is omitted at its default to keep unchanged URLs clean.
+// Carries every param together, so changing one control never resets the others.
 func homeURL(sort, filter string, year int) string {
 	q := url.Values{}
 	if sort != "" && sort != "updated" {

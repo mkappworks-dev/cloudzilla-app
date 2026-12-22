@@ -14,8 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// newClosedDBTokenEndpoint serves /oauth/token over a closed database, so every
-// store call fails.
 func newClosedDBTokenEndpoint(t *testing.T) http.Handler {
 	t.Helper()
 	db, err := sql.Open("pgx", "postgres://unused")

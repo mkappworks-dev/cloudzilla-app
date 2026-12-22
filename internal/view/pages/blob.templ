@@ -240,8 +240,8 @@ func blobHasMenu(data view.BlobData) bool {
 	return (!data.IsBinary && data.LFSOID == "") || data.CanEdit || data.CanDelete
 }
 
-// blobActionsMenu holds the toolbar actions that don't fit below sm; the card
-// drops overflow-hidden there so the menu isn't clipped by a short file.
+// Holds the toolbar actions that don't fit below sm; the card drops overflow-hidden there so the menu isn't clipped by a
+// short file.
 templ blobActionsMenu(data view.BlobData) {
 	<div class="sm:hidden">
 		@components.DropdownMenu() {
@@ -298,7 +298,6 @@ func boolAttr(b bool) string {
 	return "false"
 }
 
-// humanBytes renders a byte count as a short human-readable string (B/KB/MB).
 func humanBytes(n int64) string {
 	const (
 		kb = 1024

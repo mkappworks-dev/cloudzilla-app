@@ -20,7 +20,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// teamOnly adds a new org member to a new team holding role on the vault repo, with no collaborator row.
 func (e orgRepoEnv) teamOnly(t *testing.T, role model.Role) signedInUser {
 	t.Helper()
 	ctx := context.Background()
@@ -63,7 +62,7 @@ func (e orgRepoEnv) pushBranch(t *testing.T, token, branch string) *httptest.Res
 	return rr
 }
 
-// commitOnTopic gives the topic branch a commit main lacks: a pull request with nothing new is refused.
+// A pull request with nothing new is refused, so topic needs a commit main lacks.
 func (e orgRepoEnv) commitOnTopic(t *testing.T) {
 	t.Helper()
 	parent, err := e.gitRepo.CommitObject(plumbing.NewHash(e.head))
@@ -128,7 +127,6 @@ func TestTeamGrants_TeamOnlyReader_CanCloneButNotPush(t *testing.T) {
 	}
 }
 
-// A user in the org but on no team that holds the repo sees a missing repo, exactly like a stranger.
 func TestTeamGrants_PrivateRepoStays404ForNonReaders(t *testing.T) {
 	e := newOrgRepoEnv(t)
 	e.teamOnly(t, model.RoleAdmin)
@@ -215,7 +213,6 @@ func TestTeamGrants_APIIsOwnerOnly(t *testing.T) {
 	}
 }
 
-// The repository's collaborator section lists team grants read-only, for a manager.
 func TestTeamGrants_CollaboratorSectionShowsViaTeam(t *testing.T) {
 	e := newOrgRepoEnv(t)
 	e.teamOnly(t, model.RoleReader)

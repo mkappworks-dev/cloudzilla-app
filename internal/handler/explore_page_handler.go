@@ -16,7 +16,6 @@ func (h *Handler) PageExplore(w http.ResponseWriter, r *http.Request) {
 	tab := r.URL.Query().Get("tab")
 	switch tab {
 	case "newest", "forked", "trending":
-		// valid
 	default:
 		tab = "trending"
 	}
@@ -24,7 +23,6 @@ func (h *Handler) PageExplore(w http.ResponseWriter, r *http.Request) {
 	period := r.URL.Query().Get("period")
 	switch period {
 	case "daily", "weekly", "monthly":
-		// valid
 	default:
 		period = "weekly"
 	}

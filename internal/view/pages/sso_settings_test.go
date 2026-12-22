@@ -47,8 +47,7 @@ func TestSSOSettings_EnableSwitchesAndTLSCheckbox(t *testing.T) {
 	assertSwitchesInLabels(t, out)
 }
 
-// The hint beside a switch that can't turn on names the empty required fields
-// by their labels; the page script keeps it current from the same markers.
+// The page script keeps the hint current from the same markers.
 func TestSSOSettings_HintNamesWhatToFillIn(t *testing.T) {
 	var sb strings.Builder
 	data := view.SSOSettingsData{
@@ -95,8 +94,7 @@ func TestSSOSettings_HintNamesWhatToFillIn(t *testing.T) {
 	}
 }
 
-// SAML sign-in reads sso_url, so the IdP URL field posts saml_sso_url. Rows
-// saved before kept that URL in metadata_url, which the field falls back to.
+// SAML sign-in reads sso_url; older rows hold that URL in metadata_url, which the field falls back to.
 func TestSSOSettings_SAMLFieldPostsTheSSOURL(t *testing.T) {
 	ssoURLField := func(cfg map[string]string) string {
 		t.Helper()

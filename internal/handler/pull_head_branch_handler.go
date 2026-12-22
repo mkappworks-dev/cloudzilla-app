@@ -15,7 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// headBranchRefusal turns a branch protection refusal into the 422 it is; any other error is a failed lookup.
+// Any error but a branch protection refusal is a failed lookup.
 func headBranchRefusal(err error) error {
 	if errors.Is(err, service.ErrForcePushBlocked) {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete a branch whose protection rule blocks force pushes"}
@@ -26,8 +26,7 @@ func headBranchRefusal(err error) error {
 	return err
 }
 
-// deletePullHead deletes the head branch of a merged pull request whose head is in its own repository. at, when
-// non-zero, is the commit the branch must still point at, so commits pushed since the merge survive.
+// at, when non-zero, is the commit the branch must still point at, so commits pushed since the merge survive.
 func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor service.CloseActor, at plumbing.Hash) error {
 	name := pr.HeadBranch
 	switch {
@@ -66,8 +65,6 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	return nil
 }
 
-// pullHeadRequest loads what both head-branch handlers need: a merged pull request of the repository the caller can
-// write, whose head is in that repository.
 func (h *Handler) pullHeadRequest(w http.ResponseWriter, r *http.Request) (*model.Repository, *model.PullRequest, service.CloseActor, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -114,7 +111,6 @@ func writeHeadBranchError(w http.ResponseWriter, err error, what string) {
 	writeError(w, http.StatusInternalServerError, "internal server error")
 }
 
-// DeletePullHeadBranch deletes the head branch of a merged pull request.
 func (h *Handler) DeletePullHeadBranch(w http.ResponseWriter, r *http.Request) {
 	repo, pr, actor, ok := h.pullHeadRequest(w, r)
 	if !ok {
@@ -127,7 +123,6 @@ func (h *Handler) DeletePullHeadBranch(w http.ResponseWriter, r *http.Request) {
 	headBranchDone(w, r, http.StatusOK, map[string]string{"deleted": pr.HeadBranch})
 }
 
-// RestorePullHeadBranch recreates the head branch of a merged pull request at the commit it merged.
 func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) {
 	repo, pr, actor, ok := h.pullHeadRequest(w, r)
 	if !ok {

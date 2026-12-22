@@ -38,7 +38,6 @@ func treeHidden(r *http.Request, defaultHidden bool) bool {
 	return defaultHidden
 }
 
-// openTreeFolders returns the folders the viewer left open in the file tree.
 // The cookie is client-written, so anything unparseable counts as none.
 func openTreeFolders(r *http.Request) map[string]bool {
 	c, err := r.Cookie(treeOpenCookie)
@@ -63,8 +62,6 @@ func openTreeFolders(r *http.Request) map[string]bool {
 	return open
 }
 
-// buildSidebarTree returns the root tree with the folders along path and the
-// open folders expanded and, when path is a file, that file marked active.
 func (h *Handler) buildSidebarTree(ctx context.Context, owner, repoName, ref, path string, open map[string]bool) []components.TreeNode {
 	root, err := h.Services.Code.GetTree(ctx, owner, repoName, ref, "")
 	if err != nil {
@@ -79,8 +76,6 @@ func (h *Handler) buildSidebarTree(ctx context.Context, owner, repoName, ref, pa
 	return h.buildSidebarLevel(ctx, owner, repoName, ref, "", root.Entries, segs, open)
 }
 
-// buildSidebarLevel expands the directory matching remainingPath[0] and every
-// directory in open, recursively.
 func (h *Handler) buildSidebarLevel(ctx context.Context, owner, repoName, ref, dirPath string, entries []service.TreeEntry, remainingPath []string, open map[string]bool) []components.TreeNode {
 	nodes := make([]components.TreeNode, 0, len(entries))
 	for _, e := range entries {
@@ -132,8 +127,7 @@ func expandAllURL(owner, repoName, ref, activePath string) string {
 	return "/fragments" + codeurl.Path(owner, repoName, "tree", ref, "") + "/?expand=all&active=" + url.QueryEscape(activePath)
 }
 
-// expandAllLevel builds dirPath's entries with folders opened breadth-first,
-// so a budget that runs out leaves the deepest folders closed (and lazy).
+// Breadth-first, so a budget that runs out leaves the deepest folders closed (and lazy).
 func (h *Handler) expandAllLevel(ctx context.Context, owner, repoName, ref, dirPath string, entries []service.TreeEntry, activePath string) []components.TreeNode {
 	nodes := h.buildSidebarLevel(ctx, owner, repoName, ref, dirPath, entries, nil, nil)
 	var queue []*components.TreeNode
@@ -163,9 +157,7 @@ func (h *Handler) expandAllLevel(ctx context.Context, owner, repoName, ref, dirP
 	return nodes
 }
 
-// FileTreeChildrenFragment renders a folder's entries for a file-tree folder
-// the page rendered closed, or with ?expand=all the whole tree from that
-// folder (the root when the path is empty) for the Expand all button.
+// With ?expand=all it renders the whole tree from that folder (the root when the path is empty).
 func (h *Handler) FileTreeChildrenFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

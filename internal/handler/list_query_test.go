@@ -107,7 +107,6 @@ func TestListFilterDataChipsAndMenus(t *testing.T) {
 	for _, c := range d.Chips {
 		chips = append(chips, c.Label)
 	}
-	// The order shows on the Sort button, not as a chip.
 	if want := []string{"author:priya", "label:bug", "label:ui", "no:milestone"}; !reflect.DeepEqual(chips, want) {
 		t.Errorf("chips = %v, want %v", chips, want)
 	}

@@ -9,8 +9,7 @@ import (
 	"time"
 )
 
-// extractor materialises validated git-repos entries below root. Files are
-// created with O_EXCL: a duplicate entry fails instead of overwriting.
+// Files are created with O_EXCL: a duplicate entry fails instead of overwriting.
 type extractor struct{ root string }
 
 func (x extractor) dir(rel string, mode fs.FileMode) error {
@@ -43,7 +42,7 @@ func (x extractor) file(rel string, r io.Reader, mode fs.FileMode, mod time.Time
 	return n, os.Chtimes(target, mod, mod)
 }
 
-// target re-checks containment even though checkEntry already vetted rel.
+// Re-checks containment even though checkEntry already vetted rel.
 func (x extractor) target(rel string) (string, error) {
 	local := filepath.FromSlash(rel)
 	if rel != "" && !filepath.IsLocal(local) {
@@ -52,7 +51,6 @@ func (x extractor) target(rel string) (string, error) {
 	return filepath.Join(x.root, local), nil
 }
 
-// rootEmpty is nil when dir is missing or holds nothing.
 func rootEmpty(dir string) error {
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {

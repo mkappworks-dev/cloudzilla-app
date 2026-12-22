@@ -30,7 +30,6 @@ func TestInbox_SaveAndUnsave(t *testing.T) {
 		t.Errorf("after unsave the Saved view should be empty of it (%d)", saved.Code)
 	}
 
-	// Another user's ids change nothing, and a signed-out caller is refused.
 	other := newInboxWorld(t)
 	if rr := other.do(http.MethodPost, "/api/notifications/save", ids(b), true); rr.Code != http.StatusOK || strings.Contains(rr.Body.String(), `aria-label="Unsave"`) {
 		t.Errorf("saving someone else's notification must be ignored (%d)", rr.Code)

@@ -6,13 +6,10 @@ import (
 	"time"
 )
 
-// MentionStore provides database operations for @mention records.
 type MentionStore struct{ db *sql.DB }
 
-// NewMentionStore creates a MentionStore backed by the given database.
 func NewMentionStore(db *sql.DB) *MentionStore { return &MentionStore{db: db} }
 
-// Create inserts a single mention row. Ignores conflicts (duplicate mention).
 func (s *MentionStore) Create(ctx context.Context, commentID, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO mentions (comment_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -21,8 +18,6 @@ func (s *MentionStore) Create(ctx context.Context, commentID, userID int64) erro
 	return err
 }
 
-// CreateBatch inserts mention rows for all userIDs in one round-trip.
-// No-op if userIDs is empty.
 func (s *MentionStore) CreateBatch(ctx context.Context, commentID int64, userIDs []int64) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -55,8 +50,7 @@ func (s *MentionStore) ListIssueIDsMentioning(ctx context.Context, userID int64)
 	return s.listMentionTargetIDs(ctx, userID, "c.issue_id")
 }
 
-// listMentionTargetIDs returns distinct, non-null values of col (a fixed
-// comments-table column, never user input) for comments that mention userID.
+// col is a fixed comments-table column, never user input.
 func (s *MentionStore) listMentionTargetIDs(ctx context.Context, userID int64, col string) ([]int64, error) {
 	q := `SELECT DISTINCT ` + col + `
 	      FROM mentions m
@@ -78,20 +72,17 @@ func (s *MentionStore) listMentionTargetIDs(ctx context.Context, userID int64, c
 	return ids, rows.Err()
 }
 
-// ListPullIDsMentioningWithTime returns a map of pull_id → earliest comment
-// created_at for pull comments that mention userID.
+// Maps pull ID to the earliest mentioning comment's created_at.
 func (s *MentionStore) ListPullIDsMentioningWithTime(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	return s.listMentionTargetIDsWithTime(ctx, userID, "c.pull_id")
 }
 
-// ListIssueIDsMentioningWithTime returns a map of issue_id → earliest comment
-// created_at for issue comments that mention userID.
+// Maps issue ID to the earliest mentioning comment's created_at.
 func (s *MentionStore) ListIssueIDsMentioningWithTime(ctx context.Context, userID int64) (map[int64]time.Time, error) {
 	return s.listMentionTargetIDsWithTime(ctx, userID, "c.issue_id")
 }
 
-// listMentionTargetIDsWithTime returns, per target, the earliest comment
-// created_at among all mentions of userID (oldest mention = longest waiting).
+// The earliest mention wins: oldest mention = longest waiting.
 func (s *MentionStore) listMentionTargetIDsWithTime(ctx context.Context, userID int64, col string) (map[int64]time.Time, error) {
 	q := `SELECT ` + col + `, MIN(c.created_at)
 	      FROM mentions m

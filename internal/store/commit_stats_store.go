@@ -100,7 +100,7 @@ func (s *CommitStatsStore) ListForUserSince(ctx context.Context, userID int64, s
 	return out, rows.Err()
 }
 
-// ListForUserBetween returns commit-day rows for the user within [since, until] (inclusive).
+// Both bounds are inclusive.
 func (s *CommitStatsStore) ListForUserBetween(ctx context.Context, userID int64, since, until time.Time) ([]CommitDayCount, error) {
 	const q = `
 		SELECT c.repo_id, c.user_id, c.day, c.commit_count
@@ -125,7 +125,6 @@ func (s *CommitStatsStore) ListForUserBetween(ctx context.Context, userID int64,
 	return out, rows.Err()
 }
 
-// YearsForUser returns the distinct calendar years the user has commit activity in, most recent first.
 func (s *CommitStatsStore) YearsForUser(ctx context.Context, userID int64) ([]int, error) {
 	const q = `
 		SELECT DISTINCT EXTRACT(YEAR FROM c.day)::int AS yr

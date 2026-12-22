@@ -118,8 +118,8 @@ func TestStylesheet_ScopesEachThemeToItsMode(t *testing.T) {
 	}
 }
 
-// Typography's pre color is near-white in light mode, so an .hl rule without its
-// own color leaves unspanned tokens illegible on a light theme's background.
+// Typography's pre color is near-white in light mode, so an .hl rule without its own color leaves unspanned tokens
+// illegible on a light theme's background.
 func TestStylesheet_EveryHlRuleSetsAColor(t *testing.T) {
 	colorDecl := regexp.MustCompile(`[{;\s]color:`)
 	rules := 0

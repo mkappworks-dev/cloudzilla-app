@@ -1,6 +1,5 @@
 package components
 
-// TooltipSide picks which edge of the trigger the tooltip pops out from.
 type TooltipSide string
 
 const (
@@ -23,18 +22,6 @@ func tooltipSideClass(s TooltipSide) string {
 	}
 }
 
-// Tooltip wraps any element and shows a small label on hover / focus.
-// The wrapped child is the trigger; the tooltip text is shown via a portal-less
-// absolutely-positioned span.
-//
-// Example:
-//
-//	@components.Tooltip("Copy SHA", components.TooltipTop) {
-//	  @components.Button(components.ButtonGhost, components.ButtonSizeIcon, nil) { … }
-//	}
-//
-// Accessibility: the text is rendered with role="tooltip" and the trigger gets
-// aria-describedby wired up via a generated id, so screen readers announce it.
 templ Tooltip(text string, side TooltipSide) {
 	<span
 		x-data="{ open: false }"

@@ -19,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageNewPull renders the new pull request form with branch selection and diff preview.
 func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -91,7 +90,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// defaultHead is the branch a pull request is most likely for, or "" when none has anything to merge into base.
+// Returns "" when no branch has anything to merge into base.
 func (h *Handler) defaultHead(ctx context.Context, owner, repoName string, hc headChoice, base string) string {
 	headOwner, headName, _ := strings.Cut(hc.repo, "/")
 	head, err := h.Services.Code.NewestBranchAhead(ctx, owner, repoName, headOwner, headName, base)
@@ -104,9 +103,8 @@ func (h *Handler) defaultHead(ctx context.Context, owner, repoName string, hc he
 // errBranchListing means the branches couldn't be listed, so neither a present nor a missing branch can be claimed.
 var errBranchListing = errors.New("branch listing unavailable")
 
-// missingBranch names the base or head branch the repository lacks, with the fork ("owner/name") that lacks it and
-// whether it is the base, or empty strings when both exist. baseBranches are the base repository's, hc is as for
-// comparePreview.
+// Names the fork ("owner/name") that lacks the branch and whether it is the base, or empty strings when both exist.
+// baseBranches are the base repository's, hc is as for comparePreview.
 func missingBranch(hc headChoice, baseBranches []service.BranchInfo, base, head string) (name, repo string, isBase bool, err error) {
 	headBranches := baseBranches
 	if hc.repo != "" {
@@ -167,7 +165,7 @@ func (h *Handler) listBranches(ctx context.Context, owner, repoName, defaultBran
 	return branches
 }
 
-// tryListBranches is listBranches for a caller that must tell a failed listing from a repository without branches.
+// Lets a caller tell a failed listing from a repository without branches.
 func (h *Handler) tryListBranches(ctx context.Context, owner, repoName, defaultBranch string) ([]service.BranchInfo, error) {
 	refs, err := h.Services.Code.ListRefs(ctx, owner, repoName, defaultBranch)
 	if err != nil {
@@ -181,7 +179,6 @@ func hasBranch(branches []service.BranchInfo, name string) bool {
 	return slices.ContainsFunc(branches, func(b service.BranchInfo) bool { return b.Name == name })
 }
 
-// PageNewPullCompare renders the comparison fragment for the branches picked on the new pull request form.
 func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -208,7 +205,6 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.PullCompareFragment(data))
 }
 
-// PageNewPullSubmit handles new PR form submission and redirects to the created PR.
 func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -349,8 +345,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			if reviewers, rerr := h.Services.User.GetManyByUsernames(r.Context(), usernames); rerr != nil {
 				slog.Warn("new PR: resolve reviewer usernames failed", "error", rerr)
 			} else {
-				// Only request reviews from users who can actually read the repo,
-				// so a crafted POST cannot pull arbitrary accounts into the PR.
+				// A crafted POST must not pull accounts that can't read the repo into the PR.
 				eligible := reviewers[:0]
 				for _, u := range reviewers {
 					if h.Services.Repo.CanRead(r.Context(), repo, &u.ID) {
@@ -369,8 +364,6 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pr.Number), http.StatusSeeOther)
 }
 
-// reviewerTeamOptions lists the teams that can be asked to review as "org/team" options; a team is selected when
-// selected names it or its slug is in suggested.
 func (h *Handler) reviewerTeamOptions(ctx context.Context, repo *model.Repository, selected map[string]bool, suggested []string) []components.ReviewerOption {
 	grants, err := h.Services.PullReview.RequestableTeams(ctx, repo)
 	if err != nil {
@@ -415,7 +408,6 @@ func collaboratorsToReviewerOptions(perms []model.Permission, selected map[strin
 	return opts
 }
 
-// headChoice is the head repository a new pull request takes its branch from, with the repositories it may choose.
 type headChoice struct {
 	repo     string // "owner/name" of the selected head, empty for the base itself
 	choices  []string
@@ -423,9 +415,8 @@ type headChoice struct {
 	unknown  bool                 // a head was requested that the viewer may not use
 }
 
-// pickHead resolves the requested head repository (query or form value) against what viewerID may use. An unknown or
-// unwritable request falls back to the base; with none requested, a viewer who can't write the base starts on their
-// own fork, since a branch there is the only head they can offer.
+// An unknown or unwritable request falls back to the base; with none requested, a viewer who can't write the base starts on
+// their own fork, since a branch there is the only head they can offer.
 func (h *Handler) pickHead(ctx context.Context, base *model.Repository, viewerID int64, requested string, explicit, canWrite bool) headChoice {
 	var hc headChoice
 	repos, err := h.Services.Pull.HeadRepoChoices(ctx, base, viewerID)

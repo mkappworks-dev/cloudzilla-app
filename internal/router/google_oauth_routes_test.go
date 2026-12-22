@@ -21,8 +21,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newGoogleRouter has Google sign-in configured. A test that sends a code must
-// first point the exchange at a fake with fakeGoogle.
+// A test that sends a code must first point the exchange at a fake with fakeGoogle.
 func newGoogleRouter(t *testing.T, clientID string) (http.Handler, *service.Services, *sql.DB) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -199,7 +198,7 @@ func TestGoogleOAuthRoutes_ProviderSignInMismatchFails(t *testing.T) {
 	}
 }
 
-// fakeGoogle answers the token and userinfo calls and counts the token exchanges.
+// Returns the number of token exchanges.
 func fakeGoogle(t *testing.T, googleID string) *atomic.Int32 {
 	t.Helper()
 	var exchanges atomic.Int32

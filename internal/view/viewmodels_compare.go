@@ -5,8 +5,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// ComparePageData is the read-only compare page: a base branch of this repository against a head branch of it or of
-// a fork in its network.
+// The head is a branch of this repository or of a fork in its network.
 type ComparePageData struct {
 	BasePage
 	Repo     model.Repository

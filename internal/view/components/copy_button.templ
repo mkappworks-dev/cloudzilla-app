@@ -2,7 +2,6 @@ package components
 
 import "strings"
 
-// copiedMessage turns a control's label into its announcement: "Copy commit SHA" becomes "Copied commit SHA".
 func copiedMessage(label string) string {
 	return "Copied " + strings.TrimPrefix(label, "Copy ")
 }
@@ -62,7 +61,7 @@ templ CopyText(text, label string) {
 	</span>
 }
 
-// CopyBlock is a pre of shell text with a copy button in its corner; attrs go on the wrapper so a tab can x-show it.
+// attrs go on the wrapper so a tab can x-show it.
 templ CopyBlock(attrs templ.Attributes, id, label, preClass, text string) {
 	<div { withClass(attrs, "relative")... }>
 		<pre id={ id } class={ "pr-12", preClass }>{ text }</pre>

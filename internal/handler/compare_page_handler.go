@@ -14,8 +14,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageCompare renders /{owner}/{repo}/compare/{base}...{head}, where head is a branch of this repository or
-// "owner/name:branch" of a fork in its network. It is read-only: nothing is created and no object is copied.
+// head is a branch of this repository or "owner/name:branch" of a fork in its network. Read-only: nothing is created and no
+// object is copied.
 func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	repo, ok := h.readableRepoPage(w, r, owner, repoName)
@@ -109,7 +109,6 @@ func (h *Handler) resolveCompareHead(r *http.Request, base *model.Repository, vi
 	return h.Services.Pull.ResolveCompareHead(r.Context(), base, viewer, owner, name)
 }
 
-// compareCreate is the New pull request link for the comparison, or why the viewer has none.
 func (h *Handler) compareCreate(r *http.Request, base, head *model.Repository, viewer *int64, baseBranch, headBranch string) (createURL, note string) {
 	if viewer == nil {
 		return "", "Sign in to open a pull request."
@@ -131,7 +130,6 @@ func (h *Handler) renderCompare(w http.ResponseWriter, r *http.Request, status i
 	h.render(w, r, pages.Compare(data))
 }
 
-// escapeRefPath escapes each segment of a branch name for a URL path but keeps its slashes.
 func escapeRefPath(ref string) string {
 	parts := strings.Split(ref, "/")
 	for i, p := range parts {

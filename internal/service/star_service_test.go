@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for StarService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"fmt"
@@ -13,8 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newStarSvc builds a StarService backed by the test database and seeds an owner
-// and repo. Returns the service, repoID, and a second user ID for starring.
 func newStarSvc(t *testing.T) (*service.StarService, int64, int64, string, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -28,8 +24,6 @@ func newStarSvc(t *testing.T) (*service.StarService, int64, int64, string, strin
 	return svc, repoID, starrerID, ownerName, repoName
 }
 
-// TestStarService_Star_Succeeds verifies that Star does not return an error and
-// the repo's star count increases by one after starring.
 func TestStarService_Star_Succeeds(t *testing.T) {
 	svc, repoID, starrerID, owner, repo := newStarSvc(t)
 
@@ -51,8 +45,6 @@ func TestStarService_Star_Succeeds(t *testing.T) {
 	}
 }
 
-// TestStarService_IsStarred_TrueAfterStar verifies that IsStarred returns true
-// after the user has starred the repository.
 func TestStarService_IsStarred_TrueAfterStar(t *testing.T) {
 	svc, repoID, starrerID, owner, repo := newStarSvc(t)
 
@@ -69,8 +61,6 @@ func TestStarService_IsStarred_TrueAfterStar(t *testing.T) {
 	}
 }
 
-// TestStarService_Unstar_DecreaseCount verifies that Unstar removes the star so
-// the count returns to its pre-star value and IsStarred returns false.
 func TestStarService_Unstar_DecreaseCount(t *testing.T) {
 	svc, repoID, starrerID, owner, repo := newStarSvc(t)
 
@@ -90,8 +80,6 @@ func TestStarService_Unstar_DecreaseCount(t *testing.T) {
 	}
 }
 
-// TestStarService_IsStarred_FalseForDifferentUser verifies that starring a repo by
-// one user does not affect IsStarred for a different user (stars are per-user).
 func TestStarService_IsStarred_FalseForDifferentUser(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

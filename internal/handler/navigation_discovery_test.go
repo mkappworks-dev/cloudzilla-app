@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: the terms page, the no-SMTP recovery path, Explore filters and repo-scoped navigation.
-// All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"net/http"
 	"net/http/httptest"

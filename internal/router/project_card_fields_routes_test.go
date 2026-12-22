@@ -15,7 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// cardState is everything a partial update may change, read straight from the database.
+// Everything a partial update may change, read straight from the database.
 type cardState struct {
 	title, note, due string
 	issue, pull      int64
@@ -72,7 +72,6 @@ type fieldsEnv struct {
 	label, label2         int64
 }
 
-// newFieldsEnv seeds a titled card with every field set.
 func newFieldsEnv(t *testing.T) fieldsEnv {
 	t.Helper()
 	e := fieldsEnv{metaEnv: newGitMetaEnv(t)}

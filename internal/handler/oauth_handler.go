@@ -157,10 +157,7 @@ func (h *Handler) GoogleOAuthCallback(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// googleIdentity redeems code at Google and reads the account it grants. On
-// failure the error text is safe to show, and status is the code to send.
-// googleReauthCallback finishes StartProviderSignIn for Google. It never signs
-// anyone in: the Google account must be the one this signed-in account uses.
+// Never signs anyone in: the Google account must be the one this signed-in account uses.
 func (h *Handler) googleReauthCallback(w http.ResponseWriter, r *http.Request, state string) {
 	http.SetCookie(w, &http.Cookie{Name: oauthReauthStateCookie, MaxAge: -1, Path: googleCallbackPath, HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure})
 	claims, signedIn := middleware.ClaimsFromContext(r.Context())
@@ -185,6 +182,7 @@ func (h *Handler) googleReauthCallback(w http.ResponseWriter, r *http.Request, s
 	h.finishProviderSignIn(w, r, code, h.signInReturnPath(w, r))
 }
 
+// On failure the error text is safe to show, and the int is the status to send.
 func (h *Handler) googleIdentity(ctx context.Context, code string) (service.OAuthIdentity, int, error) {
 	cfg := h.googleOAuthConfig()
 	token, err := cfg.Exchange(ctx, code)

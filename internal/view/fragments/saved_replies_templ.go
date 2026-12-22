@@ -212,7 +212,7 @@ func SavedRepliesList(data view.SavedRepliesFragData) templ.Component {
 	})
 }
 
-// SavedRepliesPicker is the menu a MarkdownEditor's saved-reply button opens; saved-replies.js inserts the chosen body.
+// saved-replies.js inserts the chosen body.
 func SavedRepliesPicker(data view.SavedRepliesPickerFragData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

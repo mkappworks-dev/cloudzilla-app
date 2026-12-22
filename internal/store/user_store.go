@@ -27,12 +27,10 @@ const (
 	ownerNameTakenKey  = "owner_name_taken"
 )
 
-// UserStore provides database operations for user accounts.
 type UserStore struct {
 	db *sql.DB
 }
 
-// NewUserStore creates a UserStore backed by the given database.
 func NewUserStore(database *sql.DB) *UserStore {
 	return &UserStore{db: database}
 }
@@ -67,10 +65,9 @@ func (s *UserStore) queryUser(ctx context.Context, filter string, args ...any) (
 	return u, nil
 }
 
-// notGhost keeps the ghost out of account counts and of lookups by a name or
-// address someone typed: it stands in for deleted accounts, so nobody signs in
-// as it, finds it, or hands it anything. Lookups by ID still load it for the
-// content it holds.
+// Keeps the ghost out of account counts and of lookups by a name or address someone typed: it stands in for deleted
+// accounts, so nobody signs in as it, finds it, or hands it anything. Lookups by ID still load it for the content it
+// holds.
 const notGhost = `id <> ghost_user_id()`
 
 func (s *UserStore) GetByID(ctx context.Context, id int64) (*model.User, error) {
@@ -97,7 +94,7 @@ func (s *UserStore) GetByEmail(ctx context.Context, email string) (*model.User, 
 	return u, nil
 }
 
-// GetByVerifiedAdditionalEmail finds the owner of a verified address in user_emails; an unverified one belongs to nobody yet.
+// An unverified address belongs to nobody yet.
 func (s *UserStore) GetByVerifiedAdditionalEmail(ctx context.Context, email string) (*model.User, error) {
 	u, err := s.queryUser(ctx, `WHERE id = (SELECT user_id FROM user_emails WHERE lower(email) = lower($1) AND verified_at IS NOT NULL) AND `+notGhost, email)
 	if err != nil {
@@ -106,7 +103,6 @@ func (s *UserStore) GetByVerifiedAdditionalEmail(ctx context.Context, email stri
 	return u, nil
 }
 
-// GetByEmailWithRole fetches a user by email including is_superadmin and is_invited columns.
 func (s *UserStore) GetByEmailWithRole(ctx context.Context, email string) (*model.User, error) {
 	u, err := s.queryUser(ctx, `WHERE lower(email) = lower($1) AND `+notGhost, email)
 	if err != nil {
@@ -152,7 +148,7 @@ func (s *UserStore) GetManyByUsernames(ctx context.Context, usernames []string) 
 	return scanFullUsers(rows)
 }
 
-// UsernamesByIDs maps id→username; missing IDs are absent.
+// Missing IDs are absent.
 func (s *UserStore) UsernamesByIDs(ctx context.Context, ids []int64) (map[int64]string, error) {
 	if len(ids) == 0 {
 		return map[int64]string{}, nil

@@ -145,7 +145,7 @@ func FollowersCountID(username string) string { return "followers-count-" + user
 
 func FollowingCountID(username string) string { return "following-count-" + username }
 
-// FollowCount is one of a profile header's counts; its id lets a follow elsewhere on the page update it.
+// The id lets a follow elsewhere on the page update the count.
 func FollowCount(id string, n int, one, many string, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

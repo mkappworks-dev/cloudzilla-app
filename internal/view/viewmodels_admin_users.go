@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-// AdminUsersData is the view model for GET /admin/users.
 type AdminUsersData struct {
 	BasePage
 	// RecoveryGap is set while email is off and no recovery contact exists.
@@ -20,11 +19,10 @@ type AdminUsersData struct {
 	PerPage     int
 	// PendingInvitations counts the invitations whose link still works.
 	PendingInvitations int
-	OrgNames           []string // for the Invite dialog's Organization picker
+	OrgNames           []string
 	Confirm            components.ConfirmFactors
 }
 
-// AdminInviteFormData is the Users page's Invite dialog form, re-rendered with Error when refused.
 type AdminInviteFormData struct {
 	Email    string
 	Error    string
@@ -35,7 +33,6 @@ type AdminInviteFormData struct {
 	OrgNames []string
 }
 
-// AdminNewUserFormData is the Users page's New user dialog form, re-rendered with a field's error when refused.
 type AdminNewUserFormData struct {
 	Username      string
 	Email         string
@@ -59,7 +56,6 @@ type AdminInviteCreatedData struct {
 	PendingInvitations int
 }
 
-// AdminUserData is the view model for GET /admin/users/{username}.
 type AdminUserData struct {
 	BasePage
 	Detail service.AdminUserDetail
@@ -70,8 +66,6 @@ type AdminUserData struct {
 	EmailEnabled bool
 }
 
-// AdminResetLinkFragData is the response to POST
-// /api/admin/users/{username}/password-reset-link.
 type AdminResetLinkFragData struct {
 	Username  string
 	Link      string

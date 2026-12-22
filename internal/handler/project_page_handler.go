@@ -134,8 +134,7 @@ func (h *Handler) PageProjectDetail(w http.ResponseWriter, r *http.Request) {
 	h.render(w, h.withAvatars(r, names...), pages.ProjectDetail(data))
 }
 
-// loadCardOptions fills the card modal's label and people lists. Best-effort: a failed
-// query leaves that picker empty rather than failing the board.
+// Best-effort: a failed query leaves that picker empty rather than failing the board.
 func (h *Handler) loadCardOptions(r *http.Request, data *view.ProjectDetailData, repo *model.Repository) {
 	ctx := r.Context()
 	if labels, err := h.Services.Label.ListByRepo(ctx, data.Owner, data.RepoName); err == nil {

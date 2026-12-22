@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// A writer's private issue, pinned and in milestone #1, on a public repo.
 func TestPrivateIssue_PinnedStripAndMilestone(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newAPIRouter(t, db)

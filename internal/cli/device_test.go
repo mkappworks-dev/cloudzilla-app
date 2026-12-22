@@ -101,7 +101,6 @@ func TestRequestDeviceCodeErrors(t *testing.T) {
 	}
 }
 
-// pollServer answers each poll with the next canned reply and logs each poll into events.
 func pollServer(t *testing.T, replies []string, events *[]string) *Client {
 	t.Helper()
 	i := 0

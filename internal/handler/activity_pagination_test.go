@@ -10,7 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// seedEvents gives the repo's owner n star events, newest first, shown as "<owner>/ev00", "<owner>/ev01" and so on.
 const (
 	disabledPrevious = `aria-disabled="true">← Previous</span>`
 	disabledNext     = `aria-disabled="true">Next →</span>`

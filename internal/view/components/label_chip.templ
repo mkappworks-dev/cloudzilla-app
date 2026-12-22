@@ -7,9 +7,8 @@ import (
 	"strconv"
 )
 
-// LabelChip draws a label pill as a tint of the label's colour over the page, with text that keeps 4.5:1 contrast in
-// both themes. Both themes share the tint; only the text colour differs.
-// A colour that isn't #rgb or #rrggbb gets the neutral muted pill.
+// Both themes share the tint; only the text colour differs, and it keeps 4.5:1 contrast in both. A colour that isn't #rgb
+// or #rrggbb gets the neutral muted pill.
 templ LabelChip(name, hex string) {
 	{{ style, ok := labelChipStyle(hex) }}
 	if ok {
@@ -49,7 +48,6 @@ type labelChipColors struct {
 	darkFg rgb
 }
 
-// labelChipStyle sets the CSS variables LabelChip's classes read.
 func labelChipStyle(hex string) (string, bool) {
 	c, ok := parseLabelHex(hex)
 	if !ok {

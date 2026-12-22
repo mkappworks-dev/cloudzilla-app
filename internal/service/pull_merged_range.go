@@ -14,7 +14,7 @@ func (s *PullService) RecordMergedRange(ctx context.Context, pullID int64, baseS
 	return s.pulls.SetMergedRange(ctx, pullID, baseSHA, headSHA)
 }
 
-// RecordMergedCommit stores base's tip right after the merge as the commit the pull request landed as.
+// sha is base's tip right after the merge.
 func (s *PullService) RecordMergedCommit(ctx context.Context, pullID int64, sha string) error {
 	return s.pulls.SetMergedCommit(ctx, pullID, sha)
 }

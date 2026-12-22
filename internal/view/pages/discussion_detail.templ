@@ -254,9 +254,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 	}
 }
 
-// discussionHeaderLabels renders the header meta-row label pills in a stable
-// display:contents wrapper so the label picker can refresh them via an
-// out-of-band swap (oob=true) alongside the sidebar section.
+// The display:contents wrapper lets the label picker refresh the pills out of band alongside the sidebar section.
 templ discussionHeaderLabels(labels []model.Label, oob bool) {
 	<span id="discussion-header-labels" class="contents" if oob { hx-swap-oob="true" }>
 		for _, lbl := range labels {
@@ -265,16 +263,12 @@ templ discussionHeaderLabels(labels []model.Label, oob bool) {
 	</span>
 }
 
-// DiscussionLabelsFragment is the label-picker response: the re-rendered sidebar
-// section plus an out-of-band swap that keeps the header label row in sync.
 templ DiscussionLabelsFragment(owner, repoName string, number int, labels, allLabels []model.Label, canWrite bool) {
 	@components.LabelSidebar(owner, repoName, number, "discussions", labels, allLabels, canWrite)
 	@discussionHeaderLabels(labels, true)
 }
 
-// discussionReplyCount renders the reply tally in a stable wrapper so a new
-// reply can refresh both the header meta count and the timeline heading via
-// out-of-band swaps (oob=true).
+// The wrapper lets a new reply refresh both the header meta count and the timeline heading out of band.
 templ discussionReplyCount(elemID string, n int, oob bool) {
 	<span id={ elemID } if oob { hx-swap-oob="true" }>{ components.Count(n, "reply", "replies") }</span>
 }
@@ -283,7 +277,6 @@ func discussionCanReply(data view.DiscussionDetailData) bool {
 	return data.BasePage.CurrentUser != nil && !data.Discussion.IsLocked
 }
 
-// discussionReplyTarget is the reply in thread with id replyTo, or nil.
 func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.RenderedDiscussionReply {
 	if replyTo == 0 {
 		return nil
@@ -299,9 +292,8 @@ func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.Re
 	return nil
 }
 
-// discussionThread is a top-level reply with its replies indented under it, a Hide/Show toggle, and the thread's one
-// inline Reply form. Posting the form swaps the whole thread back, which closes the form. replyTo, from ?reply_to=,
-// server-renders the form open for that reply, so Reply works without Alpine.
+// Posting the form swaps the whole thread back, which closes the form. replyTo, from ?reply_to=, server-renders the form
+// open for that reply, so Reply works without Alpine.
 templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, answered, canReply bool, replyTo int64) {
 	{{ rootID := strconv.FormatInt(thread.Root.ID, 10) }}
 	{{ repliesURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
@@ -333,7 +325,6 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 	</div>
 }
 
-// discussionReplyParent is the reply the thread form answers: the ?reply_to= target, else the thread's first reply.
 func discussionReplyParent(thread view.DiscussionThread, target *view.RenderedDiscussionReply) view.RenderedDiscussionReply {
 	if target != nil {
 		return *target
@@ -373,7 +364,7 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 	</form>
 }
 
-// discussionReplyHref opens reply's thread form server-side, for when Alpine does not run.
+// For when Alpine does not run: the server renders the thread form open.
 func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 	root := reply.ID
 	if reply.ParentID.Valid {
@@ -382,8 +373,8 @@ func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-box-" + strconv.FormatInt(root, 10)
 }
 
-// discussionReply is one reply card. Only a top-level reply can be marked as the answer. A discussion has one answer, so
-// once it is answered, marking another reply replaces it and the button says so.
+// Only a top-level reply can be marked as the answer. A discussion has one answer, so once it is answered, marking another
+// reply replaces it and the button says so.
 templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable, answered, canReply bool) {
 	{{ patchURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) }}
 	{{ topLevel := !reply.ParentID.Valid }}
@@ -457,8 +448,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 	</article>
 }
 
-// DiscussionReplyCreated is the response after posting a reply: the reply's thread (appended to #discussion-timeline
-// for a new top-level reply, else swapped over its old self) plus out-of-band swaps refreshing both reply counts.
+// The thread is appended to #discussion-timeline for a new top-level reply, else swapped over its old self.
 templ DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, signedIn, answerable, answered bool) {
 	@discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, answered, signedIn, 0)
 	@discussionReplyCount("discussion-reply-count-meta", replyCount, true)

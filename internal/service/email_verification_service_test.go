@@ -1,7 +1,5 @@
 package service_test
 
-// Integration tests for EmailVerificationService. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"context"
 	"crypto/sha256"
@@ -55,7 +53,6 @@ func tokenRows(t *testing.T, db *sql.DB, userID int64) int {
 	return n
 }
 
-// sendLink sends userID a verification email and returns the token in its link.
 func sendLink(t *testing.T, svc *service.Services, box *testutil.Mailbox, userID int64) string {
 	t.Helper()
 	if err := svc.EmailVerifier.Send(context.Background(), userID); err != nil {

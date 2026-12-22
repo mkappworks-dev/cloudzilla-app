@@ -35,7 +35,6 @@ func (e *PackageQuotaError) Error() string {
 
 func (e *PackageQuotaError) Is(target error) bool { return target == ErrPackageQuota }
 
-// PackageService owns packages: generic files, listing, linking, deletion and the quota rule.
 type PackageService struct {
 	packages *store.PackageStore
 	users    *store.UserStore
@@ -50,7 +49,6 @@ func NewPackageService(packages *store.PackageStore, users *store.UserStore, quo
 	return &PackageService{packages: packages, users: users, quota: quota}
 }
 
-// Usage is what the path owner o pays for.
 func (s *PackageService) Usage(ctx context.Context, o QuotaOwner) (int64, error) {
 	return s.packages.OwnerUsage(ctx, o.UserID, o.OrgID)
 }
@@ -73,8 +71,7 @@ func (s *PackageService) limit(ctx context.Context, o QuotaOwner) (int64, error)
 	return s.quota.User.PackageBytes, nil
 }
 
-// CheckQuota refuses adding bytes to o when that would pass its package quota. It checks and the caller commits
-// afterwards, so uploads racing each other can overshoot by as many as run at once.
+// It checks and the caller commits afterwards, so uploads racing each other can overshoot by as many as run at once.
 func (s *PackageService) CheckQuota(ctx context.Context, o QuotaOwner, adding int64) error {
 	limit, err := s.limit(ctx, o)
 	if err != nil || limit <= 0 {
@@ -90,7 +87,6 @@ func (s *PackageService) CheckQuota(ctx context.Context, o QuotaOwner, adding in
 	return nil
 }
 
-// WithLimits sets the generic file size cap.
 func (s *PackageService) WithLimits(c config.PackagesConfig) *PackageService {
 	s.limits = c
 	return s
@@ -114,8 +110,7 @@ var (
 
 var genericSegment = regexp.MustCompile(`^[A-Za-z0-9._-]{1,255}$`)
 
-// ValidGenericSegment reports whether s may be a generic package name, version or filename. It never cleans: a name
-// that needs cleaning is refused, so what is stored is what the caller typed.
+// It never cleans: a name that needs cleaning is refused, so what is stored is what the caller typed.
 func ValidGenericSegment(s string) bool {
 	return genericSegment.MatchString(s) && s != "." && s != ".."
 }
@@ -207,7 +202,6 @@ func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repo
 	return f, nil
 }
 
-// GenericFile returns ErrPackageNotFound for a missing file.
 func (s *PackageService) GenericFile(ctx context.Context, repoID int64, name, version, filename string) (*model.PackageFile, error) {
 	f, err := s.packages.GenericFile(ctx, repoID, name, version, filename)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -228,7 +222,6 @@ func (s *PackageService) ListGeneric(ctx context.Context, repoID int64) ([]model
 	return s.packages.ListGeneric(ctx, repoID)
 }
 
-// GenericVersions returns ErrPackageNotFound for a missing package.
 func (s *PackageService) GenericVersions(ctx context.Context, repoID int64, name string) (*model.Package, []model.GenericVersionFiles, error) {
 	p, v, err := s.packages.GenericVersions(ctx, repoID, name)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -273,7 +266,7 @@ func (s *PackageService) deleteObject(ctx context.Context, key string) {
 	}
 }
 
-// Headroom is how many more bytes o may add before reaching its package quota, or -1 when it has none.
+// Returns -1 when o has no package quota.
 func (s *PackageService) Headroom(ctx context.Context, o QuotaOwner) (int64, error) {
 	limit, err := s.limit(ctx, o)
 	if err != nil || limit <= 0 {

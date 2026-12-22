@@ -76,7 +76,6 @@ func TestAdminPasswordResetLink(t *testing.T) {
 			strings.Contains(page.Body.String(), "Password reset link"), strings.Contains(page.Body.String(), resetToken))
 	}
 
-	// Without htmx it's a JSON API.
 	rr = adminRequest(t, h, http.MethodPost, path, token, url.Values{"password": {"admin-password"}})
 	var body struct {
 		Link      string `json:"link"`

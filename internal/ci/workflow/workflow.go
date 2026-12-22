@@ -12,7 +12,6 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Limits bound what one workflow may expand to.
 type Limits struct {
 	MaxJobs       int
 	MaxSteps      int
@@ -23,7 +22,6 @@ var DefaultLimits = Limits{MaxJobs: 50, MaxSteps: 200, MaxJobMinutes: 360}
 
 const defaultTimeoutMinutes = 60
 
-// Error is one problem in a workflow file, positioned at the offending key or value.
 type Error struct {
 	File    string
 	Line    int
@@ -95,7 +93,7 @@ var rejectedKeys = map[string]bool{
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
 
-// Parse parses a workflow with DefaultLimits. The Workflow is nil when there are errors.
+// The Workflow is nil when there are errors.
 func Parse(file string, data []byte) (*Workflow, []Error) {
 	return ParseWithLimits(file, data, DefaultLimits)
 }
@@ -145,7 +143,7 @@ func deref(n *yaml.Node) *yaml.Node {
 
 func isNull(n *yaml.Node) bool { return n.Kind == yaml.ScalarNode && n.Tag == "!!null" }
 
-// mapping walks a mapping node, dispatching known keys and reporting the rest. It returns the keys it saw.
+// Returns the keys it saw.
 func (d *decoder) mapping(n *yaml.Node, what string, fields map[string]func(k, v *yaml.Node)) map[string]*yaml.Node {
 	seen := map[string]*yaml.Node{}
 	n = deref(n)
@@ -177,7 +175,6 @@ func (d *decoder) unknownKey(at *yaml.Node, key string) {
 	d.errAt(at, "unknown key %q", key)
 }
 
-// str returns a scalar's text, validating any ${{ }} in it.
 func (d *decoder) str(n *yaml.Node, what string) string {
 	n = deref(n)
 	if n.Kind != yaml.ScalarNode {
@@ -503,7 +500,6 @@ func (d *decoder) artifacts(n *yaml.Node) []Artifact {
 	return out
 }
 
-// graph reports unknown needs targets and cycles, naming the job ids.
 func (d *decoder) graph(raws []*rawJob, byID map[string]*rawJob) {
 	for _, r := range raws {
 		for _, dep := range r.needs {

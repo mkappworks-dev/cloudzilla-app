@@ -32,8 +32,6 @@ func seedCodeRepo(t *testing.T) (http.Handler, seededRepo, string) {
 // browsers don't, # and ? would cut the URL, and % would decode into another name.
 var oddPaths = []string{`odd "q'uote"/note.txt`, "hash#q?/n.txt", "pct%41/n.txt"}
 
-// seedCodeRepoWith is seedCodeRepo plus extra files on main, returning the
-// CodeService so a test can add refs.
 func seedCodeRepoWith(t *testing.T, extra ...string) (http.Handler, seededRepo, *service.CodeService, string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)

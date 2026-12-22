@@ -1,8 +1,5 @@
 package handler_test
 
-// Integration tests: git smart HTTP must not reveal a private repo to a caller
-// who cannot read it. All tests require TEST_DATABASE_DSN and skip otherwise.
-
 import (
 	"database/sql"
 	"net/http"
@@ -93,7 +90,6 @@ func TestGitHTTP_PrivateRepo_LooksLikeMissingRepo(t *testing.T) {
 	}
 }
 
-// seedAlias gives repo a former name and returns that name's path.
 func seedAlias(t *testing.T, db *sql.DB, repo seededRepo) string {
 	t.Helper()
 	old := "old_" + testutil.UniqueSuffix(t)

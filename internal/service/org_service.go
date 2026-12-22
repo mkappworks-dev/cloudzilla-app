@@ -20,7 +20,6 @@ import (
 
 var ErrInvalidOrgName = errors.New("invalid organization name")
 
-// OrgService manages organization creation, membership, and ownership transfers.
 type OrgService struct {
 	orgs         *store.OrgStore
 	repos        *store.RepoStore
@@ -35,7 +34,6 @@ type OrgService struct {
 	commits      serverCommitter
 }
 
-// WithServerCommits sets how an organization repository's initial commit is committed and signed.
 func (s *OrgService) WithServerCommits(c serverCommitter) *OrgService {
 	s.commits = c
 	return s
@@ -46,19 +44,16 @@ func (s *OrgService) WithQuota(q *QuotaService) *OrgService {
 	return s
 }
 
-// WithWorkflowLogs removes the CI logs and artifacts of a deleted org's repos.
 func (s *OrgService) WithWorkflowLogs(l *WorkflowLogService) *OrgService {
 	s.workflowLogs = l
 	return s
 }
 
-// WithPackages removes the generic package objects under a deleted org's path.
 func (s *OrgService) WithPackages(p *PackageService) *OrgService {
 	s.packages = p
 	return s
 }
 
-// WithAvatars removes a deleted org's avatar object.
 func (s *OrgService) WithAvatars(a *AvatarService) *OrgService {
 	s.avatars = a
 	return s
@@ -69,7 +64,6 @@ func (s *OrgService) WithRepoService(repo *RepoService) *OrgService {
 	return s
 }
 
-// NewOrgService creates an OrgService backed by the given stores and git config.
 func NewOrgService(orgs *store.OrgStore, repos *store.RepoStore, users *store.UserStore, cfg config.GitConfig) *OrgService {
 	return &OrgService{orgs: orgs, repos: repos, users: users, cfg: cfg}
 }
@@ -188,8 +182,7 @@ func (s *OrgService) ListMembers(ctx context.Context, orgID int64) ([]model.OrgM
 	return s.orgs.ListMembers(ctx, orgID)
 }
 
-// SearchMembers lists the members whose username or display name contains q; an unknown role filters nothing, so a
-// mistyped ?role= shows everyone rather than no one.
+// An unknown role filters nothing, so a mistyped ?role= shows everyone rather than no one.
 func (s *OrgService) SearchMembers(ctx context.Context, orgID int64, q string, role model.OrgRole) ([]model.OrgMember, error) {
 	if !role.Valid() {
 		role = ""
@@ -197,13 +190,10 @@ func (s *OrgService) SearchMembers(ctx context.Context, orgID int64, q string, r
 	return s.orgs.SearchMembers(ctx, orgID, q, role)
 }
 
-// ListNames returns every organization's name, for a superadmin's pickers.
 func (s *OrgService) ListNames(ctx context.Context) ([]string, error) {
 	return s.orgs.ListNames(ctx)
 }
 
-// ListOwnedByUser returns the organizations in which the given user has the owner role.
-// Used by the "new repository" form to populate the owner-selector with eligible orgs.
 func (s *OrgService) ListOwnedByUser(ctx context.Context, userID int64) ([]model.Organization, error) {
 	orgs, err := s.orgs.ListByMember(ctx, userID)
 	if err != nil {
@@ -218,14 +208,11 @@ func (s *OrgService) ListOwnedByUser(ctx context.Context, userID int64) ([]model
 	return owned, nil
 }
 
-// OrgMembership is an org paired with the role the given user holds inside it.
 type OrgMembership struct {
 	Org  model.Organization
 	Role model.OrgRole
 }
 
-// ListMembershipsForUser returns every org the user belongs to, each tagged with
-// the user's role. Drives the workspace switcher in the top nav.
 func (s *OrgService) ListMembershipsForUser(ctx context.Context, userID int64) ([]OrgMembership, error) {
 	orgs, err := s.orgs.ListByMember(ctx, userID)
 	if err != nil {
@@ -272,9 +259,8 @@ func (s *OrgService) AddMember(ctx context.Context, orgID, requestingUserID, tar
 	return s.orgs.AddMember(ctx, orgID, targetUserID, role)
 }
 
-// AdminAddOwner makes a user an owner of any org, for a superadmin the caller
-// has already checked and confirmed. A suspended owner couldn't manage the
-// org, so ErrUserSuspended; unknown names return sql.ErrNoRows.
+// For a superadmin the caller has already checked and confirmed. A suspended owner couldn't manage the org, so
+// ErrUserSuspended; unknown names return sql.ErrNoRows.
 func (s *OrgService) AdminAddOwner(ctx context.Context, orgName, username string) (*model.Organization, *model.User, error) {
 	org, err := s.orgs.GetByName(ctx, orgName)
 	if err != nil {
@@ -401,10 +387,7 @@ func (s *OrgService) ListRepos(ctx context.Context, orgID int64) ([]model.Reposi
 	return s.repos.GetByOrgID(ctx, orgID)
 }
 
-// ListReposVisibleTo returns the org's repositories filtered to those the
-// viewer is allowed to see. Org owners see all repos; everyone else sees
-// public repos plus private repos where they have a collaborator role or a team grant.
-// Pass nil for viewerID for anonymous viewers.
+// A nil viewerID is an anonymous viewer.
 func (s *OrgService) ListReposVisibleTo(ctx context.Context, orgID int64, viewerID *int64) ([]model.Repository, error) {
 	repos, err := s.repos.GetByOrgID(ctx, orgID)
 	if err != nil {
@@ -486,8 +469,7 @@ func (s *OrgService) RepoHighlights(ctx context.Context, repos []model.Repositor
 	return &OrgRepoHighlights{Featured: featured, Recent: recent}, nil
 }
 
-// TransferOrg transfers ownership of an org from the requesting user to another user.
-// The requesting user must be an owner. They are demoted to member; the new user becomes owner.
+// The requesting owner is demoted to member.
 func (s *OrgService) TransferOrg(ctx context.Context, orgID, requestingUserID int64, newOwnerUsername string) error {
 	if !s.IsOwner(ctx, orgID, requestingUserID) {
 		return fmt.Errorf("only org owners can transfer ownership")
@@ -501,7 +483,6 @@ func (s *OrgService) TransferOrg(ctx context.Context, orgID, requestingUserID in
 		return fmt.Errorf("new owner must be a different user")
 	}
 
-	// Promote new owner (add or update role)
 	if _, err := s.orgs.GetMember(ctx, orgID, newOwner.ID); err == nil {
 		if err := s.orgs.UpdateMemberRole(ctx, orgID, newOwner.ID, model.OrgRoleOwner); err != nil {
 			return fmt.Errorf("promote new owner: %w", err)

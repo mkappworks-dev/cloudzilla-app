@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// conflictedBox is boxFixture with a.txt edited differently on main and feature, so the pull request conflicts there.
 func conflictedBox(t *testing.T, db *sql.DB) (boxFixture, string) {
 	t.Helper()
 	f := newBoxFixture(t, db)

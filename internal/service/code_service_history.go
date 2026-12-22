@@ -19,8 +19,8 @@ const HistoryScanCap = 10_000
 
 const historyScanBudget = 1500 * time.Millisecond
 
-// FilteredCommitLog is a page of the commits that match a history query. Truncated means the scan cap or time budget
-// ended the search with history left unread, so the page may be short and there may be older matches.
+// Truncated means the scan cap or time budget ended the search with history left unread, so the page may be short and
+// there may be older matches.
 type FilteredCommitLog struct {
 	CommitLog
 	Scanned   int

@@ -7,15 +7,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SigningIdentity is an account as commit-signature verification sees it.
 type SigningIdentity struct {
 	Username string
-	// VerifiedEmails are lower-cased: the primary address if verified, the verified additional ones, and the noreply
-	// address.
+	// Lower-cased: the primary address if verified, the verified additional ones, and the noreply address.
 	VerifiedEmails []string
 }
 
-// SigningIdentities returns the identity of each account in userIDs that exists.
 func (s *UserService) SigningIdentities(ctx context.Context, userIDs []int64) (map[int64]SigningIdentity, error) {
 	rows, err := s.store.SignerIdentities(ctx, userIDs)
 	if err != nil {
@@ -35,8 +32,7 @@ func (s *UserService) SigningIdentities(ctx context.Context, userIDs []int64) (m
 	return out, nil
 }
 
-// EmailOwners maps each lower-cased address in emails to the account that owns it as a verified address, the noreply
-// address included. An address nobody has verified is left out.
+// Keyed by lower-cased address, the noreply address included. An address nobody has verified is left out.
 func (s *UserService) EmailOwners(ctx context.Context, emails []string) (map[string]int64, error) {
 	var stored []string
 	noreply := map[string]int64{}

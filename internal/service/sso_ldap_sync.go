@@ -10,21 +10,18 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrLDAPSyncAbandoned stops a sync that would leave no LDAP account a
-// superadmin: more likely a moved group or a broken Directory than intent.
+// The sync would leave no LDAP account a superadmin: more likely a moved group or a broken Directory than intent.
 var ErrLDAPSyncAbandoned = errors.New("ldap sync would demote every ldap superadmin; abandoned")
 
-// ldapSyncPoll is how often the scheduler checks whether a sync is due.
+// How often the scheduler checks whether a sync is due.
 const ldapSyncPoll = time.Minute
 
 const ldapSyncRetry = 5 * time.Minute
 
-// LDAPSyncReport counts what one sync did.
 type LDAPSyncReport struct {
 	Checked, Promoted, Demoted int
 }
 
-// RunLDAPSync syncs LDAP roles every sync_interval_minutes until ctx ends.
 // Each instance keeps its own schedule; an advisory lock stops two running at once.
 func (s *SSOService) RunLDAPSync(ctx context.Context) {
 	ticker := time.NewTicker(ldapSyncPoll)
@@ -79,10 +76,9 @@ type ldapRoleChange struct {
 	role    ldapRole
 }
 
-// SyncLDAPRoles reads every LDAP account's entry as the sync account and sets
-// its role as sign-in would. An account the Directory reports missing or
-// AD-disabled is demoted, never suspended. Every entry is read before any role
-// changes, so a connection, bind or server error changes nothing.
+// Sets each role as sign-in would, reading as the sync account. An account the Directory reports missing or AD-disabled
+// is demoted, never suspended. Every entry is read before any role changes, so a connection, bind or server error
+// changes nothing.
 func (s *SSOService) SyncLDAPRoles(ctx context.Context) (LDAPSyncReport, error) {
 	var report LDAPSyncReport
 	cfg, err := s.GetConfig(ctx, "ldap")
@@ -148,8 +144,7 @@ func (s *SSOService) SyncLDAPRoles(ctx context.Context) (LDAPSyncReport, error) 
 	return report, nil
 }
 
-// planLDAPSync reads each account's entry over one connection bound as the
-// sync account and returns the accounts whose role should change.
+// Returns the accounts whose role should change.
 func (s *SSOService) planLDAPSync(config map[string]string, password string, rules []ldapGroupRule, accounts []model.SSOAccount) ([]ldapRoleChange, error) {
 	conn, err := dialLDAP(ldapAddr(config), ldapUseTLS(config))
 	if err != nil {
@@ -159,9 +154,8 @@ func (s *SSOService) planLDAPSync(config map[string]string, password string, rul
 	if err := conn.bind(config[model.LDAPKeySyncBindDN], password); err != nil {
 		return nil, fmt.Errorf("sync account: %w", err)
 	}
-	// OpenLDAP answers noSuchObject for an entry the bound DN may not see, so
-	// unless the sync account can see the superadmin groups, a not-found
-	// account proves nothing. A group missing here was moved or renamed.
+	// OpenLDAP answers noSuchObject for an entry the bound DN may not see, so unless the sync account can see the
+	// superadmin groups, a not-found account proves nothing. A group missing here was moved or renamed.
 	for _, r := range rules {
 		if r.role != model.LDAPRoleSuperadmin {
 			continue

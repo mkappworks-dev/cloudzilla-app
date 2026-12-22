@@ -1,8 +1,5 @@
 package service_test
 
-// Integration tests for DeployKeyService. All tests require TEST_DATABASE_DSN and skip otherwise.
-// Deploy key tests use a real Ed25519 key pair generated in-memory; no external key files needed.
-
 import (
 	"context"
 	"crypto/ed25519"
@@ -16,8 +13,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// newDeployKeySvc builds a DeployKeyService backed by the test database and seeds
-// an owner + repo. Returns the service and repoID.
 func newDeployKeySvc(t *testing.T) (*service.DeployKeyService, int64) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -28,8 +23,6 @@ func newDeployKeySvc(t *testing.T) (*service.DeployKeyService, int64) {
 	return svc, repoID
 }
 
-// generateTestPublicKey returns a random Ed25519 public key formatted as an
-// OpenSSH authorized_keys entry (e.g. "ssh-ed25519 AAAA... test-key").
 func generateTestPublicKey(t *testing.T) string {
 	t.Helper()
 	pub, _, err := ed25519.GenerateKey(rand.Reader)
@@ -43,8 +36,6 @@ func generateTestPublicKey(t *testing.T) string {
 	return string(gossh.MarshalAuthorizedKey(sshPub))
 }
 
-// TestDeployKeyService_Add_AssignsID verifies that Add parses a valid public key,
-// inserts the deploy key, and returns it with a non-zero ID.
 func TestDeployKeyService_Add_AssignsID(t *testing.T) {
 	svc, repoID := newDeployKeySvc(t)
 
@@ -61,8 +52,6 @@ func TestDeployKeyService_Add_AssignsID(t *testing.T) {
 	}
 }
 
-// TestDeployKeyService_List_ReturnsAddedKey verifies that List returns the deploy key
-// we just added to the repository.
 func TestDeployKeyService_List_ReturnsAddedKey(t *testing.T) {
 	svc, repoID := newDeployKeySvc(t)
 
@@ -80,8 +69,6 @@ func TestDeployKeyService_List_ReturnsAddedKey(t *testing.T) {
 	}
 }
 
-// TestDeployKeyService_Delete_RemovesKey verifies that Delete removes the deploy key
-// so it no longer appears in List.
 func TestDeployKeyService_Delete_RemovesKey(t *testing.T) {
 	svc, repoID := newDeployKeySvc(t)
 
@@ -103,8 +90,6 @@ func TestDeployKeyService_Delete_RemovesKey(t *testing.T) {
 	}
 }
 
-// TestDeployKeyService_Add_ReadOnly_StoresFlag verifies that a read-only deploy key
-// has its ReadOnly flag set to true in the stored record.
 func TestDeployKeyService_Add_ReadOnly_StoresFlag(t *testing.T) {
 	svc, repoID := newDeployKeySvc(t)
 
@@ -118,8 +103,6 @@ func TestDeployKeyService_Add_ReadOnly_StoresFlag(t *testing.T) {
 	}
 }
 
-// TestDeployKeyService_Add_RefusesKeyOnAnotherRepo verifies that a key already a
-// deploy key on one repository can't be added to a second one.
 func TestDeployKeyService_Add_RefusesKeyOnAnotherRepo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -144,9 +127,7 @@ func TestDeployKeyService_Add_RefusesKeyOnAnotherRepo(t *testing.T) {
 	}
 }
 
-// TestDeployKeyService_AuthenticatePublicKey_LegacyDuplicatesPickOldest verifies
-// that a fingerprint shared by rows from before the uniqueness check authenticates
-// as the oldest row, with that row's repo and read_only flag.
+// Rows from before the uniqueness check can share a fingerprint.
 func TestDeployKeyService_AuthenticatePublicKey_LegacyDuplicatesPickOldest(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

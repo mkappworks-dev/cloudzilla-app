@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// packageURL is a package's page under the Repository it is linked to.
 func packageURL(repo *model.Repository, typ, name string) string {
 	if typ == model.PackageTypeGeneric {
 		name = url.PathEscape(name)
@@ -23,7 +22,6 @@ func packageURL(repo *model.Repository, typ, name string) string {
 	return "/" + repo.OwnerName + "/" + repo.Name + "/packages/" + typ + "/" + name
 }
 
-// PagePackages renders GET /{owner}/{repo}/packages.
 func (h *Handler) PagePackages(w http.ResponseWriter, r *http.Request) {
 	repo, ok := h.readableRepoPage(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if !ok {
@@ -55,12 +53,11 @@ func (h *Handler) PagePackages(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// PagePackageContainer renders GET /{owner}/{repo}/packages/container/{name...}; a name may hold slashes.
+// A container name may hold slashes.
 func (h *Handler) PagePackageContainer(w http.ResponseWriter, r *http.Request) {
 	h.packageDetailPage(w, r, model.PackageTypeContainer, unescapeRouted(r, chi.URLParam(r, "*")))
 }
 
-// PagePackageGeneric renders GET /{owner}/{repo}/packages/generic/{name}.
 func (h *Handler) PagePackageGeneric(w http.ResponseWriter, r *http.Request) {
 	h.packageDetailPage(w, r, model.PackageTypeGeneric, unescapeRouted(r, chi.URLParam(r, "name")))
 }
@@ -140,7 +137,7 @@ func (h *Handler) packageDetailPage(w http.ResponseWriter, r *http.Request, typ,
 	h.render(w, h.withAvatars(r, append(publishers, sum.OwnerName)...), pages.PackageDetail(data))
 }
 
-// relinkTargets names the path owner's other Repositories the viewer can see; Relink refuses the ones they may not use.
+// Relink refuses the listed repositories the viewer may not use.
 func (h *Handler) relinkTargets(r *http.Request, current *model.Repository, p *model.PackageSummary) []string {
 	repos, err := h.Services.Repo.ListByOwnerVisibleTo(r.Context(), p.OwnerName, viewerOf(r))
 	if err != nil {

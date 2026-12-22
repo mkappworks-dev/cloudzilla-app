@@ -95,8 +95,7 @@ func (h *Handler) PageAccountRepos(w http.ResponseWriter, r *http.Request) {
 		repos = append(repos, repo)
 	}
 
-	// Star counts are fetched for the whole filtered set so the "stars" sort
-	// can order across pages; it is a single batch query regardless of size.
+	// Star counts are fetched for the whole filtered set so the "stars" sort can order across pages.
 	starIDs := make([]int64, len(repos))
 	for i, repo := range repos {
 		starIDs[i] = repo.ID
@@ -348,7 +347,6 @@ func (h *Handler) PageAccountIssues(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// accountRepoNames lists the "owner/name" of every repository the user can see, for the Repository menu.
 func (h *Handler) accountRepoNames(ctx context.Context, userID int64) []string {
 	repos, err := h.Services.Repo.ListForUser(ctx, userID, "all")
 	if err != nil {
@@ -537,7 +535,6 @@ func ownerOf(full string) string { o, _, _ := strings.Cut(full, "/"); return o }
 
 func repoOf(full string) string { _, r, _ := strings.Cut(full, "/"); return r }
 
-// accountPullTime says which moment a row's time is: the update when the list is sorted by it, the opening otherwise.
 func accountPullTime(sort string, pr store.PullListItem) string {
 	if sort == "updated" {
 		return "updated " + pullFormatRelative(pr.UpdatedAt)

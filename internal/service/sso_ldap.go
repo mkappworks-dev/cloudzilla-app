@@ -16,13 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// --------------------------------------------------------------------------
-// LDAP authentication
-// --------------------------------------------------------------------------
-
-// AuthenticateLDAP authenticates a user via LDAP simple bind.
-// It dials the configured LDAP server, sends an LDAPv3 BindRequest, and checks the response.
-// On success it looks up or provisions the local user account and returns a JWT.
 func (s *SSOService) AuthenticateLDAP(ctx context.Context, username, password string) (*model.User, string, error) {
 	if !s.siteSetting.AllowLogin(ctx) {
 		return nil, "", ErrLoginDisabled
@@ -49,8 +42,7 @@ func (s *SSOService) AuthenticateLDAP(ctx context.Context, username, password st
 		return nil, "", fmt.Errorf("ldap config incomplete: host and bind_dn_tmpl required")
 	}
 
-	// Escape the username per RFC 4514 before interpolating into the DN template
-	// to prevent LDAP injection via DN special characters.
+	// Escaped per RFC 4514 to prevent LDAP injection via DN special characters.
 	bindDN := fmt.Sprintf(bindDNTmpl, escapeLDAPDN(username))
 	addr := net.JoinHostPort(host, port)
 
@@ -95,8 +87,7 @@ func (s *SSOService) AuthenticateLDAP(ctx context.Context, username, password st
 	return u, token, err
 }
 
-// CheckLDAPPassword binds as bindDN, the identity an LDAP account signs in with,
-// to check its directory password.
+// Binds as bindDN, the identity an LDAP account signs in with.
 func (s *SSOService) CheckLDAPPassword(ctx context.Context, bindDN, password string) error {
 	if bindDN == "" || password == "" {
 		return fmt.Errorf("ldap password check: missing bind DN or password")
@@ -115,10 +106,8 @@ func (s *SSOService) CheckLDAPPassword(ctx context.Context, bindDN, password str
 	return bindLDAP(net.JoinHostPort(cfg.Config[model.LDAPKeyHost], port), bindDN, password, cfg.Config[model.LDAPKeyUseTLS] == "true")
 }
 
-// escapeLDAPDN escapes a string for safe interpolation into an LDAP DN per RFC 4514.
-// The following characters are escaped with a leading backslash: , = + < > # ; \ "
-// Control characters and non-ASCII bytes are hex-escaped as \XX.
-// Leading and trailing spaces are also escaped.
+// Escapes per RFC 4514: , = + < > # ; \ " get a leading backslash, control characters are hex-escaped as
+// \XX, and leading and trailing spaces are escaped.
 func escapeLDAPDN(s string) string {
 	runes := []rune(s)
 	var b strings.Builder
@@ -144,19 +133,9 @@ func escapeLDAPDN(s string) string {
 	return b.String()
 }
 
-// ldapRootCAs verifies LDAPS server certificates; nil means the system roots.
-// Only tests set it.
+// Nil means the system roots. Only tests set it.
 var ldapRootCAs *x509.CertPool
 
-// bindLDAP performs an LDAPv3 simple bind.
-// BER encoding for BindRequest (Application tag 0):
-//
-//	BindRequest ::= [APPLICATION 0] SEQUENCE {
-//	    version   INTEGER (1..127),
-//	    name      LDAPDN,
-//	    authentication AuthenticationChoice }
-//	AuthenticationChoice ::= CHOICE {
-//	    simple  [0] OCTET STRING }
 func bindLDAP(addr, dn, password string, useTLS bool) error {
 	c, err := dialLDAP(addr, useTLS)
 	if err != nil {
@@ -166,7 +145,7 @@ func bindLDAP(addr, dn, password string, useTLS bool) error {
 	return c.bind(dn, password)
 }
 
-// ldapConn is one LDAPv3 session: a dial, then binds and searches in turn.
+// One LDAPv3 session: a dial, then binds and searches in turn.
 type ldapConn struct {
 	conn  net.Conn
 	msgID int
@@ -210,15 +189,9 @@ func (c *ldapConn) bind(dn, password string) error {
 	return parseLDAPBindResponse(resp)
 }
 
-// encodeLDAPBindRequest encodes an LDAPv3 BindRequest as a BER-encoded byte slice.
-//
-// LDAPMessage structure:
-//
-//	SEQUENCE {
-//	    messageID  INTEGER,
-//	    protocolOp BindRequest }
+// LDAPMessage ::= SEQUENCE { messageID INTEGER, protocolOp BindRequest }
+// BindRequest ::= [APPLICATION 0] SEQUENCE { version INTEGER, name LDAPDN, authentication AuthenticationChoice }
 func encodeLDAPBindRequest(msgID int, dn, password string) []byte {
-	// Encode BindRequest body: version(3), name(dn), authentication(simple=password)
 	version := berEncodeInteger(3)
 	name := berEncodeOctetString(dn)
 	simpleAuth := berEncodeContextPrimitive(0, []byte(password)) // [0] OCTET STRING
@@ -226,22 +199,19 @@ func encodeLDAPBindRequest(msgID int, dn, password string) []byte {
 	bindBody := append(version, name...)
 	bindBody = append(bindBody, simpleAuth...)
 
-	// Wrap in APPLICATION 0 (BindRequest)
 	bindReq := berWrap(0x60, bindBody) // 0x60 = APPLICATION CONSTRUCTED 0
 
-	// Wrap in LDAPMessage SEQUENCE
 	msgIDBytes := berEncodeInteger(msgID)
 	msgBody := append(msgIDBytes, bindReq...)
 	return berWrap(0x30, msgBody) // 0x30 = UNIVERSAL CONSTRUCTED SEQUENCE
 }
 
-// berEncodeInteger encodes a non-negative integer as BER INTEGER TLV.
+// n must not be negative.
 func berEncodeInteger(n int) []byte {
 	return berWrap(0x02, berIntegerBytes(n))
 }
 
-// berIntegerBytes is n in the fewest two's-complement bytes, so 128 takes a
-// leading zero rather than reading as -128.
+// The fewest two's-complement bytes, so 128 takes a leading zero rather than reading as -128.
 func berIntegerBytes(n int) []byte {
 	b := []byte{byte(n)}
 	for n > 0x7f || b[0]&0x80 != 0 {
@@ -254,17 +224,14 @@ func berIntegerBytes(n int) []byte {
 	return b
 }
 
-// berEncodeOctetString encodes a UTF-8 string as BER OCTET STRING TLV.
 func berEncodeOctetString(s string) []byte {
 	return berWrap(0x04, []byte(s))
 }
 
-// berEncodeContextPrimitive encodes a context-specific primitive TLV (e.g. [0]).
 func berEncodeContextPrimitive(tag byte, value []byte) []byte {
 	return berWrap(0x80|tag, value) // 0x80 = context-specific primitive
 }
 
-// berWrap wraps a value with a BER tag and length.
 func berWrap(tag byte, value []byte) []byte {
 	l := len(value)
 	var lenBytes []byte
@@ -281,20 +248,17 @@ func berWrap(tag byte, value []byte) []byte {
 	return result
 }
 
-// ldapMaxResponseBytes caps one message, which a hostile server could
-// otherwise declare as 4 GiB for us to allocate. An entry with a thousand
-// memberOf values fits in a tenth of it.
+// Caps one message, which a hostile server could otherwise declare as 4 GiB for us to allocate. An entry with a
+// thousand memberOf values fits in a tenth of it.
 const ldapMaxResponseBytes = 1 << 20
 
-// readLDAPResponse reads exactly one BER TLV from conn.
 func readLDAPResponse(conn net.Conn) ([]byte, error) {
-	// Read tag + first length byte.
 	header := make([]byte, 2)
 	if _, err := io.ReadFull(conn, header); err != nil {
 		return nil, fmt.Errorf("read header: %w", err)
 	}
 	length := int(header[1])
-	// lenBuf holds the additional length bytes for long-form BER encoding.
+	// The additional length bytes of long-form BER.
 	var lenBuf []byte
 	if length&0x80 != 0 {
 		numBytes := length & 0x7f
@@ -317,9 +281,7 @@ func readLDAPResponse(conn net.Conn) ([]byte, error) {
 	if _, err := io.ReadFull(conn, body); err != nil {
 		return nil, fmt.Errorf("read body: %w", err)
 	}
-	// Reconstruct the full TLV: tag byte + length indicator byte + (optional
-	// multi-byte length value) + body. Previously lenBuf was left out of the
-	// result, zeroing those bytes and corrupting the parser for responses >127 B.
+	// lenBuf must be part of the TLV, or the parser misreads responses over 127 bytes.
 	result := make([]byte, 0, 2+len(lenBuf)+length)
 	result = append(result, header...)
 	result = append(result, lenBuf...)
@@ -327,15 +289,11 @@ func readLDAPResponse(conn net.Conn) ([]byte, error) {
 	return result, nil
 }
 
-// parseLDAPBindResponse extracts the resultCode from an LDAPMessage BindResponse.
-// A resultCode of 0 means success.
 func parseLDAPBindResponse(data []byte) error {
-	// data is: SEQUENCE { INTEGER(msgID), [APPLICATION 1] SEQUENCE { ENUM(resultCode), ... } }
-	// We need to navigate: outer SEQUENCE body → skip msgID → APPLICATION 1 body → first ENUM byte
+	// data is SEQUENCE { INTEGER(msgID), [APPLICATION 1] SEQUENCE { ENUM(resultCode), ... } }.
 	if len(data) < 2 {
 		return fmt.Errorf("ldap response too short")
 	}
-	// Skip outer SEQUENCE tag + length
 	pos := 2
 	if data[1]&0x80 != 0 {
 		pos += int(data[1] & 0x7f)
@@ -343,12 +301,10 @@ func parseLDAPBindResponse(data []byte) error {
 	if pos >= len(data) {
 		return fmt.Errorf("ldap response truncated after outer sequence")
 	}
-	// Skip messageID: tag(0x02) + length + value
 	if pos+2 > len(data) {
 		return fmt.Errorf("ldap response truncated at messageID")
 	}
-	pos += 2 + int(data[pos+1]) // skip INTEGER TLV
-	// Now at APPLICATION 1 (BindResponse = tag 0x61)
+	pos += 2 + int(data[pos+1])
 	if pos+2 > len(data) {
 		return fmt.Errorf("ldap response truncated at protocol op")
 	}
@@ -359,7 +315,6 @@ func parseLDAPBindResponse(data []byte) error {
 	if data[pos-1]&0x80 != 0 {
 		pos += int(data[pos-1] & 0x7f)
 	}
-	// resultCode is the first element: ENUM (0x0a) + len + value
 	if pos+3 > len(data) || data[pos] != 0x0a {
 		return fmt.Errorf("ldap missing resultCode")
 	}

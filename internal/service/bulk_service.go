@@ -43,21 +43,19 @@ var (
 
 // BulkRequest names the items by database id; the action's own argument is the one field it needs.
 type BulkRequest struct {
-	Kind   BulkKind
-	Action BulkAction
-	IDs    []int64
-	// LabelID is the label of add_label and remove_label.
-	LabelID int64
-	// Username is the user of assign and unassign.
+	Kind     BulkKind
+	Action   BulkAction
+	IDs      []int64
+	LabelID  int64
 	Username string
-	// MilestoneID is the milestone of milestone; nil clears it.
+	// nil clears the milestone.
 	MilestoneID *int64
 }
 
 type BulkItemResult struct {
 	ID     int64
 	Number int
-	// Err is nil when the item was updated; otherwise why it was skipped.
+	// nil when the item was updated; otherwise why it was skipped.
 	Err error
 }
 
@@ -90,14 +88,13 @@ func NewBulkService(repos *RepoService, issueStore *store.IssueStore, pullStore 
 	return &BulkService{repos: repos, issueStore: issueStore, pullStore: pullStore, issues: issues, pulls: pulls, labels: labels, assignees: assignees, milestones: milestones, effects: NewStateEffects(nil, nil, nil, pullEvents)}
 }
 
-// WithSideEffects replaces the timeline-only fan-out the constructor starts with.
 func (s *BulkService) WithSideEffects(effects *StateEffects) *BulkService {
 	s.effects = effects
 	return s
 }
 
-// Apply runs req over the items of repo. The actor needs write access to the repository, which every item must belong
-// to; an item outside it, or one the action can't change, is skipped and the rest still apply.
+// The actor needs write access to the repository. An item outside it, or one the action can't change, is skipped and
+// the rest still apply.
 func (s *BulkService) Apply(ctx context.Context, repo *model.Repository, actor BulkActor, req BulkRequest) (BulkResult, error) {
 	ids := dedupeIDs(req.IDs)
 	switch {
