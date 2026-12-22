@@ -92,7 +92,9 @@ func (s *StackService) Places(ctx context.Context, ids []int64) (map[int64]model
 }
 
 // Join puts a new pull request on top of the open one whose head branch it targets. It stays out, without an error,
-// when there is no such pull request, when more than one shares that head branch, or when it already has a Child.
+// when there is no such pull request, when more than one shares that head branch, when it already has a Child, or when
+// that branch is long-lived: a feature opened on main must not stack on an open main-to-production pull request, because
+// merging the feature would merge that too.
 func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorID int64, pr *model.PullRequest) error {
 	if pr.CrossRepo || pr.State != model.PRStateOpen {
 		return nil
@@ -103,6 +105,9 @@ func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorI
 	}
 	if len(parents) != 1 || parents[0].ID == pr.ID {
 		return nil
+	}
+	if longLived, err := s.longLived(ctx, repo, pr.BaseBranch); err != nil || longLived {
+		return err
 	}
 	parent, err := s.pulls.GetByID(ctx, parents[0].ID)
 	if err != nil {
@@ -144,6 +149,14 @@ func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorI
 	}
 	s.recordStacked(ctx, repo, pr, actor, parent.Number)
 	return nil
+}
+
+func (s *StackService) longLived(ctx context.Context, repo *model.Repository, branch string) (bool, error) {
+	if branch == repo.DefaultBranch || s.protections == nil {
+		return branch == repo.DefaultBranch, nil
+	}
+	protected, err := s.protections.ProtectedAmong(ctx, repo.ID, []string{branch})
+	return protected[branch], err
 }
 
 // boundary is the Parent commit child is built on. A Child branched from an older Parent commit gets that commit, not

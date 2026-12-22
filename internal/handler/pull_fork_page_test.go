@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -136,6 +137,26 @@ func TestPagePullDetail_PrivateForkIsNamedOnlyAsAFork(t *testing.T) {
 		t.Errorf("the page names the private fork %s to a reader of the base only", f.forkRepo)
 	}
 	assertContains(t, page, "a fork")
+}
+
+func TestRestackPull_HTMXDoesNotNameAPrivateFork(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	reposRoot := t.TempDir()
+	api := newAPIRouterAt(t, db, reposRoot)
+	f := forkWithBranch(t, db, api, reposRoot)
+	openForkPullViaAPI(t, api, f)
+	testutil.Exec(t, db, `UPDATE repositories SET private = true WHERE owner_name = $1 AND name = $2`, f.forker.name, f.forkName)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/repos"+f.path+"/pulls/1/restack", nil)
+	req.Header.Set("Authorization", "Bearer "+f.owner.token)
+	req.Header.Set("HX-Request", "true")
+	rr := httptest.NewRecorder()
+	api.ServeHTTP(rr, req)
+
+	assertContains(t, rr.Body.String(), `id="merge-box"`)
+	if strings.Contains(rr.Body.String(), f.forkRepo) {
+		t.Errorf("the merge box names the private fork %s", f.forkRepo)
+	}
 }
 
 func TestPageNewPull_ReadOnlyViewerCanPickTheBaseExplicitly(t *testing.T) {

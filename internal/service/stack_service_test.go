@@ -155,6 +155,22 @@ func TestPullCreate_StaysOutOfAStack(t *testing.T) {
 		e.assertUnstacked(t, pr.Number)
 		e.assertUnstacked(t, a.Number)
 	})
+	t.Run("parent from the default branch", func(t *testing.T) {
+		e := newStackEnv(t)
+		testutil.Exec(t, e.db, `UPDATE repositories SET default_branch = 'a' WHERE id = $1`, e.repoID)
+		e.open(t, "a", "main")
+		e.assertUnstacked(t, e.open(t, "b", "a").Number)
+	})
+	t.Run("parent from a protected branch", func(t *testing.T) {
+		e := newStackEnv(t)
+		rules := service.NewBranchProtectionService(store.NewBranchProtectionStore(e.db), store.NewPullReviewStore(e.db), store.NewCommitStatusStore(e.db))
+		e.stacks.WithRestack(nil, rules, nil, nil)
+		if err := rules.Create(context.Background(), &model.BranchProtection{RepoID: e.repoID, Pattern: "a"}); err != nil {
+			t.Fatal(err)
+		}
+		e.open(t, "a", "main")
+		e.assertUnstacked(t, e.open(t, "b", "a").Number)
+	})
 	t.Run("loop", func(t *testing.T) {
 		e := newStackEnv(t)
 		a := e.open(t, "a", "main")

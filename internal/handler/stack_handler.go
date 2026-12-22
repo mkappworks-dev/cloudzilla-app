@@ -163,6 +163,7 @@ func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *m
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	h.hidePullHead(r, pull)
 	msg := cause.Error()
 	if errors.Is(cause, service.ErrRefMoved) {
 		msg = branchMovedMsg
