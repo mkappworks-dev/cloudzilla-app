@@ -20,7 +20,8 @@ templ Home(data view.HomeData) {
 			<div class="flex flex-wrap items-end justify-between gap-3">
 				<div>
 					if data.BasePage.CurrentUser != nil {
-						<h1 class="text-2xl font-semibold tracking-tight">{ data.BasePage.CurrentUser.Username }</h1>
+						<h1 class="text-2xl font-semibold tracking-tight">Overview</h1>
+						<a href={ templ.SafeURL("/" + data.BasePage.CurrentUser.Username) } class="mt-1 inline-block text-[13px] text-muted-foreground hover:text-foreground hover:underline">View your profile</a>
 					} else {
 						<h1 class="text-2xl font-semibold tracking-tight">Repositories</h1>
 					}

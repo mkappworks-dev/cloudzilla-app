@@ -380,3 +380,66 @@ func TestBase_SearchWithoutScripts(t *testing.T) {
 		t.Error("no no-script link to the search page")
 	}
 }
+
+func accountSwitcher(t *testing.T, base view.BasePage) string {
+	t.Helper()
+	var page strings.Builder
+	if err := layout.Base(base, "Home").Render(context.Background(), &page); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	_, menu, found := strings.Cut(page.String(), "Switch account or organization, current: ")
+	menu, _, closed := strings.Cut(menu, "New organization")
+	if !found || !closed {
+		t.Fatal("layout has no account switcher")
+	}
+	return menu
+}
+
+func TestBase_AccountSwitcherSendsPersonalToOverview(t *testing.T) {
+	menu := accountSwitcher(t, view.BasePage{
+		CurrentUser: &middleware.Claims{Username: "alice"},
+		UserOrgs: []view.OrgEntry{
+			{Org: model.Organization{Name: "acme"}, Role: model.OrgRoleOwner},
+			{Org: model.Organization{Name: "globex"}, Role: model.OrgRoleMember},
+		},
+	})
+	for _, want := range []string{`href="/"`, `href="/acme"`, `href="/globex"`} {
+		if !strings.Contains(menu, want) {
+			t.Errorf("switcher lacks %s", want)
+		}
+	}
+	if strings.Contains(menu, `href="/alice"`) {
+		t.Error("switcher links to the viewer's own profile")
+	}
+}
+
+func TestBase_AccountSwitcherListsAnOwnerTheViewerHasNoRoleWith(t *testing.T) {
+	cases := []struct {
+		name string
+		base view.BasePage
+		want string
+	}{
+		{"someone else's page", view.BasePage{OwnerContext: "ada"}, "ada"},
+		{"someone else's repository", view.BasePage{RepoSubnav: &view.RepoSubnavInfo{OwnerName: "ada", RepoName: "r"}}, "ada"},
+		{"own page", view.BasePage{OwnerContext: "alice"}, ""},
+		{"own organization", view.BasePage{OwnerContext: "acme"}, ""},
+		{"no owner", view.BasePage{}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.base.CurrentUser = &middleware.Claims{Username: "alice"}
+			tc.base.UserOrgs = []view.OrgEntry{{Org: model.Organization{Name: "acme"}, Role: model.OrgRoleMember}}
+			menu := accountSwitcher(t, tc.base)
+			if tc.want == "" {
+				if strings.Contains(menu, "Viewing") {
+					t.Error("switcher has a Viewing row")
+				}
+				return
+			}
+			row, _, _ := strings.Cut(menu, "Account / orgs")
+			if !strings.Contains(row, `href="/`+tc.want+`"`) || !strings.Contains(row, "Viewing") {
+				t.Errorf("switcher does not start with a Viewing row for %s", tc.want)
+			}
+		})
+	}
+}
