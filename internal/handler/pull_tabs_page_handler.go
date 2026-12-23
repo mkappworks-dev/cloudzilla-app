@@ -238,6 +238,10 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
 	unresolvedByPath, unresolved := view.CountUnresolved(threads, rawLineComments)
+	threadsByPath := map[string]int{}
+	for _, t := range threads {
+		threadsByPath[t.Path]++
+	}
 
 	fileViews := map[string]service.FileViewState{}
 	if viewer != 0 {
@@ -277,6 +281,8 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			Added:      f.Added,
 			Deleted:    f.Deleted,
 			Unresolved: unresolvedByPath[f.DisplayPath()],
+			Threads:    threadsByPath[f.DisplayPath()],
+			Kind:       fileKind(f),
 			View:       viewStateName(fileViews[f.DisplayPath()]),
 			Conflict:   conflicts[f.DisplayPath()],
 		})
@@ -429,6 +435,18 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 		}
 	}
 	return len(statuses), passed
+}
+
+func fileKind(f service.FileDiff) string {
+	switch {
+	case f.IsNew:
+		return "added"
+	case f.IsDelete:
+		return "deleted"
+	case f.OldPath != f.NewPath:
+		return "renamed"
+	}
+	return "modified"
 }
 
 func viewStateName(s service.FileViewState) string {

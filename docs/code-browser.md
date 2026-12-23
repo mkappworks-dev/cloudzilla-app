@@ -363,7 +363,7 @@ server and `#diff-root[data-view]` shows one, through the Files tab's CSS, which
 rows come from `components.DiffSplitRows`, which the Files tab uses too; `components.DiffSplitTable` is the plain table,
 and an added or deleted file stays one column (`components.DiffWholeTable`). The choice is kept in `localStorage` under
 `cz:diff-view`, shared with the Files tab; an inline script at the top of `#diff-root` applies it before the diffs
-paint, and the page is unified without JavaScript or storage.
+paint. Without a stored choice this page is unified and the Files tab is split; both are unified without JavaScript.
 
 Each file header has a Viewed checkbox, shown only with JavaScript. Ticking it collapses the file, dims its path and
 outline entry, and updates the toolbar's `n / N viewed`; unticking leaves the file collapsed. Ticks live in the browser

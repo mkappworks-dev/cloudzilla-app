@@ -473,8 +473,8 @@ reply with `resolve=true` and does both in one transaction, or neither. Such a r
 `resolved_by_id` and `started_by_id` follow the account-deletion ghost reassignment with their name columns. A resolved
 thread renders as one line naming the resolver, with Show to expand it.
 
-The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
-merging.
+The toolbar says "N unresolved" while the pull request is open, which blocks merging only under
+`require_resolved_threads`.
 
 Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
 the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
@@ -604,6 +604,19 @@ reassignment.
 While a pending review exists the Review changes button reads "Finish review" with the count on Files and Overview,
 whatever the pull request's state.
 
+## The side panel
+
+`#diff-files-outline` has a Files and a Comments tab, both run by `static/pull-files.js`. The server renders the list
+and the tree, with their comment counts. A thread's row carries `data-thread` (`open`, `pending` or `resolved`), its
+path, lines, author and opening words (`threadRowAttrs`); the script builds the Comments tab from those rows and
+recounts the badges after every swap, so an answer needs no fragment of the panel. "Find a file" shows past ten files.
+
+The server renders the page unified with every file on screen, which is also the page without JavaScript, because the
+split table holds no conversations until `diff-threads.js` moves them there. An inline script at the top of `#diff-root`
+turns on Split and Single file before the first paint, unless `cz:diff-view` or `cz:pr-files:single` in `localStorage`
+says otherwise. Single file is CSS: `[data-single]` hides every `.diff-file` but the `[data-active]` one, and a link to
+a file or a conversation makes its file the active one.
+
 ## Viewed files
 
 A signed-in reader can tick "Viewed" on a file of the Files tab. `pull_file_views` holds one row per user, pull request
@@ -616,7 +629,7 @@ or the old side's for a deleted file.
 `service.FileViewStateOf` compares the stored blob with the file's current one: equal is viewed, different is changed,
 none is unmarked. Only content is compared, so a rebase that leaves a file's blob alone keeps it viewed. Viewed files
 load collapsed with the box ticked; changed ones load expanded with the "Changed since you viewed" pill and the box
-unticked, and unticking expands the file. The file list shows "N / M viewed" (files with no blob, such as submodules,
+unticked, and unticking expands the file. The file list shows "N of M viewed" (files with no blob, such as submodules,
 are not counted), a progress bar, a tick per viewed file and a dot per changed one. Anonymous viewers see none of it.
 
 ## Hunk expanders

@@ -375,6 +375,8 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 #diff-root[data-view="unified"] .diff-split,
 #diff-root[data-view="split"] .diff-unified { display: none; }
 #diff-root.hide-ws .ws-only { display: none; }
+/* Single file; pull-files.js moves data-active. */
+#diff-root[data-single] .diff-file:not([data-active]) { display: none; }
 /* Split halves are too narrow to read on a phone, so it gets the unified diff whatever the toggle says. */
 @media (width < 48rem) {
   #diff-root[data-view] .diff-split { display: none; }

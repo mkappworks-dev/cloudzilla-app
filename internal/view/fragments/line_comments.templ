@@ -19,6 +19,7 @@ templ LineThread(data view.ThreadFragData) {
 	<tr
 		id={ view.ThreadDOMID(t.ID) }
 		data-line={ view.LineCommentKey{Side: t.DiffSide, Line: t.Line}.DiffLine() }
+		{ threadRowAttrs(t)... }
 		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false, linked: false }" }
 		x-init={ reveal }
 		x-on:hashchange.window={ reveal }
@@ -175,6 +176,28 @@ templ LineThread(data view.ThreadFragData) {
 			</div>
 		</td>
 	</tr>
+}
+
+// threadRowAttrs is what pull-files.js counts and lists conversations by, so a swapped row brings its own.
+func threadRowAttrs(t view.RenderedThread) templ.Attributes {
+	attrs := templ.Attributes{"data-thread": threadState(t), "data-path": t.Path, "data-place": view.LinesLabel(t.StartLine, t.Line), "data-comments": strconv.Itoa(len(t.Comments))}
+	if len(t.Comments) > 0 {
+		attrs["data-by"], attrs["data-text"] = t.Comments[0].AuthorName, view.OpeningWords(t.Comments[0].Body)
+	}
+	if t.OutdatedAt != nil {
+		attrs["data-outdated"] = true
+	}
+	return attrs
+}
+
+func threadState(t view.RenderedThread) string {
+	switch {
+	case t.Resolved():
+		return "resolved"
+	case !t.HasPublished():
+		return "pending"
+	}
+	return "open"
 }
 
 templ reviewSubmitButtons(pendingCount int) {

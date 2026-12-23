@@ -499,22 +499,23 @@ func TestPullFiles_ShowsUnresolvedCountsInTheFileListAndSummary(t *testing.T) {
 	data := filesData(nil)
 	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{modifiedFile("a.go"), modifiedFile("b.go")}}
 	data.Tree = []components.DiffFileTreeItem{
-		{Path: "a.go", Anchor: "diff-0", Unresolved: 2},
+		{Path: "a.go", Anchor: "diff-0", Unresolved: 2, Threads: 3},
 		{Path: "b.go", Anchor: "diff-1"},
 	}
 	data.Unresolved = 2
 
 	out := renderHTML(t, pullFilesBody(data))
-	requireContains(t, out, `aria-label="2 unresolved threads"`, "<strong class=\"text-foreground\">2</strong> unresolved")
-	if strings.Contains(out, "unresolved thread\"") || strings.Contains(out, "0 unresolved") {
-		t.Errorf("a file without unresolved threads must show no badge: %s", out)
+	requireContains(t, out, `<span id="unresolved-summary" class=`, `>2</strong> unresolved`)
+	if n := strings.Count(out, ">2 unresolved conversations</span>"); n != 2 {
+		t.Errorf("the list and the tree should each count a.go's unresolved conversations, got %d", n)
+	}
+	if n := strings.Count(out, "<span data-comments-badge hidden"); n != 2 {
+		t.Errorf("b.go has no conversations and must show no badge in either layout, got %d hidden ones", n)
 	}
 
 	data.Unresolved = 0
 	data.Tree[0].Unresolved = 0
-	if out := renderHTML(t, pullFilesBody(data)); strings.Contains(out, "unresolved") {
-		t.Errorf("no unresolved threads, but the page mentions them: %s", out)
-	}
+	requireContains(t, renderHTML(t, pullFilesBody(data)), `<span id="unresolved-summary" hidden`, `>3 conversations, none open</span>`)
 }
 
 func TestPullFiles_ThreadsAwayFromTheirLineRenderCollapsedAboveTheirFile(t *testing.T) {
@@ -579,9 +580,11 @@ func viewedData() view.PullFilesData {
 func TestPullFiles_SignedInViewerSeesViewedControlsAndCollapsedViewedFiles(t *testing.T) {
 	out := renderHTML(t, pullFilesBody(viewedData()))
 	requireContains(t, out,
-		`1 / 3 viewed`,
+		`1 of 3 viewed`,
 		`aria-label="Viewed"`,
-		`aria-label="Changed since viewed"`,
+		`data-view="viewed"`,
+		`data-view="changed"`,
+		`Changed since you viewed it`,
 		`Changed since you viewed`,
 		`hx-put="/api/repos/acme/widgets/pulls/7/viewed_files?blob=`+strings.Repeat("a", 40)+`&amp;path=a.go"`,
 		`hx-delete="/api/repos/acme/widgets/pulls/7/viewed_files?path=a.go"`,
@@ -603,7 +606,7 @@ func TestPullFiles_AnonymousViewerSeesNoViewedControls(t *testing.T) {
 	data := viewedData()
 	data.CurrentUser = nil
 	out := renderHTML(t, pullFilesBody(data))
-	for _, absent := range []string{`class="diff-viewed-box`, `/viewed_files?`, `scroll-mt-6" data-view-state="viewed"`, `/ 3 viewed`, `aria-label="Viewed"`, `Changed since you viewed`} {
+	for _, absent := range []string{`class="diff-viewed-box`, `/viewed_files?`, `scroll-mt-6" data-view-state="viewed"`, `of 3 viewed`, `aria-label="Viewed"`, `Changed since you viewed`} {
 		if strings.Contains(out, absent) {
 			t.Errorf("anonymous page contains %q", absent)
 		}
@@ -623,7 +626,7 @@ func TestPullFiles_MarksConflictingFilesInTheListTreeAndHeader(t *testing.T) {
 	data.Conflicts = map[string]bool{"a.go": true}
 
 	out := renderHTML(t, pullFilesBody(data))
-	if n := strings.Count(out, "(conflicts with the base branch)"); n != 2 {
+	if n := strings.Count(out, ">Conflicts with the base branch</span>"); n != 2 {
 		t.Errorf("the list and the tree should each mark a.go once, got %d", n)
 	}
 	if n := strings.Count(out, "data-file-conflict"); n != 1 {
@@ -632,5 +635,66 @@ func TestPullFiles_MarksConflictingFilesInTheListTreeAndHeader(t *testing.T) {
 	header := out[strings.Index(out, `id="diff-0"`):strings.Index(out, `id="diff-1"`)]
 	if !strings.Contains(header, "data-file-conflict") {
 		t.Errorf("the badge should be on a.go's header")
+	}
+}
+
+func treeItems(paths ...string) []components.DiffFileTreeItem {
+	items := make([]components.DiffFileTreeItem, len(paths))
+	for i, p := range paths {
+		items[i] = components.DiffFileTreeItem{Path: p, Anchor: "diff-" + strconv.Itoa(i)}
+	}
+	return items
+}
+
+func TestPRBuildFileTree_JoinsAFolderThatHoldsOnlyAFolder(t *testing.T) {
+	var got []string
+	var walk func(nodes []*prFileTreeNode, prefix string)
+	walk = func(nodes []*prFileTreeNode, prefix string) {
+		for _, n := range nodes {
+			got = append(got, prefix+n.Name)
+			walk(n.Children, prefix+"  ")
+		}
+	}
+	walk(prBuildFileTree(treeItems("cmd/server/static/a.js", "cmd/server/static/b.js", "internal/db/x.sql", "internal/view/pages/p.templ", "README.md")), "")
+	want := []string{"cmd/server/static", "  a.js", "  b.js", "internal", "  db", "    x.sql", "  view/pages", "    p.templ", "README.md"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("tree = %q\nwant %q", got, want)
+	}
+}
+
+func TestPullFiles_FindAFileAppearsPastTenFiles(t *testing.T) {
+	for n, hidden := range map[int]bool{10: true, 11: false} {
+		data := filesData(nil)
+		data.Diff = &service.PRDiffResult{}
+		var paths []string
+		for i := range n {
+			paths = append(paths, "f"+strconv.Itoa(i)+".go")
+			data.Diff.Files = append(data.Diff.Files, modifiedFile(paths[i]))
+		}
+		data.Tree = treeItems(paths...)
+		out := renderHTML(t, pullFilesBody(data))
+		box := out[:strings.Index(out, `id="diff-files-search"`)]
+		if got := strings.HasSuffix(box[:strings.LastIndex(box, ">")], "hidden"); got != hidden {
+			t.Errorf("%d files: search hidden = %v, want %v", n, got, hidden)
+		}
+	}
+}
+
+func TestPullFiles_ThreadRowsDescribeThemselvesToThePanel(t *testing.T) {
+	pending := thread(3, "right", "a.go", 2, "held")
+	id := int64(9)
+	pending.Comments[0].PendingReviewID = &id
+	resolved := thread(2, "right", "a.go", 2, "done")
+	now := time.Now()
+	resolved.ResolvedAt = &now
+	data := filesData(map[view.LineCommentKey][]view.RenderedThread{
+		{Side: "right", Path: "a.go", Line: 2}: {thread(1, "right", "a.go", 2, "use the helper", "ok"), resolved, pending},
+	})
+	out := renderHTML(t, prFileDiff(data, modifiedFile("a.go")))
+	requireContains(t, out, `data-comments="2"`, `data-text="use the helper"`, `data-by="daisy"`, `data-place="2"`)
+	for _, state := range []string{"open", "resolved", "pending"} {
+		if n := strings.Count(out, `data-thread="`+state+`"`); n != 1 {
+			t.Errorf("%d rows are %s, want 1", n, state)
+		}
 	}
 }
