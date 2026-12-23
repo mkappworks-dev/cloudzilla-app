@@ -110,7 +110,7 @@ Mocks show the happy path. These real states are not drawn:
   to `current`. `#pending=yes` adds the pending comments and turns the button into Finish review. A read-only viewer
   never sees the review rows, and an author only the pending one. While it is `changed`, the Files changed tab shows "1
   changed" on every pull request page, and `pr_files.html` (same `#review`) offers those files as a filter. The row
-  links to `pr_files.html#show=changed`, which opens with the filter on.
+  links to `pr_files.html#show=changed`, which shows only what is new in them.
 - **Pull request details.** Every section is a card on the page background, so its outlined buttons stand out. Below the
   first come Reviewers, then one card divided into groups, each value under its name (Assignees, Labels, Milestone,
   Linked issues, Participants), then the Unsubscribe and Convert to draft buttons. Long lists fold: four reviewers
@@ -167,6 +167,12 @@ Mocks show the happy path. These real states are not drawn:
   one row. "N changed since your review" narrows the list, the diff and Previous and Next to those files; it is the only
   sign of them, for one file or hundreds. Past ten files there is a "Find a file" box: `pr_files.html#files=many` has
   128, of which only the first four have a diff. Below `xl` the diff options fold into View.
+- **Only what is new.** "N changed since your review" opens `pr_files.html#show=changed`: those files alone, each with
+  only the lines that changed since the review. Under it, "Whole files" (`#show=files`) shows their full diffs and "Show
+  all" goes back to every file. Below `lg` a line above the diff says so too, since the panel is folded. The panel's
+  counts cover the files listed. Removed lines take no comments. `&since=all` draws every case: a file whose changes
+  from `main` are left out, one that shows its whole diff because both sides changed the same lines, one only `main`
+  changed, and one that is no longer in the pull request.
 - **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
   `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
   real pages a number with nothing behind it stays plain text.

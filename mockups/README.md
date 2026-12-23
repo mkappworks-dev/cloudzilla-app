@@ -27,6 +27,7 @@ extension: `/pr`, `/blob`, `/settings`.
 - `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
 - `pull-comment.js` draws their "Add comment" button and the box it opens. Load it after `markdown-editor.js`.
 - `pull-files.js` draws the file list and tree of `pr_files.html` and filters them.
+- `pull-since.js` draws its diff since the last review, `#show=changed`. Load it before `pull-files.js`.
 - `pull-threads.js` adds the extra unresolved conversations of `pr_files.html`, `#unresolved=N`.
 - `avatar-stack.js` draws `components.AvatarStack`: call `czAvatarStack(names, noun, showNoun)` in a page built by
   script, or write `<span data-avatar-stack="Reviewer" data-names="yuki,ada"></span>` in a static row.
