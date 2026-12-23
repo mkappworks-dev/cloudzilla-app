@@ -753,6 +753,8 @@ templ pullEventEntry(ev model.PullEvent) {
 						case model.PullEventAutoMergeDisabled:
 							if ev.Detail == model.AutoMergeOffMethodDisallowed {
 								{ "because its merge method is no longer allowed" }
+							} else if ev.Detail == model.AutoMergeOffStacked {
+								{ "by stacking this on another pull request" }
 							}
 						default:
 							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>

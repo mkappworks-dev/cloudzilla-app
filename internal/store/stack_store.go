@@ -108,11 +108,17 @@ func (s *StackStore) Append(ctx context.Context, stackID, topID int64, prs []Sta
 	return nil
 }
 
+// appendMembers keeps a Needs restack mark and the commit it was recorded with: joining a Stack resolves nothing. Above the
+// Bottom it disarms auto-merge, which was armed for a merge into the pull request's own base, not where the Stack lands.
 func appendMembers(ctx context.Context, tx *sql.Tx, stackID int64, position int, prs []StackAppend) error {
 	for i, p := range prs {
 		res, err := tx.ExecContext(ctx,
 			`UPDATE pull_requests
-			 SET stack_id = $2, stack_position = $3, stack_base_sha = $4, needs_restack = FALSE, restack_reason = ''
+			 SET stack_id = $2, stack_position = $3,
+			     stack_base_sha      = CASE WHEN needs_restack THEN stack_base_sha ELSE $4 END,
+			     auto_merge_enabled  = auto_merge_enabled AND $3 = 1,
+			     auto_merge_strategy = CASE WHEN $3 = 1 THEN auto_merge_strategy END,
+			     auto_merge_by       = CASE WHEN $3 = 1 THEN auto_merge_by END
 			 WHERE id = $1 AND stack_id IS NULL AND state = 'open'`,
 			p.PullID, stackID, position+i+1, p.BaseSHA)
 		if err != nil {

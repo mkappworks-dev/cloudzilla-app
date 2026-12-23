@@ -62,6 +62,7 @@ func (e PullEvent) StackDetail() StackEventDetail {
 const (
 	AutoMergeOffUser             = "user"
 	AutoMergeOffMethodDisallowed = "method_disallowed"
+	AutoMergeOffStacked          = "stacked"
 )
 
 type PullEvent struct {

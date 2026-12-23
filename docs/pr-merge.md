@@ -69,9 +69,10 @@ fast-forward.
   page, the JSON API, the CLI and auto-merge: `mergePull` checks first, and enabling auto-merge checks the method too.
   Saving the settings disarms auto-merge on every open PR armed with a method that is no longer allowed, so none is left
   to fire and be refused; re-enable it with an allowed method. Each disarm, like turning auto-merge off by hand, records
-  an `auto_merge_disabled` timeline event by the acting user, with the detail `method_disallowed` or `user`. A disarm by
-  a settings change also sends the user who armed it an `auto_merge_disabled` notification, unless they made the change
-  themselves. A disarm by the system, when the arming user lost write access, leaves no event.
+  an `auto_merge_disabled` timeline event by the acting user, with the detail `method_disallowed`, `user` or `stacked`
+  ([stacked-prs](./stacked-prs.md#auto-merge)). A disarm by a settings change also sends the user who armed it an
+  `auto_merge_disabled` notification, unless they made the change themselves. A disarm by the system, when the arming
+  user lost write access, leaves no event.
 
 ## Deleting the head branch
 

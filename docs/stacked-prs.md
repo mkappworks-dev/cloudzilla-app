@@ -26,11 +26,13 @@ from `PullService.Create`). It stays out, without an error, when:
 - its author can't write to the repository, because opening a pull request needs only read access;
 - the one below already has a Child: a Stack is a chain, not a tree;
 - either head is in a fork;
+- its own head is the default branch, which a restack would rewrite;
 - its base is the default branch or a protected one. Otherwise a feature opened on `main` would stack on an open `main`
   → `production` pull request, and merging the feature would merge that too.
 
 `POST …/stacks` links existing pull requests, or adds to a Stack at the top
 ([api-reference](./api-reference.md#stacks)). Nothing in the web UI does, and a reopened pull request doesn't rejoin.
+Joining keeps a Needs restack mark.
 
 ## Merging
 
@@ -59,9 +61,9 @@ commits, so a restack can't carry an unverified one past a rule that requires si
 compare-and-swap, and the push side effects run as for Update branch.
 
 Nothing moves, and the pull request is marked **Needs restack** with the reason, on a conflict, a merge commit in the
-range, a read-only repository, or a protection rule that blocks force pushes or the acting user's push. Admin bypass
-doesn't apply to a restack. The author fixes it locally; the push that puts the branch back on its base clears the mark
-(`StackService.HeadPushed`).
+range, a read-only repository, a head that is the default branch, or a protection rule that blocks force pushes or the
+acting user's push. Admin bypass doesn't apply to a restack. The author fixes it locally; the push that puts the branch
+back on its base clears the mark (`StackService.HeadPushed`).
 
 A member is **out of date** when its branch lacks commits of the one below. That is computed when the page renders,
 never stored. `POST …/pulls/{n}/restack` brings it and what is above it up to date. The Bottom is never restacked this
@@ -89,7 +91,9 @@ restack. A Stack left with one member is dissolved. Reopening doesn't rejoin.
 ## Auto-merge
 
 Armed on a member, it merges everything up to it once all of them can merge. A check or review on any member tries every
-armed one above it (`autoMergeAfter`, `mergesHead`). A draft below blocks it without disarming it.
+armed one above it (`autoMergeAfter`, `mergesHead`). A draft below blocks it without disarming it. Linking an armed pull
+request above another one disarms it, because it was armed for a merge into its own base, and records an
+`auto_merge_disabled` event.
 
 ## Permissions
 

@@ -125,7 +125,7 @@ func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorI
 		chain = st.Members
 	}
 	var broken *StackChainError
-	if err := checkChain(append(chain, *pr)); errors.As(err, &broken) {
+	if err := checkChain(append(chain, *pr), repo.DefaultBranch); errors.As(err, &broken) {
 		return nil
 	}
 
@@ -196,7 +196,7 @@ func (s *StackService) Submit(ctx context.Context, repo *model.Repository, actor
 		}
 		chain = append(chain, *pr)
 	}
-	if err := checkChain(chain); err != nil {
+	if err := checkChain(chain, repo.DefaultBranch); err != nil {
 		return nil, false, err
 	}
 
@@ -251,12 +251,16 @@ func (s *StackService) Submit(ctx context.Context, repo *model.Repository, actor
 func (s *StackService) recordAdded(ctx context.Context, repo *model.Repository, actor CloseActor, chain []model.PullRequest, from int) {
 	for i := max(from, 1); i < len(chain); i++ {
 		s.recordStacked(ctx, repo, &chain[i], actor, chain[i-1].Number)
+		if chain[i].AutoMergeEnabled && s.events != nil {
+			s.events.RecordBestEffort(ctx, &chain[i], actor.UserID, actor.Username, model.PullEventAutoMergeDisabled, model.AutoMergeOffStacked)
+		}
 	}
 }
 
 // checkChain reports the first of prs, Bottom first, that breaks the invariant: every member is open and from this
-// repository, and each is based on the head branch of the one below. A repeated head branch would close a loop.
-func checkChain(prs []model.PullRequest) error {
+// repository, and each is based on the head branch of the one below. A repeated head branch would close a loop, and the default branch
+// can't be above the Bottom, where a restack would rewrite it.
+func checkChain(prs []model.PullRequest, defaultBranch string) error {
 	heads := make(map[string]int, len(prs))
 	for i := range prs {
 		pr := &prs[i]
@@ -267,6 +271,8 @@ func checkChain(prs []model.PullRequest) error {
 			return &StackChainError{pr.Number, "is from a fork"}
 		case i > 0 && pr.BaseBranch != prs[i-1].HeadBranch:
 			return &StackChainError{pr.Number, fmt.Sprintf("is based on %s, not on %s, the branch of #%d", pr.BaseBranch, prs[i-1].HeadBranch, prs[i-1].Number)}
+		case i > 0 && pr.HeadBranch == defaultBranch:
+			return &StackChainError{pr.Number, "has the default branch as its branch"}
 		case pr.HeadBranch == prs[0].BaseBranch:
 			return &StackChainError{pr.Number, fmt.Sprintf("has %s as its branch, which #%d is based on", pr.HeadBranch, prs[0].Number)}
 		}

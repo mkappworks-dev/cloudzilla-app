@@ -668,3 +668,91 @@ func TestStackEvents_DispatchWebhooks(t *testing.T) {
 		t.Errorf("restacked payload = %v, want c's new head in after", p)
 	}
 }
+
+func (f *stackFixture) unstack(t *testing.T) {
+	t.Helper()
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET stack_id = NULL, stack_position = NULL, stack_base_sha = '' WHERE repo_id = $1`, f.id)
+	testutil.Exec(t, f.db, `DELETE FROM pull_stacks WHERE repo_id = $1`, f.id)
+}
+
+func (f *stackFixture) submit(body string) (int, string) {
+	rr := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/stacks", f.owner.token, `{"pulls":`+body+`}`)
+	return rr.Code, rr.Body.String()
+}
+
+func TestSubmitStack_TurnsOffAutoMergeArmedForAnotherBase(t *testing.T) {
+	f := newStackFixture(t)
+	f.unstack(t)
+	for _, n := range []int{1, 2} {
+		if code, body := f.patch(n, `{"auto_merge":"enable","auto_merge_strategy":"squash"}`); code != http.StatusOK {
+			t.Fatalf("arm #%d: %d %s", n, code, body)
+		}
+	}
+	if code, body := f.submit("[1,2]"); code != http.StatusCreated {
+		t.Fatalf("submit: %d %s", code, body)
+	}
+	if pr := f.pull(t, 2); pr.AutoMergeEnabled || pr.AutoMergeBy != nil || pr.AutoMergeStrategy != "" {
+		t.Errorf("#2 is still armed (%v, %v, %q), but it would now land on main", pr.AutoMergeEnabled, pr.AutoMergeBy, pr.AutoMergeStrategy)
+	}
+	if !f.pull(t, 1).AutoMergeEnabled {
+		t.Error("the bottom was disarmed, but it lands where it did before")
+	}
+	if got := f.events(t, 2); !slices.Contains(got, model.PullEventAutoMergeDisabled) {
+		t.Errorf("events of #2 = %q, want one that says auto-merge was turned off", got)
+	}
+	if got := f.events(t, 1); slices.Contains(got, model.PullEventAutoMergeDisabled) {
+		t.Errorf("events of #1 = %q, want none about auto-merge", got)
+	}
+}
+
+func TestStacking_KeepsNeedsRestack(t *testing.T) {
+	for name, stack := range map[string]func(t *testing.T, f *stackFixture){
+		"linked": func(t *testing.T, f *stackFixture) {
+			if code, body := f.submit("[2,3]"); code != http.StatusCreated {
+				t.Fatalf("submit: %d %s", code, body)
+			}
+		},
+		"opened on": func(t *testing.T, f *stackFixture) {
+			testutil.Exec(t, f.db, `UPDATE pull_requests SET state = 'closed' WHERE repo_id = $1 AND number = 3`, f.id)
+			f.open(t, "d", "b")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newStackFixture(t)
+			if err := f.code.CreateBranch(context.Background(), f.owner.name, f.name, "d", "b"); err != nil {
+				t.Fatal(err)
+			}
+			f.commit(t, "d", "d.txt", "d\n")
+			f.unstack(t)
+			base := branchHash(t, f.git, "a").String()
+			testutil.Exec(t, f.db, `UPDATE pull_requests SET base_branch = 'main', needs_restack = TRUE, restack_reason = 'conflict in b.txt',
+				stack_base_sha = $2 WHERE repo_id = $1 AND number = 2`, f.id, base)
+
+			stack(t, f)
+
+			pr := f.pull(t, 2)
+			if pr.StackID == nil {
+				t.Fatal("#2 is in no stack")
+			}
+			if !pr.NeedsRestack || pr.RestackReason != "conflict in b.txt" || pr.StackBaseSHA != base {
+				t.Errorf("needs restack %v, reason %q, stack_base_sha %q; want them unchanged", pr.NeedsRestack, pr.RestackReason, pr.StackBaseSHA)
+			}
+			if code, body := f.patch(2, `{"state":"merged","merge_strategy":"squash"}`); code != http.StatusUnprocessableEntity {
+				t.Errorf("merge: %d %s, want 422", code, body)
+			}
+		})
+	}
+}
+
+func TestRestack_NeverRewritesTheDefaultBranch(t *testing.T) {
+	f := newStackFixture(t)
+	testutil.Exec(t, f.db, `UPDATE repositories SET default_branch = 'b' WHERE id = $1`, f.id)
+	f.commit(t, "a", "a2.txt", "a2\n")
+	before := branchHash(t, f.git, "b")
+	if code, body := f.restack(2); code != http.StatusUnprocessableEntity {
+		t.Errorf("restack: %d %s, want 422", code, body)
+	}
+	if branchHash(t, f.git, "b") != before {
+		t.Error("the default branch was rewritten")
+	}
+}

@@ -252,3 +252,17 @@ func TestStackForPull_MissingPull(t *testing.T) {
 		t.Errorf("err = %v, want sql.ErrNoRows", err)
 	}
 }
+
+func TestStacking_RefusesTheDefaultBranchAboveTheBottom(t *testing.T) {
+	e := newStackEnv(t)
+	testutil.Exec(t, e.db, `UPDATE repositories SET default_branch = 'b' WHERE id = $1`, e.repoID)
+	e.repo.DefaultBranch = "b"
+	a, b := e.open(t, "a", "main"), e.open(t, "b", "a")
+	e.assertUnstacked(t, b.Number)
+
+	_, _, err := e.stacks.Submit(context.Background(), e.repo, e.actor, []int{a.Number, b.Number})
+	var broken *service.StackChainError
+	if !errors.As(err, &broken) || broken.Number != b.Number {
+		t.Errorf("err = %v, want a StackChainError naming #%d", err, b.Number)
+	}
+}
