@@ -297,3 +297,63 @@ func TestRestackBranch_SignsOnlyCopiesOfVerifiedCommits(t *testing.T) {
 		})
 	}
 }
+
+func TestRestackResolver_SignsAnAnsweredCommitOnlyWhenTheOriginalWasVerified(t *testing.T) {
+	stack := newInstanceStack(t, testBox(t, testSecretKey))
+	ctx := context.Background()
+	for name, want := range map[string]bool{"unsigned": false, "verified": true} {
+		t.Run(name, func(t *testing.T) {
+			r := newTipTestRepo(t)
+			signing := func() {
+				r.svc.WithServerCommits(ctx, newServerCommitter(stack.signer, serverCommitBaseURL)).WithSignatures(ctx, stack.sigs)
+			}
+			from := branchTip(t, r.repo, "main")
+			if err := r.repo.Storer.SetReference(plumbing.NewHashReference("refs/heads/feature", from)); err != nil {
+				t.Fatal(err)
+			}
+			if want {
+				signing()
+			}
+			head := r.commit(t, "feature", "clash.txt", "feature\n")
+			signing()
+			base := r.commit(t, "main", "clash.txt", "main\n")
+			resolver, err := newRestackResolver(RestackPins{Base: base, From: from, Head: head}, RestackAnswers{
+				Commits: []CommitAnswers{{Commit: head, Resolutions: []ConflictResolution{{Path: "clash.txt", Choice: ChoiceContent, Content: "both\n"}}}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			res, err := r.svc.restackBranch(ctx, r.owner, r.name, "feature", from, base, base, head, resolver)
+			if err != nil {
+				t.Fatal(err)
+			}
+			c, err := r.repo.CommitObject(res.New)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := r.svc.verifySignatures(ctx, []*object.Commit{c})[c.Hash].Status == SignatureVerified; got != want {
+				t.Errorf("verified = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestRestackResolver_Credit(t *testing.T) {
+	r := &restackResolver{RestackAnswers: RestackAnswers{
+		Author: GitAuthor{Name: "Bo", Email: "bo@example.com"},
+		Wrote:  func(email string) bool { return email == "bo@home.example" },
+	}}
+	const line = "Co-authored-by: Bo <bo@example.com>"
+	for _, tc := range []struct{ name, author, message, want string }{
+		{"someone else's", "ada@example.com", "fix: scopes\n", "fix: scopes\n\n" + line + "\n"},
+		{"after trailers", "ada@example.com", "Fix\n\nSigned-off-by: Ada <a@b>\n", "Fix\n\nSigned-off-by: Ada <a@b>\n" + line + "\n"},
+		{"already credited", "ada@example.com", "Fix\n\n" + line + "\n", "Fix\n\n" + line + "\n"},
+		{"their own", "BO@example.com", "Fix\n", "Fix\n"},
+		{"their other address", "bo@home.example", "Fix\n", "Fix\n"},
+	} {
+		c := &object.Commit{Message: tc.message, Author: object.Signature{Email: tc.author}}
+		if got := r.credit(c); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

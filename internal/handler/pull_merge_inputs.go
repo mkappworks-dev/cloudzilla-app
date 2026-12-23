@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -214,7 +215,7 @@ func (h *Handler) memberMergeInputs(ctx context.Context, repo *model.Repository,
 		box.CanSquash = box.Mergeable
 		box.CanRebase = box.Mergeable
 	}
-	if position == 0 {
+	if position == 0 && !pull.NeedsRestack {
 		h.resolveConflictsOffer(ctx, &box, repo, owner, repoName, pull, canWrite, warn)
 	}
 	box.UpdateFromFork = pull.CrossRepo && !box.Unavailable && box.Behind > 0
@@ -263,7 +264,7 @@ func (h *Handler) memberMergeInputs(ctx context.Context, repo *model.Repository,
 }
 
 // mergeBox is the Conversation tab's merge box: the merge inputs and what only the box itself shows.
-func (h *Handler) mergeBox(ctx context.Context, repo *model.Repository, pull *model.PullRequest, st *model.Stack, headStatuses []model.CommitStatus, canWrite, canManage bool) components.MergeabilityBoxData {
+func (h *Handler) mergeBox(ctx context.Context, repo *model.Repository, pull *model.PullRequest, st *model.Stack, headStatuses []model.CommitStatus, userID int64, canWrite, canManage bool) components.MergeabilityBoxData {
 	owner, repoName := repo.OwnerName, repo.Name
 	warn := func(msg string, err error) {
 		slog.Warn("merge box: "+msg, "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
@@ -275,6 +276,9 @@ func (h *Handler) mergeBox(ctx context.Context, repo *model.Repository, pull *mo
 			warn("trying the restack failed; offering it anyway", err)
 		}
 		box.RestackFrom, box.RestackHead, box.RestackWouldFail = retry.From, retry.Head, retry.Fails
+		if retry.Fails && canWrite {
+			h.resolveRestackOffer(ctx, &box, repo, pull, userID, warn)
+		}
 	}
 	box.NoChecks = len(headStatuses) == 0 && box.RequiredChecks == 0
 	if required, err := h.Services.CommitStatus.RequiredContexts(ctx, repo.ID, box.BaseBranch); err != nil {
@@ -366,6 +370,34 @@ func (h *Handler) pullBlockers(ctx context.Context, repo *model.Repository, owne
 	return blockerStrip(h.loadMergeInputs(ctx, repo, owner, repoName, pull, st, canWrite, canManage), owner, repoName, pull)
 }
 
+// Says why not when the browser can't resolve the restack, unless the box already gives that as the reason.
+func (h *Handler) resolveRestackOffer(ctx context.Context, box *components.MergeabilityBoxData, repo *model.Repository, pull *model.PullRequest, userID int64, warn func(string, error)) {
+	preview, err := h.Services.Stack.PreviewResolve(ctx, repo, userID, pull, nil)
+	var refused *service.RestackRefusedError
+	switch {
+	case errors.As(err, &refused):
+		if refused.Reason != pull.RestackReason {
+			box.ResolveNote = "This conflict can't be resolved here: " + refused.Reason + "."
+		}
+	case errors.Is(err, service.ErrNoRestackNeeded), errors.Is(err, service.ErrNothingLeft):
+	case err != nil:
+		warn("reading the restack's conflicts failed; the merge box won't offer the resolver", err)
+	case preview.Conflicts.Unresolvable.Cause != "":
+		box.ResolveNote = unresolvableNote(preview.Conflicts.Unresolvable)
+	default:
+		box.CanResolveConflicts = true
+		box.ResolveURL = fmt.Sprintf("/%s/%s/pulls/%d/resolve-conflicts", repo.OwnerName, repo.Name, pull.Number)
+	}
+}
+
+func unresolvableNote(u service.Unresolvable) string {
+	note := "These conflicts can't be resolved here: " + u.Cause
+	if u.Path != "" {
+		note += " (" + u.Path + ")"
+	}
+	return note + "."
+}
+
 const crossRepoResolveNote = "The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here."
 
 // Reads the conflicts only when a writer could use them, so the other tabs' blocker strips cost nothing extra.
@@ -383,11 +415,7 @@ func (h *Handler) resolveConflictsOffer(ctx context.Context, box *components.Mer
 		return
 	}
 	if u := conflicts.Unresolvable; u.Cause != "" {
-		box.ResolveNote = "These conflicts can't be resolved here: " + u.Cause
-		if u.Path != "" {
-			box.ResolveNote += " (" + u.Path + ")"
-		}
-		box.ResolveNote += "."
+		box.ResolveNote = unresolvableNote(u)
 		return
 	}
 	if len(conflicts.Files) > 0 {

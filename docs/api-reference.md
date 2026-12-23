@@ -634,14 +634,35 @@ request opened by someone with write access on the head branch of an open one th
 by itself. It stays out when that head branch is the default branch or a protected one; `POST …/stacks` still links
 them.
 
-| Method | Path                                            | Auth     | Description                                                                                                                                                                                                                                                                                           |
-| ------ | ----------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/pulls/:number/stack`   | Optional | The Stack this pull request is in; `404` when it is in none                                                                                                                                                                                                                                           |
-| POST   | `/api/repos/:owner/:repo/stacks`                | CanWrite | Create a Stack from `{"pulls": [12, 13, 14]}`, lowest first, or extend one at the top by listing its members and then the new ones. `201` when created, `200` when extended or unchanged, `422` naming the first pull request that breaks the chain, `409` when the Stack changed meanwhile           |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/restack` | CanWrite | Replay this pull request's own commits onto the tip of the one below it, then restack each one above. Answers `{"head_sha"}`; `409` when already up to date, for the lowest one, or when the branch moved meanwhile, `422` with the reason when it can't; 204 for HTMX. Needs `repo:write` on a token |
+| Method | Path                                                    | Auth     | Description                                                                                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/pulls/:number/stack`           | Optional | The Stack this pull request is in; `404` when it is in none                                                                                                                                                                                                                                           |
+| POST   | `/api/repos/:owner/:repo/stacks`                        | CanWrite | Create a Stack from `{"pulls": [12, 13, 14]}`, lowest first, or extend one at the top by listing its members and then the new ones. `201` when created, `200` when extended or unchanged, `422` naming the first pull request that breaks the chain, `409` when the Stack changed meanwhile           |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/restack`         | CanWrite | Replay this pull request's own commits onto the tip of the one below it, then restack each one above. Answers `{"head_sha"}`; `409` when already up to date, for the lowest one, or when the branch moved meanwhile, `422` with the reason when it can't; 204 for HTMX. Needs `repo:write` on a token |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/restack/resolve` | CanWrite | Settle the conflicts of a pull request that needs a restack: see [below](#resolving-a-restack). Needs `repo:write` on a token                                                                                                                                                                         |
 
 The first two answer `{"id", "members"}`, lowest first. A member has `number`, `title`, `state`, `draft`, `head`,
 `base`, `needs_restack` and `restack_reason`.
+
+#### Resolving a restack
+
+```json
+{
+  "base_sha": "…",
+  "from_sha": "…",
+  "head_sha": "…",
+  "commits": [{ "sha": "…", "resolutions": [{ "path": "a.go", "choice": "content", "content": "…" }] }],
+  "apply": false
+}
+```
+
+`base_sha` is the base branch's tip, `from_sha` the commit the pull request's own commits start after and `head_sha` its
+head. `commits` holds an answer for each conflicting commit so far; a `choice` is `head` (the commit), `base`, `delete`
+or `content`, as for `resolve-conflicts`. Without `apply` nothing is written and the answer is `{"commits", "current"}`:
+each commit's `state`, and the index of the next one to answer with its `files`, or `-1` when none is left. `blocked`
+says why that commit can't be resolved here. With `apply` the branch moves, the ones above are restacked, and the answer
+is `{"head_sha"}`. `409` when a branch moved or no restack is needed; `422` when a rule refuses, the answers don't fit
+the conflicts, a secret is found, or no commit would be left.
 
 ## PR Reviews
 

@@ -2,9 +2,9 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: needs-triage
+Status: done
 
-Waiting for the maintainer to approve this spec and its mocks; no code before that. Builds on
+Spec and mocks approved 2026-12-23. Builds on
 [stacked pull requests](../2026-12-15-stacked-prs/spec.md) and the resolver in
 [pr-merge](../../docs/pr-merge.md#resolving-conflicts-in-the-browser). Background: [stacked-prs](../../docs/stacked-prs.md),
 [ADR 0012](../../docs/adr/0012-stacks-are-stored-and-restacked-by-the-server.md),
@@ -62,7 +62,7 @@ carried over to the new state.
 
 Never "ours" or "theirs". "This commit" names the commit being replayed by its short SHA. "Base" is the pull request's
 base branch, which is the branch below in a Stack and, say, `main` otherwise, so one word is right in both cases. From
-the second commit on, the base side already holds the earlier ones and says so: `main + your commit 1`. This commit stays
+the second commit on, the base side already holds the earlier ones and says so: `main + commit 1`. This commit stays
 where "Head" is in the merge resolver, so the wire values `head` and `base` keep their meaning.
 
 ### 4. Any flagged pull request, in a Stack or not

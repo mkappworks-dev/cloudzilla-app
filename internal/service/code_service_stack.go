@@ -66,7 +66,7 @@ func (s *CodeService) buildMerge(ctx context.Context, repo *gogit.Repository, ti
 		if len(commits) == 0 {
 			return plumbing.ZeroHash, errors.New("cannot rebase: there is nothing to merge")
 		}
-		return s.replay(ctx, repo, tip, commits, func(*object.Commit) bool { return true })
+		return s.replay(ctx, repo, tip, commits, func(*object.Commit) bool { return true }, nil)
 	case "merge", "squash":
 	default:
 		if !fastForward {
@@ -105,7 +105,8 @@ func (s *CodeService) buildMerge(ctx context.Context, repo *gogit.Repository, ti
 
 // replay copies commits, newest first as commitRange returns them, onto tip and returns the last copy. Authors and
 // messages are kept; the committer is the instance, which signs the copy of each commit that signs accepts.
-func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *object.Commit, commits []*object.Commit, signs func(*object.Commit) bool) (plumbing.Hash, error) {
+// A conflict is refused with a *ConflictError when resolver is nil, and otherwise settled by it.
+func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *object.Commit, commits []*object.Commit, signs func(*object.Commit) bool, resolver *restackResolver) (plumbing.Hash, error) {
 	for _, c := range commits {
 		if len(c.ParentHashes) > 1 {
 			return plumbing.ZeroHash, ErrRebaseMergeCommit
@@ -119,7 +120,17 @@ func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *o
 		if err != nil {
 			return plumbing.ZeroHash, err
 		}
+		message := c.Message
 		tree, err := mergeTrees(repo, parent, tip, c)
+		var conflict *ConflictError
+		if resolver != nil && errors.As(err, &conflict) {
+			tree, message, err = resolver.settle(repo, parent, tip, c)
+			// Only a settled conflict can empty a commit: a clean replay changes files tip left alone.
+			if err == nil && tree == tip.TreeHash {
+				resolver.drop(c)
+				continue
+			}
+		}
 		if err != nil {
 			return plumbing.ZeroHash, err
 		}
@@ -129,7 +140,7 @@ func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *o
 		}
 		h, err := store(ctx, repo.Storer, &object.Commit{
 			Author:       c.Author,
-			Message:      c.Message,
+			Message:      message,
 			TreeHash:     tree,
 			ParentHashes: []plumbing.Hash{tip.Hash},
 		})
@@ -214,6 +225,8 @@ func (s *CodeService) Contains(ctx context.Context, owner, repoName, branch, oth
 type Restack struct {
 	RefUpdate
 	Commits int
+	// Resolved is how many of the commits took a person's answers to a conflict.
+	Resolved int
 	// Boundary is the commit the branch's own commits started after.
 	Boundary plumbing.Hash
 	// SameDiff reports that the branch changes exactly what it changed before.
@@ -225,6 +238,10 @@ type Restack struct {
 // conflict is a *ConflictError, a merge commit ErrRebaseMergeCommit, and a branch that left pinned ErrRefMoved; none of
 // them moves the branch. Boundary is set with those errors too.
 func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch string, recorded, parent, tip, pinned plumbing.Hash) (Restack, error) {
+	return s.restackBranch(ctx, owner, repoName, branch, recorded, parent, tip, pinned, nil)
+}
+
+func (s *CodeService) restackBranch(ctx context.Context, owner, repoName, branch string, recorded, parent, tip, pinned plumbing.Hash, resolver *restackResolver) (Restack, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return Restack{}, err
@@ -258,9 +275,16 @@ func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch
 	// Signing the copy of an unverified commit would carry it past a rule that requires signed commits.
 	next, err := s.replay(ctx, repo, tipCommit, commits, func(c *object.Commit) bool {
 		return signatures[c.Hash].Status == SignatureVerified
-	})
+	}, resolver)
 	if err != nil {
 		return out, err
+	}
+	if resolver != nil {
+		if err := resolver.finish(tip, next); err != nil {
+			return out, err
+		}
+		out.Commits -= len(resolver.dropped)
+		out.Resolved = resolver.answered()
 	}
 	nextCommit, err := repo.CommitObject(next)
 	if err != nil {
@@ -284,11 +308,7 @@ func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch
 // TryRestack reports whether RestackBranch would fail on the commits themselves, with its error, and where the branch's
 // own commits start. It writes to memory only, so a page can ask on every view.
 func (s *CodeService) TryRestack(ctx context.Context, owner, repoName string, recorded, tip, head plumbing.Hash) (plumbing.Hash, error) {
-	onDisk, err := s.openRepo(ctx, owner, repoName)
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	repo, err := gogit.Open(transactional.NewStorage(onDisk.Storer, memory.NewStorage()), nil)
+	repo, err := s.openScratch(ctx, owner, repoName)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -308,8 +328,17 @@ func (s *CodeService) TryRestack(ctx context.Context, owner, repoName string, re
 	if err != nil {
 		return from.Hash, err
 	}
-	_, err = s.replay(ctx, repo, tipCommit, commits, func(*object.Commit) bool { return false })
+	_, err = s.replay(ctx, repo, tipCommit, commits, func(*object.Commit) bool { return false }, nil)
 	return from.Hash, err
+}
+
+// openScratch opens a repository whose writes stay in memory.
+func (s *CodeService) openScratch(ctx context.Context, owner, repoName string) (*gogit.Repository, error) {
+	onDisk, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return nil, err
+	}
+	return gogit.Open(transactional.NewStorage(onDisk.Storer, memory.NewStorage()), nil)
 }
 
 // diffFingerprint identifies the change between two commits by the path, mode and content each touched file had before

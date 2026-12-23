@@ -81,6 +81,12 @@ func pullConflictsAt(repo *gogit.Repository, baseCommit, headCommit *object.Comm
 	if err != nil {
 		return out, err
 	}
+	return conflictsBetween(repo, mb, baseCommit, headCommit)
+}
+
+// conflictsBetween is pullConflictsAt with the merge base given: a replayed commit's is its own parent.
+func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
+	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
 	_, conflicts, err := mergeFilesDetailed(mb, baseCommit, headCommit)
 	if err != nil {
 		return out, err
@@ -292,30 +298,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName,
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	sides, err := flattenSides(mb, baseCommit, headCommit)
-	if err != nil {
-		return RefUpdate{}, err
-	}
-
-	merged := maps.Clone(sides.base)
-	inConflict := map[string]bool{}
-	for _, f := range conflicts.Files {
-		inConflict[f.Path] = true
-	}
-	for p := range changedPaths(sides.mb, sides.head) {
-		if inConflict[p] {
-			continue
-		}
-		if mf, ok := sides.head[p]; ok {
-			merged[p] = mf
-		} else {
-			delete(merged, p)
-		}
-	}
-	if err := applyResolutions(repo, merged, sides, conflicts.Files, resolutions); err != nil {
-		return RefUpdate{}, err
-	}
-	treeHash, err := buildTree(repo, merged)
+	treeHash, err := resolvedTree(repo, mb, baseCommit, headCommit, conflicts.Files, resolutions)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -342,6 +325,37 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName,
 		return RefUpdate{}, err
 	}
 	return RefUpdate{Branch: head, Old: headCommit.Hash, New: newHash}, nil
+}
+
+// resolvedTree is the merge of base and head with each of files settled by its resolution.
+func resolvedTree(repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
+	sides, err := flattenSides(mb, baseCommit, headCommit)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	merged := maps.Clone(sides.base)
+	inConflict := map[string]bool{}
+	for _, f := range files {
+		inConflict[f.Path] = true
+	}
+	for p := range changedPaths(sides.mb, sides.head) {
+		if inConflict[p] {
+			continue
+		}
+		if mf, ok := sides.head[p]; ok {
+			merged[p] = mf
+		} else {
+			delete(merged, p)
+		}
+	}
+	if err := applyResolutions(repo, merged, sides, files, resolutions); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	// mergeFilesDetailed looks for these only once no path conflicts.
+	if clash := pathsUnderFile(merged); len(clash) > 0 {
+		return plumbing.ZeroHash, fmt.Errorf("%w: a file against a directory conflicts (%s)", ErrConflictsUnresolvable, clash[0])
+	}
+	return buildTree(repo, merged)
 }
 
 func applyResolutions(repo *gogit.Repository, merged map[string]mergeFile, sides conflictSides, files []ConflictFile, resolutions []ConflictResolution) error {

@@ -110,7 +110,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	st := h.pullStack(r.Context(), pull)
-	mergeabilityBox := h.mergeBox(r.Context(), repo, pull, st, headStatuses, canWrite2, canManage2)
+	mergeabilityBox := h.mergeBox(r.Context(), repo, pull, st, headStatuses, viewer, canWrite2, canManage2)
 
 	var authorUsername string
 	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {

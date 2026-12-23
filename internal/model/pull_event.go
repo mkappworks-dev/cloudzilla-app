@@ -35,11 +35,13 @@ type StackEventDetail struct {
 	// Parent is the pull request this one was stacked on, or the one whose merge or close changed its base.
 	Parent int `json:"parent,omitempty"`
 	// ParentMerged tells a base change after a merge from one after a close.
-	ParentMerged  bool   `json:"parent_merged,omitempty"`
-	From          string `json:"from,omitempty"`
-	To            string `json:"to,omitempty"`
-	Onto          string `json:"onto,omitempty"`
-	Commits       int    `json:"commits,omitempty"`
+	ParentMerged bool   `json:"parent_merged,omitempty"`
+	From         string `json:"from,omitempty"`
+	To           string `json:"to,omitempty"`
+	Onto         string `json:"onto,omitempty"`
+	Commits      int    `json:"commits,omitempty"`
+	// Resolved is how many of Commits had conflicts the actor settled in the browser.
+	Resolved      int    `json:"resolved,omitempty"`
 	ApprovalsKept bool   `json:"approvals_kept,omitempty"`
 	Reason        string `json:"reason,omitempty"`
 }

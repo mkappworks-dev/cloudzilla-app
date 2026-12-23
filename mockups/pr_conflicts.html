@@ -29,7 +29,7 @@
       <div class="min-w-0">
         <h1 id="resolve-title" class="text-2xl tracking-tight font-medium">Resolve conflicts <span class="text-muted-foreground font-normal">#341</span></h1>
         <p data-when="mode=restack" class="mt-1 max-w-[80ch] text-[13px] text-muted-foreground">
-          Replaying the commits of <span class="font-mono text-foreground">daisy/oauth-scopes</span> onto <span data-onto class="font-mono text-foreground"></span><span data-when="onto=stack">, the branch of <a href="#" class="font-mono text-foreground hover:underline">#340</a> below it</span>. No branch changes until you restack at the end.
+          Replaying the commits of <span class="font-mono text-foreground">daisy/oauth-scopes</span> onto <span data-onto class="font-mono text-foreground"></span><span data-when="onto=stack"> (the branch of <a href="#" class="font-mono text-foreground hover:underline">#340</a> below it)</span> as new commits. No branch changes until you restack at the end.
         </p>
         <p data-when="mode=merge" class="mt-1 text-[13px] text-muted-foreground">
           Merging <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">main</span> until the pull request is merged.
@@ -41,7 +41,7 @@
 
   <div data-when="state=stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
     <svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-    <span class="flex-1 min-w-0"><span data-onto class="font-mono"></span> moved while you were resolving, so these choices no longer match. <span data-when="mode=merge">Nothing was committed.</span><span data-when="mode=restack">No branch was changed.</span></span>
+    <span class="flex-1 basis-56 min-w-0"><span data-onto class="font-mono"></span> moved while you were resolving, so these choices no longer match. <span data-when="mode=merge">Nothing was committed.</span><span data-when="mode=restack">No branch was changed.</span></span>
     <button type="button" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
   </div>
 
@@ -138,7 +138,7 @@
     files = !restacking() ? mergeFiles : reviewing() ? [] : commits[step - 1].files;
     current = Math.min(current, Math.max(files.length - 1, 0));
     HEAD = !restacking() ? 'daisy/oauth-scopes' : reviewing() ? '' : commits[step - 1].sha;
-    BASE = !restacking() ? 'main' : onto() + (step > 1 ? ' + your commit 1' : '');
+    BASE = !restacking() ? 'main' : onto() + (step > 1 ? ' + commit 1' : '');
     WORD = restacking() ? { head: 'this commit', headTitle: 'This commit' } : { head: 'head', headTitle: 'Head' };
   }
   function answer(list) {
@@ -171,7 +171,7 @@
     var head = '<div class="flex flex-wrap items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px] font-sans"><span class="font-medium">Conflict ' + n + ' of ' + total + '</span>';
     if (h.res) {
       return mono(h.ctx, 'text-muted-foreground') + head +
-        '<span class="inline-flex items-center gap-1 text-success">' + I.check + 'Resolved with ' + (h.res === 'both' ? 'both versions' : (h.res === 'head' ? (restacking() ? 'this commit\'s' : 'the head') : restacking() ? 'the base\'s' : 'the base') + ' version') + '</span>' +
+        '<span class="inline-flex items-center gap-1 text-success">' + I.check + 'Resolved with ' + (h.res === 'both' ? 'both versions' : (h.res === 'head' ? (restacking() ? 'this commit’s' : 'the head') : restacking() ? 'the base’s' : 'the base') + ' version') + '</span>' +
         '<button type="button" data-undo="' + fi + ',' + hi + '" class="ml-auto ' + btn + '">Undo</button></div>' +
         '<div class="bg-success/8">' + mono(hunkLines(h)) + '</div>';
     }
@@ -198,11 +198,11 @@
     var body;
     if (f.kind === 'text') {
       body = '<div class="font-mono text-[12.5px] leading-relaxed py-1">' + f.hunks.map(function (h, hi) { return hunkHtml(fi, hi, h); }).join('') + '</div>' +
-        '<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2"><button type="button" class="' + btn + '">Edit the whole file</button><span>Opens the merged text with no markers. Hunks you already picked are kept.</span></div>';
+        '<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2"><button type="button" class="' + btn + '">Edit the whole file</button><span>Opens the merged text with no markers. Hunks you already picked are kept; the rest start as ' + (restacking() ? 'this commit’s' : 'the head’s') + ' lines.</span></div>';
     } else if (f.kind === 'binary') {
       body = sideChoice(fi, f, restacking() ? 'Use this commit\'s version' : 'Use the head\'s version', 'Use the base\'s version', '<span class="font-mono">' + HEAD + '</span> · 48 KB, 2 days ago', '<span class="font-mono">' + BASE + '</span> · 52 KB, 5 hours ago');
     } else {
-      body = sideChoice(fi, f, restacking() ? 'Keep the file, as in this commit' : 'Keep the file, as on the head', 'Delete the file, as on the base', 'Uses <span class="font-mono">' + HEAD + '</span>\'s edited text', restacking() ? 'Leaves it out of the replayed commit' : 'Removes it from the merge');
+      body = sideChoice(fi, f, restacking() ? 'Keep the file, as in this commit' : 'Keep the file, as on the head', 'Delete the file', restacking() ? 'Uses this commit’s version' : 'Uses the head branch’s edited text', restacking() ? 'Leaves it out of the replayed commit' : 'Removes it from the merge');
     }
     return '<section id="file-' + fi + '" class="rounded-md border border-border bg-card" aria-label="' + f.path + '">' +
       '<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">' + (done ? I.check : I.dot) +
@@ -224,8 +224,8 @@
       '<span class="shrink-0 font-mono text-[11px] text-muted-foreground mt-px">' + c.sha + '</span></li>';
   }
   function howSettled(f) {
-    if (state.plan === 'auto') return 'Edits don\'t overlap, merged automatically';
-    if (f.kind !== 'text') return f.res === 'base' ? 'Deleted, as on the base' : 'Kept, as in this commit';
+    if (state.plan === 'auto') return 'Merged automatically';
+    if (f.kind !== 'text') return f.res === 'base' ? 'Deleted' : 'Kept';
     var n = function (v) { return f.hunks.filter(function (h) { return h.res === v; }).length; };
     return [[n('head'), 'this commit'], [n('base'), 'base'], [n('both'), 'both']].filter(function (x) { return x[0]; })
       .map(function (x) { return x[0] + (x[0] === 1 ? ' conflict: ' : ' conflicts: ') + x[1]; }).join(', ');
@@ -237,14 +237,14 @@
       if (!c.files.length) return '';
       var dropped = state.plan === 'empty' && i === 1;
       return '<li class="px-4 py-3"><p class="flex flex-wrap items-baseline gap-x-2"><span class="font-medium">' + c.title + '</span><span class="font-mono text-[11px] text-muted-foreground">' + c.sha + '</span></p>' +
-        (dropped ? '<p class="mt-1 text-[12px] text-muted-foreground">With your answers this commit changes nothing, so it is left out.</p>' :
+        (dropped ? '<p class="mt-1 text-[12px] text-muted-foreground">Nothing is left to change in this commit, so it is left out.</p>' :
         '<ul class="mt-1.5 flex flex-col gap-1 text-[12px]">' + c.files.filter(function (f) { return state.plan !== 'auto' || f.kind === 'text'; }).map(function (f) {
           return '<li class="flex flex-wrap gap-x-3"><span class="font-mono wrap-anywhere">' + f.path + '</span><span class="text-muted-foreground">' + howSettled(f) + '</span></li>';
         }).join('') + '</ul>') + '</li>';
     }).join('');
     var n = state.plan === 'empty' ? 2 : 3;
     return '<section class="rounded-md border border-border bg-card" aria-labelledby="review-title"><header class="px-4 py-3 border-b border-border"><h2 id="review-title" class="text-[14px] font-medium">Ready to restack</h2>' +
-      '<p class="mt-0.5 text-[12px] text-muted-foreground">' + (state.plan === 'auto' ? 'Both sides changed the same files, but on different lines. There is nothing to choose.' : 'Every conflict is answered.') + '</p></header>' +
+      '<p class="mt-0.5 text-[12px] text-muted-foreground">' + (state.plan === 'auto' ? 'Both sides changed the same files, but their edits don\'t clash. There is nothing to choose.' : 'Every conflict is answered.') + '</p></header>' +
       '<ol class="divide-y divide-border text-[13px]">' + settled + '</ol>' +
       '<h3 class="px-4 py-2 border-y border-border bg-muted/40 text-[12px] font-medium">What restacking does</h3><ul class="divide-y divide-border text-[13px]">' +
       row(I.info, code('daisy/oauth-scopes') + ' is rewritten as ' + n + ' commits on top of ' + code(onto()) + '. Anyone with a local copy has to fetch it again.') +
@@ -254,7 +254,7 @@
   }
   function blockedCard() {
     return '<section class="rounded-md border border-border bg-card px-4 py-3 text-[13px]" role="alert"><h2 class="font-medium">Commit ' + state.step + ' can\'t be resolved here</h2>' +
-      '<p class="mt-1 text-[12px] text-muted-foreground"><span class="font-mono text-foreground">docs/latest</span> is a symlink or submodule that changed on both sides. No branch was changed. Restack on your machine and push:</p>' +
+      '<p class="mt-1 text-[12px] text-muted-foreground">The cause: a symlink or submodule conflicts (docs/latest). No branch was changed. Restack on your machine and push:</p>' +
       '<pre class="mt-2 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto">cz stack sync</pre></section>';
   }
   function renderSteps() {

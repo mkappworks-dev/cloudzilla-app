@@ -2,6 +2,7 @@ package pages
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -25,26 +26,43 @@ templ PullResolveConflicts(data view.PullResolveData) {
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div class="min-w-0">
 						<h1 id="resolve-title" class="text-2xl tracking-tight font-medium">Resolve conflicts <span class="text-muted-foreground font-normal">#{ strconv.Itoa(data.Number) }</span></h1>
-						<p class="mt-1 text-[13px] text-muted-foreground">
-							Merging <span class="font-mono text-foreground">{ data.Base }</span> into <span class="font-mono text-foreground">{ data.Head }</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">{ data.Base }</span> until the pull request is merged.
-						</p>
+						if rs := data.Payload.Restack; rs != nil {
+							<p class="mt-1 max-w-[80ch] text-[13px] text-muted-foreground">
+								Replaying the commits of <span class="font-mono text-foreground">{ data.Head }</span> onto <span class="font-mono text-foreground">{ data.Base }</span>
+								if rs.Parent != 0 {
+									{ "(the branch of " }<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(rs.Parent)) } class="font-mono text-foreground hover:underline">#{ strconv.Itoa(rs.Parent) }</a>{ " below it)" }
+								}
+								as new commits. No branch changes until you restack at the end.
+							</p>
+						} else {
+							<p class="mt-1 text-[13px] text-muted-foreground">
+								Merging <span class="font-mono text-foreground">{ data.Base }</span> into <span class="font-mono text-foreground">{ data.Head }</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">{ data.Base }</span> until the pull request is merged.
+							</p>
+						}
 					</div>
 					<a href={ templ.SafeURL(data.PullURL) } class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
 				</div>
 			</section>
 			<div x-show="stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
 				<svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-				<span class="flex-1 min-w-0">A branch moved while you were resolving, so these choices no longer match. Nothing was committed.</span>
+				<span class="flex-1 basis-56 min-w-0">A branch moved while you were resolving, so these choices no longer match. No branch was changed.</span>
 				<button type="button" x-on:click="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
 			</div>
-			<div class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
+			<div x-show="files.length > 0" class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
+				if data.Payload.Restack != nil {
+					<p class="min-w-0 max-sm:w-full truncate text-[13px] font-medium" x-text="stepTitle"></p>
+				}
 				<p class="font-mono text-xs text-muted-foreground" role="status" aria-live="polite" x-text="doneCount + ' / ' + files.length + ' files resolved'"></p>
 				<div class="h-1 w-40 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files resolved" aria-valuemin="0" x-bind:aria-valuemax="files.length" x-bind:aria-valuenow="doneCount">
-					<div class="h-full bg-success" x-bind:style="'width:' + (doneCount / files.length * 100) + '%'"></div>
+					<div class="h-full bg-success" x-bind:style="'width:' + (files.length ? doneCount / files.length * 100 : 0) + '%'"></div>
 				</div>
 			</div>
 			<div class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
-				<nav aria-label="Conflicting files" class="lg:sticky lg:top-16">
+				<div class="min-w-0 lg:sticky lg:top-16 flex flex-col gap-5">
+				if data.Payload.Restack != nil {
+					@restackCommitList()
+				}
+				<nav x-show="files.length > 0" aria-label="Conflicting files">
 					<h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Conflicting files</h2>
 					<ul class="text-[12.5px] space-y-0.5">
 						<template x-for="(f, i) in files" x-bind:key="f.path">
@@ -65,7 +83,12 @@ templ PullResolveConflicts(data view.PullResolveData) {
 						</template>
 					</ul>
 				</nav>
+				</div>
 				<div class="min-w-0">
+					if rs := data.Payload.Restack; rs != nil {
+						@restackReview(data, *rs)
+						@restackBlocked()
+					}
 					<template x-if="file">
 						<section class="rounded-md border border-border bg-card" x-bind:aria-label="file.path">
 							<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">
@@ -101,7 +124,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 															<template x-if="row.res">
 																<span class="inline-flex items-center gap-1 text-success">
 																	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-																	<span x-text="'Resolved with ' + (row.res === 'both' ? 'both versions' : 'the ' + row.res + ' version')"></span>
+																	<span x-text="'Resolved with ' + (row.res === 'both' ? 'both versions' : words[row.res].version)"></span>
 																</span>
 															</template>
 															<template x-if="row.res">
@@ -109,7 +132,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 															</template>
 															<template x-if="!row.res">
 																<div class="ml-auto flex flex-wrap gap-1.5">
-																	<button type="button" x-on:click="pick(file, row.ci, 'head')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept head</button>
+																	<button type="button" x-on:click="pick(file, row.ci, 'head')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent" x-text="'Accept ' + words.head.name"></button>
 																	<button type="button" x-on:click="pick(file, row.ci, 'base')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept base</button>
 																	<button type="button" x-on:click="pick(file, row.ci, 'both')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept both</button>
 																</div>
@@ -121,11 +144,11 @@ templ PullResolveConflicts(data view.PullResolveData) {
 														<template x-if="!row.res">
 															<div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
 																<div class="bg-success/8 py-1">
-																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-success">Head · <span class="font-mono" x-text="headBranch"></span></p>
+																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-success"><span x-text="words.head.title"></span> · <span class="font-mono" x-text="headLabel"></span></p>
 																	<template x-for="(l, li) in row.head" x-bind:key="li"><div class="px-3 whitespace-pre-wrap wrap-anywhere" x-text="show(l)"></div></template>
 																</div>
 																<div class="bg-warning/10 py-1">
-																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-warning">Base · <span class="font-mono" x-text="baseBranch"></span></p>
+																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-warning">Base · <span class="font-mono" x-text="baseLabel"></span></p>
 																	<template x-for="(l, li) in row.base" x-bind:key="li"><div class="px-3 whitespace-pre-wrap wrap-anywhere" x-text="show(l)"></div></template>
 																</div>
 															</div>
@@ -137,7 +160,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 									</div>
 									<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2">
 										<button type="button" x-on:click="startEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Edit the whole file</button>
-										<span>Opens the merged text with no markers. Hunks you already picked are kept; the rest start as the head's lines.</span>
+										<span>Opens the merged text with no markers. Hunks you already picked are kept; <span x-text="'the rest start as ' + words.head.lines + '.'"></span></span>
 									</div>
 								</div>
 							</template>
@@ -169,6 +192,9 @@ templ PullResolveConflicts(data view.PullResolveData) {
 					</template>
 				</div>
 			</div>
+			if data.Payload.Restack != nil {
+				@restackActions()
+			} else {
 			<section class="mt-6 rounded-md border border-border bg-card p-4" aria-labelledby="msg-title">
 				<h2 id="msg-title" class="text-[13px] font-medium">Commit message</h2>
 				<label for="commit-message" class="sr-only">Commit message</label>
@@ -183,7 +209,111 @@ templ PullResolveConflicts(data view.PullResolveData) {
 					</button>
 				</div>
 			</section>
+			}
 		</div>
 		<script src={ assets.URL("/static/resolve-conflicts.js") } defer></script>
 	}
+}
+
+templ restackCommitList() {
+	<section aria-labelledby="commits-title">
+		<h2 id="commits-title" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Commits</h2>
+		<ol class="max-h-48 lg:max-h-72 overflow-y-auto text-[12.5px] flex flex-col gap-0.5">
+			<template x-for="(c, i) in commits" x-bind:key="c.sha">
+				<li
+					class="flex items-start gap-1.5 px-2 py-1 rounded-md"
+					x-bind:class="i === step.current ? 'bg-muted text-foreground' : 'text-muted-foreground'"
+					x-bind:aria-current="i === step.current ? 'step' : null"
+				>
+					<svg x-show="['clean', 'auto', 'resolved'].includes(c.state)" class="mt-[3px] text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+					<svg x-show="c.state === 'dropped'" class="mt-[3px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 12h12"></path></svg>
+					<svg x-show="c.state === 'current'" class="mt-[3px] text-destructive shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle></svg>
+					<svg x-show="c.state === 'pending'" class="mt-[3px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle></svg>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate" x-text="c.title"></span>
+						<span class="block text-[11px] text-muted-foreground" x-text="commitNote(c)"></span>
+					</span>
+					<span class="shrink-0 font-mono text-[11px] text-muted-foreground mt-px" x-text="c.sha.slice(0, 7)"></span>
+				</li>
+			</template>
+		</ol>
+	</section>
+}
+
+templ restackReview(data view.PullResolveData, rs view.ResolveRestack) {
+	<template x-if="reviewing">
+		<section class="rounded-md border border-border bg-card" aria-labelledby="review-title">
+			<header class="px-4 py-3 border-b border-border">
+				<h2 id="review-title" tabindex="-1" class="text-[14px] font-medium outline-hidden">Ready to restack</h2>
+				<p class="mt-0.5 text-[12px] text-muted-foreground" x-text="steps.length ? 'Every conflict is answered.' : 'Both sides changed the same files, but their edits don’t clash. There is nothing to choose.'"></p>
+			</header>
+			<ol class="divide-y divide-border text-[13px]">
+				<template x-for="c in settled" x-bind:key="c.sha">
+					<li class="px-4 py-3">
+						<p class="flex flex-wrap items-baseline gap-x-2">
+							<span class="font-medium wrap-anywhere" x-text="c.title"></span>
+							<span class="font-mono text-[11px] text-muted-foreground" x-text="c.sha.slice(0, 7)"></span>
+						</p>
+						<p x-show="c.state === 'dropped'" class="mt-1 text-[12px] text-muted-foreground">Nothing is left to change in this commit, so it is left out.</p>
+						<ul x-show="c.state !== 'dropped'" class="mt-1.5 flex flex-col gap-1 text-[12px]">
+							<template x-for="f in settledFiles(c)" x-bind:key="f.path">
+								<li class="flex flex-wrap gap-x-3">
+									<span class="font-mono wrap-anywhere" x-text="f.path"></span>
+									<span class="text-muted-foreground" x-text="f.how"></span>
+								</li>
+							</template>
+						</ul>
+					</li>
+				</template>
+			</ol>
+			<h3 class="px-4 py-2 border-y border-border bg-muted/40 text-[12px] font-medium">What restacking does</h3>
+			<ul class="divide-y divide-border text-[13px]">
+				@restackEffect() {
+					<span class="font-mono">{ data.Head }</span> is rewritten as <span x-text="keptCount"></span> on top of <span class="font-mono">{ data.Base }</span>. Anyone with a local copy has to fetch it again.
+				}
+				@restackEffect() {
+					Checks run again.
+					if len(rs.Approvers) == 1 {
+						The approval from <span class="font-mono">{ rs.Approvers[0] }</span> was for the old changes, so it goes stale.
+					} else if len(rs.Approvers) > 1 {
+						The approvals from <span class="font-mono">{ strings.Join(rs.Approvers, ", ") }</span> were for the old changes, so they go stale.
+					}
+				}
+				if rs.Above != 0 {
+					@restackEffect() {
+						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(rs.Above)) } class="font-mono hover:underline">#{ strconv.Itoa(rs.Above) }</a> above it is restacked next. If that conflicts, it is marked Needs restack.
+					}
+				}
+			</ul>
+		</section>
+	</template>
+}
+
+templ restackEffect() {
+	<li class="px-4 py-3 flex items-start gap-3">
+		<svg class="mt-0.5 text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+		<span class="min-w-0 flex-1 wrap-anywhere">
+			{ children... }
+		</span>
+	</li>
+}
+
+templ restackBlocked() {
+	<template x-if="step.blocked">
+		<section class="rounded-md border border-border bg-card px-4 py-3 text-[13px]" role="alert">
+			<h2 class="font-medium" x-text="'Commit ' + (step.current + 1) + ' can’t be resolved here'"></h2>
+			<p class="mt-1 text-[12px] text-muted-foreground">
+				The cause: <span class="wrap-anywhere" x-text="step.blocked"></span>. No branch was changed. Restack on your machine and push:
+			</p>
+			<pre class="mt-2 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto">cz stack sync</pre>
+		</section>
+	</template>
+}
+
+templ restackActions() {
+	<div class="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+		<button type="button" x-show="steps.length > 0" x-on:click="back()" x-bind:disabled="busy" x-text="backLabel" class="mr-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent disabled:pointer-events-none disabled:text-muted-foreground"></button>
+		<span class="min-w-0 wrap-anywhere text-[12px]" role="status" x-bind:class="error ? 'text-destructive' : 'text-muted-foreground'" x-text="error || restackReason"></span>
+		<button type="button" x-show="!step.blocked" x-on:click="reviewing ? apply() : next()" x-bind:disabled="!canContinue" x-text="nextLabel" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground"></button>
+	</div>
 }

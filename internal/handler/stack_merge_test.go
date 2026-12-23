@@ -29,6 +29,7 @@ import (
 type stackFixture struct {
 	seededRepo
 	db   *sql.DB
+	root string
 	api  http.Handler
 	code *service.CodeService
 	git  *gogit.Repository
@@ -39,7 +40,7 @@ func newStackFixture(t *testing.T) *stackFixture {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
 	root := t.TempDir()
-	f := &stackFixture{seededRepo: seedOwnedRepo(t, db, false), db: db, api: newAPIRouterAt(t, db, root)}
+	f := &stackFixture{seededRepo: seedOwnedRepo(t, db, false), db: db, root: root, api: newAPIRouterAt(t, db, root)}
 	var err error
 	if f.git, err = gogit.PlainInit(filepath.Join(root, f.owner.name, f.name+".git"), true); err != nil {
 		t.Fatal(err)

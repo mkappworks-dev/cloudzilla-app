@@ -62,17 +62,44 @@ compare-and-swap, and the push side effects run as for Update branch.
 
 Nothing moves, and the pull request is marked **Needs restack** with the reason, on a conflict, a merge commit in the
 range, a read-only repository, a head that is the default branch, or a protection rule that blocks force pushes or the
-acting user's push. Admin bypass doesn't apply to a restack. The author fixes it locally; the push that puts the branch
-back on its base clears the mark (`StackService.HeadPushed`).
+acting user's push. Admin bypass doesn't apply to a restack. A writer resolves a conflict
+[in the browser](#resolving-a-restack-conflict-in-the-browser) or the author fixes it locally; the push that puts the
+branch back on its base clears the mark (`StackService.HeadPushed`).
 
 A member is **out of date** when its branch lacks commits of the one below. That is computed when the page renders,
 never stored. `POST …/pulls/{n}/restack` brings it and what is above it up to date. The Bottom is never restacked this
-way: it has Update branch, which every other member refuses. The web conflict resolver is off above the Bottom too,
-because both would merge into a branch that is meant to be replayed; the merge box points to `cz stack sync`.
+way: it has Update branch, which every other member refuses. The merge resolver is off above the Bottom too, because
+both would merge into a branch that is meant to be replayed; the merge box points to `cz stack sync`. Both also refuse a
+pull request marked Needs restack, in a Stack or not.
 
 On a pull request that needs a restack, the merge box gives `cz stack sync` and the same rebase in plain git. It offers
 Try again only when the restack could work now: `StackService.RetryRestack` replays the commits in memory on each view,
 and a conflict or a merge commit hides the button.
+
+### Resolving a restack conflict in the browser
+
+**Resolve conflicts** on a pull request that needs a restack opens the merge resolver's page in a restack mode
+(`restack_resolver.go`, `pull_resolve_restack_handler.go`). It goes through the pull request's own commits oldest first
+and stops at each one with something to choose, showing "This commit" against "Base", which holds the commits already
+replayed. A review page ends it, and only **Restack branch** writes.
+
+- **Answers live in the page.** Each request sends all of them, and `StackService.PreviewResolve` replays from the start
+  in memory. A reload loses them; the browser warns first.
+- **Three pins**: the base branch's tip, the commit the own commits start after, and the head. When one no longer
+  matches, the answer is `409` and the page starts again.
+- **Files that merge line by line are settled without asking.** Detection is per path, so once a file is resolved in one
+  commit, every later commit that touches it conflicts too.
+- **A commit its answers leave empty is dropped.** If all of them are, the restack is refused.
+- **Rules**: `RewriteRefusal`, the default-branch rule and the read-only check run on every request, and a member below
+  that also needs a restack goes first. Edited files pass push protection before the branch moves, because the scan
+  after a web commit reads only the newest one.
+- **Signing**: a copy is signed only when the original was verified, answered or not. The answers come from a signed-in
+  writer, which is what the instance vouches for on a web edit. A commit answered by someone other than its author gets
+  a `Co-authored-by` trailer.
+
+`ResolveRestack` then ends as any restack does, the cascade above included. A merge commit, a branch rule, and the
+conflicts [the merge resolver can't show](./pr-merge.md#resolving-conflicts-in-the-browser) still need a machine. One of
+those in a later commit shows up only when that commit is reached.
 
 ## Merge box
 
