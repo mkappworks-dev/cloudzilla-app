@@ -81,13 +81,6 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 				@lookText(components.Count(data.PendingCount, "pending comment", "pending comments"), "Only you can see them")
 			</a>
 		}
-		if canSubmitReview(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
-			<div class="flex shrink-0 items-center border-border p-2 *:w-full">
-				@components.ReviewButton(components.ButtonOutline, components.ButtonSizeSM) {
-					{ components.ReviewButtonLabel(data.PendingCount) }
-				}
-			</div>
-		}
 	</nav>
 }
 
@@ -147,7 +140,7 @@ type reviewLook struct {
 }
 
 func ownReviewRow(data view.PullDetailData) (reviewLook, bool) {
-	if data.CurrentUser == nil || !data.CanWrite || data.Pull.State != model.PRStateOpen || isPullAuthor(data.BasePage, data.Pull) {
+	if data.CurrentUser == nil || !data.CanWrite || data.Pull.State != model.PRStateOpen || fragments.IsPullAuthor(data.BasePage, &data.Pull) {
 		return reviewLook{}, false
 	}
 	if since := data.SinceReview; since != nil {
@@ -165,12 +158,6 @@ func ownReviewRow(data view.PullDetailData) (reviewLook, bool) {
 		title = components.Count(data.FilesCount, "file", "files") + " to review"
 	}
 	return reviewLook{Title: title, Note: "You haven’t reviewed this yet"}, data.PendingCount == 0
-}
-
-templ pullReviewDialog(data view.PullDetailData) {
-	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
-		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull, data.PendingCount))
-	}
 }
 
 const sidebarGroup = "px-3 pt-2 pb-3"

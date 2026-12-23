@@ -112,9 +112,6 @@ func TestPullFiles_OnlyWhatChangedSinceTheReview(t *testing.T) {
 			t.Errorf("only new changes contains %q = %v, want %v", text, got, want)
 		}
 	}
-	if got := tabCount(page, "Files"); got != "2" {
-		t.Errorf("the tab counts %q files of the whole diff, want 2", got)
-	}
 
 	page = files("?show=files", e.writer.token)
 	if got := listed(page); got != "a.txt keep.txt" {

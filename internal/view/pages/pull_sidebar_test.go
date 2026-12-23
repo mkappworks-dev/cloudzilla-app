@@ -30,22 +30,22 @@ func TestNeedsALook_OwnReviewRow(t *testing.T) {
 			d.SinceReview = &view.SinceReview{ReviewedAt: at, Known: known, Changes: changes}
 		}
 	}
-	all := []string{"4 files to review", "up to date", "1 changed file", "?show=changed", "The branch changed since your review", "2 pending comments", "Review changes", "Finish review"}
+	all := []string{"4 files to review", "up to date", "1 changed file", "?show=changed", "The branch changed since your review", "2 pending comments"}
 	for name, tc := range map[string]struct {
 		viewer   int64
 		canWrite bool
 		set      func(*view.PullDetailData)
 		want     []string
 	}{
-		"not reviewed":     {2, true, nil, []string{"4 files to review", "Review changes"}},
-		"up to date":       {2, true, since(true), []string{"up to date", "Review changes"}},
-		"changed":          {2, true, since(true, service.ReviewChange{Path: "a.go"}), []string{"1 changed file", "?show=changed", "Review changes"}},
-		"unreadable":       {2, true, since(false), []string{"The branch changed since your review", "Review changes"}},
-		"pending":          {2, true, func(d *view.PullDetailData) { d.PendingCount = 2 }, []string{"2 pending comments", "Finish review"}},
+		"not reviewed":     {2, true, nil, []string{"4 files to review"}},
+		"up to date":       {2, true, since(true), []string{"up to date"}},
+		"changed":          {2, true, since(true, service.ReviewChange{Path: "a.go"}), []string{"1 changed file", "?show=changed"}},
+		"unreadable":       {2, true, since(false), []string{"The branch changed since your review"}},
+		"pending":          {2, true, func(d *view.PullDetailData) { d.PendingCount = 2 }, []string{"2 pending comments"}},
 		"draft":            {2, true, func(d *view.PullDetailData) { d.Pull.IsDraft = true }, []string{"4 files to review"}},
 		"merged":           {2, true, func(d *view.PullDetailData) { d.Pull.State = model.PRStateMerged }, nil},
 		"author":           {1, true, nil, nil},
-		"author's pending": {1, true, func(d *view.PullDetailData) { d.PendingCount = 2 }, []string{"2 pending comments", "Finish review"}},
+		"author's pending": {1, true, func(d *view.PullDetailData) { d.PendingCount = 2 }, []string{"2 pending comments"}},
 		"reader":           {3, false, nil, nil},
 		"signed out":       {0, false, nil, nil},
 	} {

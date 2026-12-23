@@ -1,0 +1,267 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+const (
+	toolbarButton = "h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center gap-1.5"
+	toolbarPanel  = "absolute left-0 top-full z-50 mt-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"
+	shaText       = "font-mono text-foreground"
+	filesStrip    = "rounded-md border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground"
+	pickRow       = "group/pick flex items-center gap-2 rounded-xs px-2 py-1.5 text-[13px] hover:bg-accent aria-[current=true]:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+)
+
+templ prToolbar(data view.PullFilesData) {
+	<div class="flex min-w-0 flex-col gap-3 lg:col-span-2 in-data-wide:mx-auto in-data-wide:w-full in-data-wide:max-w-[1352px]">
+		// On phones the menus open under the whole toolbar, since a button in the middle of a row has no side with room.
+		<section class="relative flex flex-wrap items-center justify-between max-sm:justify-start gap-x-3 max-sm:gap-x-1.5 gap-y-2" aria-label="Diff view">
+			<div class="flex max-sm:contents flex-wrap items-center gap-1.5">
+				@prChangesMenu(data)
+				<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class={ "js-only sm:hidden -order-2 text-muted-foreground aria-expanded:bg-accent aria-expanded:text-foreground", toolbarButton }>
+					Files
+					if data.ChangedFiles() > 0 {
+						<span class="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400"><span class="sr-only">, some changed since your review</span></span>
+					}
+					@prMenuChevron()
+				</button>
+			</div>
+			<div class="flex max-sm:contents flex-wrap items-center gap-1.5">
+				if data.Pull.State == model.PRStateOpen {
+					@unresolvedStepper(data.Unresolved)
+				}
+				if data.CanWrite && data.Pull.State == model.PRStateOpen {
+					<button
+						type="button"
+						x-data
+						x-cloak
+						x-show="$store.suggestionBatch.ids.length > 0"
+						hx-post={ "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/suggestions/apply" }
+						hx-swap="none"
+						:hx-vals="JSON.stringify({ ids: $store.suggestionBatch.ids.join(',') })"
+						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestions committed'}));location.reload();}"
+						class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]"
+					>
+						Commit suggestions
+						<span class="font-mono text-xs text-muted-foreground" x-text="$store.suggestionBatch.ids.length"></span>
+					</button>
+				}
+				@prViewMenu()
+			</div>
+		</section>
+		if data.Show == view.NewChanges {
+			<p id="diff-since-strip" class={ "lg:hidden", filesStrip }>
+				Only what changed since your review on { timefmt.Date(data.SinceReview.ReviewedAt) }.
+				<a { components.SwitchTo(prFilesURL(data, view.AllFiles))... } data-pull-view="diff-since-show" class={ "whitespace-nowrap", sinceLink }>Show all files</a>
+			</p>
+		}
+		@prRangeStrip(data)
+	</div>
+}
+
+// A <details>, so the menu opens without JavaScript.
+templ prChangesMenu(data view.PullFilesData) {
+	if len(data.Range.Commits) > 0 {
+		<details id="diff-changes" x-data x-on:click.outside="$el.open = false" x-on:keydown.escape="if (!$event.defaultPrevented) { $el.open = false; $refs.changes.focus() }" class="group/changes sm:relative max-sm:-order-3">
+			<summary id="diff-changes-trigger" x-ref="changes" class={ "cursor-pointer list-none [&::-webkit-details-marker]:hidden group-open/changes:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", toolbarButton }>
+				<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v6M12 16v6"></path></svg>
+				<span class="sr-only">Changes shown:</span>
+				<span>
+					@prRangeLabel(data)
+				</span>
+				@prMenuChevron()
+			</summary>
+			<div class={ "w-[26rem] max-w-[calc(100vw-3rem)] text-sm", toolbarPanel }>
+				<a { components.SwitchTo(prFilesURL(data, view.AllFiles))... } data-pull-view="diff-changes-trigger" aria-current={ strconv.FormatBool(!data.Range.Active() && data.Show == view.AllFiles) } class={ pickRow }>
+					@prPickMark()
+					<span class="flex-1">All changes</span>
+					<span class="text-xs text-muted-foreground">{ components.Count(data.FilesCount, "file", "files") }</span>
+				</a>
+				if n := data.ChangedFiles(); n > 0 {
+					<a { components.SwitchTo(prFilesURL(data, view.NewChanges))... } data-pull-view="diff-changes-trigger" aria-current={ strconv.FormatBool(data.Show != view.AllFiles) } class={ pickRow }>
+						@prPickMark()
+						<span class="flex-1">Since your review</span>
+						<span class="text-xs text-muted-foreground">{ strconv.Itoa(n) } changed</span>
+					</a>
+				}
+				@components.DropdownMenuSeparator()
+				<h3 class="px-2 pt-1.5 pb-1 text-xs text-muted-foreground">Only one commit</h3>
+				<ol class="max-h-64 overflow-y-auto">
+					for i, c := range data.Range.Commits {
+						<li>
+							<a { components.SwitchTo(prRangeURL(data, data.Range.Before(c), c.FullHash))... } data-pull-view="diff-changes-trigger" aria-current={ strconv.FormatBool(data.Range.Only(c)) } title={ firstLine(c.Message) } class={ pickRow }>
+								@prPickMark()
+								<span class="min-w-0 flex-1">
+									<span class="block truncate">{ firstLine(c.Message) }</span>
+									<span class="block text-xs text-muted-foreground">
+										<span class="font-mono">{ c.Hash }</span>
+										{ " · " + timefmt.Date(c.AuthorTime) }
+										if i == 0 {
+											{ " · latest" }
+										}
+									</span>
+								</span>
+							</a>
+						</li>
+					}
+				</ol>
+				if len(data.Range.Commits) > 1 {
+					@components.DropdownMenuSeparator()
+					@prRangeForm(data)
+				}
+			</div>
+		</details>
+	}
+}
+
+templ prRangeForm(data view.PullFilesData) {
+	{{ commits := data.Range.Commits }}
+	<form id="diff-range" method="get" action={ prFilesURL(data, view.AllFiles) } class="px-2 pt-1.5 pb-2">
+		<h3 class="mb-2 text-xs text-muted-foreground">Compare two commits</h3>
+		<div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
+			<label for="diff-range-from" class="text-[12.5px]">After</label>
+			@components.Select(templ.Attributes{"id": "diff-range-from", "name": "from", "class": "h-8 text-[12.5px]"}) {
+				<option value="">{ data.Pull.BaseBranch }</option>
+				for i := len(commits) - 1; i > 0; i-- {
+					<option value={ commits[i].FullHash } selected?={ commits[i].FullHash == data.Range.From }>{ commits[i].Hash + " " + firstLine(commits[i].Message) }</option>
+				}
+			}
+			<label for="diff-range-to" class="text-[12.5px]">Up to</label>
+			@components.Select(templ.Attributes{"id": "diff-range-to", "name": "to", "class": "h-8 text-[12.5px]"}) {
+				for i := len(commits) - 1; i >= 0; i-- {
+					<option value={ commits[i].FullHash } selected?={ prRangeEnd(data.Range) == i }>{ commits[i].Hash + " " + firstLine(commits[i].Message) }</option>
+				}
+			}
+		</div>
+		<div class="mt-2.5 flex justify-end">
+			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+				Compare
+			}
+		</div>
+	</form>
+}
+
+func prRangeEnd(r view.CommitRange) int {
+	if r.Active() {
+		return r.Later()
+	}
+	return 0
+}
+
+templ prPickMark() {
+	<svg class="shrink-0 invisible group-aria-[current=true]/pick:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+}
+
+templ prMenuChevron() {
+	<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+}
+
+templ prRangeLabel(data view.PullFilesData) {
+	switch {
+		case data.Show != view.AllFiles:
+			Since your review
+		case !data.Range.Active():
+			All changes
+		case data.Range.Single():
+			{ "Only " }
+			@prSHA(data.Range.To)
+		case data.Range.From == "":
+			{ "Up to " }
+			@prSHA(data.Range.To)
+		default:
+			@prSHA(data.Range.From)
+			{ " → " }
+			@prSHA(data.Range.To)
+	}
+}
+
+templ prSHA(sha string) {
+	<span class={ shaText }>{ shortSHA(sha) }</span>
+}
+
+templ prRangeStrip(data view.PullFilesData) {
+	if data.Range.Gone {
+		<p id="diff-range-strip" class={ filesStrip }>That commit is no longer in this pull request: the branch was rewritten since the link was made. These are all the changes.</p>
+	} else if data.Range.Active() {
+		<p id="diff-range-strip" class={ filesStrip }>
+			if data.Range.Single() {
+				{ "Only what " }
+				@prSHA(data.Range.To)
+				{ " changed." }
+			} else if data.Range.From == "" {
+				{ "The pull request as it was at " }
+				<span class={ shaText }>{ shortSHA(data.Range.To) }</span>{ ", without the " + components.Count(data.Range.Later(), "commit", "commits") + " after it." }
+			} else {
+				{ "What changed after " }
+				<span class={ shaText }>{ shortSHA(data.Range.From) }</span>{ ", up to and including " }
+				<span class={ shaText }>{ shortSHA(data.Range.To) }</span>{ "." }
+			}
+			if data.Range.Old() {
+				{ " Comments and Viewed marks belong to the latest version, so they are off here." }
+			}
+			<a { components.SwitchTo(prFilesURL(data, view.AllFiles))... } data-pull-view="diff-changes-trigger" class={ "whitespace-nowrap", sinceLink }>Show all changes</a>
+		</p>
+	}
+}
+
+templ prViewMenu() {
+	<div x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="if (open) { open = false; $refs.view.focus() }" class="js-only sm:relative max-sm:-order-1">
+		<button type="button" x-ref="view" x-on:click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu" class={ toolbarButton }>
+			<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"></path><circle cx="15" cy="7" r="2.5"></circle><circle cx="9" cy="17" r="2.5"></circle></svg>
+			View
+			@prMenuChevron()
+		</button>
+		<div x-show="open" x-cloak role="menu" aria-label="View" class={ "sm:left-auto sm:right-0 min-w-[13rem] text-[13px]", toolbarPanel }>
+			<div role="group" aria-label="Diff layout" class="max-md:hidden">
+				@prViewOption("diff-view-unified", "Unified", "menuitemradio", "") {
+					<path d="M3 6h18M3 12h18M3 18h18"></path>
+				}
+				@prViewOption("diff-view-split", "Split", "menuitemradio", "") {
+					<rect x="3" y="3" width="8" height="18" rx="1"></rect>
+					<rect x="13" y="3" width="8" height="18" rx="1"></rect>
+				}
+				<div role="separator" class="my-1 h-px bg-border"></div>
+			</div>
+			@prViewOption("diff-wide-toggle", "Full width", "menuitemcheckbox", "max-[1399.98px]:hidden") {
+				<path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"></path>
+			}
+			@prViewOption("diff-single-file", "Single file", "menuitemcheckbox", "") {
+				<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+				<polyline points="14 2 14 8 20 8"></polyline>
+			}
+			@prViewOption("diff-wrap-toggle", "Wrap lines", "menuitemcheckbox", "") {
+				<path d="M3 6h18M3 12h15a3 3 0 010 6h-4M3 18h7"></path>
+				<polyline points="16 16 14 18 16 20"></polyline>
+			}
+			@prViewOption("diff-ws-toggle", "Hide whitespace", "menuitemcheckbox", "") {
+				<path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"></path>
+			}
+			@prViewOption("diff-comments-toggle", "Fold comments", "menuitemcheckbox", "") {
+				<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
+			}
+		</div>
+	</div>
+}
+
+templ prViewOption(id, label, role, class string) {
+	<button type="button" id={ id } role={ role } aria-checked="false" class={ "group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden", class }>
+		<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+			{ children... }
+		</svg>
+		{ label }
+		<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+	</button>
+}
+
+func prRangeURL(data view.PullFilesData, from, to string) templ.SafeURL {
+	q := "?to=" + to
+	if from != "" {
+		q = "?from=" + from + "&to=" + to
+	}
+	return prFilesURL(data, view.AllFiles) + templ.SafeURL(q)
+}

@@ -1,0 +1,99 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+func IsPullAuthor(base view.BasePage, pull *model.PullRequest) bool {
+	return base.CurrentUser != nil && base.CurrentUser.UserID == pull.AuthorID
+}
+
+func (d PullChromeData) hasReviewDialog() bool {
+	return d.PendingCount > 0 || d.Base.CurrentUser != nil && d.CanWrite && d.Pull.State == model.PRStateOpen && !d.Pull.IsDraft
+}
+
+// An author can reply to threads but not approve or block their own pull request; one with a pending review keeps the button
+// through the pending count.
+func (d PullChromeData) hasReviewButton() bool {
+	return d.PendingCount > 0 || d.hasReviewDialog() && !IsPullAuthor(d.Base, d.Pull)
+}
+
+// PullReviewControls re-renders the review buttons and dialog after a pending comment comes or goes, since they read
+// the pending count. The response also holds table rows, and hx-partial's template keeps the dialog's form from being
+// parsed in table context, which would close it empty.
+templ PullReviewControls(data PullChromeData) {
+	<hx-partial hx-target="#pull-review-button" hx-swap="outerHTML">
+		@pullReviewButton(data)
+	</hx-partial>
+	<hx-partial hx-target="#pull-review-button-phone" hx-swap="outerHTML">
+		@pullReviewButtonPhone(data)
+	</hx-partial>
+	<hx-partial hx-target="#pull-review" hx-swap="outerHTML">
+		@pullReviewDialog(data)
+	</hx-partial>
+}
+
+// display:contents keeps the swap wrappers out of the layout.
+templ pullReviewButton(data PullChromeData) {
+	<span id="pull-review-button" class="contents max-sm:hidden">
+		if data.hasReviewButton() {
+			<button { components.PopdownOpener("review-dialog")... } data-review class="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+				<span>{ reviewVerb(data.PendingCount) }<span class="max-lg:sr-only">{ reviewNoun(data.PendingCount) }</span></span>
+				@reviewButtonEnd(data.PendingCount)
+			</button>
+		}
+	</span>
+}
+
+// The phone's tab row has no space left, so its button joins Edit and Code beside the title.
+templ pullReviewButtonPhone(data PullChromeData) {
+	<span id="pull-review-button-phone" class="contents sm:hidden">
+		if data.hasReviewButton() {
+			@components.ReviewButton(components.ButtonDefault, components.ButtonSizeSM) {
+				{ components.ReviewButtonLabel(data.PendingCount) }
+				@reviewButtonEnd(data.PendingCount)
+			}
+		}
+	</span>
+}
+
+templ reviewButtonEnd(pending int) {
+	@components.ReviewCount(pending)
+	<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+}
+
+func reviewVerb(pending int) string {
+	if pending > 0 {
+		return "Finish"
+	}
+	return "Review"
+}
+
+func reviewNoun(pending int) string {
+	if pending > 0 {
+		return " review"
+	}
+	return " changes"
+}
+
+templ pullReviewDialog(data PullChromeData) {
+	<div id="pull-review" class="contents">
+		if data.hasReviewDialog() {
+			{{ reviewsURL := "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews" }}
+			@components.ReviewDialog(components.ReviewDialogData{
+				ReviewsURL:   reviewsURL,
+				DiscardURL:   reviewsURL + "/pending",
+				PendingCount: data.PendingCount,
+				PullOpen:     data.Pull.State == model.PRStateOpen,
+				Number:       data.Pull.Number,
+				BaseBranch:   data.Pull.BaseBranch,
+				IsAuthor:     IsPullAuthor(data.Base, data.Pull),
+				HeadSHA:      data.Pull.HeadSHA,
+			})
+		}
+	</div>
+}

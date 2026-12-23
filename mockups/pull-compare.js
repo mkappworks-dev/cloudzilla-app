@@ -79,12 +79,9 @@
   var CHECK = '<svg class="shrink-0 invisible group-aria-[current=true]/pick:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>';
   function current(on) { return on ? ' aria-current="true"' : ''; }
   el('compare-commits').innerHTML = COMMITS.map(function (c, i) {
-    var upto = partial && from < 0 && to === i && !(only && params.get('only'));
-    var alone = only && to === i && !upto;
-    return '<li class="flex items-center gap-1 rounded-xs pr-1 hover:bg-accent has-[[aria-current=true]]:bg-accent">' +
-      '<a href="#to=' + c.sha + '" data-compare="' + (i === LAST ? '' : 'to=' + c.sha) + '"' + current(upto) + ' title="' + c.title + '" class="group/pick flex min-w-0 flex-1 items-center gap-2 rounded-xs px-2 py-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">' + CHECK +
-      '<span class="min-w-0 flex-1"><span class="block truncate text-[13px]">' + c.title + '</span><span class="block text-xs text-muted-foreground"><span class="font-mono">' + c.sha + '</span> · ' + c.when + (i === LAST ? ' · latest' : '') + '</span></span></a>' +
-      '<a href="#from=' + (i ? COMMITS[i - 1].sha : '') + '&to=' + c.sha + '" data-compare="' + (i ? 'from=' + COMMITS[i - 1].sha + '&' : 'only=1&') + 'to=' + c.sha + '"' + current(alone) + ' aria-label="Only what ' + c.sha + ' changed" class="shrink-0 rounded-sm border border-input bg-card px-2 py-1 text-xs text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-foreground aria-[current=true]:font-medium aria-[current=true]:text-foreground">Only this</a></li>';
+    var set = (i ? 'from=' + COMMITS[i - 1].sha + '&' : '') + 'to=' + c.sha;
+    return '<li><a href="#' + set + '" data-compare="' + set + '"' + current(only && to === i) + ' title="' + c.title + '" class="group/pick flex items-center gap-2 rounded-xs px-2 py-1.5 hover:bg-accent aria-[current=true]:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">' + CHECK +
+      '<span class="min-w-0 flex-1"><span class="block truncate text-[13px]">' + c.title + '</span><span class="block text-xs text-muted-foreground"><span class="font-mono">' + c.sha + '</span> · ' + c.when + (i === LAST ? ' · latest' : '') + '</span></span></a></li>';
   }).reverse().join('');
   el('compare-all').toggleAttribute('data-on', !partial && !show);
   [['compare-all', !partial && !show], ['compare-since', show]].forEach(function (p) { if (p[1]) el(p[0]).setAttribute('aria-current', 'true'); });
@@ -103,7 +100,7 @@
 
   function go(set) {
     var p = new URLSearchParams(location.hash.slice(1));
-    ['from', 'to', 'only', 'show'].forEach(function (k) { p.delete(k); });
+    ['from', 'to', 'show'].forEach(function (k) { p.delete(k); });
     new URLSearchParams(set).forEach(function (v, k) { p.set(k, v); });
     location.hash = p.toString();
     location.reload();

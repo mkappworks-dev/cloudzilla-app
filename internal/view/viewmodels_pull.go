@@ -70,8 +70,6 @@ type PullChromeCounts struct {
 	ChecksTotal        int
 	ChecksPassed       int
 	FilesCount         int
-	Added              int
-	Deleted            int
 	// MergedBy and MergedCommits describe a merged PR as it merged: afterwards its commit range is empty, and the
 	// author may not be who merged it. MergedCommits is 0 for a PR merged before the count was recorded.
 	MergedBy      string
@@ -79,8 +77,9 @@ type PullChromeCounts struct {
 	HeadCI        components.CIBadge
 	Blockers      []components.Blocker
 	// Stack is nil for a pull request that isn't in one.
-	Stack       *components.StackChain
-	SinceReview *SinceReview
+	Stack        *components.StackChain
+	SinceReview  *SinceReview
+	PendingCount int
 }
 
 type SinceReview struct {
@@ -160,7 +159,6 @@ type PullDetailData struct {
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
 	HeadBranchAction   string
-	PendingCount       int
 	Activity           []ActivityItem
 	Conversations      ConversationList
 }
@@ -215,13 +213,13 @@ type PullFilesData struct {
 	Tree            []components.DiffFileTreeItem
 	Diff            *service.PRDiffResult
 	Show            FilesShown
+	Range           CommitRange
 	HiddenThreads   map[string]int
 	CanWrite        bool
 	LineThreads     map[LineCommentKey][]RenderedThread
 	FileThreads     map[string][]RenderedThread
 	DetachedThreads []RenderedThread
 	Unresolved      int
-	PendingCount    int
 	FileViews       map[string]service.FileViewState
 	Conflicts       map[string]bool
 	LoadError       bool
@@ -528,8 +526,10 @@ type DiffExpander struct {
 	Layout   string // "unified" or "split"
 	Path     string
 	Blob     string
-	Header   string
-	Gap      DiffGap
+	// At is the commit the file is read at, empty for the head.
+	At     string
+	Header string
+	Gap    DiffGap
 	// Detached marks a row with revealed lines between it and its hunk, so the hunk's header, which names a start line
 	// now on screen below the row, is left out of it.
 	Detached bool
@@ -563,6 +563,9 @@ func (e DiffExpander) URL(dir string) string {
 		"to":     {strconv.Itoa(e.Gap.To)},
 		"delta":  {strconv.Itoa(e.Gap.Delta)},
 		"dir":    {dir},
+	}
+	if e.At != "" {
+		q.Set("at", e.At)
 	}
 	if e.Detached {
 		q.Set("detached", "1")

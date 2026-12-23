@@ -11,7 +11,7 @@ Activity.
 Docs to read first: [pr-merge](../../docs/pr-merge.md), [stacked-prs](../../docs/stacked-prs.md),
 [htmx-patterns](../../docs/htmx-patterns.md), [mockups COVERAGE](../../mockups/COVERAGE.md).
 
-Six stacked PRs, one commit per ticket. Each branch starts from the one it is based on, not from `main`, and leaves the
+Seven stacked PRs, one commit per ticket. Each branch starts from the one it is based on, not from `main`, and leaves the
 app complete if the work stops there. B and C are built side by side on A; C is moved onto B before D starts, so D has
 both.
 
@@ -23,7 +23,7 @@ both.
 | D  | `feat/pr-pages`               | 01, 07, 11, 12, 13     | C     | `feat(pulls): redesigned Overview and Conversation`                |
 | E  | `feat/pr-comment-boxes`       | 17, 18, 20             | D     | `feat(pulls): comment from any tab and switch inside a Stack`      |
 | F  | `feat/pr-files-panel`         | 14, 15, 16, 19         | D     | `feat(pulls): file panel, folded conversations and what is new`    |
-| G  | `feat/pr-files-view`          | 22                     | F     | `feat(pulls): show only the diff since your review`                |
+| G  | `feat/pr-files-view`          | 22, 23                 | F     | `feat(pulls): choose which changes show, review from any tab`      |
 
 Tickets 11 and 12 stay in one PR: 11 takes the history off Conversation and 12 puts it on Overview.
 
@@ -168,3 +168,4 @@ Placing, stepping, folding and focus are checked in a real browser. Attach the s
 20. [Switch between a Stack’s pull requests in place](issues/20-switch-in-stack.md), after 01, 13, 17
 21. [Repository menu as a bottom sheet on phones](issues/21-repo-menu-sheet.md)
 22. [Show only the diff since your review](issues/22-diff-since-review.md), after 15
+23. [One toolbar, commit ranges and review from every tab](issues/23-files-toolbar-and-commit-ranges.md), after 22
