@@ -233,10 +233,10 @@ fire as for any web commit. Only the default branch is synced.
 ## The PR page's merge box
 
 The PR page is two tabs. **Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then one row that
-counts the conversations and holds View conversation and Review changes, then the merge box. **Conversation**
-(`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab), the comment box and Activity. Links to a
-comment point at Conversation; Overview forwards an old `#comment-N` link with a script, since a fragment never reaches
-the server. `pagePull` serves both.
+counts the conversations and holds View conversation and Review changes, then the merge box, then [Activity](#activity).
+**Conversation** (`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab), and the comment box.
+Links to a comment point at Conversation; Overview forwards an old `#comment-N` link with a script, since a fragment
+never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
@@ -340,10 +340,10 @@ effects (`PushService.AfterWebCommit`) and needs `repo:write` on a token.
 Dismiss review beside each. A writer cannot, since writers can merge and would clear the check on themselves. The
 dialog's reason is required (at most 500 characters). `PullReviewService.Dismiss` turns a `changes_requested` review
 into `dismissed` (migration 121, with `dismissed_by_name`, `dismissed_reason` and `dismissed_at`), which neither
-`HasChangesRequested` nor `CountApprovals` counts, so the merge unblocks and auto-merge gets a turn. The timeline keeps
-the reviewer's words and adds "Dismissed by …: reason", and the action is audited as `pull.review.dismiss` (target the
-pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be dismissed;
-approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
+`HasChangesRequested` nor `CountApprovals` counts, so the merge unblocks and auto-merge gets a turn. Activity keeps the
+request for changes and adds "dismissed the review by …: reason", and the action is audited as `pull.review.dismiss`
+(target the pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be
+dismissed; approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
 
 **Stale approvals:** a review records the head commit it was given on (`pull_reviews.commit_sha`, migration 152): the
 `head_sha` the review dialog was rendered with, or the pull request's cached head when the request names none. A branch
@@ -508,6 +508,16 @@ to get itself and not a row of the diff. "Reopened" shows on the card that was j
 The tab's count is the number of conversations, resolved ones included. `CommentStore.CountConversations` counts them in
 one query for the other tabs, and must agree with `view.ConversationList.Counts`.
 
+### Activity
+
+Overview ends with one line per thing that happened, newest first, "opened this pull request" last. `view.PullActivity`
+merges `pull_events` with the comments, reviews, dismissals and resolved conversations, which have no event of their
+own: a resolve is read from `resolved_at`, so a conversation unresolved since has no line. A comment shows its opening
+words and links to its card on Conversation, as do a review and a resolve; none of them is rendered as Markdown. A
+review and the comments published with it share a timestamp, which is how one person's successive reviews, one row in
+`pull_reviews`, get a line each. A new event type needs its words in `pullEventVerb` or `stackEventEntry`. The page
+folds the list to six lines behind "Show N older"; without JavaScript every line shows.
+
 ### Comments and their replies
 
 A comment that isn't on code is a `comments` row, and a reply is a row whose `parent_id` names the first comment.
@@ -542,9 +552,9 @@ need exactly that: the verdict that stands. A summary has to outlive it, because
 without a summary adds no comment.
 
 The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
-`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Activity has a line for every standing review,
-with or without one. Being comments, summaries also count in the pull request list and `sort:comments`. The export
-writes a standing summary with the review and an overwritten one with the comments.
+`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). [Activity](#activity) has a line for every
+standing review, with or without one, and for every summary. Being comments, summaries also count in the pull request
+list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the comments.
 
 A summary takes replies and its author can edit it, which also updates `pull_reviews.body` when it is the standing one.
 Deleting it answers `422`. Submitting sends the review's notification and webhook and no comment ones. Mentions count
@@ -698,6 +708,8 @@ The pulls list page (`/{owner}/{repo}/pulls`) filters by `?state=` query param:
 | `merged`  | Merged PRs                                 |
 
 ### PR Detail Page
+
+Overview runs the description, the merge box, then [Activity](#activity), newest first.
 
 When `is_draft = true`:
 

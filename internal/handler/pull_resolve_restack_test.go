@@ -184,7 +184,7 @@ func TestResolveRestack_CommitByCommit(t *testing.T) {
 		t.Error("a commit nobody answered for credits the resolver")
 	}
 	assertStrings(t, "c's commits", f.log(t, "b", "c"), "c c.txt")
-	wantOn(t, "the timeline", f.page(t, "/pulls/2/conversation"), "resolved conflicts in 2 commits and restacked 3 commits onto")
+	wantOn(t, "the timeline", f.page(t, "/pulls/2"), "resolved conflicts in 2 commits and restacked 3 commits onto")
 }
 
 func TestResolveRestack_TryingWritesNothing(t *testing.T) {

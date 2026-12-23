@@ -1,0 +1,379 @@
+package pages
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+templ pullActivity(data view.PullDetailData) {
+	<section aria-labelledby="activity-heading" class="mt-5">
+		<h2 id="activity-heading" class="mb-4 text-base font-medium">Activity</h2>
+		<ol id="pr-timeline" class="cz-timeline space-y-4" aria-label="Pull request activity">
+			for _, it := range data.Activity {
+				if it.Kind != view.ActivityEvent {
+					@activityLine(it, pullConversationURL(data))
+				} else if isStackEvent(it.Event.Type) {
+					@stackEventEntry(it.Event, "/"+data.Owner+"/"+data.RepoName)
+				} else {
+					@pullEventEntry(it.Event, data.AllLabels)
+				}
+			}
+		</ol>
+		<button type="button" id="activity-more" hidden aria-controls="pr-timeline" class="mt-3 ml-[44px] h-8 rounded-md border border-input bg-card px-3 text-[13px] hover:bg-accent"></button>
+		@activityFoldScript()
+	</section>
+}
+
+// Without the script every line shows.
+templ activityFoldScript() {
+	<script>
+		(function () {
+			var SHOWN = 6;
+			var lines = Array.from(document.getElementById('pr-timeline').children);
+			var more = document.getElementById('activity-more');
+			var all = false;
+			function fold() {
+				lines.forEach(function (li, i) { li.hidden = !all && i >= SHOWN; });
+				more.hidden = lines.length <= SHOWN;
+				more.setAttribute('aria-expanded', all);
+				more.textContent = all ? 'Show less' : 'Show ' + (lines.length - SHOWN) + ' older';
+			}
+			more.addEventListener('click', function () { all = !all; fold(); });
+			fold();
+		})();
+	</script>
+}
+
+templ activityLine(it view.ActivityItem, conversationURL string) {
+	{{ card := templ.SafeURL(conversationURL + "#" + it.Anchor) }}
+	@components.TimelineItem() {
+		switch it.Kind {
+			case view.ActivityReview:
+				@fragments.ReviewTimelineIcon(it.State)
+			case view.ActivityResolved:
+				@components.TimelineIcon(components.TimelineSuccess) {
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+				}
+			case view.ActivityOpened:
+				@components.TimelineIcon(components.TimelineSuccess) {
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M6 9v6"></path></svg>
+				}
+			case view.ActivityDismissal:
+				@components.TimelineIcon(components.TimelineDefault) {
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+				}
+			default:
+				@components.TimelineIcon(components.TimelineDefault) {
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+				}
+		}
+		<p class="text-sm text-muted-foreground wrap-anywhere">
+			@activityActor(it.Actor)
+			switch it.Kind {
+				case view.ActivityOpened:
+					{ " opened this pull request" }
+				case view.ActivityComment:
+					{ " commented: " }
+					@activityLink(card) {
+						{ wordsOr(it.Words, "read the comment") }
+					}
+				case view.ActivityResolved:
+					if it.Place != "" {
+						{ " resolved a conversation on " }
+						@activityLink(card) {
+							<span class="font-mono text-[12.5px]">{ it.Place }</span>
+						}
+					} else {
+						{ " resolved a conversation: " }
+						@activityLink(card) {
+							{ wordsOr(it.Words, "read the conversation") }
+						}
+					}
+				case view.ActivityDismissal:
+					{ " dismissed the review by " }
+					<a href={ templ.SafeURL("/" + it.Reviewer) } class="font-medium text-foreground hover:text-primary">{ it.Reviewer }</a>:
+					<span class="text-foreground">{ it.Reason }</span>
+				case view.ActivityReview:
+					@reviewWords(it, card)
+			}
+			@activityTime(it.At)
+		</p>
+	}
+}
+
+templ reviewWords(it view.ActivityItem, card templ.SafeURL) {
+	{{ started := components.Count(it.Started, "conversation", "conversations") }}
+	if it.State == model.PRReviewApproved && !it.Summary && it.Started == 0 {
+		{ " " }
+		@fragments.ReviewStateBadge(it.State)
+	} else {
+		if it.Summary {
+			if it.Started > 0 {
+				{ " " + reviewVerb(it.State) + " and started " + started + ": " }
+			} else {
+				{ " " + reviewVerb(it.State) + ": " }
+			}
+			@activityLink(card) {
+				read the review
+			}
+		} else if it.Started > 0 {
+			{ " " + reviewVerb(it.State) + " and started " }
+			@activityLink(card) {
+				{ started }
+			}
+		} else {
+			{ " " + reviewVerb(it.State) }
+		}
+	}
+}
+
+func reviewVerb(state model.PRReviewState) string {
+	switch state {
+	case model.PRReviewApproved:
+		return "approved the changes"
+	case model.PRReviewChangesRequested:
+		return "requested changes"
+	default:
+		return "reviewed the changes"
+	}
+}
+
+func wordsOr(words, fallback string) string {
+	if words == "" {
+		return fallback
+	}
+	return words
+}
+
+templ activityActor(name string) {
+	<a href={ templ.SafeURL("/" + name) } class="font-medium text-foreground hover:text-primary">{ name }</a>
+}
+
+templ activityLink(href templ.SafeURL) {
+	<a href={ href } class="text-foreground underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground">
+		{ children... }
+	</a>
+}
+
+templ activityTime(at time.Time) {
+	<time class="ml-1" datetime={ timefmt.ISO(at) }>{ timefmt.Date(at) }</time>
+}
+
+// A label deleted since then has no color.
+func labelColor(labels []model.Label, name string) string {
+	for _, l := range labels {
+		if l.Name == name {
+			return l.Color
+		}
+	}
+	return ""
+}
+
+// stackEventEntry words the events a Stack makes; repoPath is "/owner/repo".
+templ stackEventEntry(ev model.PullEvent, repoPath string) {
+	{{ d := ev.StackDetail() }}
+	@components.TimelineItem() {
+		if ev.Type == model.PullEventNeedsRestack {
+			@components.TimelineIcon(components.TimelineWarning) {
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+			}
+		} else {
+			@components.TimelineIcon(components.TimelineDefault) {
+				@stackEventIcon(ev.Type)
+			}
+		}
+		<div class="flex-1 min-w-0">
+			<p class="text-sm text-muted-foreground break-words">
+				switch ev.Type {
+					case model.PullEventStacked:
+						@activityActor(ev.ActorName)
+						{ " stacked this on " }
+						@eventPull(repoPath, d.Parent)
+					case model.PullEventUnstacked:
+						{ "This left its stack" }
+					case model.PullEventBaseChanged:
+						@activityActor(ev.ActorName)
+						if d.ParentMerged {
+							{ " merged " }
+						} else {
+							{ " closed " }
+						}
+						@eventPull(repoPath, d.Parent)
+						{ " and changed the base from " }
+						@eventBranch(d.From)
+						{ " to " }
+						@eventBranch(d.To)
+					case model.PullEventRestacked:
+						if d.Resolved > 0 {
+							@activityActor(ev.ActorName)
+							{ " resolved conflicts in " + commitCount(d.Resolved) + " and restacked " + commitCount(d.Commits) + " onto " }
+						} else {
+							{ "Restacked " + commitCount(d.Commits) + " onto " }
+						}
+						<span class="font-mono text-foreground">{ d.Onto }</span>
+						{ " " }
+						<span class="font-mono text-xs">{ shortSHA(d.From) + " → " + shortSHA(d.To) }</span>
+						if d.ApprovalsKept {
+							{ " · approvals kept, diff unchanged" }
+						}
+					case model.PullEventNeedsRestack:
+						<span class="font-medium text-foreground">Needs restack:</span>
+						{ " it couldn't be replayed onto " }
+						<span class="font-mono text-foreground">{ d.Onto }</span>
+						{ " (" + d.Reason + ")" }
+				}
+				@activityTime(ev.CreatedAt)
+			</p>
+		</div>
+	}
+}
+
+templ eventPull(repoPath string, number int) {
+	<a href={ templ.SafeURL(repoPath + "/pulls/" + strconv.Itoa(number)) } class="font-mono text-foreground hover:underline">{ "#" + strconv.Itoa(number) }</a>
+}
+
+templ eventBranch(name string) {
+	<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs break-all">{ name }</span>
+}
+
+templ stackEventIcon(t string) {
+	switch t {
+		case model.PullEventBaseChanged:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+		case model.PullEventRestacked:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4v6h6"></path><path d="M3.51 15a9 9 0 102.13-9.36L1 10"></path></svg>
+		default:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+	}
+}
+
+func commitCount(n int) string {
+	if n == 1 {
+		return "1 commit"
+	}
+	return strconv.Itoa(n) + " commits"
+}
+
+func isStackEvent(t string) bool {
+	switch t {
+	case model.PullEventStacked, model.PullEventUnstacked, model.PullEventBaseChanged, model.PullEventRestacked, model.PullEventNeedsRestack:
+		return true
+	}
+	return false
+}
+
+templ pullEventEntry(ev model.PullEvent, labels []model.Label) {
+	@components.TimelineItem() {
+		@components.TimelineIcon(pullEventVariant(ev.Type)) {
+			@pullEventIcon(ev.Type)
+		}
+		<div class="flex-1 min-w-0">
+			<p class="text-sm text-muted-foreground">
+				@activityActor(ev.ActorName)
+				{ " " + pullEventVerb(ev.Type) + " " }
+				if ev.Detail != "" {
+					switch ev.Type {
+						case model.PullEventLabeled, model.PullEventUnlabeled:
+							@components.LabelChip(ev.Detail, labelColor(labels, ev.Detail))
+						case model.PullEventRenamed:
+							<span class="text-foreground font-medium">{ ev.Detail }</span>
+						case model.PullEventHeadDeleted, model.PullEventHeadRestored:
+							<span class="font-mono text-foreground">{ ev.Detail }</span>
+							{ " branch" }
+						case model.PullEventMerged:
+							<span class="text-foreground font-medium">{ mergedCommitsLabel(ev.Detail) }</span>
+						case model.PullEventAutoMergeDisabled:
+							if ev.Detail == model.AutoMergeOffMethodDisallowed {
+								{ "because its merge method is no longer allowed" }
+							} else if ev.Detail == model.AutoMergeOffStacked {
+								{ "by stacking this on another pull request" }
+							}
+						default:
+							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>
+					}
+				}
+				@activityTime(ev.CreatedAt)
+			</p>
+		</div>
+	}
+}
+
+templ pullEventIcon(t string) {
+	switch t {
+		case model.PullEventMerged, model.PullEventAutoMergeDisabled:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+		case model.PullEventClosed:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+		case model.PullEventReopened:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+		case model.PullEventLabeled, model.PullEventUnlabeled:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+		case model.PullEventAssigned, model.PullEventUnassigned:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+		default:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+	}
+}
+
+func pullEventVariant(t string) components.TimelineVariant {
+	switch t {
+	case model.PullEventMerged:
+		return components.TimelineDone
+	case model.PullEventClosed:
+		return components.TimelineDestructive
+	case model.PullEventReopened, model.PullEventReadied:
+		return components.TimelineSuccess
+	default:
+		return components.TimelineDefault
+	}
+}
+
+func pullEventVerb(t string) string {
+	switch t {
+	case model.PullEventRenamed:
+		return "changed the title to"
+	case model.PullEventDescribed:
+		return "edited the description"
+	case model.PullEventLabeled:
+		return "added the label"
+	case model.PullEventUnlabeled:
+		return "removed the label"
+	case model.PullEventAssigned:
+		return "assigned"
+	case model.PullEventUnassigned:
+		return "unassigned"
+	case model.PullEventMerged:
+		return "merged this pull request"
+	case model.PullEventClosed:
+		return "closed this pull request"
+	case model.PullEventReopened:
+		return "reopened this pull request"
+	case model.PullEventReadied:
+		return "marked this ready for review"
+	case model.PullEventDrafted:
+		return "converted this to a draft"
+	case model.PullEventHeadDeleted:
+		return "deleted the"
+	case model.PullEventHeadRestored:
+		return "restored the"
+	case model.PullEventAutoMergeDisabled:
+		return "turned off auto-merge"
+	default:
+		return "updated this"
+	}
+}
+
+// Older events store no commit count.
+func mergedCommitsLabel(detail string) string {
+	n, err := strconv.Atoi(detail)
+	if err != nil || n < 1 {
+		return ""
+	}
+	return "(" + components.Count(n, "commit", "commits") + ")"
+}

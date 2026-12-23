@@ -48,20 +48,6 @@ templ pullConversationBody(data view.PullDetailData) {
 					}
 				}
 			}
-			<section aria-labelledby="activity-heading">
-				<h2 id="activity-heading" class="mb-4 text-base font-medium">Activity</h2>
-				<ol id="pr-timeline" class="cz-timeline space-y-4" aria-label="Pull request activity">
-					for _, e := range prTimelineEvents(data.Reviews, data.Events) {
-						if e.Review != nil {
-							@reviewTimelineEntry(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
-						} else if isStackEvent(e.Event.Type) {
-							@stackEventEntry(*e.Event, "/"+data.Owner+"/"+data.RepoName)
-						} else {
-							@pullEventEntry(*e.Event)
-						}
-					}
-				</ol>
-			</section>
 		</div>
 	</div>
 }

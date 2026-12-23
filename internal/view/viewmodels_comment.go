@@ -3,6 +3,7 @@ package view
 import (
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
@@ -158,12 +159,14 @@ func DeleteCommentNote(author, on string, first bool, others int) string {
 const openingRunes = 240
 
 // OpeningWords is the start of a comment as plain text.
-func OpeningWords(body string) string {
+func OpeningWords(body string) string { return excerpt(body, openingRunes) }
+
+func excerpt(body string, runes int) string {
 	text := []rune(markdown.Excerpt(body))
-	if len(text) <= openingRunes {
+	if len(text) <= runes {
 		return string(text)
 	}
-	return string(text[:openingRunes]) + "…"
+	return strings.TrimRight(string(text[:runes]), " ") + "…"
 }
 
 type ReactionFragData struct {

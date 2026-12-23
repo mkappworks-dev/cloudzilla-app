@@ -25,7 +25,7 @@ func (h *Handler) PagePullConversation(w http.ResponseWriter, r *http.Request) {
 }
 
 // pagePull serves Overview and Conversation: both need the header, the reviewers and the merge box's inputs. Only
-// Conversation renders the comments, threads and events.
+// Conversation renders the comments; Overview has a line for each in Activity.
 func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation bool) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -110,28 +110,28 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	var (
 		bodyHTML      string
 		conversations view.ConversationList
-		reviewThreads map[int64][]view.ReviewThreadItem
 		pullEvents    []model.PullEvent
 	)
+	who := conversationViewer(r, repo, pull, canWrite2)
+	threads, lineComments, err := h.threadsWithComments(r, repo, pull, who.ViewerID)
+	if err != nil {
+		slog.Warn("pull detail: review threads failed; the page renders without the conversations on code",
+			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
+	}
 	if conversation {
 		render := h.bodyRenderer(r, repo, commentBodies(rawComments)...)
 		for i := range comments {
 			comments[i].BodyHTML = render(comments[i].Body)
 		}
-		who := conversationViewer(r, repo, pull, canWrite2)
 		conversations.General = view.PullConversations(comments, who)
-		conversations.Code, reviewThreads, err = h.threadConversations(r, repo, pull, who)
-		if err != nil {
-			slog.Warn("pull detail: review threads failed; the page renders without the conversations on code",
-				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
-		}
+		conversations.Code = h.renderThreadConversations(r, repo, pull, threads, lineComments, who)
+	} else {
+		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body)
 		pullEvents, err = h.Services.PullEvent.ListByPull(r.Context(), pull.ID)
 		if err != nil {
 			slog.Warn("pull detail: timeline event list failed; rendering without them",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 		}
-	} else {
-		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body)
 	}
 
 	st := h.pullStack(r.Context(), pull)
@@ -238,33 +238,32 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		LinkedIssues:       linkedIssuesToView(owner, repoName, linkedIssueModels),
 		LinkableIssues:     linkedIssuesToView(owner, repoName, repoIssueModels),
 		ThreadSubscription: threadSub,
-		Events:             pullEvents,
 		PullChromeCounts:   chromeCounts,
 		AutoMergeEnabled:   pull.AutoMergeEnabled,
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,
 		HeadBranchAction:   headBranchAction,
 		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewer),
-		ReviewThreads:      reviewThreads,
 		Conversations:      conversations,
 	}
 	if conversation {
 		h.render(w, r, pages.PullConversation(data))
 		return
 	}
+	data.Activity = view.PullActivity(view.ActivitySource{
+		Pull: *pull, Author: firstNonEmpty(authorUsername, pull.AuthorName), Events: pullEvents, Reviews: reviews,
+		Comments: rawComments, Threads: threads, LineComments: lineComments,
+	})
 	h.render(w, r, pages.PullDetail(data))
 }
 
-func (h *Handler) threadConversations(r *http.Request, repo *model.Repository, pull *model.PullRequest, who view.ConversationViewer) ([]view.ThreadConversation, map[int64][]view.ReviewThreadItem, error) {
-	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, who.ViewerID)
+func (h *Handler) threadsWithComments(r *http.Request, repo *model.Repository, pull *model.PullRequest, viewerID int64) ([]model.PullReviewThread, []model.PullLineComment, error) {
+	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewerID)
 	if err != nil {
 		return nil, nil, err
 	}
-	comments, err := h.Services.PullLineComment.ListByPull(r.Context(), repo.OwnerName, repo.Name, pull.Number, who.ViewerID)
-	if err != nil {
-		return nil, nil, err
-	}
-	return h.renderThreadConversations(r, repo, pull, threads, comments, who), view.ReviewThreadsByReview(threads, comments), nil
+	comments, err := h.Services.PullLineComment.ListByPull(r.Context(), repo.OwnerName, repo.Name, pull.Number, viewerID)
+	return threads, comments, err
 }
 
 func (h *Handler) renderThreadConversations(r *http.Request, repo *model.Repository, pull *model.PullRequest, threads []model.PullReviewThread, comments []model.PullLineComment, who view.ConversationViewer) []view.ThreadConversation {

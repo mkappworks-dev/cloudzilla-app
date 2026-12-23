@@ -186,8 +186,8 @@ func TestReviewSummaries_ADismissedOneSaysWhoAndWhy(t *testing.T) {
 	if !strings.Contains(got, "Changes requested") {
 		t.Errorf("want the verdict as it was given in %.600s", got)
 	}
-	if !strings.Contains(page, "Dismissed by") || !strings.Contains(page, "out of date") {
-		t.Error("the page doesn't say who dismissed it and why")
+	if overview := e.pagesBody(t, fmt.Sprintf("/pulls/%d", n), e.owner.token); !strings.Contains(overview, "dismissed the review by") || !strings.Contains(overview, "out of date") {
+		t.Error("Activity doesn't say who dismissed it and why")
 	}
 	if got := tabCount(page, "Conversation"); got != "1" {
 		t.Errorf("Conversation count = %q, want 1", got)

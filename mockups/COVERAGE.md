@@ -95,9 +95,6 @@ Mocks show the happy path. These real states are not drawn:
   first hunk with an "Outdated" pill and its line, in `docs/api-reference.md`; Show expands it, and it isn't counted in
   the demo's unresolved total. A thread whose line is in no hunk looks the same without the pill, and one on a file no
   longer in the diff sits above the first file.
-- **Reviews in Activity.** In `pr.html` the review-bot "Changes requested" entry folds the threads it published behind
-  "3 conversations, 2 unresolved": path and line, the first comment's opening words, the reply count and a Resolved or
-  Outdated pill, each a link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
 - **Overview and Conversation tabs.** Every pull request mock has five tabs, and `pr.html` draws the first two:
   `#tab=overview` (the default) and `#tab=conversation`. Overview runs the description, the merge box (or, on a merged
   or closed pull request, its state card), then Activity: one line per event, newest first, folded to six with "Show N

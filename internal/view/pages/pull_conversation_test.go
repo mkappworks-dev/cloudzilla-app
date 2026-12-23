@@ -186,7 +186,7 @@ func TestPullDetail_SummarizesTheConversationAboveTheMergeBox(t *testing.T) {
 			t.Errorf("the summary lacks %q", want)
 		}
 	}
-	for _, not := range []string{`id="pr-timeline"`, `id="pr-comment-form"`, "a comment body"} {
+	for _, not := range []string{`id="pr-comment-form"`, "a comment body"} {
 		if strings.Contains(html, not) {
 			t.Errorf("Overview still renders %q", not)
 		}

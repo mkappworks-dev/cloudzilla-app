@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -105,13 +104,12 @@ type PullDetailData struct {
 	LinkedIssues       []LinkedIssue
 	LinkableIssues     []LinkedIssue
 	ThreadSubscription ThreadSubscriptionData
-	Events             []model.PullEvent
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
 	HeadBranchAction   string
 	PendingCount       int
-	ReviewThreads      map[int64][]ReviewThreadItem
+	Activity           []ActivityItem
 	Conversations      ConversationList
 }
 
@@ -364,49 +362,6 @@ type PullCompareData struct {
 
 const BranchListingMessage = "The branches couldn't be loaded."
 
-type ReviewThreadItem struct {
-	ID       int64
-	Path     string
-	Lines    string
-	Excerpt  string
-	Replies  int
-	Resolved bool
-	Outdated bool
-}
-
-// reviewExcerptRunes fills the two lines a phone shows; the row clamps it to fit.
-const reviewExcerptRunes = 160
-
-// Both inputs must already be filtered for the viewer. Pending comments are skipped so a reply count never includes
-// unpublished ones.
-func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.PullLineComment) map[int64][]ReviewThreadItem {
-	byThread := map[int64][]model.PullLineComment{}
-	for _, c := range comments {
-		if !c.IsPending() {
-			byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
-		}
-	}
-	out := map[int64][]ReviewThreadItem{}
-	for _, t := range threads {
-		cs := byThread[t.ID]
-		if len(cs) == 0 {
-			continue
-		}
-		item := ReviewThreadItem{
-			ID: t.ID, Path: t.Path, Lines: LinesLabel(t.StartLine, t.Line), Excerpt: reviewExcerpt(cs[0].Body),
-			Replies: len(cs) - 1, Resolved: t.Resolved(), Outdated: t.OutdatedAt != nil,
-		}
-		seen := map[int64]bool{}
-		for _, c := range cs {
-			if c.ReviewID != nil && !seen[*c.ReviewID] {
-				seen[*c.ReviewID] = true
-				out[*c.ReviewID] = append(out[*c.ReviewID], item)
-			}
-		}
-	}
-	return out
-}
-
 // ThreadConversation is a conversation on code. Comments holds the published ones and is never empty.
 type ThreadConversation struct {
 	ConversationViewer
@@ -449,17 +404,6 @@ func ThreadConversations(threads []model.PullReviewThread, comments []model.Pull
 		}
 	}
 	return out
-}
-
-func reviewExcerpt(body string) string {
-	text := strings.Join(strings.Fields(service.WithoutSuggestion(body)), " ")
-	if text == "" {
-		return "Suggested change"
-	}
-	if utf8.RuneCountInString(text) <= reviewExcerptRunes {
-		return text
-	}
-	return string([]rune(text)[:reviewExcerptRunes]) + "…"
 }
 
 const DiffExpandStep = 20
