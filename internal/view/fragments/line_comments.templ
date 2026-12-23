@@ -340,7 +340,6 @@ func reloadWithToastExpr(js string) string {
 	return "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:" + js + "}));location.reload();}"
 }
 
-// ThreadReplyForm posts to a conversation on code from the Conversation tab.
 templ ThreadReplyForm(who view.ConversationViewer, t view.UnresolvedThreadItem) {
 	<form
 		x-show="replying"

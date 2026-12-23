@@ -1862,7 +1862,8 @@ Suggested change
         var thread = row.closest('tr[data-thread]');
         var file = thread.closest('.diff-file').querySelector('.diff-file-header .font-mono').textContent.trim();
         var who = row.querySelector('a.font-semibold').textContent;
-        document.getElementById('delete-dialog-msg').textContent = who + "'s comment on " + file + ':' + lineOf(thread) + ' is removed for everyone. Its replies stay.';
+        document.getElementById('delete-dialog-msg').textContent = who + "'s comment on " + file + ':' + lineOf(thread) + ' is removed for everyone.' +
+          (thread.querySelectorAll('[data-menu]').length === 1 ? ' It is the only one, so the conversation goes with it.' : thread.querySelector('[data-menu]') === row.querySelector('[data-menu]') ? ' Its replies stay.' : '');
         pending = row;
         dlg.showModal();
       }

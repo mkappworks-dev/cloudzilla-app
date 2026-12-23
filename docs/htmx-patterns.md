@@ -112,8 +112,9 @@ handler through `templ.Attributes{…}...` instead, as `repo_transfers.templ` do
 - **`data-toast` on the requesting element:** shown when the request succeeds. `htmx:after:request` fires before the
   swap, so this works even when the response swaps the element out. Don't also send a handler toast for that request, or
   both show. The listener skips a 4xx, a 5xx and any response carrying `HX-Retarget`: `renderFormError`'s form errors
-  come back as 200s, so send that header only with form errors. When the response carries `HX-Redirect` or `HX-Refresh`,
-  the listener stashes the toast for the next page instead.
+  come back as 200s, so send that header only with form errors, or for a request without `data-toast` whose handler
+  sends the toast (deleting a pull request's last comment). When the response carries `HX-Redirect` or `HX-Refresh`, the
+  listener stashes the toast for the next page instead.
 - **Across a reload or redirect:** stash the toast in `sessionStorage` under `cz-toast`, and the next page shows it. An
   `hx-on::after:request` handler that stashes one should look for `ctx.hx.redirect` or `ctx.hx.refresh` rather than
   trust the status alone, because form errors come back as 200 swaps. It should also check `event.target===this`, which

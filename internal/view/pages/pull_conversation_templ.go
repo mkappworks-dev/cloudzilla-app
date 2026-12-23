@@ -408,7 +408,7 @@ func activityScript() templ.Component {
 }
 
 func conversationViewer(data view.PullDetailData) view.ConversationViewer {
-	who := view.ConversationViewer{Owner: data.Owner, RepoName: data.RepoName, PullNumber: data.Pull.Number, PullAuthorID: data.Pull.AuthorID, CanWrite: data.CanWrite}
+	who := view.ConversationViewer{Owner: data.Owner, RepoName: data.RepoName, PullNumber: data.Pull.Number, ThreadResolvers: view.ThreadResolvers{PullAuthorID: data.Pull.AuthorID, CanWrite: data.CanWrite}}
 	if data.CurrentUser != nil {
 		who.ViewerID, who.Username = data.CurrentUser.UserID, data.CurrentUser.Username
 	}

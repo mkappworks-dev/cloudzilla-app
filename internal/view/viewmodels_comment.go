@@ -14,15 +14,12 @@ type CommentsFragData struct {
 	Comments []RenderedComment
 }
 
-// ConversationViewer is a pull request and who is looking at its conversations.
 type ConversationViewer struct {
-	Owner        string
-	RepoName     string
-	PullNumber   int
-	PullAuthorID int64
-	ViewerID     int64
-	Username     string
-	CanWrite     bool
+	Owner      string
+	RepoName   string
+	PullNumber int
+	ThreadResolvers
+	Username string
 }
 
 func (v ConversationViewer) SignedIn() bool { return v.ViewerID != 0 }
@@ -32,7 +29,7 @@ func (v ConversationViewer) Wrote(authorID int64) bool { return v.SignedIn() && 
 func (v ConversationViewer) CanDelete(authorID int64) bool { return v.CanWrite || v.Wrote(authorID) }
 
 func (v ConversationViewer) CanResolve(startedByID int64) bool {
-	return ThreadResolvers{ViewerID: v.ViewerID, PullAuthorID: v.PullAuthorID, CanWrite: v.CanWrite}.canResolve(startedByID)
+	return v.canResolve(startedByID)
 }
 
 func (v ConversationViewer) APIBase() string {

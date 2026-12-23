@@ -528,8 +528,9 @@ without a summary adds no comment.
 
 The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
 `created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Such a review is shown and counted through its
-summary, any other as a line with the verdict, so none counts twice. The export writes a standing summary with the
-review and an overwritten one with the comments.
+summary, any other as a line with the verdict, so none counts twice. Being comments, summaries also count in the pull
+request list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the
+comments.
 
 A summary takes replies and its author can edit it, which also updates `pull_reviews.body` when it is the standing one.
 Deleting it answers `422`. Submitting sends the review's notification and webhook and no comment ones. Mentions count

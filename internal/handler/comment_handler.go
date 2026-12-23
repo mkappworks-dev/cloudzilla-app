@@ -365,7 +365,7 @@ func (h *Handler) setConversationResolved(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest) view.ConversationViewer {
-	who := view.ConversationViewer{Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, PullAuthorID: pull.AuthorID}
+	who := view.ConversationViewer{Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, ThreadResolvers: view.ThreadResolvers{PullAuthorID: pull.AuthorID}}
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		who.ViewerID, who.Username = claims.UserID, claims.Username
 		who.CanWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
@@ -373,7 +373,6 @@ func (h *Handler) conversationViewer(r *http.Request, repo *model.Repository, pu
 	return who
 }
 
-// renderPullConversation renders the whole conversation that commentID belongs to.
 func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, commentID int64) {
 	comments, err := h.Services.Comment.ListConversation(r.Context(), commentID)
 	if err != nil || len(comments) == 0 {
