@@ -24,7 +24,7 @@ templ CopyButton(sourceID, label string) {
 		<button
 			type="button"
 			x-on:click={ "const s = document.getElementById(" + JSLiteral(sourceID) + "); czCopy((s.value ?? s.innerText).trim(), s)" + thenCopied }
-			class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0"
+			class="h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0"
 			:class="copied ? 'text-success' : 'text-muted-foreground'"
 			aria-label={ label }
 			title={ label }
@@ -82,7 +82,7 @@ templ CommandCard(id, title, label, text string) {
 				<button
 					type="button"
 					x-on:click={ "const s = document.getElementById(" + JSLiteral(id) + "); czCopy(s.dataset.copy, s)" + thenCopied }
-					class="h-7 min-w-[5.5rem] px-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-border text-[12px] font-medium hover:bg-accent"
+					class="h-7 min-w-[5.5rem] px-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-card text-[12px] font-medium hover:bg-accent"
 					:class="copied ? 'text-success' : 'text-muted-foreground'"
 					aria-label={ label }
 					title={ label }

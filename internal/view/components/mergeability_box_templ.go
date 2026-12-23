@@ -459,7 +459,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Auto-merge disabled'}));location.reload();}\" class=\"h-9 px-3 text-[13px] rounded-md border border-input text-muted-foreground hover:bg-accent\">Disable auto-merge</button> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Auto-merge disabled'}));location.reload();}\" class=\"h-9 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent\">Disable auto-merge</button> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -533,7 +533,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" class=\"h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent\"")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" class=\"h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -596,7 +596,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<button type=\"button\" onclick=\"document.getElementById('close-pull-dialog').showModal()\" class=\"ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent hover:text-accent-foreground\">Close pull request</button></footer>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<button type=\"button\" onclick=\"document.getElementById('close-pull-dialog').showModal()\" class=\"ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent\">Close pull request</button></footer>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -843,7 +843,7 @@ func mergeRequirements(d MergeabilityBoxData, st mergeState) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var30 = []any{"h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction}
+					var templ_7745c5c3_Var30 = []any{"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0", mergeRowAction}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var30...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1174,7 +1174,7 @@ func mergeRequirements(d MergeabilityBoxData, st mergeState) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var45 = []any{"h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction}
+					var templ_7745c5c3_Var45 = []any{"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0", mergeRowAction}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var45...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1781,7 +1781,7 @@ func conflictGuidance(d MergeabilityBoxData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 136, "</ol></div></details><div><button type=\"button\" onclick=\"location.reload()\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent\">Check again</button></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 136, "</ol></div></details><div><button type=\"button\" onclick=\"location.reload()\" class=\"h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent\">Check again</button></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

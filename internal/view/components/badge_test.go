@@ -48,7 +48,7 @@ func TestIssueStateBadge_Variants(t *testing.T) {
 		{"closed", "completed", BadgeDone},
 		{"closed", "not_planned", BadgeNeutral},
 	} {
-		if out := renderHTML(t, IssueStateBadge(tt.state, tt.reason)); !strings.Contains(out, badgeVariantClass(tt.variant)) {
+		if out := renderHTML(t, IssueStateBadge(tt.state, tt.reason)); !strings.Contains(out, BadgeColorClass(tt.variant)) {
 			t.Errorf("%s/%s is not %s: %s", tt.state, tt.reason, tt.variant, out)
 		}
 	}
@@ -56,7 +56,7 @@ func TestIssueStateBadge_Variants(t *testing.T) {
 
 func TestPriorityBadge_Variants(t *testing.T) {
 	for priority, variant := range map[string]BadgeVariant{"P0": BadgeDestructive, "P1": BadgeWarning, "P2": BadgeNeutral, "P3": BadgeOutline} {
-		if out := renderHTML(t, PriorityBadge(priority)); !strings.Contains(out, badgeVariantClass(variant)) {
+		if out := renderHTML(t, PriorityBadge(priority)); !strings.Contains(out, BadgeColorClass(variant)) {
 			t.Errorf("%s is not %s: %s", priority, variant, out)
 		}
 	}

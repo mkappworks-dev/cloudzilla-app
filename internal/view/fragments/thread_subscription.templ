@@ -5,6 +5,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 templ ThreadSubscription(data view.ThreadSubscriptionData) {
@@ -12,7 +13,9 @@ templ ThreadSubscription(data view.ThreadSubscriptionData) {
 		<h3 class="text-[12px] font-medium text-muted-foreground mb-2 flex items-center gap-2">
 			Notifications
 			if data.State == model.ThreadStateMuted {
-				<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">Muted</span>
+				@components.Badge(components.BadgeNeutral) {
+					Muted
+				}
 			}
 		</h3>
 		if data.State == model.ThreadStateSubscribed {
@@ -36,7 +39,7 @@ templ ThreadSubscription(data view.ThreadSubscriptionData) {
 				hx-target="#thread-subscription"
 				hx-swap="outerHTML"
 				aria-pressed="false"
-				class="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-input text-muted-foreground text-[13px] hover:bg-accent hover:text-foreground"
+				class="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-card text-muted-foreground text-[13px] hover:bg-accent hover:text-foreground"
 			>
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 003.4 0"></path></svg>
 				Subscribe

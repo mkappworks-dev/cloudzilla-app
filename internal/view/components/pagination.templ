@@ -7,13 +7,13 @@ templ Pager(page, totalPages int, prevURL, nextURL string) {
 	if pagerVisible(page, totalPages, nextURL) {
 		<nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
 			if prevURL != "" {
-				<a href={ templ.SafeURL(prevURL) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">← Previous</a>
+				<a href={ templ.SafeURL(prevURL) } class="h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5">← Previous</a>
 			} else {
 				<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
 			}
 			<span class="font-mono text-muted-foreground">{ pagerPosition(page, totalPages) }</span>
 			if nextURL != "" {
-				<a href={ templ.SafeURL(nextURL) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Next →</a>
+				<a href={ templ.SafeURL(nextURL) } class="h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5">Next →</a>
 			} else {
 				<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">Next →</span>
 			}

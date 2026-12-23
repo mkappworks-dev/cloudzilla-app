@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04
 
 Spec: [../spec.md](../spec.md).
@@ -20,7 +20,7 @@ The pieces that appear on many pages (list rows, sidebars, comments, dialogs) us
 
 ## Acceptance criteria
 
-- [ ] No outlined button in the two folders has a transparent fill, and no badge there has its own colours, apart from
+- [x] No outlined button in the two folders has a transparent fill, and no badge there has its own colours, apart from
       repository labels
-- [ ] Tests that name an old class are updated
-- [ ] Issue, pull request, repository and discussion lists match their mocks
+- [x] Tests that name an old class are updated
+- [x] Issue, pull request, repository and discussion lists match their mocks

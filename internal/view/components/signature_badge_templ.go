@@ -182,7 +182,7 @@ func signatureWidget(r service.SignatureResult, floating bool, icon bool) templ.
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var7 = []any{"inline-flex items-center justify-center h-5 w-5 rounded-full border", signatureBadgeClass(r.Status)}
+					var templ_7745c5c3_Var7 = []any{"inline-flex items-center justify-center h-5 w-5 rounded-full border", BadgeColorClass(signatureVariant(r.Status)), signatureHoverClass(r.Status)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var7...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -205,7 +205,7 @@ func signatureWidget(r service.SignatureResult, floating bool, icon bool) templ.
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var9 = []any{"inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium", signatureBadgeClass(r.Status)}
+					var templ_7745c5c3_Var9 = []any{BadgeClass(signatureVariant(r.Status)), signatureHoverClass(r.Status)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var9...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -625,14 +625,25 @@ func signatureGlyph(s service.SignatureStatus, size int, class string) templ.Com
 	})
 }
 
-func signatureBadgeClass(s service.SignatureStatus) string {
+func signatureVariant(s service.SignatureStatus) BadgeVariant {
 	switch s {
 	case service.SignatureVerified:
-		return "bg-success/15 text-success border-success/30 hover:bg-success/25"
+		return BadgeSuccess
 	case service.SignaturePartiallyVerified:
-		return "border-border text-foreground hover:bg-accent"
+		return BadgeNeutral
 	default:
-		return "bg-warning/15 text-warning border-warning/30 hover:bg-warning/25"
+		return BadgeWarning
+	}
+}
+
+func signatureHoverClass(s service.SignatureStatus) string {
+	switch s {
+	case service.SignatureVerified:
+		return "hover:bg-success/25"
+	case service.SignaturePartiallyVerified:
+		return "hover:bg-foreground/12"
+	default:
+		return "hover:bg-warning/25"
 	}
 }
 

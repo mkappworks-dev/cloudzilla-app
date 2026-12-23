@@ -260,7 +260,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					hx-target="#issue-title-section"
 					hx-swap="outerHTML"
 					onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-start'))"
-					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
+					class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -307,7 +307,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 					<button
 						type="button"
 						onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-cancel'))"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save title and description</button>
 				</div>

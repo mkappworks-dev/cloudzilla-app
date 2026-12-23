@@ -576,7 +576,7 @@ func restackButton(d MergeabilityBoxData, label string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var28 = []any{"h-7 px-2.5 text-[12px] rounded-md border border-input bg-background hover:bg-accent shrink-0", mergeRowAction}
+				var templ_7745c5c3_Var28 = []any{"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0", mergeRowAction}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var28...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

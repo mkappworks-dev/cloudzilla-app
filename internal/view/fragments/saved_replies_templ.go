@@ -76,7 +76,7 @@ func SavedRepliesList(data view.SavedRepliesFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</p></div><div class=\"flex gap-2 shrink-0\"><button type=\"button\" onclick=\"this.closest('[data-reply-id]').querySelector('form').classList.toggle('hidden')\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground\">Edit</button> <button type=\"button\" hx-delete=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</p></div><div class=\"flex gap-2 shrink-0\"><button type=\"button\" onclick=\"this.closest('[data-reply-id]').querySelector('form').classList.toggle('hidden')\" class=\"h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground\">Edit</button> <button type=\"button\" hx-delete=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -102,7 +102,7 @@ func SavedRepliesList(data view.SavedRepliesFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" data-confirm-title=\"Delete this saved reply?\" data-confirm-label=\"Delete\" data-confirm-danger=\"true\" data-toast=\"Saved reply deleted\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive\">Delete</button></div></div><form hx-patch=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" data-confirm-title=\"Delete this saved reply?\" data-confirm-label=\"Delete\" data-confirm-danger=\"true\" data-toast=\"Saved reply deleted\" class=\"h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive\">Delete</button></div></div><form hx-patch=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -193,7 +193,7 @@ func SavedRepliesList(data view.SavedRepliesFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</textarea></div><div class=\"flex justify-end gap-2\"><button type=\"button\" onclick=\"this.form.reset(); this.form.classList.add('hidden')\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground\">Cancel</button> <button type=\"submit\" class=\"h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90\">Save</button></div></form></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</textarea></div><div class=\"flex justify-end gap-2\"><button type=\"button\" onclick=\"this.form.reset(); this.form.classList.add('hidden')\" class=\"h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground\">Cancel</button> <button type=\"submit\" class=\"h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90\">Save</button></div></form></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

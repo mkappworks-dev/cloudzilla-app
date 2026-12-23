@@ -185,7 +185,7 @@ func FileTreeMobileToggle() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<button type=\"button\" x-on:click=\"mobileOpen = !mobileOpen\" aria-controls=\"file-tree\" aria-expanded=\"false\" :aria-expanded=\"mobileOpen ? 'true' : 'false'\" class=\"md:hidden h-6 px-1.5 shrink-0 inline-flex items-center gap-1 rounded-sm border border-input bg-card hover:bg-muted text-[12px] font-medium text-muted-foreground\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect> <path d=\"M9 3v18\"></path></svg> Files</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<button type=\"button\" x-on:click=\"mobileOpen = !mobileOpen\" aria-controls=\"file-tree\" aria-expanded=\"false\" :aria-expanded=\"mobileOpen ? 'true' : 'false'\" class=\"md:hidden h-6 px-1.5 shrink-0 inline-flex items-center gap-1 rounded-sm border border-input bg-card hover:bg-accent text-[12px] font-medium text-muted-foreground\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect> <path d=\"M9 3v18\"></path></svg> Files</button>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

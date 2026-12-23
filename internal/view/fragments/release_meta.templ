@@ -76,7 +76,7 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 					hx-target="#release-title-section"
 					hx-swap="outerHTML"
 					onclick="document.body.dispatchEvent(new CustomEvent('release-edit-start'))"
-					class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
+					class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -164,7 +164,7 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 					<button
 						type="button"
 						onclick="document.body.dispatchEvent(new CustomEvent('release-edit-cancel'))"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
 				</div>

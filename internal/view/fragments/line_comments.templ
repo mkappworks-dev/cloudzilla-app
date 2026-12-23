@@ -29,7 +29,9 @@ templ LineThread(data view.ThreadFragData) {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
 					if t.OutdatedAt != nil {
-						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+						@components.Badge(components.BadgeNeutral) {
+							Outdated
+						}
 					}
 					if t.Detached {
 						<span class="text-xs text-muted-foreground min-w-0 max-sm:basis-full">
@@ -77,10 +79,14 @@ templ LineThread(data view.ThreadFragData) {
 								<span class="flex items-center gap-2 min-w-0">
 									<a href={ templ.SafeURL("/" + c.AuthorName) } class="min-w-0 wrap-anywhere font-semibold hover:underline">{ c.AuthorName }</a>
 									if c.AuthorID == data.PullAuthorID {
-										<span class="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span>
+										@components.SmallBadge(components.BadgeOutline) {
+											Author
+										}
 									}
 									if c.IsPending() {
-										<span class="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>
+										@components.SmallBadge(components.BadgeWarning) {
+											Pending
+										}
 									}
 								</span>
 								<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
@@ -98,7 +104,7 @@ templ LineThread(data view.ThreadFragData) {
 									@components.MarkdownEditorCompact("lc-edit-"+strconv.FormatInt(c.ID, 10), "body", c.Body, "Edit comment", 3, templ.Attributes{"required": true})
 									<div class="flex gap-2">
 										<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button>
-										<button type="button" x-on:click="editing = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
+										<button type="button" x-on:click="editing = false" class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-accent">Cancel</button>
 									</div>
 								</form>
 							}
@@ -133,14 +139,14 @@ templ LineThread(data view.ThreadFragData) {
 							} else {
 								<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button>
 							}
-							<button type="button" x-on:click="replying = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
+							<button type="button" x-on:click="replying = false" class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-accent">Cancel</button>
 						</div>
 					</form>
 				}
 				if (data.CanReply && data.PullOpen) || data.CanResolve {
 					<div x-show="!replying" class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30">
 						if data.CanReply && data.PullOpen {
-							<button type="button" x-on:click={ "replying = true; $nextTick(() => document.getElementById('lc-reply-" + id + "').focus())" } class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+							<button type="button" x-on:click={ "replying = true; $nextTick(() => document.getElementById('lc-reply-" + id + "').focus())" } class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
 						} else {
 							<span class="flex-1 max-sm:hidden"></span>
 						}
@@ -150,7 +156,7 @@ templ LineThread(data view.ThreadFragData) {
 								hx-post={ threadURL(data) + "/review_threads/" + id + "/" + resolveAction(t) }
 								hx-target={ "#" + view.ThreadDOMID(t.ID) }
 								hx-swap="outerHTML"
-								class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"
+								class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"
 							>
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 								if t.Resolved() {
@@ -175,7 +181,7 @@ templ reviewSubmitButtons(pendingCount int) {
 			Start a review
 		}
 	</button>
-	<button type="submit" x-on:click="$el.form.elements.pending.value = 'false'" class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button>
+	<button type="submit" x-on:click="$el.form.elements.pending.value = 'false'" class="px-3 py-1 min-h-8 bg-card border border-input rounded-sm text-xs hover:bg-accent">Add single comment</button>
 }
 
 templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
@@ -272,7 +278,7 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 					Comment
 				</button>
 			}
-			<button type="button" onclick="this.closest('form').remove()" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">
+			<button type="button" onclick="this.closest('form').remove()" class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-accent">
 				Cancel
 			</button>
 		</div>
@@ -306,7 +312,9 @@ templ ThreadCommentText(c view.RenderedLineComment) {
 }
 
 templ suggestionApplied() {
-	<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
+	@components.Badge(components.BadgeSuccess) {
+		Applied
+	}
 }
 
 func suggestionLines(c view.RenderedLineComment) string {
@@ -342,7 +350,7 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 				@suggestionApplied()
 			}
 			if c.AppliedAt == nil && canApplySuggestion(data, c) {
-				<span x-cloak x-show="$store.suggestionBatch.has(id)" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
+				<span x-cloak x-show="$store.suggestionBatch.has(id)" class={ components.BadgeClass(components.BadgeNeutral) }>In batch</span>
 			}
 			<span class="ml-auto font-mono">{ suggestionLines(c) }</span>
 		</div>
@@ -366,10 +374,10 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 				>
 					Apply suggestion
 				</button>
-				<button type="button" x-on:click="$store.suggestionBatch.add(id)" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add to batch</button>
+				<button type="button" x-on:click="$store.suggestionBatch.add(id)" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Add to batch</button>
 			</div>
 			<div x-cloak x-show="$store.suggestionBatch.has(id)" class="px-3 py-2 max-sm:px-0 border-t max-sm:border-t-0 border-border flex flex-wrap items-center gap-2">
-				<button type="button" x-on:click="$store.suggestionBatch.remove(id)" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove from batch</button>
+				<button type="button" x-on:click="$store.suggestionBatch.remove(id)" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Remove from batch</button>
 				<p class="text-[12px] text-muted-foreground">Committed together with the other batched suggestions.</p>
 			</div>
 		}

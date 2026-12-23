@@ -35,7 +35,8 @@ const (
 	badgeSizeSmall = "h-[18px] px-1.5 text-[10px] "
 )
 
-func badgeVariantClass(v BadgeVariant) string {
+// BadgeColorClass is for the few elements that are not badge-shaped or that a script shows and hides.
+func BadgeColorClass(v BadgeVariant) string {
 	switch v {
 	case BadgeSuccess:
 		return "bg-success/15 text-success border-success/30"
@@ -58,11 +59,11 @@ func badgeVariantClass(v BadgeVariant) string {
 
 // BadgeClass and SmallBadgeClass are for badges that need attributes of their own, such as a link or x-show.
 func BadgeClass(v BadgeVariant) string {
-	return badgeBase + badgeSize + badgeVariantClass(v)
+	return badgeBase + badgeSize + BadgeColorClass(v)
 }
 
 func SmallBadgeClass(v BadgeVariant) string {
-	return badgeBase + badgeSizeSmall + badgeVariantClass(v)
+	return badgeBase + badgeSizeSmall + BadgeColorClass(v)
 }
 
 func Badge(variant BadgeVariant) templ.Component {
@@ -404,7 +405,7 @@ func PriorityBadge(priority string) templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(priority)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/badge.templ`, Line: 126, Col: 12}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/badge.templ`, Line: 127, Col: 12}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {

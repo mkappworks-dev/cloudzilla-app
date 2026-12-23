@@ -182,13 +182,13 @@ templ pullFilesBody(data view.PullFilesData) {
 								<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") }><bdi>{ f.DisplayPath() }</bdi></span>
 							</button>
 							if data.Conflicts[f.DisplayPath()] {
-								<span class="shrink-0 inline-flex items-center gap-1 h-[20px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30" title="Both branches changed this file, so it blocks the merge" data-file-conflict>
+								<span class={ components.BadgeClass(components.BadgeDestructive) } title="Both branches changed this file, so it blocks the merge" data-file-conflict>
 									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
 									Conflict
 								</span>
 							}
 							if prTracksViews(data) {
-								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
+								<span class={ "diff-changed-pill shrink-0 items-center whitespace-nowrap h-[22px] px-2 rounded-full border text-xs font-medium max-sm:size-2 max-sm:p-0 max-sm:border-0", components.BadgeColorClass(components.BadgeChanged), templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
 							}
 							if !f.IsBinary {
 								<span class="ml-auto font-mono text-xs shrink-0">
@@ -591,7 +591,7 @@ templ prViewMark(tracked bool, state string) {
 		<span class="view-mark shrink-0 inline-grid place-items-center">
 			<svg class={ "vm-file shrink-0 opacity-70", templ.KV("hidden", state != "") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 			<svg class={ "vm-viewed text-success shrink-0", templ.KV("hidden", state != "viewed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg>
-			<svg class={ "vm-changed text-warning shrink-0", templ.KV("hidden", state != "changed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg>
+			<svg class={ "vm-changed text-blue-600 dark:text-blue-400 shrink-0", templ.KV("hidden", state != "changed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg>
 		</span>
 	} else {
 		<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>

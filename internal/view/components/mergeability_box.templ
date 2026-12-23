@@ -210,7 +210,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							hx-vals={ `{"auto_merge":"disable"}` }
 							hx-swap="none"
 							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Auto-merge disabled'}));location.reload();}"
-							class="h-9 px-3 text-[13px] rounded-md border border-input text-muted-foreground hover:bg-accent"
+							class="h-9 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent"
 						>
 							Disable auto-merge
 						</button>
@@ -228,7 +228,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 								hx-vals={ autoMergeVals(key) }
 								hx-swap="none"
 								hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, true)) }
-								class="h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent"
+								class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 							>
 								Enable auto-merge
 							</button>
@@ -249,7 +249,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				if d.UpdateFromFork {
 					<span class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
 				}
-				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Close pull request</button>
 			</footer>
 		} else {
 			<footer class="px-5 py-4 border-t border-border">
@@ -293,7 +293,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 						hx-post={ d.PatchURL + "/update-branch" }
 						hx-swap="none"
 						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
-						class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }
+						class={ "h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0", mergeRowAction }
 					>
 						Update branch
 					</button>
@@ -347,7 +347,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 				@mergeBlockIcon()
 				<span class={ "flex-1", mergeRowTextWithAction }>Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
 				if d.CanManage {
-					<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }>Dismiss review</button>
+					<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class={ "h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0", mergeRowAction }>Dismiss review</button>
 				}
 			</li>
 		}
@@ -503,7 +503,7 @@ templ conflictGuidance(d MergeabilityBoxData) {
 			</div>
 		</details>
 		<div>
-			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
+			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Check again</button>
 		</div>
 	</div>
 }

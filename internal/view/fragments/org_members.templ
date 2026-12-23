@@ -91,14 +91,14 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 					data-confirm-label="Remove"
 					data-confirm-danger="true"
 					data-toast="Member removed"
-					class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0"
+					class="h-8 px-2.5 text-[12px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
 				>
 					Remove
 				</button>
 			} else {
 				<span class="text-[12px] text-muted-foreground capitalize sm:w-[110px] sm:text-center">{ string(m.Role) }</span>
 				if isSelf && canManage && !data.People {
-					<button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">
+					<button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md bg-muted text-muted-foreground shrink-0 cursor-not-allowed">
 						Remove
 					</button>
 				}
@@ -127,7 +127,7 @@ templ orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Make owner</button>
 			}
 		</form>
@@ -210,7 +210,7 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add member</button>
 			}
 		</form>
