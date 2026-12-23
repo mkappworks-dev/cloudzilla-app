@@ -8,7 +8,7 @@
 - **Integration** starts a `postgres:18-alpine` service, migrates it with `cz-admin migrate` and runs `go test` with
   `TEST_DATABASE_DSN` set, on every package except `internal/backup` and `internal/seed`.
 
-Integration leaves out only the database tests of `internal/backup` and `internal/seed`; the 20 that need no database
+Integration leaves out only the database tests of `internal/backup` and `internal/seed`; the 21 that need no database
 still run in the Test job. With the database on, `backup` alone took 207 s of a ~5 min job on a 2-vCPU runner (it
 migrates a database per test, and the seed runs bcrypt), and its round trips also want `pg_dump` and `pg_restore` of
 major 18 or newer, which the runner would have to install. The real round trips (the four in

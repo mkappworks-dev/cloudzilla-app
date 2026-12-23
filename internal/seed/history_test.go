@@ -198,3 +198,21 @@ func TestBuildHistory_SameSeedBuildsTheSameHistory(t *testing.T) {
 		t.Errorf("main tips differ: %s vs %s", a.MainTip, b.MainTip)
 	}
 }
+
+func TestBranchNamer_StaysOutOfTheShowcaseNames(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 1))
+	for _, verb := range verbs {
+		for _, noun := range nouns {
+			names := branchNamer{}
+			for range 20 {
+				name := names.name(rng, identifier{verb, noun})
+				_, topic, _ := strings.Cut(name, "/")
+				for _, st := range stories {
+					if strings.HasPrefix(topic, st.area+"-") {
+						t.Fatalf("random branch %s can clash with the showcase's %s branches", name, st.area)
+					}
+				}
+			}
+		}
+	}
+}

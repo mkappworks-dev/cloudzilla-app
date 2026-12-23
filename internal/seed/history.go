@@ -293,8 +293,10 @@ func featureTitle(rng *rand.Rand, id identifier) string {
 
 type branchNamer map[string]bool
 
+// The noun goes first because some verbs are also story areas, and the showcase later creates branches named
+// <kind>/<area>-... in the same repository.
 func (seen branchNamer) name(rng *rand.Rand, id identifier) string {
-	base := pick(rng, []string{"feature/", "feature/", "fix/", "chore/"}) + id.verb + "-" + id.noun
+	base := pick(rng, []string{"feature/", "feature/", "fix/", "chore/"}) + id.noun + "-" + id.verb
 	name := base
 	for i := 2; seen[name]; i++ {
 		name = fmt.Sprintf("%s-%d", base, i)
