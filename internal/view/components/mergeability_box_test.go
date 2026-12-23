@@ -262,7 +262,7 @@ func TestMergeabilityBox_AutoMergeEnabledNamesWhoAndHow(t *testing.T) {
 	d := writerBox()
 	d.AutoMergeEnabled, d.AutoMergeStrategy, d.AutoMergeByName = true, "squash", "ada"
 	out := renderBox(t, d)
-	for _, want := range []string{"squash and merge", "armed by @ada", "Disable auto-merge", `auto_merge&#34;:&#34;disable`} {
+	for _, want := range []string{"squash and merge", "turned on by ada", "Disable auto-merge", `auto_merge&#34;:&#34;disable`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}

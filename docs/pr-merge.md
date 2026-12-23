@@ -254,12 +254,19 @@ script, since a fragment never reaches the server. `pagePull` serves both.
 | Waiting           | Ready, for a viewer without write access               | none (lock line)   |
 
 Auto-merge is offered only in "Review required" and "Waiting on checks": failing required checks need a push or a re-run
-first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
-there are no required reviews or checks, so the box goes from Ready straight to Merge.
+first. Its button is outlined, since only merging is green. Once armed (`boxStateOf`), a pull request that only has to
+wait gets a neutral "Will merge after 1 more approval" header with the strategy and who turned it on, for every viewer.
+One that needs a person first (conflicts, a restack, requested changes, failing checks) keeps its own header and says so
+in the footer. Both offer Disable. With no branch protection rule there are no required reviews or checks, so the box
+goes from Ready straight to Merge.
 
 **Colours.** Merging is the only green button. Ready for review is the solid black or white one on a clean draft and
 outlined while the draft has something to fix. A merged pull request is purple, an Outdated thread grey, and a file that
 changed since you viewed it blue.
+
+**Header text.** The line under the title says what is still needed and the rows give the detail. `stillNeeded` lists
+every missing approval, check and branch requirement and the Stack member that blocks, so "It can merge after …" never
+promises too early. The armed header leaves out the merge list, which is about the person viewing.
 
 **Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
 with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch". That box

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"net/url"
 	"strings"
@@ -130,6 +131,7 @@ const (
 	mergeWaitingMaintainer
 	mergeNeedsRestack
 	mergeBlockedBelow
+	mergeArmed
 )
 
 func mergeStateOf(d MergeabilityBoxData) mergeState {
@@ -165,8 +167,22 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 	}
 }
 
+// boxStateOf is mergeStateOf, except that auto-merge which only has to wait gets a state of its own. One that needs a
+// person first keeps the state that says so.
+func boxStateOf(d MergeabilityBoxData) mergeState {
+	st := mergeStateOf(d)
+	if !d.AutoMergeEnabled || d.NoMethodFits {
+		return st
+	}
+	switch st {
+	case mergeReady, mergeWaitingMaintainer, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked, mergeBlockedBelow:
+		return mergeArmed
+	}
+	return st
+}
+
 templ MergeabilityBox(d MergeabilityBoxData) {
-	{{ st := mergeStateOf(d) }}
+	{{ st := boxStateOf(d) }}
 	<section id="merge-box" aria-label="Mergeability" class="border border-border bg-card rounded-md">
 		<header class={ "px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(d, st) }>
 			<span class={ "h-8 w-8 rounded-full grid place-items-center shrink-0", mergeIconClass(st) }>
@@ -208,10 +224,9 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							Ready for review
 						}
 					case d.AutoMergeEnabled:
-						<p class="text-[13px] text-muted-foreground inline-flex items-center gap-2">
-							<svg class="text-success shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-							{ autoMergeSummary(d) }
-						</p>
+						if st != mergeArmed {
+							<p class="text-[13px] text-muted-foreground">{ autoMergeSummary(d) }</p>
+						}
 						<button
 							type="button"
 							hx-patch={ d.PatchURL }
@@ -659,15 +674,15 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 	{{ defKey, defLabel := defaultMergeStrategy(d) }}
 	if mergeStrategyCount(d) == 1 {
 		<div x-data={ mergeScope(d, defKey, defLabel) } class="inline-flex">
-			@mergePrimaryButton(d, auto, defKey, defLabel, "rounded-md")
+			@mergePrimaryButton(d, auto, defKey, defLabel, false)
 			if !auto {
 				@mergeConfirmDialog(d)
 			}
 		</div>
 	} else if mergeStrategyCount(d) > 1 {
 		<div x-data={ mergeScope(d, defKey, defLabel) } class="relative inline-flex">
-			<div class="inline-flex rounded-md overflow-hidden">
-				@mergePrimaryButton(d, auto, defKey, defLabel, "rounded-none")
+			<div class={ "inline-flex rounded-md overflow-hidden", templ.KV("h-9 border border-input bg-card", auto) }>
+				@mergePrimaryButton(d, auto, defKey, defLabel, true)
 				<button
 					type="button"
 					x-on:click="open = !open"
@@ -676,7 +691,7 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 					:aria-expanded="open ? 'true' : 'false'"
 					aria-haspopup="menu"
 					aria-label="Choose merge strategy" title="Choose merge strategy"
-					class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 border-l border-success-fill-foreground/25"
+					class={ "px-2.5 grid place-items-center border-l", templ.KV("border-input hover:bg-accent", auto), templ.KV("h-9 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 border-success-fill-foreground/25", !auto) }
 				>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
 				</button>
@@ -711,9 +726,20 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 }
 
 // Merging opens the confirm dialog; enabling auto-merge patches at once, since that merge's message isn't known yet.
-templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel, rounded string) {
+templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel string, split bool) {
 	{{
-	attrs := templ.Attributes{"type": "button", "class": "text-[13px] " + rounded}
+	variant, class := ButtonSuccess, "text-[13px]"
+	if auto {
+		variant = ButtonOutline
+	}
+	if split {
+		class += " rounded-none"
+		if auto {
+			// The wrapper draws the one border around both halves.
+			class += " h-full border-0"
+		}
+	}
+	attrs := templ.Attributes{"type": "button", "class": class}
 	if auto {
 		attrs["hx-patch"] = d.PatchURL
 		attrs["hx-vals"] = autoMergeVals(defKey)
@@ -724,12 +750,15 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel, rou
 		attrs["x-on:click"] = "begin()"
 	}
 	}}
-	@Button(ButtonSuccess, ButtonSizeDefault, attrs) {
+	@Button(variant, ButtonSizeDefault, attrs) {
 		@mergeStrategyIcon(defKey)
 		if auto {
-			<span>Enable auto-merge · </span>
+			<span>
+				Enable auto-merge<span class="font-normal text-muted-foreground">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
+			</span>
+		} else {
+			<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
 		}
-		<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
 	}
 }
 
@@ -853,7 +882,7 @@ templ mergeStateIcon(st mergeState) {
 	switch st {
 	case mergeDraft:
 		<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
-	case mergeWaitingMaintainer:
+	case mergeWaitingMaintainer, mergeArmed:
 		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
 	case mergeReady:
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -961,7 +990,7 @@ func readyForReviewVariant(conflicts bool) ButtonVariant {
 }
 
 func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
-	if readyWithNotes(d, st) {
+	if readyWithNotes(d, st) || st == mergeArmed {
 		return "text-foreground"
 	}
 	switch st {
@@ -996,6 +1025,11 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 			title += ", " + rest
 		}
 		return title
+	case mergeArmed:
+		if needs := stillNeeded(d.forAnyMerger()); needs != "" {
+			return "Will merge " + needs
+		}
+		return "Will merge automatically"
 	case mergeNeedsRestack:
 		return "Needs restack"
 	case mergeBlockedBelow:
@@ -1035,6 +1069,8 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 			return "Merging this also merges the " + Pluralize(below, "pull request", strconv.Itoa(below)+" pull requests") + " below it, in order, into " + mergeBase(d) + "."
 		}
 		return "Nothing blocks this pull request."
+	case mergeArmed:
+		return autoMergeSummary(d)
 	case mergeNeedsRestack:
 		return "Merging is blocked until this branch is replayed onto the one it is based on."
 	case mergeBlockedBelow:
@@ -1053,18 +1089,50 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeChangesRequested:
 		return "A reviewer asked for changes. Merging is blocked until they approve or the review is dismissed."
 	case mergeChecksFailing:
-		return fmt.Sprintf("%s failed. Fix them and push before this can merge.", Count(d.FailingChecks, "required check", "required checks"))
-	case mergeNeedsReview:
-		return reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) + "."
-	case mergeChecksPending:
-		return checksDescription(d.PassingChecks, d.RequiredChecks) + "."
+		return "Merging is blocked until every required check passes."
+	case mergeNeedsReview, mergeChecksPending:
+		return "It can merge " + stillNeeded(d) + "."
 	case mergeRuleBlocked:
-		return d.RuleBlocks[0].Label + ". The branch protection rule on " + mergeBase(d) + " holds this back."
+		return fmt.Sprintf("The branch protection rule on %s has %s left to meet.", mergeBase(d), Count(len(d.RuleBlocks), "requirement", "requirements"))
 	case mergeChecking:
 		return "Mergeability is still being computed — refresh in a moment."
 	default:
 		return "Refresh the page to try computing merge status again."
 	}
+}
+
+// stillNeeded says what the merge waits for, like "after 1 more approval, once #340 is ready", or "" for nothing.
+func stillNeeded(d MergeabilityBoxData) string {
+	var after []string
+	for _, need := range []struct {
+		n         int
+		one, many string
+	}{
+		{d.RequiredReviews - d.ApprovedReviews, "more approval", "more approvals"},
+		{d.RequiredChecks - d.PassingChecks, "more passing check", "more passing checks"},
+		{len(d.RuleBlocks), "more branch requirement", "more branch requirements"},
+	} {
+		if need.n > 0 {
+			after = append(after, Count(need.n, need.one, need.many))
+		}
+	}
+	var parts []string
+	switch n := len(after); {
+	case n == 1:
+		parts = append(parts, "after "+after[0])
+	case n > 1:
+		parts = append(parts, "after "+strings.Join(after[:n-1], ", ")+" and "+after[n-1])
+	}
+	if below := d.Stack.BlockedBelow; below != 0 {
+		parts = append(parts, "once #"+strconv.Itoa(below)+" is ready")
+	}
+	return strings.Join(parts, ", ")
+}
+
+// forAnyMerger leaves out the merge list, which is about the person viewing: auto-merge acts for whoever turned it on.
+func (d MergeabilityBoxData) forAnyMerger() MergeabilityBoxData {
+	d.RuleBlocks = slices.DeleteFunc(slices.Clone(d.RuleBlocks), func(b RuleBlock) bool { return b.Kind == BlockerMergeList })
+	return d
 }
 
 func aheadBehindDescription(ahead, behind int) string {
@@ -1122,11 +1190,11 @@ func autoMergeVals(strategy string) string {
 const autoMergeValsExpr = "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy })"
 
 func autoMergeSummary(d MergeabilityBoxData) string {
-	s := "Auto-merge is on (" + strategyName(d.AutoMergeStrategy) + ")"
+	s := "Auto-merge is on: " + strategyName(d.AutoMergeStrategy)
 	if d.AutoMergeByName != "" {
-		s += ", armed by @" + d.AutoMergeByName
+		s += ", turned on by " + d.AutoMergeByName
 	}
-	return s + ". It merges once the requirements are met."
+	return s + "."
 }
 
 func strategyName(key string) string {
