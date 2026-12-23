@@ -110,7 +110,7 @@ Mocks show the happy path. These real states are not drawn:
   to `current`. `#pending=yes` adds the pending comments and turns the button into Finish review. A read-only viewer
   never sees the review rows, and an author only the pending one. While it is `changed`, the Files changed tab shows "1
   changed" on every pull request page, and `pr_files.html` (same `#review`) offers those files as a filter. The row
-  links to `pr_files.html#show=changed`, which opens with the filter on.
+  links to `pr_files.html#show=changed`, which shows only what is new in them.
 - **Pull request details.** Every section is a card on the page background, so its outlined buttons stand out. Below the
   first come Reviewers, then one card divided into groups, each value under its name (Assignees, Labels, Milestone,
   Linked issues, Participants), then the Unsubscribe and Convert to draft buttons. Long lists fold: four reviewers
@@ -172,6 +172,19 @@ Mocks show the happy path. These real states are not drawn:
   one row. "N changed since your review" narrows the list, the diff and Previous and Next to those files; it is the only
   sign of them, for one file or hundreds. Past ten files there is a "Find a file" box: `pr_files.html#files=many` has
   128, of which only the first four have a diff. Below `xl` the diff options fold into View.
+- **Only what is new.** "N changed since your review" opens `pr_files.html#show=changed`: those files alone, each with
+  only the lines that changed since the review. Under it, "Whole files" (`#show=files`) shows their full diffs and "Show
+  all" goes back to every file. Below `lg` a line above the diff says so too, since the panel is folded. The panel's
+  counts cover the files listed. Removed lines take no comments. `&since=all` draws every case: a file whose changes
+  from `main` are left out, one that shows its whole diff because both sides changed the same lines, one only `main`
+  changed, and one that is no longer in the pull request.
+- **Which changes show.** The menu above the diff of `pr_files.html` offers all changes, those since your review, only
+  one commit (`#from=5d2e8c1&to=3b1f7da`) and any range (`#to=3b1f7da` is everything up to a commit). A range that stops
+  before the latest commit takes no comments and no Viewed marks. The panel's "since your review" filter is hidden in a
+  range, and a range wins over `show` in the address. `#from=5d2e8c1&to=9c8e2a4&since=all` has a file `main` also
+  changed and one the commits undid. `#to=0000000` is a commit a force push removed.
+- **How the diff looks.** One View menu holds the layout, full width, one file at a time, wrapping, whitespace and
+  folded comments. Full width (`#wide=on`, from 1400px) widens the panel and the code, not the header or the toolbar.
 - **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
   `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
   real pages a number with nothing behind it stays plain text.
@@ -206,9 +219,9 @@ Mocks show the happy path. These real states are not drawn:
   "Stack 2 of 3" opens the list of pull requests, on Overview too, where the sidebar also has the Stack card. One
   blocker is named on the button, which links to the merge box or Checks; several read "Blocked: Conflicts with main
   +2", naming one that must be fixed before one that only waits, and open the full list. It is red when something must
-  be fixed and plain when only waiting, and a draft with nothing else wrong has none. `pr.html` follows its box, and
-  Commits and Files changed repeat the state last seen there; opened first, they show three blockers, and Checks always
-  does.
+  be fixed and plain when only waiting, and a draft with nothing else wrong has none. `#blocked=many` on Commits, Checks
+  or Files changed draws several. `pr.html` follows its box, and Commits and Files changed repeat the state last seen
+  there; opened first, they show three blockers, and Checks always does.
 - **Pull request tabs.** Filled tabs in a box as wide as the tabs. Below `xl` their icons and the added and removed line
   counts go. Below `sm` only the names stay, with "Files" for "Files changed", and the "new" and "changed" badges become
   dots, so all five fit a 390px phone beside the comment button. On anything narrower the row scrolls. The tabs and the
@@ -244,8 +257,9 @@ Mocks show the happy path. These real states are not drawn:
   in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of it and has
   no mock.
 - **Conflicting files.** On an open pull request with conflicts, `pr_files.html` marks each path both branches changed
-  (`auth.go` in the mock): a red warning triangle in the file list and tree, and a red "Conflict" pill after the path in
-  its file header. A merged or closed pull request, or one without conflicts, has no marks.
+  (`auth.go` in the mock, with `#blocked=many` or after `pr.html#merge=conflicts`): a red warning triangle in the file
+  list and tree, and a red "Conflict" pill after the path in its file header. A merged or closed pull request, or one
+  without conflicts, has no marks.
 - **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind one expander row per gap in
   place of the hunk header. A gap of 20 or fewer lines has one button reading "6 hidden lines" beside its chevron. A
   longer gap has chevron buttons in the line-number gutter ("Show 20 more lines below", "Show 20 more lines above" as

@@ -1,0 +1,1 @@
+ALTER TABLE pull_reviews ADD COLUMN IF NOT EXISTS reviewed_base_sha TEXT NOT NULL DEFAULT '';

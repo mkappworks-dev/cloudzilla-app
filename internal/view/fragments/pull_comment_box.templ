@@ -7,7 +7,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-const addCommentClass = "relative inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-xl:size-9 max-xl:p-0"
+const addCommentClass = "relative inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-xl:size-9 max-xl:p-0 " +
+	"group-has-data-review/tabs:border group-has-data-review/tabs:border-input group-has-data-review/tabs:bg-card group-has-data-review/tabs:text-foreground group-has-data-review/tabs:hover:bg-accent"
 
 templ addCommentButton(pullPath string) {
 	<button { components.PopdownOpener("comment-panel")... } class={ "js-only", addCommentClass }>

@@ -34,8 +34,7 @@ templ PullFiles(data view.PullFilesData) {
 			ChecksPassed:   data.ChecksPassed,
 			FilesCount:     data.FilesCount,
 			ChangedFiles:   data.ChangedFiles(),
-			Added:          data.Added,
-			Deleted:        data.Deleted,
+			PendingCount:   data.PendingCount,
 			MergedBy:       data.MergedBy,
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
@@ -50,10 +49,20 @@ templ pullFilesBody(data view.PullFilesData) {
 		@components.EmptyState("The diff couldn't be loaded. Reload the page to try again.")
 	} else if data.Unavailable {
 		@components.EmptyState("Diff unavailable after merge. This pull request merged before its changes were recorded, and its branches no longer show them.")
+	} else if data.Range.Active() && len(data.Diff.Files) == 0 {
+		<div class="mb-4 flex flex-col items-start gap-3">
+			<div class="relative">
+				@prChangesMenu(data)
+			</div>
+			@prRangeStrip(data)
+		</div>
+		@components.EmptyState("These commits change no files.")
 	} else if data.Diff == nil || len(data.Diff.Files) == 0 {
 		@components.EmptyState("No changes.")
+		if data.ChangedFiles() > 0 {
+			<p class="mt-3 text-center text-[13px]"><a { components.SwitchTo(prFilesURL(data, view.NewChanges))... } class={ sinceLink }>See what was undone since your review</a></p>
+		}
 	} else {
-		@FilesReviewDialog(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.CanWrite, data.PendingCount)
 		if data.CanWrite && data.Pull.State == model.PRStateOpen {
 			<script>
 				(function () {
@@ -71,76 +80,18 @@ templ pullFilesBody(data view.PullFilesData) {
 			</script>
 		}
 		<noscript><style>#diff-files-outline, #diff-files-body { display: block !important; }</style></noscript>
-		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
+		<div id="diff-root" data-view="unified" data-only?={ data.Show == view.ChangedFiles } data-narrow?={ data.Show == view.NewChanges } data-old?={ data.Range.Old() } class="in-data-wide:mx-[calc(50%-50vw+1.5rem)] grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
 			<script>
 				(function (root) {
 					function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+					document.documentElement.toggleAttribute('data-wide', stored('cz:pr-files:wide') === 'on');
 					if (stored('cz:diff-view') !== 'unified') root.dataset.view = 'split';
 					if (stored('cz:pr-files:single') !== 'off') root.dataset.single = '';
 					if (stored('cz:pr-files:fold') === 'on') root.dataset.folding = '';
 				})(document.currentScript.parentElement);
 			</script>
-			<section class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:col-start-2" aria-label="Diff view and review">
-				<div class="js-only flex flex-wrap items-center gap-1.5">
-					<div class="max-md:hidden inline-flex items-center border border-border bg-card rounded-md overflow-hidden" role="group" aria-label="Diff layout">
-						<button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-							Unified
-						</button>
-						<button type="button" id="diff-view-split" data-view="split" aria-pressed="false" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border " + components.DiffTogglePressed }>
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
-							Split
-						</button>
-					</div>
-					<button type="button" id="diff-ws-toggle" aria-pressed="false" class={ "max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-						Hide whitespace
-					</button>
-					<button type="button" id="diff-wrap-toggle" aria-pressed="false" class={ "max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
-						Wrap lines
-					</button>
-					<button type="button" id="diff-single-file" aria-pressed="false" class={ "max-xl:hidden h-8 px-3 rounded-md border border-input bg-card hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-						Single file
-					</button>
-					<button type="button" id="diff-comments-toggle" aria-pressed="false" class={ "max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-						Fold comments
-					</button>
-					<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
-						Files
-						if data.ChangedFiles() > 0 {
-							<span class="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400"><span class="sr-only">, some changed since your review</span></span>
-						}
-						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-					</button>
-					@diffViewMenu()
-				</div>
-				<div class="flex flex-wrap items-center gap-1.5">
-					if data.Pull.State == model.PRStateOpen {
-						@unresolvedStepper(data.Unresolved)
-					}
-					if data.CanWrite && data.Pull.State == model.PRStateOpen {
-						<button
-							type="button"
-							x-data
-							x-cloak
-							x-show="$store.suggestionBatch.ids.length > 0"
-							hx-post={ "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/suggestions/apply" }
-							hx-swap="none"
-							:hx-vals="JSON.stringify({ ids: $store.suggestionBatch.ids.join(',') })"
-							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestions committed'}));location.reload();}"
-							class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]"
-						>
-							Commit suggestions
-							<span class="font-mono text-xs text-muted-foreground" x-text="$store.suggestionBatch.ids.length"></span>
-						</button>
-					}
-					@FilesReviewButton(data.BasePage, *data.Pull, data.CanWrite, data.PendingCount)
-				</div>
-			</section>
-			<aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-[62px] lg:col-start-1 lg:row-start-1 lg:row-span-2 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
+			@prToolbar(data)
+			<aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-[62px] lg:col-start-1 lg:row-start-2 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
 				<div class="flex items-center justify-between gap-2 px-1">
 					<div class="flex min-w-0 items-center gap-1">
 						<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" aria-label="Files and comments" class="js-only lg:hidden h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:text-foreground">
@@ -164,29 +115,29 @@ templ pullFilesBody(data view.PullFilesData) {
 					<div id="outline-comments" role="tabpanel" aria-labelledby="outline-tab-comments" hidden class="flex flex-col gap-3"></div>
 					<div id="outline-files" role="tabpanel" aria-labelledby="outline-tab-files">
 						@prFileTotals(data)
-						if n := data.ChangedFiles(); n > 0 {
-							<button type="button" id="diff-files-since" aria-pressed="false" class="js-only group/since mb-2 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[12.5px] hover:bg-accent aria-pressed:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-								<span class="min-w-0 flex-1"><span class={ components.BadgeColorClass(components.BadgeChanged), "mr-0.5 inline-flex h-[18px] items-center rounded-full px-1.5 text-xs font-medium" }>{ strconv.Itoa(n) } changed</span> since your review</span>
-								<span class="shrink-0 text-xs font-medium group-aria-pressed/since:hidden" aria-hidden="true">Show</span>
-								<span class="hidden shrink-0 text-xs font-medium group-aria-pressed/since:inline" aria-hidden="true">Show all</span>
-							</button>
-						}
+						@prSinceFilter(data)
 						<div class="js-only mb-2" hidden?={ len(data.Tree) <= findFileThreshold }>
 							<input id="diff-files-search" type="search" autocomplete="off" aria-label="Find a file" placeholder="Find a file…" class="h-8 w-full rounded-md border border-input bg-field px-2.5 text-[12.5px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
 						</div>
 						<ul id="diff-files-list" class="text-[12.5px] [&>li:not([hidden])~li]:border-t [&>li]:border-border">
 							for _, item := range data.Tree {
-								@prFileRow(item, prTracksViews(data), -1)
+								@prFileRow(item, prTracksViews(data), data.Show == view.ChangedFiles, -1)
 							}
 						</ul>
 						<ul id="diff-files-tree" class="hidden text-[12.5px]">
-							@prFileTreeNodes(prBuildFileTree(data.Tree), 0, prTracksViews(data))
+							@prFileTreeNodes(prBuildFileTree(data.Tree), 0, prTracksViews(data), data.Show == view.ChangedFiles)
 						</ul>
+						if data.Show == view.ChangedFiles && data.SinceReview.Dropped() > 0 {
+							<p id="diff-since-gone" class="mt-2 border-t border-border px-2 pt-2 text-xs text-muted-foreground">
+								{ components.Count(data.SinceReview.Dropped(), "changed file is", "changed files are") } no longer in the pull request.
+								<a { components.SwitchTo(prFilesURL(data, view.NewChanges))... } data-pull-view="diff-since-all" class={ sinceLink }>See what was undone</a>
+							</p>
+						}
 						<p id="diff-files-none" role="status" class="px-2 text-[12.5px] text-muted-foreground not-empty:py-3"></p>
 					</div>
 				</div>
 			</aside>
-			<div class="@container space-y-6 min-w-0">
+			<div class="@container space-y-6 min-w-0 lg:col-start-2 lg:row-start-2">
 				if len(data.DetachedThreads) > 0 {
 					<div id="diff-detached">
 						@prFileThreads(data, data.DetachedThreads)
@@ -200,6 +151,9 @@ templ pullFilesBody(data view.PullFilesData) {
 								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 								<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") }><bdi>{ f.DisplayPath() }</bdi></span>
 							</button>
+							if f.Since != nil && f.Since.Dropped {
+								<span class="shrink-0 inline-flex items-center h-[22px] px-2 rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground">No longer changed</span>
+							}
 							if data.Conflicts[f.DisplayPath()] {
 								<span class={ components.BadgeClass(components.BadgeDestructive) } title="Both branches changed this file, so it blocks the merge" data-file-conflict>
 									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
@@ -219,8 +173,8 @@ templ pullFilesBody(data view.PullFilesData) {
 									}
 								</span>
 							}
-							if !data.Pull.CrossRepo {
-								<a href={ templ.SafeURL(codeurl.Path(data.OwnerName, data.Repo.Name, "blob", data.Pull.HeadBranch, f.DisplayPath())) } class={ templ.KV("ml-auto", f.IsBinary), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
+							if !data.Pull.CrossRepo && !(f.IsDelete && f.Since != nil && f.Since.Dropped) {
+								<a href={ templ.SafeURL(codeurl.Path(data.OwnerName, data.Repo.Name, "blob", prFilesRef(data), f.DisplayPath())) } class={ templ.KV("ml-auto", f.IsBinary), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
 							}
 							if prTracksViews(data) && service.FileViewBlob(f) != "" {
 								<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success", templ.KV("ml-auto", f.IsBinary && data.Pull.CrossRepo) }>
@@ -232,11 +186,13 @@ templ pullFilesBody(data view.PullFilesData) {
 							}
 						</header>
 						<div class={ "diff-file-body", templ.KV("hidden", viewState == "viewed") }>
+							@prSinceNote(data, f)
 							if len(data.FileThreads[f.DisplayPath()]) > 0 {
 								@prFileThreads(data, data.FileThreads[f.DisplayPath()])
 							}
 							if f.IsBinary {
 								<p class="px-4 py-3 text-sm text-muted-foreground">Binary file not shown.</p>
+							} else if f.Since != nil && len(f.Hunks) == 0 {
 							} else if f.IsNew || f.IsDelete {
 								// One-sided, so the split view shows the same table.
 								@prFileDiff(data, f)
@@ -311,33 +267,9 @@ templ threadFoldTemplates() {
 	</template>
 }
 
-templ diffViewMenu() {
-	<div class="xl:hidden">
-		@components.DropdownMenu() {
-			@components.DropdownMenuTrigger(templ.Attributes{"class": "h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5"}) {
-				View
-				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-			}
-			@components.DropdownMenuContent(components.DropdownAlignStart) {
-				@diffViewOption("diff-ws-toggle", "Hide whitespace")
-				@diffViewOption("diff-wrap-toggle", "Wrap lines")
-				@diffViewOption("diff-single-file", "Single file")
-				@diffViewOption("diff-comments-toggle", "Fold comments")
-			}
-		}
-	</div>
-}
-
-templ diffViewOption(button, label string) {
-	<button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt={ button } x-on:click="open = false" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
-		{ label }
-		<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-	</button>
-}
-
 templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ filePath := f.DisplayPath() }}
-	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
+	{{ commentable := prCommentable(data, f) }}
 	<div
 		class="hl overflow-x-auto focus-visible:-outline-offset-2"
 		if !commentable {
@@ -369,7 +301,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 									tabindex="-1"
 								}
 							>
-								if commentable {
+								if commentable && (line.Type != "del" || f.ShowsPullLines()) {
 									@prCommentButton(data, gutterKey, line.Type)
 								}
 								if line.OldNum != 0 {
@@ -387,10 +319,10 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 							@prLineThreads(data, right)
 							@fragments.LineCommentSlot(right)
 						}
-						if line.Type != "add" {
+						if line.Type != "add" && f.ShowsPullLines() {
 							@prLineThreads(data, left)
 						}
-						if line.Type == "del" {
+						if line.Type == "del" && f.ShowsPullLines() {
 							@fragments.LineCommentSlot(left)
 						}
 					}
@@ -425,6 +357,97 @@ const (
 	fileRow           = "group/file flex gap-2 rounded-md px-2 hover:bg-accent aria-[current=true]:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[view=viewed]:[&_[data-name]]:text-foreground/65"
 )
 
+const (
+	sinceLink    = "font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground"
+	sinceFilter  = "group/since w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[12.5px] hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+	sinceSegment = "flex-1 px-2 h-7 inline-flex items-center justify-center text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=true]:bg-foreground/15 aria-[current=true]:text-foreground aria-[current=true]:inset-ring-1 aria-[current=true]:inset-ring-foreground"
+)
+
+templ prSinceFilter(data view.PullFilesData) {
+	if n := data.ChangedFiles(); n > 0 && !data.Range.Active() {
+		<div id="diff-since" class="group/filter mb-2" data-on?={ data.Show != view.AllFiles }>
+			<a id="diff-since-show" { components.SwitchTo(prFilesURL(data, view.NewChanges))... } data-pull-view="diff-since-all" class={ sinceFilter, "flex group-data-on/filter:hidden" }>
+				@prSinceLabel(n)
+				<span class="shrink-0 text-xs font-medium">Show</span>
+			</a>
+			<a id="diff-since-all" { components.SwitchTo(prFilesURL(data, view.AllFiles))... } data-pull-view="diff-since-show" class={ sinceFilter, "bg-accent hidden group-data-on/filter:flex" }>
+				@prSinceLabel(n)
+				<span class="shrink-0 text-xs font-medium">Show all</span>
+			</a>
+			if data.SinceReview.Dropped() < n {
+				<nav aria-label="What to show of the changed files" class="mt-1.5 hidden overflow-hidden rounded-md border border-border bg-card text-[12.5px] group-data-on/filter:flex">
+					<a id="diff-since-new" { components.SwitchTo(prFilesURL(data, view.NewChanges))... } data-pull-view="diff-since-new" aria-current={ strconv.FormatBool(data.Show == view.NewChanges) } class={ sinceSegment }>Only new changes</a>
+					<a id="diff-since-files" { components.SwitchTo(prFilesURL(data, view.ChangedFiles))... } data-pull-view="diff-since-files" aria-current={ strconv.FormatBool(data.Show == view.ChangedFiles) } class={ sinceSegment, "border-l border-border" }>Whole files</a>
+				</nav>
+			}
+		</div>
+	}
+}
+
+templ prSinceLabel(n int) {
+	<span class="min-w-0 flex-1"><span class={ components.BadgeColorClass(components.BadgeChanged), "mr-0.5 inline-flex h-[18px] items-center rounded-full px-1.5 text-xs font-medium" }>{ strconv.Itoa(n) } changed</span> since your review</span>
+}
+
+templ prSinceNote(data view.PullFilesData, f service.FileDiff) {
+	if f.Since != nil {
+		{{ hidden := data.HiddenThreads[f.DisplayPath()] }}
+		{{ nothing := !f.IsBinary && len(f.Hunks) == 0 && f.Since.Base != service.BaseOnly }}
+		if f.Since.Dropped || f.Since.Base != service.BaseUntouched || nothing || hidden > 0 {
+			<p data-since-note class="border-b border-border bg-muted/40 px-4 py-2 text-[12.5px] text-muted-foreground last:border-b-0">
+				if f.Since.Dropped && data.Range.Active() {
+					{ "These commits undid the pull request’s changes to this file. " }
+				} else if f.Since.Dropped {
+					{ "This file is no longer in the pull request. These are the changes that were undone. " }
+				}
+				switch f.Since.Base {
+					case service.BaseHidden:
+						<span class="font-mono">{ data.Pull.BaseBranch }</span>{ " also changed this file. Its changes are left out. " }
+					case service.BaseOnly:
+						Only <span class="font-mono">{ data.Pull.BaseBranch }</span>{ " changed this file since your review. " }
+					case service.BaseMixed:
+						if f.Since.Dropped {
+							<span class="font-mono">{ data.Pull.BaseBranch }</span>{ " changed the same lines, so its changes show too. " }
+						} else {
+							The pull request and <span class="font-mono">{ data.Pull.BaseBranch }</span>{ " changed the same lines, so this is the whole diff. " }
+						}
+				}
+				if nothing {
+					if f.OldPath != f.NewPath {
+						Renamed from <span class="font-mono wrap-anywhere">{ f.OldPath }</span>{ ". No lines changed. " }
+					} else {
+						{ "No lines changed. " }
+					}
+				}
+				if hidden > 0 {
+					{ components.Count(hidden, "conversation is", "conversations are") + " on lines not shown here. " }
+				}
+				if !f.Since.Dropped && (hidden > 0 || nothing || f.Since.Base == service.BaseOnly) {
+					<a href={ prWholeFilesURL(data) + templ.SafeURL("#"+components.FileAnchorID(f.DisplayPath())) } class={ sinceLink }>Show the whole file</a>
+				}
+			</p>
+		}
+	}
+}
+
+func prFilesURL(data view.PullFilesData, show view.FilesShown) templ.SafeURL {
+	u := "/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/files"
+	if show != view.AllFiles {
+		u += "?show=" + string(show)
+	}
+	return templ.SafeURL(u)
+}
+
+func prWholeFilesURL(data view.PullFilesData) templ.SafeURL {
+	if data.Range.Active() {
+		return prFilesURL(data, view.AllFiles)
+	}
+	return prFilesURL(data, view.ChangedFiles)
+}
+
+func prCommentable(data view.PullFilesData, f service.FileDiff) bool {
+	return data.CurrentUser != nil && data.Pull.State == model.PRStateOpen && !data.Range.Old() && (f.Since == nil || !f.Since.Dropped)
+}
+
 templ prFileTotals(data view.PullFilesData) {
 	<div class="mb-3 px-1">
 		<div class="mb-1.5 flex items-center justify-between gap-2 text-xs">
@@ -448,9 +471,9 @@ templ prFileTotals(data view.PullFilesData) {
 	</div>
 }
 
-templ prFileRow(item components.DiffFileTreeItem, tracked bool, depth int) {
+templ prFileRow(item components.DiffFileTreeItem, tracked, only bool, depth int) {
 	{{ dir, name := path.Split(item.Path) }}
-	<li data-path={ item.Path } data-since?={ item.Since }>
+	<li data-path={ item.Path } data-since?={ item.Since } hidden?={ only && !item.Since }>
 		<a
 			href={ templ.SafeURL("#" + item.Anchor) }
 			title={ item.Path }
@@ -501,6 +524,10 @@ templ prFileKind(item components.DiffFileTreeItem) {
 			@prKindIcon("Added", "text-success") {
 				<path d="M12 8v8M8 12h8"></path>
 			}
+		case "dropped":
+			@prKindIcon("No longer changed", "text-muted-foreground") {
+				<path d="M10 8l-3 3 3 3M7 11h6a3 3 0 010 6h-1"></path>
+			}
 		case "deleted":
 			@prKindIcon("Deleted", "text-destructive") {
 				<path d="M8 12h8"></path>
@@ -525,7 +552,7 @@ func treeIndent(depth int) string {
 }
 
 func prTracksViews(data view.PullFilesData) bool {
-	return data.CurrentUser != nil && data.Diff != nil && prMarkableCount(data) > 0
+	return data.CurrentUser != nil && !data.Range.Old() && data.Diff != nil && prMarkableCount(data) > 0
 }
 
 func prMarkableCount(data view.PullFilesData) int {
@@ -611,7 +638,7 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 }
 
 templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
-	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
+	{{ commentable := prCommentable(data, f) }}
 	<div class="hl overflow-x-auto">
 		<table class="w-full table-fixed border-collapse text-xs font-mono">
 			<colgroup>
@@ -632,7 +659,7 @@ templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
 						{{ right := view.LineCommentKey{Side: "right", Path: f.DisplayPath(), Line: row.Right.Num} }}
 						<tr data-lines={ prSplitLines(row) } class={ "group", templ.KV("ws-only", row.WSOnly) }>
 							@components.SplitCell(row.Left, false) {
-								if commentable && row.Left.Type == "del" {
+								if commentable && row.Left.Type == "del" && f.ShowsPullLines() {
 									@prCommentButton(data, left, "del")
 								}
 							}
@@ -709,7 +736,12 @@ func prWSOnlyLines(lines []service.DiffLine) map[int]bool {
 }
 
 func prExpander(data view.PullFilesData, f service.FileDiff, layout, header string, gap view.DiffGap) view.DiffExpander {
+	at := ""
+	if data.Range.Old() {
+		at = data.Range.To
+	}
 	return view.DiffExpander{
+		At:       at,
 		Endpoint: view.PullDiffExpandEndpoint(data.OwnerName, data.Repo.Name, data.Pull.Number),
 		Layout:   layout,
 		Path:     f.NewPath,
@@ -790,7 +822,7 @@ func joinSingleFolders(nodes []*prFileTreeNode) []*prFileTreeNode {
 	return nodes
 }
 
-templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) {
+templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked, only bool) {
 	for _, n := range nodes {
 		if n.Item == nil {
 			<li data-folder>
@@ -803,44 +835,18 @@ templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) {
 					@prCommentsBadge(0, 0)
 				</button>
 				<ul class="relative before:absolute before:inset-y-0 before:left-(--guide) before:w-px before:bg-border" style={ "--guide: " + strconv.FormatFloat(14.5+float64(depth*14), 'f', 1, 64) + "px" }>
-					@prFileTreeNodes(n.Children, depth+1, tracked)
+					@prFileTreeNodes(n.Children, depth+1, tracked, only)
 				</ul>
 			</li>
 		} else {
-			@prFileRow(*n.Item, tracked, depth)
+			@prFileRow(*n.Item, tracked, only, depth)
 		}
 	}
 }
 
-// FilesReviewControls re-renders the review button and dialog after a pending comment comes or goes, since both read
-// the pending count. The response also holds table rows, and hx-partial's template keeps the dialog's form from being
-// parsed in table context, which would close it empty.
-templ FilesReviewControls(base view.BasePage, owner, repo string, pull model.PullRequest, canWrite bool, pending int) {
-	<hx-partial hx-target="#files-review-button" hx-swap="outerHTML">
-		@FilesReviewButton(base, pull, canWrite, pending)
-	</hx-partial>
-	<hx-partial hx-target="#files-review-dialog" hx-swap="outerHTML">
-		@FilesReviewDialog(base, owner, repo, pull, canWrite, pending)
-	</hx-partial>
-}
-
-// display:contents keeps the swap wrappers out of the toolbar's and page's layout.
-templ FilesReviewButton(base view.BasePage, pull model.PullRequest, canWrite bool, pending int) {
-	<span id="files-review-button" class="contents">
-		if canSubmitReview(base, canWrite, pull) || pending > 0 {
-			@components.ReviewButton(components.ButtonDefault, components.ButtonSizeSM) {
-				{ components.ReviewButtonLabel(pending) }
-				@components.ReviewCount(pending)
-				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-			}
-		}
-	</span>
-}
-
-templ FilesReviewDialog(base view.BasePage, owner, repo string, pull model.PullRequest, canWrite bool, pending int) {
-	<div id="files-review-dialog" class="contents">
-		if canReviewPull(base, canWrite, pull) || pending > 0 {
-			@components.ReviewDialog(reviewDialogData(base, owner, repo, pull, pending))
-		}
-	</div>
+func prFilesRef(data view.PullFilesData) string {
+	if data.Range.Old() {
+		return data.Range.To
+	}
+	return data.Pull.HeadBranch
 }

@@ -416,9 +416,10 @@ fast-forward or merge commit leaves no range between base and head afterwards. T
 the author. A PR merged before the count was recorded falls back to its author and the commit count of its recorded
 range; with neither, the header reads "merged into main" with no count.
 
-**Reviewing:** the "Review changes" dialog posts to `/reviews`. Write access is required, and the PR author may only
-comment. A `commented` review never replaces the reviewer's standing Approve or Request changes; its summary is posted
-as a comment beside them. See [review summaries](#review-summaries).
+**Reviewing:** the "Review changes" button and its dialog are part of `PullChrome`, so every tab has them. The dialog
+posts to `/reviews`. Write access is required, and the PR author may only comment. A `commented` review never replaces
+the reviewer's standing Approve or Request changes; its summary is posted as a comment beside them. See
+[review summaries](#review-summaries).
 
 **Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
 deletes only that row, and the reviewer's submitted review replaces it. A team is asked through
@@ -543,9 +544,9 @@ conversation on Files changed comes on screen.
 ### The sidebar
 
 It opens with "What needs a look" (`needsALook`), which stays in view from `lg` up and stays out of the folded Details
-below it: what is unresolved, then for a writer who isn't the author what changed since their review, then pending
-comments and Review changes or Finish review. A reader gets the first row only and an author adds only the pending one.
-`conversations.js` rewrites the first row after an answer, so its wording must match `lookComments`.
+below it: what is unresolved, then for a writer who isn't the author what changed since their review, then their pending
+comments. A reader gets the first row only and an author adds only the pending one. `conversations.js` rewrites the
+first row after an answer, so its wording must match `lookComments`.
 
 The Stack, Reviewers (changes requested, waiting, approved, then the rest), the metadata groups and the buttons follow
 as cards; Conversation keeps only the people and Unsubscribe. The label, assignee, milestone and subscription fragments
@@ -555,14 +556,54 @@ folds long lists and the far ends of a Stack, and folds again after a swap; with
 ### Changed since your review
 
 `pull_reviews.reviewed_sha` (migration 181) is the head of the user's last submitted review. It is not `commit_sha`,
-which stays with a standing verdict when its author comments later. `CodeService.ChangedSince` compares each file of the
-diff in the two trees by object id, so a push that puts the reviewed content back, or a restack that keeps it, changes
-nothing, and a base branch merged into the head counts when it changed a file of the diff. The paths come from the diff
-the tab already reads (`DiffStats.Paths`, or the files on Files changed).
+which stays with a standing verdict when its author comments later. `reviewed_base_sha` (migration 183) is where the
+pull request's diff started at that commit. A Stack rewrites the base branch, so it can't be worked out later; a restack
+moves both. A review from before the migration falls back to the merge base of the reviewed commit and the base branch.
 
-The result (`view.SinceReview`) gives the "N changed" tag on Files changed, the sidebar row and the filter in the side
-panel, which `?show=changed` opens with. A review with no commit recorded, or whose commit a force push and a clean-up
-removed, says "The branch changed since your review" with no count and no filter.
+`CodeService.ChangedSince` compares each file of the diff in the two trees by object id and mode, so a push that puts
+the reviewed content back, or a restack that keeps it, changes nothing, and a base branch merged into the head counts
+when it changed a file of the diff. A file that was in the reviewed diff and has left it counts too (`Dropped`), unless
+its changes landed on the base. The paths come from the diff the tab already reads (`DiffStats.Files`, or the files on
+Files changed).
+
+The result (`view.SinceReview`) gives the "N changed" tag on Files changed, where it stands in for the total, the
+sidebar row, the filter in the side panel and "Since your review" in the [changes menu](#which-changes-show). A review
+with no commit recorded, or whose commit a force push and a clean-up removed, says "The branch changed since your
+review" with no count and no filter.
+
+The filter's views are links the server renders: `/files?show=changed` is "Only new changes" and `?show=files` is "Whole
+files". Both show the whole diff to someone with nothing to compare. "Only new changes" is `CodeService.DiffSince`: the
+base's changes are merged into the file as reviewed with `textmerge`, and the result is compared with the head, so the
+base's lines are left out. Each `FileDiff.Since` says what the file's note must explain:
+
+| `Since.Base` | Meaning                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `hidden`     | The base also changed the file; its changes are left out                                     |
+| `only`       | Only the base changed the file                                                               |
+| `mixed`      | Both changed the same lines, or the file can't be merged by line, so it shows its whole diff |
+
+The right side is always the head's blob, so comments on added and unchanged lines, expanders and Viewed marks work as
+on the whole diff. The left side may exist in no commit, so a removed line takes no comment, except in a `mixed` file,
+and a dropped file takes none at all. Conversations on lines out of view become a count with a link to the whole file
+(`view.ThreadsInSince`). A link to a file that isn't listed leaves the "Whole files" view for the whole diff.
+
+### Which changes show
+
+The menu above the diff offers all changes, those since your review, only one commit, and any range of commits. It is a
+`<details>` with links and a plain `GET` form, so it works without JavaScript.
+
+`/files?from=<sha>&to=<sha>` shows the commits after `from`, up to and including `to`. Without `from` it is the pull
+request as it was at `to`; without `to` it runs to the latest commit. Both must be commits of the pull request
+(`view.NewCommitRange`). One that isn't, as after a force push, shows all changes with a notice. A range wins over
+`show`, and the panel's "since your review" filter is hidden in it.
+
+`CodeService.RangeDiff` compares the pull request at `from` with the pull request at `to` the way `DiffSince` does for a
+review, so what a commit merged in from the base is left out, and a file only the base changed isn't listed. A file
+whose changes the range undid stays, with a note.
+
+Conversations and Viewed marks are anchored to the latest commit. A range that stops before it (`CommitRange.Old`) has
+no comments, comment buttons, Viewed boxes or conflict marks. "View file" opens the file at `to`, and its expanders send
+`at=<to>`, which the expand endpoint checks against the pull request's commits.
 
 ### Activity
 
@@ -643,8 +684,8 @@ Comment is accepted. `DELETE …/reviews/pending` discards the review, its comme
 when there is nothing to discard). Deleting an account deletes its pending reviews and their comments before the ghost
 reassignment.
 
-While a pending review exists the Review changes button reads "Finish review" with the count on Files and Overview,
-whatever the pull request's state.
+While a pending review exists the Review changes button reads "Finish review" with the count on every tab, whatever the
+pull request's state.
 
 ## The side panel
 
@@ -658,6 +699,10 @@ split table holds no conversations until `diff-threads.js` moves them there. An 
 turns on Split and Single file before the first paint, unless `cz:diff-view` or `cz:pr-files:single` in `localStorage`
 says otherwise. Single file is CSS: `[data-single]` hides every `.diff-file` but the `[data-active]` one, and a link to
 a file or a conversation makes its file the active one.
+
+The View menu holds the layout, full width, single file, wrapping, whitespace and "Fold comments". Full width
+(`cz:pr-files:wide`) sets `data-wide` on `<html>` before the first paint and is offered from 1400px. It widens
+`#diff-root` only: the toolbar keeps the header's width.
 
 ### Folding conversations
 

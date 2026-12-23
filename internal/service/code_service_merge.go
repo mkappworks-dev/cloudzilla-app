@@ -29,7 +29,7 @@ type PRDiffResult struct {
 }
 
 type DiffStats struct {
-	Paths   []string
+	Files   []DiffPaths
 	Added   int
 	Deleted int
 }
@@ -169,13 +169,16 @@ func (s *CodeService) PullDiffStats(ctx context.Context, owner, repoName, base, 
 
 	// Not patch.Stats(): it drops files with no chunks (binary or empty), which
 	// GetPullDiff lists.
-	st := DiffStats{Paths: []string{}}
+	st := DiffStats{Files: []DiffPaths{}}
 	for _, fp := range patch.FilePatches() {
 		from, to := fp.Files()
-		if to == nil {
+		switch {
+		case from == nil:
+			from = to
+		case to == nil:
 			to = from
 		}
-		st.Paths = append(st.Paths, to.Path())
+		st.Files = append(st.Files, DiffPaths{Old: from.Path(), New: to.Path()})
 		if fp.IsBinary() {
 			continue
 		}
@@ -189,49 +192,6 @@ func (s *CodeService) PullDiffStats(ctx context.Context, owner, repoName, base, 
 		}
 	}
 	return st, nil
-}
-
-func (s *CodeService) ChangedSince(ctx context.Context, owner, repoName, reviewed, head string, paths []string) (changed []string, known bool, err error) {
-	if reviewed == "" {
-		return nil, false, nil
-	}
-	if reviewed == head {
-		return nil, true, nil
-	}
-	repo, err := s.openRepo(ctx, owner, repoName)
-	if err != nil {
-		return nil, false, err
-	}
-	before, err := treeAt(repo, reviewed)
-	if err != nil {
-		return nil, false, nil
-	}
-	after, err := treeAt(repo, head)
-	if err != nil {
-		return nil, false, err
-	}
-	for _, path := range paths {
-		was, err := fileAt(before, path)
-		if err != nil {
-			return nil, false, err
-		}
-		is, err := fileAt(after, path)
-		if err != nil {
-			return nil, false, err
-		}
-		if was != is {
-			changed = append(changed, path)
-		}
-	}
-	return changed, true, nil
-}
-
-func treeAt(repo *gogit.Repository, sha string) (*object.Tree, error) {
-	commit, err := repo.CommitObject(plumbing.NewHash(sha))
-	if err != nil {
-		return nil, err
-	}
-	return commit.Tree()
 }
 
 func fileAt(tree *object.Tree, path string) (mergeFile, error) {

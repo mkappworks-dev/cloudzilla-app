@@ -18,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
 func (h *Handler) ListLineComments(w http.ResponseWriter, r *http.Request) {
@@ -760,10 +759,14 @@ func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, own
 	if err != nil {
 		return templ.NopComponent
 	}
-	base := basePage(r, h.Services)
-	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, userID)
-	pending := h.pendingCount(r.Context(), pr.ID, userID)
-	return pages.FilesReviewControls(base, owner, repoName, *pr, canWrite, pending)
+	return fragments.PullReviewControls(fragments.PullChromeData{
+		Base:         basePage(r, h.Services),
+		OwnerName:    owner,
+		Repo:         repo,
+		Pull:         pr,
+		CanWrite:     h.Services.Repo.CanWrite(r.Context(), repo, userID),
+		PendingCount: h.pendingCount(r.Context(), pr.ID, userID),
+	})
 }
 
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {

@@ -70,8 +70,6 @@ type PullChromeCounts struct {
 	ChecksTotal        int
 	ChecksPassed       int
 	FilesCount         int
-	Added              int
-	Deleted            int
 	// MergedBy and MergedCommits describe a merged PR as it merged: afterwards its commit range is empty, and the
 	// author may not be who merged it. MergedCommits is 0 for a PR merged before the count was recorded.
 	MergedBy      string
@@ -79,21 +77,57 @@ type PullChromeCounts struct {
 	HeadCI        components.CIBadge
 	Blockers      []components.Blocker
 	// Stack is nil for a pull request that isn't in one.
-	Stack       *components.StackChain
-	SinceReview *SinceReview
+	Stack        *components.StackChain
+	SinceReview  *SinceReview
+	PendingCount int
 }
 
 type SinceReview struct {
+	Reviewed   model.ReviewedCommit
 	ReviewedAt time.Time
 	Known      bool
-	Paths      []string
+	Changes    []service.ReviewChange
+}
+
+func (s SinceReview) Dropped() int {
+	n := 0
+	for _, c := range s.Changes {
+		if c.Dropped {
+			n++
+		}
+	}
+	return n
+}
+
+type FilesShown string
+
+const (
+	AllFiles     FilesShown = ""
+	NewChanges   FilesShown = "changed"
+	ChangedFiles FilesShown = "files"
+)
+
+func (s *SinceReview) Show(asked string) FilesShown {
+	if s == nil || len(s.Changes) == 0 {
+		return AllFiles
+	}
+	switch FilesShown(asked) {
+	case NewChanges:
+		return NewChanges
+	case ChangedFiles:
+		if s.Dropped() == len(s.Changes) {
+			return NewChanges
+		}
+		return ChangedFiles
+	}
+	return AllFiles
 }
 
 func (c PullChromeCounts) ChangedFiles() int {
 	if c.SinceReview == nil {
 		return 0
 	}
-	return len(c.SinceReview.Paths)
+	return len(c.SinceReview.Changes)
 }
 
 type PullDetailData struct {
@@ -125,7 +159,6 @@ type PullDetailData struct {
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
 	HeadBranchAction   string
-	PendingCount       int
 	Activity           []ActivityItem
 	Conversations      ConversationList
 }
@@ -179,12 +212,14 @@ type PullFilesData struct {
 	AuthorUsername  string
 	Tree            []components.DiffFileTreeItem
 	Diff            *service.PRDiffResult
+	Show            FilesShown
+	Range           CommitRange
+	HiddenThreads   map[string]int
 	CanWrite        bool
 	LineThreads     map[LineCommentKey][]RenderedThread
 	FileThreads     map[string][]RenderedThread
 	DetachedThreads []RenderedThread
 	Unresolved      int
-	PendingCount    int
 	FileViews       map[string]service.FileViewState
 	Conflicts       map[string]bool
 	LoadError       bool
@@ -260,6 +295,34 @@ type PlacedThreads struct {
 	OnLine   map[LineCommentKey][]RenderedThread
 	OnFile   map[string][]RenderedThread
 	Detached []RenderedThread
+}
+
+func ThreadsInSince(files []service.FileDiff, threads []model.PullReviewThread) (shown []model.PullReviewThread, hidden map[string]int) {
+	whole, lines := map[string]bool{}, map[LineCommentKey]bool{}
+	listed := map[string]bool{}
+	for _, f := range files {
+		path := f.DisplayPath()
+		listed[path] = true
+		whole[path] = f.ShowsPullLines()
+		for _, h := range f.Hunks {
+			for _, l := range h.Lines {
+				if l.Type != "del" {
+					lines[LineCommentKey{Side: "right", Path: path, Line: l.NewNum}] = true
+				}
+			}
+		}
+	}
+	hidden = map[string]int{}
+	for _, t := range threads {
+		switch {
+		case !listed[t.Path]:
+		case whole[t.Path] || t.OutdatedAt != nil || lines[ThreadKeyOf(t)]:
+			shown = append(shown, t)
+		default:
+			hidden[t.Path]++
+		}
+	}
+	return shown, hidden
 }
 
 func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThreads {
@@ -463,8 +526,10 @@ type DiffExpander struct {
 	Layout   string // "unified" or "split"
 	Path     string
 	Blob     string
-	Header   string
-	Gap      DiffGap
+	// At is the commit the file is read at, empty for the head.
+	At     string
+	Header string
+	Gap    DiffGap
 	// Detached marks a row with revealed lines between it and its hunk, so the hunk's header, which names a start line
 	// now on screen below the row, is left out of it.
 	Detached bool
@@ -498,6 +563,9 @@ func (e DiffExpander) URL(dir string) string {
 		"to":     {strconv.Itoa(e.Gap.To)},
 		"delta":  {strconv.Itoa(e.Gap.Delta)},
 		"dir":    {dir},
+	}
+	if e.At != "" {
+		q.Set("at", e.At)
 	}
 	if e.Detached {
 		q.Set("detached", "1")

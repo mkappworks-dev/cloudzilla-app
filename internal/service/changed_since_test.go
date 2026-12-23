@@ -12,6 +12,8 @@ import (
 	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	gitobj "github.com/go-git/go-git/v5/plumbing/object"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 func removeFile(t *testing.T, work *gogit.Repository, path string) {
@@ -66,9 +68,20 @@ func TestChangedSince(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		changed, known, err := svc.ChangedSince(ctx, "alice", "since", reviewed, head.Hash.String(), stats.Paths)
+		changes, known, err := svc.ChangedSince(ctx, "alice", "since", model.ReviewedCommit{SHA: reviewed}, "main", head.Hash.String(), stats.Files)
 		if err != nil {
 			t.Fatal(err)
+		}
+		var changed []string
+		for _, c := range changes {
+			switch {
+			case c.Dropped:
+				changed = append(changed, c.Path+" dropped")
+			case c.ReviewedAs != c.Path:
+				changed = append(changed, c.ReviewedAs+" > "+c.Path)
+			default:
+				changed = append(changed, c.Path)
+			}
 		}
 		return changed, known
 	}
@@ -119,11 +132,16 @@ func TestChangedSince(t *testing.T) {
 	push("feature")
 	check("deleted file", reviewed, "old.txt")
 
+	if err := os.Chmod(filepath.Join(dir, "a.txt"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mergeByHand(t, work, dir, "a.txt", "a\n", tip())
+	push("feature")
 	reviewed = tip()
 	removeFile(t, work, "a.txt")
 	commitFile(t, work, dir, "renamed.txt", "a\n", "rename")
 	push("feature")
-	check("rename, with an older deletion", reviewed, "renamed.txt")
+	check("rename, with an older deletion", reviewed, "a.txt > renamed.txt")
 
 	reviewed = tip()
 	checkout(t, work, "main")

@@ -38,8 +38,7 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 		ChecksPassed:   data.ChecksPassed,
 		FilesCount:     data.FilesCount,
 		ChangedFiles:   data.ChangedFiles(),
-		Added:          data.Added,
-		Deleted:        data.Deleted,
+		PendingCount:   data.PendingCount,
 		MergedBy:       data.MergedBy,
 		MergedCommits: data.MergedCommits,
 		HeadCI:        data.HeadCI,
@@ -143,7 +142,6 @@ templ pullDetailBody(data view.PullDetailData) {
 		</div>
 
 	</div>
-	@pullReviewDialog(data)
 	@components.Dialog("close-pull-dialog") {
 		@components.DialogHeader() {
 			@components.DialogTitle("close-pull-dialog") {
@@ -168,34 +166,6 @@ templ pullDetailBody(data view.PullDetailData) {
 				Close pull request
 			</button>
 		}
-	}
-}
-
-func isPullAuthor(base view.BasePage, pull model.PullRequest) bool {
-	return base.CurrentUser != nil && base.CurrentUser.UserID == pull.AuthorID
-}
-
-func canReviewPull(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
-	return base.CurrentUser != nil && canWrite && pull.State == model.PRStateOpen && !pull.IsDraft
-}
-
-// An author can reply to threads but not approve or block their own pull request; one with a pending review keeps the button
-// through the pending count.
-func canSubmitReview(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
-	return canReviewPull(base, canWrite, pull) && !isPullAuthor(base, pull)
-}
-
-func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullRequest, pending int) components.ReviewDialogData {
-	reviewsURL := "/api/repos/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(pull.Number) + "/reviews"
-	return components.ReviewDialogData{
-		ReviewsURL:   reviewsURL,
-		DiscardURL:   reviewsURL + "/pending",
-		PendingCount: pending,
-		PullOpen:     pull.State == model.PRStateOpen,
-		Number:     pull.Number,
-		BaseBranch: pull.BaseBranch,
-		IsAuthor:   isPullAuthor(base, pull),
-		HeadSHA:    pull.HeadSHA,
 	}
 }
 

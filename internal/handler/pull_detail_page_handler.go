@@ -245,7 +245,6 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,
 		HeadBranchAction:   headBranchAction,
-		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewer),
 		Conversations:      conversations,
 	}
 	if conversation {

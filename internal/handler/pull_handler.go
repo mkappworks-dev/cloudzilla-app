@@ -786,7 +786,19 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	at := q.Get("at")
+	if at != "" {
+		base, _, _ := pullDiffRefs(pull)
+		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), owner, repoName, base, head)
+		if err != nil || !slices.ContainsFunc(commits, func(c service.CommitSummary) bool { return c.FullHash == at }) {
+			writeError(w, http.StatusNotFound, "commit not found in this pull request")
+			return
+		}
+		head = at
+	}
+
 	e := view.DiffExpander{
+		At:       at,
 		Endpoint: view.PullDiffExpandEndpoint(owner, repoName, number),
 		Layout:   layout,
 		Path:     path,
