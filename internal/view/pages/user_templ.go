@@ -1438,7 +1438,7 @@ func userStarsTab(data view.UserData) templ.Component {
 	})
 }
 
-const rowCardClass = "group relative block px-4 py-3 hover:bg-accent hover:pl-[18px] transition-[padding-left] duration-[120ms] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-[2px] before:bg-foreground before:opacity-0 before:transition-opacity before:duration-[120ms] hover:before:opacity-100 motion-reduce:transition-none motion-reduce:hover:pl-4 motion-reduce:before:transition-none"
+const rowCardClass = "group relative block px-4 py-3 hover:bg-accent"
 
 func userStarRow(data view.UserData, repo model.Repository) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

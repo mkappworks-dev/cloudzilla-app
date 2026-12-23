@@ -116,7 +116,7 @@ func PRListRow(d PRListRowData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var4 = []any{"group relative px-4 py-3", templ.KV("transition-[padding] group-hover/row:pl-[18px]", d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0)}
+			var templ_7745c5c3_Var4 = []any{"group relative px-4 py-3", templ.KV("min-w-0 flex-1", d.SelectID != 0)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var4...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

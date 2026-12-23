@@ -251,7 +251,7 @@ func Commits(data view.CommitsData) templ.Component {
 					}
 					for _, c := range day.Commits {
 						commitURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.FullHash)
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<li class=\"px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40\">")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<li class=\"px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-accent\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

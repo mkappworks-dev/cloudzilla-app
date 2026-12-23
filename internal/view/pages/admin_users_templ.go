@@ -530,7 +530,7 @@ func AdminUsers(data view.AdminUsersData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, u := range data.Users {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<tr class=\"hover:bg-muted/40\"><td class=\"px-4 py-3 lg:whitespace-nowrap\"><div class=\"sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6\"><div class=\"min-w-0\"><a href=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<tr class=\"hover:bg-accent\"><td class=\"px-4 py-3 lg:whitespace-nowrap\"><div class=\"sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6\"><div class=\"min-w-0\"><a href=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

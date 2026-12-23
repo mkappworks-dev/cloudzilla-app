@@ -124,7 +124,7 @@ func AdminMirrors(data view.AdminMirrorsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, m := range data.Mirrors {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<tr class=\"hover:bg-muted/40 align-top\"><td class=\"px-4 py-3 min-w-0\"><a href=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<tr class=\"hover:bg-accent align-top\"><td class=\"px-4 py-3 min-w-0\"><a href=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

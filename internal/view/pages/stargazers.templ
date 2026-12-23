@@ -30,7 +30,7 @@ templ Stargazers(data view.StargazersData) {
 					<h2 id="sg-list" class="sr-only">Users who starred { data.Owner }/{ data.RepoName }</h2>
 					<ul class="divide-y divide-border">
 						for _, u := range data.Stargazers {
-							<li class="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+							<li class="flex items-center gap-3 px-4 py-3 hover:bg-accent">
 								@components.Avatar(u.Username, components.AvatarSizeDefault, u.Username)
 								<a href={ templ.SafeURL("/" + u.Username) } class="shrink-0 whitespace-nowrap text-[13px] font-medium hover:underline">{ u.Username }</a>
 								if u.Bio != "" {

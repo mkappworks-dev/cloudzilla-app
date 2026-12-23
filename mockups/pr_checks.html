@@ -135,7 +135,7 @@
         </div>
       </div>
       <ol class="divide-y divide-border">
-        <li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
+        <li class="px-4 py-3 flex items-center gap-3 hover:bg-accent">
           <span data-status="success"></span>
           <div class="min-w-0 flex-1">
             <p class="text-[13.5px] font-medium font-mono">security/govulncheck</p>
@@ -197,7 +197,7 @@
         '<p class="text-[12px] text-muted-foreground mt-0.5">Workflow CI · ' + c.meta + '</p></div>' +
         '<a href="' + c.href + '" class="' + LINK + '">View run →</a></div>' + approval +
         '<ol class="divide-y divide-border" aria-label="Jobs in ' + title + '">' + c.jobs.map(function (j) {
-          return '<li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40"><span data-status="' + j[0] + '"></span>' +
+          return '<li class="px-4 py-3 flex items-center gap-3 hover:bg-accent"><span data-status="' + j[0] + '"></span>' +
             '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono flex flex-wrap items-baseline gap-2">' + j[1] + window.czStatusWord(j[0]) + '</p>' +
             '<p class="text-[12px] text-muted-foreground mt-0.5">' + j[2] + '</p></div>' +
             '<a href="' + c.href + '" class="' + LINK + '">Details</a></li>';

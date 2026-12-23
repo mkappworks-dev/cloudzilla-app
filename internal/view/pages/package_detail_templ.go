@@ -947,7 +947,7 @@ func packageTagsCard(data view.PackageDetailData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, t := range data.Tags {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "<tr class=\"border-b border-border transition-colors hover:bg-muted/50\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><code class=\"font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "<tr class=\"border-b border-border transition-colors hover:bg-accent\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><code class=\"font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1073,7 +1073,7 @@ func packageTagsCard(data view.PackageDetailData) templ.Component {
 				}
 			}
 			for _, m := range data.Untagged {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "<tr class=\"border-b border-border transition-colors hover:bg-muted/50\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><span class=\"text-[12px] text-muted-foreground\">untagged</span></th><td class=\"p-4 align-middle\"><span class=\"font-mono text-[12px] text-muted-foreground whitespace-nowrap\" title=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "<tr class=\"border-b border-border transition-colors hover:bg-accent\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><span class=\"text-[12px] text-muted-foreground\">untagged</span></th><td class=\"p-4 align-middle\"><span class=\"font-mono text-[12px] text-muted-foreground whitespace-nowrap\" title=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1329,7 +1329,7 @@ func packageVersionsCard(data view.PackageDetailData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for i, v := range data.Versions {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 115, "<tr class=\"border-b border-border transition-colors hover:bg-muted/50\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><div class=\"flex items-center gap-1.5\"><code class=\"font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 115, "<tr class=\"border-b border-border transition-colors hover:bg-accent\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><div class=\"flex items-center gap-1.5\"><code class=\"font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -28,7 +28,7 @@ func ProgressBarBare(closedCount, totalCount int) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"w-full bg-border rounded-full h-1.5\" role=\"presentation\"><div class=\"bg-success h-1.5 rounded-full\" style=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"w-full bg-foreground/10 rounded-full h-1.5\" role=\"presentation\"><div class=\"bg-success h-1.5 rounded-full\" style=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

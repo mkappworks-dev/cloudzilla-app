@@ -63,7 +63,7 @@ templ pullCommitsBody(data view.PullCommitsData) {
 				</p>
 				<ol class={ "divide-y divide-border", templ.KV("[&>li:last-child]:rounded-b-md", i == len(days)-1) }>
 					for _, c := range day.Commits {
-						<li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
+						<li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-accent">
 							@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
 							<div class="min-w-0 flex-1">
 								<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="block text-[13.5px] font-medium hover:underline break-words md:truncate">{ firstLine(c.Message) }</a>
