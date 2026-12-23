@@ -22,6 +22,8 @@ func ReviewButtonLabel(pending int) string {
 }
 
 // The form wraps only the body, so that it isn't around the fixed header and footer; the submit reaches it by id.
+// The verdict is kept on <main>, since adding a pending comment on Files changed renders the box again. It is read in x-data, not x-init,
+// because htmx rewrites the form's attributes as it settles and Alpine then evaluates x-data a second time.
 // Cancelling invalid suppresses the browser's bubble, which would cover the inline rule; the submit is still blocked.
 templ ReviewDialog(d ReviewDialogData) {
 	@Popdown("review-dialog", "w-[30rem] scroll-py-20") {
@@ -44,8 +46,8 @@ templ ReviewDialog(d ReviewDialogData) {
 		</div>
 		<form
 			id="review-form"
-			x-data={ "{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + ", rejected: false }" }
-			x-init="$watch('state', () => rejected = false)"
+			x-data={ "{ state: $el.closest('main')?.dataset.verdict || 'commented', pending: " + strconv.Itoa(d.PendingCount) + ", rejected: false }" }
+			x-init="$watch('state', v => { rejected = false; $el.closest('main').dataset.verdict = v })"
 			x-on:invalid.capture.prevent="rejected = true; $event.target.focus()"
 			x-on:input="rejected = false"
 			hx-post={ d.ReviewsURL }

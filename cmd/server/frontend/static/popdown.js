@@ -5,6 +5,8 @@
   var MIN = 280, EDGE = 8;
   var small = matchMedia('(max-width: 1023.98px)');
   var panel = null, button = null, above = false, sheet = false;
+  // The close event comes after the next box may have opened, so each box remembers its own button.
+  var openers = new WeakMap();
 
   function opened() { return !!panel && panel.isConnected && panel.open; }
 
@@ -36,6 +38,7 @@
     if (opened()) close();
     panel = next;
     button = from;
+    openers.set(panel, from);
     show();
     var write = panel.querySelector('[data-md-tab="write"]');
     if (write) write.click();
@@ -77,13 +80,12 @@
   });
   // close doesn't bubble.
   document.addEventListener('close', function (e) {
-    if (e.target !== panel || panel.open) return;
-    if (button.isConnected) {
-      button.setAttribute('aria-expanded', 'false');
-      var a = document.activeElement;
-      if (!a || a === document.body || panel.contains(a)) button.focus({ preventScroll: true });
-    }
-    panel.dispatchEvent(new CustomEvent('popdown:close', { bubbles: true }));
+    var box = e.target, from = openers.get(box);
+    if (!from || box.open) return;
+    from.setAttribute('aria-expanded', 'false');
+    var a = document.activeElement;
+    if (from.isConnected && (!a || a === document.body || box.contains(a))) from.focus({ preventScroll: true });
+    box.dispatchEvent(new CustomEvent('popdown:close', { bubbles: true }));
   }, true);
 
   function fail(box, message) {
@@ -99,7 +101,8 @@
   // Captured, because the layout shows a failed request as a toast, which the bottom sheet's backdrop would cover.
   document.addEventListener('htmx:after:request', function (e) {
     var box = boxOf(e), ctx = e.detail && e.detail.ctx;
-    if (!box || ctx.response.status < 400) return;
+    if (!box) return;
+    if (ctx.response.status < 400) { fail(box, ''); return; }
     var message = '';
     try { message = JSON.parse(ctx.text).error; } catch (err) {}
     if (fail(box, message || 'That didn’t work (HTTP ' + ctx.response.status + '). Try again.')) e.preventDefault();

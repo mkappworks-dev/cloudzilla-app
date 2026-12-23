@@ -1,7 +1,6 @@
 package components
 
-// Popdown is a dialog that static/popdown.js opens under the button that names it, or as a bottom sheet below lg.
-// The heading's id is id + "-title".
+// The caller's heading must have the id id + "-title".
 templ Popdown(id, width string) {
 	<dialog
 		id={ id }

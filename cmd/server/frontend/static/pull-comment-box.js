@@ -57,7 +57,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.target.id !== 'pr-comment-body' || e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
-    if (e.target.value.trim()) e.target.form.requestSubmit(e.target.form.querySelector('[type="submit"]'));
+    // requestSubmit() would also send through a button that is disabled because the comment is already on its way.
+    var submit = e.target.form.querySelector('[type="submit"]');
+    if (!e.repeat && !submit.disabled) e.target.form.requestSubmit(submit);
   });
   // "Discard it" empties the field without an input event.
   document.addEventListener('click', function (e) { if (e.target.closest('#comment-panel')) setTimeout(label); });

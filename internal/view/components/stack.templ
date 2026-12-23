@@ -15,7 +15,7 @@ type StackChain struct {
 	Members []StackChainMember
 	// Current is the number of the page's own pull request.
 	Current int
-	// Tab is the page's own tab as a path suffix, such as "/files", which its links keep.
+	// Tab is a path suffix such as "/files"; empty on Overview.
 	Tab string
 }
 
