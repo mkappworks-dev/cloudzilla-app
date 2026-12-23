@@ -264,6 +264,9 @@ goes from Ready straight to Merge.
 outlined while the draft has something to fix. A merged pull request is purple, an Outdated thread grey, and a file that
 changed since you viewed it blue.
 
+**Phone footer.** Below 640px every footer button is full width, in one column. The auto-merge button hides its strategy
+there, but keeps it in its accessible name.
+
 **Header text.** The line under the title says what is still needed and the rows give the detail. `stillNeeded` lists
 every missing approval, check and branch requirement and the Stack member that blocks, so "It can merge after …" never
 promises too early. The armed header leaves out the merge list, which is about the person viewing.
@@ -322,14 +325,15 @@ scroll padding that keeps a linked thread, comment or file below it; anything el
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
 merge.
 
-**Conflicts:** the box lists up to 10 conflicting paths, each linked to its file on the Files tab, then "and N more"
-(`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). Under them,
-"Resolve on your machine" unfolds the commands for merging base into head locally (`git fetch`, `git switch`,
-`git merge`, `git push`) and a Check again button; it starts open for a viewer who has no **Resolve conflicts** button.
-A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its footer puts
-the conflict note before Ready for review. A writer on an open same-repository pull request whose conflicts the page can
-express also sees **Resolve conflicts** (`MergeabilityBoxData.CanResolveConflicts`, from `PullConflicts`, read only for
-writers); otherwise `ResolveNote` says why: the head is in a fork, or the cause `PullConflicts.Unresolvable` names. See
+**Conflicts:** the box lists three conflicting paths, each linked to its file on the Files tab, and folds the rest
+behind "Show N more files" (`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no
+second merge). Under them, "Resolve on your machine" unfolds the commands for merging base into head locally
+(`git fetch`, `git switch`, `git merge`, `git push`) and a Check again button; it starts open for a viewer who has no
+**Resolve conflicts** button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge
+conflicts" header, and its footer puts the conflict note before Ready for review. A writer on an open same-repository
+pull request whose conflicts the page can express also sees **Resolve conflicts**
+(`MergeabilityBoxData.CanResolveConflicts`, from `PullConflicts`, read only for writers); otherwise `ResolveNote` says
+why: the head is in a fork, or the cause `PullConflicts.Unresolvable` names. See
 [Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The

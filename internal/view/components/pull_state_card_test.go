@@ -76,17 +76,6 @@ func TestMergeabilityBox_ListsConflictingPathsLinkedToFiles(t *testing.T) {
 	}
 }
 
-func TestMergeabilityBox_CapsConflictingPaths(t *testing.T) {
-	out := renderString(t, context.Background(), MergeabilityBox(conflictBox(13, false)))
-
-	if !strings.Contains(out, ">dir/file09.go<") || strings.Contains(out, ">dir/file10.go<") {
-		t.Errorf("want exactly the first 10 paths listed: %s", out)
-	}
-	if !strings.Contains(out, "and 3 more") {
-		t.Errorf("want \"and 3 more\": %s", out)
-	}
-}
-
 func TestMergeabilityBox_DraftWithConflictsKeepsResolveSteps(t *testing.T) {
 	out := renderString(t, context.Background(), MergeabilityBox(conflictBox(1, true)))
 

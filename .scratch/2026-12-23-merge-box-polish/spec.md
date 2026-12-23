@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 The design is `mockups/pr.html` in its merge box states (`#merge=needs`, `checks-pending`, `failing`, `rules`, `auto`,
 `conflicts`). Where this text and the mock disagree, the mock wins. One PR on `feat/merge-box-polish`, one commit per

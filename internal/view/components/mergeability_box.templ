@@ -207,7 +207,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 			}
 		}
 		if d.CanWrite {
-			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
 				switch {
 					case d.Draft:
 						if d.HasConflicts {
@@ -269,7 +269,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				if d.UpdateFromFork {
 					<span class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
 				}
-				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Close pull request</button>
+				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Close pull request</button>
 			</footer>
 		} else {
 			<footer class="px-5 py-4 border-t border-border">
@@ -529,16 +529,22 @@ templ conflictGuidance(d MergeabilityBoxData) {
 		} else if d.ResolveNote != "" {
 			<p class="text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
 		}
-		if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
+		if shown, folded := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
 			<div class="flex flex-col gap-1">
 				<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
 				<ul class="text-[12px] font-mono flex flex-col gap-0.5">
-					for _, p := range shown {
-						<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
-					}
+					@conflictPathItems(d, shown)
 				</ul>
-				if more > 0 {
-					<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+				if len(folded) > 0 {
+					<details class="group/files flex flex-col text-[12px]">
+						<summary class="order-last w-fit cursor-pointer list-none rounded-sm text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+							<span class="group-open/files:hidden">Show { strconv.Itoa(len(folded)) } more files</span>
+							<span class="hidden group-open/files:inline">Show fewer files</span>
+						</summary>
+						<ul class="-mt-0.5 mb-1 font-mono flex flex-col gap-0.5">
+							@conflictPathItems(d, folded)
+						</ul>
+					</details>
 				}
 			</div>
 		}
@@ -569,13 +575,20 @@ templ conflictGuidance(d MergeabilityBoxData) {
 	</div>
 }
 
-const maxConflictPathsShown = 10
-
-func conflictPathsShown(paths []string) (shown []string, more int) {
-	if len(paths) <= maxConflictPathsShown {
-		return paths, 0
+templ conflictPathItems(d MergeabilityBoxData, paths []string) {
+	for _, p := range paths {
+		<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
 	}
-	return paths[:maxConflictPathsShown], len(paths) - maxConflictPathsShown
+}
+
+const maxConflictPathsShown = 3
+
+// A fold that hides a single path would take as much room as the path.
+func conflictPathsShown(paths []string) (shown, folded []string) {
+	if len(paths) <= maxConflictPathsShown+1 {
+		return paths, nil
+	}
+	return paths[:maxConflictPathsShown], paths[maxConflictPathsShown:]
 }
 
 func FileAnchorID(path string) string {
@@ -681,7 +694,7 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 		</div>
 	} else if mergeStrategyCount(d) > 1 {
 		<div x-data={ mergeScope(d, defKey, defLabel) } class="relative inline-flex">
-			<div class={ "inline-flex rounded-md overflow-hidden", templ.KV("h-9 border border-input bg-card", auto) }>
+			<div class={ "inline-flex w-full rounded-md overflow-hidden", templ.KV("h-9 border border-input bg-card", auto) }>
 				@mergePrimaryButton(d, auto, defKey, defLabel, true)
 				<button
 					type="button"
@@ -728,7 +741,7 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 // Merging opens the confirm dialog; enabling auto-merge patches at once, since that merge's message isn't known yet.
 templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel string, split bool) {
 	{{
-	variant, class := ButtonSuccess, "text-[13px]"
+	variant, class := ButtonSuccess, "flex-1 text-[13px]"
 	if auto {
 		variant = ButtonOutline
 	}
@@ -754,7 +767,7 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel stri
 		@mergeStrategyIcon(defKey)
 		if auto {
 			<span>
-				Enable auto-merge<span class="font-normal text-muted-foreground">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
+				Enable auto-merge<span class="font-normal text-muted-foreground max-sm:sr-only">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
 			</span>
 		} else {
 			<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
