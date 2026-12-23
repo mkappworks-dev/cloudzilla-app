@@ -41,7 +41,6 @@ func (v ConversationViewer) APIBase() string {
 	return "/api/repos/" + v.Owner + "/" + v.RepoName + "/pulls/" + strconv.Itoa(v.PullNumber)
 }
 
-// PullConversation is a comment on a pull request with its replies. First may be deleted, never a reply.
 type PullConversation struct {
 	ConversationViewer
 	First   RenderedComment
@@ -49,7 +48,6 @@ type PullConversation struct {
 	ConversationCardState
 }
 
-// ConversationCardState is how the answer to a request leaves its card; on a page every card starts folded.
 type ConversationCardState struct {
 	Open     bool
 	Reopened bool
@@ -63,7 +61,6 @@ func ConversationDOMID(firstID int64) string {
 	return "conversation-" + strconv.FormatInt(firstID, 10)
 }
 
-// ConversationList must be oldest first within General and within Code.
 type ConversationList struct {
 	General []PullConversation
 	Code    []ThreadConversation
@@ -98,7 +95,6 @@ func (l ConversationList) Counts() model.ConversationCounts {
 	return c
 }
 
-// Group is newest first.
 func (l ConversationList) Group(resolved bool) ConversationList {
 	var out ConversationList
 	for _, g := range slices.Backward(l.General) {
@@ -118,7 +114,6 @@ func (c PullConversation) Comments() []RenderedComment {
 	return append([]RenderedComment{c.First}, c.Replies...)
 }
 
-// Comments must be oldest first and include the deleted ones that have replies.
 func PullConversations(comments []RenderedComment, who ConversationViewer) []PullConversation {
 	var out []PullConversation
 	at := map[int64]int{}
@@ -139,8 +134,6 @@ func PullConversations(comments []RenderedComment, who ConversationViewer) []Pul
 	return out
 }
 
-// DeleteCommentNote says what else deleting a comment does. On is where it stands ("" for a general comment), first
-// whether it opened the conversation, and others how many comments the conversation has besides it.
 func DeleteCommentNote(author, on string, first bool, others int) string {
 	if on != "" {
 		on = " on " + on
@@ -155,7 +148,6 @@ func DeleteCommentNote(author, on string, first bool, others int) string {
 	return note
 }
 
-// openingRunes fills the two lines of a folded card, which clamps them to fit.
 const openingRunes = 240
 
 func OpeningWords(body string) string { return excerpt(body, openingRunes) }

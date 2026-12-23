@@ -313,7 +313,6 @@ templ Base(base view.BasePage, title string) {
 				</div>
 			}
 
-			// x-data: Alpine drops the window listeners of removed content only when the removed element was in a component.
 			<main id="main-content" x-data hx-history-elt { visitAttrs(base)... } tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 				{ children... }
 			</main>

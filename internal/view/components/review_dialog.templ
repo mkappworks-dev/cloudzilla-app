@@ -21,8 +21,6 @@ func ReviewButtonLabel(pending int) string {
 	return "Review changes"
 }
 
-// The form wraps only the body, so that it isn't around the fixed header and footer; the submit reaches it by id.
-// Cancelling invalid suppresses the browser's bubble, which would cover the inline rule; the submit is still blocked.
 templ ReviewDialog(d ReviewDialogData) {
 	@Popdown("review-dialog", "w-[30rem] scroll-py-20") {
 		<div class="sticky top-0 z-10 bg-card flex flex-col gap-1 px-4 py-3 border-b border-border">

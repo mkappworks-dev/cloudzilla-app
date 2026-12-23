@@ -43,7 +43,6 @@ func (c *StackChain) place() string {
 	return strconv.Itoa(i+1) + " of " + strconv.Itoa(len(c.Members))
 }
 
-// farSide is empty for the page's own pull request and its neighbours.
 func (c *StackChain) farSide(i int) string {
 	switch at := c.index(); {
 	case i > at+1:
@@ -82,8 +81,6 @@ templ StackIcon(size string) {
 	<svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
 }
 
-// StackSection lists the Stack from the top down to the branch it lands on; nothing without a Stack. sidebar-folds.js
-// folds the members further away than the neighbours.
 templ StackSection(c *StackChain) {
 	if c != nil {
 		<section aria-labelledby="stack-heading" class="mb-4 overflow-hidden rounded-md border border-border bg-card text-[13px]">

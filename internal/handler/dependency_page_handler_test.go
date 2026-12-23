@@ -105,7 +105,6 @@ func advisoryRepoFiles() map[string]string {
 	}
 }
 
-// A fresh database, so the instance-wide advisory feed it loads is seen by no other test.
 func advisoryPageHandler(t *testing.T, db *sql.DB, root string, adv config.AdvisoriesConfig) *handler.Handler {
 	t.Helper()
 	cfg := &config.Config{
@@ -116,8 +115,6 @@ func advisoryPageHandler(t *testing.T, db *sql.DB, root string, adv config.Advis
 	return handler.New(service.New(store.New(db), cfg), cfg)
 }
 
-// parseManifests stores the repository's dependencies up front: fresh databases reuse repository ids, which the page's
-// process-wide lazy-parse throttle is keyed by.
 func parseManifests(t *testing.T, db *sql.DB, root string, repo seededRepo) {
 	t.Helper()
 	svc := service.NewDependencyService(store.NewDependencyStore(db), service.NewCodeService(config.GitConfig{ReposRoot: root}))

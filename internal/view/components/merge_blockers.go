@@ -33,7 +33,6 @@ type Blocker struct {
 	Href  string
 }
 
-// MustFix is true for a blocker someone has to act on; the others only wait.
 func (b Blocker) MustFix() bool {
 	switch b.Kind {
 	case BlockerConflicts, BlockerFailingChecks, BlockerChangesRequested, BlockerNeedsRestack:

@@ -1,5 +1,3 @@
-/* The "Add comment" button beside a pull request's tabs and the panel it opens, the same on all five tabs. `pr.html` sets
-   czPullComment.post to draw a comment itself; the other pages keep it for `pr.html` to draw when it opens. */
 (function () {
   var POSTED = 'cz-mock-pull-comments', DRAFT = 'cz-mock-pull-comment-draft-', VIEW = 'cz-mock-pull-comment-view';
   var RING = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ';
@@ -11,7 +9,6 @@
     '<svg class="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path><path d="M12 7v6M9 10h6"></path></svg>' +
     '<span data-comment-label class="max-xl:sr-only">Add comment</span>' +
     '<span data-comment-draft hidden class="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-background bg-primary xl:hidden" aria-hidden="true"></span></button>');
-  // The editor's own frame and underlined tabs would be a box in a box here, so the panel restyles both.
   var EDITOR = '[&_.md-editor]:rounded-none [&_.md-editor]:border-0 [&_.md-editor]:bg-transparent [&_[role=tablist]]:gap-1 [&_[role=tablist]]:py-1.5 ' +
     '[&_[data-md-tab]]:mb-0 [&_[data-md-tab]]:rounded-md [&_[data-md-tab]]:border-0 [&_[data-md-tab]]:px-2.5 [&_[data-md-tab]]:py-1 [&_[data-md-tab][aria-selected=true]]:bg-accent [&_textarea]:px-4 [&_[data-md-pane=preview]]:px-4 ';
   document.body.insertAdjacentHTML('beforeend',
@@ -74,7 +71,6 @@
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
   });
   input.addEventListener('input', save);
-  // The toolbar and saved replies change the text without an input event.
   panel.addEventListener('click', function () { setTimeout(save); });
   form.addEventListener('submit', function (e) {
     e.preventDefault();

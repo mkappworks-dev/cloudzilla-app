@@ -1,7 +1,5 @@
 package service_test
 
-// Each test gets a fresh database: the loop claims every due mirror in the database.
-
 import (
 	"context"
 	"net/http"

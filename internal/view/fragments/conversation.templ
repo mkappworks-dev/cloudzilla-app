@@ -26,8 +26,6 @@ type conversationCardData struct {
 	State      view.ConversationCardState
 }
 
-// conversationCard is a <details>, so that every comment can be read without JavaScript. conversations.js sorts the
-// cards by data-kind and data-at and files them by data-resolved.
 templ conversationCard(d conversationCardData) {
 	<li
 		id={ d.ID }
@@ -94,14 +92,12 @@ templ fileIcon() {
 
 const conversationComments = "wrap-lines [&_.prose>:not(pre)]:max-w-[85ch] flex flex-col gap-5 px-4 py-4"
 
-// The line joins a comment to the one below it.
 const conversationRow = "relative flex items-start gap-2.5 not-last:before:absolute not-last:before:left-3 not-last:before:top-8 not-last:before:-bottom-5 not-last:before:w-px not-last:before:bg-border"
 
 const conversationProse = "text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"
 
 type conversationFooterData struct {
 	view.ConversationViewer
-	// CardID is also the prefix of the footer's own ids.
 	CardID     string
 	ReplyID    string
 	CanReply   bool
@@ -313,7 +309,6 @@ type commentBoxData struct {
 	Placeholder string
 }
 
-// The children are its buttons. It is not itself a form, so that a form can hold other fields beside it.
 templ commentBox(d commentBoxData) {
 	<div class="overflow-hidden rounded-md border border-border bg-card">
 		<header class="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -338,14 +333,10 @@ templ editCommentBox(id, username, body string) {
 	}
 }
 
-// commentActionsData is the "⋯" menu of a comment. It sits in the scopes of its comment (editing) and its conversation
-// (replying).
 type commentActionsData struct {
-	// EditID and ReplyID are the text fields that Edit and Quote reply open; empty leaves the action out.
 	EditID  string
 	ReplyID string
 	Quote   string
-	// Link is relative to the page.
 	Link   string
 	Delete templ.Attributes
 }

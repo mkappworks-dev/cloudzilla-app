@@ -44,10 +44,8 @@ func (s MergeStack) aboveBottom() bool { return len(s.Rows) > 1 }
 
 func (s MergeStack) rewritten() bool { return s.Behind != nil && s.Behind.Rewritten }
 
-// shown is false outside a Stack.
 func (s MergeStack) shown() bool { return s.aboveBottom() || len(s.Above) > 0 }
 
-// own is the number of the box's pull request.
 func (s MergeStack) own() int { return s.Rows[len(s.Rows)-1].Number }
 
 const stackRail = "relative flex gap-3 not-last:after:absolute not-last:after:left-2.5 not-last:after:top-5 not-last:after:-bottom-3 not-last:after:w-px not-last:after:bg-border"

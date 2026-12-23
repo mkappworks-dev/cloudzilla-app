@@ -161,8 +161,6 @@ func (s *PullReviewThreadStore) Unresolve(ctx context.Context, id int64) error {
 	return nil
 }
 
-// Moves the thread only while its anchor is still fromBlob, so a slower writer that read an older blob cannot undo a newer
-// one. A range keeps its length.
 func (s *PullReviewThreadStore) Reanchor(ctx context.Context, id int64, fromBlob, toBlob string, line int) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE pull_review_threads SET line=$4,

@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// Conversation keeps only what needs a look and the people.
 templ pullSidebar(data view.PullDetailData, conversation bool) {
 	<div class={ "min-w-0 lg:col-start-2 lg:row-start-1", templ.KV("lg:row-span-2", !conversation) }>
 		<div class="lg:sticky lg:top-[46px] lg:z-10 lg:-mt-4 lg:pt-4 pb-4 bg-background">
@@ -34,7 +33,6 @@ templ pullSidebar(data view.PullDetailData, conversation bool) {
 				</div>
 				@pullSidebarButtons(data, conversation)
 			</aside>
-			// Not deferred, so that long lists are folded before they are painted.
 			<script src={ assets.URL("/static/sidebar-folds.js") }></script>
 		}
 	</div>
@@ -109,7 +107,6 @@ func lookCommentsURL(data view.PullDetailData, conversation bool) templ.SafeURL 
 	return templ.SafeURL(pullConversationURL(data))
 }
 
-// lookComments must match look() in conversations.js, which rewrites it after an answer.
 func lookComments(n model.ConversationCounts, live bool) (title, note string) {
 	if n.Total == 0 {
 		return "No comments yet", "Start a conversation"
@@ -130,7 +127,6 @@ func lookComments(n model.ConversationCounts, live bool) (title, note string) {
 
 type lookRowText struct{ Title, Note string }
 
-// ownReviewRow is for those who can review: writers, and not the author. A pending review has a row of its own.
 func ownReviewRow(data view.PullDetailData) (lookRowText, bool) {
 	if data.CurrentUser == nil || !data.CanWrite || data.Pull.State != model.PRStateOpen || isPullAuthor(data.BasePage, data.Pull) {
 		return lookRowText{}, false
@@ -235,7 +231,6 @@ type reviewerRow struct {
 	State model.PRReviewState
 }
 
-// reviewerRows puts who stands in the way first: changes requested, then waiting, then approved.
 func reviewerRows(data view.PullDetailData) []reviewerRow {
 	var rows []reviewerRow
 	for i, t := range data.TeamRequests {

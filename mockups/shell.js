@@ -365,7 +365,6 @@
       repoDialog.addEventListener('click', function (e) {
         if (e.target === repoDialog || e.target.closest('[data-repo-sheet-close]')) repoDialog.close();
       });
-      // A dialog left open past the breakpoint is hidden but still blocks the page.
       matchMedia('(min-width: 40rem)').addEventListener('change', function (e) { if (e.matches) repoDialog.close(); });
     }
   }
@@ -963,13 +962,10 @@
   });
 })();
 
-// Mock-only state switchers ("Mock state", "Viewing as") sit in a panel above a corner button (a bottom sheet on a phone), so the page
-// itself reads like the app. A framed fragment (?frag=) never shows them.
 (function () {
   if (new URLSearchParams(location.search).has('frag')) return;
   var bars = Array.prototype.slice.call(document.querySelectorAll('[aria-label="Mock state"], [data-mock-only]'));
   if (!bars.length) return;
-  // A bar with several rows stays open over an undimmed page, so states can be combined while watching it change.
   var keepOpen = bars.some(function (bar) { return bar.hasAttribute('data-mock-keep-open'); });
 
   var scrim = document.createElement('div');

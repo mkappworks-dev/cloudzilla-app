@@ -203,7 +203,6 @@ func (s *ExportStore) EachIssue(ctx context.Context, userID int64, fn func(Expor
 		}, fn)
 }
 
-// The summary of a standing review is left out: EachReview exports it.
 func (s *ExportStore) EachComment(ctx context.Context, userID int64, fn func(ExportComment) error) error {
 	return eachRow(ctx, s.db,
 		`SELECT r.owner_name || '/' || r.name,

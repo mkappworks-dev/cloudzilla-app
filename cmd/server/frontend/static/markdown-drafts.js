@@ -1,7 +1,3 @@
-// Keeps unsent Markdown editor text across reloads: each editor's textarea is saved under the viewer, its page path (or
-// the data-draft-path around it) and its id, restored on the next visit, and cleared once its form submits successfully.
-// Keys carry the user id and sign-out drops them all, so a shared browser never shows one account's private draft to
-// another.
 (function () {
   var PREFIX = 'cz-draft:';
   var palette = document.getElementById('command-palette');

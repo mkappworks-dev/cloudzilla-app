@@ -1,7 +1,5 @@
-// Folds long lists in a sidebar ([data-fold] holds how many show) and the far ends of a Stack. Without it they all show.
 (function () {
   if (window.czSidebarFolds) { window.czSidebarFolds(); return; }
-  // By page and list, so that a list an edit swapped out stays as the reader left it.
   var opened = {};
 
   function button(list, chip) {

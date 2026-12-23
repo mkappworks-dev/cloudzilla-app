@@ -10,8 +10,6 @@ import (
 	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
-// ReanchorLines returns where the last of the lines first to line went. It reports false when any of them was changed or
-// removed, or never existed, or when a line was added between them.
 func ReanchorLines(first, line int, anchored, current string) (int, bool) {
 	oldLines, newLines := splitLines(anchored), splitLines(current)
 	if first < 1 || line > len(oldLines) {

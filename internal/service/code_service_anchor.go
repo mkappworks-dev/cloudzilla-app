@@ -81,10 +81,6 @@ const (
 	maxSnippetLines     = 12
 )
 
-// ThreadSnippets returns, by thread ID, each thread's lines, the last ones of a long range, or a single
-// line with the ones above it. They come from the version of the file
-// the thread is anchored to, so an Outdated thread still shows the code it was written about. A thread whose file can't
-// be read is left out.
 func (s *CodeService) ThreadSnippets(ctx context.Context, owner, repoName string, pr *model.PullRequest, threads []model.PullReviewThread) map[int64][]SnippetLine {
 	type file struct {
 		lines []string
@@ -96,7 +92,6 @@ func (s *CodeService) ThreadSnippets(ctx context.Context, owner, repoName string
 	for _, t := range threads {
 		blobSHA := t.AnchorBlob
 		if blobSHA == "" {
-			// Loading the Files tab anchors such a thread to the current file, at the same line.
 			blobSHA, _ = s.PullAnchorBlob(ctx, owner, repoName, pr, t.Path, t.DiffSide)
 		}
 		key := blobSHA + ":" + t.Path

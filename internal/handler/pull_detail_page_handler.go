@@ -24,8 +24,6 @@ func (h *Handler) PagePullConversation(w http.ResponseWriter, r *http.Request) {
 	h.pagePull(w, r, true)
 }
 
-// pagePull serves Overview and Conversation: both need the header, the reviewers and the merge box's inputs. Only
-// Conversation renders the comments; Overview has a line for each in Activity.
 func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation bool) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

@@ -32,7 +32,6 @@ func OpenTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// A new, migrated database, for tests that need tables no other test writes to (such as an empty users table).
 func OpenFreshTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	fresh, err := sql.Open("pgx", freshDatabase(t))

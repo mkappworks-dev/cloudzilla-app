@@ -48,7 +48,6 @@ templ ToastContainer() {
 				if (detail.href) { link.href = detail.href; link.textContent = detail.link; link.hidden = false; } else link.remove();
 				root.appendChild(node);
 				node.querySelector('[data-toast-close]').addEventListener('click', function(){ node.remove(); });
-				// Errors and links need time to act on; other successes confirm and go.
 				var duration = detail.duration === 0 ? 0 : (detail.duration || (want === 'success' && !detail.href ? 4000 : 8000));
 				if (duration > 0) setTimeout(function(){ node.remove(); }, duration);
 			}

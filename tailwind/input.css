@@ -359,7 +359,6 @@
 }
 
 [x-cloak] { display: none !important; }
-/* The pull request tabs stick to the top, and a link to something on the page has to stop below them. */
 html:has([data-pull-tabs]) { scroll-padding-top: 4rem; }
 
 /* Unlayered so they beat the bg-field and border-input utilities: a disabled or read-only field must not look editable. */
@@ -484,11 +483,9 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 .dark .focus\:ring-indigo-500:focus { box-shadow: 0 0 0 2px hsl(var(--ring)); }
 
 @layer utilities {
-  /* 3:1 against the page and the card (WCAG 1.4.11). Outlined buttons keep the lighter --input: their label names them. */
   .border-input:where(.bg-field, input, select, textarea) {
     border-color: hsl(var(--field-edge));
   }
-  /* Only the outermost card: a border inside one is a divider and stays lighter. */
   .border-border:where(.bg-card:not(.bg-card *)) {
     border-color: hsl(var(--card-edge));
   }
@@ -502,7 +499,6 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 70%);
 }
 
-/* The rows a multi-line comment covers, set by diff-line-ranges.js. */
 #diff-root tr.line-picked > td { background-color: --alpha(var(--color-blue-500) / 18%); }
 #diff-root tr.line-picked > td:first-child { box-shadow: inset 3px 0 var(--color-blue-500); }
 #diff-root.picking-lines { user-select: none; cursor: ns-resize; }

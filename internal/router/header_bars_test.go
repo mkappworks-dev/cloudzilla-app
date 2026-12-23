@@ -95,7 +95,6 @@ func TestRepoBar_InsightsPagesSelectInsights(t *testing.T) {
 			t.Errorf("GET %s = %d", base+c.path, rr.Code)
 			continue
 		}
-		// Insights is current in the phone sheet and in the row.
 		if got := currentTabLabels(rr.Body.String()); !slices.Equal(got, []string{"Insights", "Insights", c.side}) {
 			t.Errorf("GET %s: current links %v, want [Insights Insights %s]", base+c.path, got, c.side)
 		}

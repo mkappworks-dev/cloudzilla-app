@@ -49,7 +49,6 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 templ pullDetailBody(data view.PullDetailData) {
 	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
 	{{ conversationURL := pullConversationURL(data) }}
-	// Comments used to be on this page, and a fragment never reaches the server, so an old link is forwarded here.
 	<script data-conversation={ conversationURL }>
 		if (/^#(comment|thread)-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);
 	</script>
@@ -219,7 +218,6 @@ templ descriptionFoldScript() {
 			var expanded = !!(location.hash && prose.querySelector('[id="' + CSS.escape(location.hash.slice(1)) + '"]'));
 			function fold() {
 				prose.classList.remove('max-h-96', 'overflow-hidden');
-				// Taller than the fold by a margin, so the button never hides just a line or two.
 				var long = prose.scrollHeight > 480;
 				prose.classList.toggle('max-h-96', long && !expanded);
 				prose.classList.toggle('overflow-hidden', long && !expanded);
@@ -235,7 +233,6 @@ templ descriptionFoldScript() {
 				var target = document.getElementById(location.hash.slice(1));
 				if (target && prose.contains(target)) { expand(); target.scrollIntoView(); }
 			});
-			// The folded text itself never changes size, but what is in it does: images, fonts, diagrams, a narrower window.
 			var sizes = new ResizeObserver(fold);
 			Array.from(prose.children).forEach(function (el) { sizes.observe(el); });
 			fold();

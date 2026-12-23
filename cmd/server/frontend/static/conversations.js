@@ -1,5 +1,3 @@
-// The Conversation tab: files each card under Unresolved or Resolved after a swap, sorts both groups, and opens the card
-// a link points at.
 (function () {
   if (window.czConversations) { window.czConversations(); return; }
   var KEY = 'cz-conversation-order';
@@ -44,7 +42,6 @@
     labelFold();
   }
 
-  // Must match lookComments in pull_sidebar.templ.
   function look(cards) {
     var row = el('look-comments');
     if (!row) return;
@@ -93,7 +90,6 @@
     var open = anyFolded();
     openCards().forEach(function (c) { details(c).open = open; });
   });
-  // toggle doesn't bubble.
   document.addEventListener('toggle', function (e) {
     if (e.target.matches('#conv-open-list > li > details')) labelFold();
   }, true);
@@ -110,7 +106,6 @@
     sync();
     if (!mine) return;
     if (card && card.contains(focused)) focused.focus({ preventScroll: true });
-    // Later, so that focus-restore.js goes first. It has nowhere to go when the card is folded, or gone.
     setTimeout(function () {
       if (added && card) show(card);
       if (document.activeElement !== document.body) return;

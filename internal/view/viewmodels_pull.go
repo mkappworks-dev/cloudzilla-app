@@ -362,7 +362,6 @@ type PullCompareData struct {
 
 const BranchListingMessage = "The branches couldn't be loaded."
 
-// ThreadConversation is a conversation on code. Comments holds the published ones and is never empty.
 type ThreadConversation struct {
 	ConversationViewer
 	model.PullReviewThread
@@ -371,8 +370,6 @@ type ThreadConversation struct {
 	ConversationCardState
 }
 
-// SetSnippet also takes the lines a suggestion replaces from the snippet: at the head, an Outdated conversation's lines
-// hold other code.
 func (t *ThreadConversation) SetSnippet(lines []service.SnippetLine) {
 	t.Snippet = lines
 	var commented []string
@@ -398,10 +395,8 @@ func (t ThreadConversation) Lines() string { return LinesLabel(t.StartLine, t.Li
 
 func (t ThreadConversation) MayResolve() bool { return t.CanResolve(t.StartedByID) }
 
-// MayReply matches the line comment endpoint, which refuses a closed pull request.
 func (t ThreadConversation) MayReply() bool { return t.SignedIn() && t.PullOpen }
 
-// Must match the rule the resolve endpoints apply (Handler.mayResolve): the thread's starter, the pull request's author and writers.
 type ThreadResolvers struct {
 	ViewerID     int64
 	PullAuthorID int64
@@ -412,8 +407,6 @@ func (r ThreadResolvers) canResolve(startedByID int64) bool {
 	return r.ViewerID != 0 && (r.CanWrite || startedByID == r.ViewerID || r.PullAuthorID == r.ViewerID)
 }
 
-// ThreadConversations must count what CommentStore.CountConversations counts. Both inputs must already be filtered for
-// the viewer.
 func ThreadConversations(threads []model.PullReviewThread, comments []model.PullLineComment, render func([]model.PullLineComment) []RenderedLineComment, who ConversationViewer) []ThreadConversation {
 	published := slices.DeleteFunc(slices.Clone(comments), func(c model.PullLineComment) bool { return c.IsPending() })
 	byThread := map[int64][]RenderedLineComment{}
