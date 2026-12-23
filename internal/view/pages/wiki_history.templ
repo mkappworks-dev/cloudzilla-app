@@ -137,7 +137,7 @@ templ WikiRevision(data view.WikiRevisionData) {
 							<p class="px-4 py-2.5 text-[13px] text-muted-foreground border-b border-border">Renamed from <span class="font-mono text-foreground">{ data.Revision.RenamedFrom }</span>.</p>
 						}
 						if len(data.Diff.Hunks) > 0 {
-							@components.DiffHunkTable(data.Diff.Hunks)
+							@components.DiffHunkTable("Changes in this revision", data.Diff.Hunks)
 						} else {
 							<p class="px-4 py-2.5 text-[13px] text-muted-foreground">The text did not change.</p>
 						}

@@ -73,7 +73,7 @@ func FileDiff(f service.FileDiff, id string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = components.DiffHunkTable(f.Hunks).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.DiffHunkTable("Changes to "+f.DisplayPath(), f.Hunks).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

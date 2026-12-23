@@ -18,7 +18,7 @@ templ FileDiff(f service.FileDiff, id string) {
 		} else if len(f.Hunks) == 0 {
 			<div class="px-4 py-3 text-sm text-muted-foreground italic">No changes</div>
 		} else {
-			@components.DiffHunkTable(f.Hunks)
+			@components.DiffHunkTable("Changes to "+f.DisplayPath(), f.Hunks)
 		}
 	</article>
 }

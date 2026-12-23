@@ -33,14 +33,14 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<details id=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"relative group/card\"><details id=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 11, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 12, Col: 18}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -56,14 +56,14 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, " class=\"diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4\"><summary class=\"diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border\"><svg class=\"diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0\" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg> <span class=\"flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2\"><code class=\"diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left\" title=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, " class=\"diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4\"><summary class=\"diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border\"><svg class=\"diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0\" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg> <span class=\"flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2\"><code class=\"diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left\" title=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(components.DiffPathLabel(f)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 15, Col: 161}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 16, Col: 162}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
@@ -76,7 +76,7 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(components.DiffPathLabel(f))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 15, Col: 198}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 16, Col: 199}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -94,7 +94,7 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(components.Thousands(f.Added + f.Deleted))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 17, Col: 119}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 18, Col: 120}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -120,7 +120,7 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span> <label data-viewed hidden class=\"inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success\"><input type=\"checkbox\" class=\"diff-viewed-box h-3.5 w-3.5 accent-success\"> Viewed</label></summary> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span></summary> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -139,7 +139,7 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.DiffHunkTable(f.Hunks).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.DiffHunkTable("Changes to "+f.DisplayPath(), f.Hunks).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -156,7 +156,20 @@ func CommitFileDiff(f service.FileDiff, id string, collapsed bool) templ.Compone
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</details>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</details><label data-viewed hidden class=\"absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success\"><input type=\"checkbox\" class=\"diff-viewed-box h-3.5 w-3.5 accent-success\"> <span>Viewed<span class=\"sr-only\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(" " + f.DisplayPath())
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/commit_file_diff.templ`, Line: 45, Col: 60}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</span></span></label></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

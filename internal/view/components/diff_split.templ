@@ -8,8 +8,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-templ DiffWholeTable(hunks []service.DiffHunk) {
-	<div class="hl overflow-x-auto">
+templ DiffWholeTable(label string, hunks []service.DiffHunk) {
+	<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label={ label }>
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
 				for _, hunk := range hunks {
@@ -44,7 +44,7 @@ templ SplitCell(c DiffSplitCell, right bool) {
 
 templ DiffSplitTable(f service.FileDiff) {
 	if f.IsNew || f.IsDelete {
-		@DiffWholeTable(f.Hunks)
+		@DiffWholeTable("Changes to "+f.DisplayPath(), f.Hunks)
 	} else {
 		<div class="hl overflow-x-auto">
 			<table class="w-full table-fixed border-collapse text-xs font-mono">

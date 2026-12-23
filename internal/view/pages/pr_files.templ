@@ -512,7 +512,15 @@ templ diffViewOption(button, label string) {
 templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ filePath := f.DisplayPath() }}
 	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
-	<div class="hl overflow-x-auto">
+	<div
+		class="hl overflow-x-auto focus-visible:-outline-offset-2"
+		// With comment buttons inside, the keyboard can already scroll it.
+		if !commentable {
+			tabindex="0"
+			role="region"
+			aria-label={ "Changes to " + filePath }
+		}
+	>
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
 				for hi, hunk := range f.Hunks {

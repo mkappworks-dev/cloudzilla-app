@@ -786,7 +786,7 @@ func WikiRevision(data view.WikiRevisionData) templ.Component {
 				}
 			}
 			if len(data.Diff.Hunks) > 0 {
-				templ_7745c5c3_Err = components.DiffHunkTable(data.Diff.Hunks).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.DiffHunkTable("Changes in this revision", data.Diff.Hunks).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

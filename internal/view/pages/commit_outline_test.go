@@ -126,9 +126,12 @@ func TestCommit_ViewedTogglePerFile(t *testing.T) {
 	}
 	summary := regexp.MustCompile(`(?s)<summary.*?</summary>`).FindAllString(out, -1)
 	for _, s := range summary {
-		if strings.Contains(s, "diff-file-header") && !strings.Contains(s, "<label data-viewed hidden") {
-			t.Errorf("a file header lacks the hidden-until-scripted Viewed control:\n%s", s)
+		if strings.Contains(s, "<input") {
+			t.Errorf("a control inside a summary isn't announced:\n%s", s)
 		}
+	}
+	if got := strings.Count(out, "<label data-viewed hidden"); got != 2 {
+		t.Errorf("got %d hidden-until-scripted Viewed controls, want one per file", got)
 	}
 	if !strings.Contains(out, `>0 / 2 viewed<`) {
 		t.Errorf("toolbar lacks the viewed count")

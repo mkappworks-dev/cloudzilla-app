@@ -36,8 +36,8 @@ templ DiffFileHeader(f service.FileDiff) {
 // ring is what clears 3:1 against an unpressed toggle in both themes, which a fill shift alone did not.
 const DiffTogglePressed = "aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground"
 
-templ DiffHunkTable(hunks []service.DiffHunk) {
-	<div class="hl overflow-x-auto">
+templ DiffHunkTable(label string, hunks []service.DiffHunk) {
+	<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label={ label }>
 		<table class="w-full text-xs font-mono border-collapse">
 			<tbody>
 				for _, hunk := range hunks {

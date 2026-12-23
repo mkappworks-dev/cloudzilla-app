@@ -59,7 +59,7 @@
   }
   function paintViewed(f) {
     var on = !!viewed[pathOf(f)];
-    f.querySelector('.diff-viewed-box').checked = on;
+    f.parentElement.querySelector('.diff-viewed-box').checked = on;
     var path = f.querySelector('.diff-file-path');
     path.classList.toggle('text-muted-foreground', on);
     path.classList.toggle('text-foreground', !on);
@@ -73,8 +73,8 @@
     count.textContent = n + ' / ' + files.length + ' viewed';
   }
   files.forEach(function (f) {
-    var box = f.querySelector('.diff-viewed-box');
-    f.querySelector('[data-viewed]').hidden = false;
+    var box = f.parentElement.querySelector('.diff-viewed-box');
+    f.parentElement.querySelector('[data-viewed]').hidden = false;
     box.addEventListener('change', function () {
       var p = pathOf(f);
       if (box.checked) viewed[p] = true;
