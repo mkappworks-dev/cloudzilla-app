@@ -405,15 +405,11 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 		}
 	}
 	if own&convBadge == 0 {
-		comments, err := h.Services.Comment.ListByPull(ctx, pull.ID)
+		n, err := h.Services.Comment.CountConversations(ctx, pull.ID)
 		if err != nil {
-			logFail("comment list", err)
+			logFail("conversation count", err)
 		}
-		reviews, err := h.Services.PullReview.ListByPull(ctx, owner, repoName, pull.Number)
-		if err != nil {
-			logFail("review list", err)
-		}
-		c.ConvCount = conversationCount(comments, reviews)
+		c.ConversationCounts = n
 	}
 	return c
 }
@@ -433,22 +429,6 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 		}
 	}
 	return len(statuses), passed
-}
-
-// A review whose summary is among the comments counts through it.
-func conversationCount(comments []model.Comment, reviews []model.PullReview) int {
-	n := 0
-	for _, c := range comments {
-		if c.DeletedAt == nil {
-			n++
-		}
-	}
-	for _, rv := range reviews {
-		if rv.State != model.PRReviewRequested && !slices.ContainsFunc(comments, func(c model.Comment) bool { return c.SummaryOf(rv) }) {
-			n++
-		}
-	}
-	return n
 }
 
 func viewStateName(s service.FileViewState) string {

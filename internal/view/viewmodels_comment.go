@@ -1,8 +1,12 @@
 package view
 
 import (
+	"slices"
 	"strconv"
+	"strings"
+	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -18,6 +22,7 @@ type ConversationViewer struct {
 	Owner      string
 	RepoName   string
 	PullNumber int
+	PullOpen   bool
 	ThreadResolvers
 	Username string
 }
@@ -41,16 +46,72 @@ type PullConversation struct {
 	ConversationViewer
 	First   RenderedComment
 	Replies []RenderedComment
+	ConversationCardState
+}
+
+// ConversationCardState is how the answer to a request leaves its card; on a page every card starts folded.
+type ConversationCardState struct {
+	Open     bool
+	Reopened bool
 }
 
 func (c PullConversation) Resolved() bool { return c.First.ResolvedAt != nil }
 
-func (c PullConversation) DOMID() string { return "conversation-" + strconv.FormatInt(c.First.ID, 10) }
+func (c PullConversation) DOMID() string { return ConversationDOMID(c.First.ID) }
 
-func (c PullConversation) ItemDOMID() string { return ConversationItemDOMID(c.First.ID) }
+func ConversationDOMID(firstID int64) string {
+	return "conversation-" + strconv.FormatInt(firstID, 10)
+}
 
-func ConversationItemDOMID(firstID int64) string {
-	return "conversation-" + strconv.FormatInt(firstID, 10) + "-item"
+// ConversationList must be oldest first within General and within Code.
+type ConversationList struct {
+	General []PullConversation
+	Code    []ThreadConversation
+}
+
+func (l ConversationList) Counts() model.ConversationCounts {
+	c := model.ConversationCounts{Total: len(l.General) + len(l.Code)}
+	seen := func(at time.Time) {
+		if at.After(c.LastCommentAt) {
+			c.LastCommentAt = at
+		}
+	}
+	for _, g := range l.General {
+		if !g.Resolved() {
+			c.Unresolved++
+		}
+		for _, m := range g.Comments() {
+			if m.DeletedAt == nil {
+				seen(m.CreatedAt)
+			}
+		}
+	}
+	for _, t := range l.Code {
+		if !t.Resolved() {
+			c.Unresolved++
+			c.UnresolvedOnCode++
+		}
+		for _, m := range t.Comments {
+			seen(m.CreatedAt)
+		}
+	}
+	return c
+}
+
+// Group is newest first.
+func (l ConversationList) Group(resolved bool) ConversationList {
+	var out ConversationList
+	for _, g := range slices.Backward(l.General) {
+		if g.Resolved() == resolved {
+			out.General = append(out.General, g)
+		}
+	}
+	for _, t := range slices.Backward(l.Code) {
+		if t.Resolved() == resolved {
+			out.Code = append(out.Code, t)
+		}
+	}
+	return out
 }
 
 func (c PullConversation) Comments() []RenderedComment {
@@ -92,6 +153,19 @@ func DeleteCommentNote(author, on string, first bool, others int) string {
 		note += " Its replies stay."
 	}
 	return note
+}
+
+// openingRunes fills the two lines of a folded card, which clamps them to fit.
+const openingRunes = 240
+
+func OpeningWords(body string) string { return excerpt(body, openingRunes) }
+
+func excerpt(body string, runes int) string {
+	text := []rune(markdown.Excerpt(body))
+	if len(text) <= runes {
+		return string(text)
+	}
+	return strings.TrimRight(string(text[:runes]), " ") + "…"
 }
 
 type ReactionFragData struct {

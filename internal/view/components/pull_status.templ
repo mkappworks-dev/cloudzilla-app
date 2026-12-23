@@ -1,0 +1,157 @@
+package components
+
+import "strconv"
+
+const (
+	statusChip      = "flex w-fit h-[22px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-xs font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring "
+	statusChipPlain = "border-input bg-card text-foreground hover:bg-accent"
+	statusChipStop  = "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15"
+	statusMenuItem  = "flex items-center gap-2 rounded-xs px-2 py-1.5 hover:bg-accent focus:bg-accent focus:outline-hidden"
+)
+
+templ PullStatus(stack *StackChain, ci CIBadge, blockers []Blocker) {
+	{{ blocking := headerBlockers(blockers) }}
+	if stack != nil {
+		@stackMenu(stack)
+	}
+	@CIBadgeLabelled(ci)
+	if len(blocking) > 0 {
+		@blockedChip(blocking)
+	}
+}
+
+func PullStatusCount(stack *StackChain, ci CIBadge, blockers []Blocker) int {
+	n := 0
+	for _, shown := range []bool{stack != nil, ci.State != "", len(headerBlockers(blockers)) > 0} {
+		if shown {
+			n++
+		}
+	}
+	return n
+}
+
+// headerBlockers puts what must be fixed before what only waits. A draft is left out: the badge beside the title's line
+// says so already.
+func headerBlockers(blockers []Blocker) []Blocker {
+	var stop, wait []Blocker
+	for _, b := range blockers {
+		switch {
+		case b.Kind == BlockerDraft:
+		case b.MustFix():
+			stop = append(stop, b)
+		default:
+			wait = append(wait, b)
+		}
+	}
+	return append(stop, wait...)
+}
+
+// A <details>, not a DropdownMenu, so its links can be reached without JavaScript.
+templ statusMenu(attrs templ.Attributes, summary templ.Component) {
+	<details
+		x-data
+		x-on:click.outside="$el.open = false"
+		x-on:keydown.escape="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }"
+		class="min-w-0 max-w-full sm:relative"
+	>
+		<summary { withClass(attrs, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")... }>
+			@summary
+			<svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		<div class="absolute left-0 top-full z-50 mt-1.5 max-h-80 w-72 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-[13px] text-popover-foreground shadow-md">
+			{ children... }
+		</div>
+	</details>
+}
+
+templ stackMenu(c *StackChain) {
+	@statusMenu(templ.Attributes{"class": statusChip + statusChipPlain}, stackMenuLabel(c)) {
+		<ul aria-label="Pull requests in this stack">
+			for i := len(c.Members) - 1; i >= 0; i-- {
+				{{ m := c.Members[i] }}
+				<li>
+					if m.Number == c.Current {
+						<div class="flex items-center gap-2 rounded-xs bg-accent px-2 py-1.5" aria-current="page">
+							@stackMenuMember(m, true)
+						</div>
+					} else {
+						<a href={ pullPath(c.RepoPath, m.Number) } class={ statusMenuItem }>
+							@stackMenuMember(m, false)
+						</a>
+					}
+				</li>
+			}
+			<li class="flex items-center gap-2 px-2 py-1.5 font-mono text-xs text-muted-foreground">
+				<span class="grid w-[13px] shrink-0 place-items-center" aria-hidden="true"><span class="h-1.5 w-1.5 rounded-full bg-muted-foreground"></span></span>
+				<span class="truncate">{ c.Base }</span>
+			</li>
+		</ul>
+	}
+}
+
+templ stackMenuLabel(c *StackChain) {
+	<span class="flex text-muted-foreground">
+		@StackIcon("13")
+	</span>
+	{ c.Summary() }
+}
+
+templ stackMenuMember(m StackChainMember, current bool) {
+	@stackMemberIcon(m.Draft)
+	<span class="min-w-0">
+		<span class={ "block truncate", templ.KV("font-medium", current) }>{ m.Title }</span>
+		<span class="block text-xs text-muted-foreground">
+			<span class="font-mono">#{ strconv.Itoa(m.Number) }</span>
+			{ " · " + m.stateWord() }
+			if current {
+				{ " · This pull request" }
+			}
+		</span>
+	</span>
+}
+
+templ blockedChip(blockers []Blocker) {
+	{{ first := blockers[0] }}
+	{{ class := statusChip + statusChipPlain }}
+	if first.MustFix() {
+		{{ class = statusChip + statusChipStop }}
+	}
+	if len(blockers) == 1 {
+		<a href={ templ.SafeURL(first.Href) } class={ class } data-merge-blockers>
+			@blockerIcon(first, false)
+			<span class="truncate">Blocked: { first.Label }</span>
+		</a>
+	} else {
+		@statusMenu(templ.Attributes{"class": class, "data-merge-blockers": true}, blockedMenuLabel(blockers)) {
+			<ul aria-label="What blocks this merge">
+				for _, b := range blockers {
+					<li>
+						<a href={ templ.SafeURL(b.Href) } class={ statusMenuItem }>
+							@blockerIcon(b, true)
+							{ b.Label }
+						</a>
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+templ blockedMenuLabel(blockers []Blocker) {
+	@blockerIcon(blockers[0], false)
+	<span class="truncate">Blocked: { blockers[0].Label }</span>
+	<span class="font-mono" aria-hidden="true">+{ strconv.Itoa(len(blockers) - 1) }</span>
+	<span class="sr-only">and { strconv.Itoa(len(blockers) - 1) } more</span>
+}
+
+// toned colours the icon of something that must be fixed; on the red button it takes the button's own colour.
+templ blockerIcon(b Blocker, toned bool) {
+	<svg class={ "shrink-0", templ.KV("text-destructive", b.MustFix() && toned), templ.KV("text-muted-foreground", !b.MustFix()) } width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+		<circle cx="12" cy="12" r="9"></circle>
+		if b.MustFix() {
+			<path d="M15 9l-6 6M9 9l6 6"></path>
+		} else {
+			<path d="M12 7v5l3 2"></path>
+		}
+	</svg>
+}

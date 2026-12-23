@@ -129,8 +129,8 @@ func createReviewSummary(ctx context.Context, db queryRower, r *model.PullReview
 	return &c, nil
 }
 
-// sameSummary matches comment c to the review v it summarizes while v still stands. Must agree with
-// model.Comment.SummaryOf.
+// sameSummary matches comment c to the review v it summarizes while v still stands: a later review
+// by the same person keeps the row's ID and moves its date.
 const sameSummary = `v.id = c.review_id AND COALESCE(v.submitted_at, v.created_at) = c.created_at`
 
 // Update also keeps pull_reviews.body in step when the comment is a review's current summary.
@@ -159,6 +159,33 @@ func (s *CommentStore) ListByPull(ctx context.Context, pullID int64) ([]model.Co
 // ListConversationsByPull also returns the deleted comments that replies still hang from.
 func (s *CommentStore) ListConversationsByPull(ctx context.Context, pullID int64) ([]model.Comment, error) {
 	return s.list(ctx, `WHERE c.pull_id = $1 ORDER BY c.created_at ASC, c.id`, pullID)
+}
+
+// CountConversations leaves out threads that hold only pending comments, whoever wrote them.
+func (s *CommentStore) CountConversations(ctx context.Context, pullID int64) (model.ConversationCounts, error) {
+	var c model.ConversationCounts
+	var last sql.NullTime
+	err := s.db.QueryRowContext(ctx, `
+		WITH general AS (
+			SELECT COUNT(*) FILTER (WHERE parent_id IS NULL) AS total,
+				COUNT(*) FILTER (WHERE parent_id IS NULL AND resolved_at IS NULL) AS unresolved,
+				MAX(created_at) FILTER (WHERE deleted_at IS NULL) AS last
+			FROM comments WHERE pull_id = $1
+		), code AS (
+			SELECT COUNT(DISTINCT t.id) AS total,
+				COUNT(DISTINCT t.id) FILTER (WHERE t.resolved_at IS NULL) AS unresolved,
+				MAX(c.created_at) AS last
+			FROM pull_review_threads t
+			JOIN pull_line_comments c ON c.thread_id = t.id AND c.pending_review_id IS NULL
+			WHERE t.pull_id = $1
+		)
+		SELECT general.total + code.total, general.unresolved + code.unresolved, code.unresolved, GREATEST(general.last, code.last)
+		FROM general, code`, pullID).Scan(&c.Total, &c.Unresolved, &c.UnresolvedOnCode, &last)
+	if err != nil {
+		return c, fmt.Errorf("count conversations: %w", err)
+	}
+	c.LastCommentAt = last.Time
+	return c, nil
 }
 
 func (s *CommentStore) ListConversation(ctx context.Context, id int64) ([]model.Comment, error) {

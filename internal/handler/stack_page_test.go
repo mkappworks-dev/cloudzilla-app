@@ -54,14 +54,14 @@ func wantNotOn(t *testing.T, where, html string, absent ...string) {
 
 func TestPullPages_ShowTheStack(t *testing.T) {
 	f := newStackFixture(t)
-	const section, strip = `id="stack-heading"`, `<nav aria-label="Stack"`
+	const section, menu = `id="stack-heading"`, `aria-label="Pull requests in this stack"`
 
 	conversation := f.page(t, "/pulls/2")
-	wantOn(t, "conversation", conversation, section, "2 of 3", "Ready to merge 2 pull requests", "Squash and merge 2", "stays open and is restacked")
-	wantNotOn(t, "conversation", conversation, strip, "Update branch")
+	wantOn(t, "conversation", conversation, section, menu, "2 of 3", "Ready to merge 2 pull requests", "Squash and merge 2", "stays open and is restacked")
+	wantNotOn(t, "conversation", conversation, "Update branch")
 	for _, tab := range []string{"commits", "checks", "files"} {
 		html := f.page(t, "/pulls/2/"+tab)
-		wantOn(t, tab, html, strip, `href="`+f.path+`/pulls/1"`, `href="`+f.path+`/pulls/3"`)
+		wantOn(t, tab, html, menu, `href="`+f.path+`/pulls/1"`, `href="`+f.path+`/pulls/3"`)
 		wantNotOn(t, tab, html, section)
 	}
 	wantOn(t, "list", f.page(t, "/pulls"), "Stack: #1 ← #2 ← #3", "1/3", "2/3", "3/3")
@@ -72,7 +72,7 @@ func TestPullPages_ShowTheStack(t *testing.T) {
 	f.commit(t, "lone", "lone.txt", "x\n")
 	f.open(t, "lone", "main")
 	for _, tab := range []string{"", "/commits", "/checks", "/files"} {
-		wantNotOn(t, "unstacked"+tab, f.page(t, "/pulls/4"+tab), section, strip, "Stack merge order", "/restack")
+		wantNotOn(t, "unstacked"+tab, f.page(t, "/pulls/4"+tab), section, menu, "Stack merge order", "/restack")
 	}
 }
 

@@ -9,103 +9,227 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// The children go below the conversation, outside the part a reply or an edit swaps.
-templ ConversationItem(c view.PullConversation) {
-	<li id={ c.ItemDOMID() } class="text-[13px] text-muted-foreground">
-		if c.First.IsReviewSummary() {
-			@ReviewTimelineIcon(c.First.ReviewState)
+type conversationCardData struct {
+	ID         string
+	Label      string
+	Title      templ.Component
+	Code       bool
+	StartedAt  time.Time
+	LastAt     time.Time
+	Replies    int
+	Author     string
+	Excerpt    string
+	Resolved   bool
+	ResolvedBy string
+	Tags       templ.Component
+	FilesURL   string
+	State      view.ConversationCardState
+}
+
+// conversationCard is a <details>, so that every comment can be read without JavaScript. conversations.js sorts the
+// cards by data-kind and data-at and files them by data-resolved.
+templ conversationCard(d conversationCardData) {
+	<li
+		id={ d.ID }
+		data-conv
+		if d.Code {
+			data-kind="code"
 		} else {
-			@components.TimelineIcon(components.TimelineDefault) {
-				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-			}
+			data-kind="general"
 		}
-		<div class="flex-1 min-w-0">
-			@Conversation(c)
+		data-at={ strconv.FormatInt(d.StartedAt.UnixMicro(), 10) }
+		data-resolved?={ d.Resolved }
+	>
+		<details open?={ d.State.Open } aria-label={ d.Label } x-data="{ replying: false }" x-on:md-draft-restored="$root.open = true" class="group/thread rounded-lg border border-border bg-card">
+			<summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-2.5 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+				<svg class="shrink-0 text-muted-foreground transition-transform group-open/thread:rotate-90" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
+				<span class="flex shrink-0 text-muted-foreground">
+					if d.Code {
+						@fileIcon()
+					} else {
+						@speechIcon("13")
+					}
+				</span>
+				<span class="min-w-0 wrap-anywhere text-[13px] font-medium">
+					@d.Title
+				</span>
+				if d.Tags != nil {
+					@d.Tags
+				}
+				if d.State.Reopened {
+					@components.Badge(components.BadgeWarning) {
+						Reopened
+					}
+				}
+				<span class="ml-auto flex shrink-0 items-center gap-3 text-xs text-muted-foreground group-open/thread:not-has-[[data-stay]]:hidden max-sm:order-last max-sm:ml-0 max-sm:basis-full">
+					if d.Resolved {
+						<span data-stay>Resolved by { d.ResolvedBy }</span>
+					}
+					if d.Replies > 0 {
+						<span class="group-open/thread:hidden inline-flex items-center gap-1">
+							@speechIcon("12")
+							{ strconv.Itoa(d.Replies) }
+							<span class="sr-only">{ components.Pluralize(d.Replies, "reply", "replies") }</span>
+						</span>
+					}
+					<span class="group-open/thread:hidden"><span class="sr-only">Last comment </span><time datetime={ timefmt.ISO(d.LastAt) }>{ timefmt.DayShort(d.LastAt) }</time></span>
+					if d.FilesURL != "" {
+						<a href={ templ.SafeURL(d.FilesURL) } data-stay class="hidden shrink-0 group-open/thread:inline underline-offset-2 hover:text-foreground hover:underline">View in files</a>
+					}
+				</span>
+				<span class="group-open/thread:hidden basis-full line-clamp-2 wrap-anywhere pl-[42px] pr-[max(0px,100%-90ch)] text-[13px] text-muted-foreground max-sm:pl-0"><span class="mr-1.5 font-medium text-foreground">{ d.Author }</span> { d.Excerpt }</span>
+			</summary>
 			{ children... }
-		</div>
+		</details>
 	</li>
+}
+
+templ speechIcon(size string) {
+	<svg class="shrink-0" width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+}
+
+templ fileIcon() {
+	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+}
+
+const conversationComments = "wrap-lines [&_.prose>:not(pre)]:max-w-[85ch] flex flex-col gap-5 px-4 py-4"
+
+// The line joins a comment to the one below it.
+const conversationRow = "relative flex items-start gap-2.5 not-last:before:absolute not-last:before:left-3 not-last:before:top-8 not-last:before:-bottom-5 not-last:before:w-px not-last:before:bg-border"
+
+const conversationProse = "text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"
+
+type conversationFooterData struct {
+	view.ConversationViewer
+	// CardID is also the prefix of the footer's own ids.
+	CardID     string
+	ReplyID    string
+	CanReply   bool
+	CanResolve bool
+	Resolved   bool
+	ResolveURL string
+	Post       templ.Attributes
+	Fields     templ.Component
+}
+
+templ conversationFooter(d conversationFooterData) {
+	if d.CanReply {
+		<form
+			x-show="replying"
+			x-cloak
+			hx-target={ "#" + d.CardID }
+			hx-swap="outerHTML"
+			data-focus-after={ "#" + d.CardID + "-bar" }
+			x-on:md-draft-restored="replying = true"
+			class="border-t border-border px-4 py-3"
+			{ d.Post... }
+		>
+			@d.Fields
+			@commentBox(commentBoxData{Title: "Reply", Username: d.Username, ID: d.ReplyID, Placeholder: "Reply…"}) {
+				@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
+					Cancel
+				}
+				if d.CanResolve && !d.Resolved {
+					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "resolve", "value": "true"}) {
+						Reply and resolve
+					}
+				}
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+					Reply
+				}
+			}
+		</form>
+	}
+	if d.CanReply || d.CanResolve {
+		<div x-show="!replying" class="js-only flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+			if d.CanReply {
+				<span class="flex shrink-0 max-sm:hidden">
+					@components.Avatar(d.Username, components.AvatarSizeSM, "")
+				</span>
+				<button type="button" id={ d.CardID + "-bar" } x-on:click={ "replying = true; $nextTick(() => document.getElementById('" + d.ReplyID + "').focus())" } class="h-9 min-w-0 flex-1 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
+			}
+			if d.CanResolve {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type":      "button",
+					"id":        d.CardID + "-resolve",
+					"class":     "h-9",
+					"hx-post":   d.ResolveURL,
+					"hx-target": "#" + d.CardID,
+					"hx-swap":   "outerHTML",
+				}) {
+					@resolveIcon()
+					if d.Resolved {
+						Unresolve
+					} else {
+						Resolve
+					}
+				}
+			}
+		</div>
+	}
 }
 
 templ Conversation(c view.PullConversation) {
 	{{ replyID := c.DOMID() + "-reply" }}
-	{{ barID := c.DOMID() + "-bar" }}
-	{{ canResolve := c.CanResolve(c.First.AuthorID) }}
-	<article id={ c.DOMID() } data-activity-comment aria-label={ conversationLabel(c) } x-data="{ replying: false }" class="rounded-md border border-border bg-card">
-		if c.First.IsReviewSummary() {
-			<header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-2.5">
-				<h3 class="text-[13px] font-medium text-foreground">Review summary</h3>
-				@ReviewStateBadge(c.First.ReviewState)
-			</header>
-		}
-		if c.Resolved() {
-			<p class="flex items-center gap-1.5 border-b border-border bg-success/10 px-4 py-1.5 text-[12px] text-success">
-				@resolveIcon()
-				Resolved by { c.First.ResolvedByName }
-			</p>
-		}
-		<ul aria-label="Comments" class="wrap-lines flex flex-col gap-5 px-4 py-4">
-			for i, m := range c.Comments() {
+	{{ all := c.Comments() }}
+	{{ var tags templ.Component }}
+	if c.First.IsReviewSummary() {
+		{{ tags = ReviewStateBadge(c.First.ReviewState) }}
+	}
+	@conversationCard(conversationCardData{
+		ID:         c.DOMID(),
+		Label:      conversationLabel(c),
+		Title:      generalTitle(c),
+		StartedAt:  c.First.CreatedAt,
+		LastAt:     all[len(all)-1].CreatedAt,
+		Replies:    len(c.Replies),
+		Author:     c.First.AuthorName,
+		Excerpt:    generalExcerpt(c.First),
+		Resolved:   c.Resolved(),
+		ResolvedBy: c.First.ResolvedByName,
+		Tags:       tags,
+		State:      c.ConversationCardState,
+	}) {
+		<ul aria-label="Comments" class={ conversationComments }>
+			for i, m := range all {
 				@conversationComment(c, m, i == 0, replyID)
 			}
 		</ul>
-		if c.SignedIn() {
-			<form
-				x-show="replying"
-				x-cloak
-				hx-post={ c.APIBase() + "/comments" }
-				hx-target={ "#" + c.DOMID() }
-				hx-swap="outerHTML"
-				data-focus-after={ "#" + barID }
-				x-on:md-draft-restored="replying = true"
-				class="border-t border-border px-4 py-3"
-			>
-				<input type="hidden" name="parent_id" value={ strconv.FormatInt(c.First.ID, 10) }/>
-				@commentBox(commentBoxData{Title: "Reply", Username: c.Username, ID: replyID, Placeholder: "Reply…"}) {
-					@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
-						Cancel
-					}
-					if canResolve && !c.Resolved() {
-						@replyAndResolveButton()
-					}
-					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-						Reply
-					}
-				}
-			</form>
-			<div x-show="!replying" class="js-only flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-				<span class="flex shrink-0 max-sm:hidden">
-					@components.Avatar(c.Username, components.AvatarSizeSM, "")
-				</span>
-				@replyBar(barID, replyID)
-				if canResolve {
-					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-						"type":      "button",
-						"id":        c.DOMID() + "-resolve",
-						"hx-post":   c.APIBase() + "/comments/" + strconv.FormatInt(c.First.ID, 10) + "/" + resolveVerb(c.Resolved()),
-						"hx-target": "#" + c.DOMID(),
-						"hx-swap":   "outerHTML",
-					}) {
-						@resolveIcon()
-						if c.Resolved() {
-							Unresolve
-						} else {
-							Resolve
-						}
-					}
-				}
-			</div>
-		}
-	</article>
+		@conversationFooter(conversationFooterData{
+			ConversationViewer: c.ConversationViewer,
+			CardID:             c.DOMID(),
+			ReplyID:            replyID,
+			CanReply:           c.SignedIn(),
+			CanResolve:         c.CanResolve(c.First.AuthorID),
+			Resolved:           c.Resolved(),
+			ResolveURL:         c.APIBase() + "/comments/" + strconv.FormatInt(c.First.ID, 10) + "/" + resolveVerb(c.Resolved()),
+			Post:               templ.Attributes{"hx-post": c.APIBase() + "/comments"},
+			Fields:             hiddenField("parent_id", strconv.FormatInt(c.First.ID, 10)),
+		})
+	}
+}
+
+templ generalTitle(c view.PullConversation) {
+	if c.First.IsReviewSummary() {
+		Review summary
+	} else {
+		General comment
+	}
+}
+
+func generalExcerpt(c view.RenderedComment) string {
+	if c.DeletedAt != nil {
+		return "This comment was deleted."
+	}
+	return view.OpeningWords(c.Body)
+}
+
+templ hiddenField(name, value string) {
+	<input type="hidden" name={ name } value={ value }/>
 }
 
 templ resolveIcon() {
 	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
-}
-
-templ replyAndResolveButton() {
-	@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "resolve", "value": "true"}) {
-		Reply and resolve
-	}
 }
 
 func resolveVerb(resolved bool) string {
@@ -122,13 +246,9 @@ func conversationLabel(c view.PullConversation) string {
 	return "Conversation started by " + c.First.AuthorName
 }
 
-templ replyBar(id, editorID string) {
-	<button type="button" id={ id } x-on:click={ "replying = true; $nextTick(() => document.getElementById('" + editorID + "').focus())" } class="js-only h-9 min-w-0 flex-1 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
-}
-
 templ conversationComment(c view.PullConversation, m view.RenderedComment, first bool, replyID string) {
 	{{ id := strconv.FormatInt(m.ID, 10) }}
-	<li id={ "comment-" + id } x-data="{ editing: false }" class="relative flex items-start gap-2.5 not-last:before:absolute not-last:before:left-3 not-last:before:top-8 not-last:before:-bottom-5 not-last:before:w-px not-last:before:bg-border">
+	<li id={ "comment-" + id } data-deleted?={ m.DeletedAt != nil } x-data="{ editing: false }" class={ conversationRow }>
 		<span class="mt-0.5 flex shrink-0">
 			@components.Avatar(m.AuthorName, components.AvatarSizeSM, "")
 		</span>
@@ -150,7 +270,7 @@ templ conversationComment(c view.PullConversation, m view.RenderedComment, first
 						@editCommentBox("comment-edit-"+id, c.Username, m.Body)
 					</form>
 				}
-				<div x-show="!editing" class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">
+				<div x-show="!editing" class={ conversationProse }>
 					@templ.Raw(m.BodyHTML)
 				</div>
 			}

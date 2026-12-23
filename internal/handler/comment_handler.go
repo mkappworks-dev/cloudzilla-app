@@ -259,16 +259,16 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	if hxRequest {
 		if comment.ParentID != nil {
 			if req.Resolve {
-				toast(w, "success", "Conversation resolved")
+				toast(w, "success", movedToResolved)
 			} else {
 				toast(w, "success", "Reply posted")
 			}
-			h.renderPullConversation(w, r, repo, pull, comment.ID)
+			h.renderPullConversation(w, r, repo, pull, comment.ID, view.ConversationCardState{Open: !req.Resolve})
 			return
 		}
 		toast(w, "success", "Comment added")
-		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.ConversationItem(view.PullConversation{
-			ConversationViewer: h.conversationViewer(r, repo, pull),
+		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Conversation(view.PullConversation{
+			ConversationViewer: conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
 			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
 		}))
 		return
@@ -338,9 +338,9 @@ func (h *Handler) setConversationResolved(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	message := "Conversation reopened"
+	message := movedToUnresolved
 	if resolved {
-		message = "Conversation resolved"
+		message = movedToResolved
 		err = h.Services.Comment.Resolve(r.Context(), id, claims.UserID, claims.Username)
 	} else {
 		err = h.Services.Comment.Unresolve(r.Context(), id)
@@ -353,7 +353,7 @@ func (h *Handler) setConversationResolved(w http.ResponseWriter, r *http.Request
 
 	if r.Header.Get("HX-Request") == "true" {
 		toast(w, "success", message)
-		h.renderPullConversation(w, r, repo, pull, id)
+		h.renderPullConversation(w, r, repo, pull, id, view.ConversationCardState{Open: !resolved, Reopened: !resolved})
 		return
 	}
 	updated, err := h.Services.Comment.PullConversation(r.Context(), pull.ID, id)
@@ -364,16 +364,23 @@ func (h *Handler) setConversationResolved(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, updated)
 }
 
-func (h *Handler) conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest) view.ConversationViewer {
-	who := view.ConversationViewer{Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, ThreadResolvers: view.ThreadResolvers{PullAuthorID: pull.AuthorID}}
+const (
+	movedToResolved   = "Moved to Resolved"
+	movedToUnresolved = "Moved to Unresolved"
+)
+
+func conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest, canWrite bool) view.ConversationViewer {
+	who := view.ConversationViewer{
+		Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, PullOpen: pull.State == model.PRStateOpen,
+		ThreadResolvers: view.ThreadResolvers{PullAuthorID: pull.AuthorID, CanWrite: canWrite},
+	}
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		who.ViewerID, who.Username = claims.UserID, claims.Username
-		who.CanWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 	return who
 }
 
-func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, commentID int64) {
+func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, commentID int64, state view.ConversationCardState) {
 	comments, err := h.Services.Comment.ListConversation(r.Context(), commentID)
 	if err != nil || len(comments) == 0 {
 		slog.Error("render pull conversation failed", "owner", repo.OwnerName, "repo", repo.Name, "comment_id", commentID, "error", err)
@@ -385,8 +392,9 @@ func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request,
 	for i, c := range comments {
 		rendered[i] = view.RenderedComment{Comment: c, BodyHTML: render(c.Body)}
 	}
-	conversations := view.PullConversations(rendered, h.conversationViewer(r, repo, pull))
-	h.render(w, h.withAvatars(r, commentAuthors(rendered)...), fragments.Conversation(conversations[0]))
+	conversation := view.PullConversations(rendered, conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
+	conversation.ConversationCardState = state
+	h.render(w, h.withAvatars(r, commentAuthors(rendered)...), fragments.Conversation(conversation))
 }
 
 func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
@@ -447,7 +455,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("HX-Request") == "true" {
 		if pull != nil {
 			toast(w, "success", "Comment saved")
-			h.renderPullConversation(w, r, repo, pull, comment.ID)
+			h.renderPullConversation(w, r, repo, pull, comment.ID, view.ConversationCardState{Open: true})
 			return
 		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
@@ -509,12 +517,12 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 			conversation = *existing.ParentID
 		}
 		if conversationGone {
-			w.Header().Set("HX-Retarget", "#"+view.ConversationItemDOMID(conversation))
+			w.Header().Set("HX-Retarget", "#"+view.ConversationDOMID(conversation))
 			w.Header().Set("HX-Reswap", "delete")
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		h.renderPullConversation(w, r, repo, pull, conversation)
+		h.renderPullConversation(w, r, repo, pull, conversation, view.ConversationCardState{Open: true})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

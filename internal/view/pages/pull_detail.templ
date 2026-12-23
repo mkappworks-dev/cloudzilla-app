@@ -2,11 +2,7 @@ package pages
 
 import (
 	"fmt"
-	"slices"
-	"sort"
 	"strconv"
-	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -34,7 +30,7 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 		AuthorUsername: data.AuthorUsername,
 		Active:         active,
 		CanWrite:       data.CanWrite,
-		ConvCount:      data.ConvCount,
+		ConvCount:      data.ConversationCounts.Total,
 		CommitsCount:   data.CommitsCount,
 		ChecksTotal:    data.ChecksTotal,
 		ChecksPassed:   data.ChecksPassed,
@@ -54,11 +50,11 @@ templ pullDetailBody(data view.PullDetailData) {
 	{{ conversationURL := pullConversationURL(data) }}
 	// Comments used to be on this page, and a fragment never reaches the server, so an old link is forwarded here.
 	<script data-conversation={ conversationURL }>
-		if (/^#comment-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);
+		if (/^#(comment|thread)-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);
 	</script>
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
-			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
+			<article id="pr-description" x-data x-on:hashchange.window="$dispatch('follow-hash')" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
 				<header class="px-4 py-2.5 border-b border-border flex items-center gap-2">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
 					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
@@ -125,63 +121,9 @@ templ pullDetailBody(data view.PullDetailData) {
 
 		</div>
 
-		@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1 lg:row-span-2"}, pullMetaSummary(data), nil) {
-			@components.StackSection(data.Stack)
-			<aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
-				@reviewersSection(data)
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@components.AssigneeSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Assignees, data.Collaborators, data.CanWrite)
-				</section>
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@components.LabelSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Labels, data.AllLabels, data.CanWrite)
-				</section>
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
-						Owner:         data.Owner,
-						RepoName:      data.RepoName,
-						ItemNumber:    data.Pull.Number,
-						IsPull:        true,
-						Current:       data.Milestone,
-						AllMilestones: data.AllMilestones,
-						CanWrite:      data.CanWrite,
-					})
-				</section>
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@fragments.LinkedIssuesSidebar(view.LinkedIssuesSidebarData{
-						Owner:      data.Owner,
-						RepoName:   data.RepoName,
-						PullNumber: data.Pull.Number,
-						Linked:     data.LinkedIssues,
-						AllIssues:  data.LinkableIssues,
-						CanWrite:   data.CanWrite,
-					})
-				</section>
-				@participantsAndSubscription(data)
-				if data.CanWrite && data.Pull.State == model.PRStateOpen && !data.Pull.IsDraft {
-					<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
-						<button
-							type="button"
-							hx-patch={ apiBase }
-							hx-vals={ `{"is_draft":"true"}` }
-							hx-swap="none"
-							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Converted to draft'}));location.reload();}"
-							class="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground"
-						>
-							<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
-							Convert to draft
-						</button>
-						<p class="mt-1 text-xs text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
-					</section>
-				}
-			</aside>
-		}
+		@pullSidebar(data, false)
 
 		<div class="min-w-0 flex flex-col gap-3 lg:col-start-1 lg:row-start-2">
-			@reviewSummary(data, conversationURL)
 			if data.Pull.State == model.PRStateOpen {
 				@components.MergeabilityBox(data.Mergeability)
 			} else {
@@ -195,12 +137,11 @@ templ pullDetailBody(data view.PullDetailData) {
 					APIBase:      apiBase,
 				})
 			}
+			@pullActivity(data)
 		</div>
 
 	</div>
-	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
-		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull, data.PendingCount))
-	}
+	@pullReviewDialog(data)
 	@components.Dialog("close-pull-dialog") {
 		@components.DialogHeader() {
 			@components.DialogTitle("close-pull-dialog") {
@@ -226,63 +167,6 @@ templ pullDetailBody(data view.PullDetailData) {
 			</button>
 		}
 	}
-}
-
-templ reviewSummary(data view.PullDetailData, conversationURL string) {
-	<section aria-label="Reviews and comments" class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-md border border-border bg-card px-4 py-3 text-[13px]">
-		<div class="min-w-0 flex-1 basis-64">
-			<p>
-				if data.ConvCount == 0 {
-					<span class="text-muted-foreground">No comments or reviews yet</span>
-				} else {
-					<span class="font-medium">{ components.Count(data.ConvCount, "comment or review", "comments and reviews") }</span>
-				}
-				if data.Pull.State == model.PRStateOpen && data.Mergeability.UnresolvedThreads > 0 {
-					<span class="text-warning">{ " · " + strconv.Itoa(data.Mergeability.UnresolvedThreads) + " unresolved" }</span>
-				}
-				if name, at := lastComment(data); name != "" {
-					<span class="max-sm:block text-muted-foreground"><span class="max-sm:hidden">{ " · " }</span>last from { name }, <time datetime={ timefmt.ISO(at) }>{ timefmt.Date(at) }</time></span>
-				}
-			</p>
-			if note := reviewNote(data); note != "" {
-				<p class="mt-0.5 text-muted-foreground">{ note }</p>
-			}
-		</div>
-		<div class="flex flex-wrap items-center gap-2 *:whitespace-nowrap max-sm:w-full max-sm:*:flex-1">
-			<a href={ templ.SafeURL(conversationURL) } class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View conversation</a>
-			if canSubmitReview(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
-				@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-					{ components.ReviewButtonLabel(data.PendingCount) }
-					@components.ReviewCount(data.PendingCount)
-				}
-			}
-		</div>
-	</section>
-}
-
-func reviewNote(data view.PullDetailData) string {
-	if data.PendingCount > 0 {
-		return "You have a pending review that only you can see. Finish it to publish your comments."
-	}
-	if !canReviewPull(data.BasePage, data.CanWrite, data.Pull) {
-		return ""
-	}
-	author := isPullAuthor(data.BasePage, data.Pull)
-	var waiting []string
-	for _, r := range data.Reviews {
-		if r.State != model.PRReviewRequested {
-			continue
-		}
-		if !author && r.AuthorID == data.CurrentUser.UserID {
-			return "Your review was requested on this pull request."
-		}
-		waiting = append(waiting, "@"+r.AuthorName)
-	}
-	if !author || len(waiting) == 0 {
-		return ""
-	}
-	return "Waiting on " + strings.Join(waiting, ", ") + " to review."
 }
 
 func isPullAuthor(base view.BasePage, pull model.PullRequest) bool {
@@ -313,362 +197,6 @@ func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullReq
 	}
 }
 
-templ sidebarPlusIcon() {
-	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
-}
-
-func teamRequested(reqs []model.PullTeamReview, slug string) bool {
-	for _, r := range reqs {
-		if r.Slug == slug {
-			return true
-		}
-	}
-	return false
-}
-
-func reviewerRequested(reviews []model.PullReview, username string) bool {
-	for _, rv := range reviews {
-		if rv.AuthorName == username && rv.State == model.PRReviewRequested {
-			return true
-		}
-	}
-	return false
-}
-
-// reviewTimelineEntry is a review without a summary; one with a summary is a conversation.
-templ reviewTimelineEntry(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
-	@components.TimelineItem() {
-		@fragments.ReviewTimelineIcon(rev.State)
-		<div class="flex-1 min-w-0" data-activity-comment?={ len(threads) > 0 }>
-			<p class="text-sm flex items-center gap-1.5 flex-wrap">
-				<a href={ templ.SafeURL("/" + rev.AuthorName) } class="font-medium text-foreground hover:text-primary">{ rev.AuthorName }</a>
-				@fragments.ReviewStateBadge(rev.State)
-				<time class="text-muted-foreground text-xs" datetime={ timefmt.ISO(rev.Date()) }>{ timefmt.Date(rev.Date()) }</time>
-			</p>
-			@reviewDetails(rev, threads, owner, repo, pullNumber)
-		</div>
-	}
-}
-
-templ reviewDetails(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
-	if len(threads) > 0 {
-		@reviewThreadList(threads, owner, repo, pullNumber)
-	}
-	if rev.State == model.PRReviewDismissed {
-		<p class="mt-1.5 text-[12px] text-muted-foreground">
-			Dismissed by <a href={ templ.SafeURL("/" + rev.DismissedBy) } class="font-medium text-foreground hover:underline">{ rev.DismissedBy }</a>:
-			<span class="text-foreground">{ rev.DismissedReason }</span>
-		</p>
-	}
-}
-
-templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
-	<details class="group/threads mt-1.5 rounded-md border border-border bg-card overflow-hidden">
-		<summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[12.5px] text-muted-foreground [&::-webkit-details-marker]:hidden hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-			<span class="flex-1">{ reviewThreadsLabel(threads) }</span>
-			<svg class="shrink-0 transition-transform group-open/threads:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
-		</summary>
-		<ul aria-label="Threads from this review" class="border-t border-border flex flex-col divide-y divide-border">
-			for _, t := range threads {
-				<li>
-					<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-						<span class="flex items-center gap-2 min-w-0">
-							<span class="min-w-0 flex-1 text-[12px] text-foreground">
-								@components.PathLine(t.Path, t.Lines)
-							</span>
-							if t.Resolved {
-								@components.Badge(components.BadgeSuccess) {
-									Resolved
-								}
-							}
-							if t.Outdated {
-								@components.Badge(components.BadgeNeutral) {
-									Outdated
-								}
-							}
-						</span>
-						<span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0">
-							<span class="line-clamp-2 sm:line-clamp-1 wrap-anywhere min-w-0 sm:flex-1">{ t.Excerpt }</span>
-							<span class="shrink-0 text-xs">{ replyCountLabel(t.Replies) }</span>
-						</span>
-					</a>
-				</li>
-			}
-		</ul>
-	</details>
-}
-
-func threadFilesURL(owner, repo string, pullNumber int, threadID int64) string {
-	return fmt.Sprintf("/%s/%s/pulls/%d/files#thread-%d", owner, repo, pullNumber, threadID)
-}
-
-func replyCountLabel(n int) string {
-	switch n {
-	case 0:
-		return "No replies"
-	case 1:
-		return "1 reply"
-	}
-	return strconv.Itoa(n) + " replies"
-}
-
-// stackEventEntry words the events a Stack makes; repoPath is "/owner/repo".
-templ stackEventEntry(ev model.PullEvent, repoPath string) {
-	{{ d := ev.StackDetail() }}
-	@components.TimelineItem() {
-		if ev.Type == model.PullEventNeedsRestack {
-			@components.TimelineIcon(components.TimelineWarning) {
-				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
-			}
-		} else {
-			@components.TimelineIcon(components.TimelineDefault) {
-				@stackEventIcon(ev.Type)
-			}
-		}
-		<div class="flex-1 min-w-0">
-			<p class="text-sm text-muted-foreground break-words">
-				switch ev.Type {
-					case model.PullEventStacked:
-						@eventActor(ev)
-						{ " stacked this on " }
-						@eventPull(repoPath, d.Parent)
-					case model.PullEventUnstacked:
-						{ "This left its stack" }
-					case model.PullEventBaseChanged:
-						@eventActor(ev)
-						if d.ParentMerged {
-							{ " merged " }
-						} else {
-							{ " closed " }
-						}
-						@eventPull(repoPath, d.Parent)
-						{ " and changed the base from " }
-						@eventBranch(d.From)
-						{ " to " }
-						@eventBranch(d.To)
-					case model.PullEventRestacked:
-						if d.Resolved > 0 {
-							@eventActor(ev)
-							{ " resolved conflicts in " + commitCount(d.Resolved) + " and restacked " + commitCount(d.Commits) + " onto " }
-						} else {
-							{ "Restacked " + commitCount(d.Commits) + " onto " }
-						}
-						<span class="font-mono text-foreground">{ d.Onto }</span>
-						{ " " }
-						<span class="font-mono text-xs">{ shortSHA(d.From) + " → " + shortSHA(d.To) }</span>
-						if d.ApprovalsKept {
-							{ " · approvals kept, diff unchanged" }
-						}
-					case model.PullEventNeedsRestack:
-						<span class="font-medium text-foreground">Needs restack:</span>
-						{ " it couldn't be replayed onto " }
-						<span class="font-mono text-foreground">{ d.Onto }</span>
-						{ " (" + d.Reason + ")" }
-				}
-				<time class="ml-1" datetime={ timefmt.ISO(ev.CreatedAt) }>{ timefmt.Date(ev.CreatedAt) }</time>
-			</p>
-		</div>
-	}
-}
-
-templ eventActor(ev model.PullEvent) {
-	<a href={ templ.SafeURL("/" + ev.ActorName) } class="font-medium text-foreground hover:text-primary">{ ev.ActorName }</a>
-}
-
-templ eventPull(repoPath string, number int) {
-	<a href={ templ.SafeURL(repoPath + "/pulls/" + strconv.Itoa(number)) } class="font-mono text-foreground hover:underline">{ "#" + strconv.Itoa(number) }</a>
-}
-
-templ eventBranch(name string) {
-	<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs break-all">{ name }</span>
-}
-
-templ stackEventIcon(t string) {
-	switch t {
-		case model.PullEventBaseChanged:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
-		case model.PullEventRestacked:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4v6h6"></path><path d="M3.51 15a9 9 0 102.13-9.36L1 10"></path></svg>
-		default:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
-	}
-}
-
-func commitCount(n int) string {
-	if n == 1 {
-		return "1 commit"
-	}
-	return strconv.Itoa(n) + " commits"
-}
-
-func isStackEvent(t string) bool {
-	switch t {
-	case model.PullEventStacked, model.PullEventUnstacked, model.PullEventBaseChanged, model.PullEventRestacked, model.PullEventNeedsRestack:
-		return true
-	}
-	return false
-}
-
-templ pullEventEntry(ev model.PullEvent) {
-	@components.TimelineItem() {
-		@components.TimelineIcon(pullEventVariant(ev.Type)) {
-			@pullEventIcon(ev.Type)
-		}
-		<div class="flex-1 min-w-0">
-			<p class="text-sm text-muted-foreground">
-				<a href={ templ.SafeURL("/" + ev.ActorName) } class="font-medium text-foreground hover:text-primary">{ ev.ActorName }</a>
-				{ " " + pullEventVerb(ev.Type) + " " }
-				if ev.Detail != "" {
-					switch ev.Type {
-						case model.PullEventLabeled, model.PullEventUnlabeled:
-							<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted border border-border text-foreground">{ ev.Detail }</span>
-						case model.PullEventRenamed:
-							<span class="text-foreground font-medium">{ ev.Detail }</span>
-						case model.PullEventHeadDeleted, model.PullEventHeadRestored:
-							<span class="font-mono text-foreground">{ ev.Detail }</span>
-							{ " branch" }
-						case model.PullEventMerged:
-							<span class="text-foreground font-medium">{ mergedCommitsLabel(ev.Detail) }</span>
-						case model.PullEventAutoMergeDisabled:
-							if ev.Detail == model.AutoMergeOffMethodDisallowed {
-								{ "because its merge method is no longer allowed" }
-							} else if ev.Detail == model.AutoMergeOffStacked {
-								{ "by stacking this on another pull request" }
-							}
-						default:
-							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>
-					}
-				}
-				<time class="ml-1" datetime={ timefmt.ISO(ev.CreatedAt) }>{ timefmt.Date(ev.CreatedAt) }</time>
-			</p>
-		</div>
-	}
-}
-
-templ pullEventIcon(t string) {
-	switch t {
-		case model.PullEventMerged, model.PullEventAutoMergeDisabled:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
-		case model.PullEventClosed:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-		case model.PullEventReopened:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-		case model.PullEventLabeled, model.PullEventUnlabeled:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-		case model.PullEventAssigned, model.PullEventUnassigned:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-		default:
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-	}
-}
-
-func pullEventVariant(t string) components.TimelineVariant {
-	switch t {
-	case model.PullEventMerged:
-		return components.TimelineDone
-	case model.PullEventClosed:
-		return components.TimelineDestructive
-	case model.PullEventReopened, model.PullEventReadied:
-		return components.TimelineSuccess
-	default:
-		return components.TimelineDefault
-	}
-}
-
-func pullEventVerb(t string) string {
-	switch t {
-	case model.PullEventRenamed:
-		return "changed the title to"
-	case model.PullEventDescribed:
-		return "edited the description"
-	case model.PullEventLabeled:
-		return "added the label"
-	case model.PullEventUnlabeled:
-		return "removed the label"
-	case model.PullEventAssigned:
-		return "assigned"
-	case model.PullEventUnassigned:
-		return "unassigned"
-	case model.PullEventMerged:
-		return "merged this pull request"
-	case model.PullEventClosed:
-		return "closed this pull request"
-	case model.PullEventReopened:
-		return "reopened this pull request"
-	case model.PullEventReadied:
-		return "marked this ready for review"
-	case model.PullEventDrafted:
-		return "converted this to a draft"
-	case model.PullEventHeadDeleted:
-		return "deleted the"
-	case model.PullEventHeadRestored:
-		return "restored the"
-	case model.PullEventAutoMergeDisabled:
-		return "turned off auto-merge"
-	default:
-		return "updated this"
-	}
-}
-
-// One field besides When is set, except that a conversation started by the summary of a review that still stands carries
-// that review.
-type prTimelineEvent struct {
-	When         time.Time
-	Conversation *view.PullConversation
-	Review       *model.PullReview
-	Event        *model.PullEvent
-}
-
-func prTimelineEvents(conversations []view.PullConversation, reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
-	events := make([]prTimelineEvent, 0, len(conversations)+len(reviews)+len(pullEvents))
-	summarized := map[int64]bool{}
-	for i := range conversations {
-		c := &conversations[i]
-		ev := prTimelineEvent{When: c.First.CreatedAt, Conversation: c}
-		if r := slices.IndexFunc(reviews, c.First.SummaryOf); r >= 0 {
-			ev.Review = &reviews[r]
-			summarized[ev.Review.ID] = true
-		}
-		events = append(events, ev)
-	}
-	for i := range reviews {
-		if reviews[i].State == model.PRReviewRequested || summarized[reviews[i].ID] {
-			continue
-		}
-		events = append(events, prTimelineEvent{When: reviews[i].Date(), Review: &reviews[i]})
-	}
-	for i := range pullEvents {
-		events = append(events, prTimelineEvent{When: pullEvents[i].CreatedAt, Event: &pullEvents[i]})
-	}
-	sort.SliceStable(events, func(i, j int) bool { return events[i].When.Before(events[j].When) })
-	slices.Reverse(events)
-	return events
-}
-
-func reviewersList(reviews []model.PullReview) []model.PullReview {
-	idx := map[string]int{}
-	out := make([]model.PullReview, 0, len(reviews))
-	for _, r := range reviews {
-		if i, ok := idx[r.AuthorName]; ok {
-			out[i] = r
-			continue
-		}
-		idx[r.AuthorName] = len(out)
-		out = append(out, r)
-	}
-	return out
-}
-
-func submittedReviews(reviews []model.PullReview) []model.PullReview {
-	out := make([]model.PullReview, 0, len(reviews))
-	for _, r := range reviews {
-		if r.State != model.PRReviewRequested {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
 func prAuthor(data view.PullDetailData) string {
 	if data.AuthorUsername != "" {
 		return data.AuthorUsername
@@ -676,57 +204,14 @@ func prAuthor(data view.PullDetailData) string {
 	return data.Pull.AuthorName
 }
 
-func participantsNoun(n int) string {
-	if n == 1 {
-		return "participant"
-	}
-	return "participants"
-}
-
-// Older events store no commit count.
-func mergedCommitsLabel(detail string) string {
-	n, err := strconv.Atoi(detail)
-	if err != nil || n < 1 {
-		return ""
-	}
-	return "(" + components.Count(n, "commit", "commits") + ")"
-}
-
 func pullConversationURL(data view.PullDetailData) string {
 	return fmt.Sprintf("/%s/%s/pulls/%d/conversation", data.Owner, data.RepoName, data.Pull.Number)
-}
-
-func reviewThreadsLabel(threads []view.ReviewThreadItem) string {
-	label := components.Count(len(threads), "conversation", "conversations")
-	open := 0
-	for _, t := range threads {
-		if !t.Resolved {
-			open++
-		}
-	}
-	if open == 0 {
-		return label + ", " + components.Pluralize(len(threads), "resolved", "all resolved")
-	}
-	return label + ", " + strconv.Itoa(open) + " unresolved"
-}
-
-func lastComment(data view.PullDetailData) (name string, at time.Time) {
-	for _, c := range data.Comments {
-		if c.DeletedAt == nil && c.CreatedAt.After(at) {
-			name, at = c.AuthorName, c.CreatedAt
-		}
-	}
-	for _, r := range submittedReviews(data.Reviews) {
-		if t := r.Date(); t.After(at) {
-			name, at = r.AuthorName, t
-		}
-	}
-	return name, at
 }
 
 templ descriptionFoldScript() {
 	<script>
 		(function () {
+			var card = document.getElementById('pr-description');
 			var prose = document.getElementById('desc-prose');
 			var fade = document.getElementById('desc-fade');
 			var more = document.getElementById('desc-more');
@@ -745,12 +230,13 @@ templ descriptionFoldScript() {
 			function expand() { if (!expanded) { expanded = true; fold(); } }
 			more.addEventListener('click', function () { expanded = !expanded; fold(); });
 			prose.addEventListener('focusin', expand);
-			window.addEventListener('hashchange', function () {
+			card.addEventListener('follow-hash', function () {
 				var target = document.getElementById(location.hash.slice(1));
 				if (target && prose.contains(target)) { expand(); target.scrollIntoView(); }
 			});
-			window.addEventListener('load', fold);
-			window.addEventListener('resize', fold);
+			// The folded text itself never changes size, but what is in it does: images, fonts, diagrams, a narrower window.
+			var sizes = new ResizeObserver(fold);
+			Array.from(prose.children).forEach(function (el) { sizes.observe(el); });
 			fold();
 		})();
 	</script>

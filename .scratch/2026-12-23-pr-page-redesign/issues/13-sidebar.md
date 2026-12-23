@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 12
 
 Spec: [../spec.md](../spec.md).
@@ -29,6 +29,6 @@ clear cards. Conversation shows the first card and the people.
 
 ## Acceptance criteria
 
-- [ ] Matches `pr.html` for reviewer, author and reader, with `#size=many` and a Stack of nine
-- [ ] Sections with nothing in them follow the mock for a writer and a reader
-- [ ] Tab order follows the page at every width
+- [x] Matches `pr.html` for reviewer, author and reader, with `#size=many` and a Stack of nine
+- [x] Sections with nothing in them follow the mock for a writer and a reader
+- [x] Tab order follows the page at every width

@@ -10,7 +10,7 @@ type CIBadge struct {
 
 templ CIBadgeLabelled(b CIBadge) {
 	if b.State != "" {
-		<a href={ templ.SafeURL(b.Href) } class="sm:order-last inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title={ b.Title }>
+		<a href={ templ.SafeURL(b.Href) } class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title={ b.Title }>
 			<span class="flex" aria-hidden="true">
 				@RunStatusIconSized(b.State, 15)
 			</span>

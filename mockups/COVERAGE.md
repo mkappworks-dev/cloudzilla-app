@@ -79,9 +79,9 @@ Mocks show the happy path. These real states are not drawn:
   Update branch for a note; join with `&`). `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and
   `#pr=draft&merge=conflicts` keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond
   reviews and checks (open conversations, an unverified commit, a missing code owner approval), each its own row and
-  strip entry. The `conflicts` box carries the command-line steps in three numbered steps: merge, fix, then a `git add`
-  naming every conflicting file, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting
-  for a maintainer". A dismissed review's timeline entry ("Dismissed by …: reason") has no mock.
+  entry in the header. The `conflicts` box carries the command-line steps in three numbered steps: merge, fix, then a
+  `git add` naming every conflicting file, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready,
+  waiting for a maintainer". A dismissed review's timeline entry ("Dismissed by …: reason") has no mock.
   `pr_files.html#merged=unavailable` is a merged PR whose diff was never recorded ("Diff unavailable after merge."); the
   Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
@@ -95,9 +95,6 @@ Mocks show the happy path. These real states are not drawn:
   first hunk with an "Outdated" pill and its line, in `docs/api-reference.md`; Show expands it, and it isn't counted in
   the demo's unresolved total. A thread whose line is in no hunk looks the same without the pill, and one on a file no
   longer in the diff sits above the first file.
-- **Reviews in Activity.** In `pr.html` the review-bot "Changes requested" entry folds the threads it published behind
-  "3 conversations, 2 unresolved": path and line, the first comment's opening words, the reply count and a Resolved or
-  Outdated pill, each a link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
 - **Overview and Conversation tabs.** Every pull request mock has five tabs, and `pr.html` draws the first two:
   `#tab=overview` (the default) and `#tab=conversation`. Overview runs the description, the merge box (or, on a merged
   or closed pull request, its state card), then Activity: one line per event, newest first, folded to six with "Show N
@@ -199,19 +196,18 @@ Mocks show the happy path. These real states are not drawn:
   it says that resolving updates the branch. Below `sm` Update branch and Dismiss review sit under their row's text; a
   Ready box with nothing to note stays green and has no mock.
 - **Stack and Blocked in the header.** `pull-header.js` draws both as small buttons on a status line under "wants to
-  merge": Stack, the CI status, then Blocked, in place of the app's two rows. A lone status joins the line above
-  instead; the mocks draw this for CI only (`pr.html#merge=ready`), not for a Stack or a blocker without CI. The header
-  keeps its height on every tab. "Stack 2 of 3" opens the list of pull requests, on Overview too, where the sidebar also
-  has the Stack card. One blocker is named on the button, which links to the merge box or Checks; several read "Blocked:
-  Conflicts with main +2", naming one that must be fixed before one that only waits, and open the full list. It is red
-  when something must be fixed and plain when only waiting, and a draft with nothing else wrong has none. `pr.html`
-  follows its box, and Commits and Files changed repeat the state last seen there; opened first, they show three
-  blockers, and Checks always does.
-- **Pull request tabs.** The app's filled tabs, in a box as wide as the tabs instead of between two dividers. Below `xl`
-  their icons and the added and removed line counts go. Below `sm` only the names stay, with "Files" for "Files
-  changed", and the "new" and "changed" badges become dots, so all five fit a 390px phone beside the comment button. On
-  anything narrower the row scrolls. The tabs and the comment button stick to the top of the screen while the page
-  scrolls.
+  merge": Stack, the CI status, then Blocked. A lone status joins the line above instead; the mocks draw this for CI
+  only (`pr.html#merge=ready`), not for a Stack or a blocker without CI. The header keeps its height on every tab.
+  "Stack 2 of 3" opens the list of pull requests, on Overview too, where the sidebar also has the Stack card. One
+  blocker is named on the button, which links to the merge box or Checks; several read "Blocked: Conflicts with main
+  +2", naming one that must be fixed before one that only waits, and open the full list. It is red when something must
+  be fixed and plain when only waiting, and a draft with nothing else wrong has none. `pr.html` follows its box, and
+  Commits and Files changed repeat the state last seen there; opened first, they show three blockers, and Checks always
+  does.
+- **Pull request tabs.** Filled tabs in a box as wide as the tabs. Below `xl` their icons and the added and removed line
+  counts go. Below `sm` only the names stay, with "Files" for "Files changed", and the "new" and "changed" badges become
+  dots, so all five fit a 390px phone beside the comment button. On anything narrower the row scrolls. The tabs and the
+  comment button stick to the top of the screen while the page scrolls.
 - **Repository menu on phones.** Below `sm` one button naming the current section replaces the row of repository
   sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. Without
   scripts the row stays, and scrolls sideways.

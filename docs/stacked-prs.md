@@ -143,8 +143,9 @@ and [webhook actions](./webhooks.md#pull_request-stack-actions).
 
 ## Pages
 
-Overview has a Stack section at the top of the sidebar, the other tabs a strip under the title, and the lists a "2/3"
-chip (`internal/view/components/stack.templ`, `merge_stack.templ`). All of it is absent outside a Stack.
+Every tab has a "Stack 2 of 3" button in the header that opens the list of members (`pull_status.templ`). Overview also
+has a Stack section at the top of the sidebar, and the lists a "2/3" chip (`stack.templ`, `merge_stack.templ`, all in
+`internal/view/components/`). All of it is absent outside a Stack.
 
 ## `cz stack`
 

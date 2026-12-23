@@ -2,6 +2,7 @@ package components
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -22,11 +23,32 @@ type StackChainMember struct {
 	Draft  bool
 }
 
+func (m StackChainMember) stateWord() string {
+	if m.Draft {
+		return "Draft"
+	}
+	return "Open"
+}
+
+func (c *StackChain) index() int {
+	return slices.IndexFunc(c.Members, func(m StackChainMember) bool { return m.Number == c.Current })
+}
+
 func (c *StackChain) place() string {
-	for i, m := range c.Members {
-		if m.Number == c.Current {
-			return strconv.Itoa(i+1) + " of " + strconv.Itoa(len(c.Members))
-		}
+	i := c.index()
+	if i < 0 {
+		return ""
+	}
+	return strconv.Itoa(i+1) + " of " + strconv.Itoa(len(c.Members))
+}
+
+// farSide is empty for the page's own pull request and its neighbours.
+func (c *StackChain) farSide(i int) string {
+	switch at := c.index(); {
+	case i > at+1:
+		return "above"
+	case i < at-1:
+		return "below"
 	}
 	return ""
 }
@@ -47,39 +69,80 @@ templ StackIcon(size string) {
 	<svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
 }
 
-// StackSection lists the Stack from the top down to the branch it lands on; nothing without a Stack.
+// StackSection lists the Stack from the top down to the branch it lands on; nothing without a Stack. sidebar-folds.js
+// folds the members further away than the neighbours.
 templ StackSection(c *StackChain) {
 	if c != nil {
-		<section aria-labelledby="stack-heading" class="mb-3 pb-3 border-b border-border lg:mb-6 lg:pb-6">
-			<h3 id="stack-heading" class="mb-2 text-[12px] font-medium text-muted-foreground inline-flex items-center gap-1.5">
+		<section aria-labelledby="stack-heading" class="mb-4 overflow-hidden rounded-md border border-border bg-card text-[13px]">
+			<h3 id="stack-heading" class="flex items-center gap-1.5 border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">
 				@StackIcon("13")
-				Stack · { c.place() }
+				Stack
+				<span class="ml-auto font-normal text-muted-foreground">{ c.place() }</span>
 			</h3>
-			<ol class="flex flex-col text-[13px]">
+			<ol data-stack-card class="py-1">
+				@stackMore("above")
 				for i := len(c.Members) - 1; i >= 0; i-- {
-					{{ m := c.Members[i] }}
-					<li
-						class={ "flex items-center gap-2 py-1.5 pl-2", templ.KV("bg-accent rounded-sm", m.Number == c.Current) }
-						if m.Number == c.Current {
-							aria-current="page"
-						}
-					>
-						@stackMemberIcon(m.Draft)
-						if m.Number == c.Current {
-							<span class="truncate font-medium">{ m.Title }</span>
-						} else {
-							<a href={ pullPath(c.RepoPath, m.Number) } class="truncate hover:underline">{ m.Title }</a>
-						}
-						<span class="ml-auto shrink-0 pr-1.5 font-mono text-xs text-muted-foreground">#{ strconv.Itoa(m.Number) }</span>
-					</li>
+					@stackMember(c, i)
 				}
-				<li class="flex items-center gap-2 py-1.5 pl-2 text-muted-foreground">
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><path d="M6 9v12"></path></svg>
-					<span class="truncate font-mono text-[12px]">{ c.Base }</span>
+				@stackMore("below")
+				<li class="relative flex items-center gap-2.5 px-3 py-2 text-muted-foreground">
+					<span class="relative grid h-6 w-6 shrink-0 place-items-center rounded-full border border-dashed border-border-strong bg-background"><span class="h-1.5 w-1.5 rounded-full bg-muted-foreground"></span></span>
+					<span class="truncate font-mono text-xs">{ c.Base }</span>
 				</li>
 			</ol>
 		</section>
 	}
+}
+
+const stackRow = "flex items-center gap-2.5 px-3 py-2"
+
+templ stackMember(c *StackChain, i int) {
+	{{ m := c.Members[i] }}
+	{{ here := m.Number == c.Current }}
+	<li
+		class="relative before:absolute before:left-[23px] before:top-7 before:-bottom-2 before:w-px before:bg-border"
+		if here {
+			aria-current="page"
+		}
+		if far := c.farSide(i); far != "" {
+			data-stack-far={ far }
+		}
+	>
+		if here {
+			<span class={ stackRow, "bg-accent" }>
+				@stackMemberName(m, true)
+			</span>
+		} else {
+			<a href={ pullPath(c.RepoPath, m.Number) } class={ stackRow, "hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" }>
+				@stackMemberName(m, false)
+			</a>
+		}
+	</li>
+}
+
+templ stackMemberName(m StackChainMember, here bool) {
+	<span class="relative grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card">
+		@stackMemberIcon(m.Draft)
+	</span>
+	<span class="min-w-0 flex-1">
+		<span class={ "block truncate", templ.KV("font-medium", here) }>{ m.Title }</span>
+		<span class="block text-xs text-muted-foreground">
+			<span class="font-mono">{ "#" + strconv.Itoa(m.Number) }</span>
+			{ " · " + m.stateWord() }
+			if here {
+				{ " · This pull request" }
+			}
+		</span>
+	</span>
+}
+
+templ stackMore(side string) {
+	<li data-stack-more={ side } hidden>
+		<button type="button" aria-expanded="false" class="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+			<span class="grid h-6 w-6 shrink-0 place-items-center" aria-hidden="true">⋮</span>
+			<span data-stack-more-text></span>
+		</button>
+	</li>
 }
 
 templ stackMemberIcon(draft bool) {
@@ -87,35 +150,6 @@ templ stackMemberIcon(draft bool) {
 		<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-muted-foreground" role="img" aria-label="Draft"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
 	} else {
 		<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" role="img" aria-label="Open"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354z"></path></svg>
-	}
-}
-
-// StackStrip is the chain on one line, from the branch it lands on up; nothing without a Stack.
-templ StackStrip(c *StackChain) {
-	if c != nil {
-		<nav aria-label="Stack" class="mt-3 flex flex-wrap items-center gap-1.5 text-[12px]">
-			<span class="mr-1 inline-flex items-center gap-1.5 text-muted-foreground">
-				@StackIcon("13")
-				Stack
-			</span>
-			<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm">{ c.Base }</span>
-			for _, m := range c.Members {
-				<span class="inline-flex min-w-0 max-w-full items-center gap-1.5">
-					<span class="text-muted-foreground" aria-hidden="true">←</span>
-					if m.Number == c.Current {
-						<span aria-current="page" class={ BadgeClass(BadgeOutline) }><span class="font-mono">#{ strconv.Itoa(m.Number) }</span> This pull request</span>
-					} else {
-						<a href={ pullPath(c.RepoPath, m.Number) } { withClass(templ.Attributes{"class": "min-w-0 shrink hover:underline"}, BadgeClass(stackMemberVariant(m)))... }>
-							<span class="font-mono">#{ strconv.Itoa(m.Number) }</span>
-							<span class="truncate max-w-[16rem]">{ m.Title }</span>
-							if m.Draft {
-								<span class="shrink-0">· draft</span>
-							}
-						</a>
-					}
-				</span>
-			}
-		</nav>
 	}
 }
 
@@ -142,11 +176,4 @@ templ stackChip(p StackPlace, href templ.SafeURL) {
 			{ fmt.Sprintf("%d/%d", p.Position, len(p.Numbers)) }
 		</a>
 	}
-}
-
-func stackMemberVariant(m StackChainMember) BadgeVariant {
-	if m.Draft {
-		return BadgeNeutral
-	}
-	return BadgeSuccess
 }

@@ -53,6 +53,7 @@ export const routes = [
   { name: 'pulls label menu', path: '{repo}/pulls', open: openFilterMenu('Label') },
   { name: 'new pull', path: '{repo}/pulls/new' },
   { name: 'pull', path: '{pull}' },
+  { name: 'pull conversation', path: '{pull}/conversation' },
   { name: 'pull commits', path: '{pull}/commits' },
   { name: 'pull files', path: '{pull}/files' },
   { name: 'pull checks', path: '{pull}/checks' },

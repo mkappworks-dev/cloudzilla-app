@@ -129,10 +129,14 @@
       }
       return from;
     }
+    function outside(e) {
+      if (!wrap.contains(e.target)) hide(false);
+    }
     function show() {
       if (select.disabled) return;
       render();
       list.hidden = false;
+      document.addEventListener('click', outside);
       list.style.left = '0';
       list.style.right = 'auto';
       if (list.getBoundingClientRect().right > document.documentElement.clientWidth - 8) {
@@ -147,6 +151,7 @@
     }
     function hide(refocus) {
       list.hidden = true;
+      document.removeEventListener('click', outside);
       btn.setAttribute('aria-expanded', 'false');
       if (refocus) btn.focus();
     }
@@ -196,9 +201,6 @@
             if (i >= 0) setActive(i);
           }
       }
-    });
-    document.addEventListener('click', e => {
-      if (!list.hidden && !wrap.contains(e.target)) hide(false);
     });
 
     // Scripts (Alpine x-model, form resets) set the value without an event.

@@ -117,8 +117,8 @@ func TestDismissReview_OnlyRepoAdminsAndOwners(t *testing.T) {
 		t.Errorf("audit metadata = reason %q, reviewer %q", reason, reviewer)
 	}
 
-	body := requestAPI(f.app, http.MethodGet, f.path+"/pulls/1/conversation", f.owner.token).Body.String()
-	assertContains(t, body, "Dismissed by")
+	body := requestAPI(f.app, http.MethodGet, f.path+"/pulls/1", f.owner.token).Body.String()
+	assertContains(t, body, "dismissed the review by")
 	assertContains(t, body, "the author reworked it")
 }
 

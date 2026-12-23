@@ -54,15 +54,15 @@ func TestPullChrome_OpenAndOlderMergedPRsKeepTheirAuthorAndLiveCount(t *testing.
 	}
 }
 
-func TestPullChrome_BlockerStripShowsOnEveryTab(t *testing.T) {
+func TestPullChrome_BlockerShowsOnEveryTab(t *testing.T) {
 	d := PullChromeData{
 		Pull:     &model.PullRequest{Number: 4, Title: "T", State: model.PRStateOpen, BaseBranch: "main", HeadBranch: "feat"},
 		Blockers: []components.Blocker{{Kind: components.BlockerConflicts, Label: "Merge conflicts", Href: "#merge-box"}},
 	}
 	for _, tab := range []string{"overview", "conversation", "commits", "checks", "files"} {
 		d.Active = tab
-		if !strings.Contains(renderChrome(t, d), `aria-label="Merge blockers"`) {
-			t.Errorf("the %s tab lacks the blocker strip", tab)
+		if !strings.Contains(renderChrome(t, d), "Blocked: Merge conflicts") {
+			t.Errorf("the %s tab lacks the blocker", tab)
 		}
 	}
 }

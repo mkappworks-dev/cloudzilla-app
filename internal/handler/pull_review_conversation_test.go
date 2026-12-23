@@ -9,7 +9,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func TestPagePullDetail_ReviewListsItsThreadsWithoutOthersPendingComments(t *testing.T) {
+func TestPagePullDetail_ActivityLinksConversationsWithoutPendingComments(t *testing.T) {
 	f := newPendingFixture(t)
 	if rr := requestAPIBody(f.api, http.MethodPost, f.base+"/reviews", f.author.token, `{"state":"commented","body":"looks fine"}`); rr.Code != http.StatusCreated {
 		t.Fatalf("submit: %d %s", rr.Code, rr.Body.String())
@@ -18,23 +18,16 @@ func TestPagePullDetail_ReviewListsItsThreadsWithoutOthersPendingComments(t *tes
 	postComment(t, f.api, f.repo, f.writer.token, `{"path":"b.txt","line":9,"body":"WRITERSECRETTHREAD","pending":true}`, http.StatusCreated)
 
 	other := seedSignedInUser(t, testutil.OpenTestDB(t))
-	for name, token := range map[string]string{"anonymous": "", "other user": other.token} {
-		page := requestAPI(f.api, http.MethodGet, f.repo.path+"/pulls/1/conversation", token).Body.String()
-		link := fmt.Sprintf(`/pulls/1/files#thread-%d"`, f.threadID)
-		if !strings.Contains(page, link) {
-			t.Errorf("%s: the review does not link its thread (%s)", name, link)
+	for name, token := range map[string]string{"anonymous": "", "other user": other.token, "their author": f.writer.token} {
+		for _, tab := range []string{"", "/conversation"} {
+			page := requestAPI(f.api, http.MethodGet, f.repo.path+"/pulls/1"+tab, token).Body.String()
+			if strings.Contains(page, "WRITERSECRET") || strings.Contains(page, "b.txt") {
+				t.Errorf("%s: a pending comment is on tab %q", name, tab)
+			}
+			if tab == "" && !strings.Contains(page, "started 1 conversation") {
+				t.Errorf("%s: want the review to count only the conversation it published", name)
+			}
 		}
-		if !strings.Contains(page, "No replies") {
-			t.Errorf("%s: the reply count includes the pending reply", name)
-		}
-		if strings.Contains(page, "WRITERSECRET") || strings.Contains(page, "b.txt") {
-			t.Errorf("%s: another user's pending comment leaked into the page", name)
-		}
-	}
-
-	own := requestAPI(f.api, http.MethodGet, f.repo.path+"/pulls/1/conversation", f.writer.token).Body.String()
-	if strings.Contains(own, "WRITERSECRET") {
-		t.Error("a pending comment is listed under a review it was not published by")
 	}
 }
 

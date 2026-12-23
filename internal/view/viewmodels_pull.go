@@ -2,9 +2,9 @@ package view
 
 import (
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -62,13 +62,13 @@ type LinkedIssuesSidebarData struct {
 }
 
 type PullChromeCounts struct {
-	ConvCount    int
-	CommitsCount int
-	ChecksTotal  int
-	ChecksPassed int
-	FilesCount   int
-	Added        int
-	Deleted      int
+	ConversationCounts model.ConversationCounts
+	CommitsCount       int
+	ChecksTotal        int
+	ChecksPassed       int
+	FilesCount         int
+	Added              int
+	Deleted            int
 	// MergedBy and MergedCommits describe a merged PR as it merged: afterwards its commit range is empty, and the
 	// author may not be who merged it. MergedCommits is 0 for a PR merged before the count was recorded.
 	MergedBy      string
@@ -104,14 +104,13 @@ type PullDetailData struct {
 	LinkedIssues       []LinkedIssue
 	LinkableIssues     []LinkedIssue
 	ThreadSubscription ThreadSubscriptionData
-	Events             []model.PullEvent
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
 	HeadBranchAction   string
 	PendingCount       int
-	ReviewThreads      map[int64][]ReviewThreadItem
-	UnresolvedThreads  []UnresolvedThreadItem
+	Activity           []ActivityItem
+	Conversations      ConversationList
 }
 
 type PullCommitsData struct {
@@ -363,57 +362,44 @@ type PullCompareData struct {
 
 const BranchListingMessage = "The branches couldn't be loaded."
 
-type ReviewThreadItem struct {
-	ID       int64
-	Path     string
-	Lines    string
-	Excerpt  string
-	Replies  int
-	Resolved bool
-	Outdated bool
+// ThreadConversation is a conversation on code. Comments holds the published ones and is never empty.
+type ThreadConversation struct {
+	ConversationViewer
+	model.PullReviewThread
+	Comments []RenderedLineComment
+	Snippet  []service.SnippetLine
+	ConversationCardState
 }
 
-// reviewExcerptRunes fills the two lines a phone shows; the row clamps it to fit.
-const reviewExcerptRunes = 160
-
-// Both inputs must already be filtered for the viewer. Pending comments are skipped so a reply count never includes
-// unpublished ones.
-func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.PullLineComment) map[int64][]ReviewThreadItem {
-	byThread := map[int64][]model.PullLineComment{}
-	for _, c := range comments {
-		if !c.IsPending() {
-			byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
+// SetSnippet also takes the lines a suggestion replaces from the snippet: at the head, an Outdated conversation's lines
+// hold other code.
+func (t *ThreadConversation) SetSnippet(lines []service.SnippetLine) {
+	t.Snippet = lines
+	var commented []string
+	for _, l := range lines {
+		if l.Num >= t.FirstLine() {
+			commented = append(commented, l.Text)
 		}
 	}
-	out := map[int64][]ReviewThreadItem{}
-	for _, t := range threads {
-		cs := byThread[t.ID]
-		if len(cs) == 0 {
-			continue
-		}
-		item := ReviewThreadItem{
-			ID: t.ID, Path: t.Path, Lines: LinesLabel(t.StartLine, t.Line), Excerpt: reviewExcerpt(cs[0].Body),
-			Replies: len(cs) - 1, Resolved: t.Resolved(), Outdated: t.OutdatedAt != nil,
-		}
-		seen := map[int64]bool{}
-		for _, c := range cs {
-			if c.ReviewID != nil && !seen[*c.ReviewID] {
-				seen[*c.ReviewID] = true
-				out[*c.ReviewID] = append(out[*c.ReviewID], item)
-			}
+	whole := len(commented) == t.Line-t.FirstLine()+1
+	for i := range t.Comments {
+		c := &t.Comments[i]
+		switch {
+		case !c.IsSuggestion || c.AppliedAt != nil || c.DiffSide != "right":
+		case whole:
+			c.Original, c.HasOriginal = strings.Join(commented, "\n"), true
+		case t.OutdatedAt != nil:
+			c.Original, c.HasOriginal = "", false
 		}
 	}
-	return out
 }
 
-type UnresolvedThreadItem struct {
-	ReviewThreadItem
-	FirstLine  int
-	Author     string
-	CanResolve bool
-	Comments   []RenderedLineComment
-	Snippet    []service.SnippetLine
-}
+func (t ThreadConversation) Lines() string { return LinesLabel(t.StartLine, t.Line) }
+
+func (t ThreadConversation) MayResolve() bool { return t.CanResolve(t.StartedByID) }
+
+// MayReply matches the line comment endpoint, which refuses a closed pull request.
+func (t ThreadConversation) MayReply() bool { return t.SignedIn() && t.PullOpen }
 
 // Must match the rule the resolve endpoints apply (Handler.mayResolve): the thread's starter, the pull request's author and writers.
 type ThreadResolvers struct {
@@ -426,51 +412,21 @@ func (r ThreadResolvers) canResolve(startedByID int64) bool {
 	return r.ViewerID != 0 && (r.CanWrite || startedByID == r.ViewerID || r.PullAuthorID == r.ViewerID)
 }
 
-// Must list as many threads as CountUnresolved counts. Both inputs must already be filtered for the viewer.
-func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLineComment, render func([]model.PullLineComment) []RenderedLineComment, who ThreadResolvers) []UnresolvedThreadItem {
-	byThread := map[int64][]model.PullLineComment{}
-	for _, c := range comments {
-		if !c.IsPending() {
-			byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
-		}
+// ThreadConversations must count what CommentStore.CountConversations counts. Both inputs must already be filtered for
+// the viewer.
+func ThreadConversations(threads []model.PullReviewThread, comments []model.PullLineComment, render func([]model.PullLineComment) []RenderedLineComment, who ConversationViewer) []ThreadConversation {
+	published := slices.DeleteFunc(slices.Clone(comments), func(c model.PullLineComment) bool { return c.IsPending() })
+	byThread := map[int64][]RenderedLineComment{}
+	for _, c := range render(published) {
+		byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
 	}
-	var out []UnresolvedThreadItem
-	var listed []model.PullLineComment
+	var out []ThreadConversation
 	for _, t := range threads {
-		cs := byThread[t.ID]
-		if t.Resolved() || len(cs) == 0 {
-			continue
+		if cs := byThread[t.ID]; len(cs) > 0 {
+			out = append(out, ThreadConversation{ConversationViewer: who, PullReviewThread: t, Comments: cs})
 		}
-		out = append(out, UnresolvedThreadItem{
-			ReviewThreadItem: ReviewThreadItem{
-				ID: t.ID, Path: t.Path, Lines: LinesLabel(t.StartLine, t.Line), Excerpt: reviewExcerpt(cs[0].Body),
-				Replies: len(cs) - 1, Outdated: t.OutdatedAt != nil,
-			},
-			FirstLine:  t.FirstLine(),
-			Author:     cs[0].AuthorName,
-			CanResolve: who.canResolve(t.StartedByID),
-		})
-		listed = append(listed, cs...)
-	}
-	rendered := map[int64][]RenderedLineComment{}
-	for _, c := range render(listed) {
-		rendered[c.ThreadID] = append(rendered[c.ThreadID], c)
-	}
-	for i := range out {
-		out[i].Comments = rendered[out[i].ID]
 	}
 	return out
-}
-
-func reviewExcerpt(body string) string {
-	text := strings.Join(strings.Fields(service.WithoutSuggestion(body)), " ")
-	if text == "" {
-		return "Suggested change"
-	}
-	if utf8.RuneCountInString(text) <= reviewExcerptRunes {
-		return text
-	}
-	return string([]rune(text)[:reviewExcerptRunes]) + "…"
 }
 
 const DiffExpandStep = 20

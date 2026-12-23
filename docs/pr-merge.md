@@ -232,11 +232,10 @@ fire as for any web commit. Only the default branch is synced.
 
 ## The PR page's merge box
 
-The PR page is two tabs. **Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then one row that
-counts the comments and reviews and holds View conversation and Review changes, then the merge box. **Conversation**
-(`/pulls/{n}/conversation`) holds the unresolved conversations, then Activity: the comment box and the timeline, newest
-first, with a filter and an order menu that run in the browser. Links to a comment point at Conversation; Overview
-forwards an old `#comment-N` link with a script, since a fragment never reaches the server. `pagePull` serves both.
+**Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then the merge box, then
+[Activity](#activity). **Conversation** (`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab) and
+the comment box. Both have the [sidebar](#the-sidebar). Links to a comment point at Conversation; Overview forwards an
+old `#comment-N` link with a script, since a fragment never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
@@ -275,25 +274,35 @@ without being required get their own, linked to the Checks tab and ending "Not r
 are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
 it.
 
-**Blocker strip.** Every PR tab shows a "Blocked" row under the "wants to merge" line, one link per blocker, so the
-header is the same height on all of them. `Handler.loadMergeInputs` reads everything the box depends on (draft,
-`Mergeability`, standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. Overview
-renders the box from it; the Commits, Checks and Files tabs call `loadMergeInputs` through `pullBlockers`.
-`components.MergeBlockers` maps those inputs to the ordered list, so the strip's first item is always the box's state:
+**Status line.** Every PR tab shows one line under "wants to merge" (`components.PullStatus`): the Stack button, the CI
+status, then **Blocked**, so the header is the same height on all of them. When only one of the three is there, it joins
+the line above. Blocked names the only blocker and links to it; with several it reads "Blocked: Conflicts with main +2"
+and opens the list. Both buttons are `<details>`, so they open without JavaScript.
 
-| Order | Blocker           | Label                               | Links to                     |
-| ----- | ----------------- | ----------------------------------- | ---------------------------- |
-| 1     | Draft             | "Draft" (nothing else is listed)    | the merge box (`#merge-box`) |
-| 2     | Conflicts         | "Conflicts with main"               | the merge box                |
-| 3     | Changes requested | "ada requested changes" (all names) | the merge box                |
-| 4     | Failing checks    | "2 failing checks"                  | the Checks tab               |
-| 5     | Review required   | "1 of 2 approvals"                  | the merge box                |
-| 6     | Waiting on checks | "Waiting on 2 checks" (not yet run) | the Checks tab               |
+`Handler.loadMergeInputs` reads everything the merge box depends on (draft, `Mergeability`, standing requests for
+changes, required review and check counts) into a `MergeabilityBoxData`. Overview and Conversation render the header
+from it; the Commits, Checks and Files tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers`
+maps those inputs to a list whose first item is always the box's state. The header then drops Draft, which the badge
+beside it already says, and moves what must be fixed (red) before what only waits (plain):
 
-Nothing renders for a pull request that is up to date, ready, merged or closed, or when `Mergeability` failed and
-nothing else blocks. In that unavailable case the box shows "unavailable" while the strip still lists the non-git
-blockers. The strip is the same for every viewer who can read the pull request. `CodeService.Mergeability` is memoized
-per (repository, base tip, head tip), so the extra tabs pay for the merge check once per push, not once per page load.
+| Blocker           | Label                                                        | Fix or wait | Links to                     |
+| ----------------- | ------------------------------------------------------------ | ----------- | ---------------------------- |
+| Needs restack     | "Needs restack"                                              | fix         | the merge box (`#merge-box`) |
+| Conflicts         | "Conflicts with main"                                        | fix         | the merge box                |
+| Changes requested | "ada requested changes" (two names, then "ada and 2 others") | fix         | the merge box                |
+| Failing checks    | "2 failing checks"                                           | fix         | the Checks tab               |
+| Review required   | "1 of 2 approvals"                                           | wait        | the merge box                |
+| Waiting on checks | "Waiting on 2 checks" (not yet run)                          | wait        | the Checks tab               |
+| A protection rule | its own label, see "Rules beyond reviews and checks"         | wait        | the merge box                |
+| A member below    | "#340 below can't merge"                                     | wait        | the merge box                |
+
+No blocker shows for a pull request that is up to date, ready, merged or closed, or when `Mergeability` failed and
+nothing else blocks. In that unavailable case the box shows "unavailable" while the header still names the non-git
+blockers. They are the same for every viewer who can read the pull request. `CodeService.Mergeability` is memoized per
+(repository, base tip, head tip), so the extra tabs pay for the merge check once per push, not once per page load.
+
+**Tabs.** The tab row sticks to the top of the screen. `html:has([data-pull-tabs])` in `tailwind/input.css` sets the
+scroll padding that keeps a linked thread, comment or file below it; anything else that sticks starts at `top-16`.
 
 **Viewers without write access** see "Ready, waiting for a maintainer" in a neutral header where a writer sees "Ready to
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
@@ -330,10 +339,10 @@ effects (`PushService.AfterWebCommit`) and needs `repo:write` on a token.
 Dismiss review beside each. A writer cannot, since writers can merge and would clear the check on themselves. The
 dialog's reason is required (at most 500 characters). `PullReviewService.Dismiss` turns a `changes_requested` review
 into `dismissed` (migration 121, with `dismissed_by_name`, `dismissed_reason` and `dismissed_at`), which neither
-`HasChangesRequested` nor `CountApprovals` counts, so the merge unblocks and auto-merge gets a turn. The timeline keeps
-the reviewer's words and adds "Dismissed by …: reason", and the action is audited as `pull.review.dismiss` (target the
-pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be dismissed;
-approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
+`HasChangesRequested` nor `CountApprovals` counts, so the merge unblocks and auto-merge gets a turn. Activity keeps the
+request for changes and adds "dismissed the review by …: reason", and the action is audited as `pull.review.dismiss`
+(target the pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be
+dismissed; approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
 
 **Stale approvals:** a review records the head commit it was given on (`pull_reviews.commit_sha`, migration 152): the
 `head_sha` the review dialog was rendered with, or the pull request's cached head when the request names none. A branch
@@ -347,8 +356,8 @@ never counts under the flag. A `commented` review over a standing verdict keeps 
 
 **Rules beyond reviews and checks:** a branch protection rule can add four more checks, all in
 `BranchProtectionService.CheckMerge`, which takes the merger (`MergeBy{UserID, Strategy}`; auto-merge merges as the user
-who armed it). Each has its own sentinel error and its own merge-box blocker, shown in the box and in the strip under
-the header (`BranchProtectionService.MergeBlocks` feeds both, so they can't disagree):
+who armed it). Each has its own sentinel error and its own merge-box blocker, shown in the box and in the header
+(`BranchProtectionService.MergeBlocks` feeds both, so they can't disagree):
 
 | Rule                        | Refuses while                                                                                    | Error                  | Blocker                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------ |
@@ -465,16 +474,6 @@ thread renders as one line naming the resolver, with Show to expand it.
 The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
 merging.
 
-The Conversation tab of an open pull request starts with "Unresolved conversations" (`#unresolved-threads`): every open
-thread holding a published comment the viewer can see, oldest first, as a card with its `path:line`, an Outdated pill
-where it applies, the commented line under up to three lines of context, and every comment, with Applied on a suggestion
-already committed. Up to three cards start open; with more, all start folded to an excerpt of the first comment. **View
-in files** links to `#thread-<id>` on the Files tab, a signed-in viewer can reply, and one who may resolve the thread
-(starter, author, writer) gets **Resolve**; both post the thread endpoints and reload. `CodeService.ThreadSnippets`
-reads the code from the thread's `anchor_blob`, so an Outdated thread shows the line it was written about.
-`view.UnresolvedThreads` builds the list from the same threads and comments as each review's thread list, so both follow
-the Files tab's visibility. Merged and closed pull requests don't show the section.
-
 Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
 the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
 
@@ -492,6 +491,45 @@ file no longer in the diff renders above the first file. All can still be replie
 suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is not the head's
 current blob for the path; reloading the Files tab re-anchors it.
 
+### The Conversation tab
+
+It lists every conversation, in any pull request state, under Unresolved or Resolved: general comments and review
+summaries first, then review threads. A thread that holds only pending comments is left out, for its author too, and so
+are pending replies. Each is a `<details>` (`fragments.Conversation`, `fragments.ThreadConversation`) that starts
+folded, so the page reads without JavaScript. `static/conversations.js` opens the card a `#comment-<id>` or
+`#thread-<id>` link names, sorts both groups, and after every swap files the card under its group and updates the
+counts. A comment on code shows the commented line under up to three lines of context: `CodeService.ThreadSnippets`
+reads it from the thread's `anchor_blob`, so an Outdated thread shows the line it was written about.
+
+Every action answers with the card. The thread endpoints also serve the Files tab, so a card adds `?view=conversation`
+to get itself and not a row of the diff. "Reopened" shows on the card that was just unresolved and is not stored.
+
+The tab's count is the number of conversations, resolved ones included. `CommentStore.CountConversations` counts them in
+one query for the other tabs, and must agree with `view.ConversationList.Counts`.
+
+### The sidebar
+
+It opens with "What needs a look" (`needsALook`), which stays in view from `lg` up and stays out of the folded Details
+below it: what is unresolved, then for a writer who isn't the author whether their review is up to date, compared by
+`pull_reviews.commit_sha` with the head, then pending comments and Review changes or Finish review. A reader gets the
+first row only and an author adds only the pending one. `conversations.js` rewrites the first row after an answer, so
+its wording must match `lookComments`.
+
+The Stack, Reviewers (changes requested, waiting, approved, then the rest), the metadata groups and the buttons follow
+as cards; Conversation keeps only the people and Unsubscribe. The label, assignee, milestone and subscription fragments
+are shared with issues and discussions, which have no cards, so they pick their classes by kind. `sidebar-folds.js`
+folds long lists and the far ends of a Stack, and folds again after a swap; without JavaScript every row shows.
+
+### Activity
+
+Overview ends with one line per thing that happened, newest first, "opened this pull request" last. `view.PullActivity`
+merges `pull_events` with the comments, reviews, dismissals and resolved conversations, which have no event of their
+own: a resolve is read from `resolved_at`, so a conversation unresolved since has no line. A comment shows its opening
+words and links to its card on Conversation, as do a review and a resolve; none of them is rendered as Markdown. A
+review and the comments published with it share a timestamp, which is how one person's successive reviews, one row in
+`pull_reviews`, get a line each. A new event type needs its words in `pullEventVerb` or `stackEventEntry`. The page
+folds the list to six lines behind "Show N older"; without JavaScript every line shows.
+
 ### Comments and their replies
 
 A comment that isn't on code is a `comments` row, and a reply is a row whose `parent_id` names the first comment.
@@ -504,8 +542,7 @@ Deleting a comment that has replies keeps its row with an empty `body` and `dele
 reactions, so the page can show "This comment was deleted." above them. Deleting any other comment removes the row, and
 deleting the last reply under a deleted comment removes both. A deleted comment answers `404` to an edit or a second
 delete, but its conversation still takes replies. Only `CommentStore.ListConversationsByPull` and `ListConversation`
-return deleted rows; the list counts, `sort:comments`, the Conversation count, the participants and the export skip
-them.
+return deleted rows; the list counts, `sort:comments`, the participants and the export skip them.
 
 ### Resolving a general comment
 
@@ -527,10 +564,9 @@ need exactly that: the verdict that stands. A summary has to outlive it, because
 without a summary adds no comment.
 
 The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
-`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Such a review is shown and counted through its
-summary, any other as a line with the verdict, so none counts twice. Being comments, summaries also count in the pull
-request list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the
-comments.
+`created_at` equals the review's `submitted_at` (`sameSummary` in the store). [Activity](#activity) has a line for every
+standing review, with or without one, and for every summary. Being comments, summaries also count in the pull request
+list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the comments.
 
 A summary takes replies and its author can edit it, which also updates `pull_reviews.body` when it is the standing one.
 Deleting it answers `422`. Submitting sends the review's notification and webhook and no comment ones. Mentions count
@@ -685,6 +721,8 @@ The pulls list page (`/{owner}/{repo}/pulls`) filters by `?state=` query param:
 
 ### PR Detail Page
 
+Overview runs the description, the merge box, then [Activity](#activity), newest first.
+
 When `is_draft = true`:
 
 - A grey "Draft" badge appears next to the PR title
@@ -695,7 +733,7 @@ When `is_draft = true`:
   explains
 - The "Close pull request" button stays in the merge box, the one place that closes a PR
 
-An open, non-draft PR gets "Convert to draft" at the bottom of the sidebar, for writers.
+An open, non-draft PR gets "Convert to draft" at the bottom of the Overview sidebar, for writers.
 
 ### API
 

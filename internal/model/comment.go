@@ -25,9 +25,3 @@ type Comment struct {
 }
 
 func (c Comment) IsReviewSummary() bool { return c.ReviewState != "" }
-
-// SummaryOf reports whether c is the summary r stands on. A later review by the same person keeps the row's ID and
-// moves its date, which leaves c a summary of its own.
-func (c Comment) SummaryOf(r PullReview) bool {
-	return c.ReviewID != nil && *c.ReviewID == r.ID && c.CreatedAt.Equal(r.Date())
-}

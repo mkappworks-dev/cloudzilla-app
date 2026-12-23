@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 07, 10
 
 Spec: [../spec.md](../spec.md).
@@ -24,7 +24,7 @@ the merge box, one line per event.
 
 ## Acceptance criteria
 
-- [ ] Overview renders no comment bodies beyond a line of opening words
-- [ ] Every event type in `pull_events` has a line, restack and dismissal included
-- [ ] A pull request with 200 events loads Overview with a fixed number of queries
-- [ ] `docs/pr-merge.md` (PR detail page) describes the order
+- [x] Overview renders no comment bodies beyond a line of opening words
+- [x] Every event type in `pull_events` has a line, restack and dismissal included
+- [x] A pull request with 200 events loads Overview with a fixed number of queries
+- [x] `docs/pr-merge.md` (PR detail page) describes the order

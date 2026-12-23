@@ -34,8 +34,9 @@ type PullChromeData struct {
 templ PullChrome(data PullChromeData, children templ.Component) {
 	{{ base := "/" + data.OwnerName + "/" + data.Repo.Name }}
 	{{ pullPath := base + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
+	{{ statusLine := components.PullStatusCount(data.Stack, data.HeadCI, data.Blockers) > 1 }}
 	<div>
-		<section class="mb-3 border-b border-border pb-3" aria-labelledby="pull-title">
+		<section class="mb-4" aria-labelledby="pull-title">
 			<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 				<a href={ templ.SafeURL(base) } class="hover:underline">{ data.Repo.Name }</a>
 				<span aria-hidden="true">·</span>
@@ -75,9 +76,8 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 					}
 				</div>
 			</div>
-			<div class="flex flex-wrap items-center gap-3">
+			<div class="relative flex flex-wrap items-center gap-3">
 				@components.PullStateBadge(data.Pull.State, data.Pull.IsDraft)
-				@components.CIBadgeLabelled(data.HeadCI)
 				<p class="text-[13px] text-muted-foreground">
 					<a href={ templ.SafeURL("/" + chromeActor(data)) } class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ "@" + chromeActor(data) }</a>
 					{ " " + chromeMergeVerb(data.Pull.State) + " " }
@@ -91,66 +91,58 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 					{ " from " }
 					<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">{ view.PullHeadLabel(data.Pull) }</span>
 				</p>
+				if !statusLine {
+					@components.PullStatus(data.Stack, data.HeadCI, data.Blockers)
+				}
 			</div>
-			if data.Active != "overview" {
-				@components.StackStrip(data.Stack)
-			}
-			if len(data.Blockers) > 0 {
-				<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-					<span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
-					for _, b := range data.Blockers {
-						<a href={ templ.SafeURL(b.Href) } class={ "inline-flex items-center gap-1.5 hover:underline " + blockerColor(b.Kind) }>
-							@blockerIcon(b.Kind)
-							{ b.Label }
-						</a>
-					}
+			if statusLine {
+				<div class="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-pull-status>
+					@components.PullStatus(data.Stack, data.HeadCI, data.Blockers)
 				</div>
 			}
 		</section>
-		<nav class="border-b border-border mb-6 py-1.5 flex flex-wrap items-center gap-1 text-sm" aria-label="Pull request views">
-			<a href={ templ.SafeURL(pullPath) } class={ chromeTabClass(data.Active == "overview") } { chromeTabCurrent(data.Active == "overview")... }>
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M7 13h10M7 16.5h6"></path></svg>
-				Overview
-			</a>
-			<a href={ templ.SafeURL(pullPath + "/conversation") } class={ chromeTabClass(data.Active == "conversation") } { chromeTabCurrent(data.Active == "conversation")... }>
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
-				Conversation
-				if data.ConvCount > 0 {
-					<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.ConvCount) }</span>
-				}
-			</a>
-			<a href={ templ.SafeURL(pullPath + "/commits") } class={ chromeTabClass(data.Active == "commits") } { chromeTabCurrent(data.Active == "commits")... }>
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="6" r="3"></circle><circle cx="12" cy="18" r="3"></circle><path d="M12 9v6"></path></svg>
-				Commits
-				if data.CommitsCount > 0 {
-					<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.CommitsCount) }</span>
-				}
-			</a>
-			<a href={ templ.SafeURL(pullPath + "/checks") } class={ chromeTabClass(data.Active == "checks") } { chromeTabCurrent(data.Active == "checks")... }>
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M9 12h6M15 6L9 10M15 18l-6-4"></path></svg>
-				Checks
-				if data.ChecksTotal > 0 {
-					if data.ChecksPassed >= data.ChecksTotal {
-						<span class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-card text-success">✓ { strconv.Itoa(data.ChecksTotal) }</span>
-					} else {
-						<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.ChecksPassed) }/{ strconv.Itoa(data.ChecksTotal) }</span>
+		<div data-pull-tabs class="sticky top-0 z-30 -mx-6 mb-4 sm:-mt-2 flex items-center justify-between gap-3 max-sm:gap-1.5 bg-background px-6 py-2">
+			<div class="min-w-0 rounded-lg border border-border bg-card p-1 max-sm:flex-1 max-sm:p-0.5">
+				<nav data-scroll-strip aria-label="Pull request views" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-sm max-sm:justify-between max-sm:gap-0 max-sm:text-[12.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+					@chromeTab(pullPath, data.Active == "overview") {
+						<svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 8.5h9M7.5 12.5h9M7.5 16.5h5"></path></svg>
+						Overview
 					}
-				}
-			</a>
-			<a href={ templ.SafeURL(pullPath + "/files") } class={ chromeTabClass(data.Active == "files") } { chromeTabCurrent(data.Active == "files")... }>
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-				Files changed
-				if data.FilesCount > 0 {
-					<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.FilesCount) }</span>
-				}
-				if data.Added > 0 {
-					<span class="font-mono text-xs font-medium text-success">+{ strconv.Itoa(data.Added) }</span>
-				}
-				if data.Deleted > 0 {
-					<span class="font-mono text-xs font-medium text-destructive">−{ strconv.Itoa(data.Deleted) }</span>
-				}
-			</a>
-		</nav>
+					@chromeTab(pullPath+"/conversation", data.Active == "conversation") {
+						<svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
+						Conversation
+						<span class="max-sm:hidden font-mono text-xs text-muted-foreground" data-conversation-count hidden?={ data.ConvCount == 0 }>{ strconv.Itoa(data.ConvCount) }</span>
+					}
+					@chromeTab(pullPath+"/commits", data.Active == "commits") {
+						<svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"></circle><path d="M1.5 12h6M16.5 12h6"></path></svg>
+						Commits
+						@chromeTabCount(data.CommitsCount)
+					}
+					@chromeTab(pullPath+"/checks", data.Active == "checks") {
+						<svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 6.5l2.5 2.5L9.5 4M2.5 17l2.5 2.5L9.5 14.5M14 6.5h8M14 17h8"></path></svg>
+						Checks
+						if data.ChecksTotal > 0 {
+							if data.ChecksPassed >= data.ChecksTotal {
+								<span class="max-sm:hidden inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-card text-success">✓ { strconv.Itoa(data.ChecksTotal) }</span>
+							} else {
+								<span class="max-sm:hidden font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.ChecksPassed) }/{ strconv.Itoa(data.ChecksTotal) }</span>
+							}
+						}
+					}
+					@chromeTab(pullPath+"/files", data.Active == "files") {
+						<svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+						<span>Files<span class="max-sm:sr-only">{ " changed" }</span></span>
+						@chromeTabCount(data.FilesCount)
+						if data.Added > 0 {
+							<span class="max-xl:hidden font-mono text-xs font-medium text-success">+{ strconv.Itoa(data.Added) }</span>
+						}
+						if data.Deleted > 0 {
+							<span class="max-xl:hidden font-mono text-xs font-medium text-destructive">−{ strconv.Itoa(data.Deleted) }</span>
+						}
+					}
+				</nav>
+			</div>
+		</div>
 		@children
 	</div>
 	if data.CanWrite {
@@ -201,30 +193,6 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 	}
 }
 
-func blockerColor(k components.BlockerKind) string {
-	switch k {
-	case components.BlockerConflicts, components.BlockerFailingChecks, components.BlockerChangesRequested, components.BlockerNeedsRestack:
-		return "text-destructive"
-	case components.BlockerDraft:
-		return "text-muted-foreground"
-	default:
-		return "text-warning"
-	}
-}
-
-templ blockerIcon(k components.BlockerKind) {
-	switch k {
-		case components.BlockerConflicts, components.BlockerFailingChecks:
-			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>
-		case components.BlockerChangesRequested, components.BlockerNeedsRestack:
-			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
-		case components.BlockerDraft:
-			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg>
-		default:
-			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-	}
-}
-
 func chromeAuthor(d PullChromeData) string {
 	if d.AuthorUsername != "" {
 		return d.AuthorUsername
@@ -257,16 +225,20 @@ func chromeMergeVerb(state model.PRState) string {
 	}
 }
 
-func chromeTabClass(active bool) string {
-	if active {
-		return "px-3 py-1.5 rounded-md bg-accent text-foreground font-medium inline-flex items-center gap-2 whitespace-nowrap"
-	}
-	return "px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap"
+templ chromeTab(href string, active bool) {
+	<a
+		href={ templ.SafeURL(href) }
+		if active {
+			aria-current="page"
+		}
+		class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+	>
+		{ children... }
+	</a>
 }
 
-func chromeTabCurrent(active bool) templ.Attributes {
-	if active {
-		return templ.Attributes{"aria-current": "page"}
+templ chromeTabCount(n int) {
+	if n > 0 {
+		<span class="max-sm:hidden font-mono text-xs text-muted-foreground">{ strconv.Itoa(n) }</span>
 	}
-	return templ.Attributes{}
 }

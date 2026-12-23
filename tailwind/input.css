@@ -359,6 +359,8 @@
 }
 
 [x-cloak] { display: none !important; }
+/* The pull request tabs stick to the top, and a link to something on the page has to stop below them. */
+html:has([data-pull-tabs]) { scroll-padding-top: 4rem; }
 
 /* Unlayered so they beat the bg-field and border-input utilities: a disabled or read-only field must not look editable. */
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"], [type="file"], [type="hidden"]), select, textarea):is(:disabled, [readonly]) {
