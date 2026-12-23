@@ -25,6 +25,8 @@ const (
 type RuleBlock struct {
 	Kind  BlockerKind
 	Label string
+	// LinkText is the part of Label that links to Href.
+	LinkText, Href string
 }
 
 type Blocker struct {

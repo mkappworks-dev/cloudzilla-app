@@ -216,7 +216,7 @@ func TestMergeabilityBox_ChecksFailingDisablesMergeAndLinksChecks(t *testing.T) 
 	d := writerBox()
 	d.RequiredChecks, d.PassingChecks, d.FailingChecks = 2, 1, 1
 	out := renderBox(t, d)
-	for _, want := range []string{"Checks failing", "View checks →", `href="/o/r/pulls/1/checks"`, "disabled"} {
+	for _, want := range []string{"Checks failing", `href="/o/r/pulls/1/checks"`, "disabled"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -319,7 +319,7 @@ func TestMergeabilityBox_ReadyTitleNamesWhatRemains(t *testing.T) {
 	if out := renderBox(t, d); !strings.Contains(out, ">Ready to merge<") || strings.Count(out, "Updating the branch is optional") != 1 || !strings.Contains(out, "bg-muted/40") {
 		t.Errorf("behind alone keeps a muted Ready header and calls the update optional once, in its row: %s", out)
 	}
-	d.RuleBlocks = []RuleBlock{{BlockerResolvedThreads, "1 unresolved conversation"}}
+	d.RuleBlocks = []RuleBlock{{Kind: BlockerResolvedThreads, Label: "1 unresolved conversation"}}
 	if got := mergeTitle(d, mergeStateOf(d)); strings.Contains(got, "Ready to merge") {
 		t.Errorf("a blocking thread rule is no Ready: %q", got)
 	}

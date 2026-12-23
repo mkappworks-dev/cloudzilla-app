@@ -1,6 +1,7 @@
 package components
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -18,6 +19,11 @@ type BlockingReview struct {
 // The checks neither passed nor failed are still running.
 type CheckTally struct {
 	Total, Passed, Failed int
+}
+
+// HeldCheck is a required check that hasn't passed. An empty State means nothing has reported on it.
+type HeldCheck struct {
+	Name, State, Description, URL string
 }
 
 type MergeabilityBoxData struct {
@@ -54,6 +60,8 @@ type MergeabilityBoxData struct {
 	FailingChecks    int
 	ChangesRequested bool
 	ChecksURL        string
+	// HeldChecks are the failing ones first. Only the page's own box has them.
+	HeldChecks []HeldCheck
 
 	Blockers                []BlockingReview
 	CanManage               bool
@@ -239,9 +247,6 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						}
 					case st == mergeChecksFailing:
 						<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md bg-muted text-muted-foreground cursor-not-allowed">Merge</button>
-						if d.ChecksURL != "" {
-							<a href={ templ.SafeURL(d.ChecksURL) } class="text-[13px] text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">View checks →</a>
-						}
 				}
 				if d.NoMethodFits && st == mergeReady {
 					<span class="text-[12px] text-muted-foreground">No merge method allowed by this repository fits this pull request. Update the branch or change the allowed methods in settings.</span>
@@ -306,10 +311,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 			</li>
 		}
 		if d.PassingChecks < d.RequiredChecks {
-			<li class="px-5 py-3 flex items-center gap-3">
-				@mergeRowIcon(false)
-				<span class="flex-1">{ checksDescription(d.PassingChecks, d.RequiredChecks) }</span>
-			</li>
+			@requiredChecksRow(d)
 		}
 		if d.OtherChecks.Passed < d.OtherChecks.Total {
 			@otherChecksRow(d)
@@ -323,14 +325,16 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 		for _, b := range d.RuleBlocks {
 			<li class="px-5 py-3 flex items-center gap-3">
 				@mergeBlockIcon()
-				<span class="flex-1">{ b.Label }</span>
+				<span class="flex-1">
+					@ruleBlockLabel(d, b)
+				</span>
 			</li>
 		}
 		if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
 			<li class="px-5 py-3 flex items-center gap-3" data-merge-note="unresolved-threads">
 				<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
 				<span class="flex-1">
-					<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
+					<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class={ mergeRowLink }>{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
 					{ " · Resolving them is optional" }
 				</span>
 			</li>
@@ -375,6 +379,50 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 	</ul>
 }
 
+templ requiredChecksRow(d MergeabilityBoxData) {
+	<li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5">
+		@mergeRowIcon(false)
+		<div class="min-w-0 flex-1">
+			<a href={ templ.SafeURL(d.ChecksURL) } class={ mergeRowLink }>{ checksDescription(d.PassingChecks, d.RequiredChecks) }</a>
+			if len(d.HeldChecks) > 0 {
+				<ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks holding this back">
+					for _, c := range d.HeldChecks[:min(len(d.HeldChecks), maxHeldChecksShown)] {
+						<li class="flex flex-wrap items-center gap-x-2">
+							@RunStatusIconSized(cmp.Or(c.State, "queued"), 13)
+							<a href={ templ.URL(cmp.Or(c.URL, d.ChecksURL)) } class="min-w-0 wrap-anywhere hover:underline">{ c.Name }</a>
+							<span class="min-w-0 wrap-anywhere text-muted-foreground">{ heldCheckNote(c) }</span>
+						</li>
+					}
+					if more := len(d.HeldChecks) - maxHeldChecksShown; more > 0 {
+						<li class="text-muted-foreground">and { strconv.Itoa(more) } more</li>
+					}
+				</ul>
+			}
+		</div>
+	</li>
+}
+
+const maxHeldChecksShown = 5
+
+func heldCheckNote(c HeldCheck) string {
+	if c.State == "" {
+		return "Not reported yet"
+	}
+	return cmp.Or(c.Description, RunStatusLabel(c.State))
+}
+
+templ ruleBlockLabel(d MergeabilityBoxData, b RuleBlock) {
+	if b.Kind == BlockerResolvedThreads {
+		<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class={ mergeRowLink }>{ b.Label }</a>
+	} else if before, after, ok := strings.Cut(b.Label, b.LinkText); ok && b.LinkText != "" {
+		{ before }<a href={ templ.SafeURL(b.Href) } class={ mergeRowLink }>{ b.LinkText }</a>{ after }
+	} else {
+		{ b.Label }
+	}
+}
+
+const mergeRowLink = "font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground"
+
 templ metRequirementRows(d MergeabilityBoxData) {
 	if d.upToDateWithBase() {
 		<li class="px-5 py-3 flex items-center gap-3">
@@ -413,7 +461,7 @@ templ otherChecksRow(d MergeabilityBoxData) {
 			@mergeNoteIcon()
 		}
 		<span class="flex-1">
-			<a href={ templ.SafeURL(d.ChecksURL) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
+			<a href={ templ.SafeURL(d.ChecksURL) } class={ mergeRowLink }>{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
 			· Not required to merge
 		</span>
 	</li>

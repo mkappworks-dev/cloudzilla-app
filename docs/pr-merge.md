@@ -241,17 +241,17 @@ script, since a fragment never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
-| State             | When                                                   | Footer                          |
-| ----------------- | ------------------------------------------------------ | ------------------------------- |
-| Draft             | the PR is a draft                                      | Ready for review                |
-| Conflicts         | head and base changed the same path                    | Close only                      |
-| Up to date        | head has nothing base lacks                            | Close only                      |
-| Changes requested | a reviewer's standing verdict is `changes_requested`   | Close only                      |
-| Checks failing    | a required check failed or errored with none passing   | disabled Merge, "View checks →" |
-| Review required   | approvals are below the branch protection rule's count | Enable auto-merge               |
-| Waiting on checks | a required check has not reported success yet          | Enable auto-merge               |
-| Ready             | otherwise                                              | Merge split button              |
-| Waiting           | Ready, for a viewer without write access               | none (lock line)                |
+| State             | When                                                   | Footer             |
+| ----------------- | ------------------------------------------------------ | ------------------ |
+| Draft             | the PR is a draft                                      | Ready for review   |
+| Conflicts         | head and base changed the same path                    | Close only         |
+| Up to date        | head has nothing base lacks                            | Close only         |
+| Changes requested | a reviewer's standing verdict is `changes_requested`   | Close only         |
+| Checks failing    | a required check failed or errored with none passing   | disabled Merge     |
+| Review required   | approvals are below the branch protection rule's count | Enable auto-merge  |
+| Waiting on checks | a required check has not reported success yet          | Enable auto-merge  |
+| Ready             | otherwise                                              | Merge split button |
+| Waiting           | Ready, for a viewer without write access               | none (lock line)   |
 
 Auto-merge is offered only in "Review required" and "Waiting on checks": failing required checks need a push or a re-run
 first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
@@ -270,11 +270,16 @@ as fine print under a success colour.
 notes stay in view. A lone passing row shows as itself. In a [Stack](./stacked-prs.md#merge-box) the rows sit under a
 "Requirements for #N" label.
 
-**Check rows.** Required checks get one row ("4 of 6 required checks passed"). Checks that ran on the head commit
-without being required get their own, linked to the Checks tab and ending "Not required to merge"
-(`MergeabilityBoxData.OtherChecks`), so a box is never silent about CI that ran. With neither, the box says no checks
-are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
-it.
+**Links.** A row links to where it is fixed, when one page fixes it: required checks to Checks, unresolved conversations
+to the first one, an unverified commit to that commit, several to the Commits tab. Missing approvals, code owner
+approval and the merge list stay plain text.
+
+**Check rows.** Required checks get one row ("4 of 6 required checks passed") that names up to five of those holding the
+merge back, failing ones first (`MergeabilityBoxData.HeldChecks`, loaded only for the box itself). One that has no
+status on the head commit says "Not reported yet". Checks that ran on the head commit without being required get their
+own, linked to the Checks tab and ending "Not required to merge" (`MergeabilityBoxData.OtherChecks`), so a box is never
+silent about CI that ran. With neither, the box says no checks are configured. The behind row calls updating the branch
+optional, except with conflicts, where resolving them updates it.
 
 **Status line.** Every PR tab shows one line under "wants to merge" (`components.PullStatus`): the Stack button, the CI
 status, then **Blocked**, so the header is the same height on all of them. When only one of the three is there, it joins

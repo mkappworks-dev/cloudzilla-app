@@ -285,6 +285,7 @@ func (h *Handler) mergeBox(ctx context.Context, repo *model.Repository, pull *mo
 		warn("required checks lookup failed; it won't state the other checks", err)
 	} else {
 		box.OtherChecks = otherChecks(headStatuses, required)
+		box.HeldChecks = heldChecks(headStatuses, required)
 	}
 	if pull.AutoMergeEnabled && pull.AutoMergeBy != nil {
 		if armer, err := h.Services.User.GetByID(ctx, *pull.AutoMergeBy); err == nil {
@@ -331,6 +332,25 @@ func otherChecks(statuses []model.CommitStatus, required []string) components.Ch
 	return t
 }
 
+func heldChecks(statuses []model.CommitStatus, required []string) []components.HeldCheck {
+	var failing, waiting []components.HeldCheck
+	for _, name := range required {
+		c := components.HeldCheck{Name: name}
+		if i := slices.IndexFunc(statuses, func(s model.CommitStatus) bool { return s.Context == name }); i >= 0 {
+			s := statuses[i]
+			c.State, c.Description, c.URL = string(s.State), s.Description, s.TargetURL
+		}
+		switch model.CommitStatusState(c.State) {
+		case model.CommitStatusSuccess:
+		case model.CommitStatusFailure, model.CommitStatusError:
+			failing = append(failing, c)
+		default:
+			waiting = append(waiting, c)
+		}
+	}
+	return append(failing, waiting...)
+}
+
 // A lookup that fails shows no rule: the merge itself checks again and refuses.
 func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *model.PullRequest, box components.MergeabilityBoxData, warn func(string, error)) []components.RuleBlock {
 	if pull.State != model.PRStateOpen || box.Unavailable {
@@ -352,6 +372,13 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 	out := make([]components.RuleBlock, len(blocks))
 	for i, b := range blocks {
 		out[i] = components.RuleBlock{Kind: components.BlockerKind(b.Kind), Label: b.Label}
+		repoPath := "/" + repo.OwnerName + "/" + repo.Name
+		switch n := len(b.Unverified); {
+		case n == 1:
+			out[i].LinkText, out[i].Href = b.Unverified[0][:7], repoPath+"/commit/"+b.Unverified[0]
+		case n > 1:
+			out[i].LinkText, out[i].Href = fmt.Sprintf("%d commits", n), fmt.Sprintf("%s/pulls/%d/commits", repoPath, pull.Number)
+		}
 	}
 	return out
 }
