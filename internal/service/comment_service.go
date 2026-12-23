@@ -180,11 +180,11 @@ func (s *CommentService) ListConversationsByPull(ctx context.Context, pullID int
 	return s.comments.ListConversationsByPull(ctx, pullID)
 }
 
-// ListConversation returns the conversation that id belongs to, oldest comment first.
 func (s *CommentService) CountConversations(ctx context.Context, pullID int64) (model.ConversationCounts, error) {
 	return s.comments.CountConversations(ctx, pullID)
 }
 
+// ListConversation returns the conversation that id belongs to, oldest comment first.
 func (s *CommentService) ListConversation(ctx context.Context, id int64) ([]model.Comment, error) {
 	return s.comments.ListConversation(ctx, id)
 }

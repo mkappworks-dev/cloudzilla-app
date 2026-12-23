@@ -158,7 +158,6 @@ func DeleteCommentNote(author, on string, first bool, others int) string {
 // openingRunes fills the two lines of a folded card, which clamps them to fit.
 const openingRunes = 240
 
-// OpeningWords is the start of a comment as plain text.
 func OpeningWords(body string) string { return excerpt(body, openingRunes) }
 
 func excerpt(body string, runes int) string {

@@ -50,7 +50,7 @@
     if (!row) return;
     var open = cards.filter(function (c) { return !('resolved' in c.dataset); });
     var code = open.filter(function (c) { return c.dataset.kind === 'code'; }).length;
-    var last = Array.from(document.querySelectorAll('[data-conv] li time')).reduce(function (a, b) {
+    var last = Array.from(document.querySelectorAll('[data-conv] li:not([data-deleted]) time')).reduce(function (a, b) {
       return a && Date.parse(a.dateTime) >= Date.parse(b.dateTime) ? a : b;
     }, null);
     row.querySelector('[data-look-title]').textContent = !cards.length ? 'No comments yet'
@@ -59,8 +59,9 @@
     row.querySelector('[data-look-note]').textContent = cards.length && last ? 'Last comment ' + last.textContent : 'Start a conversation';
   }
 
-  function show(card) {
-    card.scrollIntoView({ block: card.offsetHeight > innerHeight ? 'start' : 'center' });
+  function show(card, comment) {
+    if (card.offsetHeight > innerHeight) (comment || card).scrollIntoView({ block: 'start' });
+    else card.scrollIntoView({ block: 'center' });
     var box = details(card);
     box.classList.add('ring-2', 'ring-ring');
     setTimeout(function () { box.classList.remove('ring-2', 'ring-ring'); }, 1500);
@@ -72,7 +73,7 @@
     var card = target && target.closest('[data-conv]');
     if (!card) return;
     details(card).open = true;
-    show(card);
+    show(card, target);
   }
 
   function start() {

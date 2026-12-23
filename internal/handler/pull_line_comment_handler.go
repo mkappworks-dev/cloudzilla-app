@@ -566,7 +566,6 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 
 const commentDeleted = "Comment deleted"
 
-// onConversationTab reports whether the answer goes to a card of the Conversation tab rather than a row of the diff.
 func onConversationTab(r *http.Request) bool { return r.URL.Query().Get("view") == "conversation" }
 
 type threadRenderOpts struct {

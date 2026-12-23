@@ -21,7 +21,6 @@ const (
 	ActivityOpened    ActivityKind = "opened"
 )
 
-// ActivityItem is one line of a pull request's Activity.
 type ActivityItem struct {
 	Kind  ActivityKind
 	At    time.Time
@@ -35,7 +34,6 @@ type ActivityItem struct {
 
 	State   model.PRReviewState
 	Summary bool
-	// Started counts the conversations a review started.
 	Started int
 
 	Reviewer string

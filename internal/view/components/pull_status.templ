@@ -9,7 +9,6 @@ const (
 	statusMenuItem  = "flex items-center gap-2 rounded-xs px-2 py-1.5 hover:bg-accent focus:bg-accent focus:outline-hidden"
 )
 
-// PullStatus is the Stack, CI and Blocked of a pull request's header, the same on every tab.
 templ PullStatus(stack *StackChain, ci CIBadge, blockers []Blocker) {
 	{{ blocking := headerBlockers(blockers) }}
 	if stack != nil {
@@ -123,7 +122,7 @@ templ blockedChip(blockers []Blocker) {
 			<span class="truncate">Blocked: { first.Label }</span>
 		</a>
 	} else {
-		@statusMenu(templ.Attributes{"class": class, "data-merge-blockers": true, "aria-label": "Blocked: " + first.Label + " and " + strconv.Itoa(len(blockers)-1) + " more"}, blockedMenuLabel(blockers)) {
+		@statusMenu(templ.Attributes{"class": class, "data-merge-blockers": true}, blockedMenuLabel(blockers)) {
 			<ul aria-label="What blocks this merge">
 				for _, b := range blockers {
 					<li>
@@ -141,7 +140,8 @@ templ blockedChip(blockers []Blocker) {
 templ blockedMenuLabel(blockers []Blocker) {
 	@blockerIcon(blockers[0], false)
 	<span class="truncate">Blocked: { blockers[0].Label }</span>
-	<span class="font-mono">+{ strconv.Itoa(len(blockers) - 1) }</span>
+	<span class="font-mono" aria-hidden="true">+{ strconv.Itoa(len(blockers) - 1) }</span>
+	<span class="sr-only">and { strconv.Itoa(len(blockers) - 1) } more</span>
 }
 
 // toned colours the icon of something that must be fixed; on the red button it takes the button's own colour.

@@ -273,7 +273,7 @@ func (h *Handler) renderThreadConversations(r *http.Request, repo *model.Reposit
 	}, who)
 	snippets := h.Services.Code.ThreadSnippets(r.Context(), repo.OwnerName, repo.Name, pull, threads)
 	for i := range out {
-		out[i].Snippet = snippets[out[i].ID]
+		out[i].SetSnippet(snippets[out[i].ID])
 	}
 	return out
 }

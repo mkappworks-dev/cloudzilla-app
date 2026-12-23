@@ -14,7 +14,7 @@ import (
 templ pullActivity(data view.PullDetailData) {
 	<section aria-labelledby="activity-heading" class="mt-5">
 		<h2 id="activity-heading" class="mb-4 text-base font-medium">Activity</h2>
-		<ol id="pr-timeline" class="cz-timeline space-y-4" aria-label="Pull request activity">
+		<ol id="pr-timeline" class="cz-timeline flex flex-col gap-4" aria-label="Pull request activity">
 			for _, it := range data.Activity {
 				if it.Kind != view.ActivityEvent {
 					@activityLine(it, pullConversationURL(data))
@@ -109,7 +109,7 @@ templ activityLine(it view.ActivityItem, conversationURL string) {
 
 templ reviewWords(it view.ActivityItem, card templ.SafeURL) {
 	{{ started := components.Count(it.Started, "conversation", "conversations") }}
-	if it.State == model.PRReviewApproved && !it.Summary && it.Started == 0 {
+	if it.State == model.PRReviewApproved && it.Anchor == "" {
 		{ " " }
 		@fragments.ReviewStateBadge(it.State)
 	} else {
@@ -126,6 +126,11 @@ templ reviewWords(it view.ActivityItem, card templ.SafeURL) {
 			{ " " + reviewVerb(it.State) + " and started " }
 			@activityLink(card) {
 				{ started }
+			}
+		} else if it.Anchor != "" {
+			{ " " + reviewVerb(it.State) + " and replied to " }
+			@activityLink(card) {
+				a conversation
 			}
 		} else {
 			{ " " + reviewVerb(it.State) }
@@ -212,9 +217,9 @@ templ stackEventEntry(ev model.PullEvent, repoPath string) {
 					case model.PullEventRestacked:
 						if d.Resolved > 0 {
 							@activityActor(ev.ActorName)
-							{ " resolved conflicts in " + commitCount(d.Resolved) + " and restacked " + commitCount(d.Commits) + " onto " }
+							{ " resolved conflicts in " + components.Count(d.Resolved, "commit", "commits") + " and restacked " + components.Count(d.Commits, "commit", "commits") + " onto " }
 						} else {
-							{ "Restacked " + commitCount(d.Commits) + " onto " }
+							{ "Restacked " + components.Count(d.Commits, "commit", "commits") + " onto " }
 						}
 						<span class="font-mono text-foreground">{ d.Onto }</span>
 						{ " " }
@@ -251,13 +256,6 @@ templ stackEventIcon(t string) {
 		default:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
 	}
-}
-
-func commitCount(n int) string {
-	if n == 1 {
-		return "1 commit"
-	}
-	return strconv.Itoa(n) + " commits"
 }
 
 func isStackEvent(t string) bool {

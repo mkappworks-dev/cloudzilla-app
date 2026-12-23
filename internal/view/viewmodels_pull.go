@@ -371,6 +371,29 @@ type ThreadConversation struct {
 	ConversationCardState
 }
 
+// SetSnippet also takes the lines a suggestion replaces from the snippet: at the head, an Outdated conversation's lines
+// hold other code.
+func (t *ThreadConversation) SetSnippet(lines []service.SnippetLine) {
+	t.Snippet = lines
+	var commented []string
+	for _, l := range lines {
+		if l.Num >= t.FirstLine() {
+			commented = append(commented, l.Text)
+		}
+	}
+	whole := len(commented) == t.Line-t.FirstLine()+1
+	for i := range t.Comments {
+		c := &t.Comments[i]
+		switch {
+		case !c.IsSuggestion || c.AppliedAt != nil || c.DiffSide != "right":
+		case whole:
+			c.Original, c.HasOriginal = strings.Join(commented, "\n"), true
+		case t.OutdatedAt != nil:
+			c.Original, c.HasOriginal = "", false
+		}
+	}
+}
+
 func (t ThreadConversation) Lines() string { return LinesLabel(t.StartLine, t.Line) }
 
 func (t ThreadConversation) MayResolve() bool { return t.CanResolve(t.StartedByID) }

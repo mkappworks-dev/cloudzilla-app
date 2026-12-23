@@ -129,8 +129,8 @@ func createReviewSummary(ctx context.Context, db queryRower, r *model.PullReview
 	return &c, nil
 }
 
-// sameSummary matches comment c to the review v it summarizes while v still stands. Must agree with
-// model.Comment.SummaryOf.
+// sameSummary matches comment c to the review v it summarizes while v still stands: a later review
+// by the same person keeps the row's ID and moves its date.
 const sameSummary = `v.id = c.review_id AND COALESCE(v.submitted_at, v.created_at) = c.created_at`
 
 // Update also keeps pull_reviews.body in step when the comment is a review's current summary.

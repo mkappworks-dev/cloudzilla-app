@@ -564,7 +564,7 @@ need exactly that: the verdict that stands. A summary has to outlive it, because
 without a summary adds no comment.
 
 The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
-`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). [Activity](#activity) has a line for every
+`created_at` equals the review's `submitted_at` (`sameSummary` in the store). [Activity](#activity) has a line for every
 standing review, with or without one, and for every summary. Being comments, summaries also count in the pull request
 list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the comments.
 

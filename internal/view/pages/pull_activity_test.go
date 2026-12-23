@@ -24,14 +24,19 @@ func activityText(t *testing.T, items ...view.ActivityItem) string {
 
 func TestPullActivity_ReviewLines(t *testing.T) {
 	review := func(state model.PRReviewState, summary bool, started int) view.ActivityItem {
-		return view.ActivityItem{Kind: view.ActivityReview, Actor: "bo", Anchor: "comment-1", State: state, Summary: summary, Started: started}
+		it := view.ActivityItem{Kind: view.ActivityReview, Actor: "bo", State: state, Summary: summary, Started: started}
+		if summary || started > 0 {
+			it.Anchor = "comment-1"
+		}
+		return it
 	}
 	for want, it := range map[string]view.ActivityItem{
 		"bo requested changes and started 3 conversations : read the review": review(model.PRReviewChangesRequested, true, 3),
 		"bo reviewed the changes and started 1 conversation":                 review(model.PRReviewCommented, false, 1),
 		"bo approved the changes : read the review":                          review(model.PRReviewApproved, true, 0),
 		"bo Approved": review(model.PRReviewApproved, false, 0),
-		"ada dismissed the review by bo : reworked": {Kind: view.ActivityDismissal, Actor: "ada", Reviewer: "bo", Reason: "reworked"},
+		"bo reviewed the changes and replied to a conversation": {Kind: view.ActivityReview, Actor: "bo", Anchor: "thread-1", State: model.PRReviewCommented},
+		"ada dismissed the review by bo : reworked":             {Kind: view.ActivityDismissal, Actor: "ada", Reviewer: "bo", Reason: "reworked"},
 	} {
 		if got := strings.ReplaceAll(activityText(t, it), " :", ":"); !strings.HasPrefix(got, strings.ReplaceAll(want, " :", ":")) {
 			t.Errorf("line = %q, want %q", got, want)

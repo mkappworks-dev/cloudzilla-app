@@ -51,7 +51,7 @@ func TestPullStatus_NamesOneToFixBeforeOneThatWaits(t *testing.T) {
 		{BlockerChangesRequested, "ada requested changes", "/p#merge-box"},
 		{BlockerSignedCommits, "Commit abc1234 is not verified", "/p#merge-box"},
 	}))
-	assertOrder(t, out, `aria-label="Blocked: ada requested changes and 2 more"`, "Blocked: ada requested changes", "+2",
+	assertOrder(t, out, "Blocked: ada requested changes", "+2", "and 2 more",
 		"ada requested changes", "1 of 2 approvals", "Commit abc1234 is not verified")
 	if strings.Contains(out, "Draft") {
 		t.Error("the list repeats that it is a draft")

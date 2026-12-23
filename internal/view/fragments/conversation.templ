@@ -248,7 +248,7 @@ func conversationLabel(c view.PullConversation) string {
 
 templ conversationComment(c view.PullConversation, m view.RenderedComment, first bool, replyID string) {
 	{{ id := strconv.FormatInt(m.ID, 10) }}
-	<li id={ "comment-" + id } x-data="{ editing: false }" class={ conversationRow }>
+	<li id={ "comment-" + id } data-deleted?={ m.DeletedAt != nil } x-data="{ editing: false }" class={ conversationRow }>
 		<span class="mt-0.5 flex shrink-0">
 			@components.Avatar(m.AuthorName, components.AvatarSizeSM, "")
 		</span>

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 func TestCountUnresolved_SkipsResolvedAndPendingOnlyThreads(t *testing.T) {
@@ -91,4 +92,25 @@ func plainViews(cs []model.PullLineComment) []RenderedLineComment {
 		out[i] = RenderedLineComment{PullLineComment: c}
 	}
 	return out
+}
+
+func TestSetSnippet_SuggestionReplacesTheCodeItWasWrittenOn(t *testing.T) {
+	now := time.Now()
+	lines := []service.SnippetLine{{Num: 7, Text: "above"}, {Num: 8, Text: "then a"}, {Num: 9, Text: "then b"}}
+	for name, tc := range map[string]struct {
+		start    int
+		outdated *time.Time
+		want     string
+	}{
+		"covered":          {8, &now, "then a\nthen b"},
+		"longer, outdated": {2, &now, ""},
+		"longer, current":  {2, nil, "at the head"},
+	} {
+		c := ThreadConversation{PullReviewThread: model.PullReviewThread{StartLine: tc.start, Line: 9, OutdatedAt: tc.outdated}}
+		c.Comments = []RenderedLineComment{{PullLineComment: model.PullLineComment{IsSuggestion: true, DiffSide: "right"}, Original: "at the head", HasOriginal: true}}
+		c.SetSnippet(lines)
+		if got := c.Comments[0]; got.Original != tc.want || got.HasOriginal != (tc.want != "") {
+			t.Errorf("%s: original = %q, %v; want %q", name, got.Original, got.HasOriginal, tc.want)
+		}
+	}
 }
