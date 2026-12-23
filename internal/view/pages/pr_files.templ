@@ -80,6 +80,7 @@ templ pullFilesBody(data view.PullFilesData) {
 					function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 					if (stored('cz:diff-view') !== 'unified') root.dataset.view = 'split';
 					if (stored('cz:pr-files:single') !== 'off') root.dataset.single = '';
+					if (stored('cz:pr-files:fold') === 'on') root.dataset.folding = '';
 				})(document.getElementById('diff-root'));
 			</script>
 			<section class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:col-start-2" aria-label="Diff view and review">
@@ -106,6 +107,10 @@ templ pullFilesBody(data view.PullFilesData) {
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 						Single file
 					</button>
+					<button type="button" id="diff-comments-toggle" aria-pressed="false" class={ "max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+						Fold comments
+					</button>
 					<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
 						Files
 						if data.ChangedFiles() > 0 {
@@ -117,7 +122,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				</div>
 				<div class="flex flex-wrap items-center gap-1.5">
 					if data.Pull.State == model.PRStateOpen {
-						<span id="unresolved-summary" hidden?={ data.Unresolved == 0 } class="px-1 text-[12.5px] text-muted-foreground"><strong id="unresolved-total" class="font-medium text-foreground">{ strconv.Itoa(data.Unresolved) }</strong> unresolved</span>
+						@unresolvedStepper(data.Unresolved)
 					}
 					if data.CanWrite && data.Pull.State == model.PRStateOpen {
 						<button
@@ -256,12 +261,60 @@ templ pullFilesBody(data view.PullFilesData) {
 				</nav>
 			</div>
 		</div>
+		@threadFoldTemplates()
 		// Not deferred, so that the linked file is the one painted first.
 		<script src={ assets.URL("/static/pull-files.js") }></script>
 		<script src={ assets.URL("/static/conversation-seen.js") } defer></script>
 		<script src={ assets.URL("/static/diff-threads.js") } defer></script>
+		// After diff-threads.js, which puts the conversations in the layout on screen.
+		<script src={ assets.URL("/static/thread-fold.js") } defer></script>
 		<script src={ assets.URL("/static/diff-line-ranges.js") } defer></script>
 	}
+}
+
+templ unresolvedStepper(n int) {
+	<span id="unresolved-summary" hidden?={ n == 0 } class="inline-flex h-8 items-center rounded-md border border-input bg-card text-[12.5px] text-muted-foreground">
+		<button type="button" data-thread-step="1" class="js-only h-full rounded-[inherit] px-2.5 tabular-nums hover:bg-accent hover:text-foreground"><strong id="unresolved-total" class="font-medium text-foreground">{ strconv.Itoa(n) }</strong><span id="unresolved-word" class="data-placed:max-sm:sr-only">{ " unresolved" }</span><span class="sr-only">, go to the next one</span></button>
+		<noscript><span class="px-2.5"><strong class="font-medium text-foreground">{ strconv.Itoa(n) }</strong>{ " unresolved" }</span></noscript>
+		<span id="unresolved-arrows" hidden?={ n < 2 } class="js-only inline-flex self-stretch border-l border-border">
+			<button type="button" data-thread-step="-1" aria-label="Previous unresolved conversation" class="inline-grid h-full w-7 place-items-center hover:bg-accent hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+			<button type="button" data-thread-step="1" aria-label="Next unresolved conversation" class="inline-grid h-full w-7 place-items-center rounded-r-[inherit] border-l border-border hover:bg-accent hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+		</span>
+	</span>
+}
+
+const (
+	threadMarker = "absolute z-10 inline-flex cursor-pointer items-center justify-center rounded-full border leading-none before:absolute before:-inset-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 " +
+		"border-primary bg-primary text-primary-foreground hover:bg-primary/85 data-done:border-border-strong data-done:bg-card data-done:text-muted-foreground data-done:hover:bg-accent data-done:hover:text-foreground " +
+		"not-data-folded:-right-2.5 not-data-folded:top-0.5 not-data-folded:h-4 not-data-folded:min-w-4 not-data-folded:px-0.5 not-data-folded:font-mono not-data-folded:text-[10px] " +
+		"data-folded:-right-1 data-folded:top-px data-folded:h-[18px] data-folded:min-w-8 data-folded:gap-1 data-folded:px-1.5 data-folded:font-sans data-folded:text-[11px] data-folded:font-semibold touch:data-folded:min-w-0 touch:data-folded:gap-0.5 touch:data-folded:px-1 " +
+		"data-floating:ring-2 data-floating:ring-ring data-floating:ring-offset-1"
+	threadFloat = "fixed inset-auto m-0 w-[32rem] max-w-none max-h-[min(34rem,70dvh)] flex-col overflow-hidden rounded-xl border border-border-strong bg-card p-0 font-sans text-foreground shadow-2xl open:flex " +
+		"max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[40rem] max-lg:max-h-[85dvh] max-lg:rounded-b-none max-lg:border-b-0 max-lg:backdrop:bg-black/50 " +
+		"transition duration-150 starting:open:opacity-0 motion-reduce:transition-none " +
+		"[&_[data-thread-card]]:static [&_[data-thread-card]]:w-full [&_[data-thread-card]]:max-w-none [&_[data-thread-card]]:rounded-none [&_[data-thread-card]]:border-0 [&_[data-thread-card]]:ring-0! [&_[data-thread-place]]:hidden!"
+)
+
+// threadFoldTemplates holds what thread-fold.js clones.
+templ threadFoldTemplates() {
+	<template id="thread-marker">
+		<button type="button" class={ threadMarker }>
+			<svg data-open-icon width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+			<svg data-done-icon width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+			<span data-n></span>
+		</button>
+	</template>
+	<template id="thread-float">
+		<div data-float popover="auto" role="dialog" tabindex="-1" class={ threadFloat }>
+			<header class="flex h-11 shrink-0 items-center gap-1 border-b border-border pl-3 pr-1.5 text-[12.5px]">
+				<span data-float-line class="shrink-0 font-medium"></span>
+				<span data-float-path class="min-w-0 flex-1 truncate pl-1 font-mono text-[11px] text-muted-foreground"></span>
+				<button type="button" data-unfloat class="h-8 shrink-0 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Show in diff</button>
+				<button type="button" data-float-close aria-label="Close" class="grid size-8 max-lg:size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+			</header>
+			<div data-float-body class="min-h-0 overflow-y-auto overscroll-contain max-lg:pb-[env(safe-area-inset-bottom)]"></div>
+		</div>
+	</template>
 }
 
 templ diffViewMenu() {
@@ -275,6 +328,7 @@ templ diffViewMenu() {
 				@diffViewOption("diff-ws-toggle", "Hide whitespace")
 				@diffViewOption("diff-wrap-toggle", "Wrap lines")
 				@diffViewOption("diff-single-file", "Single file")
+				@diffViewOption("diff-comments-toggle", "Fold comments")
 			}
 		}
 	</div>
@@ -356,7 +410,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 }
 
 templ prFileThreads(data view.PullFilesData, threads []view.RenderedThread) {
-	<table class="w-full border-collapse text-xs">
+	<table data-file-threads class="w-full border-collapse text-xs">
 		<tbody>
 			for _, t := range threads {
 				@fragments.LineThread(prThreadFrag(data, t))

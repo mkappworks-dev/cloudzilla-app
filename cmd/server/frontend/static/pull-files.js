@@ -70,7 +70,9 @@
     if (section) reveal(section);
     else if (target.closest('#diff-detached')) setActive(files()[0]);
     else return;
-    if (!target.matches('tr[data-thread]')) target.scrollIntoView();
+    if (!target.matches('tr[data-thread]')) return target.scrollIntoView();
+    stepAt = target.id;
+    showStep();
   }
 
   function watchScroll() {
@@ -135,9 +137,15 @@
     'diff-view-split': function () { store('cz:diff-view', 'split'); setView('split'); },
     'diff-ws-toggle': function (on) { root().classList.toggle('hide-ws', on); press('diff-ws-toggle', on); },
     'diff-wrap-toggle': function (on) { store('cz:pr-files:wrap', on ? 'on' : 'off'); setWrap(on); },
+    'diff-comments-toggle': function (on) {
+      store('cz:pr-files:fold', on ? 'on' : 'off');
+      press('diff-comments-toggle', on);
+      window.czThreadFold.setAll(on);
+    },
     'diff-single-file': function (on) {
       store('cz:pr-files:single', on ? 'on' : 'off');
-      var section = active();
+      var section = active(), card = root().querySelector('[data-float]');
+      if (on && card) setActive(card.closest('.diff-file'));
       setSingle(on);
       if (on) toTop(); else section.scrollIntoView();
     },
@@ -263,11 +271,30 @@
     var total = root().querySelector('[data-comment-total]');
     total.textContent = rows.length;
     total.toggleAttribute('data-open', open > 0);
-    if (el('unresolved-summary')) {
-      el('unresolved-summary').hidden = !open;
-      el('unresolved-total').textContent = open;
-    }
+    showStep();
     listComments(rows);
+  }
+
+  // Stepping through the unresolved conversations. By id, because an answer replaces the row.
+  var stepAt = '';
+
+  function showStep() {
+    if (!el('unresolved-summary')) return;
+    var open = threads().filter(isOpen), at = open.indexOf(el(stepAt)), placed = at >= 0 && open.length > 1;
+    el('unresolved-summary').hidden = !open.length;
+    el('unresolved-arrows').hidden = open.length < 2;
+    el('unresolved-total').textContent = placed ? at + 1 + ' of ' + open.length : open.length;
+    el('unresolved-word').toggleAttribute('data-placed', placed);
+  }
+
+  function step(by) {
+    var from = el(stepAt);
+    // The last one may have been resolved since, so its place on the page counts and not its place among the open ones.
+    var open = threads().filter(isOpen), ahead = from ? open.filter(function (tr) {
+      return from.compareDocumentPosition(tr) & (by > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING);
+    }) : [];
+    var pool = ahead.length ? ahead : open;
+    if (pool.length) jump(pool[by > 0 ? 0 : pool.length - 1]);
   }
 
   // The hash opens the conversation (LineThread listens for it). Setting it again to the same value does nothing.
@@ -290,6 +317,7 @@
       at.nextElementSibling.classList.toggle('hidden', folded);
       return folderBadges();
     }
+    if (at.dataset.threadStep) return step(+at.dataset.threadStep);
     if (at.dataset.fileStep) {
       var list = shown();
       setActive(list[list.indexOf(active()) + +at.dataset.fileStep]);
@@ -343,6 +371,7 @@
     var wrap = load('cz:pr-files:wrap');
     setWrap(wrap ? wrap === 'on' : matchMedia('(width < 40rem)').matches);
     setFileLayout(load('cz:pr-files:layout') === 'tree');
+    press('diff-comments-toggle', load('cz:pr-files:fold') === 'on');
     setActive(active());
     syncThreads();
     if (new URLSearchParams(location.search).get('show') === 'changed') setOnly(true);

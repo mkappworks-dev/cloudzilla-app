@@ -505,7 +505,7 @@ func TestPullFiles_ShowsUnresolvedCountsInTheFileListAndSummary(t *testing.T) {
 	data.Unresolved = 2
 
 	out := renderHTML(t, pullFilesBody(data))
-	requireContains(t, out, `<span id="unresolved-summary" class=`, `>2</strong> unresolved`)
+	requireContains(t, out, `<span id="unresolved-summary" class=`, `>2</strong><span id="unresolved-word"`, `<span id="unresolved-arrows" class=`)
 	if n := strings.Count(out, ">2 unresolved conversations</span>"); n != 2 {
 		t.Errorf("the list and the tree should each count a.go's unresolved conversations, got %d", n)
 	}
@@ -697,4 +697,13 @@ func TestPullFiles_ThreadRowsDescribeThemselvesToThePanel(t *testing.T) {
 			t.Errorf("%d rows are %s, want 1", n, state)
 		}
 	}
+}
+
+func TestPullFiles_StepsOnlyBetweenTwoOrMoreUnresolved(t *testing.T) {
+	data := filesData(nil)
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{modifiedFile("a.go")}}
+	data.Tree = []components.DiffFileTreeItem{{Path: "a.go", Anchor: "diff-0", Unresolved: 1, Threads: 1}}
+	data.Unresolved = 1
+	out := renderHTML(t, pullFilesBody(data))
+	requireContains(t, out, `<span id="unresolved-arrows" hidden`, `<template id="thread-marker">`, `<template id="thread-float">`)
 }

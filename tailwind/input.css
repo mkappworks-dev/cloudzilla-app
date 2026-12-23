@@ -378,6 +378,15 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 /* Single file; pull-files.js moves data-active. */
 #diff-root[data-single] .diff-file:not([data-active]),
   #diff-root[data-only] .diff-file:not([data-since]) { display: none; }
+/* Until thread-fold.js has folded the conversations of a browser that keeps them folded. */
+#diff-root[data-folding] table:not([data-file-threads]) tr[data-thread] { display: none; }
+#diff-root td:has(> [data-thread-marker]) { position: relative; }
+/* A folded conversation's button takes the line number's place. */
+#diff-root td:has(> [data-thread-marker][data-folded]) { color: transparent; }
+/* On phones "+" hangs over the next cell, which a marker makes positioned. */
+#diff-root tr:has([data-thread-marker]) .line-comment-button { z-index: 20; }
+/* The row of a floating conversation takes no space. */
+#diff-root td:has(> [data-float]) { padding: 0; border: 0; }
 /* Split halves are too narrow to read on a phone, so it gets the unified diff whatever the toggle says. */
 @media (width < 48rem) {
   #diff-root[data-view] .diff-split { display: none; }

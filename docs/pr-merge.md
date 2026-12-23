@@ -643,6 +643,18 @@ turns on Split and Single file before the first paint, unless `cz:diff-view` or 
 says otherwise. Single file is CSS: `[data-single]` hides every `.diff-file` but the `[data-active]` one, and a link to
 a file or a conversation makes its file the active one.
 
+### Folding conversations
+
+`static/thread-fold.js` puts a marker in the line-number cell of every line with a conversation; `threadFoldTemplates`
+holds the markup it clones. Folding hides the thread's row, and "Fold comments" folds them all and is remembered as
+`cz:pr-files:fold`. Opening a folded one wraps the content of the row's cell in a `popover="auto"` in the same cell,
+rather than copying it, so ids stay unique, a reply draft survives closing, and `diff-threads.js` can move the row with
+its card open. When an answer replaces the row, the card reopens on the new one, unless the answer resolved it.
+Conversations with no line in the diff, in the `[data-file-threads]` tables, have no marker and never fold this way.
+
+"N unresolved" and its arrows set the `#thread-{id}` hash, so stepping, the Comments tab and a shared link all open a
+conversation the same way: between the lines, or as a card when comments are folded.
+
 ## Viewed files
 
 A signed-in reader can tick "Viewed" on a file of the Files tab. `pull_file_views` holds one row per user, pull request

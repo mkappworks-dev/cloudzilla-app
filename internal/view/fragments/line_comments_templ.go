@@ -142,7 +142,7 @@ func LineThread(data view.ThreadFragData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if threadCollapsed(t) {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div x-show=\"!open\" class=\"sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div x-show=\"!open\" class=\"sticky left-0 w-[calc(100cqw-1.625rem)] max-w-[56rem] max-sm:w-[calc(100cqw-2px)] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -275,7 +275,7 @@ func LineThread(data view.ThreadFragData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div x-show=\"open\" data-thread-card class=\"sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring\"><p")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div x-show=\"open\" data-thread-card class=\"sticky left-0 w-[calc(100cqw-1.625rem)] max-w-[56rem] max-sm:w-[calc(100cqw-2px)] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring\"><p")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

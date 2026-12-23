@@ -29,7 +29,7 @@ templ LineThread(data view.ThreadFragData) {
 	>
 		<td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
-				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
+				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-w-[56rem] max-sm:w-[calc(100cqw-2px)] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
 					if t.Resolved() {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
@@ -54,7 +54,7 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" data-thread-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+			<div x-show="open" data-thread-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-w-[56rem] max-sm:w-[calc(100cqw-2px)] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
 				<p
 					if !t.Detached {
 						x-show="linked"
