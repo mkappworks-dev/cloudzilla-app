@@ -53,16 +53,16 @@ or a superadmin [adds an owner](./access-control.md#adding-an-organization-owner
 
 ## Pages
 
-| Route                      | Auth       | Description                                                                                                                                                                                      |
-| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/organizations`           | Required   | The orgs you belong to, with your role and each org's member count; your own account is not listed                                                                                               |
-| `/organizations/new`       | Required   | Create-org form (`name`, `description`, `accept_tos`); the terms checkbox is enforced server-side                                                                                                |
-| `/{org}`                   | Optional   | Org profile: header, README, most-starred and recently updated repos, top languages, and for members the people                                                                                  |
-| `/{org}?tab=repositories`  | Optional   | Every org repo the viewer can see                                                                                                                                                                |
-| `/{org}?tab=people`        | Member     | Every org member with their role, searchable by `q` and `role` (see [People](#people)); the profile sidebar shows the first 12                                                                   |
-| `/orgs/{org}/settings`     | Owner only | General (profile), Organization name (rename), Repository defaults, Webhooks, CI/CD, Packages (storage used, link to the org packages tab), Audit log, Danger zone (transfer, delete)            |
-| `/orgs/{org}/teams/{slug}` | Member     | One [team](#teams), opened inside the Teams tab, with a menu to switch teams: its members, and for an owner the member and repository controls, rename and delete; 404 to anyone outside the org |
-| `/repos/new?owner={org}`   | Required   | New-repo form with the org preselected, if you own it, and its default visibility                                                                                                                |
+| Route                      | Auth       | Description                                                                                                                                                                                                    |
+| -------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/organizations`           | Required   | The orgs you belong to, with your role and each org's member count; your own account is not listed                                                                                                             |
+| `/organizations/new`       | Required   | Create-org form (`name`, `description`, `accept_tos`); the terms checkbox is enforced server-side                                                                                                              |
+| `/{org}`                   | Optional   | Org profile: header, README, most-starred and recently updated repos, top languages, and for members the people                                                                                                |
+| `/{org}?tab=repositories`  | Optional   | Every org repo the viewer can see                                                                                                                                                                              |
+| `/{org}?tab=people`        | Member     | Every org member with their role, searchable by `q` and `role` (see [People](#people)); the profile sidebar shows the first 12                                                                                 |
+| `/orgs/{org}/settings`     | Owner only | General (profile), Organization name (rename), Repository defaults, Webhooks, CI/CD, Packages (storage used, link to the org packages tab), Audit log, Danger zone (transfer, delete)                          |
+| `/orgs/{org}/teams/{slug}` | Member     | One [team](#teams), opened inside the Teams tab, with a menu to switch teams: its members, and for an owner a side panel of Team details, Members, Repositories and Delete team; 404 to anyone outside the org |
+| `/repos/new?owner={org}`   | Required   | New-repo form with the org preselected, if you own it, and its default visibility                                                                                                                              |
 
 The `/{owner}` route first checks if `owner` is a user; if not, falls back to org lookup. Org profile and user profile
 share the same URL pattern, so a name belongs to a user or an org, never both: org creation refuses a user's name, every

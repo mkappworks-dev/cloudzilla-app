@@ -245,14 +245,29 @@ func TestOrg_NewTeamForOwnersOnTeamsTab(t *testing.T) {
 func TestOrgTeam_SwitcherNeedsAnotherTeam(t *testing.T) {
 	core, docs := model.Team{Name: "Core", Slug: "core"}, model.Team{Name: "Docs", Slug: "docs"}
 	data := view.OrgTeamData{Org: model.Organization{Name: "acme"}, Team: core, Teams: []model.Team{core}}
-	if page := render(t, pages.OrgTeam(data)); strings.Contains(page, "switch team") {
+	if page := render(t, pages.OrgTeam(data)); strings.Contains(page, "Switch team") {
 		t.Error("the only team offers a switcher")
 	}
 	data.Teams = append(data.Teams, docs)
 	page := render(t, pages.OrgTeam(data))
-	for _, want := range []string{`aria-label="Core, switch team"`, `href="/orgs/acme/teams/docs"`} {
+	for _, want := range []string{`aria-label="Switch team, current: Core"`, `href="/orgs/acme/teams/docs"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("team page lacks %s", want)
 		}
+	}
+}
+
+func TestOrgTeam_OwnerGetsSections(t *testing.T) {
+	page := render(t, pages.OrgTeam(view.OrgTeamData{Org: model.Organization{Name: "acme"}, Team: model.Team{Name: "Core", Slug: "core"}, CanManage: true}))
+	last := -1
+	for _, id := range []string{"edit", "members", "repositories", "delete"} {
+		if !strings.Contains(page, `href="#`+id+`"`) {
+			t.Errorf("no panel link to #%s", id)
+		}
+		at := strings.Index(page, `<section id="`+id+`"`)
+		if at <= last {
+			t.Errorf("section %s missing or out of order", id)
+		}
+		last = at
 	}
 }

@@ -215,6 +215,6 @@ func TestOrgBar_TabsAndGating(t *testing.T) {
 		t.Errorf("member team page: code %d, want 200 without a Settings tab", rr.Code)
 	}
 	if strings.Contains(rr.Body.String(), `<aside`) {
-		t.Error("team page has a side panel")
+		t.Error("a member, who gets only the member list, has a section panel")
 	}
 }

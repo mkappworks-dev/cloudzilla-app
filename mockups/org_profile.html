@@ -313,22 +313,68 @@
       </section>
       <section id="team-view" hidden aria-labelledby="team-heading">
         <div class="mb-4">
-          <div class="flex min-h-8 flex-wrap items-center gap-x-2 text-base tracking-tight">
-            <a href="org_profile.html?tab=teams" class="text-muted-foreground hover:text-foreground">Teams</a>
-            <span class="text-muted-foreground opacity-50" aria-hidden="true">/</span>
+          <div class="flex min-h-8 flex-wrap items-center gap-x-2">
+            <a href="org_profile.html?tab=teams" class="-ml-2 inline-flex h-7 items-center rounded-md px-2 text-sm font-medium hover:bg-accent">Teams</a>
+            <svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"></path></svg>
             <h2 id="team-heading" class="sr-only">Platform</h2>
-            <div class="relative inline-block" data-dropdown><button type="button" id="team-switcher" aria-label="Platform, switch team" aria-haspopup="menu" aria-expanded="false" class="inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-sm font-semibold hover:bg-accent"><span class="max-w-52 truncate sm:max-w-80">Platform</span><svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></button><div role="menu" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-              <div class="max-h-72 max-w-72 overflow-y-auto">
-                <a href="org_profile.html?tab=teams&team=platform" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><span class="min-w-0 truncate">Platform</span></a>
-                <a href="org_profile.html?tab=teams&team=docs" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><span class="min-w-0 truncate">Docs</span></a>
-                <a href="org_profile.html?tab=teams&team=design" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><span class="min-w-0 truncate">Design</span></a>
+            <div class="relative inline-block" data-dropdown><button type="button" id="team-switcher" aria-label="Switch team, current: Platform" aria-haspopup="menu" aria-expanded="false" class="flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm"><span class="font-medium truncate max-w-52 sm:max-w-64">Platform</span><svg class="shrink-0 text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></button><div role="menu" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
+              <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">acme-corp teams</div>
+              <div class="max-h-72 overflow-y-auto">
+                <a href="org_profile.html?tab=teams&team=platform" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap"><span class="truncate max-w-64">Platform</span></a>
+                <a href="org_profile.html?tab=teams&team=docs" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap"><span class="truncate max-w-64">Docs</span></a>
+                <a href="org_profile.html?tab=teams&team=design" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap"><span class="truncate max-w-64">Design</span></a>
               </div></div></div>
           </div>
           <p id="team-summary" class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Build, CI and release tooling.</p>
         </div>
 
-        <div class="flex flex-col gap-8">
-        <section id="members" class="rounded-md border border-border bg-card p-6">
+        <div data-team-grid class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-4 lg:gap-x-8">
+          <aside data-owner-only class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
+            <nav aria-label="Settings sections" class="lg:hidden pb-2">
+              <details data-settings-picker class="group relative">
+                <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent">
+                  <span class="text-muted-foreground">Section</span>
+                  <span data-settings-current class="min-w-0 truncate font-medium text-foreground">Team details</span>
+                  <svg class="ml-auto shrink-0 text-muted-foreground transition-transform group-open:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="absolute inset-x-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg p-1 flex flex-col gap-0.5 text-[13px]">
+                  <a href="#edit" data-label="Team details" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Team details</a>
+                  <a href="#members" data-label="Members" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Members</a>
+                  <a href="#repositories" data-label="Repositories" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repositories</a>
+                  <p class="mt-2 mb-0.5 px-2.5 pt-2 border-t border-border font-mono text-xs uppercase tracking-wider text-destructive">Danger zone</p>
+                  <a href="#delete" data-label="Delete team" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete team</a>
+                </div>
+              </details>
+            </nav>
+            <nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 text-[13px] whitespace-nowrap">
+              <a href="#edit" data-label="Team details" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Team details</a>
+              <a href="#members" data-label="Members" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Members</a>
+              <a href="#repositories" data-label="Repositories" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repositories</a>
+              <p class="font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p>
+              <a href="#delete" data-label="Delete team" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete team</a>
+            </nav>
+          </aside>
+
+          <div class="col-span-12 lg:col-span-1 flex flex-col gap-8">
+          <section id="edit" data-owner-only class="rounded-md border border-border bg-card p-6">
+          <h3 class="text-base font-semibold tracking-tight mb-1">Team details</h3>
+          <p class="text-[12.5px] text-muted-foreground mb-6">Renaming changes the team's address.</p>
+          <form class="space-y-5" onsubmit="return false">
+            <div>
+              <label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-name">Name</label>
+              <input id="team-name" type="text" name="name" value="Platform" required maxlength="64" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-description">Description</label>
+              <textarea id="team-description" name="description" rows="3" maxlength="500" class="w-full bg-field border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">Build, CI and release tooling.</textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+            </div>
+          </form>
+        </section>
+
+          <section id="members" class="rounded-md border border-border bg-card p-6">
           <h3 class="text-base font-semibold tracking-tight mb-1">Members</h3>
           <p class="text-[12.5px] text-muted-foreground mb-4"><span id="team-count">4</span> people on this team.</p>
           <div id="team-members" class="flex flex-col gap-4">
@@ -338,7 +384,7 @@
                 <label for="team-add-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Organization member</label>
                 <div class="relative"><select data-select-menu id="team-add-username" name="username" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px]"><option value="jlee">jlee</option><option value="mkappworks">mkappworks</option><option value="sana">sana</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
                 </div>
-                <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add to team</button>
+                <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add member</button>
               </div>
             </form>
             <ul id="team-rows" class="divide-y divide-border border border-border rounded-md bg-card">
@@ -378,7 +424,7 @@
           </div>
         </section>
 
-        <section id="repositories" data-owner-only class="rounded-md border border-border bg-card p-6">
+          <section id="repositories" data-owner-only class="rounded-md border border-border bg-card p-6">
           <h3 class="text-base font-semibold tracking-tight mb-1">Repositories</h3>
           <p class="text-[12.5px] text-muted-foreground mb-4">Everyone on this team gets the role below on each repository, on top of any role they hold directly. The highest one wins.</p>
           <div id="team-repos" class="flex flex-col gap-4">
@@ -400,53 +446,36 @@
               <div class="min-w-0 flex-1 basis-40">
                 <a href="repo.html" class="text-[13.5px] font-medium hover:underline">cloudzilla</a>
               </div>
-              <label for="team-role-cloudzilla" class="ml-auto text-[12px] text-muted-foreground">Role<span class="sr-only"> on cloudzilla</span></label>
-              <div class="relative w-fit"><select data-select-menu id="team-role-cloudzilla" name="role" data-role-select class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              <div class="ml-auto flex items-center gap-2"><label for="team-role-cloudzilla" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on cloudzilla</span></label>
+              <div class="relative w-fit"><select data-select-menu id="team-role-cloudzilla" name="role" data-role-select class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
               <button type="button" data-remove-repo data-confirm-title="Remove cloudzilla from this team?" data-confirm="Members of this team lose the access it gave them to cloudzilla. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
             </li>
             <li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-team-repo>
               <div class="min-w-0 flex-1 basis-40">
                 <a href="repo.html" class="text-[13.5px] font-medium hover:underline">infra</a>
               </div>
-              <label for="team-role-infra" class="ml-auto text-[12px] text-muted-foreground">Role<span class="sr-only"> on infra</span></label>
-              <div class="relative w-fit"><select data-select-menu id="team-role-infra" name="role" data-role-select class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin" selected>Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              <div class="ml-auto flex items-center gap-2"><label for="team-role-infra" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on infra</span></label>
+              <div class="relative w-fit"><select data-select-menu id="team-role-infra" name="role" data-role-select class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin" selected>Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
               <button type="button" data-remove-repo data-confirm-title="Remove infra from this team?" data-confirm="Members of this team lose the access it gave them to infra. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
             </li>
             <li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-team-repo>
               <div class="min-w-0 flex-1 basis-40">
                 <a href="repo.html" class="text-[13.5px] font-medium hover:underline">docs-site</a>
               </div>
-              <label for="team-role-docs-site" class="ml-auto text-[12px] text-muted-foreground">Role<span class="sr-only"> on docs-site</span></label>
-              <div class="relative w-fit"><select data-select-menu id="team-role-docs-site" name="role" data-role-select class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader" selected>Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              <div class="ml-auto flex items-center gap-2"><label for="team-role-docs-site" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on docs-site</span></label>
+              <div class="relative w-fit"><select data-select-menu id="team-role-docs-site" name="role" data-role-select class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader" selected>Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
               <button type="button" data-remove-repo data-confirm-title="Remove docs-site from this team?" data-confirm="Members of this team lose the access it gave them to docs-site. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
             </li>
             </ul>
           </div>
         </section>
 
-        <section id="edit" data-owner-only class="rounded-md border border-border bg-card p-6">
-          <h3 class="text-base font-semibold tracking-tight mb-1">Team details</h3>
-          <p class="text-[12.5px] text-muted-foreground mb-6">Renaming changes the team's address.</p>
-          <form class="space-y-5" onsubmit="return false">
-            <div>
-              <label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-name">Name</label>
-              <input id="team-name" type="text" name="name" value="Platform" required maxlength="64" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors" />
-            </div>
-            <div>
-              <label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-description">Description</label>
-              <textarea id="team-description" name="description" rows="3" maxlength="500" class="w-full bg-field border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">Build, CI and release tooling.</textarea>
-            </div>
-            <div class="flex items-center justify-end gap-2">
-              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
-            </div>
-          </form>
-        </section>
-
-        <section id="delete" data-owner-only class="rounded-md border border-destructive/30 bg-card p-6">
+          <section id="delete" data-owner-only class="rounded-md border border-destructive/30 bg-card p-6">
           <h3 class="text-base font-semibold tracking-tight mb-1 text-destructive">Delete team</h3>
           <p class="text-[12.5px] text-muted-foreground mb-4">Its members stay in the organization, but lose the repository access this team granted them. Roles they hold directly stay.</p>
           <button type="button" data-delete-team data-confirm-title="Delete Platform?" data-confirm="Members of Platform stay in acme-corp, but lose the repository access this team granted. Roles they hold directly stay." data-confirm-label="Delete team" data-confirm-danger data-toast="Team deleted" class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete team</button>
         </section>
+          </div>
         </div>
       </section>
       <article data-overview class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="org-readme-heading">
@@ -566,7 +595,7 @@
       </section>
     </div>
 
-    <aside class="space-y-7">
+    <aside data-overview-aside class="space-y-7">
       <section id="org-people-heading" data-overview aria-labelledby="people-heading">
         <div class="flex items-baseline justify-between mb-2">
           <h2 id="people-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground">
@@ -626,6 +655,8 @@
   }
   if (/[?&]viewer=member(&|$)/.test(location.search)) {
     document.querySelectorAll('[data-owner-only]').forEach(function (el) { el.remove(); });
+    // Only the member list is left, so it takes the whole width.
+    document.querySelector('[data-team-grid]').classList.remove('lg:grid-cols-[224px_minmax(0,1fr)]');
     document.querySelectorAll('[data-member-only]').forEach(function (el) { el.hidden = false; });
     // A member gets no owner badge, New repository or Settings tab.
     document.querySelector('#org-name').previousElementSibling.lastElementChild.textContent = 'Member';
@@ -654,7 +685,7 @@
     }
   }
   if (peopleView || teamsView || reposView || packagesView) {
-    var aside = document.querySelector('#main-content aside');
+    var aside = document.querySelector('[data-overview-aside]');
     aside.parentElement.classList.remove('lg:grid-cols-[1fr_280px]');
     aside.remove();
   }
@@ -676,11 +707,11 @@
       document.getElementById('team-heading').textContent = teamName;
       document.getElementById('team-summary').textContent = teamAbout;
       var switcher = document.getElementById('team-switcher');
-      switcher.setAttribute('aria-label', teamName + ', switch team');
+      switcher.setAttribute('aria-label', 'Switch team, current: ' + teamName);
       switcher.querySelector('span').textContent = teamName;
       var current = switcher.parentElement.querySelector('[href="' + teamRow.getAttribute('href') + '"]');
       current.setAttribute('aria-current', 'page');
-      current.insertAdjacentHTML('beforeend', '<svg class="ml-auto shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>');
+      current.classList.add('bg-accent');
       var teamSize = parseInt(teamRow.lastElementChild.textContent, 10);
       document.querySelectorAll('[data-team-member]').forEach(function (row, i) { if (i >= teamSize) row.remove(); });
       document.getElementById('team-count').parentElement.innerHTML = '<span id="team-count">' + teamSize + '</span> ' + (teamSize === 1 ? 'person' : 'people') + ' on this team.';
@@ -858,6 +889,7 @@
 })();
 </script>
 <script src="identity-dialog.js"></script>
+<script src="/assets/settings-sections.js" defer></script>
 
 <div id="cz-footer"></div>
 </body>

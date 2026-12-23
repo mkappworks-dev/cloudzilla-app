@@ -437,9 +437,9 @@ Some controls and forms have no behaviour. In particular:
   `?tab=repositories` and `?tab=packages` draw those tabs, and `org_settings.html` and `account_settings.html` sit under
   the same header and tabs.
 - **Mock-only state:** `org_profile.html?tab=teams&teams=none` shows the Teams empty state, and
-  `org_profile.html?tab=teams&team=platform` opens a team inside the tab (`&team=docs` and `&team=design` too).
-  `&viewer=member` on it draws the read-only page a member who is not an owner gets (no Settings tab, no Repositories
-  section: grants name private repositories).
+  `org_profile.html?tab=teams&team=platform` opens a team inside the tab (`&team=docs` and `&team=design` too), whose
+  side panel shows one section at a time. `&viewer=member` on it draws the read-only page a member who is not an owner
+  gets (no Settings tab, no Repositories section: grants name private repositories).
 - **Mock-only state:** `org_profile.html?state=empty` shows the overview of an organization with nothing public (an
   owner gets New repository), and `org_profile.html?tab=teams&team=platform&repos=none` the Repositories section when no
   repository is left to add. Removing every token in `account_settings.html` shows the token empty state.
