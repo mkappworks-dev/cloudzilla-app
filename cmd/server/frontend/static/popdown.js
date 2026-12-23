@@ -1,11 +1,9 @@
-// Opens the dialog a [data-popdown-open] button names, under that button or as a bottom sheet below lg.
 (function () {
   if (window.czPopdown) return;
   window.czPopdown = true;
   var MIN = 280, EDGE = 8;
   var small = matchMedia('(max-width: 1023.98px)');
   var panel = null, button = null, above = false, sheet = false;
-  // The close event comes after the next box may have opened, so each box remembers its own button.
   var openers = new WeakMap();
 
   function opened() { return !!panel && panel.isConnected && panel.open; }
@@ -62,23 +60,18 @@
     }
     if (!opened()) return;
     if (e.target.closest('[data-popdown-close]') && panel.contains(e.target)) close();
-    // A click on a modal dialog's backdrop is reported on the dialog itself.
     else if (sheet && e.target === panel && outside(e)) close();
   });
   document.addEventListener('pointerdown', function (e) {
     if (!opened() || sheet || panel.contains(e.target)) return;
-    // A confirmation raised from the box opens over it, and answering that must not close the box.
     if (e.target.closest('[data-popdown-open], dialog:modal, #toast-root')) return;
     close();
   });
-  // On window, so that a menu inside the box, whose own listener is on document, takes its Escape first. Only
-  // showModal() closes on Escape by itself.
   window.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || e.defaultPrevented || !opened() || sheet) return;
     if (document.querySelector('dialog:modal') || panel.querySelector(':popover-open')) return;
     close();
   });
-  // close doesn't bubble.
   document.addEventListener('close', function (e) {
     var box = e.target, from = openers.get(box);
     if (!from || box.open) return;
@@ -98,7 +91,6 @@
     var box = source && source.closest('dialog');
     return box && document.querySelector('[data-popdown-open="' + box.id + '"]') ? box : null;
   }
-  // Captured, because the layout shows a failed request as a toast, which the bottom sheet's backdrop would cover.
   document.addEventListener('htmx:after:request', function (e) {
     var box = boxOf(e), ctx = e.detail && e.detail.ctx;
     if (!box) return;
@@ -118,7 +110,6 @@
   });
 
   window.addEventListener('resize', function () { if (opened()) place(); });
-  // Choosing the side again would make the box jump over its button while the page scrolls.
   window.addEventListener('scroll', function () { if (opened()) place(true); }, { passive: true });
   small.addEventListener('change', function () {
     if (!opened()) return;

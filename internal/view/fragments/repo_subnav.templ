@@ -45,7 +45,6 @@ func (s repoSection) tabClass() string {
 }
 
 templ RepoSubnav(data RepoSubnavData) {
-	// Has an x-data of its own so that Alpine drops the sheet's window listener when a swap replaces this.
 	<div id="repo-sections" x-data>
 		{{ sections := repoSections(data) }}
 		@repoSectionSheet(data, sections)

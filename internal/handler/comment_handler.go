@@ -267,7 +267,6 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 			h.renderPullConversation(w, r, repo, pull, comment.ID, view.ConversationCardState{Open: !req.Resolve})
 			return
 		}
-		// Conversation swaps the card in; on the other tabs the comment is a page away.
 		if strings.HasSuffix(r.Header.Get("HX-Target"), "#conv-open-list") {
 			toast(w, "success", "Comment added")
 		} else {

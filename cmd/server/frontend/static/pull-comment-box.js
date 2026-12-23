@@ -1,5 +1,3 @@
-// The Add comment box beside a pull request's tabs. popdown.js opens it and markdown-drafts.js keeps its text; this
-// labels the button and says what became of a post.
 (function () {
   if (window.czPullCommentBox) return;
   window.czPullCommentBox = true;
@@ -40,12 +38,10 @@
     return form && form.id === 'pr-comment-form' && form.isConnected ? form : null;
   }
 
-  // Not captured, so that markdown-drafts.js, which clears the draft, reads the same form.
   document.addEventListener('htmx:after:request', function (e) {
     var form = ownForm(e);
     if (form && e.detail.ctx.response.status < 400) added(form);
   });
-  // The refresh of Activity also swaps by id, which would reach the next pull request once the Stack was switched.
   document.addEventListener('htmx:before:swap', function (e) {
     var activity = e.detail.ctx.czActivity;
     if (activity && !activity.isConnected) e.preventDefault();
@@ -57,11 +53,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.target.id !== 'pr-comment-body' || e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
-    // requestSubmit() would also send through a button that is disabled because the comment is already on its way.
     var submit = e.target.form.querySelector('[type="submit"]');
     if (!e.repeat && !submit.disabled) e.target.form.requestSubmit(submit);
   });
-  // "Discard it" empties the field without an input event.
   document.addEventListener('click', function (e) { if (e.target.closest('#comment-panel')) setTimeout(label); });
   ['popdown:open', 'popdown:close', 'md-draft-restored', 'htmx:after:swap', 'htmx:finally:request', 'DOMContentLoaded'].forEach(function (name) {
     document.addEventListener(name, label);

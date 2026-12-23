@@ -15,7 +15,6 @@ type StackChain struct {
 	Members []StackChainMember
 	// Current is the number of the page's own pull request.
 	Current int
-	// Tab is a path suffix such as "/files"; empty on Overview.
 	Tab string
 }
 
@@ -71,7 +70,6 @@ func (c *StackChain) memberPath(number int) templ.SafeURL {
 	return pullPath(c.RepoPath, number) + templ.SafeURL(c.Tab)
 }
 
-// switchTo makes a link to another pull request of the Stack replace the page's content; pull-switch.js does the rest.
 func switchTo(href templ.SafeURL) templ.Attributes {
 	return templ.Attributes{
 		"href": string(href), "data-pull-switch": true,

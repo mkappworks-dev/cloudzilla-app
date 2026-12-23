@@ -13,7 +13,6 @@
   function storage() {
     try { return window.localStorage; } catch (e) { return null; }
   }
-  // Taken once: a debounced save can run after a swap has moved the address on to another page.
   var keys = new WeakMap();
   function keyOf(ta) {
     if (!keys.has(ta)) {
@@ -109,7 +108,6 @@
   // htmx forms: a request from the form itself (not the Preview tab inside it) that succeeded. A form error comes back
   // as a 200 with HX-Retarget, so that keeps the draft.
   document.addEventListener('htmx:after:request', function (e) {
-    // Not e.target: htmx reports a form that a swap has removed on the document.
     var ctx = e.detail && e.detail.ctx, elt = ctx && ctx.sourceElement;
     if (!ctx || !ctx.response || ctx.response.status >= 400 || (ctx.hx && ctx.hx.retarget)) return;
     var form = elt.tagName === 'FORM' ? elt : (elt.type === 'submit' && elt.form);

@@ -32,7 +32,6 @@ templ pullConversationBody(data view.PullDetailData) {
 	@pullReviewDialog(data)
 }
 
-// Its ids differ from the Add comment box's: when htmx swaps a page in, what is inside <noscript> becomes real elements.
 templ plainCommentForm(action string) {
 	<form id="new-comment" method="post" action={ templ.SafeURL(action) } class="scroll-mt-16 rounded-md border border-border bg-card p-4">
 		@components.CSRFField()
