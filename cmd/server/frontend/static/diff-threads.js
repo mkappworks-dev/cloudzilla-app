@@ -41,6 +41,7 @@
       side.querySelectorAll('tr[data-line] > td').forEach(function (td) { td.colSpan = 4; });
       unified.querySelectorAll('tr[data-line] > td').forEach(function (td) { td.colSpan = 3; });
     });
+    document.dispatchEvent(new Event('threads:placed'));
   }
 
   var layout = new MutationObserver(place);

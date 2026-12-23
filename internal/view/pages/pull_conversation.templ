@@ -52,6 +52,9 @@ templ pullConversations(data view.PullDetailData) {
 		<div class="-mb-2 flex flex-wrap items-center justify-between gap-2">
 			<h2 class="text-base font-medium">Conversations</h2>
 			<div class="js-only flex items-center gap-2">
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "id": "conversation-new", "hidden": data.ConversationCounts.New == 0}) {
+					Show new
+				}
 				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "id": "conversation-fold", "hidden": len(open.General)+len(open.Code) == 0}) {
 					Expand all
 				}
@@ -65,6 +68,7 @@ templ pullConversations(data view.PullDetailData) {
 		@conversationGroup("conv-open", "Unresolved", "bg-warning/15 text-warning border-warning/30", open)
 		@conversationGroup("conv-resolved", "Resolved", "bg-muted text-muted-foreground border-border", resolved)
 	</div>
+	<script src={ assets.URL("/static/conversation-seen.js") }></script>
 	<script src={ assets.URL("/static/conversations.js") }></script>
 }
 

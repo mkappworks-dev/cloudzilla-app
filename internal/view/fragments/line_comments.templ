@@ -19,13 +19,17 @@ templ LineThread(data view.ThreadFragData) {
 	<tr
 		id={ view.ThreadDOMID(t.ID) }
 		data-line={ view.LineCommentKey{Side: t.DiffSide, Line: t.Line}.DiffLine() }
+		{ threadRowAttrs(t)... }
+		if t.New > 0 {
+			{ seenAttrs(t.New, t.Comments[len(t.Comments)-1].CreatedAt, threadURL(data)+"/review_threads/"+id)... }
+		}
 		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false, linked: false }" }
 		x-init={ reveal }
 		x-on:hashchange.window={ reveal }
 	>
 		<td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
-				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
+				<div x-show="!open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-w-[56rem] max-sm:w-[calc(100cqw-2px)] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
 					if t.Resolved() {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
@@ -50,7 +54,7 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+			<div x-show="open" data-thread-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-w-[56rem] max-sm:w-[calc(100cqw-2px)] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
 				<p
 					if !t.Detached {
 						x-show="linked"
@@ -175,6 +179,27 @@ templ LineThread(data view.ThreadFragData) {
 			</div>
 		</td>
 	</tr>
+}
+
+func threadRowAttrs(t view.RenderedThread) templ.Attributes {
+	attrs := templ.Attributes{"data-thread": threadState(t), "data-path": t.Path, "data-place": view.LinesLabel(t.StartLine, t.Line), "data-comments": strconv.Itoa(len(t.Comments))}
+	if len(t.Comments) > 0 {
+		attrs["data-by"], attrs["data-text"] = t.Comments[0].AuthorName, view.OpeningWords(t.Comments[0].Body)
+	}
+	if t.OutdatedAt != nil {
+		attrs["data-outdated"] = true
+	}
+	return attrs
+}
+
+func threadState(t view.RenderedThread) string {
+	switch {
+	case t.Resolved():
+		return "resolved"
+	case !t.HasPublished():
+		return "pending"
+	}
+	return "open"
 }
 
 templ reviewSubmitButtons(pendingCount int) {

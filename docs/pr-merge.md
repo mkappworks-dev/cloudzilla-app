@@ -473,8 +473,8 @@ reply with `resolve=true` and does both in one transaction, or neither. Such a r
 `resolved_by_id` and `started_by_id` follow the account-deletion ghost reassignment with their name columns. A resolved
 thread renders as one line naming the resolver, with Show to expand it.
 
-The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
-merging.
+The toolbar says "N unresolved" while the pull request is open, which blocks merging only under
+`require_resolved_threads`.
 
 Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
 the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
@@ -509,18 +509,44 @@ to get itself and not a row of the diff. "Reopened" shows on the card that was j
 The tab's count is the number of conversations, resolved ones included. `CommentStore.CountConversations` counts them in
 one query for the other tabs, and must agree with `view.ConversationList.Counts`.
 
+### New comments
+
+A comment is new to a signed-in user when someone else published it after they last saw its conversation
+(`pull_conversation_reads`, migration 182), or after their first visit to the pull request (`pull_visits`) if they never
+opened it. Without a first visit nothing is new. An author's first visit is the pull request's creation; authors of pull
+requests from before migration 182 got a visit then, so the upgrade marked nothing as new. An edit keeps `created_at`,
+so it isn't new again, and a review's comments take theirs when it is submitted. The rule is written twice and must
+agree: in SQL in `CountConversations`, the one query behind the "N new" tag of the other tabs, and in
+`model.ConversationReads.IsNew`, which marks each card.
+
+Both rows are written by a `POST` from the browser (`…/visit`, `…/comments/{id}/seen`, `…/review_threads/{id}/seen`),
+never by a page load, so without JavaScript nothing is marked. `at` is the newest comment the page showed, so one
+written meanwhile stays new. `static/conversation-seen.js` sends them when a card on Conversation opens, or when a
+conversation on Files changed comes on screen.
+
 ### The sidebar
 
 It opens with "What needs a look" (`needsALook`), which stays in view from `lg` up and stays out of the folded Details
-below it: what is unresolved, then for a writer who isn't the author whether their review is up to date, compared by
-`pull_reviews.commit_sha` with the head, then pending comments and Review changes or Finish review. A reader gets the
-first row only and an author adds only the pending one. `conversations.js` rewrites the first row after an answer, so
-its wording must match `lookComments`.
+below it: what is unresolved, then for a writer who isn't the author what changed since their review, then pending
+comments and Review changes or Finish review. A reader gets the first row only and an author adds only the pending one.
+`conversations.js` rewrites the first row after an answer, so its wording must match `lookComments`.
 
 The Stack, Reviewers (changes requested, waiting, approved, then the rest), the metadata groups and the buttons follow
 as cards; Conversation keeps only the people and Unsubscribe. The label, assignee, milestone and subscription fragments
 are shared with issues and discussions, which have no cards, so they pick their classes by kind. `sidebar-folds.js`
 folds long lists and the far ends of a Stack, and folds again after a swap; without JavaScript every row shows.
+
+### Changed since your review
+
+`pull_reviews.reviewed_sha` (migration 181) is the head of the user's last submitted review. It is not `commit_sha`,
+which stays with a standing verdict when its author comments later. `CodeService.ChangedSince` compares each file of the
+diff in the two trees by object id, so a push that puts the reviewed content back, or a restack that keeps it, changes
+nothing, and a base branch merged into the head counts when it changed a file of the diff. The paths come from the diff
+the tab already reads (`DiffStats.Paths`, or the files on Files changed).
+
+The result (`view.SinceReview`) gives the "N changed" tag on Files changed, the sidebar row and the filter in the side
+panel, which `?show=changed` opens with. A review with no commit recorded, or whose commit a force push and a clean-up
+removed, says "The branch changed since your review" with no count and no filter.
 
 ### Activity
 
@@ -604,6 +630,31 @@ reassignment.
 While a pending review exists the Review changes button reads "Finish review" with the count on Files and Overview,
 whatever the pull request's state.
 
+## The side panel
+
+`#diff-files-outline` has a Files and a Comments tab, both run by `static/pull-files.js`. The server renders the list
+and the tree, with their comment counts. A thread's row carries `data-thread` (`open`, `pending` or `resolved`), its
+path, lines, author and opening words (`threadRowAttrs`); the script builds the Comments tab from those rows and
+recounts the badges after every swap, so an answer needs no fragment of the panel. "Find a file" shows past ten files.
+
+The server renders the page unified with every file on screen, which is also the page without JavaScript, because the
+split table holds no conversations until `diff-threads.js` moves them there. An inline script at the top of `#diff-root`
+turns on Split and Single file before the first paint, unless `cz:diff-view` or `cz:pr-files:single` in `localStorage`
+says otherwise. Single file is CSS: `[data-single]` hides every `.diff-file` but the `[data-active]` one, and a link to
+a file or a conversation makes its file the active one.
+
+### Folding conversations
+
+`static/thread-fold.js` puts a marker in the line-number cell of every line with a conversation; `threadFoldTemplates`
+holds the markup it clones. Folding hides the thread's row, and "Fold comments" folds them all and is remembered as
+`cz:pr-files:fold`. Opening a folded one wraps the content of the row's cell in a `popover="auto"` in the same cell,
+rather than copying it, so ids stay unique, a reply draft survives closing, and `diff-threads.js` can move the row with
+its card open. When an answer replaces the row, the card reopens on the new one, unless the answer resolved it.
+Conversations with no line in the diff, in the `[data-file-threads]` tables, have no marker and never fold this way.
+
+"N unresolved" and its arrows set the `#thread-{id}` hash, so stepping, the Comments tab and a shared link all open a
+conversation the same way: between the lines, or as a card when comments are folded.
+
 ## Viewed files
 
 A signed-in reader can tick "Viewed" on a file of the Files tab. `pull_file_views` holds one row per user, pull request
@@ -616,7 +667,7 @@ or the old side's for a deleted file.
 `service.FileViewStateOf` compares the stored blob with the file's current one: equal is viewed, different is changed,
 none is unmarked. Only content is compared, so a rebase that leaves a file's blob alone keeps it viewed. Viewed files
 load collapsed with the box ticked; changed ones load expanded with the "Changed since you viewed" pill and the box
-unticked, and unticking expands the file. The file list shows "N / M viewed" (files with no blob, such as submodules,
+unticked, and unticking expands the file. The file list shows "N of M viewed" (files with no blob, such as submodules,
 are not counted), a progress bar, a tick per viewed file and a dot per changed one. Anonymous viewers see none of it.
 
 ## Hunk expanders

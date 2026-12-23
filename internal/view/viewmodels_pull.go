@@ -1,6 +1,8 @@
 package view
 
 import (
+	"time"
+
 	"net/url"
 	"slices"
 	"strconv"
@@ -62,6 +64,7 @@ type LinkedIssuesSidebarData struct {
 }
 
 type PullChromeCounts struct {
+	ReadAt             time.Time
 	ConversationCounts model.ConversationCounts
 	CommitsCount       int
 	ChecksTotal        int
@@ -76,7 +79,21 @@ type PullChromeCounts struct {
 	HeadCI        components.CIBadge
 	Blockers      []components.Blocker
 	// Stack is nil for a pull request that isn't in one.
-	Stack *components.StackChain
+	Stack       *components.StackChain
+	SinceReview *SinceReview
+}
+
+type SinceReview struct {
+	ReviewedAt time.Time
+	Known      bool
+	Paths      []string
+}
+
+func (c PullChromeCounts) ChangedFiles() int {
+	if c.SinceReview == nil {
+		return 0
+	}
+	return len(c.SinceReview.Paths)
 }
 
 type PullDetailData struct {

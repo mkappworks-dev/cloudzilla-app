@@ -111,4 +111,29 @@ func TestSubmitReview_RecordsTheCommitTheReviewerSaw(t *testing.T) {
 	if r.CommitSHA != seen {
 		t.Errorf("CommitSHA = %q, want the %q the reviewer saw, not the head %q", r.CommitSHA, seen, head)
 	}
+
+	lastReviewed := func(want string) {
+		t.Helper()
+		if sha, _, reviewed, err := svcs.PullReview.LastReviewed(ctx, prID, reviewerID); err != nil || !reviewed || sha != want {
+			t.Errorf("LastReviewed = %q, %v, %v; want %q", sha, reviewed, err, want)
+		}
+	}
+	lastReviewed(seen)
+	r, err = svcs.PullReview.SubmitReview(ctx, ownerName, repoName, 1, reviewerID, "rev", "commented", "one more thing", head)
+	if err != nil {
+		t.Fatalf("comment: %v", err)
+	}
+	if r.CommitSHA != seen {
+		t.Errorf("a comment moved the approval to %q, want %q", r.CommitSHA, seen)
+	}
+	lastReviewed(head)
+
+	moved := strings.Repeat("f", 40)
+	if err := store.NewPullReviewStore(db).MoveCommit(ctx, prID, head, moved); err != nil {
+		t.Fatal(err)
+	}
+	lastReviewed(moved)
+	if _, _, reviewed, err := svcs.PullReview.LastReviewed(ctx, prID, ownerID); err != nil || reviewed {
+		t.Errorf("without a review: LastReviewed reviewed = %v, %v", reviewed, err)
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -18,6 +19,7 @@ import (
 )
 
 func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -75,7 +77,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, commitsBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, commitsBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/commits")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
@@ -96,6 +98,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -159,7 +162,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, checksBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
@@ -182,6 +185,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -238,6 +242,10 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
 	unresolvedByPath, unresolved := view.CountUnresolved(threads, rawLineComments)
+	threadsByPath := map[string]int{}
+	for _, t := range threads {
+		threadsByPath[t.Path]++
+	}
 
 	fileViews := map[string]service.FileViewState{}
 	if viewer != 0 {
@@ -267,6 +275,23 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var paths []string
+	if !loadErrFiles {
+		paths = make([]string, 0, len(diff.Files))
+	}
+	for _, f := range diff.Files {
+		paths = append(paths, f.DisplayPath())
+	}
+	who := pullViewer{viewer, canWrite, readAt}
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, who, filesBadge)
+	chromeCounts.SinceReview = h.sinceReview(r.Context(), owner, repoName, pull, who, paths)
+	since := map[string]bool{}
+	if chromeCounts.SinceReview != nil {
+		for _, p := range chromeCounts.SinceReview.Paths {
+			since[p] = true
+		}
+	}
+
 	// Anchor index must match the pr_files template's section id="diff-N" — both
 	// iterate Diff.Files in order, so sidebar links resolve to the right section.
 	tree := make([]components.DiffFileTreeItem, 0, len(diff.Files))
@@ -277,8 +302,11 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			Added:      f.Added,
 			Deleted:    f.Deleted,
 			Unresolved: unresolvedByPath[f.DisplayPath()],
+			Threads:    threadsByPath[f.DisplayPath()],
+			Kind:       fileKind(f),
 			View:       viewStateName(fileViews[f.DisplayPath()]),
 			Conflict:   conflicts[f.DisplayPath()],
+			Since:      since[f.DisplayPath()],
 		})
 	}
 
@@ -287,9 +315,11 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	for _, v := range h.lineCommentViews(r, renderBody, owner, repoName, pull.HeadRef(), rawLineComments) {
 		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
 	}
+	reads := h.conversationReads(r.Context(), pull.ID, viewer)
 	rendered := make([]view.RenderedThread, 0, len(threads))
 	for _, t := range threads {
-		rendered = append(rendered, view.RenderedThread{PullReviewThread: t, Comments: commentsByThread[t.ID]})
+		comments := commentsByThread[t.ID]
+		rendered = append(rendered, view.RenderedThread{PullReviewThread: t, Comments: comments, New: view.MarkNewLineComments(comments, reads, t.ID)})
 	}
 	placed := view.PlaceThreads(diff.Files, rendered)
 
@@ -301,7 +331,6 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			"owner", owner, "repo", repoName, "pull_number", number, "author_id", pull.AuthorID, "error", err)
 	}
 
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, filesBadge)
 	chromeCounts.Blockers = blockers
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/files")
 	chromeCounts.FilesCount = len(diff.Files)
@@ -350,8 +379,8 @@ const (
 
 // Loads only the badges not in own. A tab counts its own badges from the data its body renders, so the header can't
 // contradict the body (or its error banner) and nothing is loaded twice.
-func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, own pullBadge) view.PullChromeCounts {
-	var c view.PullChromeCounts
+func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, who pullViewer, own pullBadge) view.PullChromeCounts {
+	c := view.PullChromeCounts{ReadAt: who.ReadAt}
 	logFail := func(what string, err error) {
 		slog.Warn("pull chrome counts: "+what+" failed; tab badge may be wrong",
 			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
@@ -397,21 +426,65 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 	}
 	if own&filesBadge == 0 && rangeKnown {
 		if stats, err := h.Services.Code.PullDiffStats(ctx, owner, repoName, base, head); err == nil {
-			c.FilesCount = stats.Files
+			c.FilesCount = len(stats.Paths)
 			c.Added = stats.Added
 			c.Deleted = stats.Deleted
+			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, stats.Paths)
 		} else {
 			logFail("pull diff stats", err)
+			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, nil)
 		}
 	}
 	if own&convBadge == 0 {
-		n, err := h.Services.Comment.CountConversations(ctx, pull.ID)
+		n, err := h.Services.Comment.CountConversations(ctx, pull.ID, who.ID)
 		if err != nil {
 			logFail("conversation count", err)
 		}
 		c.ConversationCounts = n
 	}
 	return c
+}
+
+func (h *Handler) conversationReads(ctx context.Context, pullID, viewerID int64) model.ConversationReads {
+	if viewerID == 0 {
+		return model.ConversationReads{}
+	}
+	reads, err := h.Services.PullRead.List(ctx, viewerID, pullID)
+	if err != nil {
+		slog.Warn("pull conversation reads failed; nothing shows as new", "pull_id", pullID, "error", err)
+		return model.ConversationReads{}
+	}
+	return reads
+}
+
+type pullViewer struct {
+	ID       int64
+	CanWrite bool
+	ReadAt   time.Time
+}
+
+func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull *model.PullRequest, who pullViewer, paths []string) *view.SinceReview {
+	if who.ID == 0 || !who.CanWrite || who.ID == pull.AuthorID || pull.State != model.PRStateOpen {
+		return nil
+	}
+	warn := func(err error) {
+		slog.Warn("pull since review: failed", "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
+	}
+	sha, at, reviewed, err := h.Services.PullReview.LastReviewed(ctx, pull.ID, who.ID)
+	if err != nil {
+		warn(err)
+	}
+	if !reviewed {
+		return nil
+	}
+	since := &view.SinceReview{ReviewedAt: at}
+	if paths == nil {
+		return since
+	}
+	if since.Paths, since.Known, err = h.Services.Code.ChangedSince(ctx, owner, repoName, sha, pull.HeadSHA, paths); err != nil {
+		warn(err)
+	}
+	return since
 }
 
 func statusStates(statuses []model.CommitStatus) []string {
@@ -429,6 +502,18 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 		}
 	}
 	return len(statuses), passed
+}
+
+func fileKind(f service.FileDiff) string {
+	switch {
+	case f.IsNew:
+		return "added"
+	case f.IsDelete:
+		return "deleted"
+	case f.OldPath != f.NewPath:
+		return "renamed"
+	}
+	return "modified"
 }
 
 func viewStateName(s service.FileViewState) string {

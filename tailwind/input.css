@@ -375,6 +375,13 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 #diff-root[data-view="unified"] .diff-split,
 #diff-root[data-view="split"] .diff-unified { display: none; }
 #diff-root.hide-ws .ws-only { display: none; }
+#diff-root[data-single] .diff-file:not([data-active]),
+  #diff-root[data-only] .diff-file:not([data-since]) { display: none; }
+#diff-root[data-folding] table:not([data-file-threads]) tr[data-thread] { display: none; }
+#diff-root td:has(> [data-thread-marker]) { position: relative; }
+#diff-root td:has(> [data-thread-marker][data-folded]) { color: transparent; }
+#diff-root tr:has([data-thread-marker]) .line-comment-button { z-index: 20; }
+#diff-root td:has(> [data-float]) { padding: 0; border: 0; }
 /* Split halves are too narrow to read on a phone, so it gets the unified diff whatever the toggle says. */
 @media (width < 48rem) {
   #diff-root[data-view] .diff-split { display: none; }

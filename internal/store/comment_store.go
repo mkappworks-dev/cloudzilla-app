@@ -151,7 +151,7 @@ func (s *CommentStore) ListConversationsByPull(ctx context.Context, pullID int64
 	return s.list(ctx, `WHERE c.pull_id = $1 ORDER BY c.created_at ASC, c.id`, pullID)
 }
 
-func (s *CommentStore) CountConversations(ctx context.Context, pullID int64) (model.ConversationCounts, error) {
+func (s *CommentStore) CountConversations(ctx context.Context, pullID, viewerID int64) (model.ConversationCounts, error) {
 	var c model.ConversationCounts
 	var last sql.NullTime
 	err := s.db.QueryRowContext(ctx, `
@@ -167,9 +167,23 @@ func (s *CommentStore) CountConversations(ctx context.Context, pullID int64) (mo
 			FROM pull_review_threads t
 			JOIN pull_line_comments c ON c.thread_id = t.id AND c.pending_review_id IS NULL
 			WHERE t.pull_id = $1
+		), others AS (
+			SELECT c.created_at, r.seen_at FROM comments c
+			LEFT JOIN pull_conversation_reads r ON r.user_id = $2 AND r.comment_id = COALESCE(c.parent_id, c.id)
+			WHERE c.pull_id = $1 AND c.author_id <> $2 AND c.deleted_at IS NULL
+			UNION ALL
+			SELECT c.created_at, r.seen_at FROM pull_review_threads t
+			JOIN pull_line_comments c ON c.thread_id = t.id AND c.pending_review_id IS NULL AND c.author_id <> $2
+			LEFT JOIN pull_conversation_reads r ON r.user_id = $2 AND r.thread_id = t.id
+			WHERE t.pull_id = $1
+		), since AS (
+			SELECT COALESCE((SELECT first_at FROM pull_visits WHERE user_id = $2 AND pull_id = $1),
+				(SELECT created_at FROM pull_requests WHERE id = $1 AND author_id = $2)) AS at
 		)
-		SELECT general.total + code.total, general.unresolved + code.unresolved, code.unresolved, GREATEST(general.last, code.last)
-		FROM general, code`, pullID).Scan(&c.Total, &c.Unresolved, &c.UnresolvedOnCode, &last)
+		SELECT general.total + code.total, general.unresolved + code.unresolved, code.unresolved, GREATEST(general.last, code.last),
+			(SELECT COUNT(*) FROM others WHERE created_at > COALESCE(seen_at, since.at)),
+			$2 <> 0 AND since.at IS NULL
+		FROM general, code, since`, pullID, viewerID).Scan(&c.Total, &c.Unresolved, &c.UnresolvedOnCode, &last, &c.New, &c.FirstVisit)
 	if err != nil {
 		return c, fmt.Errorf("count conversations: %w", err)
 	}

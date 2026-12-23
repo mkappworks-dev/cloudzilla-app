@@ -51,15 +51,23 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 	{{ filesURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/files") }}
 	<nav aria-label="What needs a look" class="flex flex-col sm:max-lg:flex-row overflow-hidden rounded-md border border-border bg-card *:not-first:border-t sm:max-lg:*:not-first:border-t-0 sm:max-lg:*:not-first:border-l">
 		<a id="look-comments" href={ lookCommentsURL(data, conversation) } data-live?={ data.Pull.State == model.PRStateOpen } class={ lookRow }>
-			@lookIcon() {
+			{{ iconTone := "bg-muted text-muted-foreground" }}
+			if data.ConversationCounts.New > 0 {
+				{{ iconTone = components.BadgeColorClass(components.BadgeNew) }}
+			}
+			@lookIcon(iconTone) {
 				<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
 			}
 			{{ title, note := lookComments(data.ConversationCounts, data.Pull.State == model.PRStateOpen) }}
 			@lookText(title, note)
 		</a>
 		if row, ok := ownReviewRow(data); ok {
-			<a href={ filesURL } class={ lookRow }>
-				@lookIcon() {
+			<a href={ filesURL + row.Query } class={ lookRow }>
+				{{ rowTone := "bg-muted text-muted-foreground" }}
+				if row.Changed {
+					{{ rowTone = components.BadgeColorClass(components.BadgeChanged) }}
+				}
+				@lookIcon(rowTone) {
 					@lookFileGlyph()
 				}
 				@lookText(row.Title, row.Note)
@@ -67,7 +75,7 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 		}
 		if data.PendingCount > 0 {
 			<a href={ filesURL } class={ lookRow }>
-				@lookIcon() {
+				@lookIcon("bg-muted text-muted-foreground") {
 					@lookFileGlyph()
 				}
 				@lookText(components.Count(data.PendingCount, "pending comment", "pending comments"), "Only you can see them")
@@ -83,8 +91,8 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 	</nav>
 }
 
-templ lookIcon() {
-	<span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">{ children... }</svg></span>
+templ lookIcon(tone string) {
+	<span data-look-icon class={ "grid h-8 w-8 shrink-0 place-items-center rounded-md", tone } aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">{ children... }</svg></span>
 }
 
 templ lookFileGlyph() {
@@ -112,39 +120,51 @@ func lookComments(n model.ConversationCounts, live bool) (title, note string) {
 		return "No comments yet", "Start a conversation"
 	}
 	note = "Last comment " + timefmt.Date(n.LastCommentAt)
-	if !live {
-		return components.Count(n.Total, "comment", "comments and reviews"), note
+	switch {
+	case !live:
+		title = components.Count(n.Total, "comment", "comments and reviews")
+	case n.Unresolved == 0:
+		title = "All resolved"
+	default:
+		title = strconv.Itoa(n.Unresolved) + " unresolved"
+		if n.UnresolvedOnCode > 0 {
+			title += ", " + strconv.Itoa(n.UnresolvedOnCode) + " on code"
+		}
 	}
-	if n.Unresolved == 0 {
-		return "All resolved", note
+	if n.New == 0 {
+		return title, note
 	}
-	title = strconv.Itoa(n.Unresolved) + " unresolved"
-	if n.UnresolvedOnCode > 0 {
-		title += ", " + strconv.Itoa(n.UnresolvedOnCode) + " on code"
+	if live {
+		note = title
 	}
-	return title, note
+	return components.Count(n.New, "new comment", "new comments"), note
 }
 
-type lookRowText struct{ Title, Note string }
+type reviewLook struct {
+	Title, Note string
+	Query   templ.SafeURL
+	Changed bool
+}
 
-func ownReviewRow(data view.PullDetailData) (lookRowText, bool) {
+func ownReviewRow(data view.PullDetailData) (reviewLook, bool) {
 	if data.CurrentUser == nil || !data.CanWrite || data.Pull.State != model.PRStateOpen || isPullAuthor(data.BasePage, data.Pull) {
-		return lookRowText{}, false
+		return reviewLook{}, false
 	}
-	for _, r := range data.Reviews {
-		if r.AuthorID != data.CurrentUser.UserID || r.State == model.PRReviewRequested {
-			continue
+	if since := data.SinceReview; since != nil {
+		on := timefmt.Date(since.ReviewedAt)
+		switch {
+		case !since.Known:
+			return reviewLook{Title: "The branch changed since your review", Note: "You reviewed it on " + on, Changed: true}, true
+		case len(since.Paths) > 0:
+			return reviewLook{Title: components.Count(len(since.Paths), "changed file", "changed files"), Note: "See what changed since " + on, Query: "?show=changed", Changed: true}, true
 		}
-		if r.CommitSHA != "" && r.CommitSHA != data.Pull.HeadSHA {
-			return lookRowText{"Changed since your review", "You reviewed it on " + timefmt.Date(r.Date())}, true
-		}
-		return lookRowText{"Your review is up to date", "No code changes since " + timefmt.Date(r.Date())}, data.PendingCount == 0
+		return reviewLook{Title: "Your review is up to date", Note: "No code changes since " + on}, data.PendingCount == 0
 	}
 	title := "Files to review"
 	if data.FilesCount > 0 {
 		title = components.Count(data.FilesCount, "file", "files") + " to review"
 	}
-	return lookRowText{title, "You haven’t reviewed this yet"}, data.PendingCount == 0
+	return reviewLook{Title: title, Note: "You haven’t reviewed this yet"}, data.PendingCount == 0
 }
 
 templ pullReviewDialog(data view.PullDetailData) {

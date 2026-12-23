@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 14
 
 Spec: [../spec.md](../spec.md).
@@ -27,7 +27,7 @@ the place of the line number. Clicking it opens the conversation as a card besid
 
 ## Acceptance criteria
 
-- [ ] Works in Unified and Split, with Single file on and off, and after switching between them with a card open
-- [ ] Stepping crosses files in Single file view
-- [ ] A linked thread opens the card when comments are folded
-- [ ] The marker's accessible name gives the count, the state and the line
+- [x] Works in Unified and Split, with Single file on and off, and after switching between them with a card open
+- [x] Stepping crosses files in Single file view
+- [x] A linked thread opens the card when comments are folded
+- [x] The marker's accessible name gives the count, the state and the line

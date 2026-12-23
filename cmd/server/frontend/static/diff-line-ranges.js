@@ -8,7 +8,7 @@
 
   function buttonIn(target) {
     var cell = target.closest('#diff-root td');
-    if (!cell) return null;
+    if (!cell || target.closest('[data-thread-marker]')) return null;
     var own = cell.querySelector(':scope > .line-comment-button');
     return own || (!cell.closest('.diff-split') && cell.classList.contains('select-none')
       && cell.parentElement.querySelector(':scope > td > .line-comment-button')) || null;

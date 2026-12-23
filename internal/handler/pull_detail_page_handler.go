@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -25,6 +26,7 @@ func (h *Handler) PagePullConversation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation bool) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -123,6 +125,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		}
 		conversations.General = view.PullConversations(comments, who)
 		conversations.Code = h.renderThreadConversations(r, repo, pull, threads, lineComments, who)
+		conversations.MarkNew(h.conversationReads(r.Context(), pull.ID, viewer))
 	} else {
 		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body)
 		pullEvents, err = h.Services.PullEvent.ListByPull(r.Context(), pull.ID)
@@ -203,7 +206,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		own |= convBadge
 		tab = "/conversation"
 	}
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, own)
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewer, canWrite2, readAt}, own)
 	if conversation {
 		chromeCounts.ConversationCounts = conversations.Counts()
 	}

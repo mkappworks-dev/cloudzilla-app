@@ -12,8 +12,11 @@ type DiffFileTreeItem struct {
 	Added      int
 	Deleted    int
 	Unresolved int
-	View       string
-	Conflict   bool
+	Threads int
+	Kind     string
+	View     string
+	Conflict bool
+	Since bool
 }
 
 type diffTreeNode struct {

@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 07
 
 Spec: [../spec.md](../spec.md).
@@ -29,7 +29,7 @@ It works for four files or four hundred.
 
 ## Acceptance criteria
 
-- [ ] Usable with 128 files: typing in Find a file has no visible delay
-- [ ] Existing links (`#thread-`, a file's anchor) open the right file in Single file view
-- [ ] Viewed marks, conflict marks and pending counts keep working in both layouts
-- [ ] Merged pull requests and “Diff unavailable after merge.” still render
+- [x] Usable with 128 files: typing in Find a file has no visible delay
+- [x] Existing links (`#thread-`, a file's anchor) open the right file in Single file view
+- [x] Viewed marks, conflict marks and pending counts keep working in both layouts
+- [x] Merged pull requests and “Diff unavailable after merge.” still render

@@ -15,6 +15,7 @@ import (
 type RenderedComment struct {
 	model.Comment
 	BodyHTML string
+	New      bool
 }
 
 type RenderedLineComment struct {
@@ -22,12 +23,14 @@ type RenderedLineComment struct {
 	BodyHTML    string
 	Original    string
 	HasOriginal bool
+	New         bool
 }
 
 type RenderedThread struct {
 	model.PullReviewThread
 	Comments []RenderedLineComment
 	Detached bool
+	New      int
 }
 
 // A thread holding only the viewer's pending comments isn't open for anyone else yet, so it isn't counted.
