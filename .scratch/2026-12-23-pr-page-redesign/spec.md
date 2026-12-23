@@ -11,15 +11,16 @@ Activity.
 Docs to read first: [pr-merge](../../docs/pr-merge.md), [stacked-prs](../../docs/stacked-prs.md),
 [htmx-patterns](../../docs/htmx-patterns.md), [mockups COVERAGE](../../mockups/COVERAGE.md).
 
-Six PRs, one commit per ticket. Each starts from `main` once the ones it waits for are merged, and leaves the app
-complete if the work stops there.
+Six stacked PRs, one commit per ticket. Each branch starts from the one it is based on, not from `main`, and leaves the
+app complete if the work stops there. B and C are built side by side on A; C is moved onto B before D starts, so D has
+both.
 
-| PR | Branch                        | Tickets                | After | PR title                                                           |
+| PR | Branch                        | Tickets                | Base  | PR title                                                           |
 | -- | ----------------------------- | ---------------------- | ----- | ------------------------------------------------------------------ |
-| A  | `feat/pr-conversations`       | the spec it builds on  |       | `feat(pulls): Overview and Conversation tabs, multi-line comments` |
+| A  | `feat/pr-conversations`       | the spec it builds on  | main  | `feat(pulls): Overview and Conversation tabs, multi-line comments` |
 | B  | `feat/app-look`               | 02, 03, 04, 05, 06, 21 | A     | `feat(ui): one meaning per colour and button style`                |
 | C  | `feat/pr-comment-replies`     | 08, 09, 10             | A     | `feat(pulls): reply to and resolve every comment`                  |
-| D  | `feat/pr-pages`               | 01, 07, 11, 12, 13     | B, C  | `feat(pulls): redesigned Overview and Conversation`                |
+| D  | `feat/pr-pages`               | 01, 07, 11, 12, 13     | C     | `feat(pulls): redesigned Overview and Conversation`                |
 | E  | `feat/pr-comment-boxes`       | 17, 18, 20             | D     | `feat(pulls): comment from any tab and switch inside a Stack`      |
 | F  | `feat/pr-files-panel`         | 14, 15, 16, 19         | D     | `feat(pulls): file panel, folded conversations and what is new`    |
 
