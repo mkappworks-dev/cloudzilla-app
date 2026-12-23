@@ -1005,9 +1005,15 @@ func (c textChunk) Content() string           { return c.content }
 func (c textChunk) Type() gogitdiff.Operation { return c.op }
 
 func (s *CodeService) DiffContent(ctx context.Context, oldPath, newPath string, oldContent, newContent []byte) FileDiff {
-	fd := FileDiff{OldPath: oldPath, NewPath: newPath}
+	fd := diffTexts(string(oldContent), string(newContent))
+	fd.OldPath, fd.NewPath = oldPath, newPath
+	return fd
+}
+
+func diffTexts(old, now string) FileDiff {
+	var fd FileDiff
 	var chunks []gogitdiff.Chunk
-	for _, d := range gitdiff.Do(string(oldContent), string(newContent)) {
+	for _, d := range gitdiff.Do(old, now) {
 		op := gogitdiff.Equal
 		switch d.Type {
 		case diffmatchpatch.DiffDelete:
@@ -1018,6 +1024,7 @@ func (s *CodeService) DiffContent(ctx context.Context, oldPath, newPath string, 
 		chunks = append(chunks, textChunk{d.Text, op})
 	}
 	fd.Hunks = buildHunks(chunks)
+	fd.NewLines = newLineCount(chunks)
 	for _, h := range fd.Hunks {
 		for _, l := range h.Lines {
 			switch l.Type {

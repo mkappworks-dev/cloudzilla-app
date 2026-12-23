@@ -69,7 +69,7 @@ func (c *StackChain) memberPath(number int) templ.SafeURL {
 	return pullPath(c.RepoPath, number) + templ.SafeURL(c.Tab)
 }
 
-func switchTo(href templ.SafeURL) templ.Attributes {
+func SwitchTo(href templ.SafeURL) templ.Attributes {
 	return templ.Attributes{
 		"href": string(href), "data-pull-switch": true,
 		"hx-get": string(href), "hx-target": "#main-content", "hx-select": "#main-content", "hx-select-oob": "#repo-sections",
@@ -123,7 +123,7 @@ templ stackMember(c *StackChain, i int) {
 				@stackMemberName(m, true)
 			</span>
 		} else {
-			<a { switchTo(c.memberPath(m.Number))... } class={ stackRow, "group/member hover:bg-accent/50 aria-busy:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" }>
+			<a { SwitchTo(c.memberPath(m.Number))... } class={ stackRow, "group/member hover:bg-accent/50 aria-busy:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" }>
 				@stackMemberName(m, false)
 			</a>
 		}

@@ -708,8 +708,8 @@ func ownReviewRow(data view.PullDetailData) (reviewLook, bool) {
 		switch {
 		case !since.Known:
 			return reviewLook{Title: "The branch changed since your review", Note: "You reviewed it on " + on, Changed: true}, true
-		case len(since.Paths) > 0:
-			return reviewLook{Title: components.Count(len(since.Paths), "changed file", "changed files"), Note: "See what changed since " + on, Query: "?show=changed", Changed: true}, true
+		case len(since.Changes) > 0:
+			return reviewLook{Title: components.Count(len(since.Changes), "changed file", "changed files"), Note: "See what changed since " + on, Query: "?show=changed", Changed: true}, true
 		}
 		return reviewLook{Title: "Your review is up to date", Note: "No code changes since " + on}, data.PendingCount == 0
 	}

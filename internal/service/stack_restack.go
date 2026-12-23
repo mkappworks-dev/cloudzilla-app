@@ -173,7 +173,7 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 	pr.HeadSHA = res.New.String()
 	kept := false
 	if res.SameDiff {
-		if err := s.reviews.MoveCommit(ctx, pr.ID, res.Old.String(), res.New.String()); err != nil {
+		if err := s.reviews.MoveCommit(ctx, pr.ID, res.Old.String(), res.New.String(), tip.String()); err != nil {
 			slog.Warn("stack: moving reviews to the restacked head failed; they read as stale", "pull_id", pr.ID, "error", err)
 		} else {
 			kept = true

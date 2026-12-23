@@ -25,7 +25,7 @@
 
   function setActive(section) {
     files().forEach(function (s) { s.toggleAttribute('data-active', s === section); });
-    all('#outline-files a').forEach(function (a) {
+    all('#outline-files [data-path] a').forEach(function (a) {
       if (a.hash === '#' + section.id) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     });
@@ -142,7 +142,6 @@
       setSingle(on);
       if (on) toTop(); else section.scrollIntoView();
     },
-    'diff-files-since': function (on) { setOnly(on); toTop(); },
     'diff-files-list-btn': function () { store('cz:pr-files:layout', 'list'); setFileLayout(false); },
     'diff-files-tree-btn': function () { store('cz:pr-files:layout', 'tree'); setFileLayout(true); },
   };
@@ -169,9 +168,12 @@
   }
 
   function setOnly(on) {
-    if (!el('diff-files-since')) return;
     root().toggleAttribute('data-only', on);
-    press('diff-files-since', on);
+    if (!on) {
+      el('diff-since').removeAttribute('data-on');
+      if (el('diff-since-gone')) el('diff-since-gone').hidden = true;
+      history.replaceState(history.state, '', location.pathname + location.hash);
+    }
     filterFiles();
     if (shown().indexOf(active()) < 0) setActive(shown()[0]); else showNav();
   }
@@ -359,7 +361,7 @@
     press('diff-comments-toggle', load('cz:pr-files:fold') === 'on');
     setActive(active());
     syncThreads();
-    if (new URLSearchParams(location.search).get('show') === 'changed') setOnly(true);
+    if (onlySince()) setOnly(true);
     followHash();
     watchScroll();
   }

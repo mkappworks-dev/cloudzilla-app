@@ -23,7 +23,12 @@
     if (to.link) location.assign(to.link.href); else location.reload();
   });
   on('htmx:after:swap', function (to) {
-    if (to.link) scrollTo(0, 0);
+    var view = to.link && to.link.dataset.pullView && document.getElementById('diff-root');
+    if (view) {
+      if (view.getBoundingClientRect().top < 0) view.scrollIntoView();
+      var next = document.getElementById(to.link.dataset.pullView);
+      if (next && next.checkVisibility()) return next.focus({ preventScroll: true });
+    } else if (to.link) scrollTo(0, 0);
     document.getElementById('pull-title').focus({ preventScroll: true });
   });
 })();

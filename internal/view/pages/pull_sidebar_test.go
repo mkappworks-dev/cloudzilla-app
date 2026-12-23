@@ -7,6 +7,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
@@ -23,10 +24,10 @@ func sidebarData(viewer int64, canWrite bool) view.PullDetailData {
 }
 
 func TestNeedsALook_OwnReviewRow(t *testing.T) {
-	since := func(known bool, paths ...string) func(*view.PullDetailData) {
+	since := func(known bool, changes ...service.ReviewChange) func(*view.PullDetailData) {
 		at := time.Date(2026, 5, 13, 0, 0, 0, 0, time.UTC)
 		return func(d *view.PullDetailData) {
-			d.SinceReview = &view.SinceReview{ReviewedAt: at, Known: known, Paths: paths}
+			d.SinceReview = &view.SinceReview{ReviewedAt: at, Known: known, Changes: changes}
 		}
 	}
 	all := []string{"4 files to review", "up to date", "1 changed file", "?show=changed", "The branch changed since your review", "2 pending comments", "Review changes", "Finish review"}
@@ -38,7 +39,7 @@ func TestNeedsALook_OwnReviewRow(t *testing.T) {
 	}{
 		"not reviewed":     {2, true, nil, []string{"4 files to review", "Review changes"}},
 		"up to date":       {2, true, since(true), []string{"up to date", "Review changes"}},
-		"changed":          {2, true, since(true, "a.go"), []string{"1 changed file", "?show=changed", "Review changes"}},
+		"changed":          {2, true, since(true, service.ReviewChange{Path: "a.go"}), []string{"1 changed file", "?show=changed", "Review changes"}},
 		"unreadable":       {2, true, since(false), []string{"The branch changed since your review", "Review changes"}},
 		"pending":          {2, true, func(d *view.PullDetailData) { d.PendingCount = 2 }, []string{"2 pending comments", "Finish review"}},
 		"draft":            {2, true, func(d *view.PullDetailData) { d.Pull.IsDraft = true }, []string{"4 files to review"}},

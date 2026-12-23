@@ -41,6 +41,7 @@ type PullReviewService struct {
 	webhooks    *WebhookService
 	teams       *store.TeamStore
 	comments    *CommentService
+	code        *CodeService
 }
 
 func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore, repos *store.RepoStore, protections *store.BranchProtectionStore) *PullReviewService {
@@ -59,6 +60,11 @@ func (s *PullReviewService) WithTeams(t *store.TeamStore) *PullReviewService {
 
 func (s *PullReviewService) WithComments(c *CommentService) *PullReviewService {
 	s.comments = c
+	return s
+}
+
+func (s *PullReviewService) WithCode(c *CodeService) *PullReviewService {
+	s.code = c
 	return s
 }
 
@@ -101,6 +107,11 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		Body:       body,
 		CommitSHA:  cmp.Or(seenSHA, pr.HeadSHA),
 	}
+	if s.code != nil && r.CommitSHA != "" {
+		if r.ReviewedBaseSHA, err = s.code.PullBaseSHA(ctx, owner, repoName, pr.BaseBranch, r.CommitSHA); err != nil {
+			slog.Warn("submit review: base of the reviewed commit not recorded", "pull_id", pr.ID, "error", err)
+		}
+	}
 	// A Comment's summary is optional only when there are pending comments to publish, which Submit checks under lock.
 	published, summary, err := s.reviews.Submit(ctx, r)
 	if errors.Is(err, store.ErrEmptyReview) {
@@ -121,12 +132,12 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 	return r, nil
 }
 
-func (s *PullReviewService) LastReviewed(ctx context.Context, pullID, userID int64) (sha string, at time.Time, reviewed bool, err error) {
-	sha, at, err = s.reviews.LastReviewed(ctx, pullID, userID)
+func (s *PullReviewService) LastReviewed(ctx context.Context, pullID, userID int64) (c model.ReviewedCommit, at time.Time, reviewed bool, err error) {
+	c, at, err = s.reviews.LastReviewed(ctx, pullID, userID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", time.Time{}, false, nil
+		return c, time.Time{}, false, nil
 	}
-	return sha, at, err == nil, err
+	return c, at, err == nil, err
 }
 
 func (s *PullReviewService) PendingCount(ctx context.Context, pullID, userID int64) (int, error) {

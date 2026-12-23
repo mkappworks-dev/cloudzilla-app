@@ -73,7 +73,7 @@ templ mergeStackSection(s MergeStack) {
 								if own {
 									<span class="font-mono">#{ strconv.Itoa(r.Number) }</span> { r.Title } · this pull request
 								} else {
-									<a { switchTo(pullPath(s.RepoPath, r.Number))... } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
+									<a { SwitchTo(pullPath(s.RepoPath, r.Number))... } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
 								}
 							</span>
 							if r.Blocker != nil && own && strings.HasSuffix(r.Blocker.Href, "#merge-box") {
@@ -96,7 +96,7 @@ templ mergeStackSection(s MergeStack) {
 								if i > 0 {
 									{ ", " }
 								}
-								<a { switchTo(pullPath(s.RepoPath, n))... } class="font-mono hover:underline">#{ strconv.Itoa(n) }</a>
+								<a { SwitchTo(pullPath(s.RepoPath, n))... } class="font-mono hover:underline">#{ strconv.Itoa(n) }</a>
 							}
 							{ " " + Pluralize(len(s.Above), "stays", "stay") + " open and " + Pluralize(len(s.Above), "is", "are") + " restacked after the merge." }
 						</p>
@@ -126,7 +126,7 @@ templ stackBehindRow(d MergeabilityBoxData, b StackBehind) {
 	<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction } data-merge-note="out-of-date">
 		@mergeRowIcon(false)
 		<span class={ "flex-1", mergeRowTextWithAction }>
-			<a { switchTo(pullPath(d.Stack.RepoPath, b.Parent))... } class="font-mono hover:underline">#{ strconv.Itoa(b.Parent) }</a>
+			<a { SwitchTo(pullPath(d.Stack.RepoPath, b.Parent))... } class="font-mono hover:underline">#{ strconv.Itoa(b.Parent) }</a>
 			if b.Rewritten {
 				was rewritten, and this branch still has its old commits
 			} else {

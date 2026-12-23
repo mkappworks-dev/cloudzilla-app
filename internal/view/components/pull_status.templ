@@ -72,7 +72,7 @@ templ stackMenu(c *StackChain) {
 							@stackMenuMember(m, true)
 						</div>
 					} else {
-						<a { switchTo(c.memberPath(m.Number))... } x-on:click="$root.open = false" class={ statusMenuItem }>
+						<a { SwitchTo(c.memberPath(m.Number))... } x-on:click="$root.open = false" class={ statusMenuItem }>
 							@stackMenuMember(m, false)
 						</a>
 					}

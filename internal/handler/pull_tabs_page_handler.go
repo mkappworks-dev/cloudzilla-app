@@ -225,8 +225,6 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("pull files: get pull diff failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			diff = &service.PRDiffResult{}
 			loadErrFiles = true
-		} else {
-			h.Services.Code.HighlightDiffs(r.Context(), owner, repoName, diff.Files)
 		}
 	}
 
@@ -240,6 +238,31 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	} else {
 		threads, _ = h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	}
+
+	var paths []service.DiffPaths
+	if !loadErrFiles {
+		paths = make([]service.DiffPaths, 0, len(diff.Files))
+	}
+	for _, f := range diff.Files {
+		paths = append(paths, service.DiffPaths{Old: f.OldPath, New: f.DisplayPath()})
+	}
+	canWrite := viewerID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *viewerID)
+	who := pullViewer{viewer, canWrite, readAt}
+	whole, sinceReview := diff, h.sinceReview(r.Context(), owner, repoName, pull, who, paths)
+	show := sinceReview.Show(r.URL.Query().Get("show"))
+	var hiddenThreads map[string]int
+	if show == view.NewChanges {
+		narrow, err := h.Services.Code.DiffSince(r.Context(), owner, repoName, sinceReview.Reviewed, pull.BaseBranch, pull.HeadSHA, whole.Files, sinceReview.Changes)
+		if err != nil {
+			slog.Warn("pull files: diff since review failed; showing the whole diff", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+			show = view.AllFiles
+		} else {
+			diff = narrow
+			threads, hiddenThreads = view.ThreadsInSince(diff.Files, threads)
+		}
+	}
+	h.Services.Code.HighlightDiffs(r.Context(), owner, repoName, diff.Files)
+
 	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
 	unresolvedByPath, unresolved := view.CountUnresolved(threads, rawLineComments)
 	threadsByPath := map[string]int{}
@@ -258,12 +281,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	canManage := false
-	canWrite := false
-	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
-		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-	}
+	canManage := viewerID != nil && h.Services.Repo.CanManage(r.Context(), repo, *viewerID)
 	st := h.pullStack(r.Context(), pull)
 	var blockers []components.Blocker
 	conflicts := map[string]bool{}
@@ -275,20 +293,12 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var paths []string
-	if !loadErrFiles {
-		paths = make([]string, 0, len(diff.Files))
-	}
-	for _, f := range diff.Files {
-		paths = append(paths, f.DisplayPath())
-	}
-	who := pullViewer{viewer, canWrite, readAt}
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, who, filesBadge)
-	chromeCounts.SinceReview = h.sinceReview(r.Context(), owner, repoName, pull, who, paths)
+	chromeCounts.SinceReview = sinceReview
 	since := map[string]bool{}
-	if chromeCounts.SinceReview != nil {
-		for _, p := range chromeCounts.SinceReview.Paths {
-			since[p] = true
+	if sinceReview != nil {
+		for _, c := range sinceReview.Changes {
+			since[c.Path] = true
 		}
 	}
 
@@ -333,9 +343,9 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 
 	chromeCounts.Blockers = blockers
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/files")
-	chromeCounts.FilesCount = len(diff.Files)
-	chromeCounts.Added = diff.TotalAdded
-	chromeCounts.Deleted = diff.TotalDeleted
+	chromeCounts.FilesCount = len(whole.Files)
+	chromeCounts.Added = whole.TotalAdded
+	chromeCounts.Deleted = whole.TotalDeleted
 
 	h.render(w, h.withAvatars(r, lineCommentAuthors(rawLineComments)...), pages.PullFiles(view.PullFilesData{
 		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
@@ -345,6 +355,8 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		AuthorUsername:   authorUsername,
 		Tree:             tree,
 		Diff:             diff,
+		Show:             show,
+		HiddenThreads:    hiddenThreads,
 		CanWrite:         canWrite,
 		LineThreads:      placed.OnLine,
 		FileThreads:      placed.OnFile,
@@ -426,10 +438,10 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 	}
 	if own&filesBadge == 0 && rangeKnown {
 		if stats, err := h.Services.Code.PullDiffStats(ctx, owner, repoName, base, head); err == nil {
-			c.FilesCount = len(stats.Paths)
+			c.FilesCount = len(stats.Files)
 			c.Added = stats.Added
 			c.Deleted = stats.Deleted
-			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, stats.Paths)
+			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, stats.Files)
 		} else {
 			logFail("pull diff stats", err)
 			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, nil)
@@ -463,25 +475,25 @@ type pullViewer struct {
 	ReadAt   time.Time
 }
 
-func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull *model.PullRequest, who pullViewer, paths []string) *view.SinceReview {
+func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull *model.PullRequest, who pullViewer, files []service.DiffPaths) *view.SinceReview {
 	if who.ID == 0 || !who.CanWrite || who.ID == pull.AuthorID || pull.State != model.PRStateOpen {
 		return nil
 	}
 	warn := func(err error) {
 		slog.Warn("pull since review: failed", "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
 	}
-	sha, at, reviewed, err := h.Services.PullReview.LastReviewed(ctx, pull.ID, who.ID)
+	commit, at, reviewed, err := h.Services.PullReview.LastReviewed(ctx, pull.ID, who.ID)
 	if err != nil {
 		warn(err)
 	}
 	if !reviewed {
 		return nil
 	}
-	since := &view.SinceReview{ReviewedAt: at}
-	if paths == nil {
+	since := &view.SinceReview{Reviewed: commit, ReviewedAt: at}
+	if files == nil {
 		return since
 	}
-	if since.Paths, since.Known, err = h.Services.Code.ChangedSince(ctx, owner, repoName, sha, pull.HeadSHA, paths); err != nil {
+	if since.Changes, since.Known, err = h.Services.Code.ChangedSince(ctx, owner, repoName, commit, pull.BaseBranch, pull.HeadSHA, files); err != nil {
 		warn(err)
 	}
 	return since
@@ -506,6 +518,8 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 
 func fileKind(f service.FileDiff) string {
 	switch {
+	case f.Since != nil && f.Since.Dropped:
+		return "dropped"
 	case f.IsNew:
 		return "added"
 	case f.IsDelete:

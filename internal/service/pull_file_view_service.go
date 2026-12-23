@@ -22,6 +22,9 @@ const (
 )
 
 func FileViewBlob(f FileDiff) string {
+	if f.Since != nil && f.Since.Dropped {
+		return ""
+	}
 	if f.IsDelete || f.NewBlob.IsZero() {
 		if f.OldBlob.IsZero() {
 			return ""

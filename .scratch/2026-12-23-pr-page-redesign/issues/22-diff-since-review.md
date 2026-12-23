@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 15
 
 Spec: [../spec.md](../spec.md).
@@ -38,13 +38,13 @@ A reviewer who comes back can see just what changed since their review, not the 
 
 ## Acceptance criteria
 
-- [ ] A push after a review shows only the lines it changed
-- [ ] After an update from the base, and after a restack, the base's lines are left out
-- [ ] A file whose lines both sides changed shows its whole diff and says why, and so does a file only the base changed
-- [ ] A file dropped from the pull request counts on every tab and in the sidebar, and shows what was undone; one whose
+- [x] A push after a review shows only the lines it changed
+- [x] After an update from the base, and after a restack, the base's lines are left out
+- [x] A file whose lines both sides changed shows its whole diff and says why, and so does a file only the base changed
+- [x] A file dropped from the pull request counts on every tab and in the sidebar, and shows what was undone; one whose
       changes landed on the base does not count
-- [ ] The count is the same on every tab as the number of files listed
-- [ ] A comment on a new line is on the same line of the whole diff; a removed line offers none
-- [ ] Someone with no review, an unreadable reviewed commit or an up-to-date review gets the whole diff from both links
-- [ ] Both views work without JavaScript, with a large pull request and after switching inside a Stack
-- [ ] Mock and page match at 1440, 820 and 390, in light and dark
+- [x] The count is the same on every tab as the number of files listed
+- [x] A comment on a new line is on the same line of the whole diff; a removed line offers none
+- [x] Someone with no review, an unreadable reviewed commit or an up-to-date review gets the whole diff from both links
+- [x] Both views work without JavaScript, with a large pull request and after switching inside a Stack
+- [x] Mock and page match at 1440, 820 and 390, in light and dark

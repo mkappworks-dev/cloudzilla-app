@@ -39,7 +39,10 @@ func highlightDiffsIn(repo *gogit.Repository, files []FileDiff) {
 		if f.IsBinary || len(f.Hunks) == 0 {
 			continue
 		}
-		oldSide := highlightBlob(repo, budget, f.OldPath, f.OldBlob)
+		oldSide := highlightText(budget, f.OldPath, f.oldText)
+		if f.oldText == "" {
+			oldSide = highlightBlob(repo, budget, f.OldPath, f.OldBlob)
+		}
 		newSide := highlightBlob(repo, budget, f.NewPath, f.NewBlob)
 		for h := range f.Hunks {
 			for l := range f.Hunks[h].Lines {
@@ -91,7 +94,13 @@ func highlightBlob(repo *gogit.Repository, budget *highlight.Budget, path string
 		slog.Warn("highlight diffs: read blob failed", "path", path, "blob", hash, "error", err)
 		return highlightedBlob{}
 	}
-	src := string(data)
+	return highlightText(budget, path, string(data))
+}
+
+func highlightText(budget *highlight.Budget, path, src string) highlightedBlob {
+	if src == "" || len(src) > highlight.MaxBytes {
+		return highlightedBlob{}
+	}
 	html := highlight.LinesWithin(budget, path, src)
 	if html == nil {
 		return highlightedBlob{}
