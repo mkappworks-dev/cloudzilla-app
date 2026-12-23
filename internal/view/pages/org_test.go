@@ -23,7 +23,8 @@ func renderOrg(t *testing.T, data view.OrgData) string {
 
 func orgFixture() view.OrgData {
 	return view.OrgData{
-		Org: model.Organization{ID: 1, Name: "acme", DisplayName: "Acme Inc"},
+		Org:  model.Organization{ID: 1, Name: "acme", DisplayName: "Acme Inc"},
+		Tabs: view.OrgSubnavInfo{Active: "overview", OrgName: "acme", IsMember: true},
 		Repos: []model.Repository{
 			{ID: 1, OwnerName: "acme", Name: "rocket"},
 		},
@@ -82,6 +83,32 @@ func TestOrg_UnsafeWebsiteNotLinked(t *testing.T) {
 	}
 }
 
+func TestOrg_RepoRowsLeaveOutTheOwner(t *testing.T) {
+	data := orgFixture()
+	data.RecentRepos[0].Private = true
+	data.PinnedRepos = []components.PinnedRepoData{{OwnerName: "acme", Name: "lander"}}
+	out := renderOrg(t, data)
+	if strings.Contains(out, ">acme/") {
+		t.Error("a repository repeats the organization in its name")
+	}
+	for _, want := range []string{`href="/acme/rocket"`, `href="/acme/lander"`, ">rocket<", ">lander<", "Private", "All 1 repository"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("overview lacks %s", want)
+		}
+	}
+}
+
+func TestOrg_VisibilityFilterWithNoMatches(t *testing.T) {
+	data := orgFixture()
+	data.ShowAllRepos, data.RepoStatus, data.RecentRepos = true, "private", nil
+	out := renderOrg(t, data)
+	for _, want := range []string{`<option value="private" selected`, "No repositories match."} {
+		if !strings.Contains(out, want) {
+			t.Errorf("filtered repositories tab lacks %s", want)
+		}
+	}
+}
+
 func orgWithMembers(n int) view.OrgData {
 	data := orgFixture()
 	data.Members = make([]model.OrgMember, n)
@@ -102,8 +129,11 @@ func TestOrg_ViewAllPeopleLinksToPeopleTab(t *testing.T) {
 	if strings.Contains(out, "/orgs/acme/people") {
 		t.Error("people sidebar still links to the nonexistent /orgs/acme/people")
 	}
-	if strings.Contains(out, "user13") {
-		t.Error("overview sidebar should cap avatars at 12")
+	if !strings.Contains(out, "user05") || strings.Contains(out, "user06") {
+		t.Error("overview sidebar should list the first 5 people")
+	}
+	if strings.Contains(renderOrg(t, orgWithMembers(5)), "View all") {
+		t.Error("View all shows when every member is already listed")
 	}
 }
 
@@ -124,7 +154,7 @@ func TestOrg_ShowAllPeople(t *testing.T) {
 	if strings.Contains(out, "Recently updated") {
 		t.Error("people view still shows the Recently updated teaser")
 	}
-	if strings.Contains(out, `href="/acme?tab=people"`) {
+	if strings.Contains(out, "View all") {
 		t.Error("people view links to itself")
 	}
 }
@@ -175,5 +205,98 @@ func TestOrg_PeopleSearch(t *testing.T) {
 	out = renderOrg(t, data)
 	if !strings.Contains(out, "No members match.") {
 		t.Error("an empty filtered view needs its empty state")
+	}
+}
+
+func TestOrg_OutsiderSeesNoPeople(t *testing.T) {
+	data := orgWithMembers(3)
+	data.Tabs.IsMember = false
+	out := renderOrg(t, data)
+	for _, hidden := range []string{"user01", "tab=people", "tab=teams", "<aside"} {
+		if strings.Contains(out, hidden) {
+			t.Errorf("outsider's overview shows %q", hidden)
+		}
+	}
+
+	data.TopLangs = []components.LangBarItem{{Name: "Go", Percent: 100}}
+	if out := renderOrg(t, data); !strings.Contains(out, "Top languages") || strings.Contains(out, "user01") {
+		t.Error("outsider's side panel should hold only the languages")
+	}
+}
+
+func TestOrg_NewRepositoryOnlyOnRepositoriesTab(t *testing.T) {
+	data := orgFixture()
+	data.CanManage = true
+	const link = `href="/repos/new?owner=acme"`
+	if strings.Contains(renderOrg(t, data), link) {
+		t.Error("overview still has New repository")
+	}
+	data.ShowAllRepos = true
+	if n := strings.Count(renderOrg(t, data), link); n != 1 {
+		t.Errorf("repositories tab has %d New repository links, want 1", n)
+	}
+	data.Repos, data.RecentRepos = nil, nil
+	if n := strings.Count(renderOrg(t, data), link); n != 1 {
+		t.Errorf("empty repositories tab has %d New repository links, want 1", n)
+	}
+	data.CanManage = false
+	if strings.Contains(renderOrg(t, data), link) {
+		t.Error("a non-owner is offered New repository")
+	}
+}
+
+func TestOrg_TabsCountWhatTheyList(t *testing.T) {
+	data := orgFixture()
+	data.Tabs.Repos, data.Tabs.Packages, data.Tabs.People, data.Tabs.Teams = 14, 2, 47, 3
+	out := renderOrg(t, data)
+	for _, want := range []string{`aria-label="14 Repositories"`, `aria-label="2 Packages"`, `aria-label="47 People"`, `aria-label="3 Teams"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("tabs lack %s", want)
+		}
+	}
+}
+
+func TestOrg_NewTeamForOwnersOnTeamsTab(t *testing.T) {
+	data := orgFixture()
+	data.ShowTeams = true
+	if strings.Contains(renderOrg(t, data), "team-dialog") {
+		t.Error("a plain member is offered New team")
+	}
+	data.CanManage = true
+	out := renderOrg(t, data)
+	for _, want := range []string{`hx-post="/api/orgs/acme/teams"`, `hx-target="#org-teams-list"`, `id="org-teams-list"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("owner's Teams tab lacks %s", want)
+		}
+	}
+}
+
+func TestOrgTeam_SwitcherNeedsAnotherTeam(t *testing.T) {
+	core, docs := model.Team{Name: "Core", Slug: "core"}, model.Team{Name: "Docs", Slug: "docs"}
+	data := view.OrgTeamData{Org: model.Organization{Name: "acme"}, Team: core, Teams: []model.Team{core}}
+	if page := render(t, pages.OrgTeam(data)); strings.Contains(page, "Switch team") {
+		t.Error("the only team offers a switcher")
+	}
+	data.Teams = append(data.Teams, docs)
+	page := render(t, pages.OrgTeam(data))
+	for _, want := range []string{`aria-label="Switch team, current: Core"`, `href="/orgs/acme/teams/docs"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("team page lacks %s", want)
+		}
+	}
+}
+
+func TestOrgTeam_OwnerGetsSections(t *testing.T) {
+	page := render(t, pages.OrgTeam(view.OrgTeamData{Org: model.Organization{Name: "acme"}, Team: model.Team{Name: "Core", Slug: "core"}, CanManage: true}))
+	last := -1
+	for _, id := range []string{"edit", "members", "repositories", "delete"} {
+		if !strings.Contains(page, `href="#`+id+`"`) {
+			t.Errorf("no panel link to #%s", id)
+		}
+		at := strings.Index(page, `<section id="`+id+`"`)
+		if at <= last {
+			t.Errorf("section %s missing or out of order", id)
+		}
+		last = at
 	}
 }

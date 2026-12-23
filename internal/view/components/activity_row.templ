@@ -55,40 +55,79 @@ templ ActivityRow(a ActivityRowData) {
 				if a.RepoName != "" {
 					<span class="text-muted-foreground">{ activityRepoJoin(a.Kind) }</span><a href={ templ.SafeURL("/" + a.RepoName) } class="font-mono text-muted-foreground hover:underline">@repoNameBreaks(a.RepoName)</a>
 				}
-				if a.Kind != "push" && a.Count > 1 {
-					<span class="text-muted-foreground">{ " " + strconv.Itoa(a.Count) + " times" }</span>
-				}
-				if len(a.MoreRepos) > 0 {
-					<span class="text-muted-foreground">{ " and " + Count(len(a.MoreRepos), "more repository", "more repositories") }</span>
-				}
+				@activityRepeats(a)
 			</p>
-			if len(a.MoreRepos) > 0 {
-				<p class="mt-0.5 text-[12.5px] text-muted-foreground">
-					for i, r := range a.MoreRepos {
-						if i > 0 {
-							{ ", " }
-						}
-						<a href={ templ.SafeURL("/" + r) } class="font-mono hover:underline">@repoNameBreaks(r)</a>
-					}
-				</p>
-			}
-			if a.Kind == "push" && len(a.Commits) > 0 {
-				<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
-					for _, c := range a.Commits {
-						<li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">{ c.SHA }</span>{ c.Message }</li>
-					}
-					if !a.Grouped && a.CommitTotal > len(a.Commits) {
-						<li class="text-xs text-muted-foreground">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
-					}
-				</ul>
-			} else if a.Kind == "comment" && a.Quote != "" {
-				<blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">{ "“" + a.Quote + "”" }</blockquote>
-			} else if a.Title != "" {
-				<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">{ a.Title }</p>
-			}
+			@activityDetail(a)
 			<p class="mt-1 text-xs text-muted-foreground"><time datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time></p>
 		</div>
 	</li>
+}
+
+// ProfileActivityRow leaves out who acted: on a profile every row is that person.
+templ ProfileActivityRow(a ActivityRowData) {
+	<li class="flex items-start gap-3 px-4 py-3 hover:bg-accent">
+		<span class="-mt-0.5 flex shrink-0">
+			@activityIcon(a.Kind)
+		</span>
+		<div class="min-w-0 flex-1">
+			<p class="text-[13px]">
+				if a.Kind == "push" {
+					<span class="text-muted-foreground">{ "Pushed " }</span><span>{ Count(a.CommitTotal, "commit", "commits") }</span><span class="text-muted-foreground">{ " to " }</span><span class="font-mono text-muted-foreground">{ a.Branch }</span>
+				} else {
+					<span class="text-muted-foreground">{ capitalize(activityVerb(a.Kind)) }</span>
+					if a.Ref != "" {
+						<span class="text-muted-foreground">{ " " }</span><a href={ templ.SafeURL(a.RefURL) } class="font-medium hover:underline text-foreground">{ a.Ref }</a>
+					}
+				}
+				if a.RepoName != "" {
+					<span class="text-muted-foreground">{ activityRepoJoin(a.Kind) }</span><a href={ templ.SafeURL("/" + a.RepoName) } class="text-foreground hover:underline">@repoNameBreaks(a.RepoName)</a>
+				}
+				@activityRepeats(a)
+			</p>
+			@activityDetail(a)
+		</div>
+		<time class="shrink-0 text-xs leading-5 text-muted-foreground" datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time>
+	</li>
+}
+
+templ activityRepeats(a ActivityRowData) {
+	if a.Kind != "push" && a.Count > 1 {
+		<span class="text-muted-foreground">{ " " + strconv.Itoa(a.Count) + " times" }</span>
+	}
+	if len(a.MoreRepos) > 0 {
+		<span class="text-muted-foreground">{ " and " + Count(len(a.MoreRepos), "more repository", "more repositories") }</span>
+	}
+}
+
+templ activityDetail(a ActivityRowData) {
+	if len(a.MoreRepos) > 0 {
+		<p class="mt-0.5 text-[12.5px] text-muted-foreground">
+			for i, r := range a.MoreRepos {
+				if i > 0 {
+					{ ", " }
+				}
+				<a href={ templ.SafeURL("/" + r) } class="font-mono hover:underline">@repoNameBreaks(r)</a>
+			}
+		</p>
+	}
+	if a.Kind == "push" && len(a.Commits) > 0 {
+		<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
+			for _, c := range a.Commits {
+				<li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">{ c.SHA }</span>{ c.Message }</li>
+			}
+			if !a.Grouped && a.CommitTotal > len(a.Commits) {
+				<li class="text-xs text-muted-foreground">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
+			}
+		</ul>
+	} else if a.Kind == "comment" && a.Quote != "" {
+		<blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">{ "“" + a.Quote + "”" }</blockquote>
+	} else if a.Title != "" {
+		<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">{ a.Title }</p>
+	}
+}
+
+func capitalize(s string) string {
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // repoNameBreaks offers a line break after each slash and hyphen only, so a narrow column wraps between words

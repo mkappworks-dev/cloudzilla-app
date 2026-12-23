@@ -15,7 +15,6 @@ func TestOrgSettings_CopyMatchesPermissions(t *testing.T) {
 	var sb strings.Builder
 	data := view.OrgSettingsData{
 		Org:         model.Organization{ID: 1, Name: "acme"},
-		Members:     []model.OrgMember{{ID: 1, OrgID: 1, UserID: 7, Username: "alice", Role: model.OrgRoleOwner}},
 		MemberCount: 1,
 	}
 	if err := pages.OrgSettings(data).Render(context.Background(), &sb); err != nil {
@@ -53,5 +52,14 @@ func TestOrgSettings_RenameExplainsDisabled(t *testing.T) {
 	}
 	if !strings.Contains(sb.String(), "Change the name to enable Rename.") {
 		t.Error("the disabled Rename button has no visible reason")
+	}
+}
+
+func TestOrgSettings_LeavesPeopleAndTeamsToTheirTabs(t *testing.T) {
+	page := render(t, pages.OrgSettings(view.OrgSettingsData{Org: model.Organization{ID: 1, Name: "acme"}, MemberCount: 2}))
+	for _, gone := range []string{`href="#members"`, `href="#teams"`, `id="invite-member-dialog"`, `id="team-dialog"`} {
+		if strings.Contains(page, gone) {
+			t.Errorf("org settings still renders %s", gone)
+		}
 	}
 }

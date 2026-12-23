@@ -197,7 +197,8 @@ func TestPageOrg_PeopleTabListsEveryMemberWithoutReadme(t *testing.T) {
 		t.Fatalf("create profile repo: %v", err)
 	}
 
-	overview := getProfile(t, router, "/"+org.Name, "")
+	token := makeIssueJWT(t, ownerID, "testuser_"+suffix)
+	overview := getProfile(t, router, "/"+org.Name, token)
 	if !strings.Contains(overview, `href="/`+org.Name+`?tab=people"`) {
 		t.Error("overview has no View all link to the people tab")
 	}
@@ -205,7 +206,7 @@ func TestPageOrg_PeopleTabListsEveryMemberWithoutReadme(t *testing.T) {
 		t.Error("overview does not render the org README")
 	}
 
-	people := getProfile(t, router, "/"+org.Name+"?tab=people", "")
+	people := getProfile(t, router, "/"+org.Name+"?tab=people", token)
 	start := strings.Index(people, `id="all-people-heading"`)
 	if start < 0 {
 		t.Fatal("people tab has no all-people list")

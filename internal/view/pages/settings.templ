@@ -34,10 +34,9 @@ templ Settings(data view.SettingsData) {
 		if data.Confirm.Any() {
 			@components.ConfirmIdentityDialog(data.Confirm)
 		}
-		<section class="mb-8" aria-labelledby="settings-title">
-			<h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Account settings</h1>
-			<p class="mt-1 text-[13px] text-muted-foreground">Your profile and email, how Cloudzilla looks and notifies you, how you sign in, and the keys, tokens and apps that act for you.</p>
-		</section>
+		<div class="mb-8">
+			@profileHeader(data.Profile)
+		</div>
 		if data.ProfileError != "" {
 			<div role="alert" class="mb-6 border border-destructive/40 bg-destructive/10 text-destructive rounded-md px-4 py-2 text-[13px]">{ SettingsErrorMessage(data.ProfileError) }</div>
 		}

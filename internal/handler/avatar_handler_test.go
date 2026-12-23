@@ -405,7 +405,12 @@ func TestAvatar_RendersOnIdentitySurfaces(t *testing.T) {
 	assertContains(t, e.page(t, "/"+user.name, ""), orgSrc)
 	orgPage := e.page(t, "/"+org.Name, other.token)
 	assertContains(t, orgPage, orgSrc)
-	assertContains(t, orgPage, userSrc)
+	if strings.Contains(orgPage, userSrc) {
+		t.Error("a non-member's organization page shows a member's avatar")
+	}
+	if strings.Count(e.page(t, "/"+org.Name, user.token), userSrc) < 2 {
+		t.Error("organization page: want the member's avatar in both the nav and the people panel")
+	}
 	assertContains(t, e.page(t, "/orgs/"+org.Name+"/settings", user.token), orgSrc)
 	assertContains(t, e.page(t, "/organizations", user.token), orgSrc)
 

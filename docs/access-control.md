@@ -1304,7 +1304,7 @@ owns keep serving the users who authorized them.
 | Method | Path                                         | Auth      | AuthZ                                                          | Handler               |
 | ------ | -------------------------------------------- | --------- | -------------------------------------------------------------- | --------------------- |
 | GET    | `/api/orgs/{org}`                            | optAuthMW | Public                                                         | GetOrg                |
-| GET    | `/api/orgs/{org}/members`                    | optAuthMW | Public                                                         | ListOrgMembers        |
+| GET    | `/api/orgs/{org}/members`                    | authMW    | Org member                                                     | ListOrgMembers        |
 | POST   | `/api/orgs`                                  | authMW    | Any authenticated user                                         | CreateOrg             |
 | POST   | `/api/orgs/{org}/members`                    | authMW    | Org owner (service); password + TOTP code to add an owner      | AddOrgMember          |
 | DELETE | `/api/orgs/{org}/members/{username}`         | authMW    | Org owner, or self (service)                                   | RemoveOrgMember       |

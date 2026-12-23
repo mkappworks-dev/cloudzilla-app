@@ -83,12 +83,7 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 
 	isOwn := viewerID != nil && *viewerID == user.ID
 
-	tab := r.URL.Query().Get("tab")
-	switch tab {
-	case "repositories", "stars", "gists", "packages", "followers", "following":
-	default:
-		tab = "overview"
-	}
+	tab := profileTab(r.URL.Query())
 
 	page := 1
 	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p > 0 {
@@ -114,7 +109,9 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, rp := range pinnedRepos {
 			pinnedIDs[rp.ID] = true
-			pinned = append(pinned, repoCard(rp, h.Services.Language.PrimaryLanguage(r.Context(), &rp), stars[rp.ID]))
+			card := repoCard(rp, h.Services.Language.PrimaryLanguage(r.Context(), &rp), stars[rp.ID])
+			card.ShowOwner = rp.OwnerName != user.Username
+			pinned = append(pinned, card)
 		}
 	}
 
@@ -142,32 +139,10 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		orgs = []service.OrgMembership{}
 	}
 
-	starsTotal, err := h.Services.Star.CountByUser(r.Context(), user.ID)
-	if err != nil {
-		slog.Warn("user profile: failed to count starred repos", "username", username, "error", err)
-		starsTotal = 0
-	}
-
-	var gistsTotal int
-	if isOwn {
-		gistsTotal, err = h.Services.Gist.CountByUser(r.Context(), user.ID)
-	} else {
-		gistsTotal, err = h.Services.Gist.CountPublicByOwner(r.Context(), user.ID)
-	}
-	if err != nil {
-		slog.Warn("user profile: failed to count gists", "username", username, "error", err)
-		gistsTotal = 0
-	}
-
+	header := h.profileHeader(r.Context(), user, viewerID)
 	follows, err := h.Services.Follow.Counts(r.Context(), user.ID)
 	if err != nil {
 		slog.Warn("user profile: failed to count follows", "username", username, "error", err)
-	}
-	followButton := view.FollowButtonData{Username: user.Username, LoggedIn: viewerID != nil}
-	if viewerID != nil && !isOwn {
-		if followButton.Following, err = h.Services.Follow.IsFollowing(r.Context(), viewerUserID, user.ID); err != nil {
-			slog.Warn("user profile: failed to load follow state", "username", username, "error", err)
-		}
 	}
 
 	data := view.UserData{
@@ -188,10 +163,10 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		HasProfileRepo:           hasProfileRepo,
 		ProfileRepoDefaultBranch: profileRepoDefaultBranch,
 		ReposTotal:               len(repos),
-		StarsTotal:               starsTotal,
-		GistsTotal:               gistsTotal,
+		StarsTotal:               header.StarsTotal,
+		GistsTotal:               header.GistsTotal,
 		Follows:                  follows,
-		Follow:                   followButton,
+		Follow:                   header.Follow,
 	}
 	data.OwnerContext = user.Username
 
@@ -201,7 +176,7 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 	case "stars":
 		data = h.buildStarsTabData(r, data, username, page)
 	case "gists":
-		data = h.buildGistsTabData(r, data, user.ID, isOwn, page, gistsTotal)
+		data = h.buildGistsTabData(r, data, user.ID, isOwn, page, header.GistsTotal)
 	case "followers":
 		data = h.buildFollowersTabData(r, data, viewerID, page)
 	case "following":
@@ -213,6 +188,9 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if tab != "packages" {
+		data.Packages.Total = header.PackagesTotal
+	}
 
 	keys := map[string]string{user.Username: user.AvatarKey}
 	for _, row := range data.FollowTabRows {
@@ -222,6 +200,42 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		keys[m.Org.Name] = m.Org.AvatarKey
 	}
 	h.render(w, withKnownAvatars(r, keys), pages.User(data))
+}
+
+func profileTab(q url.Values) string {
+	switch tab := q.Get("tab"); tab {
+	case "repositories", "stars", "gists", "packages", "followers", "following":
+		return tab
+	}
+	return "overview"
+}
+
+// profileHeader leaves Active and ReposTotal to the page.
+func (h *Handler) profileHeader(ctx context.Context, user *model.User, viewerID *int64) view.ProfileHeader {
+	header := view.ProfileHeader{
+		User:         *user,
+		IsOwnProfile: viewerID != nil && *viewerID == user.ID,
+		Follow:       view.FollowButtonData{Username: user.Username, LoggedIn: viewerID != nil},
+	}
+	header.PackagesTotal = h.ownerPackageCount(ctx, user.Username, viewerID)
+	var err error
+	if header.StarsTotal, err = h.Services.Star.CountByUser(ctx, user.ID); err != nil {
+		slog.Warn("user profile: failed to count starred repos", "username", user.Username, "error", err)
+	}
+	if header.IsOwnProfile {
+		header.GistsTotal, err = h.Services.Gist.CountByUser(ctx, user.ID)
+	} else {
+		header.GistsTotal, err = h.Services.Gist.CountPublicByOwner(ctx, user.ID)
+	}
+	if err != nil {
+		slog.Warn("user profile: failed to count gists", "username", user.Username, "error", err)
+	}
+	if viewerID != nil && !header.IsOwnProfile {
+		if header.Follow.Following, err = h.Services.Follow.IsFollowing(ctx, *viewerID, user.ID); err != nil {
+			slog.Warn("user profile: failed to load follow state", "username", user.Username, "error", err)
+		}
+	}
+	return header
 }
 
 func (h *Handler) buildRepoTabData(r *http.Request, data view.UserData, allRepos []model.Repository, profileOwnerID, viewerUserID int64, page int) view.UserData {
@@ -490,21 +504,19 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	var viewerRole *model.OrgRole
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		canManage = h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID)
-		for _, m := range members {
-			if m.UserID == claims.UserID {
-				role := m.Role
-				viewerRole = &role
-				break
-			}
-		}
+		viewerRole = roleAmong(members, claims.UserID)
 	}
 
+	isMember := viewerRole != nil || canManage
+	if !isMember {
+		members = nil
+	}
 	memberCount := len(members)
 	tab := r.URL.Query().Get("tab")
 	showAllRepos := tab == "repositories"
-	showAllPeople := tab == "people"
+	showAllPeople := tab == "people" && isMember
 	showPackages := tab == "packages"
-	showTeams := tab == "teams" && viewerRole != nil
+	showTeams := tab == "teams" && isMember
 
 	var confirm components.ConfirmFactors
 	if showAllPeople && canManage {
@@ -533,10 +545,11 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	var pinned, recent []components.PinnedRepoData
 	featuredLimit, recentLimit := 4, 4
 	listed := repos
-	repoQuery := ""
+	var repoQuery, repoStatus string
 	if showAllRepos {
 		repoQuery = strings.TrimSpace(r.URL.Query().Get("q"))
-		listed = filterReposByQuery(repos, repoQuery)
+		repoStatus = r.URL.Query().Get("status")
+		listed = filterRepos(repos, repoQuery, repoStatus)
 		featuredLimit, recentLimit = 0, len(listed)
 	}
 	highlights, err := h.Services.Org.RepoHighlights(r.Context(), listed, featuredLimit, recentLimit)
@@ -557,8 +570,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	}
 
 	var teams []model.Team
-	// The People tab's Add member dialog offers the teams too.
-	if showTeams || (showAllPeople && canManage) {
+	if isMember {
 		if teams, err = h.Services.Team.List(r.Context(), org.ID, *viewerID); err != nil {
 			slog.Error("org profile: failed to load teams", "org", org.Name, "error", err)
 			h.ServerError(w, r)
@@ -574,6 +586,11 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		}
 	}
 
+	packageCount := packagesTab.Total
+	if !showPackages {
+		packageCount = h.ownerPackageCount(r.Context(), org.Name, viewerID)
+	}
+
 	active := "overview"
 	switch {
 	case showAllRepos:
@@ -586,11 +603,14 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		active = "teams"
 	}
 	base := basePage(r, h.Services)
-	base.OwnerContext = org.Name
+	base.OwnerContext, base.OwnerIsOrg = org.Name, true
 	r = withKnownAvatars(h.withAvatars(r, memberNames(members)...), map[string]string{org.Name: org.AvatarKey})
 	h.render(w, r, pages.Org(view.OrgData{
-		BasePage:      base,
-		Tabs:          view.OrgSubnavInfo{Active: active, OrgName: org.Name, ShowTeams: viewerRole != nil, CanManage: canManage},
+		BasePage: base,
+		Tabs: view.OrgSubnavInfo{
+			Active: active, OrgName: org.Name, IsMember: isMember, CanManage: canManage,
+			Repos: len(repos), Packages: packageCount, People: memberCount, Teams: len(teams),
+		},
 		Org:           *org,
 		Repos:         repos,
 		Members:       members,
@@ -601,6 +621,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		RecentRepos:   recent,
 		ShowAllRepos:  showAllRepos,
 		RepoQuery:     repoQuery,
+		RepoStatus:    repoStatus,
 		ShowAllPeople: showAllPeople,
 		People:        people,
 		PeopleQuery:   peopleQuery,
@@ -615,13 +636,22 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	}))
 }
 
-func filterReposByQuery(repos []model.Repository, q string) []model.Repository {
-	if q == "" {
-		return repos
+func roleAmong(members []model.OrgMember, userID int64) *model.OrgRole {
+	for _, m := range members {
+		if m.UserID == userID {
+			return &m.Role
+		}
 	}
+	return nil
+}
+
+func filterRepos(repos []model.Repository, q, status string) []model.Repository {
 	lq := strings.ToLower(q)
 	out := make([]model.Repository, 0, len(repos))
 	for _, repo := range repos {
+		if status == "public" && repo.Private || status == "private" && !repo.Private {
+			continue
+		}
 		if strings.Contains(strings.ToLower(repo.Name), lq) || strings.Contains(strings.ToLower(repo.Description), lq) {
 			out = append(out, repo)
 		}
@@ -637,6 +667,8 @@ func repoCard(repo model.Repository, lang string, stars int) components.PinnedRe
 		Language:      lang,
 		LanguageColor: components.LangColor(lang),
 		Stars:         stars,
+		Private:       repo.Private,
+		UpdatedAt:     repo.UpdatedAt,
 	}
 }
 
@@ -726,10 +758,6 @@ func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
 	if err != nil {
 		slog.Warn("org settings: failed to load members", "org", org.Name, "error", err)
-		members = nil
-	}
-	if members == nil {
-		members = []model.OrgMember{}
 	}
 
 	repos, err := h.Services.Org.ListRepos(r.Context(), org.ID)
@@ -761,23 +789,36 @@ func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("org settings: failed to load teams", "org", org.Name, "error", err)
 	}
 
-	base := withOrgSubnav(basePage(r, h.Services), org.Name, "settings", true, true)
-	base.OwnerContext = org.Name
-	h.render(w, h.withAvatars(r, memberNames(members)...), pages.OrgSettings(view.OrgSettingsData{
-		BasePage:     base,
+	base := basePage(r, h.Services)
+	base.OwnerContext, base.OwnerIsOrg = org.Name, true
+	r = withKnownAvatars(r, map[string]string{org.Name: org.AvatarKey})
+	h.render(w, r, pages.OrgSettings(view.OrgSettingsData{
+		BasePage: base,
+		Tabs: view.OrgSubnavInfo{
+			Active: "settings", OrgName: org.Name, IsMember: true, CanManage: true,
+			Repos: len(repos), Packages: h.ownerPackageCount(r.Context(), org.Name, &claims.UserID), People: len(members), Teams: len(teams),
+		},
+		ViewerRole:   roleAmong(members, claims.UserID),
 		Org:          *org,
-		Members:      members,
 		MemberCount:  len(members),
 		RepoCount:    len(repos),
 		QuotaSummary: h.quotaSummary(r.Context(), service.QuotaOwner{OrgID: org.ID}),
 		PackageUsage: h.packageUsage(r.Context(), service.QuotaOwner{OrgID: org.ID}),
 		AuditEntries: auditEntries,
 		Webhooks:     webhooks,
-		Teams:        teams,
 		CI:           h.orgSettingsCI(r.Context(), org),
 		Runners:      h.orgSettingsRunners(r.Context(), org),
 		Confirm:      h.confirmFactors(r, claims.UserID),
 	}))
+}
+
+// The tab hides a zero, so a failed count costs only the number.
+func (h *Handler) ownerPackageCount(ctx context.Context, ownerName string, viewerID *int64) int {
+	packages, err := h.Services.Package.ListByOwner(ctx, ownerName, viewerID)
+	if err != nil {
+		slog.Warn("owner tabs: failed to count packages", "owner", ownerName, "error", err)
+	}
+	return len(packages)
 }
 
 // The path owner also gets the packages sitting in Repositories they can't read, so they can delete or re-link them.

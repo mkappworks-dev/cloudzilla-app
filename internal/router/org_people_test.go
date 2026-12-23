@@ -57,7 +57,7 @@ func TestOrgPeople_Search(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			for _, token := range []string{"", e.viewer.token} {
+			for _, token := range []string{e.owner.token, e.viewer.token} {
 				rr := e.get(t, base+c.query, token)
 				wantStatus(t, rr, http.StatusOK)
 				list := peopleList(t, rr.Body.String())
@@ -77,7 +77,7 @@ func TestOrgPeople_Search(t *testing.T) {
 }
 
 func peopleVals(q, role string) url.Values {
-	return url.Values{"view": {"people"}, "q": {q}, "filter_role": {role}}
+	return url.Values{"q": {q}, "filter_role": {role}}
 }
 
 func TestOrgPeople_RoleControlsOnlyForOwners(t *testing.T) {
@@ -85,7 +85,7 @@ func TestOrgPeople_RoleControlsOnlyForOwners(t *testing.T) {
 	page := "/" + e.name + "?tab=people"
 
 	owner := peopleList(t, serve(e.h, browserRequest(http.MethodGet, page, e.owner.token, nil)).Body.String())
-	for _, want := range []string{`aria-label="Role of ` + e.writer.name + `"`, `/api/orgs/` + e.name + `/members/` + e.writer.name, `&#34;view&#34;:&#34;people&#34;`} {
+	for _, want := range []string{`aria-label="Role of ` + e.writer.name + `"`, `/api/orgs/` + e.name + `/members/` + e.writer.name, `&#34;filter_role&#34;`} {
 		if !strings.Contains(owner, want) {
 			t.Errorf("owner's People list lacks %s", want)
 		}
@@ -94,15 +94,30 @@ func TestOrgPeople_RoleControlsOnlyForOwners(t *testing.T) {
 		t.Error("an owner gets a role select on their own row")
 	}
 
-	for _, token := range []string{e.writer.token, e.outsider.token, ""} {
-		list := peopleList(t, serve(e.h, browserRequest(http.MethodGet, page, token, nil)).Body.String())
-		if strings.Contains(list, "aria-label=\"Role of") || strings.Contains(list, "hx-delete") {
-			t.Error("a non-owner gets role or remove controls")
-		}
-		if !strings.Contains(list, ">owner<") || !strings.Contains(list, ">member<") {
-			t.Error("a non-owner doesn't see the roles")
+	list := peopleList(t, serve(e.h, browserRequest(http.MethodGet, page, e.writer.token, nil)).Body.String())
+	if strings.Contains(list, "aria-label=\"Role of") || strings.Contains(list, "hx-delete") {
+		t.Error("a non-owner gets role or remove controls")
+	}
+	if !strings.Contains(list, ">owner<") || !strings.Contains(list, ">member<") {
+		t.Error("a non-owner doesn't see the roles")
+	}
+}
+
+func TestOrgPeople_HiddenFromNonMembers(t *testing.T) {
+	e := newOrgEnv(t)
+	for who, token := range map[string]string{"outsider": e.outsider.token, "anonymous": ""} {
+		for _, target := range []string{"/" + e.name, "/" + e.name + "?tab=people", "/" + e.name + "?tab=people&q=" + e.writer.name} {
+			rr := serve(e.h, browserRequest(http.MethodGet, target, token, nil))
+			wantStatus(t, rr, http.StatusOK)
+			for _, leak := range []string{"tab=people", `id="org-people-list"`, `id="org-people-heading"`, `href="/` + e.owner.name + `"`, `href="/` + e.writer.name + `"`} {
+				if strings.Contains(rr.Body.String(), leak) {
+					t.Errorf("%s at %s sees %s", who, target, leak)
+				}
+			}
 		}
 	}
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.orgPath("/members"), token: e.outsider.token}), http.StatusForbidden)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.orgPath("/members")}), http.StatusUnauthorized)
 }
 
 func TestOrgPeople_ChangeRoleFromPeopleTab(t *testing.T) {
@@ -207,5 +222,5 @@ func TestOrgPeople_InviteFromPeopleTab(t *testing.T) {
 	bodyHas(t, rr, `id="org-people-list"`)
 	bodyHas(t, rr, `href="/`+e.outsider.name+`"`)
 	bodyHas(t, rr, "1 of 3 members")
-	bodyHas(t, rr, `<span id="org-people-total" class="font-normal text-muted-foreground" hx-swap-oob="true">· 3</span>`)
+	bodyHas(t, rr, `<span id="org-people-total" class="contents" hx-swap-oob="true"><span class="text-xs font-normal tabular-nums text-muted-foreground" aria-label="3 People">3</span></span>`)
 }

@@ -1,0 +1,9 @@
+package pages
+
+// The tab above already shows the title, so only a screen reader gets it again.
+templ tabHeading(id, title string) {
+	<div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+		<h2 id={ id } class="sr-only">{ title }</h2>
+		{ children... }
+	</div>
+}

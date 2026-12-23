@@ -10,23 +10,20 @@ import (
 templ OrgTeams(data view.OrgTeamsFragData) {
 	<div id="org-teams-list">
 		if len(data.Teams) > 0 {
-			<ul class="divide-y divide-border border border-border bg-card rounded-md">
+			<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
 				for _, t := range data.Teams {
-					<li class="px-4 py-3 flex items-center gap-3">
-						<div class="min-w-0 flex-1">
-							<a href={ templ.SafeURL("/orgs/" + data.OrgName + "/teams/" + t.Slug) } class="text-[13.5px] font-medium hover:underline">{ t.Name }</a>
-							if t.Description != "" {
-								<p class="text-[12px] text-muted-foreground truncate">{ t.Description }</p>
-							}
-						</div>
-						<span class="font-mono text-xs text-muted-foreground shrink-0">
-							{ strconv.Itoa(t.MemberCount) }
-							if t.MemberCount == 1 {
-								member
-							} else {
-								members
-							}
-						</span>
+					<li>
+						<a href={ templ.SafeURL("/orgs/" + data.OrgName + "/teams/" + t.Slug) } class="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
+							<div class="min-w-0 flex-1">
+								<span class="text-[13.5px] font-medium">{ t.Name }</span>
+								if t.Description != "" {
+									<p class="text-xs text-muted-foreground truncate mt-0.5">{ t.Description }</p>
+								}
+							</div>
+							<span class="font-mono text-xs text-muted-foreground shrink-0">
+								{ strconv.Itoa(t.MemberCount) } { components.Pluralize(t.MemberCount, "member", "members") }
+							</span>
+						</a>
 					</li>
 				}
 			</ul>
@@ -34,4 +31,7 @@ templ OrgTeams(data view.OrgTeamsFragData) {
 			@components.EmptyStateWithHint("No teams yet.", "A team groups members of "+data.OrgName+" under one name and gives them a role on chosen repositories.")
 		}
 	</div>
+	if data.Swap {
+		@OrgTeamsTotal(len(data.Teams), true)
+	}
 }

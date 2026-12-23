@@ -84,25 +84,36 @@ func TestOrgSettings_ConfirmsInTheIdentityDialog(t *testing.T) {
 	page := render(t, pages.OrgSettings(view.OrgSettingsData{
 		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 7, Username: "alice"}},
 		Org:      model.Organization{ID: 1, Name: "acme"},
-		Members: []model.OrgMember{
-			{ID: 1, OrgID: 1, UserID: 7, Username: "alice", Role: model.OrgRoleOwner},
-			{ID: 2, OrgID: 1, UserID: 8, Username: "bob", Role: model.OrgRoleMember},
-		},
-		MemberCount: 2,
-		Confirm:     components.ConfirmFactors{Password: true},
+		Confirm:  components.ConfirmFactors{Password: true},
 	}))
 	assertConfirmedInDialog(t, page, nil,
 		`hx-post="/api/orgs/acme/hooks"`,
-		`hx-post="/api/orgs/acme/members"`,
 		`hx-post="/api/orgs/acme/transfer"`,
 		`hx-post="/api/orgs/acme/delete"`,
+	)
+}
+
+func TestOrgPeople_ConfirmsInTheIdentityDialog(t *testing.T) {
+	page := render(t, pages.Org(view.OrgData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 7, Username: "alice"}},
+		Org:      model.Organization{ID: 1, Name: "acme"},
+		People: []model.OrgMember{
+			{ID: 1, OrgID: 1, UserID: 7, Username: "alice", Role: model.OrgRoleOwner},
+			{ID: 2, OrgID: 1, UserID: 8, Username: "bob", Role: model.OrgRoleMember},
+		},
+		MemberCount: 2, ShowAllPeople: true, CanManage: true,
+		Confirm: components.ConfirmFactors{Password: true},
+	}))
+	assertConfirmedInDialog(t, page, nil,
+		`hx-post="/api/orgs/acme/members"`,
 		`hx-post="/api/orgs/acme/members/bob/role"`,
 	)
 }
 
-func TestOrgSettings_InviteConfirmsOnlyForOwners(t *testing.T) {
-	page := render(t, pages.OrgSettings(view.OrgSettingsData{
-		Org:     model.Organization{ID: 1, Name: "acme"},
+func TestOrgPeople_InviteConfirmsOnlyForOwners(t *testing.T) {
+	page := render(t, pages.Org(view.OrgData{
+		Org:           model.Organization{ID: 1, Name: "acme"},
+		ShowAllPeople: true, CanManage: true,
 		Confirm: components.ConfirmFactors{Password: true},
 	}))
 	tag := regexp.MustCompile(`<form(?:[^>"]|"[^"]*")*hx-post="/api/orgs/acme/members"(?:[^>"]|"[^"]*")*>`).FindString(page)

@@ -10,6 +10,7 @@ import (
 
 type SettingsData struct {
 	BasePage
+	Profile                    ProfileHeader
 	User                       model.User
 	SSHKeys                    []model.SSHKey
 	SigningKeys                SigningKeysFragData

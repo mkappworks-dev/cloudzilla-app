@@ -72,10 +72,10 @@ type BasePage struct {
 	RepoSubnav        *RepoSubnavInfo
 	AccountSubnav     *AccountSubnavInfo
 	ExploreSubnav     *ExploreSubnavInfo
-	OrgSubnav         *OrgSubnavInfo
 	RepoSwitcher      []RepoRef
 	RepoSwitcherTotal int
 	OwnerContext      string
+	OwnerIsOrg        bool
 	CIEnabled         bool
 	// SetupPending hides site-wide links: until setup completes, every route but /setup redirects back to it.
 	SetupPending bool
@@ -153,8 +153,26 @@ type AccountSubnavInfo struct {
 type OrgSubnavInfo struct {
 	Active    string // "overview" | "repositories" | "packages" | "people" | "teams" | "settings"
 	OrgName   string
-	ShowTeams bool // members only: TeamService.List refuses everyone else
+	IsMember  bool // gates People and Teams; true for a superadmin in admin mode too
 	CanManage bool
+
+	Repos    int
+	Packages int
+	People   int
+	Teams    int
+}
+
+// ProfileHeader is the header and tabs shared by /{user} and /settings.
+type ProfileHeader struct {
+	User          model.User
+	IsOwnProfile  bool
+	ShowSuspended bool
+	Active        string // a UserData.Tab, or "settings"
+	ReposTotal    int
+	PackagesTotal int
+	StarsTotal    int
+	GistsTotal    int
+	Follow        FollowButtonData
 }
 
 type ExploreSubnavInfo struct {

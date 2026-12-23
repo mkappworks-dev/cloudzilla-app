@@ -77,7 +77,7 @@ func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model
 	if base.CurrentUser != nil {
 		viewerID = &base.CurrentUser.UserID
 	}
-	base.OwnerContext = repo.OwnerName
+	base.OwnerContext, base.OwnerIsOrg = repo.OwnerName, repo.OrgID != 0
 	canWrite := viewerID != nil && h.Services.Repo.CanWrite(ctx, repo, *viewerID)
 	base.RepoSubnav = &view.RepoSubnavInfo{
 		CanWrite:         canWrite,
@@ -160,11 +160,6 @@ func withAccountSubnav(base BasePage, active string, counts map[string]int) Base
 		info.Username = base.CurrentUser.Username
 	}
 	base.AccountSubnav = info
-	return base
-}
-
-func withOrgSubnav(base BasePage, org, active string, isMember, canManage bool) BasePage {
-	base.OrgSubnav = &view.OrgSubnavInfo{Active: active, OrgName: org, ShowTeams: isMember, CanManage: canManage}
 	return base
 }
 

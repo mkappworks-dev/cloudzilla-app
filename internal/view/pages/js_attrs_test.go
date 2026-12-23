@@ -137,6 +137,7 @@ func TestOrg_NewRepoLinkEscapesOrgName(t *testing.T) {
 	data := orgFixture()
 	data.Org.Name = "a&owner=b"
 	data.CanManage = true
+	data.ShowAllRepos = true
 	out := renderOrg(t, data)
 	if !strings.Contains(out, `href="/repos/new?owner=a%26owner%3Db"`) {
 		t.Error("new-repo link must query-escape the org name")

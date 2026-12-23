@@ -9,106 +9,141 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
+var teamSections = []components.SettingsSidebarItem{
+	{Label: "Team details", Href: "#edit"},
+	{Label: "Members", Href: "#members"},
+	{Label: "Repositories", Href: "#repositories"},
+	{Label: "Delete team", Href: "#delete", Danger: true},
+}
+
 templ OrgTeam(data view.OrgTeamData) {
 	@layout.Base(data.BasePage, data.Team.Name+" — "+data.Org.Name) {
 		<div class="space-y-8">
 
-			<section class="flex flex-wrap items-start justify-between gap-4">
-				<div class="min-w-0">
-					<p class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
-						<a href={ templ.SafeURL("/" + data.Org.Name) } class="hover:text-foreground">{ data.Org.Name }</a>
-						<span class="opacity-40" aria-hidden="true">/</span>
-						<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=teams") } class="hover:text-foreground">Teams</a>
-					</p>
-					<h1 class="text-2xl font-semibold tracking-tight">{ data.Team.Name }</h1>
+			@orgHeader(data.Org, data.ViewerRole, data.Tabs)
+
+			<section aria-labelledby="team-heading">
+				<div class="mb-4">
+					<div class="flex min-h-8 flex-wrap items-center gap-x-2">
+						<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=teams") } class="-ml-2 inline-flex h-7 items-center rounded-md px-2 text-sm font-medium hover:bg-accent">Teams</a>
+						<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"></path></svg>
+						if len(data.Teams) > 1 {
+							<h2 id="team-heading" class="sr-only">{ data.Team.Name }</h2>
+							@teamSwitcher(data)
+						} else {
+							<h2 id="team-heading" class="min-w-0 px-1 text-sm font-medium wrap-anywhere">{ data.Team.Name }</h2>
+						}
+					</div>
 					if data.Team.Description != "" {
 						<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">{ data.Team.Description }</p>
 					}
 				</div>
+
+				if data.CanManage {
+					<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-4 lg:gap-x-8">
+						@components.SettingsSidebar(components.SettingsSidebarData{Items: teamSections})
+
+						<div class="col-span-12 lg:col-span-1 flex flex-col gap-8">
+							<section id="edit" class="rounded-md border border-border bg-card p-6">
+								<h3 class="text-base font-semibold tracking-tight mb-1">Team details</h3>
+								<p class="text-[12.5px] text-muted-foreground mb-6">Renaming changes the team's address.</p>
+								<form hx-post={ "/api/orgs/" + data.Org.Name + "/teams/" + data.Team.Slug } hx-swap="none" class="space-y-5">
+									<div id="team-edit-form-error" class="empty:hidden"></div>
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-name">Name</label>
+										@components.Input(templ.Attributes{"id": "team-name", "type": "text", "name": "name", "value": data.Team.Name, "required": true, "maxlength": "64"})
+									</div>
+									<div>
+										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-description">Description</label>
+										<textarea id="team-description" name="description" rows="3" maxlength="500" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs">{ data.Team.Description }</textarea>
+									</div>
+									<div class="flex items-center justify-end gap-2">
+										@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+											Save changes
+										}
+									</div>
+								</form>
+							</section>
+
+							@teamMembersSection(data.Members)
+
+							<section id="repositories" class="rounded-md border border-border bg-card p-6">
+								<h3 class="text-base font-semibold tracking-tight mb-1">Repositories</h3>
+								<p class="text-[12.5px] text-muted-foreground mb-4">
+									Everyone on this team gets the role below on each repository, on top of any role they hold directly. The highest one wins.
+								</p>
+								@fragments.TeamRepos(data.Repos)
+							</section>
+
+							<section id="delete" class="rounded-md border border-destructive/30 bg-card p-6">
+								<h3 class="text-base font-semibold tracking-tight mb-1 text-destructive">Delete team</h3>
+								<p class="text-[12.5px] text-muted-foreground mb-4">Its members stay in the organization, but lose the repository access this team granted them. Roles they hold directly stay.</p>
+								<button
+									type="button"
+									hx-delete={ "/api/orgs/" + data.Org.Name + "/teams/" + data.Team.Slug }
+									hx-swap="none"
+									hx-confirm={ "Members of " + data.Team.Name + " stay in " + data.Org.Name + ", but lose the repository access this team granted. Roles they hold directly stay." }
+									data-confirm-title={ "Delete " + data.Team.Name + "?" }
+									data-confirm-label="Delete team"
+									data-confirm-danger="true"
+									class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
+								>
+									Delete team
+								</button>
+							</section>
+						</div>
+					</div>
+				} else {
+					@teamMembersSection(data.Members)
+				}
 			</section>
-
-			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
-
-				<aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Teams">
-					<nav data-scroll-strip class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-						<p class="hidden lg:block font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 px-2.5">Teams</p>
-						for _, t := range data.Teams {
-							if t.Slug == data.Team.Slug {
-								<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/teams/" + t.Slug) } class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="page">{ t.Name }</a>
-							} else {
-								<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/teams/" + t.Slug) } class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">{ t.Name }</a>
-							}
-						}
-					</nav>
-				</aside>
-
-				<div class="col-span-12 lg:col-span-1 flex flex-col gap-10">
-
-					<section id="members" class="rounded-md border border-border bg-card p-6">
-						<h2 class="text-base font-semibold tracking-tight mb-1">Members</h2>
-						<p class="text-[12.5px] text-muted-foreground mb-4">
-							{ strconv.Itoa(len(data.Members.Members)) }
-							if len(data.Members.Members) == 1 {
-								person
-							} else {
-								people
-							}
-							on this team.
-						</p>
-						@fragments.TeamMembers(data.Members)
-					</section>
-
-					if data.CanManage {
-						<section id="repositories" class="rounded-md border border-border bg-card p-6">
-							<h2 class="text-base font-semibold tracking-tight mb-1">Repositories</h2>
-							<p class="text-[12.5px] text-muted-foreground mb-4">
-								Everyone on this team gets the role below on each repository, on top of any role they hold directly. The highest one wins.
-							</p>
-							@fragments.TeamRepos(data.Repos)
-						</section>
-					}
-
-					if data.CanManage {
-						<section id="edit" class="rounded-md border border-border bg-card p-6">
-							<h2 class="text-base font-semibold tracking-tight mb-1">Team details</h2>
-							<p class="text-[12.5px] text-muted-foreground mb-6">Renaming changes the team's address.</p>
-							<form hx-post={ "/api/orgs/" + data.Org.Name + "/teams/" + data.Team.Slug } hx-swap="none" class="space-y-5">
-								<div id="team-edit-form-error" class="empty:hidden"></div>
-								<div>
-									<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-name">Name</label>
-									@components.Input(templ.Attributes{"id": "team-name", "type": "text", "name": "name", "value": data.Team.Name, "required": true, "maxlength": "64"})
-								</div>
-								<div>
-									<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-description">Description</label>
-									<textarea id="team-description" name="description" rows="3" maxlength="500" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs">{ data.Team.Description }</textarea>
-								</div>
-								<div class="flex items-center justify-end gap-2">
-									@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-										Save changes
-									}
-								</div>
-							</form>
-						</section>
-
-						<section id="delete" class="rounded-md border border-destructive/30 bg-card p-6">
-							<h2 class="text-base font-semibold tracking-tight mb-1 text-destructive">Delete team</h2>
-							<p class="text-[12.5px] text-muted-foreground mb-4">Its members stay in the organization, but lose the repository access this team granted them. Roles they hold directly stay.</p>
-							<button
-								type="button"
-								hx-delete={ "/api/orgs/" + data.Org.Name + "/teams/" + data.Team.Slug }
-								hx-swap="none"
-								hx-confirm={ "Members of " + data.Team.Name + " stay in " + data.Org.Name + ", but lose the repository access this team granted. Roles they hold directly stay." }
-								data-confirm-title={ "Delete " + data.Team.Name + "?" }
-								data-confirm-label="Delete team"
-								data-confirm-danger="true"
-								class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
-							>
-								Delete team
-							</button>
-						</section>
-					}
-				</div>
-			</div>
 		</div>
 	}
+}
+
+templ teamMembersSection(data view.TeamMembersFragData) {
+	<section id="members" class="rounded-md border border-border bg-card p-6">
+		<h3 class="text-base font-semibold tracking-tight mb-1">Members</h3>
+		<p class="text-[12.5px] text-muted-foreground mb-4">
+			{ strconv.Itoa(len(data.Members)) }
+			if len(data.Members) == 1 {
+				person
+			} else {
+				people
+			}
+			on this team.
+		</p>
+		@fragments.TeamMembers(data)
+	</section>
+}
+
+templ teamSwitcher(data view.OrgTeamData) {
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(templ.Attributes{
+			"aria-label": "Switch team, current: " + data.Team.Name,
+			"class":      "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm",
+		}) {
+			<span class="font-medium truncate max-w-52 sm:max-w-64">{ data.Team.Name }</span>
+			<svg class="shrink-0 text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg>
+		}
+		@components.DropdownMenuContent(components.DropdownAlignStart) {
+			@components.DropdownMenuLabel() {
+				{ data.Org.Name + " teams" }
+			}
+			<div class="max-h-72 overflow-y-auto">
+				for _, t := range data.Teams {
+					@components.DropdownMenuLink("/orgs/"+data.Org.Name+"/teams/"+t.Slug, teamSwitcherAttrs(t.Slug == data.Team.Slug)) {
+						<span class="truncate max-w-64">{ t.Name }</span>
+					}
+				}
+			</div>
+		}
+	}
+}
+
+func teamSwitcherAttrs(current bool) templ.Attributes {
+	if current {
+		return templ.Attributes{"class": "whitespace-nowrap bg-accent", "aria-current": "page"}
+	}
+	return templ.Attributes{"class": "whitespace-nowrap"}
 }

@@ -1,0 +1,28 @@
+package components
+
+import "strconv"
+
+const ownerTabClass = "relative shrink-0 inline-flex items-center gap-1.5 h-11 whitespace-nowrap rounded-sm text-muted-foreground hover:text-foreground " +
+	"focus-visible:-outline-offset-2 aria-[current=page]:font-medium aria-[current=page]:text-foreground " +
+	"after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:after:bg-border-strong aria-[current=page]:after:bg-foreground"
+
+templ OwnerTabs(label string) {
+	<nav data-scroll-strip aria-label={ label } class="mt-4 flex items-center gap-6 text-sm border-b border-border overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+		{ children... }
+	</nav>
+}
+
+// Keep mockups/shell.js's czOwnerHead in step.
+templ OwnerTab(href, label string, active bool, count int, extra string) {
+	<a href={ templ.SafeURL(href) } if active { aria-current="page" } class={ ownerTabClass, extra }>
+		{ children... }
+		{ label }
+		@OwnerTabCount(label, count)
+	</a>
+}
+
+templ OwnerTabCount(label string, count int) {
+	if count > 0 {
+		<span class="text-xs font-normal tabular-nums text-muted-foreground" aria-label={ strconv.Itoa(count) + " " + label }>{ strconv.Itoa(count) }</span>
+	}
+}

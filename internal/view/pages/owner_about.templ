@@ -1,0 +1,139 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+const (
+	sideBoxClass     = "min-w-0 self-start divide-y divide-border rounded-md border border-border bg-card lg:col-start-2"
+	sideSectionClass = "px-3 pt-2 pb-3"
+	sideTitleClass   = "text-[12px] leading-6 font-medium text-foreground mb-1.5"
+	sideShown        = 5
+)
+
+// About comes first on a phone and tops the right-hand column on a desktop; the 1fr second row keeps the box under it
+// from stretching to the main column's height.
+templ ownerOverview(about, side templ.Component) {
+	<div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-4">
+		<div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 space-y-8">
+			{ children... }
+		</div>
+		<section id="about" aria-labelledby="about-heading" class="max-lg:order-first lg:col-start-2 rounded-md border border-border bg-card px-3 pt-2 pb-3">
+			<h2 id="about-heading" class={ sideTitleClass }>About</h2>
+			<dl class="flex flex-col gap-2 text-[13px] text-muted-foreground max-lg:flex-row max-lg:flex-wrap max-lg:gap-x-5">
+				@about
+			</dl>
+		</section>
+		if side != nil {
+			@side
+		}
+	</div>
+}
+
+templ aboutRow(label string, icon templ.Component) {
+	<div class="flex min-w-0 items-start gap-2">
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="mt-[3px] shrink-0" aria-hidden="true" focusable="false">
+			@icon
+		</svg>
+		<dt class="sr-only">{ label }</dt>
+		<dd class="min-w-0 wrap-anywhere">
+			{ children... }
+		</dd>
+	</div>
+}
+
+templ iconPeople() {
+	<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path>
+}
+
+templ iconBuilding() {
+	<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path>
+}
+
+templ iconPin() {
+	<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle>
+}
+
+templ iconLink() {
+	<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path>
+}
+
+templ iconMail() {
+	<path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline>
+}
+
+templ iconCalendar() {
+	<rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
+}
+
+templ profileAbout(data view.UserData) {
+	@aboutRow("Followers and following", iconPeople()) {
+		<span class="flex gap-3">
+			<a href={ templ.SafeURL("/" + data.User.Username + "?tab=followers") } class="hover:underline">
+				@fragments.FollowersCount(data.User.Username, data.Follows.Followers, false)
+			</a>
+			<a href={ templ.SafeURL("/" + data.User.Username + "?tab=following") } class="hover:underline">
+				<span class="font-medium text-foreground">{ strconv.Itoa(data.Follows.Following) }</span> following
+			</a>
+		</span>
+	}
+	if data.User.Company != "" {
+		@aboutRow("Company", iconBuilding()) {
+			{ data.User.Company }
+		}
+	}
+	if data.User.Location != "" {
+		@aboutRow("Location", iconPin()) {
+			{ data.User.Location }
+		}
+	}
+	if data.IsOwnProfile && data.User.Email != "" {
+		@aboutRow("Email", iconMail()) {
+			{ data.User.Email }
+		}
+	}
+	@aboutRow("Joined", iconCalendar()) {
+		Joined <time datetime={ timefmt.ISO(data.User.CreatedAt) }>{ timefmt.MonthYear(data.User.CreatedAt) }</time>
+	}
+}
+
+templ orgAbout(org model.Organization) {
+	if org.Location != "" {
+		@aboutRow("Location", iconPin()) {
+			{ org.Location }
+		}
+	}
+	if org.Website != "" {
+		@aboutRow("Website", iconLink()) {
+			<a href={ templ.URL(org.Website) } class="text-foreground hover:underline" rel="noopener noreferrer">{ displayHost(org.Website) }</a>
+		}
+	}
+	if org.ContactEmail != "" {
+		@aboutRow("Email", iconMail()) {
+			<a href={ templ.SafeURL("mailto:" + org.ContactEmail) } class="hover:text-foreground hover:underline">{ org.ContactEmail }</a>
+		}
+	}
+	@aboutRow("Founded", iconCalendar()) {
+		Founded <time datetime={ timefmt.ISO(org.CreatedAt) }>{ timefmt.MonthYear(org.CreatedAt) }</time>
+	}
+}
+
+templ sideAccount(name string) {
+	<li class="flex items-center gap-2 text-[13px]">
+		{ children... }
+		<a href={ templ.SafeURL("/" + name) } class="hover:underline truncate">{ name }</a>
+	</li>
+}
+
+templ sideLanguages(langs []components.LangBarItem) {
+	<section aria-labelledby="langs-heading" class={ sideSectionClass }>
+		<h2 id="langs-heading" class={ sideTitleClass }>Top languages</h2>
+		@components.LanguagesBar(langs)
+	</section>
+}

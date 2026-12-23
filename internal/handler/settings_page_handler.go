@@ -84,7 +84,7 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 
 	enabled, secret, _ := h.Services.TOTP.GetUserTOTPState(ctx, claims.UserID)
 	data := view.SettingsData{
-		BasePage:            withAccountSubnav(basePage(r, h.Services), "settings", h.accountCounts(ctx, claims.UserID)),
+		BasePage:            basePage(r, h.Services),
 		User:                *user,
 		SSHKeys:             keys,
 		Tokens:              tokens,
@@ -100,6 +100,14 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 		Confirm:             h.confirmFactors(r, claims.UserID),
 
 		ConnectedAccountsNotice: h.takeSettingsFlash(w, r, settingsNoticeCookieName),
+	}
+	data.OwnerContext = user.Username
+	data.Profile = h.profileHeader(ctx, user, &claims.UserID)
+	data.Profile.Active = "settings"
+	if repos, err := h.Services.Repo.ListByOwnerVisibleTo(ctx, user.Username, &claims.UserID); err != nil {
+		slog.Warn("settings: failed to count repositories", "user_id", claims.UserID, "error", err)
+	} else {
+		data.Profile.ReposTotal = len(repos)
 	}
 	data.QuotaSummary = h.quotaSummary(ctx, service.QuotaOwner{UserID: claims.UserID})
 	data.PackageUsage = h.packageUsage(ctx, service.QuotaOwner{UserID: claims.UserID})
@@ -145,7 +153,7 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 		data.ProfileError = e
 	}
 
-	h.render(w, r, pages.Settings(data))
+	h.render(w, withKnownAvatars(r, map[string]string{user.Username: user.AvatarKey}), pages.Settings(data))
 }
 
 func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {

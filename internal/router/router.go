@@ -419,7 +419,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Use(optAuthMW, apiBodyLimit)
 		r.With(authMW).Post("/", h.CreateOrg)
 		r.Get("/{org}", h.GetOrg)
-		r.Get("/{org}/members", h.ListOrgMembers)
+		r.With(authMW).Get("/{org}/members", h.ListOrgMembers)
 		r.With(authMW).Post("/{org}/members", h.AddOrgMember)
 		r.With(authMW).Delete("/{org}/members/{username}", h.RemoveOrgMember)
 		r.With(authMW).Post("/{org}/members/{username}/role", h.UpdateOrgMemberRole)

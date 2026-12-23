@@ -46,7 +46,7 @@ func TestUser_OverviewOwnProfile(t *testing.T) {
 	for _, want := range []string{
 		"Pinned",
 		"cloudzilla",
-		"Edit profile",
+		`href="/settings"`,
 		"contributions in the last year",
 	} {
 		if !strings.Contains(out, want) {
@@ -68,8 +68,8 @@ func TestUser_OverviewOtherProfile(t *testing.T) {
 	}
 	out := renderUser(t, data)
 
-	if strings.Contains(out, "Edit profile") {
-		t.Errorf("Edit profile must not render on someone else's profile\n--- output ---\n%s", out)
+	if strings.Contains(out, `href="/settings"`) {
+		t.Errorf("the Settings tab must not render on someone else's profile\n--- output ---\n%s", out)
 	}
 }
 

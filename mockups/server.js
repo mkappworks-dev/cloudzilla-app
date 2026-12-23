@@ -16,6 +16,8 @@ const SELECT_ROUTE = "/assets/select-enhance.js";
 const SELECT_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "select-enhance.js");
 const STRIP_ROUTE = "/assets/scroll-strip.js";
 const STRIP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "scroll-strip.js");
+const FOLDS_ROUTE = "/assets/sidebar-folds.js";
+const FOLDS_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "sidebar-folds.js");
 const SEP_ROUTE = "/assets/meta-sep.js";
 const SEP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "meta-sep.js");
 const COPY_ROUTE = "/assets/copy.js";
@@ -104,6 +106,8 @@ http
         file = SELECT_FILE;
       } else if (pathname === STRIP_ROUTE) {
         file = STRIP_FILE;
+      } else if (pathname === FOLDS_ROUTE) {
+        file = FOLDS_FILE;
       } else if (pathname === SEP_ROUTE) {
         file = SEP_FILE;
       } else if (pathname === COPY_ROUTE) {

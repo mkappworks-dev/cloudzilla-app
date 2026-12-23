@@ -33,14 +33,14 @@ templ TeamMembers(data view.TeamMembersFragData) {
 							}
 						</div>
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-							Add to team
+							Add member
 						}
 					</div>
 				</form>
 			} else {
 				<p class="text-[12px] text-muted-foreground">
 					Every member of the organization is already on this team.
-					<a href={ templ.SafeURL("/orgs/" + data.OrgName + "/settings#members") } class="underline underline-offset-2 hover:text-foreground">Invite someone to the organization</a>
+					<a href={ templ.SafeURL("/" + data.OrgName + "?tab=people") } class="underline underline-offset-2 hover:text-foreground">Invite someone to the organization</a>
 					to add more.
 				</p>
 			}
@@ -49,7 +49,7 @@ templ TeamMembers(data view.TeamMembersFragData) {
 			<ul class="divide-y divide-border border border-border bg-card rounded-md">
 				for _, m := range data.Members {
 					<li class="px-4 py-3 flex items-center gap-3">
-						@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
+						@components.Avatar(m.Username, components.AvatarSizeMD, m.Username)
 						<div class="min-w-0 flex-1">
 							<a href={ templ.SafeURL("/" + m.Username) } class="text-[13.5px] font-medium hover:underline">{ m.Username }</a>
 							<p class="text-xs text-muted-foreground font-mono">{ "@" + m.Username }</p>

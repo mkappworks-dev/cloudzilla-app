@@ -69,7 +69,7 @@ func (h *Handler) auditTeam(r *http.Request, claims middleware.Claims, org *mode
 
 func (h *Handler) renderOrgTeams(w http.ResponseWriter, r *http.Request, org *model.Organization) {
 	teams, _ := h.Services.Team.List(r.Context(), org.ID, orgViewerID(r))
-	h.render(w, r, fragments.OrgTeams(view.OrgTeamsFragData{OrgName: org.Name, Teams: teams}))
+	h.render(w, r, fragments.OrgTeams(view.OrgTeamsFragData{OrgName: org.Name, Teams: teams, Swap: true}))
 }
 
 func orgViewerID(r *http.Request) int64 {
@@ -153,7 +153,7 @@ func (h *Handler) DeleteTeam(w http.ResponseWriter, r *http.Request) {
 	}
 	h.auditTeam(r, claims, org, model.AuditActionTeamDelete, map[string]any{"team": t.Slug})
 	if r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", "/orgs/"+org.Name+"/settings#teams")
+		w.Header().Set("HX-Redirect", "/"+org.Name+"?tab=teams")
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
