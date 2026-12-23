@@ -23,7 +23,7 @@ both.
 | D  | `feat/pr-pages`               | 01, 07, 11, 12, 13     | C     | `feat(pulls): redesigned Overview and Conversation`                |
 | E  | `feat/pr-comment-boxes`       | 17, 18, 20             | D     | `feat(pulls): comment from any tab and switch inside a Stack`      |
 | F  | `feat/pr-files-panel`         | 14, 15, 16, 19         | D     | `feat(pulls): file panel, folded conversations and what is new`    |
-| G  | `feat/pr-diff-since-review`   | 22                     | F     | `feat(pulls): show only the diff since your review`                |
+| G  | `feat/pr-files-view`          | 22                     | F     | `feat(pulls): show only the diff since your review`                |
 
 Tickets 11 and 12 stay in one PR: 11 takes the history off Conversation and 12 puts it on Overview.
 

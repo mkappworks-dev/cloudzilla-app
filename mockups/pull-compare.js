@@ -31,11 +31,9 @@
   function isThread(tr) { return tr.matches('tr:has(> td [data-card])'); }
 
   if (partial) {
-    var hidden = 0;
     document.querySelectorAll('.diff-file').forEach(function (section) {
       if (section.querySelector('bdi').textContent in files && !old) return;
       Array.from(section.querySelectorAll('tr')).filter(isThread).forEach(function (tr) {
-        if (tr.dataset.resolved === 'false') hidden++;
         tr.dataset.off = '';
         tr.style.display = 'none';
       });
@@ -46,6 +44,10 @@
       if (/^\+\t+VALUES/.test(td.textContent)) td.textContent = td.textContent.replace('`, t.ID', ' ON CONFLICT DO NOTHING`, t.ID');
       else if (/^\+\t+return err$/.test(td.textContent)) td.textContent = '+\t\t\tslog.Warn("scope not saved", "error", err)';
     });
+    if (czSince.every && !old && files[TOKEN]) {
+      czSince.note(token, '<span class="font-mono">main</span> also changed this file. Its changes are left out.');
+      if (from >= 0) czSince.addGone('This file is no longer in the pull request. These are the changes that these commits undid.');
+    }
     if (old) document.querySelectorAll('.diff-file').forEach(function (section) {
       section.dataset.viewState = 'unmarked';
       section.querySelector('.diff-file-body').classList.remove('hidden');
@@ -57,7 +59,7 @@
     });
   }
 
-  var show = czSince.show === 'changed' && !partial;
+  var show = czSince.show !== 'all';
   var only = partial && to - from === 1;
   el('compare-label').innerHTML = show ? 'Since your review' : !partial ? 'All changes'
     : only ? 'Only ' + sha(to) : from < 0 ? 'Up to ' + sha(to) : sha(from) + ' → ' + sha(to);
@@ -68,7 +70,6 @@
   else if (partial && from < 0) text = 'The pull request as it was at ' + sha(to) + ', without the ' + plural(LAST - to, 'commit', 'commits') + ' after it.';
   else if (partial) text = 'What changed after ' + sha(from) + ', up to and including ' + sha(to) + '.';
   if (old) text += ' Comments and Viewed marks belong to the latest version, so they are off here.';
-  else if (partial && hidden) text += ' ' + plural(hidden, 'unresolved conversation is', 'unresolved conversations are') + ' on code not shown here.';
   if (text) {
     el('compare-strip').hidden = false;
     el('compare-strip-text').innerHTML = text;

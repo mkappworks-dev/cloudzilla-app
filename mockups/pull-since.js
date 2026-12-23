@@ -1,7 +1,8 @@
 (function () {
   var params = new URLSearchParams(location.hash.slice(1));
   var every = params.get('since') === 'all';
-  var asks = (params.get('review') || 'changed') === 'changed' && (params.get('viewer') || 'reviewer') === 'reviewer' && params.get('merged') !== 'unavailable';
+  var ranged = params.has('from') || params.has('to');
+  var asks = !ranged && (params.get('review') || 'changed') === 'changed' && (params.get('viewer') || 'reviewer') === 'reviewer' && params.get('merged') !== 'unavailable';
   var show = asks && ['changed', 'files'].indexOf(params.get('show')) >= 0 ? params.get('show') : 'all';
   var narrow = show === 'changed';
 
@@ -77,8 +78,26 @@
   var WHOLE = '<a href="#" data-show="files" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">Show the whole file</a>';
   var BASE = '<span class="font-mono">main</span>';
 
+  function addGone(text) {
+    var token = document.getElementById('diff-3');
+    var gone = token.cloneNode(true);
+    gone.id = 'diff-4';
+    gone.dataset.viewState = 'unmarked';
+    gone.querySelector('bdi').textContent = 'internal/config/config.go';
+    gone.querySelector('.diff-changed-pill').outerHTML = '<span class="shrink-0 inline-flex items-center h-[22px] px-2 rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground">No longer changed</span><span class="diff-changed-pill hidden"></span>';
+    gone.querySelector('.diff-viewed-box').closest('label').hidden = true;
+    gone.querySelector('.diff-viewed-box').closest('label').classList.add('hidden');
+    gone.querySelectorAll('[data-since-note]').forEach(function (n) { n.remove(); });
+    gone.querySelectorAll('tr[data-thread]').forEach(function (tr) { tr.remove(); });
+    draw(gone, CONFIG, '@@ -61,5 +61,4 @@', false);
+    note(gone, text);
+    counts(gone, 0, 1);
+    token.after(gone);
+    window.czSince.gone = { path: 'internal/config/config.go', kind: 'U', add: 0, del: 1, since: true };
+  }
+
   window.czSince = {
-    show: show, every: every, files: {},
+    show: show, every: every, files: {}, note: note, addGone: addGone,
     drawLatest: function (section) {
       draw(section, TOKEN, '@@ -44,8 +44,8 @@ func (s *TokenStore) Create(ctx context.Context, t model.AccessToken) error {', true);
       counts(section, 2, 2);
@@ -98,20 +117,7 @@
       counts(docs, 0, 0);
       note(docs, 'Only ' + BASE + ' changed this file since your review. 2 conversations are on lines not shown here. ' + WHOLE);
       note(document.getElementById('diff-2'), 'The pull request and ' + BASE + ' changed the same lines, so this is the whole diff.');
-      var gone = token.cloneNode(true);
-      gone.id = 'diff-4';
-      gone.dataset.viewState = 'unmarked';
-      gone.querySelector('bdi').textContent = 'internal/config/config.go';
-      gone.querySelector('.diff-changed-pill').outerHTML = '<span class="shrink-0 inline-flex items-center h-[22px] px-2 rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground">No longer changed</span><span class="diff-changed-pill hidden"></span>';
-      gone.querySelector('.diff-viewed-box').closest('label').hidden = true;
-      gone.querySelector('.diff-viewed-box').closest('label').classList.add('hidden');
-      gone.querySelector('[data-since-note]').remove();
-      gone.querySelectorAll('tr[data-thread]').forEach(function (tr) { tr.remove(); });
-      draw(gone, CONFIG, '@@ -61,5 +61,4 @@', false);
-      note(gone, 'This file is no longer in the pull request. These are the changes that were undone.');
-      counts(gone, 0, 1);
-      token.after(gone);
-      window.czSince.gone = { path: 'internal/config/config.go', kind: 'U', add: 0, del: 1, since: true };
+      addGone('This file is no longer in the pull request. These are the changes that were undone.');
     }
   }
 

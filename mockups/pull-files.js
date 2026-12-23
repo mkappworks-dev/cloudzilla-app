@@ -29,14 +29,16 @@
   text('total', files.length);
   text('add', '+' + sum('add'));
   text('del', '−' + sum('del'));
-  text('changed', (czCompare.files ? Object.keys(czSince.files).length : changed) + ' changed');
+  text('changed', (czCompare.files ? Object.keys(czSince.files).length + (czSince.every ? 1 : 0) : changed) + ' changed');
   text('since', changed);
   var listed = files;
   if (narrow) {
     if (czSince.gone) {
       files.push(Object.assign(czSince.gone, { id: 'diff-4', state: 'unmarked' }));
-      text('changed', changed + 1 + ' changed');
-      text('since', ++changed);
+      if (!czCompare.files) {
+        text('changed', changed + 1 + ' changed');
+        text('since', ++changed);
+      }
     }
     files.forEach(function (f) { if (f.path in since) { f.add = since[f.path][0]; f.del = since[f.path][1]; } });
     listed = files.filter(function (f) { return f.since; });

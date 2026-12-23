@@ -173,6 +173,13 @@ Mocks show the happy path. These real states are not drawn:
   counts cover the files listed. Removed lines take no comments. `&since=all` draws every case: a file whose changes
   from `main` are left out, one that shows its whole diff because both sides changed the same lines, one only `main`
   changed, and one that is no longer in the pull request.
+- **Which changes show.** The menu above the diff of `pr_files.html` offers all changes, those since your review, each
+  commit (`#to=3b1f7da` is everything up to it, `#from=5d2e8c1&to=3b1f7da` only it) and any range. A range that stops
+  before the latest commit takes no comments and no Viewed marks. The panel's "since your review" filter is hidden in a
+  range, and a range wins over `show` in the address. `#from=5d2e8c1&to=9c8e2a4&since=all` has a file `main` also
+  changed and one the commits undid. `#to=0000000` is a commit a force push removed.
+- **How the diff looks.** One View menu holds the layout, full width, one file at a time, wrapping, whitespace and
+  folded comments. Full width (`#wide=on`, from 1400px) widens the panel and the code, not the header or the toolbar.
 - **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
   `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
   real pages a number with nothing behind it stays plain text.
