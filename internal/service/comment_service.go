@@ -2,11 +2,15 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
+
+var ErrCommentNotFound = errors.New("comment not found")
 
 type CommentService struct {
 	comments *store.CommentStore
@@ -64,9 +68,27 @@ func (s *CommentService) CreateForIssue(ctx context.Context, repo model.Reposito
 }
 
 func (s *CommentService) CreateForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, authorID int64, authorName, body string) (*model.Comment, error) {
+	return s.createForPull(ctx, repo, pullID, pullNumber, nil, authorID, authorName, body)
+}
+
+// ReplyForPull adds to the conversation that toID belongs to. The first comment may have been deleted.
+func (s *CommentService) ReplyForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, toID, authorID int64, authorName, body string) (*model.Comment, error) {
+	first, err := s.PullConversation(ctx, pullID, toID)
+	if err != nil {
+		return nil, err
+	}
+	c, err := s.createForPull(ctx, repo, pullID, pullNumber, &first.ID, authorID, authorName, body)
+	if errors.Is(err, store.ErrCommentParentGone) {
+		return nil, ErrCommentNotFound
+	}
+	return c, err
+}
+
+func (s *CommentService) createForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, parentID *int64, authorID int64, authorName, body string) (*model.Comment, error) {
 	c := &model.Comment{
 		RepoID:     repo.ID,
 		PullID:     &pullID,
+		ParentID:   parentID,
 		AuthorID:   authorID,
 		AuthorName: authorName,
 		Body:       body,
@@ -76,6 +98,22 @@ func (s *CommentService) CreateForPull(ctx context.Context, repo model.Repositor
 	}
 	autoSubscribe(ctx, s.threads, authorID, repo.ID, model.ThreadKindPull, pullNumber, model.ThreadReasonComment)
 	s.processMentions(ctx, repo, c, pullNumber, authorID, authorName)
+	return c, nil
+}
+
+// PullConversation returns the first comment of the conversation that id belongs to. Comment IDs are global, so one on
+// another pull request is not found.
+func (s *CommentService) PullConversation(ctx context.Context, pullID, id int64) (*model.Comment, error) {
+	c, err := s.comments.GetConversation(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrCommentNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if c.PullID == nil || *c.PullID != pullID {
+		return nil, ErrCommentNotFound
+	}
 	return c, nil
 }
 
@@ -102,8 +140,22 @@ func (s *CommentService) ListByPull(ctx context.Context, pullID int64) ([]model.
 	return s.comments.ListByPull(ctx, pullID)
 }
 
-func (s *CommentService) Delete(ctx context.Context, id int64) error {
-	return s.comments.Delete(ctx, id)
+// The caller verifies the user may delete it.
+func (s *CommentService) Delete(ctx context.Context, id int64) (conversationGone bool, err error) {
+	gone, err := s.comments.Delete(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, ErrCommentNotFound
+	}
+	return gone, err
+}
+
+func (s *CommentService) ListConversationsByPull(ctx context.Context, pullID int64) ([]model.Comment, error) {
+	return s.comments.ListConversationsByPull(ctx, pullID)
+}
+
+// ListConversation returns the conversation that id belongs to, oldest comment first.
+func (s *CommentService) ListConversation(ctx context.Context, id int64) ([]model.Comment, error) {
+	return s.comments.ListConversation(ctx, id)
 }
 
 func (s *CommentService) CountByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]int, error) {

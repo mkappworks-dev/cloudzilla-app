@@ -47,7 +47,7 @@ func (s *ReactionStore) Toggle(ctx context.Context, userID, commentID int64, emo
 func (s *ReactionStore) CommentBelongsToRepo(ctx context.Context, commentID, repoID int64) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS(SELECT 1 FROM comments WHERE id=$1 AND repo_id=$2)`,
+		`SELECT EXISTS(SELECT 1 FROM comments WHERE id=$1 AND repo_id=$2 AND deleted_at IS NULL)`,
 		commentID, repoID,
 	).Scan(&exists)
 	if err != nil {

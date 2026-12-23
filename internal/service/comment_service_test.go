@@ -148,7 +148,7 @@ func TestCommentService_Delete_RemovesComment(t *testing.T) {
 		t.Fatalf("CreateForIssue: %v", err)
 	}
 
-	if err := svc.Delete(context.Background(), c.ID); err != nil {
+	if _, err := svc.Delete(context.Background(), c.ID); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
 

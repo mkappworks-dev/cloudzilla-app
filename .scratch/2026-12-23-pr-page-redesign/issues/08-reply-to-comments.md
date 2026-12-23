@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -26,8 +26,8 @@ copy a link and delete.
 
 ## Acceptance criteria
 
-- [ ] Issue comments behave as before
-- [ ] Tests cover a reply to a reply, delete with and without replies, a closed pull request, a private repository and
+- [x] Issue comments behave as before
+- [x] Tests cover a reply to a reply, delete with and without replies, a closed pull request, a private repository and
       a reply to a comment on another pull request (`404`)
-- [ ] The migration is tested when run twice
-- [ ] `docs/pr-merge.md` and `docs/api-reference.md` describe the fields
+- [x] The migration is tested when run twice
+- [x] `docs/pr-merge.md` and `docs/api-reference.md` describe the fields

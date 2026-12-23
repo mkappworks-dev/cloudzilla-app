@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
@@ -117,7 +118,7 @@ templ LineThread(data view.ThreadFragData) {
 								}
 							</div>
 						</div>
-						@commentMenu(data, c)
+						@commentActions(threadCommentActions(data, i))
 					</div>
 				}
 				if data.CanReply && data.PullOpen {
@@ -184,45 +185,29 @@ templ reviewSubmitButtons(pendingCount int) {
 	<button type="submit" x-on:click="$el.form.elements.pending.value = 'false'" class="px-3 py-1 min-h-8 bg-card border border-input rounded-sm text-xs hover:bg-accent">Add single comment</button>
 }
 
-templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
-	{{ t := data.Thread }}
-	@components.DropdownMenu() {
-		@components.DropdownMenuTrigger(templ.Attributes{
-			"aria-label": "Comment actions",
-			"class":      "inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-		}) {
-			<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
-		}
-		@components.DropdownMenuContent(components.DropdownAlignEnd) {
-			if c.AuthorID == data.ViewerID {
-				@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": "editing = true; $nextTick(() => $el.closest('[x-data]').parentElement.querySelector('textarea[name=body]').focus())"}) {
-					Edit
-				}
-			}
-			@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": copyLinkScript(t.ID)}) {
-				Copy link
-			}
-			if data.CanWrite || c.AuthorID == data.ViewerID {
-				@components.DropdownMenuSeparator()
-				@components.DropdownMenuItem(templ.Attributes{
-					"class":                 "text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
-					"hx-delete":             threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10),
-					"hx-target":             "#" + view.ThreadDOMID(t.ID),
-					"hx-swap":               "outerHTML",
-					"hx-confirm":            c.AuthorName + "'s comment on " + t.Path + ":" + view.LinesLabel(t.StartLine, t.Line) + " is removed for everyone. Its replies stay.",
-					"data-confirm-title":    "Delete this comment?",
-					"data-confirm-label":    "Delete comment",
-					"data-confirm-danger":   "true",
-				}) {
-					Delete comment…
-				}
-			}
+func threadCommentActions(data view.ThreadFragData, i int) commentActionsData {
+	t, c := data.Thread, data.Thread.Comments[i]
+	id := strconv.FormatInt(c.ID, 10)
+	a := commentActionsData{Link: "#" + view.ThreadDOMID(t.ID)}
+	if data.CanReply && data.PullOpen {
+		a.ReplyID, a.Quote = lineReplyID(t.ID), service.WithoutSuggestion(c.Body)
+	}
+	if c.AuthorID == data.ViewerID {
+		a.EditID = "lc-edit-" + id
+	}
+	if data.CanWrite || c.AuthorID == data.ViewerID {
+		a.Delete = templ.Attributes{
+			"hx-delete":  threadURL(data) + "/line_comments/" + id,
+			"hx-target":  "#" + view.ThreadDOMID(t.ID),
+			"hx-swap":    "outerHTML",
+			"hx-confirm": view.DeleteCommentNote(c.AuthorName, t.Path+":"+view.LinesLabel(t.StartLine, t.Line), i == 0, len(t.Comments)-1),
 		}
 	}
+	return a
 }
 
-func copyLinkScript(threadID int64) string {
-	return "czCopy(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(ok => { if (ok) document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })) })"
+func lineReplyID(threadID int64) string {
+	return "lc-reply-" + strconv.FormatInt(threadID, 10)
 }
 
 templ LineCommentSlot(key view.LineCommentKey) {
@@ -285,30 +270,98 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 	</form>
 }
 
-templ ThreadCommentText(c view.RenderedLineComment) {
-	<li class="flex items-start gap-2">
+// ThreadCommentText is a comment on code away from its diff: the page reloads after an edit or a delete, as it does after
+// a reply.
+templ ThreadCommentText(who view.ConversationViewer, t view.UnresolvedThreadItem, i int) {
+	{{ c := t.Comments[i] }}
+	<li x-data="{ editing: false }" class="flex items-start gap-2">
 		<span class="mt-0.5 flex shrink-0">
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
 		</span>
 		<div class="min-w-0 flex-1">
-		<p class="flex flex-wrap items-center gap-x-2 text-xs">
-			<a href={ templ.SafeURL("/" + c.AuthorName) } class="font-semibold text-foreground hover:underline">{ c.AuthorName }</a>
-			<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
-		</p>
-		if c.BodyHTML != "" {
-			<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
-		}
-		if c.IsSuggestion {
-			<p class="mt-1.5 mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-				Suggested change
-				if c.AppliedAt != nil {
-					@suggestionApplied()
+			@commentByline(c.AuthorName, c.CreatedAt)
+			if who.Wrote(c.AuthorID) {
+				<form
+					x-show="editing"
+					x-cloak
+					hx-patch={ who.APIBase() + "/line_comments/" + strconv.FormatInt(c.ID, 10) }
+					hx-swap="none"
+					hx-on::after:request={ templ.JSUnsafeFuncCall(reloadWithToast("Comment saved")) }
+					x-on:md-draft-restored="editing = true; $root.closest('details').open = true"
+					class="mt-2"
+				>
+					@editCommentBox("lc-edit-"+strconv.FormatInt(c.ID, 10), who.Username, c.Body)
+				</form>
+			}
+			<div x-show="!editing">
+				if c.BodyHTML != "" {
+					<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
 				}
-			</p>
-			@suggestionDiff(c)
-		}
+				if c.IsSuggestion {
+					<p class="mt-1.5 mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+						Suggested change
+						if c.AppliedAt != nil {
+							@suggestionApplied()
+						}
+					</p>
+					@suggestionDiff(c)
+				}
+			</div>
 		</div>
+		@commentActions(threadTextActions(who, t, i))
 	</li>
+}
+
+func threadTextActions(who view.ConversationViewer, t view.UnresolvedThreadItem, i int) commentActionsData {
+	c := t.Comments[i]
+	id := strconv.FormatInt(c.ID, 10)
+	a := commentActionsData{
+		Link: "/" + who.Owner + "/" + who.RepoName + "/pulls/" + strconv.Itoa(who.PullNumber) + "/files#" + view.ThreadDOMID(t.ID),
+	}
+	if who.SignedIn() {
+		a.ReplyID, a.Quote = lineReplyID(t.ID), service.WithoutSuggestion(c.Body)
+	}
+	if who.Wrote(c.AuthorID) {
+		a.EditID = "lc-edit-" + id
+	}
+	if who.CanDelete(c.AuthorID) {
+		a.Delete = templ.Attributes{
+			"hx-delete":             who.APIBase() + "/line_comments/" + id,
+			"hx-swap":               "none",
+			"hx-on::after:request": reloadWithToast("Comment deleted"),
+			"hx-confirm":            view.DeleteCommentNote(c.AuthorName, t.Path+":"+t.Lines, i == 0, len(t.Comments)-1),
+		}
+	}
+	return a
+}
+
+// The check on the target leaves out requests from inside the element, such as an editor's preview.
+func reloadWithToast(message string) string {
+	return "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:" + components.JSLiteral(message) + "}));location.reload();}"
+}
+
+// ThreadReplyForm posts to a conversation on code from the Conversation tab.
+templ ThreadReplyForm(who view.ConversationViewer, t view.UnresolvedThreadItem) {
+	<form
+		x-show="replying"
+		x-cloak
+		hx-post={ who.APIBase() + "/line_comments" }
+		hx-swap="none"
+		hx-on::after:request={ templ.JSUnsafeFuncCall(reloadWithToast("Reply posted")) }
+		x-on:md-draft-restored="replying = true; $root.open = true"
+		class="border-t border-border px-3 py-3"
+	>
+		<input type="hidden" name="thread_id" value={ strconv.FormatInt(t.ID, 10) }/>
+		<input type="hidden" name="pending" value="false"/>
+		@commentBox(commentBoxData{Title: "Reply", Username: who.Username, ID: lineReplyID(t.ID), Placeholder: "Reply…"}) {
+			@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
+				Cancel
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+				Reply
+			}
+		}
+	</form>
 }
 
 templ suggestionApplied() {

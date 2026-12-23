@@ -2362,16 +2362,16 @@ func pullEventVerb(t string) string {
 
 // Exactly one field besides When is set.
 type prTimelineEvent struct {
-	When    time.Time
-	Comment *view.RenderedComment
-	Review  *model.PullReview
-	Event   *model.PullEvent
+	When         time.Time
+	Conversation *view.PullConversation
+	Review       *model.PullReview
+	Event        *model.PullEvent
 }
 
-func prTimelineEvents(comments []view.RenderedComment, reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
-	events := make([]prTimelineEvent, 0, len(comments)+len(reviews)+len(pullEvents))
-	for i := range comments {
-		events = append(events, prTimelineEvent{When: comments[i].CreatedAt, Comment: &comments[i]})
+func prTimelineEvents(conversations []view.PullConversation, reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
+	events := make([]prTimelineEvent, 0, len(conversations)+len(reviews)+len(pullEvents))
+	for i := range conversations {
+		events = append(events, prTimelineEvent{When: conversations[i].First.CreatedAt, Conversation: &conversations[i]})
 	}
 	for i := range reviews {
 		if reviews[i].State == model.PRReviewRequested {
@@ -2472,7 +2472,7 @@ func reviewThreadsLabel(threads []view.ReviewThreadItem) string {
 
 func lastComment(data view.PullDetailData) (name string, at time.Time) {
 	for _, c := range data.Comments {
-		if c.CreatedAt.After(at) {
+		if c.DeletedAt == nil && c.CreatedAt.After(at) {
 			name, at = c.AuthorName, c.CreatedAt
 		}
 	}

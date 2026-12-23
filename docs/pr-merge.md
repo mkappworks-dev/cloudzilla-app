@@ -490,6 +490,21 @@ file no longer in the diff renders above the first file. All can still be replie
 suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is not the head's
 current blob for the path; reloading the Files tab re-anchors it.
 
+### Comments and their replies
+
+A comment that isn't on code is a `comments` row, and a reply is a row whose `parent_id` names the first comment.
+Conversations are one level deep: `CommentService.ReplyForPull` files a reply to a reply under the same first comment. A
+reply is a comment in every other way, with the same notifications, email, webhook, mentions and activity event, and
+like a comment it can be posted on a closed or merged pull request. Only the pull request pages offer replies; an
+issue's comments never have a parent.
+
+Deleting a comment that has replies keeps its row with an empty `body` and `deleted_at` set, and drops its mentions and
+reactions, so the page can show "This comment was deleted." above them. Deleting any other comment removes the row, and
+deleting the last reply under a deleted comment removes both. A deleted comment answers `404` to an edit or a second
+delete, but its conversation still takes replies. Only `CommentStore.ListConversationsByPull` and `ListConversation`
+return deleted rows; the list counts, `sort:comments`, the Conversation count, the participants and the export skip
+them.
+
 ### Pending review
 
 A reviewer can hold comments back and publish them with their verdict. `POST …/line_comments` with `pending=true` (form

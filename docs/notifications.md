@@ -8,7 +8,7 @@ watch, with optional email delivery (see [Email](#email)).
 | Type                  | Triggered when                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
 | `issue_comment`       | Someone comments on an issue you opened                                                               |
-| `pr_comment`          | Someone comments on a PR you opened, or replies on one of its review threads                          |
+| `pr_comment`          | Someone comments or replies on a PR you opened, on its Conversation or in a review thread             |
 | `issue_closed`        | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit |
 | `issue_reopened`      | Someone reopens an issue you opened                                                                   |
 | `pr_merged`           | Someone merges a PR you opened                                                                        |
@@ -116,14 +116,14 @@ muted the thread.
 Taking part in a thread subscribes you to it through `ThreadSubscriptionService.AutoSubscribe`, which inserts only if
 you have no row: the first reason is kept and a mute is never undone.
 
-| Action                                           | Service                                                                            | Reason           | Who                         |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------- | ---------------- | --------------------------- |
-| Open an issue, PR or discussion                  | `IssueService.Create`, `PullService.Create`, `DiscussionService.Create`            | `author`         | the author                  |
-| Comment on an issue or PR, reply to a discussion | `CommentService.CreateForIssue` / `CreateForPull`, `DiscussionService.CreateReply` | `comment`        | the commenter               |
-| Publish a line comment or reply                  | `PullLineCommentService.Create`                                                    | `comment`        | the commenter               |
-| Submit a PR review                               | `PullReviewService.SubmitReview`                                                   | `review`         | the reviewer                |
-| Assign someone                                   | `AssigneeService.AddToIssue` / `AddToPull`                                         | `assign`         | the assignee, not the actor |
-| Request a review                                 | `PullReviewService.RequestReviewers`                                               | `review_request` | the reviewer, not the actor |
+| Action                                           | Service                                                                                             | Reason           | Who                         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ---------------- | --------------------------- |
+| Open an issue, PR or discussion                  | `IssueService.Create`, `PullService.Create`, `DiscussionService.Create`                             | `author`         | the author                  |
+| Comment on an issue or PR, reply to a discussion | `CommentService.CreateForIssue` / `CreateForPull` / `ReplyForPull`, `DiscussionService.CreateReply` | `comment`        | the commenter               |
+| Publish a line comment or reply                  | `PullLineCommentService.Create`                                                                     | `comment`        | the commenter               |
+| Submit a PR review                               | `PullReviewService.SubmitReview`                                                                    | `review`         | the reviewer                |
+| Assign someone                                   | `AssigneeService.AddToIssue` / `AddToPull`                                                          | `assign`         | the assignee, not the actor |
+| Request a review                                 | `PullReviewService.RequestReviewers`                                                                | `review_request` | the reviewer, not the actor |
 
 Each service gets the subscriber through `WithThreadSubscriptions`; without it nothing is recorded. A failed write is
 logged and the request still succeeds. Mentions subscribe through `NotifyMention` instead. Threads that existed before

@@ -142,10 +142,10 @@ A team request carries `"requested_team": { "id": 4, "slug": "core", "name": "Co
 
 ## issue_comment
 
-Sent with `action: "created"` when a comment is posted on an issue's or a pull request's conversation, through the page
-or `POST /api/repos/{owner}/{repo}/{issues,pulls}/{n}/comments`. The payload has `issue` or `pull_request`, never both;
-each is the object of the `issues` or `pull_request` event. Review comments on diff lines arrive with their review in
-`pull_request_review`, and editing or deleting a comment sends nothing.
+Sent with `action: "created"` when a comment or a reply is posted on an issue's or a pull request's conversation,
+through the page or `POST /api/repos/{owner}/{repo}/{issues,pulls}/{n}/comments`. The payload has `issue` or
+`pull_request`, never both; each is the object of the `issues` or `pull_request` event. Review comments on diff lines
+arrive with their review in `pull_request_review`, and editing or deleting a comment sends nothing.
 
 ```json
 {

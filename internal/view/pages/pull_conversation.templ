@@ -67,9 +67,9 @@ templ pullConversationBody(data view.PullDetailData) {
 					}
 				</div>
 				<ol id="pr-timeline" class="cz-timeline space-y-4" aria-label="Pull request activity">
-					for _, e := range prTimelineEvents(data.Comments, data.Reviews, data.Events) {
-						if e.Comment != nil {
-							@fragments.Comment(view.CommentFragData{Comment: *e.Comment})
+					for _, e := range prTimelineEvents(view.PullConversations(data.Comments, conversationViewer(data)), data.Reviews, data.Events) {
+						if e.Conversation != nil {
+							@fragments.ConversationItem(*e.Conversation)
 						} else if e.Review != nil {
 							@reviewTimelineEntry(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
 						} else if e.Event != nil {
@@ -139,6 +139,14 @@ templ activityScript() {
 	</script>
 }
 
+func conversationViewer(data view.PullDetailData) view.ConversationViewer {
+	who := view.ConversationViewer{Owner: data.Owner, RepoName: data.RepoName, PullNumber: data.Pull.Number, CanWrite: data.CanWrite}
+	if data.CurrentUser != nil {
+		who.ViewerID, who.Username = data.CurrentUser.UserID, data.CurrentUser.Username
+	}
+	return who
+}
+
 const maxOpenConversations = 3
 
 templ unresolvedThreads(data view.PullDetailData) {
@@ -161,8 +169,8 @@ templ unresolvedThread(data view.PullDetailData, t view.UnresolvedThreadItem, op
 	{{ id := strconv.FormatInt(t.ID, 10) }}
 	{{ apiBase := fmt.Sprintf("/api/repos/%s/%s/pulls/%d", data.Owner, data.RepoName, data.Pull.Number) }}
 	{{ canReply := data.BasePage.CurrentUser != nil }}
-	<details open?={ open } class="group/thread rounded-md border border-border bg-card overflow-hidden" x-data="{ replying: false }">
-		<summary class="flex min-h-11 cursor-pointer list-none items-start gap-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+	<details open?={ open } class="group/thread rounded-md border border-border bg-card" x-data="{ replying: false }">
+		<summary class="flex min-h-11 cursor-pointer list-none items-start gap-2 rounded-md px-3 py-2.5 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
 			<svg class="mt-1 shrink-0 text-muted-foreground transition-transform group-open/thread:rotate-90" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
 			<span class="min-w-0 flex-1 flex flex-col gap-1">
 				<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -200,34 +208,14 @@ templ unresolvedThread(data view.PullDetailData, t view.UnresolvedThreadItem, op
 			</div>
 		}
 		<ul aria-label="Comments" class="wrap-lines border-t border-border px-3 py-3 flex flex-col gap-4">
-			for _, c := range t.Comments {
-				@fragments.ThreadCommentText(c)
+			for i := range t.Comments {
+				@fragments.ThreadCommentText(conversationViewer(data), t, i)
 			}
 		</ul>
 		if canReply {
-			<form
-				x-show="replying"
-				x-cloak
-				hx-post={ apiBase + "/line_comments" }
-				hx-swap="none"
-				hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Reply posted'}));location.reload();}"
-				x-on:md-draft-restored="replying = true; $root.open = true"
-				class="flex flex-col gap-2 border-t border-border bg-muted/30 px-3 py-2"
-			>
-				<input type="hidden" name="thread_id" value={ id }/>
-				<input type="hidden" name="pending" value="false"/>
-				@components.MarkdownEditorCompact("lc-reply-"+id, "body", "", "Reply…", 3, templ.Attributes{"required": true})
-				<div class="flex flex-wrap gap-2">
-					@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
-						Reply
-					}
-					@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
-						Cancel
-					}
-				</div>
-			</form>
+			@fragments.ThreadReplyForm(conversationViewer(data), t)
 		}
-		<div x-show="!replying" class="flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 px-3 py-2">
+		<div x-show="!replying" class="flex flex-wrap items-center gap-2 rounded-b-md border-t border-border bg-muted/30 px-3 py-2">
 			if canReply {
 				<button type="button" x-on:click={ "replying = true; $nextTick(() => document.getElementById('lc-reply-" + id + "').focus())" } class="js-only h-8 flex-1 max-sm:basis-full px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
 			}

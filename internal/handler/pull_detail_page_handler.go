@@ -96,7 +96,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		reviews = []model.PullReview{}
 	}
 
-	rawComments, err := h.Services.Comment.ListByPull(r.Context(), pull.ID)
+	rawComments, err := h.Services.Comment.ListConversationsByPull(r.Context(), pull.ID)
 	if err != nil {
 		slog.Warn("pull detail: comment list failed; rendering without conversation",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -154,8 +154,12 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		}
 	}
 	addParticipant(firstNonEmpty(authorUsername, pull.AuthorName))
+	liveComments := 0
 	for _, c := range rawComments {
-		addParticipant(c.AuthorName)
+		if c.DeletedAt == nil {
+			liveComments++
+			addParticipant(c.AuthorName)
+		}
 	}
 	for _, rv := range reviews {
 		addParticipant(rv.AuthorName)
@@ -199,12 +203,12 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, convBadge|checksBadge)
-	chromeCounts.ConvCount = len(rawComments) + submittedReviewCount(reviews)
+	chromeCounts.ConvCount = liveComments + submittedReviewCount(reviews)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
 
-	r = h.withAvatars(r, slices.Concat(participants, collaboratorUsernames(collaborators), usernames(pullAssignees))...)
+	r = h.withAvatars(r, slices.Concat(participants, commentAuthors(comments), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	data := view.PullDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
 			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),

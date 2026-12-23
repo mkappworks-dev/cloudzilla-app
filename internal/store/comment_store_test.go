@@ -116,12 +116,55 @@ func TestCommentStore_Delete_RemovesRow(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if err := cs.Delete(context.Background(), c.ID); err != nil {
+	if _, err := cs.Delete(context.Background(), c.ID); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
 
 	_, err := cs.GetByID(context.Background(), c.ID)
 	if err == nil {
 		t.Error("GetByID must return an error after the comment is deleted")
+	}
+}
+
+func TestDeletedComments_LeaveTheSortAndTheExport(t *testing.T) {
+	ctx := t.Context()
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	author := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, author, "testuser_"+suffix, suffix)
+	cs := store.NewCommentStore(db)
+	comment := func(pullID int64, parent *int64, body string) int64 {
+		c := &model.Comment{RepoID: repoID, PullID: &pullID, ParentID: parent, AuthorID: author, AuthorName: "tester", Body: body}
+		if err := cs.Create(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		return c.ID
+	}
+	var pulls [2]int64
+	for i := range pulls {
+		if err := db.QueryRow(`INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch)
+			VALUES ($1, $2, $3, 'p', 'open', 'f', 'main') RETURNING id`, repoID, i+1, author).Scan(&pulls[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first := comment(pulls[1], nil, "deleted-first")
+	comment(pulls[1], &first, "its reply")
+	comment(pulls[0], nil, "one")
+	comment(pulls[0], nil, "two")
+	if _, err := cs.Delete(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _, err := store.NewPullStore(db).ListFiltered(ctx, repoID, store.ListFilter{Sort: "comments"})
+	if err != nil || len(got) != 2 || got[0].Number != 1 {
+		t.Errorf("sort:comments = %+v (%v); want #1, with two live comments to #2's one", got, err)
+	}
+	var exported []string
+	err = store.NewExportStore(db).EachComment(ctx, author, func(c store.ExportComment) error {
+		exported = append(exported, c.Body)
+		return nil
+	})
+	if err != nil || len(exported) != 3 {
+		t.Errorf("exported %q (%v), want the three live comments", exported, err)
 	}
 }
