@@ -65,16 +65,12 @@ templ pullFilesBody(data view.PullFilesData) {
 							remove: function (id) { this.ids = this.ids.filter(function (i) { return i !== id; }); }
 						});
 					}
-					// alpine:init is over by the time this page is swapped in.
 					if (window.Alpine) addStore();
 					else document.addEventListener('alpine:init', addStore, { once: true });
 				})();
 			</script>
 		}
-		// The buttons that open the list on narrow screens need scripts.
 		<noscript><style>#diff-files-outline, #diff-files-body { display: block !important; }</style></noscript>
-		// Without scripts the page stays unified with every file shown: the split table holds no conversations until
-		// diff-threads.js moves them there.
 		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
 			<script>
 				(function (root) {
@@ -263,11 +259,9 @@ templ pullFilesBody(data view.PullFilesData) {
 			</div>
 		</div>
 		@threadFoldTemplates()
-		// Not deferred, so that the linked file is the one painted first.
 		<script src={ assets.URL("/static/pull-files.js") }></script>
 		<script src={ assets.URL("/static/conversation-seen.js") } defer></script>
 		<script src={ assets.URL("/static/diff-threads.js") } defer></script>
-		// After diff-threads.js, which puts the conversations in the layout on screen.
 		<script src={ assets.URL("/static/thread-fold.js") } defer></script>
 		<script src={ assets.URL("/static/diff-line-ranges.js") } defer></script>
 	}
@@ -426,7 +420,6 @@ templ prLineThreads(data view.PullFilesData, k view.LineCommentKey) {
 }
 
 const (
-	// Past this many files the list gets a search box.
 	findFileThreshold = 10
 	fileStepButton    = "h-8 px-3 rounded-md border border-input bg-card text-[13px] hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
 	fileRow           = "group/file flex gap-2 rounded-md px-2 hover:bg-accent aria-[current=true]:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[view=viewed]:[&_[data-name]]:text-foreground/65"
@@ -455,7 +448,6 @@ templ prFileTotals(data view.PullFilesData) {
 	</div>
 }
 
-// prFileRow is a row of the list at depth -1, with a second line for its folder and line counts, and of the tree otherwise.
 templ prFileRow(item components.DiffFileTreeItem, tracked bool, depth int) {
 	{{ dir, name := path.Split(item.Path) }}
 	<li data-path={ item.Path } data-since?={ item.Since }>
@@ -590,7 +582,6 @@ func prViewedURL(data view.PullFilesData, f service.FileDiff, withBlob bool) str
 	return "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/viewed_files?" + q.Encode()
 }
 
-// prCommentsBadge must match badge() in pull-files.js, which rewrites it after an answer.
 templ prCommentsBadge(unresolved, total int) {
 	<span data-comments-badge data-open?={ unresolved > 0 } hidden?={ total == 0 } class="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground data-open:font-medium data-open:text-foreground">
 		<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>

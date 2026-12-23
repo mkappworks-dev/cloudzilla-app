@@ -1,5 +1,3 @@
--- Authors of existing pull requests start from now, not from the pull request's creation, or every old comment would be new
--- to them. Only when the table is made, so that a second run records no visit that didn't happen.
 DO $$
 BEGIN
     IF to_regclass('pull_visits') IS NULL THEN
@@ -14,7 +12,6 @@ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS idx_pull_visits_pull ON pull_visits(pull_id);
 
--- A conversation is a comment without a parent, or a review thread.
 CREATE TABLE IF NOT EXISTS pull_conversation_reads (
     user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     pull_id    BIGINT NOT NULL REFERENCES pull_requests(id) ON DELETE CASCADE,

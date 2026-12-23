@@ -29,7 +29,6 @@ type PRDiffResult struct {
 }
 
 type DiffStats struct {
-	// Paths has one FileDiff.DisplayPath per file.
 	Paths   []string
 	Added   int
 	Deleted int
@@ -192,8 +191,6 @@ func (s *CodeService) PullDiffStats(ctx context.Context, owner, repoName, base, 
 	return st, nil
 }
 
-// ChangedSince lists the paths whose content or mode differs between the commits reviewed and head. known is false when reviewed
-// can no longer be read, as after a force push and a clean-up.
 func (s *CodeService) ChangedSince(ctx context.Context, owner, repoName, reviewed, head string, paths []string) (changed []string, known bool, err error) {
 	if reviewed == "" {
 		return nil, false, nil
@@ -237,7 +234,6 @@ func treeAt(repo *gogit.Repository, sha string) (*object.Tree, error) {
 	return commit.Tree()
 }
 
-// fileAt is empty for a path the tree doesn't hold. The mode counts too: a file turned into a symlink keeps its blob.
 func fileAt(tree *object.Tree, path string) (mergeFile, error) {
 	entry, err := tree.FindEntry(path)
 	if errors.Is(err, object.ErrEntryNotFound) || errors.Is(err, object.ErrDirectoryNotFound) {

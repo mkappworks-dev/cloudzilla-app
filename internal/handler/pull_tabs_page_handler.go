@@ -460,11 +460,9 @@ func (h *Handler) conversationReads(ctx context.Context, pullID, viewerID int64)
 type pullViewer struct {
 	ID       int64
 	CanWrite bool
-	// ReadAt is from before anything was read, so a comment that lands while the page renders still counts as new.
-	ReadAt time.Time
+	ReadAt   time.Time
 }
 
-// sinceReview takes nil paths when the diff couldn't be read.
 func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull *model.PullRequest, who pullViewer, paths []string) *view.SinceReview {
 	if who.ID == 0 || !who.CanWrite || who.ID == pull.AuthorID || pull.State != model.PRStateOpen {
 		return nil

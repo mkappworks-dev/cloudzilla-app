@@ -1,11 +1,9 @@
-// The Files changed tab: which files and which layout are on screen, the side panel's files and comments, viewed marks.
 (function () {
   if (window.czPullFiles) { window.czPullFiles.start(); return; }
   var narrow = matchMedia('(width < 64rem)');
   var spy = null;
 
   function el(id) { return document.getElementById(id); }
-  // Commit pages have a #diff-root too, without the panel.
   function root() { return el('diff-files-outline') && el('diff-root'); }
   function all(selector, scope) { return Array.from((scope || root()).querySelectorAll(selector)); }
   function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
@@ -43,7 +41,6 @@
       b.disabled = !to;
       b.title = to ? to.dataset.path : '';
     });
-    // Conversations on files that left the diff sit above the first one.
     var detached = el('diff-detached');
     if (detached) detached.hidden = single() && at > 0;
   }
@@ -60,7 +57,6 @@
 
   function followHash() {
     if (!root() || location.hash.length < 2) return;
-    // A file's anchor holds %2F as written, and a browser may escape other characters of it.
     var target = el(location.hash.slice(1));
     if (!target) try { target = el(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
     if (!target) return;
@@ -172,7 +168,6 @@
     if (narrow.matches && !panelOpen()) setPanelOpen(true);
   }
 
-  // Only the files that changed since the viewer's review.
   function setOnly(on) {
     if (!el('diff-files-since')) return;
     root().toggleAttribute('data-only', on);
@@ -194,7 +189,6 @@
   function threads(scope) { return all('tr[data-thread]', scope); }
   function isOpen(tr) { return tr.dataset.thread === 'open'; }
 
-  // Must match prCommentsBadge in pr_files.templ.
   function badge(row, list) {
     var b = row.querySelector('[data-comments-badge]'), open = list.filter(isOpen).length;
     b.hidden = !list.length;
@@ -270,7 +264,6 @@
     listComments(rows);
   }
 
-  // Stepping through the unresolved conversations. By id, because an answer replaces the row.
   var stepAt = '';
 
   function showStep() {
@@ -284,7 +277,6 @@
 
   function step(by) {
     var from = el(stepAt);
-    // The last one may have been resolved since, so its place on the page counts and not its place among the open ones.
     var open = threads().filter(isOpen), ahead = from ? open.filter(function (tr) {
       return from.compareDocumentPosition(tr) & (by > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING);
     }) : [];
@@ -292,7 +284,6 @@
     if (pool.length) jump(pool[by > 0 ? 0 : pool.length - 1]);
   }
 
-  // The hash opens the conversation (LineThread listens for it). Setting it again to the same value does nothing.
   function jump(tr) {
     if (location.hash === '#' + tr.id) history.replaceState(null, '', location.pathname + location.search);
     location.hash = tr.id;
@@ -328,7 +319,6 @@
         e.preventDefault();
         jump(el(at.hash.slice(1)));
       } else {
-        // Following the anchor would scroll the only file on screen under the tabs.
         if (single()) e.preventDefault();
         setActive(el(at.hash.slice(1)));
         if (single()) toTop();

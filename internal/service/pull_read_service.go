@@ -30,7 +30,6 @@ func (s *PullReadService) Visit(ctx context.Context, owner, repoName string, num
 	return s.reads.Visit(ctx, userID, pullID, at)
 }
 
-// SeeComments marks the conversation that commentID starts as seen up to its comment of upTo, the newest on the page.
 func (s *PullReadService) SeeComments(ctx context.Context, owner, repoName string, number int, userID, commentID int64, upTo time.Time) error {
 	return s.see(ctx, owner, repoName, number, userID, commentID, upTo, s.reads.SeeComments)
 }

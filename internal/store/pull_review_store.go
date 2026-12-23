@@ -370,8 +370,6 @@ WHERE pull_id = $1 AND $2 IN (commit_sha, reviewed_sha)`, pullID, from, to)
 	return err
 }
 
-// LastReviewed is the head userID last submitted a review on, empty for reviews from before it was recorded, or
-// sql.ErrNoRows without one.
 func (s *PullReviewStore) LastReviewed(ctx context.Context, pullID, userID int64) (sha string, at time.Time, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`SELECT reviewed_sha, reviewed_at FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND reviewed_at IS NOT NULL`,

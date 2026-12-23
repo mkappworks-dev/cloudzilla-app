@@ -79,19 +79,16 @@ type PullChromeCounts struct {
 	HeadCI        components.CIBadge
 	Blockers      []components.Blocker
 	// Stack is nil for a pull request that isn't in one.
-	Stack *components.StackChain
-	// SinceReview is nil for a viewer who has not reviewed the pull request, or can't.
+	Stack       *components.StackChain
 	SinceReview *SinceReview
 }
 
 type SinceReview struct {
 	ReviewedAt time.Time
-	// Known is false when the reviewed commit wasn't recorded or can't be read any more.
-	Known bool
-	Paths []string
+	Known      bool
+	Paths      []string
 }
 
-// ChangedFiles is 0 when what changed isn't known.
 func (c PullChromeCounts) ChangedFiles() int {
 	if c.SinceReview == nil {
 		return 0

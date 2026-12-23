@@ -13,7 +13,6 @@ type PullReadStore struct{ db *sql.DB }
 
 func NewPullReadStore(db *sql.DB) *PullReadStore { return &PullReadStore{db: db} }
 
-// Visit keeps the first visit. at is when the page was read, so a comment written while it loaded still counts as new.
 func (s *PullReadStore) Visit(ctx context.Context, userID, pullID int64, at time.Time) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO pull_visits (user_id, pull_id, first_at) VALUES ($1, $2, LEAST($3, NOW())) ON CONFLICT DO NOTHING`, userID, pullID, at)
@@ -23,7 +22,6 @@ func (s *PullReadStore) Visit(ctx context.Context, userID, pullID int64, at time
 	return nil
 }
 
-// SeeComments reports false when commentID starts no conversation of the pull request.
 func (s *PullReadStore) SeeComments(ctx context.Context, userID, pullID, commentID int64, upTo time.Time) (bool, error) {
 	return s.see(ctx, `
 INSERT INTO pull_conversation_reads (user_id, pull_id, comment_id, seen_at)

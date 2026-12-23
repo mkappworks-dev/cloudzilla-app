@@ -68,7 +68,6 @@ type ConversationList struct {
 	FirstVisit bool
 }
 
-// MarkNew marks what the viewer has not seen. A signed-out viewer has nothing new.
 func (l *ConversationList) MarkNew(reads model.ConversationReads) {
 	if reads.ViewerID == 0 {
 		return

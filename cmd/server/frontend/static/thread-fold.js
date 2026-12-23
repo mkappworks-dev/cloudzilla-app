@@ -1,21 +1,14 @@
-// Folding the conversations on the diff. A folded one leaves a button in place of its line number, which opens it as a card
-// beside the line. The card holds the row's own content, so ids stay unique and a reply draft survives.
 (function () {
   if (window.czThreadFold) { window.czThreadFold.start(); return; }
-  // The open card: { row, box, stop, resolved }.
   var floating = null;
-  // The marker whose card was open when it was pressed: the press itself closes the card, ahead of the click.
   var pressed = null;
   var folding = false;
-  // By id, because an answer replaces the row.
   var hidden = new Set();
   var sheet = matchMedia('(width < 64rem)');
-  // Must clear the sticky tabs.
   var TOP = 66;
 
   function el(id) { return document.getElementById(id); }
   function root() { return el('diff-files-outline') && el('diff-root'); }
-  // Conversations without a line on screen sit in a table of their own, already folded to one row each.
   function rows() { return Array.from(root().querySelectorAll('table:not([data-file-threads]) tr[data-thread]')); }
   function onLine(row) { return !row.closest('[data-file-threads]'); }
   function place(row) { return (row.dataset.place.indexOf('-') < 0 ? 'line ' : 'lines ') + row.dataset.place; }
@@ -28,7 +21,6 @@
     return Array.from(root().querySelectorAll('[data-thread-marker="' + row.id + '"]')).find(function (m) { return m.checkVisibility(); });
   }
 
-  // Sits on the border between the line number and the code, the one spot that is free in both layouts.
   function markers() {
     var stale = new Set(root().querySelectorAll('[data-thread-marker]'));
     var taken = new Map();
@@ -71,20 +63,16 @@
     cell.append(box);
     box.lastElementChild.append.apply(box.lastElementChild, content);
     row.hidden = false;
-    // A resolved conversation's row starts folded to one line.
     if (window.Alpine) window.Alpine.$data(row).open = true;
 
     var below = null;
     function position() {
-      // An answer has replaced the row, and placed() is about to open the card on the new one.
       if (!row.isConnected) return;
       var marker = markerOnScreen(row);
-      // The keyboard can move to another file without pressing outside the card.
       if (!marker) { if (floating && floating.box === box) close(false); return; }
       if (sheet.matches) { box.style.cssText = ''; return; }
       var line = marker.closest('tr').getBoundingClientRect(), diff = row.closest('.diff-file').getBoundingClientRect();
       var under = innerHeight - 8 - (line.bottom + 6), over = line.top - 6 - TOP;
-      // The side is kept while a reply grows, so the card doesn't jump across the line mid-sentence.
       if (below === null || (below ? under : over) < 240) below = under >= 340 || under >= over;
       box.style.maxHeight = Math.min(544, Math.max(240, below ? under : over)) + 'px';
       var top = below ? line.bottom + 6 : line.top - 6 - box.offsetHeight;
@@ -103,7 +91,6 @@
     };
     box.addEventListener('toggle', function () {
       if (!floating || floating.box !== box || box.matches(':popover-open')) return;
-      // A modal dialog, such as the one that confirms a delete, closes every popover.
       var dialog = document.querySelector('dialog:modal');
       if (!dialog) return close(false);
       dialog.addEventListener('close', function () {
@@ -118,14 +105,12 @@
     grown.observe(box.querySelector('[data-thread-card]'));
     addEventListener('scroll', position, true);
     addEventListener('resize', position);
-    // Later, because a linked conversation's row also scrolls itself into view.
     if (sheet.matches) setTimeout(function () { if (floating && floating.box === box) uncover(row, box); }, 50);
   }
 
   function uncover(row, box) {
     var marker = markerOnScreen(row);
     if (!marker) return;
-    // The last lines of the page have nothing below them to scroll up.
     root().style.paddingBottom = box.offsetHeight + 'px';
     var hid = marker.closest('tr').getBoundingClientRect().bottom - (box.getBoundingClientRect().top - 24);
     if (hid > 0) scrollBy(0, hid);
@@ -151,7 +136,6 @@
     if (floating && floating.row === row) return;
     if (floating) close(false);
     if (!onLine(row)) return;
-    // Hidden whitespace changes take their lines' markers with them.
     if (folding && markerOnScreen(row)) float(row); else fold(row, false);
   }
 
@@ -166,7 +150,6 @@
     markers();
   }
 
-  // diff-threads.js has moved the rows, or an answer replaced one.
   function placed() {
     if (!root()) return;
     rows().forEach(function (row) {
@@ -175,7 +158,6 @@
     if (!floating) return markers();
     if (floating.row.isConnected) {
       markers();
-      // Moving an open popover closes it.
       if (!floating.box.matches(':popover-open')) floating.box.showPopover();
       return floating.position();
     }
@@ -188,7 +170,6 @@
       document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Conversation resolved' } }));
       return refocus(row);
     }
-    // Once Alpine has taken over the new row.
     setTimeout(function () {
       if (floating || !row.isConnected) return;
       float(row);
@@ -223,7 +204,6 @@
     if (floating) floating.stop();
     floating = null;
     if (!root()) return;
-    // Not read off the button: after a swap of the page, pull-files.js may not have pressed it yet.
     setAll('folding' in root().dataset);
     delete root().dataset.folding;
     followHash();

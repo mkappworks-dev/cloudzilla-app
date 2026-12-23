@@ -1,5 +1,3 @@
-// Records which conversations the viewer has seen and takes their new comments off the counts. A conversation with new
-// comments carries data-new and data-seen-url: a card on the Conversation tab, a thread's row on Files changed.
 (function () {
   if (window.czSeen) { window.czSeen.start(); return; }
   var READ_AFTER = 3000;
@@ -7,7 +5,6 @@
     entries.forEach(function (e) { if (e.isIntersecting) see(e.target.closest('[data-new]')); });
   }, { rootMargin: '-10% 0px' });
 
-  // On screen, not just opened: "Expand all" opens cards nobody has scrolled to yet.
   var reader = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       var row = e.target;
@@ -37,7 +34,6 @@
     document.dispatchEvent(new CustomEvent('conversation:seen', { detail: el }));
   }
 
-  // A folded thread's row hides its card, which then never comes on screen.
   function start() {
     document.querySelectorAll('tr[data-new] [data-thread-card]').forEach(function (card) { onScreen.observe(card); });
     document.querySelectorAll('[data-new-comment]').forEach(function (row) { reader.observe(row); });

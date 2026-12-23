@@ -1,7 +1,6 @@
 (function () {
   if (window.czConversations) { window.czConversations(); return; }
   var KEY = 'cz-conversation-order';
-  // By id, because the answer to a request replaces its card.
   var pinned = new Set();
 
   function el(id) { return document.getElementById(id); }
@@ -29,7 +28,6 @@
     if (!root) return;
     var newest = el('conversation-order').value !== 'oldest';
     var cards = Array.from(root.querySelectorAll('[data-conv]')).sort(function (a, b) {
-      // Reading a card must not move it, so this goes by what was new when the page loaded.
       return pinned.has(b.id) - pinned.has(a.id) || (a.dataset.kind === 'code') - (b.dataset.kind === 'code')
         || (newest ? b.dataset.at - a.dataset.at : a.dataset.at - b.dataset.at);
     });

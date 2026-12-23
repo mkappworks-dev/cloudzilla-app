@@ -151,8 +151,6 @@ func (s *CommentStore) ListConversationsByPull(ctx context.Context, pullID int64
 	return s.list(ctx, `WHERE c.pull_id = $1 ORDER BY c.created_at ASC, c.id`, pullID)
 }
 
-// CountConversations leaves out threads that hold only pending comments, whoever wrote them. What is new to viewerID, 0 when
-// signed out, must match model.ConversationReads.IsNew.
 func (s *CommentStore) CountConversations(ctx context.Context, pullID, viewerID int64) (model.ConversationCounts, error) {
 	var c model.ConversationCounts
 	var last sql.NullTime

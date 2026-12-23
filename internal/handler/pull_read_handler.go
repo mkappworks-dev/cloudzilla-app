@@ -15,8 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Like MarkFileViewed, these are open to any signed-in reader in any state: they change nothing in the repository.
-
 func (h *Handler) VisitPull(w http.ResponseWriter, r *http.Request) {
 	h.markPullRead(w, r, h.Services.PullRead.Visit)
 }

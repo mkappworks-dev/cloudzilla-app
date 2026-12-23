@@ -25,7 +25,6 @@ type conversationCardData struct {
 	Tags       templ.Component
 	FilesURL   string
 	State      view.ConversationCardState
-	// NewestNew is the comment a folded card with new ones shows in place of its first.
 	NewestNew commentWords
 	SeenURL   string
 }
@@ -105,8 +104,6 @@ templ cardExcerpt(c commentWords, attrs templ.Attributes) {
 	<span { attrs... } class="group-open/thread:hidden basis-full line-clamp-2 wrap-anywhere pl-[42px] pr-[max(0px,100%-90ch)] text-[13px] text-muted-foreground max-sm:pl-0"><span class="mr-1.5 font-medium text-foreground">{ c.Author }</span> { c.Text }</span>
 }
 
-// seenAttrs is what conversation-seen.js needs to record that the viewer saw the conversation. last is its newest comment
-// on the page, so one written since stays new.
 func seenAttrs(n int, last time.Time, url string) templ.Attributes {
 	return templ.Attributes{"data-new": strconv.Itoa(n), "data-seen-url": url + "/seen?at=" + strconv.FormatInt(last.UnixMicro(), 10)}
 }

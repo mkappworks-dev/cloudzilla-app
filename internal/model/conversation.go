@@ -8,14 +8,11 @@ type ConversationCounts struct {
 	UnresolvedOnCode int
 	LastCommentAt    time.Time
 	New              int
-	// FirstVisit is set until the viewer's browser records that they opened the pull request.
-	FirstVisit bool
+	FirstVisit       bool
 }
 
-// ConversationReads is what a viewer has seen of a pull request. Its rule must match CommentStore.CountConversations.
 type ConversationReads struct {
 	ViewerID int64
-	// Since is their first visit, or the pull request's creation for its author; zero before a first visit.
 	Since    time.Time
 	Comments map[int64]time.Time
 	Threads  map[int64]time.Time

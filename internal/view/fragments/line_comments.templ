@@ -181,7 +181,6 @@ templ LineThread(data view.ThreadFragData) {
 	</tr>
 }
 
-// threadRowAttrs is what pull-files.js counts and lists conversations by, so a swapped row brings its own.
 func threadRowAttrs(t view.RenderedThread) templ.Attributes {
 	attrs := templ.Attributes{"data-thread": threadState(t), "data-path": t.Path, "data-place": view.LinesLabel(t.StartLine, t.Line), "data-comments": strconv.Itoa(len(t.Comments))}
 	if len(t.Comments) > 0 {

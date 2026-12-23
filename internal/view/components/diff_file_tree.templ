@@ -12,13 +12,10 @@ type DiffFileTreeItem struct {
 	Added      int
 	Deleted    int
 	Unresolved int
-	// Threads counts every conversation on the file, resolved ones included.
 	Threads int
-	// Kind is "added", "deleted", "renamed" or "modified".
 	Kind     string
 	View     string
 	Conflict bool
-	// Since marks a file that changed since the viewer's review.
 	Since bool
 }
 
