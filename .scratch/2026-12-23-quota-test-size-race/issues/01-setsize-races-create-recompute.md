@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: bug
-Status: ready-for-agent
+Status: done
 
 ## Problem
 
@@ -77,9 +77,9 @@ to `QuotaService` or `RepoService` is needed.
 
 ## Acceptance criteria
 
-- [ ] `setSize` can't be overwritten by a measurement started before it, for every test in `quota_service_test.go`
-- [ ] No sleep, retry or polling is added, and no assertion is loosened
-- [ ] With a temporary delay before `SetSize` in `QuotaService.measure` (not committed), `-run TestQuotaService` passes
-- [ ] Without the delay, `go test ./internal/service -run TestQuotaService_CheckStorage -count=2000` passes against a
+- [x] `setSize` can't be overwritten by a measurement started before it, for every test in `quota_service_test.go`
+- [x] No sleep, retry or polling is added, and no assertion is loosened
+- [x] With a temporary delay before `SetSize` in `QuotaService.measure` (not committed), `-run TestQuotaService` passes
+- [x] Without the delay, `go test ./internal/service -run TestQuotaService_CheckStorage -count=2000` passes against a
       real migrated database. At about 1 failure in 500 runs, a lower count proves little
-- [ ] No production code changes
+- [x] No production code changes

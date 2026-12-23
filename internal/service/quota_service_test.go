@@ -48,6 +48,8 @@ func (e quotaEnv) seedOrg(t *testing.T, ownerID int64) (id int64, name string) {
 
 func (e quotaEnv) setSize(t *testing.T, repoID, bytes int64) {
 	t.Helper()
+	// Create measures the repo in the background, and a late write would replace the size set here.
+	e.quota.Wait()
 	testutil.Exec(t, e.db, `UPDATE repositories SET size_bytes = $2 WHERE id = $1`, repoID, bytes)
 }
 
