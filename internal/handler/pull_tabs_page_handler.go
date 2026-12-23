@@ -77,7 +77,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, commitsBadge)
 	st := h.pullStack(r.Context(), pull)
-	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/commits")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.CommitsCount = len(commits)
 
@@ -161,7 +161,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, checksBadge)
 	st := h.pullStack(r.Context(), pull)
-	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(statuses)
 
@@ -303,7 +303,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, filesBadge)
 	chromeCounts.Blockers = blockers
-	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/files")
 	chromeCounts.FilesCount = len(diff.Files)
 	chromeCounts.Added = diff.TotalAdded
 	chromeCounts.Deleted = diff.TotalDeleted

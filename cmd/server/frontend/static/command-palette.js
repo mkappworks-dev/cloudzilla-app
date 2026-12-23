@@ -67,9 +67,11 @@
       localStorage.setItem(storageKey, JSON.stringify(items));
     } catch (e) {}
   }
+  var visited = '';
   function recordVisit() {
-    var d = dlg.dataset;
-    if (!storageKey || !d.visitUrl) return;
+    var d = document.getElementById('main-content').dataset;
+    if (!storageKey || !d.visitUrl || d.visitUrl === visited) return;
+    visited = d.visitUrl;
     var visit = { kind: d.visitKind, title: d.visitTitle, href: d.visitUrl, hint: d.visitNumber ? '#' + d.visitNumber + (repoScope ? ' · ' + repoScope : '') : 'Repository' };
     var items = readRecents().filter(function (r) { return r.href !== visit.href; });
     items.unshift(visit);
@@ -84,6 +86,7 @@
     });
   });
   recordVisit();
+  document.addEventListener('htmx:after:swap', recordVisit);
 
   function matches(row, t) {
     return (row.title + ' ' + row.hint).toLowerCase().indexOf(t) !== -1;

@@ -200,9 +200,10 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		headBranchAction = h.headBranchAction(r.Context(), repo, pull, *callerID)
 	}
 
-	own := checksBadge
+	own, tab := checksBadge, ""
 	if conversation {
 		own |= convBadge
+		tab = "/conversation"
 	}
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, own)
 	if conversation {
@@ -210,7 +211,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	}
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
-	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull, tab)
 
 	r = h.withAvatars(r, slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	data := view.PullDetailData{

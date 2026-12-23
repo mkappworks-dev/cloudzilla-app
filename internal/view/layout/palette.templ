@@ -35,6 +35,19 @@ templ paletteNoScriptLink() {
 var paletteIconNames = []string{"code", "file", "issues", "pull_requests", "user", "org", "clock", "home", "star", "bell", "settings",
 	"milestones", "actions", "discussions", "projects", "wiki", "releases", "packages", "insights", "security"}
 
+// visitAttrs sits on <main>, so that a swap which brings another page in brings its visit too.
+func visitAttrs(base view.BasePage) templ.Attributes {
+	v := base.PaletteRecent()
+	if v == nil {
+		return nil
+	}
+	attrs := templ.Attributes{"data-visit-kind": v.Kind, "data-visit-title": v.Title, "data-visit-url": v.URL}
+	if v.Number > 0 {
+		attrs["data-visit-number"] = strconv.Itoa(v.Number)
+	}
+	return attrs
+}
+
 // Rows are built by static/command-palette.js from the <template>s and data elements below; class names live here
 // because Tailwind scans only .templ files.
 templ commandPalette(base view.BasePage) {
@@ -46,14 +59,6 @@ templ commandPalette(base view.BasePage) {
 		data-repo={ repo }
 		if base.CurrentUser != nil {
 			data-user-id={ strconv.FormatInt(base.CurrentUser.UserID, 10) }
-		}
-		if v := base.PaletteRecent(); v != nil {
-			data-visit-kind={ v.Kind }
-			data-visit-title={ v.Title }
-			data-visit-url={ v.URL }
-			if v.Number > 0 {
-				data-visit-number={ strconv.Itoa(v.Number) }
-			}
 		}
 		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-scrim backdrop:backdrop-blur-xs"
 	>

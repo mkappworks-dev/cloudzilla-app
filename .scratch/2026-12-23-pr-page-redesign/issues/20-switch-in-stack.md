@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 13, 17
 
 Spec: [../spec.md](../spec.md).
@@ -23,7 +23,7 @@ full load. Back returns to where you were.
 
 ## Acceptance criteria
 
-- [ ] Switching ten times leaves the same listeners as one load, on each tab
-- [ ] Back and Forward restore the right pull request, and a reload shows the same page
-- [ ] A member that was merged or can't be read any more loads its normal page
-- [ ] With JavaScript off the links work
+- [x] Switching ten times leaves the same listeners as one load, on each tab
+- [x] Back and Forward restore the right pull request, and a reload shows the same page
+- [x] A member that was merged or can't be read any more loads its normal page
+- [x] With JavaScript off the links work

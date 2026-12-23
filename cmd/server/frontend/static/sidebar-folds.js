@@ -1,7 +1,8 @@
 // Folds long lists in a sidebar ([data-fold] holds how many show) and the far ends of a Stack. Without it they all show.
 (function () {
   if (window.czSidebarFolds) { window.czSidebarFolds(); return; }
-  // By list, so that a list an edit swapped out stays as the reader left it.
+  // By page and list, so that a list an edit swapped out stays as the reader left it, and another pull request of the
+  // Stack opens folded.
   var opened = {};
 
   function button(list, chip) {
@@ -18,7 +19,7 @@
   }
 
   function foldList(list) {
-    var key = list.closest('[id]').id;
+    var key = location.pathname + '#' + list.closest('[id]').id;
     var chip = 'foldChip' in list.dataset;
     var items = Array.from(list.children).filter(function (el) { return !('foldHolder' in el.dataset); });
     var max = +list.dataset.fold;
@@ -38,7 +39,7 @@
 
   function foldStack(more) {
     var side = more.dataset.stackMore;
-    var key = 'stack-' + side;
+    var key = location.pathname + '#stack-' + side;
     var far = more.parentElement.querySelectorAll('[data-stack-far="' + side + '"]');
     var btn = more.firstElementChild;
     more.hidden = far.length < 2;

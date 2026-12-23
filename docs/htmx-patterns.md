@@ -200,6 +200,14 @@ register a store at once when `window.Alpine` exists.
 
 Load such scripts through `assets.URL(...)` (see `internal/assets`) so their URLs carry a content hash.
 
+### Back and Forward
+
+`#main-content` carries `hx-history-elt`, so after an `hx-push-url` Back and Forward fetch the page and swap only that
+element; swapping `<body>` would run every layout script again. Anything outside it that depends on the page needs an
+out-of-band swap both ways: `pull-switch.js` does this for `#repo-sections`. The palette reads its visit record from
+`data-visit-*` on `#main-content` after each swap. After a swap that replaced the triggering element, htmx's
+`ctx.sourceElement` is the new target, so keep what you need from the trigger on `ctx` beforehand.
+
 ## Keyboard Shortcuts and Drafts
 
 `shortcuts.js` owns the site-wide single-key shortcuts and the `?` dialog that lists them. A user can turn them off

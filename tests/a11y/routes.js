@@ -9,6 +9,13 @@ function openFilterMenu(title) {
   };
 }
 
+function openBox(id) {
+  return async page => {
+    await page.locator(`[data-popdown-open="${id}"]:visible`).first().click();
+    await page.locator(`#${id}[open]`).evaluate(box => Promise.all(box.getAnimations().map(a => a.finished)));
+  };
+}
+
 export const routes = [
   { name: 'home', path: '/' },
   { name: 'activity', path: '/activity' },
@@ -54,6 +61,7 @@ export const routes = [
   { name: 'new pull', path: '{repo}/pulls/new' },
   { name: 'pull', path: '{pull}' },
   { name: 'pull conversation', path: '{pull}/conversation' },
+  { name: 'pull comment box', path: '{pull}/commits', open: openBox('comment-panel') },
   { name: 'pull commits', path: '{pull}/commits' },
   { name: 'pull files', path: '{pull}/files' },
   { name: 'pull checks', path: '{pull}/checks' },

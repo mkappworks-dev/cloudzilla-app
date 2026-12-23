@@ -52,7 +52,7 @@ templ statusMenu(attrs templ.Attributes, summary templ.Component) {
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }"
-		class="min-w-0 max-w-full sm:relative"
+		class="min-w-0 max-w-full sm:relative has-aria-busy:opacity-60"
 	>
 		<summary { withClass(attrs, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")... }>
 			@summary
@@ -75,7 +75,7 @@ templ stackMenu(c *StackChain) {
 							@stackMenuMember(m, true)
 						</div>
 					} else {
-						<a href={ pullPath(c.RepoPath, m.Number) } class={ statusMenuItem }>
+						<a { switchTo(c.memberPath(m.Number))... } x-on:click="$root.open = false" class={ statusMenuItem }>
 							@stackMenuMember(m, false)
 						</a>
 					}
