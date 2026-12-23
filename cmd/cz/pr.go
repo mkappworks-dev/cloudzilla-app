@@ -326,7 +326,11 @@ func prMergeCmd(a *app) *cobra.Command {
 			if a.jsonOut() {
 				return a.printJSON(pull.Raw)
 			}
-			_, err = fmt.Fprintf(a.stdout, "Merged #%d into %s (%s)\n", pull.Number, pull.BaseBranch, strategy)
+			merged := pull.MergedPulls
+			if len(merged) == 0 {
+				merged = []int{pull.Number}
+			}
+			_, err = fmt.Fprintf(a.stdout, "Merged %s into %s (%s)\n", numberList(merged), pull.BaseBranch, strategy)
 			return err
 		},
 	}
@@ -338,6 +342,14 @@ func prMergeCmd(a *app) *cobra.Command {
 	f.BoolVar(&rebase, "rebase", false, "replay the commits onto the base branch")
 	cmd.MarkFlagsMutuallyExclusive("ff", "merge", "squash", "rebase")
 	return cmd
+}
+
+func numberList(numbers []int) string {
+	parts := make([]string, len(numbers))
+	for i, n := range numbers {
+		parts[i] = "#" + strconv.Itoa(n)
+	}
+	return strings.Join(parts, ", ")
 }
 
 func prCloseCmd(a *app) *cobra.Command {

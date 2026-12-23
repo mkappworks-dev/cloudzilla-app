@@ -48,7 +48,7 @@ func TestCheckMerge_ApprovalBeforeAPushStopsCounting(t *testing.T) {
 	}
 	counts := func(wantApproved, wantStale int) {
 		t.Helper()
-		_, approved, stale, err := svcs.PullReview.Counts(ctx, prID)
+		_, approved, stale, err := svcs.PullReview.Counts(ctx, prID, "")
 		if err != nil || approved != wantApproved || stale != wantStale {
 			t.Errorf("Counts = approved %d, stale %d, %v; want %d, %d", approved, stale, err, wantApproved, wantStale)
 		}

@@ -38,6 +38,7 @@ type PullService struct {
 	threads       threadAutoSubscriber
 	runs          pullRunStarter
 	notifs        autoMergeNotifier
+	stacks        *StackService
 }
 
 type autoMergeNotifier interface {
@@ -46,6 +47,12 @@ type autoMergeNotifier interface {
 
 func (s *PullService) WithAutoMergeNotifier(n autoMergeNotifier) *PullService {
 	s.notifs = n
+	return s
+}
+
+// WithStacks lets a new pull request join the Stack of the one it is based on.
+func (s *PullService) WithStacks(st *StackService) *PullService {
+	s.stacks = st
 	return s
 }
 
@@ -449,6 +456,12 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 			}
 		} else if resolveErr != nil {
 			slog.Warn("pr create: resolve head ref failed", "pull_id", pr.ID, "head", head, "error", resolveErr)
+		}
+	}
+	// Reading the repository is enough to open a pull request, but joining changes someone else's Stack.
+	if s.stacks != nil && s.repoSvc.CanWrite(ctx, repo, authorID) {
+		if err := s.stacks.Join(ctx, repo, authorID, pr); err != nil {
+			slog.Warn("pr create: join stack failed; left unstacked", "pull_id", pr.ID, "error", err)
 		}
 	}
 	s.startRuns(repo, *pr, "opened", authorID)

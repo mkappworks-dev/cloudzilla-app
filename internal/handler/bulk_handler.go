@@ -81,7 +81,10 @@ func (h *Handler) bulk(w http.ResponseWriter, r *http.Request, kind service.Bulk
 		req.MilestoneID = &id
 	}
 
-	res, err := h.Services.Bulk.Apply(r.Context(), repo, service.BulkActor{UserID: claims.UserID, Username: claims.Username}, req)
+	res, err := h.Services.Bulk.Apply(r.Context(), repo, service.BulkActor{
+		UserID: claims.UserID, Username: claims.Username,
+		MayPush: middleware.AllowsRepoWrite(claims) && h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID),
+	}, req)
 	switch {
 	case errors.Is(err, service.ErrBulkForbidden):
 		writeError(w, http.StatusForbidden, err.Error())

@@ -30,7 +30,8 @@
 - **Git hosting** over HTTP and SSH, with branches, tags, Git LFS, and a code browser with blame, history and diffs
 - **Repositories**: import from another host, pull and push mirrors with scheduled sync, templates, archiving, soft
   delete, a dependency graph, and editing, renaming and deleting files in the browser
-- **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection
+- **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection, and
+  [stacks](./docs/stacked-prs.md) that merge together and restack themselves
 - **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign
 - **Search**: a ⌘K palette to jump to pages, repositories, issues, pull requests, people and files; full-text and code
   search

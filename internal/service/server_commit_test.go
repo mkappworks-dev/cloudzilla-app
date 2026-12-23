@@ -256,3 +256,44 @@ func TestWarnUndecryptableKeyOncePerOutage(t *testing.T) {
 		t.Errorf("warns = %d, want 2 after the key became readable and failed again", warns)
 	}
 }
+
+// A copy that gained a signature would carry an unverified commit past a rule that requires signed ones.
+func TestRestackBranch_SignsOnlyCopiesOfVerifiedCommits(t *testing.T) {
+	stack := newInstanceStack(t, testBox(t, testSecretKey))
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name string
+		own  func(r *tipTestRepo) plumbing.Hash
+		want bool
+	}{
+		{"unsigned", func(r *tipTestRepo) plumbing.Hash { return r.featureTip }, false},
+		{"verified", func(r *tipTestRepo) plumbing.Hash {
+			main := branchTip(t, r.repo, "main")
+			if err := r.repo.Storer.SetReference(plumbing.NewHashReference("refs/heads/feature", main)); err != nil {
+				t.Fatal(err)
+			}
+			tip := r.commit(t, "feature", "signed.txt", "x\n")
+			r.commit(t, "main", "later.txt", "x\n")
+			return tip
+		}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newTipTestRepo(t)
+			r.svc.WithServerCommits(ctx, newServerCommitter(stack.signer, serverCommitBaseURL)).WithSignatures(ctx, stack.sigs)
+			head := tc.own(r)
+			main := branchTip(t, r.repo, "main")
+			res, err := r.svc.RestackBranch(ctx, r.owner, r.name, "feature", plumbing.ZeroHash, main, main, head)
+			if err != nil {
+				t.Fatal(err)
+			}
+			c, err := r.repo.CommitObject(res.New)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantServerCommitter(t, c)
+			if got := r.svc.verifySignatures(ctx, []*object.Commit{c})[c.Hash].Status == SignatureVerified; got != tc.want {
+				t.Errorf("restacked commit verified = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

@@ -26,6 +26,7 @@ type PRListRowData struct {
 	HeadBranch          string
 	BaseBranch          string
 	Query               string
+	Stack               StackPlace
 	SelectID            int64
 	Bulk                BulkRowState
 }
@@ -49,6 +50,7 @@ templ PRListRow(d PRListRowData) {
 					if !d.HideState {
 						@PRStateBadge(d.State)
 					}
+					@stackChip(d.Stack, templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)))
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">

@@ -247,7 +247,8 @@ func (s *PullReviewService) ListByPull(ctx context.Context, owner, repoName stri
 	return s.reviews.ListByPull(ctx, pr.ID)
 }
 
-func (s *PullReviewService) Counts(ctx context.Context, pullID int64) (required, approved, stale int, err error) {
+// The rule is that of base, the branch a stacked pull request lands on; empty is the pull request's own base.
+func (s *PullReviewService) Counts(ctx context.Context, pullID int64, base string) (required, approved, stale int, err error) {
 	if s.pulls == nil {
 		return 0, 0, 0, nil
 	}
@@ -257,7 +258,7 @@ func (s *PullReviewService) Counts(ctx context.Context, pullID int64) (required,
 	}
 	var rule *model.BranchProtection
 	if s.protections != nil {
-		if rule, err = s.protections.MatchForBranch(ctx, pr.RepoID, pr.BaseBranch); err != nil {
+		if rule, err = s.protections.MatchForBranch(ctx, pr.RepoID, cmp.Or(base, pr.BaseBranch)); err != nil {
 			return 0, 0, 0, err
 		}
 	}

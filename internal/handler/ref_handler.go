@@ -197,6 +197,16 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewBranchReferenceName(name))
+	stacked, err := h.Services.Stack.IsMemberBase(r.Context(), repo.ID, name)
+	if err != nil {
+		slog.Error("delete branch: checking stacks failed", "repo_id", repo.ID, "branch", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	if stacked {
+		writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
+		return
+	}
 	if err := h.Services.Code.DeleteBranch(r.Context(), owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")

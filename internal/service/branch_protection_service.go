@@ -173,6 +173,40 @@ func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID, us
 	return s.bypassed(ctx, repoID, rule, userID, "web commit", branchName, refusal)
 }
 
+// RewriteRefusal is why the server must not replay from..head of branch onto tip for userID, empty when it may. Admin bypass doesn't apply:
+// a rewrite is a side effect of merging or closing another pull request, which nobody chose for this branch.
+func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repo *model.Repository, userID int64, branch, from, head, tip string) (string, error) {
+	rule, err := s.protections.MatchForBranch(ctx, repo.ID, branch)
+	if err != nil || rule == nil {
+		return "", err
+	}
+	if rule.BlockForcePush {
+		return fmt.Sprintf("the branch protection rule %q blocks force pushes", rule.Pattern), nil
+	}
+	signed := func(ctx context.Context) error {
+		if err := s.serverSigns("restacked commits")(ctx); err != nil {
+			return err
+		}
+		commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, from, head)
+		if err != nil {
+			return fmt.Errorf("read restacked commits: %w", err)
+		}
+		incoming, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, head, tip)
+		if err != nil {
+			return fmt.Errorf("read the new base's commits: %w", err)
+		}
+		if bad := s.unverified(ctx, append(commits, incoming...)); len(bad) > 0 {
+			return fmt.Errorf("%w: commit %s is not verified", ErrUnsignedCommit, bad[0].Hash)
+		}
+		return nil
+	}
+	refusal, err := s.pushRefusal(ctx, rule, userID, func() bool { return true }, signed)
+	if err != nil || refusal == nil {
+		return "", err
+	}
+	return refusal.Error(), nil
+}
+
 // CheckDelete is CheckPush for deleting a branch outside receive-pack:
 // deleting and pushing again is a force push in two steps.
 func (s *BranchProtectionService) CheckDelete(ctx context.Context, repoID, userID int64, branchName string) error {

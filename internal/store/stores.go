@@ -43,6 +43,7 @@ type Stores struct {
 	PullReviewThread   *PullReviewThreadStore
 	PullFileView       *PullFileViewStore
 	PullEvent          *PullEventStore
+	Stack              *StackStore
 	IssueEvent         *IssueEventStore
 	Search             *SearchStore
 	AccessToken        *AccessTokenStore
@@ -125,6 +126,7 @@ func New(database *sql.DB) *Stores {
 		PullReviewThread:   NewPullReviewThreadStore(database),
 		PullFileView:       NewPullFileViewStore(database),
 		PullEvent:          NewPullEventStore(database),
+		Stack:              NewStackStore(database),
 		IssueEvent:         NewIssueEventStore(database),
 		Search:             NewSearchStore(database),
 		AccessToken:        NewAccessTokenStore(database),

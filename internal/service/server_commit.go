@@ -47,9 +47,18 @@ func noteInstanceKeyOutcome(err error) {
 // Without a usable key the commit is stored unsigned, so a missing or foreign security.secret_key never blocks a merge
 // or an edit.
 func (c serverCommitter) store(ctx context.Context, st storer.EncodedObjectStorer, commit *object.Commit) (plumbing.Hash, error) {
+	return c.write(ctx, st, commit, c.signer != nil)
+}
+
+// storeUnsigned is store for a copy of a commit nobody vouched for, which a signature would make read as verified.
+func (c serverCommitter) storeUnsigned(ctx context.Context, st storer.EncodedObjectStorer, commit *object.Commit) (plumbing.Hash, error) {
+	return c.write(ctx, st, commit, false)
+}
+
+func (c serverCommitter) write(ctx context.Context, st storer.EncodedObjectStorer, commit *object.Commit, sign bool) (plumbing.Hash, error) {
 	commit.Committer = c.identity(commit.Author.When)
 	commit.PGPSignature = ""
-	if c.signer != nil {
+	if sign {
 		payload, err := signedPayload(commit)
 		if err != nil {
 			return plumbing.ZeroHash, err

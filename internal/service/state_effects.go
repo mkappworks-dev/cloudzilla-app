@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -12,6 +13,13 @@ type StateEffects struct {
 	notifs     *NotificationService
 	activity   *EventService
 	pullEvents *PullEventService
+	stacks     *StackService
+}
+
+// WithStacks makes closing a stacked pull request take it out of its Stack.
+func (e *StateEffects) WithStacks(s *StackService) *StateEffects {
+	e.stacks = s
+	return e
 }
 
 func NewStateEffects(webhooks *WebhookService, notifs *NotificationService, activity *EventService, pullEvents *PullEventService) *StateEffects {
@@ -36,14 +44,20 @@ func (e *StateEffects) IssueStateChanged(ctx context.Context, repo *model.Reposi
 	})
 }
 
-// Appends the timeline event before returning, so the redirect shows it.
-func (e *StateEffects) PullStateChanged(ctx context.Context, repo *model.Repository, actorID int64, actorName string, pr *model.PullRequest) {
+// Appends the timeline event before returning, so the redirect shows it. mayPush is whether the actor may write the
+// repository's branches with the credential used: closing a stacked pull request rewrites the ones above it.
+func (e *StateEffects) PullStateChanged(ctx context.Context, repo *model.Repository, actorID int64, actorName string, mayPush bool, pr *model.PullRequest) {
 	if e == nil {
 		return
 	}
 	switch pr.State {
 	case model.PRStateClosed:
 		e.RecordPullEvent(ctx, pr, actorID, actorName, model.PullEventClosed, "")
+		if e.stacks != nil {
+			if err := e.stacks.Closed(context.WithoutCancel(ctx), repo, CloseActor{UserID: actorID, Username: actorName}, mayPush, pr); err != nil {
+				slog.Error("closed pull request left in its stack", "pull_id", pr.ID, "error", err)
+			}
+		}
 	case model.PRStateOpen:
 		e.RecordPullEvent(ctx, pr, actorID, actorName, model.PullEventReopened, "")
 	}

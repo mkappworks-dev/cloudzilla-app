@@ -105,6 +105,9 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz branch list`, `tag list`          | `repo:read`                                                                     |
 | `cz pr create`, `close`, `review`     | `pulls:write` (or `repo:write`)                                                 |
 | `cz pr merge`                         | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
+| `cz stack create`                     | none; local only                                                                |
+| `cz stack view`                       | `repo:read`                                                                     |
+| `cz stack submit`, `sync`             | `repo:write` (they push)                                                        |
 | `cz api <METHOD> <path>`              | whatever the request needs                                                      |
 | (no command) `docker`, `curl`         | `packages:read` to pull or download, `packages:write` to push, upload or delete |
 
@@ -156,6 +159,11 @@ cz pr merge 7 [--ff | --merge | --squash | --rebase]
 cz pr close 7
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
 
+cz stack create feat/api
+cz stack submit [--draft]
+cz stack sync
+cz stack view
+
 cz branch list [-R alice/site]
 cz tag list [-R alice/site]
 ```
@@ -172,16 +180,44 @@ cz tag list [-R alice/site]
   the head branch is on the remote and refuses if it isn't; the server would accept any head name.
   `--head-repo owner/name` opens the pull request from a branch of that fork, and the branch is looked for there.
 - `pr merge` needs `repo:write`. A `pulls:write` token is told so. Conflicts, requested changes, branch protection and
-  required checks come back as the server's reason with a non-zero exit.
+  required checks come back as the server's reason with a non-zero exit. Merging a [stacked](#stacks) pull request
+  merges the ones below it too, and the output names each one.
 - `pr close` refuses a pull request that is no longer open.
 - `pr review --request-changes` and `--comment` need a body.
 
-### How `repo clone` and `pr create` use the token
+### Stacks
 
-Both run the system `git`. The token is handed to a URL-scoped credential helper through the `CZ_GIT_TOKEN` environment
-variable of the git child process, and `GIT_TERMINAL_PROMPT=0` is set. It never appears in the URL, the arguments,
-`.git/config` or shell history. Other processes of the same user can still read a running process's environment (for
-example with `ps eww` on some systems), so don't run `cz` on a machine where you don't trust those users.
+`cz stack` keeps a chain of local branches in step with a Stack of pull requests ([stacked-prs](./stacked-prs.md)). It
+works on the checkout's `origin`, so it takes no `-R`.
+
+```bash
+cz stack create feat/store   # on main; commit, then
+cz stack create feat/api     # on feat/store; commit, then
+cz stack submit              # two linked pull requests
+cz stack sync                # after a merge, a restack or new commits below
+```
+
+- `create` switches to a new branch on top of the current one and remembers the parent under `branch.<name>.czParent`
+  and `czParentSha` in `.git/config`.
+- `submit` pushes every branch from the bottom up and opens the missing pull requests, each titled after its branch's
+  first commit. A rewritten branch is force-pushed, but only over commits that were in the local branch before: a
+  restack the server did meanwhile is never overwritten.
+- `sync` fetches, then goes from the bottom up. It deletes branches whose pull request merged, resets the ones the
+  server restacked to `origin`, rebases the rest onto the branch below and pushes them. The lowest one is rebased onto
+  the branch the stack lands on, so when that has moved, every branch is rewritten and its checks run again.
+- `sync` changes nothing when a branch has commits that aren't on `origin`, or the working tree has uncommitted changes.
+  A merged branch with commits its pull request didn't include is kept, as is the branch of a closed one.
+- On a conflict `sync` stops in the middle of the rebase. Resolve it, run `git rebase --continue`, then `cz stack sync`
+  again; `git rebase --abort` goes back.
+- `view` shows each pull request's state, reviews and checks, with the checked-out branch marked.
+
+### How `cz` gives git the token
+
+`repo clone`, `pr create` and `stack` run the system `git`. The token is handed to a URL-scoped credential helper
+through the `CZ_GIT_TOKEN` environment variable of the git child process, and `GIT_TERMINAL_PROMPT=0` is set. It never
+appears in the URL, the arguments, `.git/config` or shell history. Other processes of the same user can still read a
+running process's environment (for example with `ps eww` on some systems), so don't run `cz` on a machine where you
+don't trust those users.
 
 ## cz api
 

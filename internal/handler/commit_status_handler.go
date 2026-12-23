@@ -79,11 +79,9 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 			if !pr.AutoMergeEnabled {
 				continue
 			}
-			headCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.HeadRef())
-			if err != nil || headCommit.Hash.String() != sha {
-				continue
+			if h.mergesHead(ctx, owner, repoName, &pr, sha) {
+				h.tryAutoMerge(owner, repoName, pr.ID)
 			}
-			h.tryAutoMerge(owner, repoName, pr.ID)
 		}
 	}(owner, repoName, sha)
 

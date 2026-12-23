@@ -36,6 +36,7 @@ templ PullFiles(data view.PullFilesData) {
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
 			Blockers:      data.Blockers,
+			Stack:         data.Stack,
 		}, pullFilesBody(data))
 	}
 }

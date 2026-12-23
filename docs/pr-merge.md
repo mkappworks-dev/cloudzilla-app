@@ -69,9 +69,10 @@ fast-forward.
   page, the JSON API, the CLI and auto-merge: `mergePull` checks first, and enabling auto-merge checks the method too.
   Saving the settings disarms auto-merge on every open PR armed with a method that is no longer allowed, so none is left
   to fire and be refused; re-enable it with an allowed method. Each disarm, like turning auto-merge off by hand, records
-  an `auto_merge_disabled` timeline event by the acting user, with the detail `method_disallowed` or `user`. A disarm by
-  a settings change also sends the user who armed it an `auto_merge_disabled` notification, unless they made the change
-  themselves. A disarm by the system, when the arming user lost write access, leaves no event.
+  an `auto_merge_disabled` timeline event by the acting user, with the detail `method_disallowed`, `user` or `stacked`
+  ([stacked-prs](./stacked-prs.md#auto-merge)). A disarm by a settings change also sends the user who armed it an
+  `auto_merge_disabled` notification, unless they made the change themselves. A disarm by the system, when the arming
+  user lost write access, leaves no event.
 
 ## Deleting the head branch
 
@@ -94,6 +95,11 @@ and `delete` webhooks as the Branches page does (`dispatchRefEvent`).
 successful merge, as the merging user and under the same checks. It is pinned to the head commit the merge took, so
 commits pushed meanwhile keep the branch. Whatever refuses it (protection, another open PR on the branch, a fork head)
 is logged and the merge still succeeds.
+
+## Stacks
+
+A pull request in a Stack merges together with every member below it, or not at all: `mergePull` hands it to
+`mergeStack`. See [stacked-prs](./stacked-prs.md).
 
 ## Merge Flow
 

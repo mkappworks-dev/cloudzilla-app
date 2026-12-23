@@ -274,10 +274,15 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	nav := accountListNav("/pulls", "pull request", accountPullScopes, true, q, state, tabCounts, total, page, h.accountRepoNames(ctx, claims.UserID), people)
 	nav.Filter.Notices = append(nav.Filter.Notices, notices...)
 	nav.Filter = withPageNotice(nav.Filter, asked, page)
+	rows := accountPullRows(pulls, state, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers)
+	places := h.stackPlaces(ctx, pullIDs)
+	for i, p := range pulls {
+		rows[i].Stack = places[p.ID]
+	}
 	h.render(w, r, pages.AccountPulls(view.AccountPullsData{
 		BasePage:       withAccountSubnav(basePage(r, h.Services), "pulls", h.accountCounts(ctx, claims.UserID)),
 		AccountListNav: nav,
-		Rows:           accountPullRows(pulls, state, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers),
+		Rows:           rows,
 	}))
 }
 

@@ -36,6 +36,7 @@ templ PullDetail(data view.PullDetailData) {
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
 			Blockers:      data.Blockers,
+			Stack:         data.Stack,
 		}, pullDetailBody(data))
 	}
 }
@@ -105,6 +106,7 @@ templ pullDetailBody(data view.PullDetailData) {
 		</div>
 
 		@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1 lg:row-span-2"}, pullMetaSummary(data), nil) {
+			@components.StackSection(data.Stack)
 			<aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
 				<section aria-labelledby="reviewers-heading">
 					<div class="flex items-center justify-between mb-2">
@@ -298,7 +300,11 @@ templ pullDetailBody(data view.PullDetailData) {
 					} else if e.Review != nil {
 						@reviewTimelineEntry(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
 					} else if e.Event != nil {
-						@pullEventEntry(*e.Event)
+						if isStackEvent(e.Event.Type) {
+							@stackEventEntry(*e.Event, "/"+data.Owner+"/"+data.RepoName)
+						} else {
+							@pullEventEntry(*e.Event)
+						}
 					}
 				}
 				if len(data.UnresolvedThreads) > 0 {
@@ -632,6 +638,98 @@ templ reviewStateBadge(state string) {
 	}
 }
 
+// stackEventEntry words the events a Stack makes; repoPath is "/owner/repo".
+templ stackEventEntry(ev model.PullEvent, repoPath string) {
+	{{ d := ev.StackDetail() }}
+	@components.TimelineItem() {
+		if ev.Type == model.PullEventNeedsRestack {
+			@components.TimelineIcon(components.TimelineWarning) {
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+			}
+		} else {
+			@components.TimelineIcon(components.TimelineDefault) {
+				@stackEventIcon(ev.Type)
+			}
+		}
+		<div class="flex-1 min-w-0">
+			<p class="text-sm text-muted-foreground break-words">
+				switch ev.Type {
+					case model.PullEventStacked:
+						@eventActor(ev)
+						{ " stacked this on " }
+						@eventPull(repoPath, d.Parent)
+					case model.PullEventUnstacked:
+						{ "This left its stack" }
+					case model.PullEventBaseChanged:
+						@eventActor(ev)
+						if d.ParentMerged {
+							{ " merged " }
+						} else {
+							{ " closed " }
+						}
+						@eventPull(repoPath, d.Parent)
+						{ " and changed the base from " }
+						@eventBranch(d.From)
+						{ " to " }
+						@eventBranch(d.To)
+					case model.PullEventRestacked:
+						{ "Restacked " + commitCount(d.Commits) + " onto " }
+						<span class="font-mono text-foreground">{ d.Onto }</span>
+						{ " " }
+						<span class="font-mono text-xs">{ shortSHA(d.From) + " → " + shortSHA(d.To) }</span>
+						if d.ApprovalsKept {
+							{ " · approvals kept, diff unchanged" }
+						}
+					case model.PullEventNeedsRestack:
+						<span class="font-medium text-foreground">Needs restack:</span>
+						{ " it couldn't be replayed onto " }
+						<span class="font-mono text-foreground">{ d.Onto }</span>
+						{ " (" + d.Reason + ")" }
+				}
+				<time class="ml-1" datetime={ timefmt.ISO(ev.CreatedAt) }>{ timefmt.Date(ev.CreatedAt) }</time>
+			</p>
+		</div>
+	}
+}
+
+templ eventActor(ev model.PullEvent) {
+	<a href={ templ.SafeURL("/" + ev.ActorName) } class="font-medium text-foreground hover:text-primary">{ ev.ActorName }</a>
+}
+
+templ eventPull(repoPath string, number int) {
+	<a href={ templ.SafeURL(repoPath + "/pulls/" + strconv.Itoa(number)) } class="font-mono text-foreground hover:underline">{ "#" + strconv.Itoa(number) }</a>
+}
+
+templ eventBranch(name string) {
+	<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs break-all">{ name }</span>
+}
+
+templ stackEventIcon(t string) {
+	switch t {
+		case model.PullEventBaseChanged:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+		case model.PullEventRestacked:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4v6h6"></path><path d="M3.51 15a9 9 0 102.13-9.36L1 10"></path></svg>
+		default:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+	}
+}
+
+func commitCount(n int) string {
+	if n == 1 {
+		return "1 commit"
+	}
+	return strconv.Itoa(n) + " commits"
+}
+
+func isStackEvent(t string) bool {
+	switch t {
+	case model.PullEventStacked, model.PullEventUnstacked, model.PullEventBaseChanged, model.PullEventRestacked, model.PullEventNeedsRestack:
+		return true
+	}
+	return false
+}
+
 templ pullEventEntry(ev model.PullEvent) {
 	@components.TimelineItem() {
 		@components.TimelineIcon(pullEventVariant(ev.Type)) {
@@ -655,6 +753,8 @@ templ pullEventEntry(ev model.PullEvent) {
 						case model.PullEventAutoMergeDisabled:
 							if ev.Detail == model.AutoMergeOffMethodDisallowed {
 								{ "because its merge method is no longer allowed" }
+							} else if ev.Detail == model.AutoMergeOffStacked {
+								{ "by stacking this on another pull request" }
 							}
 						default:
 							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>

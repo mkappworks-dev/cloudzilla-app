@@ -93,6 +93,11 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		counts = store.PullStateCounts{Open: tabs["open"], Merged: tabs["merged"], Closed: tabs["closed"]}
 	}
 
+	ids := make([]int64, len(serviceRows))
+	for i, sr := range serviceRows {
+		ids[i] = sr.ID
+	}
+	places := h.stackPlaces(r.Context(), ids)
 	rows := make([]components.PRListRowData, 0, len(serviceRows))
 	for _, sr := range serviceRows {
 		rowState := string(sr.State)
@@ -132,6 +137,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			LabelChips:   labelChips,
 			Reviewers:    reviewers,
 			OpenedAt:     pullFormatRelative(sr.CreatedAt),
+			Stack:        places[sr.ID],
 		}
 		if canTriage {
 			row.SelectID = sr.ID

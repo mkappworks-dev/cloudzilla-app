@@ -75,6 +75,8 @@ type PullChromeCounts struct {
 	MergedCommits int
 	HeadCI        components.CIBadge
 	Blockers      []components.Blocker
+	// Stack is nil for a pull request that isn't in one.
+	Stack *components.StackChain
 }
 
 type PullDetailData struct {

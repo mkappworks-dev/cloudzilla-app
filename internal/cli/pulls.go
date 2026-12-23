@@ -23,6 +23,12 @@ type Pull struct {
 	AuthorName string `json:"author_name"`
 	IsDraft    bool   `json:"is_draft"`
 	CreatedAt  string `json:"created_at"`
+	HeadSHA    string `json:"head_sha"`
+	// HeadRepo is "owner/name" of the fork holding the head branch, empty when it is in the pull request's repository.
+	HeadRepo       string `json:"head_repo"`
+	HeadRepoHidden bool   `json:"head_repo_hidden"`
+	// MergedPulls is set on a merge of a stacked pull request: every number it merged, lowest first.
+	MergedPulls []int `json:"merged_pulls"`
 
 	Raw json.RawMessage `json:"-"`
 }

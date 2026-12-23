@@ -29,6 +29,7 @@ templ PullChecks(data view.PullChecksData) {
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
 			Blockers:      data.Blockers,
+			Stack:         data.Stack,
 		}, pullChecksBody(data))
 	}
 }

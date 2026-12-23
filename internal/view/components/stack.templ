@@ -1,0 +1,145 @@
+package components
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// StackChain is the Stack of the pull request a page shows, its Members from the Bottom up.
+type StackChain struct {
+	RepoPath string
+	// Base is the branch the Stack lands on.
+	Base    string
+	Members []StackChainMember
+	// Current is the number of the page's own pull request.
+	Current int
+}
+
+type StackChainMember struct {
+	Number int
+	Title  string
+	Draft  bool
+}
+
+func (c *StackChain) place() string {
+	for i, m := range c.Members {
+		if m.Number == c.Current {
+			return strconv.Itoa(i+1) + " of " + strconv.Itoa(len(c.Members))
+		}
+	}
+	return ""
+}
+
+// Summary is the Stack's part of the collapsed metadata line on a narrow screen; empty without a Stack.
+func (c *StackChain) Summary() string {
+	if c == nil {
+		return ""
+	}
+	return "Stack " + c.place()
+}
+
+func pullPath(repoPath string, number int) templ.SafeURL {
+	return templ.SafeURL(repoPath + "/pulls/" + strconv.Itoa(number))
+}
+
+templ StackIcon(size string) {
+	<svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+}
+
+// StackSection lists the Stack from the top down to the branch it lands on; nothing without a Stack.
+templ StackSection(c *StackChain) {
+	if c != nil {
+		<section aria-labelledby="stack-heading" class="mb-3 pb-3 border-b border-border lg:mb-6 lg:pb-6">
+			<h3 id="stack-heading" class="mb-2 text-[12px] font-medium text-muted-foreground inline-flex items-center gap-1.5">
+				@StackIcon("13")
+				Stack · { c.place() }
+			</h3>
+			<ol class="flex flex-col text-[13px]">
+				for i := len(c.Members) - 1; i >= 0; i-- {
+					{{ m := c.Members[i] }}
+					<li
+						class={ "flex items-center gap-2 py-1.5 pl-2 border-l-2", templ.KV("border-foreground bg-accent rounded-r-sm", m.Number == c.Current), templ.KV("border-transparent", m.Number != c.Current) }
+						if m.Number == c.Current {
+							aria-current="page"
+						}
+					>
+						@stackMemberIcon(m.Draft)
+						if m.Number == c.Current {
+							<span class="truncate font-medium">{ m.Title }</span>
+						} else {
+							<a href={ pullPath(c.RepoPath, m.Number) } class="truncate hover:underline">{ m.Title }</a>
+						}
+						<span class="ml-auto shrink-0 pr-1.5 font-mono text-xs text-muted-foreground">#{ strconv.Itoa(m.Number) }</span>
+					</li>
+				}
+				<li class="flex items-center gap-2 py-1.5 pl-2 border-l-2 border-transparent text-muted-foreground">
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><path d="M6 9v12"></path></svg>
+					<span class="truncate font-mono text-[12px]">{ c.Base }</span>
+				</li>
+			</ol>
+		</section>
+	}
+}
+
+templ stackMemberIcon(draft bool) {
+	if draft {
+		<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-muted-foreground" role="img" aria-label="Draft"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
+	} else {
+		<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" role="img" aria-label="Open"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354z"></path></svg>
+	}
+}
+
+// StackStrip is the chain on one line, from the branch it lands on up; nothing without a Stack.
+templ StackStrip(c *StackChain) {
+	if c != nil {
+		<nav aria-label="Stack" class="mt-3 flex flex-wrap items-center gap-1.5 text-[12px]">
+			<span class="mr-1 inline-flex items-center gap-1.5 text-muted-foreground">
+				@StackIcon("13")
+				Stack
+			</span>
+			<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm">{ c.Base }</span>
+			for _, m := range c.Members {
+				<span class="inline-flex min-w-0 max-w-full items-center gap-1.5">
+					<span class="text-muted-foreground" aria-hidden="true">←</span>
+					if m.Number == c.Current {
+						<span aria-current="page" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border border-foreground/40 bg-accent text-foreground font-medium"><span class="font-mono">#{ strconv.Itoa(m.Number) }</span> This pull request</span>
+					} else {
+						<a href={ pullPath(c.RepoPath, m.Number) } class={ "inline-flex min-w-0 items-center gap-1 h-[22px] px-2 rounded-full border", templ.KV("border-transparent bg-muted text-muted-foreground hover:text-foreground", m.Draft), templ.KV("border-success/30 bg-success/10 text-success hover:bg-success/15", !m.Draft) }>
+							<span class="font-mono">#{ strconv.Itoa(m.Number) }</span>
+							<span class="truncate max-w-[16rem]">{ m.Title }</span>
+							if m.Draft {
+								<span class="shrink-0">· draft</span>
+							}
+						</a>
+					}
+				</span>
+			}
+		</nav>
+	}
+}
+
+// StackPlace is a list row's place in its Stack; the zero value draws nothing.
+type StackPlace struct {
+	Position int
+	// Numbers are the Stack's pull requests from the Bottom up.
+	Numbers []int
+}
+
+func (p StackPlace) chain() string {
+	parts := make([]string, len(p.Numbers))
+	for i, n := range p.Numbers {
+		parts[i] = "#" + strconv.Itoa(n)
+	}
+	return "Stack: " + strings.Join(parts, " ← ")
+}
+
+// The chip sits above the row's title link so its tooltip shows, and is a link itself so a click still opens the row.
+templ stackChip(p StackPlace, href templ.SafeURL) {
+	if len(p.Numbers) > 0 {
+		<a href={ href } tabindex="-1" class="relative z-10 inline-flex items-center gap-1 h-[18px] px-1.5 rounded-sm border border-border text-[11px] font-medium text-muted-foreground" title={ p.chain() } data-row-marker="stack">
+			@StackIcon("11")
+			{ fmt.Sprintf("%d/%d", p.Position, len(p.Numbers)) }
+		</a>
+	}
+}
