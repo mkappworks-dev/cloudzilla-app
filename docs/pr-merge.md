@@ -390,8 +390,8 @@ the author. A PR merged before the count was recorded falls back to its author a
 range; with neither, the header reads "merged into main" with no count.
 
 **Reviewing:** the "Review changes" dialog posts to `/reviews`. Write access is required, and the PR author may only
-comment. A `commented` review never replaces the reviewer's standing Approve or Request changes, so their comment is
-posted to the timeline instead.
+comment. A `commented` review never replaces the reviewer's standing Approve or Request changes; its summary is posted
+as a comment beside them. See [review summaries](#review-summaries).
 
 **Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
 deletes only that row, and the reviewer's submitted review replaces it. A team is asked through
@@ -456,7 +456,9 @@ Comments and replies can be created only on an open pull request (`422` otherwis
 replies, and deleting a thread's last comment deletes the thread in the same transaction.
 
 A thread is resolved with `POST …/pulls/{n}/review_threads/{id}/resolve` and reopened with `…/unresolve`. The thread's
-starter, the pull request's author and writers may do either, in any pull request state; anyone else gets `403`.
+starter, the pull request's author and writers may do either, in any pull request state; anyone else gets `403`
+(`Handler.mayResolve`, which [general comments](#resolving-a-general-comment) share). **Reply and resolve** posts the
+reply with `resolve=true` and does both in one transaction, or neither. Such a reply is never held in a pending review.
 `resolved_by_id` and `started_by_id` follow the account-deletion ghost reassignment with their name columns. A resolved
 thread renders as one line naming the resolver, with Show to expand it.
 
@@ -489,6 +491,50 @@ line is in no hunk, renders collapsed above its file's first hunk (with an "Outd
 file no longer in the diff renders above the first file. All can still be replied to and resolved. Applying a
 suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is not the head's
 current blob for the path; reloading the Files tab re-anchors it.
+
+### Comments and their replies
+
+A comment that isn't on code is a `comments` row, and a reply is a row whose `parent_id` names the first comment.
+Conversations are one level deep: `CommentService.ReplyForPull` files a reply to a reply under the same first comment. A
+reply is a comment in every other way, with the same notifications, email, webhook, mentions and activity event, and
+like a comment it can be posted on a closed or merged pull request. Only the pull request pages offer replies; an
+issue's comments never have a parent.
+
+Deleting a comment that has replies keeps its row with an empty `body` and `deleted_at` set, and drops its mentions and
+reactions, so the page can show "This comment was deleted." above them. Deleting any other comment removes the row, and
+deleting the last reply under a deleted comment removes both. A deleted comment answers `404` to an edit or a second
+delete, but its conversation still takes replies. Only `CommentStore.ListConversationsByPull` and `ListConversation`
+return deleted rows; the list counts, `sort:comments`, the Conversation count, the participants and the export skip
+them.
+
+### Resolving a general comment
+
+`POST …/pulls/{n}/comments/{id}/resolve` and `…/unresolve` resolve and reopen the conversation a comment or a review
+summary starts, under the same rule as a thread: its first comment's author, the pull request's author and writers, in
+any pull request state. `resolved_by_id`, `resolved_by_name` and `resolved_at` sit on the first comment, so the ID of a
+reply answers `422`, and a conversation whose first comment was deleted can still be resolved. `resolve=true` with
+`parent_id` replies and resolves at once.
+
+It is a note for readers only. The merge box, `require_resolved_threads` and the unresolved counts read review threads,
+so an unresolved general comment never blocks a merge.
+
+### Review summaries
+
+`pull_reviews` holds one row per reviewer, which their next review overwrites, and the merge box and the approval counts
+need exactly that: the verdict that stands. A summary has to outlive it, because people reply to it. So
+`PullReviewStore.Submit` stores a summary twice, in one transaction: in `pull_reviews.body`, and as a comment with
+`review_id` and `review_state`, the verdict as it was submitted (`changes_requested` still, after a dismissal). A review
+without a summary adds no comment.
+
+The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
+`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Such a review is shown and counted through its
+summary, any other as a line with the verdict, so none counts twice. Being comments, summaries also count in the pull
+request list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the
+comments.
+
+A summary takes replies and its author can edit it, which also updates `pull_reviews.body` when it is the standing one.
+Deleting it answers `422`. Submitting sends the review's notification and webhook and no comment ones. Mentions count
+only in the summary of a Comment that left a standing verdict in place.
 
 ### Pending review
 
@@ -562,8 +608,7 @@ every body on the page, so one page makes one lookup per list of bodies (`Projec
 numbers) and the fragment returned after an edit links the same way as the page. A number that is both an issue and a
 pull request links to the issue, as closing keywords read it. A number with neither, or with only a private issue the
 viewer can't see, stays plain text, so the text gives nothing away. Code spans, code blocks and existing links are left
-alone. Release notes, wiki pages, milestones, gists, review summaries (plain text) and the editor's Preview tab don't
-link numbers.
+alone. Release notes, wiki pages, milestones, gists and the editor's Preview tab don't link numbers.
 
 ## Closing Issues
 

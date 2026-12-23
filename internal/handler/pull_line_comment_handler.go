@@ -65,7 +65,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	var path, diffSide, body string
 	var startLine, line int
 	var threadID int64
-	var pending bool
+	var pending, resolve bool
 
 	if isFormEncoded(r) || r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
@@ -83,6 +83,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 		}
 		body = r.FormValue("body")
 		pending = r.FormValue("pending") == "true"
+		resolve = r.FormValue("resolve") == "true"
 	} else {
 		var req struct {
 			ThreadID  int64  `json:"thread_id"`
@@ -92,6 +93,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 			Line      int    `json:"line"`
 			Body      string `json:"body"`
 			Pending   bool   `json:"pending"`
+			Resolve   bool   `json:"resolve"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
@@ -102,14 +104,33 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 		diffSide = req.DiffSide
 		startLine, line = req.StartLine, req.Line
 		body = req.Body
-		pending = req.Pending
+		pending, resolve = req.Pending, req.Resolve
 	}
 
-	create := h.Services.PullLineComment.Create
-	if pending {
-		create = h.Services.PullLineComment.CreatePending
+	if resolve && pending {
+		writeError(w, http.StatusUnprocessableEntity, "a pending reply can't resolve a conversation")
+		return
 	}
-	comment, err := create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, startLine, line, body)
+	var comment *model.PullLineComment
+	switch {
+	case resolve:
+		if threadID != 0 {
+			pr, thread, ok := h.threadOnURLPull(r.Context(), owner, repoName, number, threadID, claims.UserID)
+			if !ok {
+				writeError(w, http.StatusNotFound, "thread not found")
+				return
+			}
+			if !h.mayResolve(r.Context(), repo, pr, thread.StartedByID, claims.UserID) {
+				writeError(w, http.StatusForbidden, "forbidden")
+				return
+			}
+		}
+		comment, err = h.Services.PullLineComment.CreateResolving(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, body)
+	case pending:
+		comment, err = h.Services.PullLineComment.CreatePending(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, startLine, line, body)
+	default:
+		comment, err = h.Services.PullLineComment.Create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, startLine, line, body)
+	}
 	switch {
 	case errors.Is(err, service.ErrThreadNotFound):
 		writeError(w, http.StatusNotFound, "thread not found")
@@ -123,7 +144,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true, newSlot: threadID == 0, pendingChanged: comment.IsPending()})
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: !resolve, newSlot: threadID == 0, pendingChanged: comment.IsPending()})
 		return
 	}
 	writeJSON(w, http.StatusCreated, comment)
@@ -590,8 +611,12 @@ func (h *Handler) threadOnURLPull(ctx context.Context, owner, repoName string, n
 	return pr, t, true
 }
 
-// ResolveReviewThread and UnresolveReviewThread are allowed for the thread's starter, the pull request's author and
-// writers, in any pull request state.
+// mayResolve lets a conversation's starter, the pull request's author and writers resolve and reopen it, in any pull
+// request state. view.ThreadResolvers must show the button to the same people.
+func (h *Handler) mayResolve(ctx context.Context, repo *model.Repository, pr *model.PullRequest, startedByID, userID int64) bool {
+	return startedByID == userID || pr.AuthorID == userID || h.Services.Repo.CanWrite(ctx, repo, userID)
+}
+
 func (h *Handler) ResolveReviewThread(w http.ResponseWriter, r *http.Request) {
 	h.setThreadResolved(w, r, true)
 }
@@ -627,7 +652,7 @@ func (h *Handler) setThreadResolved(w http.ResponseWriter, r *http.Request, reso
 		writeError(w, http.StatusNotFound, "thread not found")
 		return
 	}
-	if thread.StartedByID != claims.UserID && pr.AuthorID != claims.UserID && !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+	if !h.mayResolve(r.Context(), repo, pr, thread.StartedByID, claims.UserID) {
 		writeError(w, http.StatusForbidden, "forbidden")
 		return
 	}

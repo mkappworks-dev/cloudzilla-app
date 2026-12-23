@@ -415,15 +415,15 @@ type UnresolvedThreadItem struct {
 	Snippet    []service.SnippetLine
 }
 
-// Must match the rule the resolve endpoint applies: the thread's starter, the pull request's author and writers.
+// Must match the rule the resolve endpoints apply (Handler.mayResolve): the thread's starter, the pull request's author and writers.
 type ThreadResolvers struct {
 	ViewerID     int64
 	PullAuthorID int64
 	CanWrite     bool
 }
 
-func (r ThreadResolvers) canResolve(t model.PullReviewThread) bool {
-	return r.ViewerID != 0 && (r.CanWrite || t.StartedByID == r.ViewerID || r.PullAuthorID == r.ViewerID)
+func (r ThreadResolvers) canResolve(startedByID int64) bool {
+	return r.ViewerID != 0 && (r.CanWrite || startedByID == r.ViewerID || r.PullAuthorID == r.ViewerID)
 }
 
 // Must list as many threads as CountUnresolved counts. Both inputs must already be filtered for the viewer.
@@ -448,7 +448,7 @@ func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLi
 			},
 			FirstLine:  t.FirstLine(),
 			Author:     cs[0].AuthorName,
-			CanResolve: who.canResolve(t),
+			CanResolve: who.canResolve(t.StartedByID),
 		})
 		listed = append(listed, cs...)
 	}

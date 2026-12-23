@@ -335,37 +335,30 @@ func reviewerRequested(reviews []model.PullReview, username string) bool {
 	return false
 }
 
+// reviewTimelineEntry is a review without a summary; one with a summary is a conversation.
 templ reviewTimelineEntry(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
 	@components.TimelineItem() {
-		@components.TimelineIcon(reviewTimelineVariant(rev.State)) {
-			switch rev.State {
-			case model.PRReviewApproved:
-				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-			case model.PRReviewChangesRequested:
-				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-			default:
-				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
-			}
-		}
-		<div class="flex-1 min-w-0" data-activity-comment?={ rev.Body != "" || len(threads) > 0 }>
+		@fragments.ReviewTimelineIcon(rev.State)
+		<div class="flex-1 min-w-0" data-activity-comment?={ len(threads) > 0 }>
 			<p class="text-sm flex items-center gap-1.5 flex-wrap">
 				<a href={ templ.SafeURL("/" + rev.AuthorName) } class="font-medium text-foreground hover:text-primary">{ rev.AuthorName }</a>
-				@reviewStateBadge(string(rev.State))
-				<time class="text-muted-foreground text-xs" datetime={ timefmt.ISO(reviewTime(rev)) }>{ timefmt.Date(reviewTime(rev)) }</time>
+				@fragments.ReviewStateBadge(rev.State)
+				<time class="text-muted-foreground text-xs" datetime={ timefmt.ISO(rev.Date()) }>{ timefmt.Date(rev.Date()) }</time>
 			</p>
-			if rev.Body != "" {
-				<div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85">{ rev.Body }</div>
-			}
-			if len(threads) > 0 {
-				@reviewThreadList(threads, owner, repo, pullNumber)
-			}
-			if rev.State == model.PRReviewDismissed {
-				<p class="mt-1.5 text-[12px] text-muted-foreground">
-					Dismissed by <a href={ templ.SafeURL("/" + rev.DismissedBy) } class="font-medium text-foreground hover:underline">{ rev.DismissedBy }</a>:
-					<span class="text-foreground">{ rev.DismissedReason }</span>
-				</p>
-			}
+			@reviewDetails(rev, threads, owner, repo, pullNumber)
 		</div>
+	}
+}
+
+templ reviewDetails(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
+	if len(threads) > 0 {
+		@reviewThreadList(threads, owner, repo, pullNumber)
+	}
+	if rev.State == model.PRReviewDismissed {
+		<p class="mt-1.5 text-[12px] text-muted-foreground">
+			Dismissed by <a href={ templ.SafeURL("/" + rev.DismissedBy) } class="font-medium text-foreground hover:underline">{ rev.DismissedBy }</a>:
+			<span class="text-foreground">{ rev.DismissedReason }</span>
+		</p>
 	}
 }
 
@@ -417,31 +410,6 @@ func replyCountLabel(n int) string {
 		return "1 reply"
 	}
 	return strconv.Itoa(n) + " replies"
-}
-
-templ reviewStateBadge(state string) {
-	switch state {
-	case "approved":
-		@components.Badge(components.BadgeSuccess) {
-			Approved
-		}
-	case "changes_requested":
-		@components.Badge(components.BadgeDestructive) {
-			Changes requested
-		}
-	case "requested":
-		@components.Badge(components.BadgeNeutral) {
-			Awaiting review
-		}
-	case "dismissed":
-		@components.Badge(components.BadgeNeutral) {
-			Dismissed
-		}
-	default:
-		@components.Badge(components.BadgeNeutral) {
-			Commented
-		}
-	}
 }
 
 // stackEventEntry words the events a Stack makes; repoPath is "/owner/repo".
@@ -642,24 +610,32 @@ func pullEventVerb(t string) string {
 	}
 }
 
-// Exactly one field besides When is set.
+// One field besides When is set, except that a conversation started by the summary of a review that still stands carries
+// that review.
 type prTimelineEvent struct {
-	When    time.Time
-	Comment *view.RenderedComment
-	Review  *model.PullReview
-	Event   *model.PullEvent
+	When         time.Time
+	Conversation *view.PullConversation
+	Review       *model.PullReview
+	Event        *model.PullEvent
 }
 
-func prTimelineEvents(comments []view.RenderedComment, reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
-	events := make([]prTimelineEvent, 0, len(comments)+len(reviews)+len(pullEvents))
-	for i := range comments {
-		events = append(events, prTimelineEvent{When: comments[i].CreatedAt, Comment: &comments[i]})
+func prTimelineEvents(conversations []view.PullConversation, reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
+	events := make([]prTimelineEvent, 0, len(conversations)+len(reviews)+len(pullEvents))
+	summarized := map[int64]bool{}
+	for i := range conversations {
+		c := &conversations[i]
+		ev := prTimelineEvent{When: c.First.CreatedAt, Conversation: c}
+		if r := slices.IndexFunc(reviews, c.First.SummaryOf); r >= 0 {
+			ev.Review = &reviews[r]
+			summarized[ev.Review.ID] = true
+		}
+		events = append(events, ev)
 	}
 	for i := range reviews {
-		if reviews[i].State == model.PRReviewRequested {
+		if reviews[i].State == model.PRReviewRequested || summarized[reviews[i].ID] {
 			continue
 		}
-		events = append(events, prTimelineEvent{When: reviewTime(reviews[i]), Review: &reviews[i]})
+		events = append(events, prTimelineEvent{When: reviews[i].Date(), Review: &reviews[i]})
 	}
 	for i := range pullEvents {
 		events = append(events, prTimelineEvent{When: pullEvents[i].CreatedAt, Event: &pullEvents[i]})
@@ -667,24 +643,6 @@ func prTimelineEvents(comments []view.RenderedComment, reviews []model.PullRevie
 	sort.SliceStable(events, func(i, j int) bool { return events[i].When.Before(events[j].When) })
 	slices.Reverse(events)
 	return events
-}
-
-func reviewTime(rev model.PullReview) time.Time {
-	if rev.SubmittedAt != nil {
-		return *rev.SubmittedAt
-	}
-	return rev.CreatedAt
-}
-
-func reviewTimelineVariant(state model.PRReviewState) components.TimelineVariant {
-	switch state {
-	case model.PRReviewApproved:
-		return components.TimelineSuccess
-	case model.PRReviewChangesRequested:
-		return components.TimelineWarning
-	default:
-		return components.TimelineDefault
-	}
 }
 
 func reviewersList(reviews []model.PullReview) []model.PullReview {
@@ -754,12 +712,12 @@ func reviewThreadsLabel(threads []view.ReviewThreadItem) string {
 
 func lastComment(data view.PullDetailData) (name string, at time.Time) {
 	for _, c := range data.Comments {
-		if c.CreatedAt.After(at) {
+		if c.DeletedAt == nil && c.CreatedAt.After(at) {
 			name, at = c.AuthorName, c.CreatedAt
 		}
 	}
 	for _, r := range submittedReviews(data.Reviews) {
-		if t := reviewTime(r); t.After(at) {
+		if t := r.Date(); t.After(at) {
 			name, at = r.AuthorName, t
 		}
 	}

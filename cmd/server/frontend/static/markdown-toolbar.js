@@ -30,3 +30,12 @@
     if (menu) menu.hidePopover();
   }, true);
 })();
+
+// Quotes text below what the field already holds, so a draft is kept.
+window.czQuoteReply = function (field, text) {
+  if (text.trim()) {
+    field.value += (field.value ? '\n\n' : '') + text.trim().replace(/^/gm, '> ') + '\n\n';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  field.focus();
+};

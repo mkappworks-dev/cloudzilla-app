@@ -180,10 +180,23 @@ func TestLineThread_DeleteAsksNamingTheFileAndLine(t *testing.T) {
 	d := threadData(c)
 	d.ViewerID = 7
 	out := renderLineThread(t, d)
-	for _, want := range []string{`hx-confirm="yumi&#39;s comment on a.go:3 is removed for everyone. Its replies stay."`, `data-confirm-title="Delete this comment?"`, `data-confirm-danger`, `hx-delete="/api/repos/o/r/pulls/3/line_comments/4"`} {
+	for _, want := range []string{`hx-confirm="yumi’s comment on a.go:3 is removed for everyone. It is the only one, so the conversation goes with it."`, `data-confirm-title="Delete this comment?"`, `data-confirm-danger`, `hx-delete="/api/repos/o/r/pulls/3/line_comments/4"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
+	}
+}
+
+func TestLineThread_QuoteReplyLeavesTheSuggestionOut(t *testing.T) {
+	c := view.RenderedLineComment{PullLineComment: model.PullLineComment{ID: 4, AuthorID: 7, AuthorName: "yumi",
+		Body: "Clearer name?\n\n```suggestion\nretryDelay\n```", IsSuggestion: true}}
+	d := threadData(c)
+	if out := renderLineThread(t, d); strings.Contains(out, "Quote reply") {
+		t.Error("a viewer who can't reply is offered Quote reply")
+	}
+	d.CanReply = true
+	if out := renderLineThread(t, d); !strings.Contains(out, `data-quote="Clearer name?"`) {
+		t.Errorf("want the comment quoted without its suggestion, in %s", out)
 	}
 }
 

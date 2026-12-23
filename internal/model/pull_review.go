@@ -30,6 +30,14 @@ type PullReview struct {
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
 }
 
+// Date is when the review was submitted; rows from before that was recorded have only their creation.
+func (r PullReview) Date() time.Time {
+	if r.SubmittedAt != nil {
+		return *r.SubmittedAt
+	}
+	return r.CreatedAt
+}
+
 type PullTeamReview struct {
 	TeamID    int64     `json:"team_id"`
 	Slug      string    `json:"slug"`

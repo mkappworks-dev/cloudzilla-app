@@ -1,0 +1,285 @@
+package fragments
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+// The children go below the conversation, outside the part a reply or an edit swaps.
+templ ConversationItem(c view.PullConversation) {
+	<li id={ c.ItemDOMID() } class="text-[13px] text-muted-foreground">
+		if c.First.IsReviewSummary() {
+			@ReviewTimelineIcon(c.First.ReviewState)
+		} else {
+			@components.TimelineIcon(components.TimelineDefault) {
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+			}
+		}
+		<div class="flex-1 min-w-0">
+			@Conversation(c)
+			{ children... }
+		</div>
+	</li>
+}
+
+templ Conversation(c view.PullConversation) {
+	{{ replyID := c.DOMID() + "-reply" }}
+	{{ barID := c.DOMID() + "-bar" }}
+	{{ canResolve := c.CanResolve(c.First.AuthorID) }}
+	<article id={ c.DOMID() } data-activity-comment aria-label={ conversationLabel(c) } x-data="{ replying: false }" class="rounded-md border border-border bg-card">
+		if c.First.IsReviewSummary() {
+			<header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-2.5">
+				<h3 class="text-[13px] font-medium text-foreground">Review summary</h3>
+				@ReviewStateBadge(c.First.ReviewState)
+			</header>
+		}
+		if c.Resolved() {
+			<p class="flex items-center gap-1.5 border-b border-border bg-success/10 px-4 py-1.5 text-[12px] text-success">
+				@resolveIcon()
+				Resolved by { c.First.ResolvedByName }
+			</p>
+		}
+		<ul aria-label="Comments" class="wrap-lines flex flex-col gap-5 px-4 py-4">
+			for i, m := range c.Comments() {
+				@conversationComment(c, m, i == 0, replyID)
+			}
+		</ul>
+		if c.SignedIn() {
+			<form
+				x-show="replying"
+				x-cloak
+				hx-post={ c.APIBase() + "/comments" }
+				hx-target={ "#" + c.DOMID() }
+				hx-swap="outerHTML"
+				data-focus-after={ "#" + barID }
+				x-on:md-draft-restored="replying = true"
+				class="border-t border-border px-4 py-3"
+			>
+				<input type="hidden" name="parent_id" value={ strconv.FormatInt(c.First.ID, 10) }/>
+				@commentBox(commentBoxData{Title: "Reply", Username: c.Username, ID: replyID, Placeholder: "Reply…"}) {
+					@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
+						Cancel
+					}
+					if canResolve && !c.Resolved() {
+						@replyAndResolveButton()
+					}
+					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+						Reply
+					}
+				}
+			</form>
+			<div x-show="!replying" class="js-only flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+				<span class="flex shrink-0 max-sm:hidden">
+					@components.Avatar(c.Username, components.AvatarSizeSM, "")
+				</span>
+				@replyBar(barID, replyID)
+				if canResolve {
+					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+						"type":      "button",
+						"id":        c.DOMID() + "-resolve",
+						"hx-post":   c.APIBase() + "/comments/" + strconv.FormatInt(c.First.ID, 10) + "/" + resolveVerb(c.Resolved()),
+						"hx-target": "#" + c.DOMID(),
+						"hx-swap":   "outerHTML",
+					}) {
+						@resolveIcon()
+						if c.Resolved() {
+							Unresolve
+						} else {
+							Resolve
+						}
+					}
+				}
+			</div>
+		}
+	</article>
+}
+
+templ resolveIcon() {
+	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
+}
+
+templ replyAndResolveButton() {
+	@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "resolve", "value": "true"}) {
+		Reply and resolve
+	}
+}
+
+func resolveVerb(resolved bool) string {
+	if resolved {
+		return "unresolve"
+	}
+	return "resolve"
+}
+
+func conversationLabel(c view.PullConversation) string {
+	if c.First.IsReviewSummary() {
+		return "Review summary by " + c.First.AuthorName
+	}
+	return "Conversation started by " + c.First.AuthorName
+}
+
+templ replyBar(id, editorID string) {
+	<button type="button" id={ id } x-on:click={ "replying = true; $nextTick(() => document.getElementById('" + editorID + "').focus())" } class="js-only h-9 min-w-0 flex-1 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
+}
+
+templ conversationComment(c view.PullConversation, m view.RenderedComment, first bool, replyID string) {
+	{{ id := strconv.FormatInt(m.ID, 10) }}
+	<li id={ "comment-" + id } x-data="{ editing: false }" class="relative flex items-start gap-2.5 not-last:before:absolute not-last:before:left-3 not-last:before:top-8 not-last:before:-bottom-5 not-last:before:w-px not-last:before:bg-border">
+		<span class="mt-0.5 flex shrink-0">
+			@components.Avatar(m.AuthorName, components.AvatarSizeSM, "")
+		</span>
+		<div class="min-w-0 flex-1">
+			@commentByline(m.AuthorName, m.CreatedAt)
+			if m.DeletedAt != nil {
+				<p class="mt-0.5 text-[13px] italic text-muted-foreground">This comment was deleted.</p>
+			} else {
+				if c.Wrote(m.AuthorID) {
+					<form
+						x-show="editing"
+						x-cloak
+						hx-patch={ c.APIBase() + "/comments/" + id }
+						hx-target={ "#" + c.DOMID() }
+						hx-swap="outerHTML"
+						x-on:md-draft-restored="editing = true"
+						class="mt-2"
+					>
+						@editCommentBox("comment-edit-"+id, c.Username, m.Body)
+					</form>
+				}
+				<div x-show="!editing" class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">
+					@templ.Raw(m.BodyHTML)
+				</div>
+			}
+		</div>
+		if m.DeletedAt == nil {
+			@commentActions(conversationCommentActions(c, m, first, replyID))
+		}
+	</li>
+}
+
+func conversationCommentActions(c view.PullConversation, m view.RenderedComment, first bool, replyID string) commentActionsData {
+	id := strconv.FormatInt(m.ID, 10)
+	a := commentActionsData{Link: "#comment-" + id}
+	if c.SignedIn() {
+		a.ReplyID, a.Quote = replyID, m.Body
+	}
+	if c.Wrote(m.AuthorID) {
+		a.EditID = "comment-edit-" + id
+	}
+	if c.CanDelete(m.AuthorID) && !m.IsReviewSummary() {
+		others := len(c.Replies)
+		if !first && c.First.DeletedAt != nil {
+			others--
+		}
+		a.Delete = templ.Attributes{
+			"hx-delete":  c.APIBase() + "/comments/" + id,
+			"hx-target":  "#" + c.DOMID(),
+			"hx-swap":    "outerHTML",
+			"hx-confirm": view.DeleteCommentNote(m.AuthorName, "", first, others),
+		}
+	}
+	return a
+}
+
+type commentBoxData struct {
+	Title       string
+	Username    string
+	ID          string
+	Body        string
+	Placeholder string
+}
+
+// The children are its buttons. It is not itself a form, so that a form can hold other fields beside it.
+templ commentBox(d commentBoxData) {
+	<div class="overflow-hidden rounded-md border border-border bg-card">
+		<header class="flex items-center gap-2 border-b border-border px-3 py-2">
+			@components.Avatar(d.Username, components.AvatarSizeSM, "")
+			<span class="text-[13px] font-medium text-foreground">{ d.Title }</span>
+		</header>
+		@components.MarkdownEditor(d.ID, "body", d.Body, d.Placeholder, 4)
+		@components.CommentEditorActions() {
+			{ children... }
+		}
+	</div>
+}
+
+templ editCommentBox(id, username, body string) {
+	@commentBox(commentBoxData{Title: "Edit comment", Username: username, ID: id, Body: body, Placeholder: "Edit comment"}) {
+		@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "editing = false"}) {
+			Cancel
+		}
+		@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+			Save
+		}
+	}
+}
+
+// commentActionsData is the "⋯" menu of a comment. It sits in the scopes of its comment (editing) and its conversation
+// (replying).
+type commentActionsData struct {
+	// EditID and ReplyID are the text fields that Edit and Quote reply open; empty leaves the action out.
+	EditID  string
+	ReplyID string
+	Quote   string
+	// Link is relative to the page.
+	Link   string
+	Delete templ.Attributes
+}
+
+templ commentActions(d commentActionsData) {
+	<div class="js-only shrink-0">
+		@components.DropdownMenu() {
+			@components.DropdownMenuTrigger(templ.Attributes{
+				"aria-label": "Comment actions",
+				"class":      "inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
+			}) {
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+			}
+			@components.DropdownMenuContent(components.DropdownAlignEnd) {
+				if d.EditID != "" {
+					@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": "editing = true; $nextTick(() => document.getElementById('" + d.EditID + "').focus())"}) {
+						Edit
+					}
+				}
+				if d.ReplyID != "" {
+					@components.DropdownMenuItem(templ.Attributes{"data-quote": d.Quote, "x-on:click.stop": "replying = true; $nextTick(() => czQuoteReply(document.getElementById('" + d.ReplyID + "'), $el.dataset.quote))"}) {
+						Quote reply
+					}
+				}
+				@components.DropdownMenuItem(templ.Attributes{"data-link": d.Link, "x-on:click.stop": "czCopy(new URL($el.dataset.link, location.href).href).then(ok => { if (ok) document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })) })"}) {
+					Copy link
+				}
+				if d.Delete != nil {
+					@components.DropdownMenuSeparator()
+					@components.DropdownMenuItem(deleteCommentAttrs(d.Delete)) {
+						Delete comment…
+					}
+				}
+			}
+		}
+	</div>
+}
+
+func deleteCommentAttrs(attrs templ.Attributes) templ.Attributes {
+	out := templ.Attributes{
+		"class":               "text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
+		"data-confirm-title":  "Delete this comment?",
+		"data-confirm-label":  "Delete comment",
+		"data-confirm-danger": "true",
+	}
+	for k, v := range attrs {
+		out[k] = v
+	}
+	return out
+}
+
+templ commentByline(author string, at time.Time) {
+	<p class="flex flex-wrap items-center gap-x-2 text-xs">
+		<a href={ templ.SafeURL("/" + author) } class="font-semibold text-foreground hover:underline">{ author }</a>
+		<time class="text-muted-foreground" datetime={ timefmt.ISO(at) } title={ timefmt.DateTime(at) }>{ timefmt.Date(at) }</time>
+	</p>
+}

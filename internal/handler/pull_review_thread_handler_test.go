@@ -156,3 +156,33 @@ func TestDeleteLineComment_HTMXAnswersWithTheThreadOrNothingWhenItIsGone(t *test
 		t.Errorf("deleting the last comment: want 200 and an empty body, got %d %q", rr.Code, rr.Body.String())
 	}
 }
+
+func TestCreateLineComment_ReplyAndResolve(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	api := newAPIRouter(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	seedOpenPull(t, db, repo)
+	starter, bystander := seedSignedInUser(t, db), seedSignedInUser(t, db)
+	thread := postComment(t, api, repo, starter.token, `{"path":"a.txt","line":1,"body":"nit"}`, http.StatusCreated).ThreadID
+	id := strconv.FormatInt(thread, 10)
+	state := func() (comments int, resolved bool) {
+		t.Helper()
+		err := db.QueryRow(`SELECT (SELECT COUNT(*) FROM pull_line_comments WHERE thread_id = t.id), resolved_at IS NOT NULL FROM pull_review_threads t WHERE id = $1`, thread).Scan(&comments, &resolved)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return comments, resolved
+	}
+
+	postComment(t, api, repo, bystander.token, `{"thread_id":`+id+`,"body":"done","resolve":true}`, http.StatusForbidden)
+	postComment(t, api, repo, repo.owner.token, `{"thread_id":`+id+`,"body":"done","resolve":true,"pending":true}`, http.StatusUnprocessableEntity)
+	postComment(t, api, repo, repo.owner.token, `{"path":"a.txt","line":1,"body":"done","resolve":true}`, http.StatusUnprocessableEntity)
+	if n, resolved := state(); n != 1 || resolved {
+		t.Fatalf("refused requests left %d comments, resolved %v", n, resolved)
+	}
+
+	postComment(t, api, repo, starter.token, `{"thread_id":`+id+`,"body":"done","resolve":true}`, http.StatusCreated)
+	if n, resolved := state(); n != 2 || !resolved {
+		t.Errorf("%d comments, resolved %v; want 2, resolved", n, resolved)
+	}
+}

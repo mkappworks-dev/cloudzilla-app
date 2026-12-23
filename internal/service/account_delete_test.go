@@ -310,6 +310,10 @@ func TestUserService_DeleteUser_HandsContentInOthersReposToTheGhost(t *testing.T
 		{"comments", "author_id", "author_name", env.insertID(t,
 			`INSERT INTO comments (repo_id, issue_id, author_id, author_name, body) VALUES ($1, $2, $3, $4, 'me too') RETURNING id`,
 			repoID, issueID, userID, user)},
+		{"comments", "resolved_by_id", "resolved_by_name", env.insertID(t,
+			`INSERT INTO comments (repo_id, pull_id, author_id, author_name, body, resolved_by_id, resolved_by_name, resolved_at)
+			 VALUES ($1, $2, $3, 'other', 'done?', $4, $5, NOW()) RETURNING id`,
+			repoID, pullID, otherID, userID, user)},
 		{"notifications", "actor_id", "actor_name", env.insertID(t,
 			`INSERT INTO notifications (user_id, actor_id, actor_name, type, repo_id, subject_id) VALUES ($1, $2, $3, 'issue_comment', $4, 1) RETURNING id`,
 			otherID, userID, user, repoID)},
