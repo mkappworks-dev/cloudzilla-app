@@ -74,6 +74,28 @@ func (s *StackService) Restack(ctx context.Context, repo *model.Repository, acto
 	return nil
 }
 
+// RestackRetry is what restacking a pull request that needs it would meet now.
+type RestackRetry struct {
+	// From is the commit its own commits start after, and Head its branch. Both are empty when a branch is gone.
+	From, Head string
+	// Fails means the commits themselves are in the way. A branch rule or a read-only repository isn't tried.
+	Fails bool
+}
+
+func (s *StackService) RetryRestack(ctx context.Context, repo *model.Repository, pr *model.PullRequest) (RestackRetry, error) {
+	tip, head := s.branchTip(ctx, repo, pr.BaseBranch), s.branchTip(ctx, repo, pr.HeadBranch)
+	if tip.IsZero() || head.IsZero() {
+		return RestackRetry{}, nil
+	}
+	from, err := s.code.TryRestack(ctx, repo.OwnerName, repo.Name, plumbing.NewHash(pr.StackBaseSHA), tip, head)
+	var conflict *ConflictError
+	fails := errors.As(err, &conflict) || errors.Is(err, ErrRebaseMergeCommit)
+	if err != nil && !fails {
+		return RestackRetry{}, err
+	}
+	return RestackRetry{From: from.String(), Head: head.String(), Fails: fails}, nil
+}
+
 func (s *StackService) branchTip(ctx context.Context, repo *model.Repository, branch string) plumbing.Hash {
 	return plumbing.NewHash(s.code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(branch)))
 }

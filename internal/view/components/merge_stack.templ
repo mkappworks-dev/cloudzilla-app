@@ -1,6 +1,9 @@
 package components
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // MergeStack is the merge box's view of the Stack its pull request is in; the zero value is no Stack.
 type MergeStack struct {
@@ -127,11 +130,51 @@ templ needsRestackRow(d MergeabilityBoxData) {
 				<span class="font-medium">Needs restack</span>
 				· This branch couldn't be replayed onto <span class="font-mono">{ d.RestackOnto }</span>: { d.RestackReason }.
 			</p>
-			@stackSyncCommand("Resolve it locally:")
+			@stackSyncCommand("Resolve it on your machine and push:")
+			if d.CanWrite && d.RestackFrom != "" {
+				@restackWithGit(d)
+			}
 		</div>
-		@restackButton(d, "Try again")
+		if !d.RestackWouldFail {
+			@restackButton(d, "Try again")
+		}
 	</li>
 }
+
+templ restackWithGit(d MergeabilityBoxData) {
+	<details class="mt-2">
+		<summary class="cursor-pointer text-[12px] text-muted-foreground hover:text-foreground">Use git without cz</summary>
+		<ol class="mt-2 flex flex-col gap-3">
+			@conflictStep(1) {
+				@CommandCard("restack-rebase-commands", "Rebase onto "+d.RestackOnto, "Copy rebase commands", restackRebaseCommands(d))
+			}
+			@conflictStep(2) {
+				<p class="text-[12px]">At each conflict, fix the files, <code class="font-mono">git add</code> them and run <code class="font-mono">git rebase --continue</code>.</p>
+			}
+			@conflictStep(3) {
+				@CommandCard("restack-push-commands", "Push the rebased branch", "Copy push command", restackPushCommand(d))
+			}
+		</ol>
+	</details>
+}
+
+// A plain rebase would replay the old commits of a pull request below that was squash-merged or closed; --onto leaves
+// them out. The fast-forward stops a local branch that the server has since restacked from being rebased and pushed.
+func restackRebaseCommands(d MergeabilityBoxData) string {
+	return strings.Join([]string{
+		"git fetch origin",
+		"git switch " + shellArg(d.HeadBranch),
+		"git merge --ff-only " + shellArg("origin/"+d.HeadBranch) + " && git rebase --onto " + shellArg("origin/"+d.RestackOnto) + " " + commandSHA(d.RestackFrom),
+	}, "\n")
+}
+
+// --force-if-includes refuses a branch that was only just checked out, so the lease names the commit instead.
+func restackPushCommand(d MergeabilityBoxData) string {
+	return "git push " + shellArg("--force-with-lease="+d.HeadBranch+":"+commandSHA(d.RestackHead)) + " origin " + shellArg(d.HeadBranch)
+}
+
+// commandSHA is long enough that git won't call it ambiguous.
+func commandSHA(sha string) string { return sha[:min(12, len(sha))] }
 
 templ stackSyncCommand(lead string) {
 	<p class="mt-1 text-[12px] text-muted-foreground">{ lead }</p>

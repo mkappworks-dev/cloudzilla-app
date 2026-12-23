@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -125,9 +126,49 @@ func TestRestackButton_SwapsTheMergeBox(t *testing.T) {
 		if rr.Code != http.StatusOK || !strings.HasPrefix(rr.Body.String(), box) {
 			t.Fatalf("got %d, body %.80s; want the box", rr.Code, rr.Body)
 		}
-		wantOn(t, "the box", rr.Body.String(), `data-merge-note="needs-restack"`, "conflict in b.txt", "cz stack sync", "Try again")
+		wantOn(t, "the box", rr.Body.String(), `data-merge-note="needs-restack"`, "conflict in b.txt", "cz stack sync", "git merge --ff-only origin/b")
+		wantNotOn(t, "the box", rr.Body.String(), "Try again")
 		wantOn(t, "the one above", f.page(t, "/pulls/3"), "merges together with #2", "Needs restack")
 	})
+}
+
+func TestNeedsRestack_OffersARetryOnlyWhenItCouldWork(t *testing.T) {
+	f := newStackFixture(t)
+	old := branchHash(t, f.git, "a").String()
+	if err := f.code.CreateBranch(context.Background(), f.owner.name, f.name, "a-old", "a"); err != nil {
+		t.Fatal(err)
+	}
+	f.commit(t, "a", "b.txt", "clash\n")
+	if code, _ := f.restack(2); code != http.StatusUnprocessableEntity {
+		t.Fatalf("restack: %d, want 422", code)
+	}
+	objects := countObjects(t, f)
+	html := f.page(t, "/pulls/2")
+	wantNotOn(t, "still conflicting", html, "Try again")
+	wantOn(t, "still conflicting", html, " --onto origin/a "+old[:12], "--force-with-lease=b:"+branchHash(t, f.git, "b").String()[:12]+" origin b")
+	if n := countObjects(t, f); n != objects {
+		t.Errorf("viewing the page wrote %d objects", n-objects)
+	}
+
+	f.reset(t, "a", "a-old")
+	f.commit(t, "a", "elsewhere.txt", "a\n")
+	wantOn(t, "conflict gone", f.page(t, "/pulls/2"), "Needs restack", "Try again")
+	if code, body := f.restack(2); code != http.StatusOK {
+		t.Errorf("retry: %d %s, want 200", code, body)
+	}
+}
+
+func countObjects(t *testing.T, f *stackFixture) int {
+	t.Helper()
+	it, err := f.git.Storer.IterEncodedObjects(plumbing.AnyObject)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	if err := it.ForEach(func(plumbing.EncodedObject) error { n++; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	return n
 }
 
 func TestPullPage_ParentRewritten(t *testing.T) {

@@ -13,6 +13,8 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/storage/memory"
+	"github.com/go-git/go-git/v5/storage/transactional"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
@@ -277,6 +279,37 @@ func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch
 	}
 	out.New, out.SameDiff = next, before == after
 	return out, nil
+}
+
+// TryRestack reports whether RestackBranch would fail on the commits themselves, with its error, and where the branch's
+// own commits start. It writes to memory only, so a page can ask on every view.
+func (s *CodeService) TryRestack(ctx context.Context, owner, repoName string, recorded, tip, head plumbing.Hash) (plumbing.Hash, error) {
+	onDisk, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	repo, err := gogit.Open(transactional.NewStorage(onDisk.Storer, memory.NewStorage()), nil)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	tipCommit, err := repo.CommitObject(tip)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	headCommit, err := repo.CommitObject(head)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	from, err := stackBoundary(repo, recorded, tipCommit, headCommit)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	commits, err := commitRange(repo, from.Hash, head)
+	if err != nil {
+		return from.Hash, err
+	}
+	_, err = s.replay(ctx, repo, tipCommit, commits, func(*object.Commit) bool { return false })
+	return from.Hash, err
 }
 
 // diffFingerprint identifies the change between two commits by the path, mode and content each touched file had before

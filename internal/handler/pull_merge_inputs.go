@@ -269,6 +269,13 @@ func (h *Handler) mergeBox(ctx context.Context, repo *model.Repository, pull *mo
 		slog.Warn("merge box: "+msg, "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
 	}
 	box := h.loadMergeInputs(ctx, repo, owner, repoName, pull, st, canWrite, canManage)
+	if pull.NeedsRestack {
+		retry, err := h.Services.Stack.RetryRestack(ctx, repo, pull)
+		if err != nil {
+			warn("trying the restack failed; offering it anyway", err)
+		}
+		box.RestackFrom, box.RestackHead, box.RestackWouldFail = retry.From, retry.Head, retry.Fails
+	}
 	box.NoChecks = len(headStatuses) == 0 && box.RequiredChecks == 0
 	if required, err := h.Services.CommitStatus.RequiredContexts(ctx, repo.ID, box.BaseBranch); err != nil {
 		warn("required checks lookup failed; it won't state the other checks", err)

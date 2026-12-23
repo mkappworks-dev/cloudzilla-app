@@ -75,6 +75,10 @@ type MergeabilityBoxData struct {
 	NeedsRestack  bool
 	RestackReason string
 	RestackOnto   string
+	// RestackFrom is the commit the branch's own commits start after and RestackHead its tip, or both are empty.
+	RestackFrom, RestackHead string
+	// RestackWouldFail means trying again stops at the same commits, so the button would only repeat the refusal.
+	RestackWouldFail bool
 	// CanRestack is whether the viewer may have the server restack the branch.
 	CanRestack bool
 

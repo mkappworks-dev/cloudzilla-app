@@ -70,6 +70,10 @@ never stored. `POST …/pulls/{n}/restack` brings it and what is above it up to 
 way: it has Update branch, which every other member refuses. The web conflict resolver is off above the Bottom too,
 because both would merge into a branch that is meant to be replayed; the merge box points to `cz stack sync`.
 
+On a pull request that needs a restack, the merge box gives `cz stack sync` and the same rebase in plain git. It offers
+Try again only when the restack could work now: `StackService.RetryRestack` replays the commits in memory on each view,
+and a conflict or a merge commit hides the button.
+
 ## Merge box
 
 It lists the members that would merge, lowest first, each with its own blockers (`mergeStackRow`), and a conflict with
