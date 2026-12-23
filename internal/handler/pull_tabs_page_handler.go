@@ -405,16 +405,15 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 		}
 	}
 	if own&convBadge == 0 {
-		if comments, err := h.Services.Comment.ListByPull(ctx, pull.ID); err == nil {
-			c.ConvCount += len(comments)
-		} else {
+		comments, err := h.Services.Comment.ListByPull(ctx, pull.ID)
+		if err != nil {
 			logFail("comment list", err)
 		}
-		if reviews, err := h.Services.PullReview.ListByPull(ctx, owner, repoName, pull.Number); err == nil {
-			c.ConvCount += submittedReviewCount(reviews)
-		} else {
+		reviews, err := h.Services.PullReview.ListByPull(ctx, owner, repoName, pull.Number)
+		if err != nil {
 			logFail("review list", err)
 		}
+		c.ConvCount = conversationCount(comments, reviews)
 	}
 	return c
 }
@@ -436,10 +435,16 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 	return len(statuses), passed
 }
 
-func submittedReviewCount(reviews []model.PullReview) int {
+// A review whose summary is among the comments counts through it.
+func conversationCount(comments []model.Comment, reviews []model.PullReview) int {
 	n := 0
+	for _, c := range comments {
+		if c.DeletedAt == nil {
+			n++
+		}
+	}
 	for _, rv := range reviews {
-		if rv.State != model.PRReviewRequested {
+		if rv.State != model.PRReviewRequested && !slices.ContainsFunc(comments, func(c model.Comment) bool { return c.SummaryOf(rv) }) {
 			n++
 		}
 	}

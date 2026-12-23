@@ -12,6 +12,8 @@ import (
 
 var ErrCommentNotFound = errors.New("comment not found")
 
+var ErrReviewSummaryKept = errors.New("a review summary can be edited but not deleted")
+
 type CommentService struct {
 	comments *store.CommentStore
 	mentions *store.MentionStore
@@ -142,11 +144,17 @@ func (s *CommentService) ListByPull(ctx context.Context, pullID int64) ([]model.
 
 // The caller verifies the user may delete it.
 func (s *CommentService) Delete(ctx context.Context, id int64) (conversationGone bool, err error) {
-	gone, err := s.comments.Delete(ctx, id)
+	c, err := s.comments.GetByID(ctx, id)
+	if err == nil {
+		if c.IsReviewSummary() {
+			return false, ErrReviewSummaryKept
+		}
+		conversationGone, err = s.comments.Delete(ctx, id)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, ErrCommentNotFound
 	}
-	return gone, err
+	return conversationGone, err
 }
 
 func (s *CommentService) ListConversationsByPull(ctx context.Context, pullID int64) ([]model.Comment, error) {

@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 08
 
 Spec: [../spec.md](../spec.md).
@@ -24,8 +24,8 @@ When someone reviews twice, both summaries stay, each with its verdict and its r
 
 ## Acceptance criteria
 
-- [ ] Approving after requesting changes shows both summaries with their own verdicts, and replies to the first are
+- [x] Approving after requesting changes shows both summaries with their own verdicts, and replies to the first are
       still there
-- [ ] A review without a summary adds no comment
-- [ ] The migration is tested on approved, dismissed and empty reviews, and when run twice
-- [ ] `docs/pr-merge.md` explains why a summary is stored twice
+- [x] A review without a summary adds no comment
+- [x] The migration is tested on approved, dismissed and empty reviews, and when run twice
+- [x] `docs/pr-merge.md` explains why a summary is stored twice

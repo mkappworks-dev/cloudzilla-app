@@ -154,10 +154,8 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		}
 	}
 	addParticipant(firstNonEmpty(authorUsername, pull.AuthorName))
-	liveComments := 0
 	for _, c := range rawComments {
 		if c.DeletedAt == nil {
-			liveComments++
 			addParticipant(c.AuthorName)
 		}
 	}
@@ -203,7 +201,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, convBadge|checksBadge)
-	chromeCounts.ConvCount = liveComments + submittedReviewCount(reviews)
+	chromeCounts.ConvCount = conversationCount(rawComments, reviews)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull)

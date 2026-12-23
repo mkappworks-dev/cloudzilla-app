@@ -203,6 +203,7 @@ func (s *ExportStore) EachIssue(ctx context.Context, userID int64, fn func(Expor
 		}, fn)
 }
 
+// The summary of a standing review is left out: EachReview exports it.
 func (s *ExportStore) EachComment(ctx context.Context, userID int64, fn func(ExportComment) error) error {
 	return eachRow(ctx, s.db,
 		`SELECT r.owner_name || '/' || r.name,
@@ -212,7 +213,8 @@ func (s *ExportStore) EachComment(ctx context.Context, userID int64, fn func(Exp
 		   JOIN repositories r ON r.id = c.repo_id
 		   LEFT JOIN issues i ON i.id = c.issue_id
 		   LEFT JOIN pull_requests p ON p.id = c.pull_id
-		  WHERE c.author_id = $1 AND c.deleted_at IS NULL AND r.deleted_at IS NULL ORDER BY c.id`, []any{userID},
+		  WHERE c.author_id = $1 AND c.deleted_at IS NULL AND r.deleted_at IS NULL
+		    AND NOT EXISTS (SELECT 1 FROM pull_reviews v WHERE `+sameSummary+`) ORDER BY c.id`, []any{userID},
 		func(r *sql.Rows) (ExportComment, error) {
 			var v ExportComment
 			return v, r.Scan(&v.Repository, &v.On, &v.Number, &v.Body, &v.CreatedAt, &v.UpdatedAt)

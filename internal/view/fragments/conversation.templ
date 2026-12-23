@@ -9,13 +9,19 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
+// The children go below the conversation, outside the part a reply or an edit swaps.
 templ ConversationItem(c view.PullConversation) {
 	<li id={ c.ItemDOMID() } class="text-[13px] text-muted-foreground">
-		@components.TimelineIcon(components.TimelineDefault) {
-			<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+		if c.First.IsReviewSummary() {
+			@ReviewTimelineIcon(c.First.ReviewState)
+		} else {
+			@components.TimelineIcon(components.TimelineDefault) {
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+			}
 		}
 		<div class="flex-1 min-w-0">
 			@Conversation(c)
+			{ children... }
 		</div>
 	</li>
 }
@@ -23,7 +29,13 @@ templ ConversationItem(c view.PullConversation) {
 templ Conversation(c view.PullConversation) {
 	{{ replyID := c.DOMID() + "-reply" }}
 	{{ barID := c.DOMID() + "-bar" }}
-	<article id={ c.DOMID() } data-activity-comment aria-label={ "Conversation started by " + c.First.AuthorName } x-data="{ replying: false }" class="rounded-md border border-border bg-card">
+	<article id={ c.DOMID() } data-activity-comment aria-label={ conversationLabel(c) } x-data="{ replying: false }" class="rounded-md border border-border bg-card">
+		if c.First.IsReviewSummary() {
+			<header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-2.5">
+				<h3 class="text-[13px] font-medium text-foreground">Review summary</h3>
+				@ReviewStateBadge(c.First.ReviewState)
+			</header>
+		}
 		<ul aria-label="Comments" class="wrap-lines flex flex-col gap-5 px-4 py-4">
 			for i, m := range c.Comments() {
 				@conversationComment(c, m, i == 0, replyID)
@@ -58,6 +70,13 @@ templ Conversation(c view.PullConversation) {
 			</div>
 		}
 	</article>
+}
+
+func conversationLabel(c view.PullConversation) string {
+	if c.First.IsReviewSummary() {
+		return "Review summary by " + c.First.AuthorName
+	}
+	return "Conversation started by " + c.First.AuthorName
 }
 
 templ replyBar(id, editorID string) {
@@ -108,7 +127,7 @@ func conversationCommentActions(c view.PullConversation, m view.RenderedComment,
 	if c.Wrote(m.AuthorID) {
 		a.EditID = "comment-edit-" + id
 	}
-	if c.CanDelete(m.AuthorID) {
+	if c.CanDelete(m.AuthorID) && !m.IsReviewSummary() {
 		others := len(c.Replies)
 		if !first && c.First.DeletedAt != nil {
 			others--

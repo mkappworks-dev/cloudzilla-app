@@ -39,6 +39,7 @@ type PullReviewService struct {
 	notifs      *NotificationService
 	webhooks    *WebhookService
 	teams       *store.TeamStore
+	comments    *CommentService
 }
 
 func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore, repos *store.RepoStore, protections *store.BranchProtectionStore) *PullReviewService {
@@ -52,6 +53,11 @@ func (s *PullReviewService) WithThreadSubscriptions(t threadAutoSubscriber) *Pul
 
 func (s *PullReviewService) WithTeams(t *store.TeamStore) *PullReviewService {
 	s.teams = t
+	return s
+}
+
+func (s *PullReviewService) WithComments(c *CommentService) *PullReviewService {
+	s.comments = c
 	return s
 }
 
@@ -95,7 +101,7 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		CommitSHA:  cmp.Or(seenSHA, pr.HeadSHA),
 	}
 	// A Comment's summary is optional only when there are pending comments to publish, which Submit checks under lock.
-	published, err := s.reviews.Submit(ctx, r)
+	published, summary, err := s.reviews.Submit(ctx, r)
 	if errors.Is(err, store.ErrEmptyReview) {
 		return nil, ErrReviewBodyRequired
 	} else if err != nil {
@@ -104,6 +110,11 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 	autoSubscribe(ctx, s.threads, reviewerID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReview)
 	if s.notifs != nil {
 		s.notifs.NotifyPRReview(context.WithoutCancel(ctx), *repo, *pr, reviewerID, reviewerName)
+	}
+	// A Comment that leaves a standing verdict in place is an ordinary comment to its readers, so its mentions count; a
+	// verdict's do not.
+	if summary != nil && r.State != summary.ReviewState && s.comments != nil {
+		s.comments.processMentions(ctx, *repo, summary, pr.Number, reviewerID, reviewerName)
 	}
 	if s.webhooks != nil {
 		s.webhooks.Dispatch(repo.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))

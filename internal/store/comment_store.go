@@ -19,13 +19,13 @@ var ErrCommentParentGone = errors.New("the comment replied to no longer exists")
 
 // author is the expression for the author's name: the stored copy, or the joined user's current one.
 func commentColumns(author string) string {
-	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at`
+	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.review_id, c.review_state, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at`
 }
 
 var commentSelect = `SELECT ` + commentColumns("u.username") + ` FROM comments c JOIN users u ON c.author_id = u.id `
 
 func scanComment(row rowScanner, c *model.Comment) error {
-	return row.Scan(&c.ID, &c.RepoID, &c.IssueID, &c.PullID, &c.ParentID, &c.AuthorID, &c.AuthorName, &c.Body, &c.DeletedAt, &c.CreatedAt, &c.UpdatedAt)
+	return row.Scan(&c.ID, &c.RepoID, &c.IssueID, &c.PullID, &c.ParentID, &c.ReviewID, &c.ReviewState, &c.AuthorID, &c.AuthorName, &c.Body, &c.DeletedAt, &c.CreatedAt, &c.UpdatedAt)
 }
 
 func (s *CommentStore) Create(ctx context.Context, c *model.Comment) error {
@@ -71,10 +71,33 @@ func (s *CommentStore) GetConversation(ctx context.Context, id int64) (*model.Co
 	return &c, nil
 }
 
+// createReviewSummary runs in the transaction that submits the review, so its created_at equals the submitted_at that
+// NOW() gives a review recorded there. sameSummary relies on it.
+func createReviewSummary(ctx context.Context, db queryRower, r *model.PullReview, state model.PRReviewState, body string) (*model.Comment, error) {
+	var c model.Comment
+	err := scanComment(db.QueryRowContext(ctx,
+		`INSERT INTO comments AS c (repo_id, pull_id, author_id, author_name, body, review_id, review_state)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		 RETURNING `+commentColumns("c.author_name"),
+		r.RepoID, r.PullID, r.AuthorID, r.AuthorName, body, r.ID, state), &c)
+	if err != nil {
+		return nil, err
+	}
+	return &c, nil
+}
+
+// sameSummary matches comment c to the review v it summarizes while v still stands. Must agree with
+// model.Comment.SummaryOf.
+const sameSummary = `v.id = c.review_id AND COALESCE(v.submitted_at, v.created_at) = c.created_at`
+
+// Update also keeps pull_reviews.body in step when the comment is a review's current summary.
 func (s *CommentStore) Update(ctx context.Context, id int64, body string) (*model.Comment, error) {
 	var c model.Comment
 	err := scanComment(s.db.QueryRowContext(ctx,
-		`UPDATE comments c SET body = $2, updated_at = NOW() WHERE c.id = $1 AND c.deleted_at IS NULL
+		`WITH review AS (
+			UPDATE pull_reviews v SET body = $2, updated_at = NOW() FROM comments c WHERE c.id = $1 AND `+sameSummary+`
+		 )
+		 UPDATE comments c SET body = $2, updated_at = NOW() WHERE c.id = $1 AND c.deleted_at IS NULL
 		 RETURNING `+commentColumns("c.author_name"), id, body), &c)
 	if err != nil {
 		return nil, fmt.Errorf("comment update: %w", err)

@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
@@ -69,7 +70,11 @@ templ pullConversationBody(data view.PullDetailData) {
 				<ol id="pr-timeline" class="cz-timeline space-y-4" aria-label="Pull request activity">
 					for _, e := range prTimelineEvents(view.PullConversations(data.Comments, conversationViewer(data)), data.Reviews, data.Events) {
 						if e.Conversation != nil {
-							@fragments.ConversationItem(*e.Conversation)
+							@fragments.ConversationItem(*e.Conversation) {
+								if e.Review != nil {
+									@reviewDetails(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
+								}
+							}
 						} else if e.Review != nil {
 							@reviewTimelineEntry(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
 						} else if e.Event != nil {
@@ -337,7 +342,7 @@ templ reviewersSection(data view.PullDetailData) {
 									Reviewed
 								}
 							} else {
-								@reviewStateBadge("requested")
+								@fragments.ReviewStateBadge(model.PRReviewRequested)
 							}
 						</span>
 					</li>
@@ -347,7 +352,7 @@ templ reviewersSection(data view.PullDetailData) {
 						@components.Avatar(rev.AuthorName, components.AvatarSizeSM, rev.AuthorName)
 						<a href={ templ.SafeURL("/" + rev.AuthorName) } class="hover:underline truncate">{ rev.AuthorName }</a>
 						<span class="ml-auto">
-							@reviewStateBadge(string(rev.State))
+							@fragments.ReviewStateBadge(rev.State)
 						</span>
 					</li>
 				}

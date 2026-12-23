@@ -390,8 +390,8 @@ the author. A PR merged before the count was recorded falls back to its author a
 range; with neither, the header reads "merged into main" with no count.
 
 **Reviewing:** the "Review changes" dialog posts to `/reviews`. Write access is required, and the PR author may only
-comment. A `commented` review never replaces the reviewer's standing Approve or Request changes, so their comment is
-posted to the timeline instead.
+comment. A `commented` review never replaces the reviewer's standing Approve or Request changes; its summary is posted
+as a comment beside them. See [review summaries](#review-summaries).
 
 **Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
 deletes only that row, and the reviewer's submitted review replaces it. A team is asked through
@@ -505,6 +505,23 @@ delete, but its conversation still takes replies. Only `CommentStore.ListConvers
 return deleted rows; the list counts, `sort:comments`, the Conversation count, the participants and the export skip
 them.
 
+### Review summaries
+
+`pull_reviews` holds one row per reviewer, which their next review overwrites, and the merge box and the approval counts
+need exactly that: the verdict that stands. A summary has to outlive it, because people reply to it. So
+`PullReviewStore.Submit` stores a summary twice, in one transaction: in `pull_reviews.body`, and as a comment with
+`review_id` and `review_state`, the verdict as it was submitted (`changes_requested` still, after a dismissal). A review
+without a summary adds no comment.
+
+The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
+`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Such a review is shown and counted through its
+summary, any other as a line with the verdict, so none counts twice. The export writes a standing summary with the
+review and an overwritten one with the comments.
+
+A summary takes replies and its author can edit it, which also updates `pull_reviews.body` when it is the standing one.
+Deleting it answers `422`. Submitting sends the review's notification and webhook and no comment ones. Mentions count
+only in the summary of a Comment that left a standing verdict in place.
+
 ### Pending review
 
 A reviewer can hold comments back and publish them with their verdict. `POST …/line_comments` with `pending=true` (form
@@ -577,8 +594,7 @@ every body on the page, so one page makes one lookup per list of bodies (`Projec
 numbers) and the fragment returned after an edit links the same way as the page. A number that is both an issue and a
 pull request links to the issue, as closing keywords read it. A number with neither, or with only a private issue the
 viewer can't see, stays plain text, so the text gives nothing away. Code spans, code blocks and existing links are left
-alone. Release notes, wiki pages, milestones, gists, review summaries (plain text) and the editor's Preview tab don't
-link numbers.
+alone. Release notes, wiki pages, milestones, gists and the editor's Preview tab don't link numbers.
 
 ## Closing Issues
 

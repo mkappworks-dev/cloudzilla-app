@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -166,5 +167,35 @@ func TestDeletedComments_LeaveTheSortAndTheExport(t *testing.T) {
 	})
 	if err != nil || len(exported) != 3 {
 		t.Errorf("exported %q (%v), want the three live comments", exported, err)
+	}
+}
+
+func TestReviewSummaries_AreExportedOnce(t *testing.T) {
+	ctx := t.Context()
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	author := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, author, "testuser_"+suffix, suffix)
+	var pullID int64
+	if err := db.QueryRow(`INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch)
+		VALUES ($1, 1, $2, 'p', 'open', 'f', 'main') RETURNING id`, repoID, author).Scan(&pullID); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range []model.PullReview{{State: model.PRReviewChangesRequested, Body: "older"}, {State: model.PRReviewApproved, Body: "latest"}} {
+		r.PullID, r.RepoID, r.AuthorID = pullID, repoID, author
+		if _, _, err := store.NewPullReviewStore(db).Submit(ctx, &r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	export := store.NewExportStore(db)
+	var got []string
+	if err := export.EachComment(ctx, author, func(c store.ExportComment) error { got = append(got, "comment "+c.Body); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if err := export.EachReview(ctx, author, func(r store.ExportReview) error { got = append(got, "review "+r.Body); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"comment older", "review latest"}; !slices.Equal(got, want) {
+		t.Errorf("exported %q, want %q", got, want)
 	}
 }
