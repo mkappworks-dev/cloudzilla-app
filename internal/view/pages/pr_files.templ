@@ -78,7 +78,7 @@ templ pullFilesBody(data view.PullFilesData) {
 					if (stored('cz:diff-view') !== 'unified') root.dataset.view = 'split';
 					if (stored('cz:pr-files:single') !== 'off') root.dataset.single = '';
 					if (stored('cz:pr-files:fold') === 'on') root.dataset.folding = '';
-				})(document.getElementById('diff-root'));
+				})(document.currentScript.parentElement);
 			</script>
 			<section class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:col-start-2" aria-label="Diff view and review">
 				<div class="js-only flex flex-wrap items-center gap-1.5">
