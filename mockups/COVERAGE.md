@@ -107,6 +107,12 @@ Mocks show the happy path. These real states are not drawn:
   chain strip, and `pulls.html` and `my_pulls.html` draw the "2/3" chip on #341. The Try again button, shown once the
   conflict is gone, leaving a Stack, a rewritten branch below, and a member above the Bottom that conflicts with the
   base have no mock.
+- **Resolving a restack conflict.** `pr.html#merge=stack-restack` offers Resolve conflicts; `&restack=local` is a
+  conflict the page can't handle, and `#merge=checks-pending&restack=done` shows the timeline entry afterwards.
+  `pr_conflicts.html#mode=restack` is the editor, one commit at a time: `&step=1|2|review`, `&onto=stack` (above the
+  Bottom, where the base is the branch below), `&plan=empty` (a commit left with no changes) and `&plan=auto` (nothing
+  to choose), both with `step=review`, `&state=stale` and `&step=2&state=blocked` (a later commit the page can't
+  handle). Continue, Back and Restack branch work. A pull request whose one below also needs a restack has no mock.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
   (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
   the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where

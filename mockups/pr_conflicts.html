@@ -21,37 +21,47 @@
       <span aria-hidden="true">·</span>
       <a href="pulls.html" class="hover:underline">Pull requests</a>
       <span aria-hidden="true">·</span>
-      <a href="pr.html#merge=conflicts" class="hover:underline">#341</a>
+      <a data-back href="pr.html#merge=conflicts" class="hover:underline">#341</a>
       <span aria-hidden="true">·</span>
       <span aria-current="page">Resolve conflicts</span>
     </p>
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <h1 id="resolve-title" class="text-2xl tracking-tight font-medium">Resolve conflicts <span class="text-muted-foreground font-normal">#341</span></h1>
-        <p class="mt-1 text-[13px] text-muted-foreground">
+        <p data-when="mode=restack" class="mt-1 max-w-[80ch] text-[13px] text-muted-foreground">
+          Replaying the commits of <span class="font-mono text-foreground">daisy/oauth-scopes</span> onto <span data-onto class="font-mono text-foreground"></span><span data-when="onto=stack">, the branch of <a href="#" class="font-mono text-foreground hover:underline">#340</a> below it</span>. No branch changes until you restack at the end.
+        </p>
+        <p data-when="mode=merge" class="mt-1 text-[13px] text-muted-foreground">
           Merging <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">main</span> until the pull request is merged.
         </p>
       </div>
-      <a href="pr.html#merge=conflicts" class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
+      <a data-back href="pr.html#merge=conflicts" class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
     </div>
   </section>
 
   <div data-when="state=stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
     <svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-    <span class="flex-1 min-w-0"><span class="font-mono">main</span> moved while you were resolving, so these choices no longer match. Nothing was committed.</span>
+    <span class="flex-1 min-w-0"><span data-onto class="font-mono"></span> moved while you were resolving, so these choices no longer match. <span data-when="mode=merge">Nothing was committed.</span><span data-when="mode=restack">No branch was changed.</span></span>
     <button type="button" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
   </div>
 
-  <div class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
+  <div id="progress" class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
+    <p id="step-text" data-when="mode=restack" class="min-w-0 max-sm:w-full truncate text-[13px] font-medium"></p>
     <p id="progress-text" class="font-mono text-xs text-muted-foreground" aria-live="polite"></p>
     <div class="h-1 w-40 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files resolved" aria-valuemin="0" aria-valuemax="3" id="progress-bar-wrap"><div id="progress-bar" class="h-full bg-success"></div></div>
   </div>
 
   <div id="layout-a" data-when="layout=files" class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
-    <nav aria-label="Conflicting files" class="lg:sticky lg:top-16">
-      <h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Conflicting files</h2>
-      <ul id="file-list" class="text-[12.5px] space-y-0.5"></ul>
-    </nav>
+    <div class="min-w-0 lg:sticky lg:top-16 flex flex-col gap-5">
+      <section data-when="mode=restack" aria-labelledby="commits-title">
+        <h2 id="commits-title" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Commits</h2>
+        <ol id="commit-list" class="max-h-48 lg:max-h-72 overflow-y-auto text-[12.5px] flex flex-col gap-0.5"></ol>
+      </section>
+      <nav id="file-nav" aria-label="Conflicting files">
+        <h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Conflicting files</h2>
+        <ul id="file-list" class="text-[12.5px] space-y-0.5"></ul>
+      </nav>
+    </div>
     <div id="editor-a" class="min-w-0"></div>
   </div>
 
@@ -62,7 +72,13 @@
     <p class="mt-1 text-[12px] text-muted-foreground"><span class="font-mono text-foreground">db/seed/tokens.sql</span> is over 1 MiB. Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> on your machine instead. The steps are on the pull request.</p>
   </div>
 
-  <section class="mt-6 rounded-md border border-border bg-card p-4" aria-labelledby="msg-title">
+  <div id="step-actions" class="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+    <button type="button" id="step-back" class="mr-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Back to commit 1</button>
+    <span id="step-reason" class="text-[12px] text-muted-foreground"></span>
+    <button type="button" id="step-next" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Continue</button>
+  </div>
+
+  <section data-when="mode=merge" class="mt-6 rounded-md border border-border bg-card p-4" aria-labelledby="msg-title">
     <h2 id="msg-title" class="text-[13px] font-medium">Commit message</h2>
     <label for="msg" class="sr-only">Commit message</label>
     <textarea id="msg" rows="3" class="mt-2 w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Merge branch 'main' into 'daisy/oauth-scopes'</textarea>
@@ -78,13 +94,16 @@
 <script src="shell.js"></script>
 <script>
 (function () {
-  var state = { layout: 'files', state: 'editing' };
+  var state = { layout: 'files', state: 'editing', mode: 'merge', onto: 'main', step: '1', plan: 'answered' };
   var I = {
     check: '<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    info: '<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>',
+    todo: '<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle></svg>',
+    skip: '<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 12h12"></path></svg>',
     dot: '<svg class="text-destructive shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle></svg>'
   };
-  var HEAD = 'daisy/oauth-scopes', BASE = 'main';
-  var files = [
+  var HEAD, BASE, WORD;
+  var mergeFiles = [
     { path: 'internal/auth/scopes.go', kind: 'text', label: 'Both modified', hunks: [
       { ctx: ['package auth', '', 'const ('], head: ['\tScopeRead  = "read"', '\tScopeWrite = "write"', '\tScopeAdmin = "admin"'], base: ['\tScopeRead  = "repo:read"', '\tScopeWrite = "repo:write"'], res: null },
       { ctx: [')', '', '// Valid reports whether s names a known scope.'], head: ['func Valid(s string) bool { return known[s] }'], base: ['func Valid(s string) bool {', '\t_, ok := known[s]', '\treturn ok', '}'], res: null },
@@ -93,7 +112,38 @@
     { path: 'docs/access-control.md', kind: 'modify-delete', label: 'Changed in head, deleted in base', hunks: [], res: null },
     { path: 'docs/img/token-flow.png', kind: 'binary', label: 'Binary, changed in both', hunks: [], res: null }
   ];
+  // step is a commit's number, or 'review'. Only commit 3 replays cleanly.
+  var commits = [
+    { sha: '4c1d9ab', title: 'Name the token scopes', files: [
+      { path: 'internal/auth/scopes.go', kind: 'text', label: 'Both modified', hunks: [
+        { ctx: ['package auth', '', 'const ('], head: ['\tScopeRead  = "read"', '\tScopeWrite = "write"'], base: ['\tScopeRead  = "repo:read"', '\tScopeWrite = "repo:write"'], res: null },
+        { ctx: [')', '', '// Valid reports whether s names a known scope.'], head: ['func Valid(s string) bool { return known[s] }'], base: ['func Valid(s string) bool {', '\t_, ok := known[s]', '\treturn ok', '}'], res: null }
+      ] }
+    ] },
+    { sha: '7e20f3d', title: 'Add the admin scope', files: [
+      { path: 'internal/auth/scopes.go', kind: 'text', label: 'Both modified', hunks: [
+        { ctx: ['package auth', '', 'const ('], head: ['\tScopeRead  = "read"', '\tScopeWrite = "write"', '\tScopeAdmin = "admin"'], base: ['\tScopeRead  = "repo:read"', '\tScopeWrite = "repo:write"'], res: null }
+      ] },
+      { path: 'docs/access-control.md', kind: 'modify-delete', label: 'Changed here, deleted on the base', hunks: [], res: null }
+    ] },
+    { sha: 'b83a6c4', title: 'Show scopes in the token list', files: [] }
+  ];
+  var files = mergeFiles;
   var current = 0;
+  function restacking() { return state.mode === 'restack'; }
+  function reviewing() { return restacking() && state.step === 'review'; }
+  function onto() { return state.onto === 'stack' ? 'daisy/scopes-table' : 'main'; }
+  function useMode() {
+    var step = +state.step;
+    files = !restacking() ? mergeFiles : reviewing() ? [] : commits[step - 1].files;
+    current = Math.min(current, Math.max(files.length - 1, 0));
+    HEAD = !restacking() ? 'daisy/oauth-scopes' : reviewing() ? '' : commits[step - 1].sha;
+    BASE = !restacking() ? 'main' : onto() + (step > 1 ? ' + your commit 1' : '');
+    WORD = restacking() ? { head: 'this commit', headTitle: 'This commit' } : { head: 'head', headTitle: 'Head' };
+  }
+  function answer(list) {
+    list.forEach(function (f) { f.hunks.forEach(function (h) { h.res = h.res || 'head'; }); if (f.kind !== 'text') f.res = f.res || 'head'; });
+  }
 
   function readHash() {
     location.hash.slice(1).split('&').forEach(function (pair) {
@@ -118,26 +168,26 @@
 
   function hunkHtml(fi, hi, h) {
     var n = hi + 1, total = files[fi].hunks.length;
-    var head = '<div class="flex items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px]"><span class="font-medium">Conflict ' + n + ' of ' + total + '</span>';
+    var head = '<div class="flex flex-wrap items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px] font-sans"><span class="font-medium">Conflict ' + n + ' of ' + total + '</span>';
     if (h.res) {
       return mono(h.ctx, 'text-muted-foreground') + head +
-        '<span class="inline-flex items-center gap-1 text-success">' + I.check + 'Resolved with ' + (h.res === 'both' ? 'both versions' : (h.res === 'head' ? 'the head' : 'the base') + ' version') + '</span>' +
+        '<span class="inline-flex items-center gap-1 text-success">' + I.check + 'Resolved with ' + (h.res === 'both' ? 'both versions' : (h.res === 'head' ? (restacking() ? 'this commit\'s' : 'the head') : restacking() ? 'the base\'s' : 'the base') + ' version') + '</span>' +
         '<button type="button" data-undo="' + fi + ',' + hi + '" class="ml-auto ' + btn + '">Undo</button></div>' +
         '<div class="bg-success/8">' + mono(hunkLines(h)) + '</div>';
     }
     return mono(h.ctx, 'text-muted-foreground') + head +
       '<div class="ml-auto flex flex-wrap gap-1.5">' +
-      '<button type="button" data-pick="' + fi + ',' + hi + ',head" class="' + btn + '">Accept head</button>' +
+      '<button type="button" data-pick="' + fi + ',' + hi + ',head" class="' + btn + '">Accept ' + WORD.head + '</button>' +
       '<button type="button" data-pick="' + fi + ',' + hi + ',base" class="' + btn + '">Accept base</button>' +
       '<button type="button" data-pick="' + fi + ',' + hi + ',both" class="' + btn + '">Accept both</button></div></div>' +
       '<div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">' +
-      '<div class="bg-success/8 py-1"><p class="px-3 py-1 font-sans text-[11px] font-medium text-success">Head · <span class="font-mono">' + HEAD + '</span></p>' + mono(h.head) + '</div>' +
+      '<div class="bg-success/8 py-1"><p class="px-3 py-1 font-sans text-[11px] font-medium text-success">' + WORD.headTitle + ' · <span class="font-mono">' + HEAD + '</span></p>' + mono(h.head) + '</div>' +
       '<div class="bg-warning/10 py-1"><p class="px-3 py-1 font-sans text-[11px] font-medium text-warning">Base · <span class="font-mono">' + BASE + '</span></p>' + mono(h.base) + '</div></div>';
   }
 
   function sideChoice(fi, f, left, right, noteL, noteR) {
     var sel = function (v) { return f.res === v ? ' bg-accent border-foreground/40' : ''; };
-    return '<div class="p-4 space-y-3"><p class="text-[13px] text-muted-foreground">' + (f.kind === 'binary' ? 'A binary file can\'t be merged line by line. Keep one side\'s version.' : 'One branch changed this file and the other deleted it. Keep the file or delete it.') + '</p>' +
+    return '<div class="p-4 space-y-3"><p class="text-[13px] text-muted-foreground">' + (f.kind === 'binary' ? 'A binary file can\'t be merged line by line. Keep one side\'s version.' : (restacking() ? 'This commit changed the file and the base deleted it.' : 'One branch changed this file and the other deleted it.') + ' Keep the file or delete it.') + '</p>' +
       '<div class="grid sm:grid-cols-2 gap-2">' +
       '<button type="button" data-side="' + fi + ',head" class="text-left rounded-md border border-input p-3 hover:bg-accent' + sel('head') + '"><span class="block text-[13px] font-medium">' + left + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteL + '</span></button>' +
       '<button type="button" data-side="' + fi + ',base" class="text-left rounded-md border border-input p-3 hover:bg-accent' + sel('base') + '"><span class="block text-[13px] font-medium">' + right + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteR + '</span></button></div></div>';
@@ -148,11 +198,11 @@
     var body;
     if (f.kind === 'text') {
       body = '<div class="font-mono text-[12.5px] leading-relaxed py-1">' + f.hunks.map(function (h, hi) { return hunkHtml(fi, hi, h); }).join('') + '</div>' +
-        '<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex items-center gap-2"><button type="button" class="' + btn + '">Edit the whole file</button><span>Opens the merged text with no markers. Hunks you already picked are kept.</span></div>';
+        '<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2"><button type="button" class="' + btn + '">Edit the whole file</button><span>Opens the merged text with no markers. Hunks you already picked are kept.</span></div>';
     } else if (f.kind === 'binary') {
-      body = sideChoice(fi, f, 'Use the head\'s version', 'Use the base\'s version', '<span class="font-mono">' + HEAD + '</span> · 48 KB, 2 days ago', '<span class="font-mono">' + BASE + '</span> · 52 KB, 5 hours ago');
+      body = sideChoice(fi, f, restacking() ? 'Use this commit\'s version' : 'Use the head\'s version', 'Use the base\'s version', '<span class="font-mono">' + HEAD + '</span> · 48 KB, 2 days ago', '<span class="font-mono">' + BASE + '</span> · 52 KB, 5 hours ago');
     } else {
-      body = sideChoice(fi, f, 'Keep the file, as on the head', 'Delete the file, as on the base', 'Uses <span class="font-mono">' + HEAD + '</span>\'s edited text', 'Removes it from the merge');
+      body = sideChoice(fi, f, restacking() ? 'Keep the file, as in this commit' : 'Keep the file, as on the head', 'Delete the file, as on the base', 'Uses <span class="font-mono">' + HEAD + '</span>\'s edited text', restacking() ? 'Leaves it out of the replayed commit' : 'Removes it from the merge');
     }
     return '<section id="file-' + fi + '" class="rounded-md border border-border bg-card" aria-label="' + f.path + '">' +
       '<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">' + (done ? I.check : I.dot) +
@@ -161,7 +211,76 @@
       (done ? '<span class="ml-auto text-[12px] text-success">Resolved</span>' : '<span class="ml-auto text-[12px] text-destructive">Needs resolving</span>') + '</header>' + body + '</section>';
   }
 
+  function commitRow(c, i) {
+    var step = +state.step, here = !reviewing() && i === step - 1, icon, note;
+    if (here) { icon = I.dot; note = state.state === 'blocked' ? 'Can\'t be resolved here' : 'Resolving now'; }
+    else if (reviewing() || i < step - 1) {
+      icon = I.check;
+      note = c.files.length ? (state.plan === 'auto' ? 'Merged automatically' : 'Resolved') : 'Replays cleanly';
+      if (state.plan === 'empty' && i === 1) { icon = I.skip; note = 'Left out: nothing left to change'; }
+    } else { icon = I.todo; note = 'Not checked yet'; }
+    return '<li class="flex items-start gap-1.5 px-2 py-1 rounded-md ' + (here ? 'bg-muted text-foreground' : 'text-muted-foreground') + '"' + (here ? ' aria-current="step"' : '') + '>' +
+      '<span class="mt-[3px]">' + icon + '</span><span class="min-w-0 flex-1"><span class="block truncate">' + c.title + '</span><span class="block text-[11px] text-muted-foreground">' + note + '</span></span>' +
+      '<span class="shrink-0 font-mono text-[11px] text-muted-foreground mt-px">' + c.sha + '</span></li>';
+  }
+  function howSettled(f) {
+    if (state.plan === 'auto') return 'Edits don\'t overlap, merged automatically';
+    if (f.kind !== 'text') return f.res === 'base' ? 'Deleted, as on the base' : 'Kept, as in this commit';
+    var n = function (v) { return f.hunks.filter(function (h) { return h.res === v; }).length; };
+    return [[n('head'), 'this commit'], [n('base'), 'base'], [n('both'), 'both']].filter(function (x) { return x[0]; })
+      .map(function (x) { return x[0] + (x[0] === 1 ? ' conflict: ' : ' conflicts: ') + x[1]; }).join(', ');
+  }
+  function reviewCard() {
+    var row = function (icon, text) { return '<li class="px-4 py-3 flex items-start gap-3"><span class="mt-0.5">' + icon + '</span><span class="min-w-0 flex-1 wrap-anywhere">' + text + '</span></li>'; };
+    var code = function (t) { return '<span class="font-mono text-foreground">' + t + '</span>'; };
+    var settled = commits.map(function (c, i) {
+      if (!c.files.length) return '';
+      var dropped = state.plan === 'empty' && i === 1;
+      return '<li class="px-4 py-3"><p class="flex flex-wrap items-baseline gap-x-2"><span class="font-medium">' + c.title + '</span><span class="font-mono text-[11px] text-muted-foreground">' + c.sha + '</span></p>' +
+        (dropped ? '<p class="mt-1 text-[12px] text-muted-foreground">With your answers this commit changes nothing, so it is left out.</p>' :
+        '<ul class="mt-1.5 flex flex-col gap-1 text-[12px]">' + c.files.filter(function (f) { return state.plan !== 'auto' || f.kind === 'text'; }).map(function (f) {
+          return '<li class="flex flex-wrap gap-x-3"><span class="font-mono wrap-anywhere">' + f.path + '</span><span class="text-muted-foreground">' + howSettled(f) + '</span></li>';
+        }).join('') + '</ul>') + '</li>';
+    }).join('');
+    var n = state.plan === 'empty' ? 2 : 3;
+    return '<section class="rounded-md border border-border bg-card" aria-labelledby="review-title"><header class="px-4 py-3 border-b border-border"><h2 id="review-title" class="text-[14px] font-medium">Ready to restack</h2>' +
+      '<p class="mt-0.5 text-[12px] text-muted-foreground">' + (state.plan === 'auto' ? 'Both sides changed the same files, but on different lines. There is nothing to choose.' : 'Every conflict is answered.') + '</p></header>' +
+      '<ol class="divide-y divide-border text-[13px]">' + settled + '</ol>' +
+      '<h3 class="px-4 py-2 border-y border-border bg-muted/40 text-[12px] font-medium">What restacking does</h3><ul class="divide-y divide-border text-[13px]">' +
+      row(I.info, code('daisy/oauth-scopes') + ' is rewritten as ' + n + ' commits on top of ' + code(onto()) + '. Anyone with a local copy has to fetch it again.') +
+      row(I.info, 'Checks run again. The approval from ' + code('aki') + ' was for the old changes, so it goes stale.') +
+      row(I.info, '<a href="#" class="font-mono hover:underline">#342</a> above it is restacked next. If that conflicts, it is marked Needs restack.') +
+      '</ul></section>';
+  }
+  function blockedCard() {
+    return '<section class="rounded-md border border-border bg-card px-4 py-3 text-[13px]" role="alert"><h2 class="font-medium">Commit ' + state.step + ' can\'t be resolved here</h2>' +
+      '<p class="mt-1 text-[12px] text-muted-foreground"><span class="font-mono text-foreground">docs/latest</span> is a symlink or submodule that changed on both sides. No branch was changed. Restack on your machine and push:</p>' +
+      '<pre class="mt-2 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto">cz stack sync</pre></section>';
+  }
+  function renderSteps() {
+    var blocked = state.state === 'blocked', stale = state.state === 'stale', step = +state.step;
+    document.querySelectorAll('[data-onto]').forEach(function (el) { el.textContent = restacking() ? onto() : 'main'; });
+    document.querySelectorAll('[data-back]').forEach(function (el) { el.href = 'pr.html#merge=' + (restacking() ? 'stack-restack' : 'conflicts'); });
+    document.getElementById('step-actions').hidden = !restacking();
+    document.getElementById('progress').hidden = reviewing() || blocked;
+    document.getElementById('file-nav').hidden = reviewing() || blocked;
+    if (!restacking()) return;
+    document.getElementById('commit-list').innerHTML = commits.map(commitRow).join('');
+    document.getElementById('step-text').textContent = reviewing() ? '' : 'Commit ' + step + ' of 3 · ' + commits[step - 1].title;
+    var left = files.length - files.filter(fileDone).length, back = document.getElementById('step-back'), next = document.getElementById('step-next');
+    var to = reviewing() ? 2 : step - 1;
+    back.hidden = to < 1 || state.plan === 'auto';
+    back.textContent = 'Back to commit ' + to;
+    next.hidden = blocked;
+    next.textContent = reviewing() ? 'Restack branch' : 'Continue';
+    next.disabled = stale || left > 0;
+    document.getElementById('step-reason').textContent = blocked ? '' : stale ? 'A branch moved.' : left ? left + (left === 1 ? ' file' : ' files') + ' left to resolve' : reviewing() ? '' : 'Nothing is saved yet';
+    if (reviewing()) document.getElementById('editor-a').innerHTML = reviewCard();
+    if (blocked) document.getElementById('editor-a').innerHTML = blockedCard();
+  }
+
   function render() {
+    useMode();
     var done = files.filter(fileDone).length;
     document.getElementById('progress-text').textContent = done + ' / ' + files.length + ' files resolved';
     document.getElementById('progress-bar').style.width = (done / files.length * 100) + '%';
@@ -176,11 +295,12 @@
       return '<li><a href="#" data-open="' + i + '" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent ' + (i === current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground') + '"' + (i === current ? ' aria-current="true"' : '') + '>' +
         (fileDone(f) ? I.check : I.dot) + '<span class="font-mono truncate">' + f.path + '</span></a></li>';
     }).join('');
-    document.getElementById('editor-a').innerHTML = fileCard(current);
+    document.getElementById('editor-a').innerHTML = files.length ? fileCard(current) : '';
     document.getElementById('layout-b').innerHTML = files.map(function (_, i) { return fileCard(i); }).join('');
     document.querySelectorAll('[data-when]').forEach(function (el) {
       el.hidden = !el.dataset.when.split(' ').every(function (c) { var kv = c.split('='); return kv[1].split(',').indexOf(state[kv[0]]) !== -1; });
     });
+    renderSteps();
   }
 
   document.addEventListener('click', function (e) {
@@ -195,11 +315,21 @@
   });
   document.getElementById('commit-btn').addEventListener('click', function () { location.href = 'pr.html#merge=ready'; });
 
-  window.addEventListener('hashchange', function () { readHash(); render(); });
-  readHash();
-  if (state.state === 'resolved') {
-    files.forEach(function (f) { f.hunks.forEach(function (h) { h.res = 'head'; }); if (f.kind !== 'text') f.res = 'head'; });
+  function go(step) { state.step = String(step); current = 0; answerPast(); render(); window.scrollTo(0, 0); }
+  function answerPast() {
+    if (restacking()) commits.slice(0, reviewing() ? 3 : +state.step - 1).forEach(function (c) { answer(c.files); });
   }
+  document.getElementById('step-back').addEventListener('click', function () { go(reviewing() ? 2 : +state.step - 1); });
+  document.getElementById('step-next').addEventListener('click', function () {
+    if (reviewing()) location.href = 'pr.html#merge=checks-pending&restack=done';
+    else go(state.step === '1' ? 2 : 'review');
+  });
+
+  window.addEventListener('hashchange', function () { readHash(); answerPast(); render(); });
+  readHash();
+  useMode();
+  answerPast();
+  if (state.state === 'resolved') answer(files);
   render();
 })();
 </script>
