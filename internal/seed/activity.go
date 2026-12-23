@@ -150,7 +150,7 @@ func (s *seeder) seedIssue(r *seedRepo) error {
 			return err
 		}
 		s.svcs.Notification.NotifyIssueStateChange(s.ctx, *r.Repository, *closed, closer.ID, closer.Username)
-		s.event(closer, r, model.EventIssueClosed, map[string]any{"number": issue.Number})
+		s.event(closer, r, model.EventIssueClosed, map[string]any{"number": issue.Number, "title": issue.Title})
 	}
 	return nil
 }
@@ -296,7 +296,7 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 		return err
 	}
 	s.svcs.Notification.NotifyPRStateChange(s.ctx, *r.Repository, *done, actor.ID, actor.Username)
-	s.event(actor, r, feedEvent, map[string]any{"number": pr.Number})
+	s.event(actor, r, feedEvent, map[string]any{"number": pr.Number, "title": pr.Title})
 	return nil
 }
 

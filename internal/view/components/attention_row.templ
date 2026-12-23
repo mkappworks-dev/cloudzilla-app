@@ -8,64 +8,53 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-templ AttentionRow(item service.AttentionItem) {
-	<a href={ templ.SafeURL(item.URL) } class="group flex items-center gap-3 px-4 py-3 hover:bg-accent">
-		<span class={ "shrink-0 h-4 w-4 rounded-full grid place-items-center", attentionRowColorClass(item.Kind) } aria-hidden="true">
-			@attentionRowIcon(item.Kind)
-		</span>
-		<div class="min-w-0 flex-1">
-			<p class="text-[13px] truncate">{ item.Title }</p>
-			<p class="text-xs text-muted-foreground mt-0.5">
-				<span class="font-mono">{ item.RepoName }</span>
-				<span aria-hidden="true"> · </span>
-				<span class="font-mono">{ "#" + strconv.Itoa(item.Number) }</span>
-				<span aria-hidden="true"> · </span>
-				<time datetime={ timefmt.ISO(item.WaitingSince) }>{ attentionWaitingLabel(item.Kind, item.WaitingSince) }</time>
-			</p>
+const attentionOverdueAfter = 3 * 24 * time.Hour
+
+func AttentionOverdue(item service.AttentionItem) bool {
+	return time.Since(item.WaitingSince) >= attentionOverdueAfter
+}
+
+templ AttentionRow(item service.AttentionItem, attrs templ.Attributes) {
+	<li { withClass(attrs, "group relative border-b border-border last:border-b-0 px-4 py-3 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_90px_90px] sm:items-center sm:gap-x-4")... }>
+		<div class="flex min-w-0 items-start gap-3">
+			@OpenItemIcon(item.IsPull)
+			<div class="min-w-0">
+				<a href={ templ.SafeURL(item.URL) } class={ rowTitleLink }>{ item.Title }</a>
+				<p class="mt-0.5 text-[12px] text-muted-foreground">
+					<span class="font-mono">{ item.RepoName + " #" + strconv.Itoa(item.Number) }</span>
+					if item.Actor != "" {
+						<span class="max-sm:hidden" aria-hidden="true"> · </span>
+						<span class="max-sm:block">opened by { item.Actor }</span>
+					}
+				</p>
+			</div>
 		</div>
-	</a>
+		<div class="mt-2 flex items-center gap-3 pl-[27px] sm:contents">
+			<span>
+				@Badge(BadgeNeutral) {
+					{ attentionKindLabel(item.Kind) }
+				}
+			</span>
+			<time class={ "text-[12px] sm:text-right", templ.KV("text-warning font-medium", AttentionOverdue(item)), templ.KV("text-muted-foreground", !AttentionOverdue(item)) } datetime={ timefmt.ISO(item.WaitingSince) }><span class="sr-only">Waiting </span>{ timefmt.Elapsed(item.WaitingSince) }</time>
+		</div>
+	</li>
 }
 
-func attentionRowColorClass(kind service.AttentionKind) string {
-	switch kind {
-	case service.AttentionPRReviewRequested:
-		return "text-success"
-	case service.AttentionMention:
-		return "text-warning"
-	case service.AttentionIssueAssigned, service.AttentionPRAssigned:
-		return "text-ring"
-	default:
-		return "text-muted-foreground"
+templ OpenItemIcon(isPull bool) {
+	if isPull {
+		@PRStateIcon("open")
+	} else {
+		@issueStateIcon("open", "")
 	}
 }
 
-templ attentionRowIcon(kind service.AttentionKind) {
+func attentionKindLabel(kind service.AttentionKind) string {
 	switch kind {
 	case service.AttentionPRReviewRequested:
-		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-			<path d="M5 12h14M12 5l7 7-7 7"></path>
-		</svg>
+		return "Review"
 	case service.AttentionMention:
-		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-			<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
-		</svg>
+		return "Mention"
 	default:
-		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-			<circle cx="12" cy="12" r="9"></circle>
-			<path d="M12 7v5l3 2"></path>
-		</svg>
+		return "Assigned"
 	}
 }
-
-func attentionWaitingLabel(kind service.AttentionKind, since time.Time) string {
-	rel := timefmt.Relative(since)
-	switch kind {
-	case service.AttentionPRReviewRequested:
-		return "review requested " + rel
-	case service.AttentionMention:
-		return "mentioned " + rel
-	default:
-		return "assigned " + rel
-	}
-}
-

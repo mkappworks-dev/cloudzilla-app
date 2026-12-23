@@ -78,7 +78,7 @@ func TestHome_FirstRunListsGetStartedSteps(t *testing.T) {
 		want bool
 	}{
 		{"new account", view.HomeData{BasePage: signedIn}, true},
-		{"filter with no match", view.HomeData{BasePage: signedIn, RepoFilter: "forks"}, false},
+		{"has a repository", view.HomeData{BasePage: signedIn, Recent: []model.Repository{{OwnerName: "alice", Name: "r"}}}, false},
 		{"repos failed to load", view.HomeData{BasePage: signedIn, LoadWarnings: []string{"repositories"}}, false},
 	}
 	for _, tc := range cases {

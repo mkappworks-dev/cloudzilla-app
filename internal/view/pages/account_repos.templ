@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ AccountRepos(data view.AccountReposData) {
@@ -20,19 +19,21 @@ templ AccountRepos(data view.AccountReposData) {
 					<h1 id="repos-title" class="text-2xl font-semibold tracking-tight">Your repositories</h1>
 					<p class="mt-1 text-[13px] text-muted-foreground">{ reposSubtitle(data.Total) }</p>
 				</div>
-				@components.LinkButton("/repos/new", components.ButtonDefault, components.ButtonSizeDefault, nil) {
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
-						<path d="M12 5v14M5 12h14"></path>
-					</svg>
-					New repository
-				}
+				<div class="flex flex-wrap items-center gap-2">
+					if data.IncomingTransfers > 0 {
+						@components.LinkButton("/repos/transfers", components.ButtonOutline, components.ButtonSizeSM, nil) {
+							<svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"></path></svg>
+							{ components.Count(data.IncomingTransfers, "transfer waiting", "transfers waiting") }
+						}
+					}
+					@components.LinkButton("/repos/new", components.ButtonDefault, components.ButtonSizeSM, nil) {
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
+							<path d="M12 5v14M5 12h14"></path>
+						</svg>
+						New repository
+					}
+				</div>
 			</section>
-			if data.IncomingTransfers > 0 {
-				<a href="/repos/transfers" class="mb-4 flex items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-3 text-[13px] hover:bg-primary/10">
-					<span>{ incomingTransfersLabel(data.IncomingTransfers) }</span>
-					<span class="font-medium text-primary">Review</span>
-				</a>
-			}
 			<div class="mb-4">
 				@components.TabBar(repoTypeTabs(data))
 			</div>
@@ -58,30 +59,13 @@ templ AccountRepos(data view.AccountReposData) {
 			if len(data.Repos) > 0 {
 				<section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="repo-list">
 					<h2 id="repo-list" class="sr-only">Repositories</h2>
+					@components.RepoTableHead()
 					<ol class="divide-y divide-border">
 						@components.FilterNoMatchRow("No repositories match this filter.")
 						for _, repo := range data.Repos {
-							@components.RepoListRow(components.RepoListRowData{
-								Owner:     repo.OwnerName,
-								Name:      repo.Name,
-								Private:   repo.Private,
-								Template:  repo.IsTemplate,
-								Archived:  repo.IsArchived,
-								Role:      repoRoleLabel(repo.OwnerID, data.UserID),
-								RoleClass: repoRoleColorClass(repo.OwnerID, data.UserID),
-								Language:  repoLanguage(repo),
-								LangColor: components.LangColor(repoLanguage(repo)),
-								Time:      "Updated " + timefmt.Relative(repo.UpdatedAt),
-								TimeISO:   timefmt.ISO(repo.UpdatedAt),
-								Topics:    repoTopicNames(data.Topics[repo.ID]),
-								ShowStats: true,
-								Stars:     data.StarCounts[repo.ID],
-								Forks:     repo.ForkCount,
-								Commits:   data.CommitCounts[repo.ID],
-								LiAttrs: templ.Attributes{
-									"data-name": strings.ToLower(repo.OwnerName + "/" + repo.Name),
-									"x-show":    "!q || $el.dataset.name.includes(q.toLowerCase())",
-								},
+							@components.RepoTableRow(repo, repoTopicNames(data.Topics[repo.ID]), data.OpenPRs[repo.ID], data.StarCounts[repo.ID], templ.Attributes{
+								"data-name": strings.ToLower(repo.OwnerName + "/" + repo.Name),
+								"x-show":    "!q || $el.dataset.name.includes(q.toLowerCase())",
 							})
 						}
 					</ol>
@@ -108,13 +92,17 @@ type repoMenuItem struct {
 }
 
 templ repoFilterMenu(key, triggerLabel, ariaLabel, header string, items []repoMenuItem) {
+	@repoMenu("h-9 px-2.5 text-[13px]", key, triggerLabel, ariaLabel, header, items)
+}
+
+templ repoMenu(sizeClass, key, triggerLabel, ariaLabel, header string, items []repoMenuItem) {
 	<div class="relative" x-on:click.outside={ "openMenu === '" + key + "' && (openMenu = null)" }>
 		<button
 			type="button"
 			x-on:click={ "openMenu = (openMenu === '" + key + "' ? null : '" + key + "')" }
 			:aria-expanded={ "openMenu === '" + key + "' ? 'true' : 'false'" }
 			aria-haspopup="menu"
-			class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5"
+			class={ sizeClass, "bg-card border border-input rounded-md text-foreground inline-flex items-center gap-1.5" }
 		>
 			<span class="sr-only">{ ariaLabel }: </span>
 			<span>{ triggerLabel }</span>
@@ -162,21 +150,6 @@ func repoTopicNames(topics []model.Topic) []string {
 		names[i] = t.Name
 	}
 	return names
-}
-
-func repoRoleLabel(ownerID, userID int64) string {
-	if ownerID == userID {
-		return "Owner"
-	}
-	return "Collaborator"
-}
-
-// A blue owner read as a link.
-func repoRoleColorClass(ownerID, userID int64) string {
-	if ownerID == userID {
-		return "text-foreground font-medium"
-	}
-	return "text-muted-foreground"
 }
 
 func reposSubtitle(total int) string {

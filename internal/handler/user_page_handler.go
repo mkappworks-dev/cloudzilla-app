@@ -698,6 +698,8 @@ func langBarItems(pcts []service.LangPercent) []components.LangBarItem {
 	return out
 }
 
+const orgListRepoLimit = 3
+
 func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -711,18 +713,49 @@ func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 		memberships = nil
 	}
 
+	teams, err := h.Services.Team.ListForUser(r.Context(), claims.UserID)
+	if err != nil {
+		slog.Warn("organizations: failed to load teams", "user_id", claims.UserID, "error", err)
+	}
+	teamsByOrg := map[int64][]model.Team{}
+	for _, t := range teams {
+		teamsByOrg[t.OrgID] = append(teamsByOrg[t.OrgID], t)
+	}
+
 	entries := make([]view.OrgListEntry, 0, len(memberships))
+	var shownIDs []int64
 	for _, m := range memberships {
 		count, err := h.Services.Org.CountMembers(r.Context(), m.Org.ID)
 		if err != nil {
 			slog.Warn("organizations: failed to count members", "org_id", m.Org.ID, "error", err)
 			count = 0
 		}
+		repos, err := h.Services.Org.ListReposVisibleTo(r.Context(), m.Org.ID, &claims.UserID)
+		if err != nil {
+			slog.Error("organizations: failed to load repositories", "org_id", m.Org.ID, "error", err)
+			h.ServerError(w, r)
+			return
+		}
+		sort.SliceStable(repos, func(i, j int) bool { return repos[i].UpdatedAt.After(repos[j].UpdatedAt) })
+		recent := repos[:min(len(repos), orgListRepoLimit)]
+		for _, repo := range recent {
+			shownIDs = append(shownIDs, repo.ID)
+		}
 		entries = append(entries, view.OrgListEntry{
 			Org:         m.Org,
 			Role:        m.Role,
 			MemberCount: count,
+			RepoCount:   len(repos),
+			Repos:       recent,
+			Teams:       teamsByOrg[m.Org.ID],
 		})
+	}
+	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(r.Context(), shownIDs)
+	if err != nil {
+		slog.Warn("organizations: failed to count open pull requests", "error", err)
+	}
+	for i := range entries {
+		entries[i].OpenPRs = openPRs
 	}
 
 	base := withAccountSubnav(basePage(r, h.Services), "organizations", h.accountCounts(r.Context(), claims.UserID))

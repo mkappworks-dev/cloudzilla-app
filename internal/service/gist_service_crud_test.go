@@ -200,3 +200,27 @@ func TestGistService_ListsCountsAndPaging(t *testing.T) {
 		t.Errorf("filenames = %v", names)
 	}
 }
+
+func TestGistService_LoadPreviewsKeepsTheFirstFilesTopLines(t *testing.T) {
+	e := newGistEnv(t)
+	ctx := context.Background()
+	files := []model.GistFile{{Filename: "z.txt", Content: "1\n2\n3\n4\n5\n6\n"}, {Filename: "a.txt", Content: "second file"}}
+	g, err := e.svc.Create(ctx, e.ownerID, e.owner, "", true, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	long, err := e.svc.Create(ctx, e.ownerID, e.owner, "", true, []model.GistFile{{Filename: "l", Content: strings.Repeat("é", 5000)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.svc.LoadPreviews(ctx, []string{g.ID, long.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[g.ID] != "1\n2\n3\n4\n5" {
+		t.Errorf("preview = %q, want the first five lines of the first file", got[g.ID])
+	}
+	if want := strings.Repeat("é", 1000); got[long.ID] != want {
+		t.Errorf("a long line should be cut at 1000 characters, got %d bytes", len(got[long.ID]))
+	}
+}

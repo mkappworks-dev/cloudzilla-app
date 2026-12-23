@@ -14,28 +14,65 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-account-tab="overview"></div>
+<script>
+if (new URLSearchParams(location.search).get('state') === 'signed-out') {
+  document.getElementById('cz-header').removeAttribute('data-account-tab');
+  document.getElementById('cz-header').setAttribute('data-anon', '');
+}
+</script>
 <script src="shell.js"></script>
 <script>
-// ?state=new: an account with no repositories gets the first-run steps in place of the list.
 document.addEventListener('DOMContentLoaded', function () {
-  if (new URLSearchParams(location.search).get('state') !== 'new') return;
-  var gs = document.querySelector('[data-get-started]');
-  Array.prototype.forEach.call(gs.parentElement.children, function (el) {
-    if (el !== gs && !el.querySelector('#repos-heading')) el.hidden = true;
+  var tabs = Array.from(document.querySelectorAll('[role=tab]'));
+  function show(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { show(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
   });
-  gs.hidden = false;
+  var hash = document.getElementById('work-tab-' + location.hash.slice(1));
+  if (hash) show(hash);
+  var state = new URLSearchParams(location.search).get('state');
+  // ?state=new: an account with no repositories. ?state=signed-out: the public list a visitor sees.
+  if (state === 'new' || state === 'signed-out') {
+    var only = document.querySelector(state === 'new' ? '[data-get-started]' : '[data-signed-out]');
+    Array.from(only.parentElement.children).forEach(function (el) { el.hidden = el !== only; });
+    document.querySelector('main aside').hidden = true;
+    only.parentElement.parentElement.classList.remove('lg:grid-cols-[minmax(0,1fr)_320px]');
+    if (state === 'signed-out') {
+      document.querySelector('h1').textContent = 'Repositories';
+      document.querySelectorAll('[data-signed-in]').forEach(function (el) { el.style.display = 'none'; });
+    }
+    return;
+  }
+  // ?state=quiet: nothing waiting on the viewer.
+  if (state !== 'quiet') return;
+  document.querySelectorAll('[data-n]').forEach(function (n) { n.textContent = '0'; });
+  document.querySelectorAll('[data-detail]').forEach(function (n) { n.textContent = 'all clear'; });
+  document.querySelectorAll('[data-filled]').forEach(function (n) { n.hidden = true; });
+  document.querySelectorAll('[data-empty]').forEach(function (n) { n.hidden = false; });
 });
 </script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
-  <div class="space-y-8">
+  <div class="space-y-6">
 
-    <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 class="text-2xl font-semibold tracking-tight">Overview</h1>
-        <a href="profile.html" class="mt-1 inline-block text-[13px] text-muted-foreground hover:text-foreground hover:underline">View your profile</a>
+        <a data-signed-in href="profile.html" class="mt-1 inline-block text-[13px] text-muted-foreground hover:text-foreground hover:underline">View your profile</a>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div data-signed-in class="flex items-center gap-1.5">
         <a href="repo_import.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
           Import
@@ -47,213 +84,91 @@ document.addEventListener('DOMContentLoaded', function () {
       </div>
     </div>
 
-    <section aria-labelledby="stats-heading">
-      <h2 id="stats-heading" class="sr-only">Workspace statistics</h2>
-      <dl class="grid grid-cols-2 md:grid-cols-4 border border-border rounded-md bg-card">
-        <div class="p-5">
-          <dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Repositories</dt>
-          <dd class="text-2xl font-medium tracking-tight">14 <span class="text-muted-foreground text-lg font-normal">owned</span></dd>
-          <dd class="text-[12px] text-muted-foreground mt-1">3 private, 11 public · 2 shared with you</dd>
-        </div>
-        <div class="p-5 border-l border-border">
-          <dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Pull requests</dt>
-          <dd class="text-2xl font-medium tracking-tight">12 <span class="text-muted-foreground text-lg font-normal">assigned</span></dd>
-          <dd class="text-[12px] text-muted-foreground mt-1">4 awaiting your review</dd>
-        </div>
-        <div class="p-5 border-l border-border">
-          <dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Issues</dt>
-          <dd class="text-2xl font-medium tracking-tight">7 <span class="text-muted-foreground text-lg font-normal">assigned</span></dd>
-          <dd class="text-[12px] text-muted-foreground mt-1">2 due this week</dd>
-        </div>
-        <div class="p-5 border-l border-border">
-          <dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Commits, last 7 days</dt>
-          <dd class="text-2xl font-medium tracking-tight">87</dd>
-          <dd class="text-[12px] text-muted-foreground mt-1">across 6 repositories</dd>
-        </div>
-      </dl>
-    </section>
-
-    <div class="grid gap-8 lg:grid-cols-[1fr_320px]">
-
-      <div class="space-y-10 min-w-0">
-
-        <section aria-labelledby="attention-heading">
-          <div class="flex items-center justify-between mb-4">
-            <h2 id="attention-heading" class="text-[13px] font-medium">Needs your attention</h2>
-            <a href="attention.html" class="text-[12px] text-muted-foreground hover:text-foreground">View all 13<span aria-hidden="true"> →</span></a>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="flex flex-col gap-6 min-w-0">
+        <section aria-labelledby="work-heading" class="rounded-md border border-border bg-card overflow-hidden">
+          <h2 id="work-heading" class="sr-only">Your work</h2>
+          <div role="tablist" aria-labelledby="work-heading" class="grid grid-cols-2 sm:grid-cols-4 border-b border-border">
+            <button type="button" role="tab" id="work-tab-review" aria-controls="work-review" aria-selected="true" tabindex="0" class="p-4 text-left  border-border border-b-2 border-b-transparent hover:bg-accent aria-selected:border-b-foreground aria-selected:bg-accent focus-visible:-outline-offset-2">
+              <span class="block text-[12px] text-muted-foreground">To review</span>
+              <span data-n class="mt-1 block text-2xl font-medium tracking-tight">4</span>
+              <span data-detail class="mt-1 block text-[12px] text-muted-foreground">oldest waiting 4 days</span>
+            </button>
+            <button type="button" role="tab" id="work-tab-pulls" aria-controls="work-pulls" aria-selected="false" tabindex="-1" class="p-4 text-left border-l border-border border-b-2 border-b-transparent hover:bg-accent aria-selected:border-b-foreground aria-selected:bg-accent focus-visible:-outline-offset-2">
+              <span class="block text-[12px] text-muted-foreground">Your pull requests</span>
+              <span data-n class="mt-1 block text-2xl font-medium tracking-tight">5</span>
+              <span data-detail class="mt-1 block text-[12px] text-muted-foreground">2 need changes, 1 approved</span>
+            </button>
+            <button type="button" role="tab" id="work-tab-issues" aria-controls="work-issues" aria-selected="false" tabindex="-1" class="p-4 text-left max-sm:border-t sm:border-l border-border border-b-2 border-b-transparent hover:bg-accent aria-selected:border-b-foreground aria-selected:bg-accent focus-visible:-outline-offset-2">
+              <span class="block text-[12px] text-muted-foreground">Assigned issues</span>
+              <span data-n class="mt-1 block text-2xl font-medium tracking-tight">7</span>
+              <span data-detail class="mt-1 block text-[12px] text-muted-foreground">2 due this week</span>
+            </button>
+            <button type="button" role="tab" id="work-tab-mentions" aria-controls="work-mentions" aria-selected="false" tabindex="-1" class="p-4 text-left border-l max-sm:border-t border-border border-b-2 border-b-transparent hover:bg-accent aria-selected:border-b-foreground aria-selected:bg-accent focus-visible:-outline-offset-2">
+              <span class="block text-[12px] text-muted-foreground">Mentions</span>
+              <span data-n class="mt-1 block text-2xl font-medium tracking-tight">4</span>
+              <span data-detail class="mt-1 block text-[12px] text-muted-foreground">1 new today</span>
+            </button>
           </div>
-          <ul aria-labelledby="attention-heading" class="border border-border rounded-md bg-card overflow-hidden">
-            <li class="border-b border-border last:border-b-0">
-              <a href="pr.html" class="group flex items-center gap-3 px-4 py-3 hover:bg-accent">
-                <span class="shrink-0 h-4 w-4 rounded-full grid place-items-center text-success" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-[13px] truncate">Rate-limit middleware</p>
-                  <p class="text-[12px] text-muted-foreground mt-0.5"><span class="font-mono">acme/api</span><span aria-hidden="true"> · </span><span class="font-mono">#319</span><span aria-hidden="true"> · </span><time datetime="2026-05-12T09:00:00Z">review requested yesterday</time></p>
-                </div>
-              </a>
-            </li>
-            <li class="border-b border-border last:border-b-0">
-              <a href="issue_detail.html" class="group flex items-center gap-3 px-4 py-3 hover:bg-accent">
-                <span class="shrink-0 h-4 w-4 rounded-full grid place-items-center text-warning" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg></span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-[13px] truncate">Schema migration rollback plan</p>
-                  <p class="text-[12px] text-muted-foreground mt-0.5"><span class="font-mono">acme/db</span><span aria-hidden="true"> · </span><span class="font-mono">#88</span><span aria-hidden="true"> · </span><time datetime="2026-05-13T06:00:00Z">mentioned 8 hours ago</time></p>
-                </div>
-              </a>
-            </li>
-            <li class="border-b border-border last:border-b-0">
-              <a href="issue_detail.html" class="group flex items-center gap-3 px-4 py-3 hover:bg-accent">
-                <span class="shrink-0 h-4 w-4 rounded-full grid place-items-center text-ring" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-[13px] truncate">Replay window UI</p>
-                  <p class="text-[12px] text-muted-foreground mt-0.5"><span class="font-mono">ingest-pipeline</span><span aria-hidden="true"> · </span><span class="font-mono">#298</span><span aria-hidden="true"> · </span><time datetime="2026-05-10T09:00:00Z">assigned 3 days ago</time></p>
-                </div>
-              </a>
-            </li>
+          <div role="tabpanel" id="work-review" aria-labelledby="work-tab-review">
+            <div data-filled><ul>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Audit log filters</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/api #327</span><span aria-hidden="true"> · </span>requested 4 days ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Waiting 4 days</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Rate-limit middleware</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/api #319</span><span aria-hidden="true"> · </span>requested yesterday</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Checks passed</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Index events by repository</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/db #92</span><span aria-hidden="true"> · </span>requested 6 hours ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Checks passed</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Batch ref updates</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #345</span><span aria-hidden="true"> · </span>requested 2 hours ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Checks running</span></span></a></li>
+            </ul>
+            <div class="flex justify-between gap-3 px-4 py-2.5 text-[12px] text-muted-foreground"><span>Showing 4 of 4</span><a href="attention.html#reviews" class="hover:text-foreground">All review requests<span aria-hidden="true"> →</span></a></div></div>
+            <p data-empty hidden class="px-4 py-6 text-center text-[13px] text-muted-foreground">No one is waiting for your review.</p>
+          </div>
+          <div role="tabpanel" id="work-pulls" aria-labelledby="work-tab-pulls" hidden>
+            <div data-filled><ul>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Add OAuth scopes to access tokens</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #341</span><span aria-hidden="true"> · </span>updated 2 hours ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-destructive/15 text-destructive border-destructive/30">Changes requested</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Stream archive downloads</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/api #336</span><span aria-hidden="true"> · </span>updated 40 minutes ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-destructive/15 text-destructive border-destructive/30">Checks failed</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Prune stale refs on fetch</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #343</span><span aria-hidden="true"> · </span>updated yesterday</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-success/15 text-success border-success/30">Approved</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Compress webhook payloads</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #344</span><span aria-hidden="true"> · </span>opened 3 hours ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Awaiting review</span></span></a></li>
+            </ul>
+            <div class="flex justify-between gap-3 px-4 py-2.5 text-[12px] text-muted-foreground"><span>Showing 4 of 5</span><a href="my_pulls.html" class="hover:text-foreground">All your pull requests<span aria-hidden="true"> →</span></a></div></div>
+            <p data-empty hidden class="px-4 py-6 text-center text-[13px] text-muted-foreground">You have no open pull requests.</p>
+          </div>
+          <div role="tabpanel" id="work-issues" aria-labelledby="work-tab-issues" hidden>
+            <div data-filled><ul>
+              <li class="border-b border-border"><a href="issue_detail.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Replay window UI</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/ingest-pipeline #298</span><span aria-hidden="true"> · </span>updated 3 days ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Due tomorrow</span></span></a></li>
+              <li class="border-b border-border"><a href="issue_detail.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Flaky test on push</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #312</span><span aria-hidden="true"> · </span>updated 2 hours ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Due Friday</span></span></a></li>
+              <li class="border-b border-border"><a href="issue_detail.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Clone URL wraps on phones</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #309</span><span aria-hidden="true"> · </span>updated 5 days ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">v0.9</span></span></a></li>
+              <li class="border-b border-border"><a href="issue_detail.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Document backup restore</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #287</span><span aria-hidden="true"> · </span>updated last week</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">v0.9</span></span></a></li>
+            </ul>
+            <div class="flex justify-between gap-3 px-4 py-2.5 text-[12px] text-muted-foreground"><span>Showing 4 of 7</span><a href="my_issues.html" class="hover:text-foreground">All your issues<span aria-hidden="true"> →</span></a></div></div>
+            <p data-empty hidden class="px-4 py-6 text-center text-[13px] text-muted-foreground">No open issues are assigned to you.</p>
+          </div>
+          <div role="tabpanel" id="work-mentions" aria-labelledby="work-tab-mentions" hidden>
+            <div data-filled><ul>
+              <li class="border-b border-border"><a href="issue_detail.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Schema migration rollback plan</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/db #88</span><span aria-hidden="true"> · </span>mentioned 8 hours ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Issue</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Return 429 with Retry-After</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/api #322</span><span aria-hidden="true"> · </span>mentioned yesterday</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Pull request</span></span></a></li>
+              <li class="border-b border-border"><a href="issue_detail.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Wiki search ignores titles</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #305</span><span aria-hidden="true"> · </span>mentioned 6 days ago</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Issue</span></span></a></li>
+              <li class="border-b border-border"><a href="pr.html" class="flex items-start gap-3 px-4 py-3 hover:bg-accent"><span class="mt-0.5 shrink-0"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5"><span class="block min-w-0 max-sm:w-full flex-1"><span class="block text-[13px] truncate">Split the runner image</span><span class="mt-0.5 block text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla #331</span><span aria-hidden="true"> · </span>mentioned last week</span></span><span class="inline-flex shrink-0 max-sm:self-start items-center h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Pull request</span></span></a></li>
+            </ul>
+            <div class="flex justify-between gap-3 px-4 py-2.5 text-[12px] text-muted-foreground"><span>Showing 4 of 4</span><a href="attention.html#mentions" class="hover:text-foreground">All mentions<span aria-hidden="true"> →</span></a></div></div>
+            <p data-empty hidden class="px-4 py-6 text-center text-[13px] text-muted-foreground">No one has mentioned you in an open thread.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="branches-heading" class="rounded-md border border-border bg-card overflow-hidden">
+          <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5"><h2 id="branches-heading" class="text-[13px] leading-[18px] font-medium">Branches without a pull request</h2></div>
+          <ul>
+            <li class="flex items-start gap-3 border-b border-border last:border-b-0 px-4 py-3"><svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 01-9 9"></path></svg><div class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-2"><div class="min-w-0 max-sm:w-full flex-1"><p class="truncate"><a href="repo.html" class="font-mono text-[13px] hover:underline">feat/replay-window</a></p><p class="mt-0.5 text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/ingest-pipeline</span><span aria-hidden="true"> · </span>3 commits ahead of main<span aria-hidden="true"> · </span>pushed 3 hours ago</p></div><a href="compare.html" aria-label="Create pull request from feat/replay-window" class="inline-flex shrink-0 max-sm:self-start items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Create pull request</a></div></li>
+            <li class="flex items-start gap-3 border-b border-border last:border-b-0 px-4 py-3"><svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 01-9 9"></path></svg><div class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-2"><div class="min-w-0 max-sm:w-full flex-1"><p class="truncate"><a href="repo.html" class="font-mono text-[13px] hover:underline">fix/archive-etag</a></p><p class="mt-0.5 text-[12px] text-muted-foreground"><span class="font-mono">acme-corp/api</span><span aria-hidden="true"> · </span>1 commit ahead of main<span aria-hidden="true"> · </span>pushed yesterday</p></div><a href="compare.html" aria-label="Create pull request from fix/archive-etag" class="inline-flex shrink-0 max-sm:self-start items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Create pull request</a></div></li>
+            <li class="flex items-start gap-3 border-b border-border last:border-b-0 px-4 py-3"><svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 01-9 9"></path></svg><div class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-2"><div class="min-w-0 max-sm:w-full flex-1"><p class="truncate"><a href="repo.html" class="font-mono text-[13px] hover:underline">tech/split-config</a></p><p class="mt-0.5 text-[12px] text-muted-foreground"><span class="font-mono">mkappworks/cloudzilla</span><span aria-hidden="true"> · </span>6 commits ahead of main<span aria-hidden="true"> · </span>pushed 3 days ago</p></div><a href="compare.html" aria-label="Create pull request from tech/split-config" class="inline-flex shrink-0 max-sm:self-start items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Create pull request</a></div></li>
           </ul>
         </section>
 
-        <section aria-labelledby="repos-heading">
-          <div class="flex items-center justify-between mb-4">
-            <h2 id="repos-heading" class="text-[13px] font-medium">Your repositories</h2>
-            <div class="flex items-center gap-1.5">
-              <div class="relative" data-dropdown>
-                <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md text-foreground hover:text-foreground inline-flex items-center gap-1.5">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-                  Filter
-                </button>
-                <div role="menu" aria-label="Filter repositories" class="hidden absolute right-0 top-full mt-1.5 z-50 w-44 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
-                  <div class="px-2 pt-1 pb-0.5 text-[12px] font-mono uppercase tracking-wider text-muted-foreground">Type</div>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground text-foreground font-medium">All<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></a>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">Sources</a>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">Forks</a>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">Templates</a>
-                </div>
-              </div>
-              <div class="relative" data-dropdown>
-                <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Sort by, current: Last updated" class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">
-                  <span aria-hidden="true">Last updated</span>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
-                </button>
-                <div role="menu" aria-label="Sort repositories" class="hidden absolute right-0 top-full mt-1.5 z-50 w-48 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
-                  <div class="px-2 pt-1 pb-0.5 text-[12px] font-mono uppercase tracking-wider text-muted-foreground">Sort by</div>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground text-foreground font-medium">Last updated<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></a>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">Recently created</a>
-                  <a href="home.html" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">Name</a>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div data-scroll-strip class="relative border border-border rounded-md bg-card overflow-x-auto">
-            <table class="w-full text-left">
-              <caption class="sr-only">Your recently updated repositories — 5 of 14 shown</caption>
-              <colgroup>
-                <col style="width: 28px"/>
-                <col/>
-                <col class="max-sm:hidden" style="width: 120px"/>
-                <col style="width: 90px"/>
-                <col class="max-sm:hidden" style="width: 120px"/>
-              </colgroup>
-              <thead>
-                <tr class="border-b border-border text-[12px] font-mono uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" class="px-4 py-2.5 font-normal"><span class="sr-only">Visibility</span></th>
-                  <th scope="col" class="px-4 py-2.5 font-normal">Name</th>
-                  <th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal">Language</th>
-                  <th scope="col" class="px-4 py-2.5 font-normal text-right" abbr="Pull requests">PRs</th>
-                  <th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal text-right">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
-                  <td class="px-4 py-3">
-                    <svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                  </td>
-                  <th scope="row" class="px-4 py-3 font-normal min-w-0">
-                    <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">cloudzilla</a>
-                    <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
-                    <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Self-hosted Git forge with HTMX</p>
-                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span><time datetime="2026-05-13T13:00:00Z">Updated 2 hours ago</time></span></th>
-                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>12</td>
-                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-13T13:00:00Z">2 hours ago</time></td>
-                </tr>
-                <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
-                  <td class="px-4 py-3">
-                    <svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                  </td>
-                  <th scope="row" class="px-4 py-3 font-normal min-w-0">
-                    <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">ingest-pipeline</a>
-                    <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
-                    <span class="text-muted-foreground text-[12px]">main</span>
-                    <span class="ml-1.5"><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span></span>
-                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Event ingestion: Kafka → ClickHouse with replay</p>
-                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #DEA584" aria-hidden="true"></span>Rust<span aria-hidden="true">·</span><time datetime="2026-05-12T13:00:00Z">Updated yesterday</time></span></th>
-                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #DEA584" aria-hidden="true"></span>Rust</span></td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>3</td>
-                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-12T13:00:00Z">yesterday</time></td>
-                </tr>
-                <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
-                  <td class="px-4 py-3">
-                    <svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                  </td>
-                  <th scope="row" class="px-4 py-3 font-normal min-w-0">
-                    <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">benchlabs-site</a>
-                    <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
-                    <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Marketing site, Astro + Tailwind</p>
-                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript<span aria-hidden="true">·</span><time datetime="2026-05-10T13:00:00Z">Updated 3 days ago</time></span></th>
-                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript</span></td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>2</td>
-                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-10T13:00:00Z">3 days ago</time></td>
-                </tr>
-                <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
-                  <td class="px-4 py-3">
-                    <svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                  </td>
-                  <th scope="row" class="px-4 py-3 font-normal min-w-0">
-                    <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">dotfiles</a>
-                    <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
-                    <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Personal config, nvim + zsh</p>
-                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua<span aria-hidden="true">·</span><time datetime="2026-05-06T13:00:00Z">Updated May 6, 2026</time></span></th>
-                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua</span></td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>0</td>
-                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-05-06T13:00:00Z">May 6, 2026</time></td>
-                </tr>
-                <tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
-                  <td class="px-4 py-3">
-                    <svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                  </td>
-                  <th scope="row" class="px-4 py-3 font-normal min-w-0">
-                    <a href="repo.html" class="text-[13px] hover:underline focus:outline-offset-4">go-service-starter</a>
-                    <span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
-                    <span class="text-muted-foreground text-[12px]">main</span>
-                    <p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">Template · chi + sqlx + migrations</p>
-                  <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span><time datetime="2026-04-29T13:00:00Z">Updated Apr 29, 2026</time></span></th>
-                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
-                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono"><span class="sr-only">Open pull requests: </span>0</td>
-                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap"><time datetime="2026-04-29T13:00:00Z">Apr 29, 2026</time></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="mt-3 flex justify-between text-[12px] text-muted-foreground">
-            <span>Showing 5 of 14 owned</span>
-            <a href="my_repositories.html" class="hover:text-foreground">All repositories<span aria-hidden="true"> →</span></a>
-          </div>
-                  <!-- Mock-only state: ?state=new (pages/home.templ homeGetStarted). -->
-          <div data-get-started hidden class="rounded-md border border-border bg-card"><div class="px-5 py-4 border-b border-border"><p class="text-[14px] font-medium">Get started</p><p class="mt-1 text-[13px] text-muted-foreground">You have no repositories yet. These are the usual first steps.</p></div><ol class="divide-y divide-border"><li><a href="account_settings.html#ssh-keys" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">1</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Add an SSH key</span> <span class="block text-[12px] text-muted-foreground">Push and pull over SSH without typing a password.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="new_repo.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">2</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Create a repository</span> <span class="block text-[12px] text-muted-foreground">Start empty and push code you already have.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="repo_import.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">3</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Import a repository</span> <span class="block text-[12px] text-muted-foreground">Copy one from GitHub, GitLab or any Git URL, with its history.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="organizations.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">4</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Join or create an organization</span> <span class="block text-[12px] text-muted-foreground">Share repositories and teams with the people you work with.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li></ol></div>
-        </section>
-
-        <section aria-labelledby="commits-heading">
-          <div class="flex items-center justify-between mb-4">
+        <section aria-labelledby="commits-heading" class="rounded-md border border-border bg-card">
+          <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
             <div class="min-w-0">
               <h2 id="commits-heading" class="text-[13px] font-medium">Commit activity</h2>
-              <p class="mt-0.5 text-[12px] text-muted-foreground">2,307 commits in 2026</p>
+              <p class="mt-0.5 text-[12px] text-muted-foreground">2,307 commits in 2026 · 87 in the last 7 days, across 6 repositories</p>
             </div>
             <div class="relative" data-dropdown>
-              <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-9 px-2.5 text-[13px] bg-card border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Select heatmap year: </span>
+              <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-7 px-2.5 text-[12px] bg-card border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Select heatmap year: </span>
                 <span>2026</span>
                 <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
               </button>
@@ -265,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
               </div>
             </div>
           </div>
-          <div class="border border-border rounded-md bg-card p-5">
+          <div class="p-4">
             <div class="w-full flex gap-1.5">
               <div class="flex flex-col shrink-0 text-xs leading-none text-muted-foreground" aria-hidden="true"><div class="h-[14px]"></div><div class="grid flex-1 gap-[2px]" style="grid-template-rows: repeat(7, minmax(0, 1fr));"><span></span><span class="self-center">Mon</span><span></span><span class="self-center">Wed</span><span></span><span class="self-center">Fri</span><span></span></div></div>
               <div id="heatmap-strip" data-scroll-strip="end" class="min-w-0 flex-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
@@ -279,38 +194,161 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
           </div>
         </section>
+
+        <!-- Mock-only state: ?state=new (pages/home.templ homeGetStarted). -->
+        <div data-get-started hidden class="rounded-md border border-border bg-card"><div class="px-5 py-4 border-b border-border"><p class="text-[14px] font-medium">Get started</p><p class="mt-1 text-[13px] text-muted-foreground">You have no repositories yet. These are the usual first steps.</p></div><ol class="divide-y divide-border"><li><a href="account_settings.html#ssh-keys" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">1</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Add an SSH key</span> <span class="block text-[12px] text-muted-foreground">Push and pull over SSH without typing a password.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="new_repo.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">2</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Create a repository</span> <span class="block text-[12px] text-muted-foreground">Start empty and push code you already have.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="repo_import.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">3</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Import a repository</span> <span class="block text-[12px] text-muted-foreground">Copy one from GitHub, GitLab or any Git URL, with its history.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="organizations.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">4</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Join or create an organization</span> <span class="block text-[12px] text-muted-foreground">Share repositories and teams with the people you work with.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li></ol></div>
+
+        <!-- Mock-only state: ?state=signed-out. -->
+        <section data-signed-out hidden aria-labelledby="public-heading" class="rounded-md border border-border bg-card">
+          <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5"><h2 id="public-heading" class="text-[13px] font-medium">Public repositories</h2></div>
+          <div data-scroll-strip class="relative overflow-x-auto">
+            <table class="w-full text-left">
+              <caption class="sr-only">Public repositories — 8 of 14 shown</caption>
+              <colgroup><col/><col class="max-sm:hidden" style="width: 120px"/><col style="width: 70px"/><col class="max-sm:hidden" style="width: 130px"/></colgroup>
+              <thead><tr class="border-b border-border text-[12px] text-muted-foreground"><th scope="col" class="px-4 py-2 font-normal">Name</th><th scope="col" class="max-sm:hidden px-4 py-2 font-normal">Language</th><th scope="col" class="px-4 py-2 font-normal text-right" abbr="Pull requests">PRs</th><th scope="col" class="max-sm:hidden px-4 py-2 font-normal text-right">Updated</th></tr></thead>
+              <tbody>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">mkappworks/</span>cloudzilla</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Self-hosted Git forge with HTMX</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span>2 hours ago</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">12</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">2 hours ago</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">mkappworks/</span>benchlabs-site</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Marketing site, Astro + Tailwind</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript<span aria-hidden="true">·</span>3 days ago</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #3178C6" aria-hidden="true"></span>TypeScript</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">2</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">3 days ago</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">mkappworks/</span>dotfiles</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Personal config, nvim + zsh</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua<span aria-hidden="true">·</span>May 6, 2026</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #000080" aria-hidden="true"></span>Lua</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">0</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">May 6, 2026</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">mkappworks/</span>go-service-starter</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Template · chi + sqlx + migrations</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span>Apr 29, 2026</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">0</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">Apr 29, 2026</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">yumi/</span>hook-relay</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Webhook fan-out for local testing</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span>Apr 21, 2026</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">0</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">Apr 21, 2026</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">acme-corp/</span>style-guide</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Shared lint and formatting rules</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span>Apr 12, 2026</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">0</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">Apr 12, 2026</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">daisy/</span>ref-bench</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Benchmarks for large ref lists</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span>Mar 30, 2026</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">0</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">Mar 30, 2026</td>
+                </tr>
+                <tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+                  <th scope="row" class="px-4 py-3 font-normal min-w-0"><a href="repo.html" class="text-[13px] hover:underline"><span class="text-muted-foreground">kiyo/</span>notes</a>
+                    <p class="mt-0.5 text-[12px] text-muted-foreground">Design notes and drafts</p>
+                    <span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go<span aria-hidden="true">·</span>Mar 18, 2026</span></th>
+                  <td class="max-sm:hidden px-4 py-3"><span class="flex items-center gap-1.5 text-[12px] text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #00ADD8" aria-hidden="true"></span>Go</span></td>
+                  <td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">0</td>
+                  <td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">Mar 18, 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="flex justify-between gap-3 border-t border-border px-4 py-2.5 text-[12px] text-muted-foreground"><span>Showing 8 of 14</span><a href="explore.html" class="hover:text-foreground">Explore repositories<span aria-hidden="true"> →</span></a></div>
+        </section>
       </div>
 
-      <aside class="space-y-8 min-w-0" aria-label="Sidebar">
-        <section aria-labelledby="activity-heading">
-          <div class="flex items-center justify-between mb-3">
-            <h3 id="activity-heading" class="text-[13px] font-medium">Activity</h3>
-            <a href="activity.html" class="text-[12px] text-muted-foreground hover:text-foreground">All<span aria-hidden="true"> →</span><span class="sr-only"> activity</span></a>
-          </div>
-          <ol class="flex flex-col gap-4">
-            <li class="flex items-start gap-2.5"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span></span><div class="min-w-0 flex-1"><p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">daisy</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg></span><span class="text-muted-foreground"> merged pull request</span><span class="text-muted-foreground"> </span><a href="pr.html" class="font-mono hover:underline text-primary">#338</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p><p class="mt-1 text-xs text-muted-foreground"><time>12 minutes ago</time></p></div></li>
-            <li class="flex items-start gap-2.5"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span></span><div class="min-w-0 flex-1"><p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">yumi</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span><span class="text-muted-foreground"> opened pull request</span><span class="text-muted-foreground"> </span><a href="pr.html" class="font-mono hover:underline text-primary">#341</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p><p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">Add OAuth scopes to access tokens</p><p class="mt-1 text-xs text-muted-foreground"><time>2 hours ago</time></p></div></li>
-            <li class="flex items-start gap-2.5"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span></span><div class="min-w-0 flex-1"><p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">mkappworks</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg></span><span class="text-muted-foreground"> pushed </span><span class="font-mono">3 commits</span><span class="text-muted-foreground"> to </span><span class="font-mono text-muted-foreground">main</span><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>ingest-<wbr>pipeline</a></p><ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5"><li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">a3f9c21</span>Add replay window to consumer</li></ul><p class="mt-1 text-xs text-muted-foreground"><time>3 hours ago</time></p></div></li>
-            <li class="flex items-start gap-2.5"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">K</span></span><div class="min-w-0 flex-1"><p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">kiyo</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-destructive" aria-hidden="true"><path d="M11.28 6.78a.75.75 0 00-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 00-1.06 1.06l2 2a.75.75 0 001.06 0l3.5-3.5z"></path><path fill-rule="evenodd" d="M16 8A8 8 0 110 8a8 8 0 0116 0zm-1.5 0a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg></span><span class="text-muted-foreground"> closed issue</span><span class="text-muted-foreground"> </span><a href="pr.html" class="font-mono hover:underline text-primary">#41</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p><p class="mt-1 text-xs text-muted-foreground"><time>5 hours ago</time></p></div></li>
-            <li class="flex items-start gap-2.5"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span></span><div class="min-w-0 flex-1"><p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">daisy</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span><span class="text-muted-foreground"> opened issue</span><span class="text-muted-foreground"> </span><a href="pr.html" class="font-mono hover:underline text-primary">#88</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p><p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">Schema migration rollback plan</p><p class="mt-1 text-xs text-muted-foreground"><time>6 hours ago</time></p></div></li>
-          </ol>
-        </section>
-
-        <section aria-labelledby="templates-heading">
-          <div class="flex items-center justify-between mb-3">
-            <h3 id="templates-heading" class="text-[13px] font-medium">Start from a template</h3>
-          </div>
-          <ul class="border border-border rounded-md bg-card divide-y divide-border">
-            <li>
-              <a href="new_repo.html" class="flex items-center justify-between px-3 py-2.5 hover:bg-accent group">
-                <div class="min-w-0">
-                  <p class="text-[12px] truncate">go-service-starter</p>
-                  <p class="text-[12px] text-muted-foreground truncate mt-0.5">Template · chi + sqlx + migrations</p>
-                </div>
-                <svg class="text-muted-foreground group-hover:text-foreground shrink-0 ml-2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
-              </a>
-            </li>
+      <aside class="grid grid-cols-1 gap-6 min-w-0" aria-label="Sidebar">
+        <section aria-labelledby="repos-heading" class="rounded-md border border-border bg-card overflow-hidden">
+          <div class="flex items-center justify-between gap-3 border-b border-border px-3 py-2"><h2 id="repos-heading" class="text-[12px] leading-6 font-medium">Recent repositories</h2><a href="my_repositories.html" class="text-[12px] text-muted-foreground hover:text-foreground">All<span aria-hidden="true"> →</span><span class="sr-only"> repositories</span></a></div>
+          <ul>
+            <li class="border-b border-border last:border-b-0"><a href="repo.html" class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent"><span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: #00ADD8" title="Go"></span><span class="min-w-0 truncate"><span class="text-muted-foreground">mkappworks/</span>cloudzilla</span><time class="ml-auto shrink-0 text-[12px] text-muted-foreground">2h</time></a></li>
+            <li class="border-b border-border last:border-b-0"><a href="repo.html" class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent"><span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: #00ADD8" title="Go"></span><span class="min-w-0 truncate"><span class="text-muted-foreground">acme-corp/</span>api</span><svg class="shrink-0 text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg><time class="ml-auto shrink-0 text-[12px] text-muted-foreground">5h</time></a></li>
+            <li class="border-b border-border last:border-b-0"><a href="repo.html" class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent"><span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: #DEA584" title="Rust"></span><span class="min-w-0 truncate"><span class="text-muted-foreground">mkappworks/</span>ingest-pipeline</span><svg class="shrink-0 text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg><time class="ml-auto shrink-0 text-[12px] text-muted-foreground">1d</time></a></li>
+            <li class="border-b border-border last:border-b-0"><a href="repo.html" class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent"><span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: #00ADD8" title="Go"></span><span class="min-w-0 truncate"><span class="text-muted-foreground">acme-corp/</span>db</span><svg class="shrink-0 text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg><time class="ml-auto shrink-0 text-[12px] text-muted-foreground">1d</time></a></li>
+            <li class="border-b border-border last:border-b-0"><a href="repo.html" class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent"><span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: #3178C6" title="TypeScript"></span><span class="min-w-0 truncate"><span class="text-muted-foreground">mkappworks/</span>benchlabs-site</span><time class="ml-auto shrink-0 text-[12px] text-muted-foreground">3d</time></a></li>
           </ul>
+        </section>
+        <section aria-labelledby="activity-heading" class="rounded-md border border-border bg-card overflow-hidden">
+          <div class="flex items-center justify-between gap-3 border-b border-border px-3 py-2"><h2 id="activity-heading" class="text-[12px] leading-6 font-medium">Activity</h2><a href="activity.html" class="text-[12px] text-muted-foreground hover:text-foreground">All<span aria-hidden="true"> →</span><span class="sr-only"> activity</span></a></div>
+          <ol>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">daisy</a> <span class="text-muted-foreground">merged</span> <a href="pr.html" class="font-mono text-[12px] hover:underline">#338</a></p><time title="12 minutes ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">12m</span><span class="sr-only">12 minutes ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Cache ref lookups</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/cloudzilla</a></p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">yumi</a> <span class="text-muted-foreground">opened</span> <a href="pr.html" class="font-mono text-[12px] hover:underline">#341</a></p><time title="2 hours ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">2h</span><span class="sr-only">2 hours ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Add OAuth scopes to access tokens</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/cloudzilla</a></p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">mkappworks</a> <span class="text-muted-foreground">pushed</span> <a href="commits.html" class="hover:underline">3 commits</a></p><time title="3 hours ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">3h</span><span class="sr-only">3 hours ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Add replay window to consumer</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/ingest-pipeline</a></p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">K</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-destructive" aria-hidden="true"><path d="M11.28 6.78a.75.75 0 00-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 00-1.06 1.06l2 2a.75.75 0 001.06 0l3.5-3.5z"></path><path fill-rule="evenodd" d="M16 8A8 8 0 110 8a8 8 0 0116 0zm-1.5 0a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">kiyo</a> <span class="text-muted-foreground">closed</span> <a href="issue_detail.html" class="font-mono text-[12px] hover:underline">#41</a></p><time title="5 hours ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">5h</span><span class="sr-only">5 hours ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Clone URL wraps on phones</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/cloudzilla</a></p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">daisy</a> <span class="text-muted-foreground">opened</span> <a href="issue_detail.html" class="font-mono text-[12px] hover:underline">#88</a></p><time title="6 hours ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">6h</span><span class="sr-only">6 hours ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Schema migration rollback plan</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">acme-corp/db</a></p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">yumi</a> <span class="text-muted-foreground">opened</span> <a href="issue_detail.html" class="font-mono text-[12px] hover:underline">#305</a></p><time title="8 hours ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">8h</span><span class="sr-only">8 hours ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Wiki search ignores titles</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/cloudzilla</a></p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+              <span class="relative shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">A</span><span class="absolute -bottom-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full bg-card"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg></span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline gap-2 text-[13px]"><p class="min-w-0 flex-1 truncate"><a href="profile.html" class="font-medium hover:underline">aki</a> <span class="text-muted-foreground">opened</span> <a href="issue_detail.html" class="font-mono text-[12px] hover:underline">#91</a></p><time title="9 hours ago" class="shrink-0 text-[12px] text-muted-foreground"><span aria-hidden="true">9h</span><span class="sr-only">9 hours ago</span></time></div>
+                <p class="mt-0.5 text-[12px] truncate">Add a retention policy</p>
+                <p class="mt-0.5 text-[12px] truncate"><a href="repo.html" class="font-mono text-muted-foreground hover:underline">acme-corp/db</a></p>
+              </div>
+            </li>
+          </ol>
         </section>
       </aside>
     </div>

@@ -5,6 +5,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestActivityRow_PROpened(t *testing.T) {
@@ -64,7 +65,7 @@ func TestActivityRow_Push(t *testing.T) {
 		"main",
 		"420b44b",
 		"fix: align byline",
-		"and 1 more commit",
+		"and 2 more commits",
 		"acme/foo",
 	} {
 		if !strings.Contains(s, want) {
@@ -162,7 +163,7 @@ func TestActivityRow_GroupedPush(t *testing.T) {
 	var buf bytes.Buffer
 	err := ActivityRow(ActivityRowData{
 		Kind: "push", Actor: "mk", RepoName: "acme/foo", Branch: "main",
-		CommitTotal: 5, Grouped: true, Compact: true,
+		CommitTotal: 5, Grouped: true,
 		Commits: []CommitLine{{SHA: "abc1234", Message: "newest title"}},
 	}).Render(context.Background(), &buf)
 	if err != nil {
@@ -172,8 +173,8 @@ func TestActivityRow_GroupedPush(t *testing.T) {
 	if !strings.Contains(s, "5 commits") || !strings.Contains(s, "newest title") {
 		t.Errorf("missing count or title in %s", s)
 	}
-	if strings.Contains(s, "more commit") {
-		t.Errorf("grouped row must not list remaining commits")
+	if !strings.Contains(s, "and 4 more commits") {
+		t.Errorf("grouped row should count the commits it leaves out: %s", s)
 	}
 }
 
@@ -194,5 +195,24 @@ func TestActivityRow_CountShownForFoldedRun(t *testing.T) {
 	}
 	if out := buf.String(); !strings.Contains(out, "9 times") || !strings.Contains(out, `title="Since 1 Jan"`) {
 		t.Errorf("missing count or tooltip:\n%s", out)
+	}
+}
+
+func TestCompactActivityRow_ShortVerbAndEscapedTitle(t *testing.T) {
+	var buf bytes.Buffer
+	if err := CompactActivityRow(ActivityRowData{
+		Kind: "pr_merged", Actor: "mk", RepoName: "acme/w", Ref: "#7", RefURL: "/acme/w/pulls/7", Title: "fix <b> tags",
+		At: time.Now().Add(-3 * time.Hour), When: "3 hours ago",
+	}).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, want := range []string{" merged</span>", "#7", "fix &lt;b&gt; tags", ">3h</span>", ">3 hours ago</span>"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("compact row lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "pull request") {
+		t.Error("the icon already says pull request")
 	}
 }

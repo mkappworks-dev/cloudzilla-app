@@ -18,28 +18,26 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div class="space-y-5">
-    <h1 id="stars-heading" class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
+    <section class="mb-6">
+      <h1 id="stars-heading" class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">Repositories you starred, from any owner.</p>
+    </section>
 
-    <form id="stars-filter" class="flex flex-wrap items-end gap-3" onsubmit="return false">
-      <div class="space-y-1.5 flex-1 min-w-48">
-        <label for="stars-q" class="block text-xs font-medium text-muted-foreground">Search your stars</label>
-        <input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" id="stars-q" name="q" placeholder="Name or description" type="search" value="" />
+    <form id="stars-filter" class="flex flex-wrap items-center gap-2" onsubmit="return false">
+      <div class="relative flex-1 min-w-[240px]">
+        <label for="stars-q" class="sr-only">Search your stars</label>
+        <input id="stars-q" name="q" type="search" placeholder="Filter by name or description…" autocomplete="off" class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md text-foreground placeholder:text-muted-foreground" />
+        <svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
       </div>
-      <div class="space-y-1.5 w-full sm:w-auto">
-        <label for="stars-sort" class="block text-xs font-medium text-muted-foreground">Sort</label>
-        <div class="relative w-full sm:w-52"><select data-select-menu class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed" id="stars-sort" name="sort">
-            <option value="starred" selected>Recently starred</option>
-            <option value="name">Name</option>
-            <option value="updated">Recently updated</option>
-            <option value="stars">Most stars</option>
-          </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      </div>
+      <div class="relative w-40 max-sm:w-auto max-sm:flex-1"><label for="stars-lang" class="sr-only">Language</label><select data-select-menu id="stars-lang" class="appearance-none h-9 w-full rounded-md border border-input bg-card pl-3 pr-8 text-[13px]"><option value="">All languages</option><option>Go</option><option>Lua</option><option>Rust</option><option>TypeScript</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      <div class="relative w-44 max-sm:w-auto max-sm:flex-1"><label for="stars-sort" class="sr-only">Sort</label><select data-select-menu id="stars-sort" name="sort" class="appearance-none h-9 w-full rounded-md border border-input bg-card pl-3 pr-8 text-[13px]"><option value="starred" selected>Recently starred</option><option value="name">Name</option><option value="updated">Recently updated</option><option value="stars">Most stars</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
     </form>
 
     <div id="stars-view" class="space-y-5">
-    <div class="flex flex-wrap gap-2" id="langs"></div>
-
-    <ol class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" id="rows"></ol>
+    <section id="stars-box" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="stars-heading">
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_110px_70px_110px_32px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Name</span><span>Language</span><span class="text-right">Stars</span><span class="text-right">Updated</span><span></span></div>
+      <ol class="divide-y divide-border" id="rows"></ol>
+    </section>
     <div id="stars-empty" hidden class="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground"></div>
     <nav id="stars-pager" hidden class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination"></nav>
     </div>
@@ -50,30 +48,7 @@
 
 <script>
 (function () {
-  var RL = {
-    li: 'group relative block px-4 py-3 hover:bg-accent',
-    lang: { Go: '#00ADD8', TypeScript: '#3178C6', Rust: '#DEA584', Shell: '#89E051', Lua: '#000080' },
-    label: 'inline-flex items-center text-xs leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ',
-    star: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
-    fork: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>'
-  };
-  function rlRow(r) {
-    var plain = 'bg-foreground/8 text-foreground/75 border-foreground/15', fact = 'border-foreground/25 text-foreground';
-    var stat = 'inline-flex items-center gap-1';
-    return '<li><a href="repo.html" class="' + RL.li + '"><div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
-      '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.n + '</p>' +
-      '<span class="inline-flex items-center shrink-0 h-[22px] px-2 rounded-full border gap-1 text-xs font-medium ' + fact + '">' + (r.priv ? '<svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private' : 'Public') + '</span>' +
-      (r.tmpl ? '<span class="' + RL.label + fact + '">Template</span>' : '') +
-      (r.archived ? '<span class="' + RL.label + plain + '">Archived</span>' : '') +
-      (r.fork ? '<span class="' + RL.label + fact + '">Fork</span>' : '') +
-      '</div></div>' + (r.d ? '<p class="pl-[27px] mb-1.5 text-[12.5px] text-muted-foreground truncate">' + r.d + '</p>' : '') +
-      '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
-      (r.role ? '<span class="' + r.role[1] + ' font-medium">' + r.role[0] + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
-      (r.lang ? '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: ' + RL.lang[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
-      '<time>Updated ' + r.when + '</time></div>' +
-      (r.stars != null ? '<div class="flex items-center gap-3 text-[12px] shrink-0 text-muted-foreground"><span class="' + stat + '">' + RL.star + r.stars + '</span>' + (r.forks != null ? '<span class="' + stat + '">' + RL.fork + r.forks + '</span>' : '') + '</div>' : '') +
-      '</div></a></li>';
-  }
+  var LANG = { Go: '#00ADD8', TypeScript: '#3178C6', Rust: '#DEA584', Shell: '#89E051', Lua: '#000080' };
   var STARS = [
     { o: 'openforge', n: 'runner', d: 'Sandboxed CI runner written in Go', lang: 'Go', when: '5 days ago', upd: '2026-12-10', stars: 230 },
     { o: 'acme-corp', n: 'api', d: 'Public API for the Acme platform', lang: 'Go', when: '2 days ago', upd: '2026-12-13', stars: 12 },
@@ -82,9 +57,7 @@
     { o: 'kiyo', n: 'tracer', d: 'Distributed tracing sidecar', lang: 'Rust', when: 'Nov 9, 2026', upd: '2026-11-09', stars: 156 },
     { o: 'daisy', n: 'dotfiles', d: '', lang: 'Lua', when: 'Oct 12, 2026', upd: '2026-10-12', stars: 3 }
   ];
-  var ON = 'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-primary text-primary-foreground';
-  var OFF = 'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80';
-  var lang = '', page = 1, PER = 4;
+  var lang = '', page = 1, PER = 10;
   var UNSTAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="text-warning" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
   var SORTS = {
     starred: function () { return 0; },
@@ -93,15 +66,7 @@
     stars: function (a, b) { return b.stars - a.stars; }
   };
   var q = document.getElementById('stars-q'), sort = document.getElementById('stars-sort');
-  var BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]';
   function render() {
-    // The chips come from every star, not the filtered list, so they hold still while you search.
-    var langs = STARS.map(function (s) { return s.lang; }).filter(function (l, i, a) { return l && a.indexOf(l) === i; }).sort();
-    document.getElementById('langs').hidden = STARS.length === 0;
-    document.getElementById('langs').innerHTML = ['All'].concat(langs).map(function (l) {
-      var v = l === 'All' ? '' : l;
-      return '<a href="#" data-lang="' + v + '"' + (v === lang ? ' aria-current="true"' : '') + ' class="' + (v === lang ? ON : OFF) + '">' + l + '</a>';
-    }).join('');
     var needle = q.value.trim().toLowerCase();
     var list = STARS.filter(function (s) {
       return (!lang || s.lang === lang) && (!needle || (s.o + '/' + s.n).toLowerCase().indexOf(needle) !== -1 || s.d.toLowerCase().indexOf(needle) !== -1);
@@ -110,11 +75,14 @@
     page = Math.min(page, pages);
     var shown = list.slice((page - 1) * PER, page * PER);
     var rows = document.getElementById('rows'), empty = document.getElementById('stars-empty'), pager = document.getElementById('stars-pager');
-    rows.hidden = shown.length === 0;
+    document.getElementById('stars-box').hidden = shown.length === 0;
     rows.innerHTML = shown.map(function (s) {
       var name = s.o + '/' + s.n;
-      var li = rlRow({ n: name, d: s.d, priv: s.priv, lang: s.lang, when: s.when }).replace(/^<li>/, '').replace(/<\/li>$/, '');
-      return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button aria-label="Unstar ' + name + '" class="' + BTN + '" data-focus-after="#stars-heading" data-unstar="' + name + '" type="button">' + UNSTAR + ' <span>Unstar</span></button></div></li>';
+      return '<li class="group relative px-4 py-3 max-lg:pr-14 hover:bg-accent lg:grid lg:grid-cols-[minmax(0,1fr)_110px_70px_110px_32px] lg:items-center lg:gap-x-4"><div class="min-w-0"><a href="repo.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"><span class="font-normal text-muted-foreground">' + s.o + '/</span>' + s.n + '</a>' +
+        '<p class="mt-0.5 truncate text-[12.5px] text-muted-foreground">' + (s.d || '<span class="italic">No description</span>') + '</p></div>' +
+        '<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:contents"><span class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background-color: ' + LANG[s.lang] + '" aria-hidden="true"></span>' + s.lang + '</span>' +
+        '<span class="text-[12px] text-muted-foreground inline-flex items-center gap-1 lg:justify-end lg:font-mono"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' + s.stars + '<span class="sr-only"> stars</span></span><time class="text-[12px] text-muted-foreground lg:text-right">' + s.when + '</time></div>' +
+        '<button type="button" aria-label="Unstar ' + name + '" title="Unstar" data-focus-after="#stars-heading" data-unstar="' + name + '" class="z-10 grid h-8 w-8 place-items-center rounded-md hover:bg-foreground/8 max-lg:absolute max-lg:right-3 max-lg:top-3 lg:relative">' + UNSTAR + '</button></li>';
     }).join('');
     empty.hidden = shown.length !== 0;
     empty.innerHTML = STARS.length === 0 ? (needle ? 'You haven&rsquo;t starred any repositories yet, so there is nothing to search.' : 'You haven&rsquo;t starred any repositories yet.') + ' <a href="explore.html" class="whitespace-nowrap underline underline-offset-2">Explore repositories</a>'
@@ -124,16 +92,14 @@
       '<span class="font-mono text-muted-foreground">Page ' + page + ' of ' + pages + '</span>' +
       '<' + (page < pages ? 'a href="#" data-page="' + (page + 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted"' : 'span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true"') + '>Next →</' + (page < pages ? 'a' : 'span') + '>';
   }
-  document.getElementById('langs').addEventListener('click', function (e) {
-    var a = e.target.closest('a'); if (!a) return; e.preventDefault(); lang = a.dataset.lang; page = 1; render();
-  });
+  document.getElementById('stars-lang').addEventListener('change', function () { lang = this.value; page = 1; render(); });
   q.addEventListener('input', function () { page = 1; render(); });
   sort.addEventListener('change', function () { page = 1; render(); });
   document.getElementById('stars-pager').addEventListener('click', function (e) {
     var a = e.target.closest('a'); if (!a) return; e.preventDefault(); page = +a.dataset.page; render();
   });
   document.getElementById('stars-empty').addEventListener('click', function (e) {
-    if (!e.target.closest('[data-clear]')) return; e.preventDefault(); q.value = ''; lang = ''; render();
+    if (!e.target.closest('[data-clear]')) return; e.preventDefault(); q.value = ''; lang = document.getElementById('stars-lang').value = ''; render();
   });
   document.getElementById('rows').addEventListener('click', function (e) {
     var b = e.target.closest('[data-unstar]'); if (!b) return;

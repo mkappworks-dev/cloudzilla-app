@@ -72,12 +72,16 @@ func AccountPulls(data view.AccountPullsData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<ul data-shortcut-list>")
+				templ_7745c5c3_Err = components.AccountPullHead(accountPullWhen(data.Rows)).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<ul data-shortcut-list class=\"divide-y divide-border\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				for _, row := range data.Rows {
-					templ_7745c5c3_Err = components.PRListRow(row).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = components.AccountPullRow(row).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -123,6 +127,13 @@ func AccountPulls(data view.AccountPullsData) templ.Component {
 		}
 		return nil
 	})
+}
+
+func accountPullWhen(rows []components.PRListRowData) string {
+	if rows[0].AtVerb == "updated" {
+		return "Updated"
+	}
+	return "Opened"
 }
 
 var _ = templruntime.GeneratedTemplate

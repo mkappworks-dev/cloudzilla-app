@@ -181,21 +181,52 @@ type ExploreSubnavInfo struct {
 
 type HomeData struct {
 	BasePage
-	Repos          []model.Repository
-	TotalRepos     int
-	RepoOpenPRs    map[int64]int
-	RepoSort       string
-	RepoFilter     string
-	Templates      []model.Repository
-	Stats          []components.StatItem
-	Heatmap        map[time.Time]int
-	HeatmapYear    int
-	HeatmapTotal   int
-	HeatmapYears   []int
-	Attention      []service.AttentionItem
-	AttentionTotal int
-	Activity       []model.Event
-	LoadWarnings   []string
+	LoadWarnings []string
+
+	// Signed out.
+	PublicRepos []model.Repository
+	TotalPublic int
+	OpenPRs     map[int64]int
+
+	// Signed in.
+	Work         []HomeWorkTab
+	Branches     []HomeBranch
+	Recent       []model.Repository
+	Activity     []model.Event
+	Heatmap      map[time.Time]int
+	HeatmapYear  int
+	HeatmapTotal int
+	HeatmapYears []int
+	CommitsLast7 int
+	CommitRepos7 int
+}
+
+type HomeWorkTab struct {
+	ID, Label, Detail string
+	Count             int
+	Unavailable       bool
+	Rows              []HomeWorkRow
+	Empty             string
+	AllURL, AllLabel  string
+}
+
+type HomeWorkRow struct {
+	URL          string
+	IsPull       bool
+	Draft        bool
+	Title        string
+	Repo         string
+	Number       int
+	Verb         string
+	At           time.Time
+	Badge        string
+	BadgeVariant components.BadgeVariant
+}
+
+type HomeBranch struct {
+	Repo, Branch, Base string
+	Ahead              int
+	PushedAt           time.Time
 }
 
 type AttentionData struct {
@@ -224,19 +255,19 @@ type ActivityData struct {
 
 type AccountReposData struct {
 	BasePage
-	Repos        []model.Repository
-	Filter       string
-	TypeCounts   map[string]int
-	Language     string
-	Languages    []string
-	Sort         string
-	StarCounts   map[int64]int
-	CommitCounts map[int64]int
-	Topics       map[int64][]model.Topic
-	UserID       int64
-	Total        int // before filtering
-	Page         int
-	TotalPages   int
+	Repos      []model.Repository
+	Filter     string
+	TypeCounts map[string]int
+	Language   string
+	Languages  []string
+	Sort       string
+	StarCounts map[int64]int
+	OpenPRs    map[int64]int
+	Topics     map[int64][]model.Topic
+	UserID     int64
+	Total      int // before filtering
+	Page       int
+	TotalPages int
 
 	IncomingTransfers int
 }
@@ -284,5 +315,6 @@ type AccountStarsData struct {
 	Filter model.StarFilter
 	Stars  model.StarPage
 	// Every language among the user's stars, whatever the filter.
-	Languages []string
+	Languages  []string
+	StarCounts map[int64]int
 }

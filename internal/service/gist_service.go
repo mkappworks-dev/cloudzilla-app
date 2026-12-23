@@ -133,7 +133,24 @@ func (s *GistService) LoadFilenames(ctx context.Context, gistIDs []string) (map[
 	return s.gists.LoadFilenames(ctx, gistIDs)
 }
 
-func (s *GistService) ListOwnedSorted(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.Gist, error) {
+const (
+	gistPreviewLines = 5
+	gistPreviewChars = 1000
+)
+
+func (s *GistService) LoadPreviews(ctx context.Context, gistIDs []string) (map[string]string, error) {
+	previews, err := s.gists.LoadPreviews(ctx, gistIDs, gistPreviewChars)
+	if err != nil {
+		return nil, err
+	}
+	for id, content := range previews {
+		lines := strings.SplitN(content, "\n", gistPreviewLines+1)
+		previews[id] = strings.TrimRight(strings.Join(lines[:min(len(lines), gistPreviewLines)], "\n"), "\r\n")
+	}
+	return previews, nil
+}
+
+func (s *GistService) ListOwnedSorted(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.GistListRow, error) {
 	if page < 1 {
 		page = 1
 	}

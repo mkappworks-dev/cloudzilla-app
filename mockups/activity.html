@@ -23,14 +23,14 @@
   </section>
 
   <nav data-scroll-strip class="mb-6 flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Activity scope" id="scopes">
-    <a href="#all" data-scope="all" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="10 items">10</span></a>
+    <a href="#all" data-scope="all" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="11 items">11</span></a>
     <a href="#yours" data-scope="yours" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Your activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
-    <a href="#watching" data-scope="watching" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Watching <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="6 items">6</span></a>
+    <a href="#watching" data-scope="watching" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Watching <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
   </nav>
 
   <section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="feed-heading" id="feed">
     <h2 id="feed-heading" class="sr-only">Activity feed</h2>
-    <ol class="divide-y divide-border" id="rows"></ol>
+    <ol id="rows"></ol>
   </section>
   <div id="empty" hidden class="bg-card border border-border rounded-lg p-8 text-center">
     <p class="text-muted-foreground">No activity yet.</p>
@@ -49,49 +49,54 @@
 <script>
 (function () {
   var I = {
-    pr_opened: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>',
-    pr_merged: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>',
-    issue_opened: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg>',
-    issue_closed: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M11.28 6.78a.75.75 0 00-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 00-1.06 1.06l2 2a.75.75 0 001.06 0l3.5-3.5z"></path><path fill-rule="evenodd" d="M16 8A8 8 0 110 8a8 8 0 0116 0zm-1.5 0a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>',
-    comment: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>',
-    release: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>',
-    star: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-warning" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
-    push: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg>'
+    pr_opened: '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>',
+    pr_merged: '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>',
+    issue_opened: '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path><path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"></path></svg>',
+    issue_closed: '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M11.28 6.78a.75.75 0 00-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 00-1.06 1.06l2 2a.75.75 0 001.06 0l3.5-3.5z"></path><path fill-rule="evenodd" d="M16 8A8 8 0 110 8a8 8 0 0116 0zm-1.5 0a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"></path></svg>',
+    comment: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>',
+    release: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>',
+    star: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-warning" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+    push: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg>'
   };
   var VERB = { pr_opened: 'opened pull request', pr_merged: 'merged pull request', issue_opened: 'opened issue', issue_closed: 'closed issue', comment: 'commented on', release: 'released', star: 'starred' };
   var EVENTS = [
-    { k: 'pr_merged', a: 'daisy', repo: 'mkappworks/cloudzilla', ref: '#338', href: 'pr.html', when: '12 minutes ago', s: ['all', 'watching'] },
+    { k: 'pr_merged', a: 'daisy', repo: 'mkappworks/cloudzilla', ref: '#338', href: 'pr.html', title: 'Cache ref lookups', when: '12 minutes ago', s: ['all', 'watching'] },
     { k: 'pr_opened', a: 'yumi', repo: 'mkappworks/cloudzilla', ref: '#341', href: 'pr.html', title: 'Add OAuth scopes to access tokens', when: '2 hours ago', s: ['all', 'watching'] },
     { k: 'push', a: 'mkappworks', repo: 'mkappworks/ingest-pipeline', branch: 'main', total: 5, grouped: true, commits: [['a3f9c21', 'Add replay window to consumer']], when: '3 hours ago', s: ['all', 'yours'] },
     { k: 'star', a: 'kiyo', repo: 'openforge/plain-widget', count: 9, since: 'Since Nov 6, 2026 09:12 UTC', when: '5 hours ago', s: ['all', 'watching'] },
     { k: 'star', a: 'rchen', repo: 'openforge/runner', more: ['acme-corp/api', 'stitch-labs/loom', 'benchlabs/bench-kit'], since: 'Since Nov 6, 2026 07:40 UTC', when: '6 hours ago', s: ['all', 'watching'] },
     { k: 'issue_opened', a: 'daisy', repo: 'acme-corp/db', ref: '#88', href: 'issue_detail.html', title: 'Schema migration rollback plan', when: '8 hours ago', s: ['all', 'watching'] },
-    { k: 'comment', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: '#312', href: 'issue_detail.html', quote: 'Reproduced on main, bisecting now.', when: 'yesterday', s: ['all', 'yours'] },
-    { k: 'issue_closed', a: 'kiyo', repo: 'openforge/runner', ref: '#41', href: 'issue_detail.html', when: '2 days ago', s: ['all', 'watching'] },
+    { k: 'comment', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: '#312', href: 'issue_detail.html', title: 'Flaky test on push', quote: 'Reproduced on main, bisecting now.', when: 'yesterday', s: ['all', 'yours'] },
+    { k: 'issue_closed', a: 'kiyo', repo: 'openforge/runner', ref: '#41', href: 'issue_detail.html', title: 'Runner leaks tmp dirs', when: '2 days ago', s: ['all', 'watching'] },
     { k: 'release', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: 'v0.2.0', href: 'release_detail.html', title: 'Profile and organizations', when: '3 days ago', s: ['all', 'yours'] },
-    { k: 'pr_merged', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: '#330', href: 'pr.html', when: '4 days ago', s: ['all', 'yours'] },
+    { k: 'pr_merged', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: '#330', href: 'pr.html', title: 'Organization switcher', when: '4 days ago', s: ['all', 'yours'] },
     { k: 'pr_opened', a: 'kiyo', repo: 'openforge/runner', ref: '#57', href: 'pr.html', title: 'Sandbox resource limits', when: '5 days ago', s: ['all', 'watching'] }
   ];
   function row(e) {
-    var head = '<a href="profile.html" class="font-medium hover:underline">' + e.a + '</a><span class="mx-1 inline-flex align-middle">' + I[e.k] + '</span>';
-    if (e.k === 'push') head += '<span class="text-muted-foreground"> pushed </span><span class="font-mono">' + e.total + (e.total === 1 ? ' commit' : ' commits') + '</span><span class="text-muted-foreground"> to </span><span class="font-mono text-muted-foreground">' + e.branch + '</span>';
-    else head += '<span class="text-muted-foreground"> ' + VERB[e.k] + '</span>' + (e.ref ? '<span class="text-muted-foreground"> </span><a href="' + e.href + '" class="font-mono hover:underline text-primary">' + e.ref + '</a>' : '');
-    head += '<span class="text-muted-foreground">' + (e.k === 'star' || e.k === 'fork' ? ' ' : ' in ') + '</span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">' + e.repo.replace(/([\/-])/g, '$1<wbr>') + '</a>';
-    if (e.count > 1 && e.k !== 'push') head += '<span class="text-muted-foreground"> ' + e.count + ' times</span>';
-    if (e.more) head += '<span class="text-muted-foreground"> and ' + e.more.length + ' more ' + (e.more.length === 1 ? 'repository' : 'repositories') + '</span>';
-    var body = '';
-    if (e.more) body = '<p class="mt-0.5 text-[12.5px] text-muted-foreground">' + e.more.map(function (r) { return '<a href="repo.html" class="font-mono hover:underline">' + r.replace(/([\/-])/g, '$1<wbr>') + '</a>'; }).join(', ') + '</p>';
-    if (e.k === 'push') body = '<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">' + e.commits.map(function (c) { return '<li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">' + c[0] + '</span>' + c[1] + '</li>'; }).join('') + (e.grouped ? '' : '<li class="text-xs text-muted-foreground">and ' + (e.total - e.commits.length) + ' more commits</li>') + '</ul>';
-    else if (e.quote) body = '<blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">“' + e.quote + '”</blockquote>';
-    else if (e.title) body = '<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">' + e.title + '</p>';
-    return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">' + e.a[0].toUpperCase() + '</span></span>' +
-      '<div class="min-w-0 flex-1"><p class="text-[13px]">' + head + '</p>' + body + '<p class="mt-1 text-xs text-muted-foreground"><time' + (e.since ? ' title="' + e.since + '"' : '') + '>' + e.when + '</time></p></div></li>';
+    var ref = function (href, t) { return '<a href="' + href + '" class="font-mono text-[12px] hover:underline">' + t + '</a>'; };
+    var repo = function (r) { return '<a href="repo.html" class="font-mono text-[12px] text-muted-foreground hover:underline">' + r.replace(/([\/-])/g, '$1<wbr>') + '</a>'; };
+    var act = e.k === 'push' ? 'pushed ' + e.total + ' commits to <span class="font-mono text-[12px]">' + e.branch + '</span>' : e.k === 'star' ? 'starred ' + (e.more ? e.more.length + 1 + ' repositories' : e.count + ' times') : VERB[e.k];
+    var title = e.k === 'push' ? e.commits.map(function (c) { return '<span class="font-mono text-[12px] text-muted-foreground">' + c[0] + '</span> ' + c[1]; }).join('') : e.title || '';
+    var repos = [e.repo].concat(e.more || []).map(repo).join('<span class="text-muted-foreground">, </span>');
+    return '<li class="flex items-start gap-3 border-b border-border last:border-b-0 px-4 py-3 hover:bg-accent"><span class="relative mt-0.5 shrink-0 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">' + e.a[0].toUpperCase() + '</span><span class="absolute -bottom-1 -right-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-card">' + I[e.k] + '</span></span>' +
+      '<div class="min-w-0 flex-1"><p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">' + e.a + '</a> <span class="text-muted-foreground">' + act + '</span>' + (e.ref ? ' ' + ref(e.href, e.ref) : '') + '</p>' +
+      '<p class="mt-0.5 text-[13px]">' + (title ? '<span class="max-sm:block">' + title + '</span><span class="mx-1.5 text-muted-foreground max-sm:hidden" aria-hidden="true">·</span>' : '') + repos + '</p>' +
+      (e.quote ? '<blockquote class="mt-1.5 border-l-2 border-border pl-3 text-[12.5px] text-muted-foreground">' + e.quote + '</blockquote>' : '') + '</div>' +
+      '<time class="shrink-0 text-[12px] text-muted-foreground"' + (e.since ? ' title="' + e.since + '"' : '') + '>' + e.when + '</time></li>';
+  }
+  function day(e) { return /days ago/.test(e.when) ? 'Earlier this week' : e.when === 'yesterday' ? 'Yesterday' : 'Today'; }
+  function days(rows) {
+    var last = '';
+    return rows.map(function (e) {
+      var d = day(e), h = d === last ? '' : '<li class="border-b border-border bg-muted/40 px-4 py-2 text-[12px] font-medium">' + d + '</li>';
+      last = d; return h + row(e);
+    }).join('');
   }
   var ON = 'shrink-0 px-3 py-2.5 border-b -mb-px border-foreground font-medium inline-flex items-center gap-1.5';
   var OFF = 'shrink-0 px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5';
   function render(scope) {
     var rows = EVENTS.filter(function (e) { return e.s.indexOf(scope) >= 0; });
-    document.getElementById('rows').innerHTML = rows.map(row).join('');
+    document.getElementById('rows').innerHTML = days(rows);
     document.getElementById('feed').hidden = !rows.length;
     document.getElementById('empty').hidden = rows.length > 0;
     document.querySelectorAll('#scopes a').forEach(function (a) {

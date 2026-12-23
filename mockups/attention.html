@@ -55,26 +55,42 @@
 <script>
 (function () {
   var ITEMS = [
-    { kind: 'reviews', t: 'Rate-limit middleware', repo: 'acme-corp/api', n: 319, waiting: 'review requested yesterday', age: 30, href: 'pr.html' },
-    { kind: 'mentions', t: 'Schema migration rollback plan', repo: 'acme-corp/db', n: 88, waiting: 'mentioned 8 hours ago', age: 8, href: 'issue_detail.html' },
-    { kind: 'assigned', t: 'Replay window UI', repo: 'ingest-pipeline', n: 298, waiting: 'assigned 3 days ago', age: 72, href: 'issue_detail.html' },
-    { kind: 'reviews', t: 'Audit log filters', repo: 'acme-corp/api', n: 327, waiting: 'review requested 4 days ago', age: 96, href: 'pr.html' },
-    { kind: 'assigned', t: 'Flaky test on push', repo: 'cloudzilla', n: 312, waiting: 'assigned 2 hours ago', age: 2, href: 'issue_detail.html' },
-    { kind: 'mentions', t: 'Wiki search ignores titles', repo: 'cloudzilla', n: 305, waiting: 'mentioned 6 days ago', age: 144, href: 'issue_detail.html' },
-    { kind: 'assigned', t: 'Add OAuth scopes to access tokens', repo: 'cloudzilla', n: 341, waiting: 'assigned 5 days ago', age: 120, href: 'pr.html' }
+    { kind: 'mentions', t: 'Wiki search ignores titles', repo: 'mkappworks/cloudzilla', n: 305, why: 'opened by yumi', age: 144, waiting: '6 days', pr: false },
+    { kind: 'assigned', t: 'Clone URL wraps on phones', repo: 'mkappworks/cloudzilla', n: 309, why: 'opened by kiyo', age: 120, waiting: '5 days', pr: false },
+    { kind: 'mentions', t: 'Split the runner image', repo: 'mkappworks/cloudzilla', n: 331, why: 'opened by kiyo', age: 118, waiting: '5 days', pr: true },
+    { kind: 'reviews', t: 'Audit log filters', repo: 'acme-corp/api', n: 327, why: 'opened by yumi', age: 96, waiting: '4 days', pr: true },
+    { kind: 'assigned', t: 'Replay window UI', repo: 'mkappworks/ingest-pipeline', n: 298, why: 'opened by yumi', age: 72, waiting: '3 days', pr: false },
+    { kind: 'assigned', t: 'Document backup restore', repo: 'mkappworks/cloudzilla', n: 287, why: 'opened by aki', age: 50, waiting: '2 days', pr: false },
+    { kind: 'reviews', t: 'Rate-limit middleware', repo: 'acme-corp/api', n: 319, why: 'opened by daisy', age: 30, waiting: '1 day', pr: true },
+    { kind: 'mentions', t: 'Return 429 with Retry-After', repo: 'acme-corp/api', n: 322, why: 'opened by aki', age: 26, waiting: '1 day', pr: true },
+    { kind: 'assigned', t: 'Backfill stops at midnight UTC', repo: 'mkappworks/ingest-pipeline', n: 266, why: 'opened by yumi', age: 25, waiting: '1 day', pr: false },
+    { kind: 'mentions', t: 'Schema migration rollback plan', repo: 'acme-corp/db', n: 88, why: 'opened by daisy', age: 8, waiting: '8 hours', pr: false },
+    { kind: 'reviews', t: 'Index events by repository', repo: 'acme-corp/db', n: 92, why: 'opened by kiyo', age: 6, waiting: '6 hours', pr: true },
+    { kind: 'assigned', t: 'Flaky test on push', repo: 'mkappworks/cloudzilla', n: 312, why: 'opened by yumi', age: 2, waiting: '2 hours', pr: false },
+    { kind: 'reviews', t: 'Batch ref updates', repo: 'mkappworks/cloudzilla', n: 345, why: 'opened by aki', age: 2, waiting: '2 hours', pr: true }
   ];
+  var ICON = { pr: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>', issue: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>' };
   var KIND = {
-    reviews: ['text-success', '<path d="M5 12h14M12 5l7 7-7 7"></path>'],
-    mentions: ['text-warning', '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>'],
-    assigned: ['text-ring', '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>']
+    reviews: ['Review', 'bg-foreground/8 text-foreground/75 border-foreground/15'],
+    mentions: ['Mention', 'bg-foreground/8 text-foreground/75 border-foreground/15'],
+    assigned: ['Assigned', 'bg-foreground/8 text-foreground/75 border-foreground/15']
   };
   var SORTS = [['overdue', 'Sort: longest waiting', 'longest waiting first'], ['newest', 'Newest', 'newest first'], ['oldest', 'Oldest', 'oldest first']];
   var kind = 'all', sort = 'overdue';
 
   function row(i) {
-    return '<li class="border-b border-border last:border-b-0"><a href="' + i.href + '" class="group flex items-center gap-3 px-4 py-3 hover:bg-accent">' +
-      '<span class="shrink-0 h-4 w-4 rounded-full grid place-items-center ' + KIND[i.kind][0] + '" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">' + KIND[i.kind][1] + '</svg></span>' +
-      '<div class="min-w-0 flex-1"><p class="text-[13px] truncate">' + i.t + '</p><p class="text-xs text-muted-foreground mt-0.5"><span class="font-mono">' + i.repo + '</span><span aria-hidden="true"> · </span><span class="font-mono">#' + i.n + '</span><span aria-hidden="true"> · </span><time>' + i.waiting + '</time></p></div></a></li>';
+    return '<li class="group relative border-b border-border last:border-b-0 px-4 py-3 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_90px_90px] sm:items-center sm:gap-x-4"><div class="flex min-w-0 items-start gap-3"><span class="mt-0.5 shrink-0">' + ICON[i.pr ? 'pr' : 'issue'] + '</span>' +
+      '<div class="min-w-0"><a href="' + (i.pr ? 'pr.html' : 'issue_detail.html') + '" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">' + i.t + '</a><p class="mt-0.5 text-[12px] text-muted-foreground"><span class="font-mono">' + i.repo + ' #' + i.n + '</span><span class="max-sm:hidden" aria-hidden="true"> · </span><span class="max-sm:block">' + i.why + '</span></p></div></div>' +
+      '<div class="mt-2 flex items-center gap-3 pl-[27px] sm:contents"><span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap ' + KIND[i.kind][1] + '">' + KIND[i.kind][0] + '</span></span>' +
+      '<time class="text-[12px] sm:text-right ' + (i.age >= 72 ? 'text-warning font-medium' : 'text-muted-foreground') + '"><span class="sr-only">Waiting </span>' + i.waiting + '</time></div></li>';
+  }
+  function group(title, rows) {
+    return rows.length ? '<li class="border-b border-border bg-muted/40 px-4 py-2 text-[12px] font-medium">' + title + ' <span class="ml-1 font-mono font-normal text-muted-foreground">' + rows.length + '</span></li>' + rows.map(row).join('') : '';
+  }
+  function grouped(rows) {
+    var old = group('Waiting 3 days or more', rows.filter(function (i) { return i.age >= 72; }));
+    var recent = group('Newer', rows.filter(function (i) { return i.age < 72; }));
+    return sort === 'newest' ? recent + old : old + recent;
   }
   function menuItem(s) {
     var active = s[0] === sort;
@@ -89,7 +105,7 @@
     var rows = tab.filter(function (i) { return (i.repo + ' ' + i.t).toLowerCase().indexOf(q) >= 0; });
     rows.sort(function (a, b) { return sort === 'newest' ? a.age - b.age : b.age - a.age; });
     var list = document.getElementById('rows');
-    list.innerHTML = (rows.length ? '' : '<li class="border-b-0 px-4 py-6 text-center text-[13px] text-muted-foreground">No items match this filter.</li>') + rows.map(row).join('');
+    list.innerHTML = (rows.length ? '' : '<li class="border-b-0 px-4 py-6 text-center text-[13px] text-muted-foreground">No items match this filter.</li>') + grouped(rows);
     list.hidden = !tab.length;
     document.getElementById('empty').hidden = tab.length > 0;
     var cur = SORTS.filter(function (s) { return s[0] === sort; })[0];

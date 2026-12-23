@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Docs: [organizations](../../docs/organizations.md), [list-pattern](../../docs/list-pattern.md), [mockups](../../mockups/README.md).
 
@@ -38,8 +38,9 @@ Overview opens on the four things waiting for the viewer, each a tab with its ow
 - The shared repository, pull request and issue rows stay as they are for Search, Explore, topics, profiles and the repository lists. The account tabs get rows of their own.
 - Overview's tabs link to the full lists; which tab is open is client state, kept in the URL hash.
 - A branch counts as "without a pull request" when the viewer pushed it in the last 14 days, it still exists, is not the default branch, is ahead of it, and no pull request in any state has it as head. At most three are shown, newest first, and the section is absent when there are none.
-- The status badge picks the first that applies: Draft, Conflicts, Changes requested, Checks failed, Ready to merge (approved, checks not pending), Awaiting review. Merged and closed keep their state badge.
-- "Ready to merge" cannot apply branch rules, which a cross-repository list does not load, so the badge reads "Approved" there.
+- The status badge picks the first that applies: Draft, Conflicts, Changes requested, Checks failed, Checks running (approved, checks unfinished), Approved, Awaiting review. Merged and closed keep their state badge.
+- The badge says "Approved", never "Ready to merge": branch rules decide that, and a cross-repository list does not load them.
+- `cz-admin seed` gives the superadmin something on every tab, with times spread over two weeks.
 - An attention item names the author of the issue or pull request ("opened by"), because who asked is not recorded for every kind.
 - Merged and closed events record the title from now on. Older events keep showing only the number.
 - "Start from a template" leaves Overview: its link has never preselected the template.

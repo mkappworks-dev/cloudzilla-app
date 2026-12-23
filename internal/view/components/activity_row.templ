@@ -4,6 +4,9 @@ import (
 	"html"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 type CommitLine struct {
@@ -24,43 +27,136 @@ type ActivityRowData struct {
 	CommitTotal int
 	Quote       string
 	Grouped     bool
-	Compact     bool
 	Count       int
 	MoreRepos   []string
 	WhenISO     string
 	WhenTitle   string
+	At          time.Time
 }
 
 templ ActivityRow(a ActivityRowData) {
-	<li class={ "flex items-start", templ.KV("gap-2.5", a.Compact), templ.KV("px-4 py-3 gap-3 hover:bg-accent", !a.Compact) }>
-		<span class="flex shrink-0 mt-0.5 select-none">
-			if a.Compact {
-				@Avatar(a.Actor, AvatarSizeSM, "")
-			} else {
-				@Avatar(a.Actor, AvatarSizeMD, "")
-			}
+	<li class="flex items-start gap-3 border-b border-border last:border-b-0 px-4 py-3 hover:bg-accent">
+		<span class="relative mt-0.5 flex shrink-0 select-none">
+			@Avatar(a.Actor, AvatarSizeMD, "")
+			<span class="absolute -bottom-1 -right-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-card [&>svg]:mt-0 [&>svg]:h-3 [&>svg]:w-3">
+				@activityIcon(a.Kind)
+			</span>
 		</span>
 		<div class="min-w-0 flex-1">
 			<p class="text-[13px]">
 				<a href={ templ.SafeURL("/" + a.Actor) } class="font-medium hover:underline">{ a.Actor }</a>
-				<span class="mx-1 inline-flex align-middle">@activityIcon(a.Kind)</span>
 				if a.Kind == "push" {
-					<span class="text-muted-foreground">{ " pushed " }</span><span class="font-mono">{ Count(a.CommitTotal, "commit", "commits") }</span><span class="text-muted-foreground">{ " to " }</span><span class="font-mono text-muted-foreground">{ a.Branch }</span>
+					<span class="text-muted-foreground">{ " pushed " + Count(a.CommitTotal, "commit", "commits") }</span><span class="text-muted-foreground">{ " to " }</span><span class="font-mono text-[12px] text-muted-foreground">{ a.Branch }</span>
 				} else {
-					<span class="text-muted-foreground">{ " " + activityVerb(a.Kind) }</span>
+					<span class="text-muted-foreground">{ " " + activityVerb(a.Kind) + activityTimes(a) }</span>
 					if a.Ref != "" {
-						<span class="text-muted-foreground">{ " " }</span><a href={ templ.SafeURL(a.RefURL) } class="font-mono hover:underline text-primary">{ a.Ref }</a>
+						{ " " }<a href={ templ.SafeURL(a.RefURL) } class="font-mono text-[12px] hover:underline">{ a.Ref }</a>
 					}
 				}
-				if a.RepoName != "" {
-					<span class="text-muted-foreground">{ activityRepoJoin(a.Kind) }</span><a href={ templ.SafeURL("/" + a.RepoName) } class="font-mono text-muted-foreground hover:underline">@repoNameBreaks(a.RepoName)</a>
-				}
-				@activityRepeats(a)
 			</p>
-			@activityDetail(a)
-			<p class="mt-1 text-xs text-muted-foreground"><time datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time></p>
+			<p class="mt-0.5 text-[13px] wrap-anywhere">
+				if headline := activityHeadline(a); headline != nil {
+					<span class="max-sm:block">
+						@headline
+					</span>
+					<span class="mx-1.5 text-muted-foreground max-sm:hidden" aria-hidden="true">·</span>
+				}
+				@activityRepos(a)
+			</p>
+			if a.Kind == "comment" && a.Quote != "" {
+				<blockquote class="mt-1.5 border-l-2 border-border pl-3 text-[12.5px] text-muted-foreground wrap-anywhere">{ a.Quote }</blockquote>
+			}
+		</div>
+		<time class="shrink-0 text-[12px] text-muted-foreground" datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time>
+	</li>
+}
+
+// CompactActivityRow fits Overview's sidebar: a short verb, because the icon already says pull request or issue.
+templ CompactActivityRow(a ActivityRowData) {
+	<li class="flex items-start gap-2.5 border-b border-border last:border-b-0 px-3 py-2.5">
+		<span class="relative mt-0.5 flex shrink-0 select-none">
+			@Avatar(a.Actor, AvatarSizeSM, "")
+			<span class="absolute -bottom-1.5 -right-1.5 grid h-4 w-4 place-items-center rounded-full bg-card [&>svg]:mt-0 [&>svg]:h-[11px] [&>svg]:w-[11px]">
+				@activityIcon(a.Kind)
+			</span>
+		</span>
+		<div class="min-w-0 flex-1">
+			<div class="flex items-baseline gap-2 text-[13px]">
+				<p class="min-w-0 flex-1 truncate">
+					<a href={ templ.SafeURL("/" + a.Actor) } class="font-medium hover:underline">{ a.Actor }</a>
+					if a.Kind == "push" {
+						<span class="text-muted-foreground">{ " pushed " }</span>{ Count(a.CommitTotal, "commit", "commits") }
+					} else {
+						<span class="text-muted-foreground">{ " " + activityShortVerb(a.Kind) + activityTimes(a) }</span>
+						if a.Ref != "" {
+							{ " " }<a href={ templ.SafeURL(a.RefURL) } class="font-mono text-[12px] hover:underline">{ a.Ref }</a>
+						}
+					}
+				</p>
+				<span class="shrink-0 text-[12px] text-muted-foreground" title={ a.When }><span aria-hidden="true">{ timefmt.Short(a.At) }</span><span class="sr-only">{ a.When }</span></span>
+			</div>
+			if headline := activityHeadline(a); headline != nil {
+				<p class="mt-0.5 truncate text-[12px]">
+					@headline
+				</p>
+			}
+			<p class="mt-0.5 truncate text-[12px]">
+				@activityRepos(a)
+			</p>
 		</div>
 	</li>
+}
+
+// activityHeadline is nil when an event has no title, as merges and closes recorded before titles were kept don't.
+func activityHeadline(a ActivityRowData) templ.Component {
+	switch {
+	case a.Kind == "push" && len(a.Commits) > 0:
+		return activityCommit(a.Commits[0], a.CommitTotal-1)
+	case a.Kind != "push" && a.Title != "":
+		return templ.Raw(html.EscapeString(a.Title))
+	}
+	return nil
+}
+
+templ activityCommit(c CommitLine, more int) {
+	<span class="font-mono text-[12px] text-muted-foreground">{ c.SHA }</span>
+	{ " " + c.Message }
+	if more > 0 {
+		<span class="text-muted-foreground">{ " and " + Count(more, "more commit", "more commits") }</span>
+	}
+}
+
+templ activityRepos(a ActivityRowData) {
+	if a.RepoName != "" {
+		for i, r := range append([]string{a.RepoName}, a.MoreRepos...) {
+			if i > 0 {
+				<span class="text-muted-foreground">{ ", " }</span>
+			}
+			<a href={ templ.SafeURL("/" + r) } class="font-mono text-[12px] text-muted-foreground hover:underline">@repoNameBreaks(r)</a>
+		}
+	}
+}
+
+func activityTimes(a ActivityRowData) string {
+	switch {
+	case len(a.MoreRepos) > 0:
+		return " " + Count(len(a.MoreRepos)+1, "repository", "repositories")
+	case a.Count > 1:
+		return " " + strconv.Itoa(a.Count) + " times"
+	}
+	return ""
+}
+
+func activityShortVerb(kind string) string {
+	switch kind {
+	case "pr_opened", "issue_opened":
+		return "opened"
+	case "pr_merged":
+		return "merged"
+	case "pr_closed", "issue_closed":
+		return "closed"
+	}
+	return activityVerb(kind)
 }
 
 // ProfileActivityRow leaves out who acted: on a profile every row is that person.

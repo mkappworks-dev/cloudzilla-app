@@ -13,7 +13,7 @@
       return '<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><span class="' + (showNoun ? '' : 'sr-only') + '">' + noun + '</span>' + avatar(names[0]) + '<span class="truncate">' + names[0] + '</span></span>';
     }
     return '<details class="relative z-10 min-w-0 text-xs text-muted-foreground"><summary class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"><span class="' + (showNoun ? '' : 'sr-only') + '">' + noun + 's<span class="sr-only">: ' + names.join(', ') + '</span></span>' +
-      ''<span class="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">' +
+      '<span class="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">' +
       names.slice(0, 2).map(function (n) { return '<span class="rounded-full ring-2 ring-card">' + avatar(n) + '</span>'; }).join('') +
       (names.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground">+' + (names.length - 2) + '</span>' : '') +
       '</span><svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary><ul class="mt-2 space-y-1.5">' +

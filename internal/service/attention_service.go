@@ -21,6 +21,7 @@ const (
 
 type AttentionItem struct {
 	Kind         AttentionKind
+	IsPull       bool
 	RefID        int64
 	RepoName     string // "owner/name"
 	Title        string
@@ -89,6 +90,7 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 		seenPull[p.ID] = true
 		out = append(out, AttentionItem{
 			Kind:         kind,
+			IsPull:       true,
 			RefID:        p.ID,
 			RepoName:     p.RepoFullName,
 			Title:        p.Title,

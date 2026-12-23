@@ -32,7 +32,7 @@ func TestAccountPulls_RowsShowBranchAndReview(t *testing.T) {
 	if rr.Code != http.StatusOK || !strings.Contains(body, title) {
 		t.Fatalf("GET /pulls = %d, want the pull request %q listed", rr.Code, title)
 	}
-	for _, want := range []string{"feat/rows", `aria-label="Review approved"`} {
+	for _, want := range []string{"feat/rows", ">Approved</span>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("/pulls row lacks %q", want)
 		}

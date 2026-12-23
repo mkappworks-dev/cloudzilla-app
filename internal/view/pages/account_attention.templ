@@ -1,8 +1,10 @@
 package pages
 
 import (
+	"slices"
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -35,10 +37,18 @@ templ AccountAttention(data view.AttentionData) {
 			if len(data.Items) > 0 {
 				<ul class="border border-border rounded-md bg-card overflow-hidden">
 					@components.FilterNoMatchRow("No items match this filter.")
-					for _, item := range data.Items {
-						<li class="border-b border-border last:border-b-0" data-name={ item.RepoName + " " + item.Title } x-show="!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())">
-							@components.AttentionRow(item)
+					for _, group := range attentionGroups(data.Items, data.Sort) {
+						<li x-show={ "!q || [...$el.parentElement.querySelectorAll('[data-group=\"" + group.Key + "\"]')].some(r => r.dataset.name.toLowerCase().includes(q.toLowerCase()))" } class="border-b border-border bg-muted/40 px-4 py-2 text-[12px] font-medium">
+							{ group.Label }
+							<span class="ml-1 font-mono font-normal text-muted-foreground">{ strconv.Itoa(len(group.Items)) }</span>
 						</li>
+						for _, item := range group.Items {
+							@components.AttentionRow(item, templ.Attributes{
+								"data-name":  item.RepoName + " " + item.Title,
+								"data-group": group.Key,
+								"x-show":     "!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())",
+							})
+						}
 					}
 				</ul>
 			} else {
@@ -46,6 +56,28 @@ templ AccountAttention(data view.AttentionData) {
 			}
 		</div>
 	}
+}
+
+type attentionGroup struct {
+	Key, Label string
+	Items      []service.AttentionItem
+}
+
+func attentionGroups(items []service.AttentionItem, sortBy string) []attentionGroup {
+	overdue := attentionGroup{Key: "overdue", Label: "Waiting 3 days or more"}
+	recent := attentionGroup{Key: "recent", Label: "Newer"}
+	for _, item := range items {
+		if components.AttentionOverdue(item) {
+			overdue.Items = append(overdue.Items, item)
+		} else {
+			recent.Items = append(recent.Items, item)
+		}
+	}
+	groups := []attentionGroup{overdue, recent}
+	if sortBy == "newest" {
+		groups = []attentionGroup{recent, overdue}
+	}
+	return slices.DeleteFunc(groups, func(g attentionGroup) bool { return len(g.Items) == 0 })
 }
 
 func attentionSortURL(kind, sortBy string) string {

@@ -602,6 +602,9 @@ type IssueListItem struct {
 	UpdatedAt    time.Time
 	CreatedAt    time.Time
 	CloseReason  string
+	Milestone    string
+	// Nil when the milestone is closed: its date no longer asks for anything.
+	MilestoneDue *time.Time
 }
 
 func (s *IssueStore) AssignedAtForUser(ctx context.Context, userID int64) (map[int64]time.Time, error) {
@@ -670,10 +673,12 @@ func (s *IssueStore) ListForUser(ctx context.Context, userID int64, mode, state 
 	}
 	q := `SELECT DISTINCT i.id, i.number, i.title, i.state, i.author_id,
 	             au.username AS author_name, i.priority, i.visibility,
-	             r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, '')
+	             r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, ''),
+	             ` + issueMilestoneCols + `
 	      FROM issues i
 	      JOIN repositories r ON r.id = i.repo_id
 	      JOIN users au       ON au.id = i.author_id
+	      LEFT JOIN milestones ms ON ms.id = i.milestone_id
 	      ` + join + `
 	      WHERE r.deleted_at IS NULL AND i.state = $2 AND ` + cond + `
 	        AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
@@ -694,10 +699,12 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 	}
 	q := `SELECT DISTINCT i.id, i.number, i.title, i.state, i.author_id,
 	             au.username AS author_name, i.priority, i.visibility,
-	             r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, '')
+	             r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, ''),
+	             ` + issueMilestoneCols + `
 	      FROM issues i
 	      JOIN repositories r ON r.id = i.repo_id
 	      JOIN users au       ON au.id = i.author_id
+	      LEFT JOIN milestones ms ON ms.id = i.milestone_id
 	      WHERE r.deleted_at IS NULL AND i.state = $2
 	        AND i.id IN (` + strings.Join(placeholders, ",") + `)
 	        AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
@@ -735,6 +742,8 @@ func (s *IssueStore) CountsForUser(ctx context.Context, userID int64) (map[strin
 	}, nil
 }
 
+const issueMilestoneCols = `COALESCE(ms.title, ''), CASE WHEN ms.state = 'open' THEN ms.due_date END`
+
 func (s *IssueStore) scanIssueListItems(ctx context.Context, q string, args ...any) ([]IssueListItem, error) {
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
@@ -745,7 +754,7 @@ func (s *IssueStore) scanIssueListItems(ctx context.Context, q string, args ...a
 	for rows.Next() {
 		var it IssueListItem
 		var priority sql.NullString
-		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.AuthorID, &it.AuthorName, &priority, &it.Visibility, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.CloseReason); err != nil {
+		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.AuthorID, &it.AuthorName, &priority, &it.Visibility, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.CloseReason, &it.Milestone, &it.MilestoneDue); err != nil {
 			return nil, err
 		}
 		if priority.Valid {

@@ -195,14 +195,31 @@ func gistOrderBy(prefix, sortBy string) string {
 	}
 }
 
+const gistListCols = `g.id, g.owner_id, g.owner_name, g.description, g.public, g.created_at, g.updated_at,
+	(SELECT COUNT(*) FROM gist_files WHERE gist_id = g.id),
+	(SELECT COUNT(*) FROM gist_stars WHERE gist_id = g.id),
+	(SELECT COUNT(*) FROM gists f WHERE f.forked_from_id = g.id)`
+
+func scanGistListRows(rows *sql.Rows) ([]model.GistListRow, error) {
+	var out []model.GistListRow
+	for rows.Next() {
+		var row model.GistListRow
+		if err := rows.Scan(
+			&row.ID, &row.OwnerID, &row.OwnerName, &row.Description, &row.Public,
+			&row.CreatedAt, &row.UpdatedAt,
+			&row.FileCount, &row.StarCount, &row.ForkCount,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
 func (s *GistStore) ListWithCounts(ctx context.Context, ownerFilter, sortBy string, page, pageSize int) ([]model.GistListRow, error) {
 	offset := (page - 1) * pageSize
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT g.id, g.owner_id, g.owner_name, g.description, g.public,
-		       g.created_at, g.updated_at,
-		       (SELECT COUNT(*) FROM gist_files WHERE gist_id = g.id) AS file_count,
-		       (SELECT COUNT(*) FROM gist_stars  WHERE gist_id = g.id) AS star_count,
-		       (SELECT COUNT(*) FROM gists        WHERE forked_from_id = g.id) AS fork_count
+		SELECT `+gistListCols+`
 		FROM gists g
 		JOIN users u ON u.id = g.owner_id
 		WHERE g.public = true AND ($1 = '' OR u.username = $1)
@@ -214,20 +231,7 @@ func (s *GistStore) ListWithCounts(ctx context.Context, ownerFilter, sortBy stri
 		return nil, fmt.Errorf("gist list with counts: %w", err)
 	}
 	defer rows.Close()
-
-	var result []model.GistListRow
-	for rows.Next() {
-		var row model.GistListRow
-		if err := rows.Scan(
-			&row.ID, &row.OwnerID, &row.OwnerName, &row.Description, &row.Public,
-			&row.CreatedAt, &row.UpdatedAt,
-			&row.FileCount, &row.StarCount, &row.ForkCount,
-		); err != nil {
-			return nil, err
-		}
-		result = append(result, row)
-	}
-	return result, rows.Err()
+	return scanGistListRows(rows)
 }
 
 func (s *GistStore) LoadFilenames(ctx context.Context, gistIDs []string) (map[string][]string, error) {
@@ -258,16 +262,45 @@ func (s *GistStore) LoadFilenames(ctx context.Context, gistIDs []string) (map[st
 	return result, rows.Err()
 }
 
-func (s *GistStore) ListOwnedSorted(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.Gist, error) {
+// LoadPreviews returns the first maxChars characters of each gist's first file.
+func (s *GistStore) LoadPreviews(ctx context.Context, gistIDs []string, maxChars int) (map[string]string, error) {
+	out := make(map[string]string, len(gistIDs))
+	if len(gistIDs) == 0 {
+		return out, nil
+	}
+	placeholders := make([]string, len(gistIDs))
+	args := []any{maxChars}
+	for i, id := range gistIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+2)
+		args = append(args, id)
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT DISTINCT ON (gist_id) gist_id, LEFT(content, $1) FROM gist_files WHERE gist_id IN (`+
+			strings.Join(placeholders, ",")+`) ORDER BY gist_id, id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("gist load previews: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, content string
+		if err := rows.Scan(&id, &content); err != nil {
+			return nil, err
+		}
+		out[id] = content
+	}
+	return out, rows.Err()
+}
+
+func (s *GistStore) ListOwnedSorted(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.GistListRow, error) {
 	offset := (page - 1) * pageSize
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, owner_id, owner_name, description, public, forked_from_id, created_at, updated_at
-         FROM gists WHERE owner_id = $1 ORDER BY `+gistOrderBy("", sortBy)+` LIMIT $2 OFFSET $3`,
+		`SELECT `+gistListCols+`
+		 FROM gists g WHERE g.owner_id = $1 ORDER BY `+gistOrderBy("g.", sortBy)+` LIMIT $2 OFFSET $3`,
 		ownerID, pageSize, offset,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("gist list owned: %w", err)
 	}
 	defer rows.Close()
-	return scanGists(rows)
+	return scanGistListRows(rows)
 }

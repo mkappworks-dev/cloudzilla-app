@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -148,14 +149,9 @@ func (h *Handler) PageAccountRepos(w http.ResponseWriter, r *http.Request) {
 		repoIDs[i] = repo.ID
 	}
 
-	// Commit counts walk git history per repo, so only do it for the page.
-	commitCounts := make(map[int64]int, len(repos))
-	for _, repo := range repos {
-		if n, cErr := h.Services.Code.CommitCount(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch); cErr != nil {
-			slog.Warn("repos: commit count failed", "repo_id", repo.ID, "error", cErr)
-		} else {
-			commitCounts[repo.ID] = n
-		}
+	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(ctx, repoIDs)
+	if err != nil {
+		slog.Warn("repos: failed to load open pull request counts; showing 0", "error", err)
 	}
 
 	repoTopics := map[int64][]model.Topic{}
@@ -168,20 +164,20 @@ func (h *Handler) PageAccountRepos(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := view.AccountReposData{
-		BasePage:     withAccountSubnav(basePage(r, h.Services), "repositories", h.accountCounts(ctx, claims.UserID)),
-		Repos:        repos,
-		Filter:       filter,
-		TypeCounts:   typeCounts,
-		Language:     language,
-		Languages:    languages,
-		Sort:         sortBy,
-		StarCounts:   starCounts,
-		CommitCounts: commitCounts,
-		Topics:       repoTopics,
-		UserID:       claims.UserID,
-		Total:        len(all),
-		Page:         page,
-		TotalPages:   totalPages,
+		BasePage:   withAccountSubnav(basePage(r, h.Services), "repositories", h.accountCounts(ctx, claims.UserID)),
+		Repos:      repos,
+		Filter:     filter,
+		TypeCounts: typeCounts,
+		Language:   language,
+		Languages:  languages,
+		Sort:       sortBy,
+		StarCounts: starCounts,
+		OpenPRs:    openPRs,
+		Topics:     repoTopics,
+		UserID:     claims.UserID,
+		Total:      len(all),
+		Page:       page,
+		TotalPages: totalPages,
 	}
 	if transfers, err := h.Services.Repo.ListIncomingTransfers(ctx, claims.UserID); err != nil {
 		slog.Warn("repos: failed to load incoming transfers", "error", err)
@@ -402,11 +398,20 @@ func (h *Handler) accountStarsData(r *http.Request, userID int64, q url.Values) 
 	if err != nil {
 		return view.AccountStarsData{}, err
 	}
+	ids := make([]int64, len(list.Repos))
+	for i, repo := range list.Repos {
+		ids[i] = repo.ID
+	}
+	starCounts, err := h.Services.Star.CountByRepoIDs(ctx, ids)
+	if err != nil {
+		return view.AccountStarsData{}, err
+	}
 	return view.AccountStarsData{
-		BasePage:  withAccountSubnav(basePage(r, h.Services), "stars", h.accountCounts(ctx, userID)),
-		Filter:    filter,
-		Stars:     list,
-		Languages: languages,
+		BasePage:   withAccountSubnav(basePage(r, h.Services), "stars", h.accountCounts(ctx, userID)),
+		Filter:     filter,
+		Stars:      list,
+		Languages:  languages,
+		StarCounts: starCounts,
 	}, nil
 }
 
@@ -514,8 +519,8 @@ func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comme
 			Unresolved:   markers[pr.ID].UnresolvedThreads,
 			HeadBranch:   pr.HeadBranch,
 			BaseBranch:   pr.BaseBranch,
-			OpenedAt:     accountPullTime(sort, pr),
 		}
+		row.AtVerb, row.At = accountPullTime(sort, pr)
 		if rs := reviewStates[pr.ID]; state == "open" && (rs == "approved" || rs == "changes_requested") {
 			row.ReviewState = rs
 		}
@@ -539,9 +544,9 @@ func ownerOf(full string) string { o, _, _ := strings.Cut(full, "/"); return o }
 
 func repoOf(full string) string { _, r, _ := strings.Cut(full, "/"); return r }
 
-func accountPullTime(sort string, pr store.PullListItem) string {
+func accountPullTime(sort string, pr store.PullListItem) (verb string, at time.Time) {
 	if sort == "updated" {
-		return "updated " + pullFormatRelative(pr.UpdatedAt)
+		return "updated", pr.UpdatedAt
 	}
-	return "opened " + pullFormatRelative(pr.CreatedAt)
+	return "opened", pr.CreatedAt
 }

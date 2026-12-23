@@ -3,6 +3,7 @@ package components
 import (
 	"fmt"
 	"strconv"
+	"time"
 )
 
 type PRListRowData struct {
@@ -23,6 +24,8 @@ type PRListRowData struct {
 	LabelChips          []LabelChipData
 	Reviewers           []string
 	OpenedAt            string
+	AtVerb              string
+	At                  time.Time
 	HeadBranch          string
 	BaseBranch          string
 	Query               string

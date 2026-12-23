@@ -27,7 +27,7 @@ func (e transferEnv) getStars(t *testing.T, a transferAccount, query string) str
 	return rr.Body.String()
 }
 
-func TestAccountStars_SearchAndSortComposeWithTheChips(t *testing.T) {
+func TestAccountStars_SearchAndSortComposeWithTheLanguage(t *testing.T) {
 	e := newTransferEnv(t)
 	me, owner := e.account(t), e.account(t)
 	e.starRepo(t, owner, me, "zz-gopher", "Go", "a parser")
@@ -37,13 +37,11 @@ func TestAccountStars_SearchAndSortComposeWithTheChips(t *testing.T) {
 	if !strings.Contains(body, "zz-gopher") || strings.Contains(body, "aa-crab") {
 		t.Error("q=parser should list only the repo whose description matches")
 	}
-	for _, chip := range []string{
-		`href="/stars?q=parser&amp;sort=name"`,
-		`href="/stars?language=Go&amp;q=parser&amp;sort=name"`,
-		`href="/stars?language=Rust&amp;q=parser&amp;sort=name"`,
+	for _, option := range []string{
+		`<option value="" selected>All languages</option>`, `<option value="Go">Go</option>`, `<option value="Rust">Rust</option>`,
 	} {
-		if !strings.Contains(body, chip) {
-			t.Errorf("the chips should come from every star and keep the search and sort; missing %s", chip)
+		if !strings.Contains(body, option) {
+			t.Errorf("the languages should come from every star, whatever the search; missing %s", option)
 		}
 	}
 	if !strings.Contains(body, `<option value="name" selected>Name</option>`) || !strings.Contains(body, `value="parser"`) {
@@ -51,8 +49,8 @@ func TestAccountStars_SearchAndSortComposeWithTheChips(t *testing.T) {
 	}
 
 	body = e.getStars(t, me, "?language=Rust&sort=name")
-	if !strings.Contains(body, `<input type="hidden" name="language" value="Rust">`) {
-		t.Error("the search form should keep the language")
+	if !strings.Contains(body, `<option value="Rust" selected>Rust</option>`) {
+		t.Error("the toolbar should show the current language")
 	}
 	if strings.Contains(body, "zz-gopher") || !strings.Contains(body, "aa-crab") {
 		t.Error("language=Rust should list only the Rust repo")
@@ -83,11 +81,10 @@ func TestAccountStars_PagingKeepsTheFiltersAndClamps(t *testing.T) {
 		t.Error("the Next link should keep the search and sort")
 	}
 	langs := func(body string) bool {
-		return strings.Contains(body, `href="/stars?language=Go&amp;q=pg&amp;sort=name"`) &&
-			strings.Contains(body, `href="/stars?language=Rust&amp;q=pg&amp;sort=name"`)
+		return strings.Contains(body, `<option value="Go">`) && strings.Contains(body, `<option value="Rust">`)
 	}
 	if !langs(page1) {
-		t.Error("page 1 should show every language chip")
+		t.Error("page 1 should offer every language")
 	}
 
 	past := e.getStars(t, me, "?q=pg&sort=name&page=99")
@@ -98,7 +95,7 @@ func TestAccountStars_PagingKeepsTheFiltersAndClamps(t *testing.T) {
 		t.Error("the Previous link should keep the search and sort")
 	}
 	if !langs(past) {
-		t.Error("the chips should not change with the page")
+		t.Error("the languages should not change with the page")
 	}
 }
 

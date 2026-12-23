@@ -173,3 +173,52 @@ func Span(d time.Duration) string {
 func round(d, unit time.Duration) int {
 	return int(math.Round(float64(d) / float64(unit)))
 }
+
+// Elapsed truncates where Span rounds, so an item reads "3 days" only once three days have passed.
+func Elapsed(since time.Time) string {
+	return elapsedAt(since, time.Now())
+}
+
+func elapsedAt(since, now time.Time) string {
+	d := now.Sub(since)
+	switch {
+	case d < time.Hour:
+		return plural(max(int(d/time.Minute), 1), "minute")
+	case d < 24*time.Hour:
+		return plural(int(d/time.Hour), "hour")
+	default:
+		return plural(int(d/(24*time.Hour)), "day")
+	}
+}
+
+// Due compares calendar days in UTC, because a due date has no time of day.
+func Due(due time.Time) string {
+	return dueAt(due, time.Now())
+}
+
+func dueAt(due, now time.Time) string {
+	switch days := daysUntil(due, now); {
+	case days < 0:
+		return "overdue"
+	case days == 0:
+		return "due today"
+	case days == 1:
+		return "due tomorrow"
+	case days < 7:
+		return "due " + due.UTC().Weekday().String()
+	default:
+		return "due " + dayShortAt(due, now)
+	}
+}
+
+func DueSoon(due time.Time) bool {
+	return daysUntil(due, time.Now()) < 7
+}
+
+func daysUntil(due, now time.Time) int {
+	day := func(t time.Time) time.Time {
+		y, m, d := t.UTC().Date()
+		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	}
+	return int(day(due).Sub(day(now)) / (24 * time.Hour))
+}

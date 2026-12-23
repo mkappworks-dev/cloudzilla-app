@@ -1,21 +1,24 @@
 package pages
 
 import (
+	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ Organizations(data view.OrgListData) {
 	@layout.Base(data.BasePage, "Organizations") {
-		<div class="space-y-8">
+		<div class="space-y-6">
 
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div>
-					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1.5">Account</p>
 					<h1 class="text-2xl font-semibold tracking-tight">Your organizations</h1>
+					<p class="mt-1 text-[13px] text-muted-foreground">Organizations you own or belong to.</p>
 				</div>
 				@components.LinkButton("/organizations/new", components.ButtonDefault, components.ButtonSizeSM, nil) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
@@ -24,9 +27,9 @@ templ Organizations(data view.OrgListData) {
 			</div>
 
 			if len(data.Entries) > 0 {
-				<ul class="divide-y divide-border rounded-md border border-border bg-card">
+				<ul class="flex flex-col gap-4" aria-label="Your organizations">
 					for _, e := range data.Entries {
-						@orgListRow(e, viewerUsername(data))
+						@orgListBox(e, viewerUsername(data))
 					}
 				</ul>
 			} else {
@@ -36,30 +39,133 @@ templ Organizations(data view.OrgListData) {
 	}
 }
 
-templ orgListRow(e view.OrgListEntry, viewerUsername string) {
-	<li class="flex items-center gap-4 px-4 py-3.5">
-		@components.OrgAvatar(e.Org.Name, components.AvatarSizeLG, e.Org.Name)
-		<div class="min-w-0 flex-1">
-			<div class="flex flex-wrap items-center gap-2">
-				<a href={ templ.SafeURL("/" + e.Org.Name) } class="text-sm font-medium hover:underline">
-					{ e.Org.Name }
-				</a>
-				@components.Badge(components.BadgeOutline) {
-					if e.Role == model.OrgRoleOwner {
-						Owner
-					} else {
-						Member
+templ orgListBox(e view.OrgListEntry, viewerUsername string) {
+	<li class="rounded-md border border-border bg-card">
+		<div class="flex items-start gap-3 p-4">
+			@components.OrgAvatar(e.Org.Name, components.AvatarSizeLG, "")
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+					<h2 class="min-w-0 text-[15px] font-semibold leading-snug wrap-anywhere"><a href={ templ.SafeURL("/" + e.Org.Name) } class="hover:underline">{ orgTitle(e.Org) }</a></h2>
+					if e.Org.DisplayName != "" {
+						<span class="text-[12px] text-muted-foreground">{ "@" + e.Org.Name }</span>
 					}
+					if e.Role == model.OrgRoleOwner {
+						@components.Badge(components.BadgeOutline) {
+							Owner
+						}
+					} else {
+						@components.Badge(components.BadgeNeutral) {
+							Member
+						}
+					}
+				</div>
+				if e.Org.Description != "" {
+					<p class="mt-0.5 text-[13px] text-muted-foreground">{ e.Org.Description }</p>
 				}
+				<div class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted-foreground">
+					@orgFact(e, "repositories") {
+						<span><span class="font-medium text-foreground">{ strconv.Itoa(e.RepoCount) }</span> { components.Pluralize(e.RepoCount, "repository", "repositories") }</span>
+					}
+					@orgFact(e, "people") {
+						<span><span class="font-medium text-foreground">{ strconv.Itoa(e.MemberCount) }</span> { components.Pluralize(e.MemberCount, "member", "members") }</span>
+					}
+					if len(e.Teams) > 0 {
+						@orgFact(e, "teams") {
+							<span>Your teams: <span class="font-medium text-foreground">{ teamNames(e.Teams) }</span></span>
+						}
+					}
+				</div>
 			</div>
-			<p class="text-xs text-muted-foreground mt-0.5">{ orgRowSubtitle(e) }</p>
-		</div>
-		<div class="shrink-0 flex items-center gap-2">
 			if viewerUsername != "" {
 				@orgRowMenu(e, viewerUsername)
 			}
 		</div>
+		<div class="border-t border-border">
+			if len(e.Repos) > 0 {
+				<h3 class="sr-only">{ "Recently updated in " + orgTitle(e.Org) }</h3>
+				<ul class="divide-y divide-border">
+					for _, repo := range e.Repos {
+						@orgRepoRow(repo, e.OpenPRs[repo.ID])
+					}
+				</ul>
+			} else {
+				<p class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-[12px] text-muted-foreground sm:pl-[68px]">
+					No repositories yet.
+					if e.Role == model.OrgRoleOwner {
+						<a href={ templ.SafeURL("/repos/new?owner=" + e.Org.Name) } class="font-medium text-foreground hover:underline">New repository</a>
+					}
+				</p>
+			}
+		</div>
 	</li>
+}
+
+templ orgRepoRow(repo model.Repository, openPRs int) {
+	<li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+		<div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24">
+			<span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center">
+				@components.RepoVisibilityIcon(repo.Private)
+			</span>
+			<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class="max-w-full truncate sm:shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">{ repo.Name }</a>
+			if repo.Description != "" {
+				<span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">{ repo.Description }</span>
+			}
+		</div>
+		<div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents">
+			<span class="empty:max-sm:hidden">
+				if lang := repoLanguage(repo); lang != "" {
+					@components.LanguageDot(lang)
+				}
+			</span>
+			<span class="empty:max-sm:hidden sm:text-right">
+				if openPRs > 0 {
+					{ components.Count(openPRs, "open PR", "open PRs") }
+				}
+			</span>
+		</div>
+		<time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right" datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
+	</li>
+}
+
+templ orgFactIcon(kind string) {
+	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+		switch kind {
+			case "repositories":
+				<path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path>
+			case "people":
+				<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
+				<circle cx="9" cy="7" r="4"></circle>
+				<path d="M23 21v-2a4 4 0 00-3-3.87"></path>
+				<path d="M16 3.13a4 4 0 010 7.75"></path>
+			default:
+				<circle cx="12" cy="5" r="3"></circle>
+				<circle cx="5" cy="19" r="3"></circle>
+				<circle cx="19" cy="19" r="3"></circle>
+				<path d="M12 8v4M5 16v-1a3 3 0 013-3h8a3 3 0 013 3v1"></path>
+		}
+	</svg>
+}
+
+templ orgFact(e view.OrgListEntry, tab string) {
+	<a href={ templ.SafeURL("/" + e.Org.Name + "?tab=" + tab) } class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline">
+		@orgFactIcon(tab)
+		{ children... }
+	</a>
+}
+
+func orgTitle(o model.Organization) string {
+	if o.DisplayName != "" {
+		return o.DisplayName
+	}
+	return o.Name
+}
+
+func teamNames(teams []model.Team) string {
+	names := make([]string, len(teams))
+	for i, t := range teams {
+		names[i] = t.Name
+	}
+	return strings.Join(names, ", ")
 }
 
 templ orgRowMenu(e view.OrgListEntry, viewerUsername string) {
@@ -100,14 +206,6 @@ templ orgRowMenu(e view.OrgListEntry, viewerUsername string) {
 			}
 		}
 	}
-}
-
-func orgRowSubtitle(e view.OrgListEntry) string {
-	base := components.Count(e.MemberCount, "member", "members")
-	if e.Org.DisplayName != "" {
-		return e.Org.DisplayName + " · " + base
-	}
-	return base
 }
 
 func viewerUsername(data view.OrgListData) string {

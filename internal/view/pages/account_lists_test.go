@@ -31,11 +31,11 @@ func TestAccountPulls_MarksDrafts(t *testing.T) {
 			{OwnerName: "a", RepoName: "r", ShowRepo: true, Number: 2, Title: "wip", State: "draft"},
 		},
 	}))
-	if row := rowFor(t, html, "ready"); !strings.Contains(row, ">Open</span>") || strings.Contains(row, "Draft") {
-		t.Errorf("ready PR should show Open, not Draft: %s", row)
+	if row := rowFor(t, html, "ready"); !strings.Contains(row, "Awaiting review") || strings.Contains(row, "Draft") {
+		t.Errorf("ready PR should show Awaiting review, not Draft: %s", row)
 	}
-	if row := rowFor(t, html, "wip"); !strings.Contains(row, "Draft") || strings.Contains(row, ">Open</span>") {
-		t.Errorf("draft PR should show Draft, not Open: %s", row)
+	if row := rowFor(t, html, "wip"); !strings.Contains(row, "Draft") || strings.Contains(row, "Awaiting review") {
+		t.Errorf("draft PR should show Draft, not Awaiting review: %s", row)
 	}
 }
 

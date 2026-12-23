@@ -16,57 +16,124 @@
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
-<div class="space-y-8">
+<div class="space-y-6">
 
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
-      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1.5">Account</p>
       <h1 class="text-2xl font-semibold tracking-tight">Your organizations</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">Organizations you own or belong to.</p>
     </div>
     <a href="new_organization.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> New organization</a>
   </div>
 
-  <ul class="divide-y divide-border rounded-md border border-border bg-card">
-      <li class="flex items-center gap-4 px-4 py-3.5">
-        <span class="inline-grid place-items-center shrink-0 rounded-lg bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="acme-corp">A</span>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="org_profile.html" class="text-sm font-medium hover:underline">acme-corp</a>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Member</span>
+  <section aria-label="Your organizations">
+  <ul class="flex flex-col gap-4">
+      <li data-org class="rounded-md border border-border bg-card">
+        <div class="flex items-start gap-3 p-4">
+          <span class="inline-grid place-items-center shrink-0 rounded-lg bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" aria-hidden="true">A</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><h2 class="text-[15px] font-semibold leading-snug"><a href="org_profile.html" class="hover:underline">Acme Corporation</a></h2><span class="text-[12px] text-muted-foreground">@acme-corp</span><span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Member</span></div>
+            <p class="mt-0.5 text-[13px] text-muted-foreground">Building developer tooling for teams that ship daily. Open source first.</p>
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted-foreground">
+              <a href="org_profile.html?tab=repositories" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg><span><span class="font-medium text-foreground">14</span> repositories</span></a>
+              <a href="org_profile.html?tab=people" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg><span><span class="font-medium text-foreground">47</span> members</span></a>
+              <a href="org_profile.html?tab=teams" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><path d="M12 8v4M5 16v-1a3 3 0 013-3h8a3 3 0 013 3v1"></path></svg><span>Your teams: <span class="font-medium text-foreground">platform, docs</span></span></a>
+            </div>
           </div>
-          <p class="text-xs text-muted-foreground mt-0.5">Acme Corporation · 47 members</p>
-        </div>
-        <div class="shrink-0 flex items-center gap-2">
           <div class="relative inline-block" data-dropdown><button type="button" aria-label="Actions for acme-corp" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="org_profile.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">View organization</a><a href="org_profile.html?tab=people" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">People</a><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-leave data-confirm-title="Leave acme-corp?" data-confirm="You will lose access to all repositories in acme-corp." data-confirm-label="Leave" data-confirm-danger data-toast="Left organization" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive">Leave organization…</button></div></div>
         </div>
-      </li>
-      <li class="flex items-center gap-4 px-4 py-3.5">
-        <span class="inline-grid place-items-center shrink-0 rounded-lg bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="stitch-labs">S</span>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="org_profile.html" class="text-sm font-medium hover:underline">stitch-labs</a>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Owner</span>
-          </div>
-          <p class="text-xs text-muted-foreground mt-0.5">Stitch Labs · 9 members</p>
+        <div class="border-t border-border">
+          <h3 class="sr-only">Recently updated in Acme Corporation</h3>
+          <ul data-repos class="divide-y divide-border">
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Private"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">api</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Public API and rate limiting</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#00ADD8" aria-hidden="true"></span>Go</span><span class="empty:max-sm:hidden sm:text-right">7 open PRs</span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">2 hours ago</time>
+              </li>
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Private"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">db</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Schema, migrations and query helpers</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#00ADD8" aria-hidden="true"></span>Go</span><span class="empty:max-sm:hidden sm:text-right">2 open PRs</span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">8 hours ago</time>
+              </li>
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">web</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Marketing site and docs</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#3178c6" aria-hidden="true"></span>TypeScript</span><span class="empty:max-sm:hidden sm:text-right"></span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">3 days ago</time>
+              </li>
+          </ul>
         </div>
-        <div class="shrink-0 flex items-center gap-2">
+      </li>
+      <li data-org class="rounded-md border border-border bg-card">
+        <div class="flex items-start gap-3 p-4">
+          <span class="inline-grid place-items-center shrink-0 rounded-lg bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" aria-hidden="true">S</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><h2 class="text-[15px] font-semibold leading-snug"><a href="org_profile.html" class="hover:underline">Stitch Labs</a></h2><span class="text-[12px] text-muted-foreground">@stitch-labs</span><span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Owner</span></div>
+            <p class="mt-0.5 text-[13px] text-muted-foreground">Component toolkits for server-rendered apps</p>
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted-foreground">
+              <a href="org_profile.html?tab=repositories" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg><span><span class="font-medium text-foreground">8</span> repositories</span></a>
+              <a href="org_profile.html?tab=people" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg><span><span class="font-medium text-foreground">9</span> members</span></a>
+              <a href="org_profile.html?tab=teams" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><path d="M12 8v4M5 16v-1a3 3 0 013-3h8a3 3 0 013 3v1"></path></svg><span>Your teams: <span class="font-medium text-foreground">design</span></span></a>
+            </div>
+          </div>
           <div class="relative inline-block" data-dropdown><button type="button" aria-label="Actions for stitch-labs" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="org_settings.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">Settings</a><a href="org_profile.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">View organization</a><a href="org_profile.html?tab=people" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">People</a></div></div>
         </div>
-      </li>
-      <li class="flex items-center gap-4 px-4 py-3.5">
-        <span class="inline-grid place-items-center shrink-0 rounded-lg bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="openforge">O</span>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="org_profile.html" class="text-sm font-medium hover:underline">openforge</a>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Member</span>
-          </div>
-          <p class="text-xs text-muted-foreground mt-0.5">28 members</p>
+        <div class="border-t border-border">
+          <h3 class="sr-only">Recently updated in Stitch Labs</h3>
+          <ul data-repos class="divide-y divide-border">
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">loom</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Tiny HTMX component toolkit</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#3178c6" aria-hidden="true"></span>TypeScript</span><span class="empty:max-sm:hidden sm:text-right">1 open PR</span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">yesterday</time>
+              </li>
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">loom-docs</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Guides and live examples</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#3178c6" aria-hidden="true"></span>TypeScript</span><span class="empty:max-sm:hidden sm:text-right"></span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">4 days ago</time>
+              </li>
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">icons</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">The icon set behind loom</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#3178c6" aria-hidden="true"></span>TypeScript</span><span class="empty:max-sm:hidden sm:text-right">3 open PRs</span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">Dec 2, 2026</time>
+              </li>
+          </ul>
         </div>
-        <div class="shrink-0 flex items-center gap-2">
+      </li>
+      <li data-org class="rounded-md border border-border bg-card">
+        <div class="flex items-start gap-3 p-4">
+          <span class="inline-grid place-items-center shrink-0 rounded-lg bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" aria-hidden="true">O</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><h2 class="text-[15px] font-semibold leading-snug"><a href="org_profile.html" class="hover:underline">openforge</a></h2><span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Member</span></div>
+            <p class="mt-0.5 text-[13px] text-muted-foreground">Open source tools for self-hosted forges</p>
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted-foreground">
+              <a href="org_profile.html?tab=repositories" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg><span><span class="font-medium text-foreground">31</span> repositories</span></a>
+              <a href="org_profile.html?tab=people" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg><span><span class="font-medium text-foreground">28</span> members</span></a>
+            </div>
+          </div>
           <div class="relative inline-block" data-dropdown><button type="button" aria-label="Actions for openforge" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="org_profile.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">View organization</a><a href="org_profile.html?tab=people" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]">People</a><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-leave data-confirm-title="Leave openforge?" data-confirm="You will lose access to all repositories in openforge." data-confirm-label="Leave" data-confirm-danger data-toast="Left organization" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive">Leave organization…</button></div></div>
+        </div>
+        <div class="border-t border-border">
+          <h3 class="sr-only">Recently updated in openforge</h3>
+          <ul data-repos class="divide-y divide-border">
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">runner</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Sandboxed CI runner written in Go</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#00ADD8" aria-hidden="true"></span>Go</span><span class="empty:max-sm:hidden sm:text-right">4 open PRs</span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">5 hours ago</time>
+              </li>
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">plain-widget</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Embeddable status widget</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#3178c6" aria-hidden="true"></span>TypeScript</span><span class="empty:max-sm:hidden sm:text-right">1 open PR</span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">yesterday</time>
+              </li>
+              <li class="relative px-4 py-2.5 hover:bg-accent sm:grid sm:grid-cols-[minmax(0,1fr)_100px_80px_90px] sm:items-center sm:gap-x-4 sm:pl-[68px]">
+                <div class="flex min-w-0 items-center gap-1.5 max-sm:pr-24"><span class="inline-flex shrink-0 text-muted-foreground sm:absolute sm:left-4 sm:w-10 sm:justify-center" title="Public"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg></span><a href="repo.html" class="shrink-0 text-[13px] font-medium after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">action-cache</a><span class="ml-1.5 truncate text-[12px] text-muted-foreground max-sm:hidden">Shared build cache for runners</span></div>
+                <div class="flex items-center gap-x-3 text-[12px] text-muted-foreground max-sm:mt-1 sm:contents"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ring-1 ring-black/15 dark:ring-white/20" style="background:#dea584" aria-hidden="true"></span>Rust</span><span class="empty:max-sm:hidden sm:text-right"></span></div>
+                <time class="text-[12px] text-muted-foreground max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:text-right">Dec 11, 2026</time>
+              </li>
+          </ul>
         </div>
       </li>
   </ul>
+  </section>
 </div>
 </main>
 
@@ -108,14 +175,23 @@
   document.querySelectorAll('[data-leave]').forEach(function (b) {
     b.addEventListener('click', function () {
       czConfirm(b, function () {
-        b.closest('ul > li').remove();
+        b.closest('[data-org]').remove();
         czToast(b.dataset.toast);
       });
     });
   });
 
+  if (new URLSearchParams(location.search).get('repos') === 'few') {
+    var orgs = document.querySelectorAll('[data-org]');
+    var setCount = function (org, html) { org.querySelector('a[href$="tab=repositories"] > span').innerHTML = html; };
+    setCount(orgs[1], '<span class="font-medium text-foreground">0</span> repositories');
+    orgs[1].querySelector('[data-repos]').outerHTML = '<p class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-[12px] text-muted-foreground sm:pl-[68px]">No repositories yet.<a href="new_repo.html" class="font-medium text-foreground hover:underline">New repository</a></p>';
+    setCount(orgs[2], '<span class="font-medium text-foreground">1</span> repository');
+    orgs[2].querySelectorAll('[data-repos] > li:not(:first-child)').forEach(function (li) { li.remove(); });
+  }
+
   if (new URLSearchParams(location.search).get('state') === 'empty') {
-    document.querySelector('[data-leave]').closest('ul.divide-y').outerHTML = '<div class="bg-card border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">You\'re not a member of any organizations yet.</p></div>';
+    document.querySelector('[data-leave]').closest('section').outerHTML = '<div class="bg-card border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">You\'re not a member of any organizations yet.</p></div>';
   }
 })();
 </script>
