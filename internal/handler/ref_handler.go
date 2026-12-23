@@ -23,7 +23,7 @@ import (
 const (
 	newBranchErrorSlot = "#new-branch-error"
 	newTagErrorSlot    = "#new-tag-error"
-	branchPageSize     = 20
+	refPageSize        = 20
 )
 
 func refuseRefForm(w http.ResponseWriter, r *http.Request, slot string, status int, msg string) {
@@ -41,7 +41,7 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 		sort = service.BranchSortName
 	}
 	page, _ := strconv.Atoi(r.FormValue("page"))
-	p, err := h.Services.Code.ListBranchPage(r.Context(), owner, repoName, repo.DefaultBranch, q, sort, page, branchPageSize)
+	p, err := h.Services.Code.ListBranchPage(r.Context(), owner, repoName, repo.DefaultBranch, q, sort, page, refPageSize)
 	if err != nil {
 		return view.BranchesFragData{}, err
 	}
@@ -61,12 +61,12 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 		Owner:         owner,
 		RepoName:      repoName,
 		Rows:          p.Rows,
+		AllCount:      p.All,
 		Total:         p.Total,
 		Page:          p.Page,
-		PageSize:      branchPageSize,
+		PageSize:      refPageSize,
 		Query:         q,
 		Sort:          sort,
-		TagQuery:      strings.TrimSpace(r.FormValue("tq")),
 		CanWrite:      canWrite,
 		DefaultBranch: repo.DefaultBranch,
 	}, nil
@@ -81,16 +81,20 @@ func (h *Handler) tagsFrag(r *http.Request, repo *model.Repository, tags []servi
 	for _, rel := range list {
 		releases[rel.TagName] = cmp.Or(rel.Name, rel.TagName)
 	}
-	q := strings.TrimSpace(r.FormValue("tq"))
-	total := len(tags)
+	q := strings.TrimSpace(r.FormValue("q"))
+	all := len(tags)
 	if q != "" {
 		tags = slices.DeleteFunc(slices.Clone(tags), func(t service.TagInfo) bool {
 			return !strings.Contains(strings.ToLower(t.Name), strings.ToLower(q))
 		})
 	}
+	total := len(tags)
+	page, _ := strconv.Atoi(r.FormValue("page"))
+	page = min(max(page, 1), max(1, (total+refPageSize-1)/refPageSize))
 	return view.TagsFragData{
-		Owner: repo.OwnerName, RepoName: repo.Name, Tags: tags, Total: total, CanWrite: canWrite, Releases: releases,
-		Query: q, BranchQuery: strings.TrimSpace(r.FormValue("q")), BranchSort: r.FormValue("sort"),
+		Owner: repo.OwnerName, RepoName: repo.Name, CanWrite: canWrite, Releases: releases,
+		Tags:     tags[(page-1)*refPageSize : min(page*refPageSize, total)],
+		AllCount: all, Total: total, Page: page, PageSize: refPageSize, Query: q,
 	}
 }
 
@@ -152,7 +156,7 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
 		}
-		h.render(w, r, fragments.BranchesList(list))
+		h.render(w, r, fragments.BranchesListWithCount(list))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
@@ -221,7 +225,7 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
 		}
-		h.render(w, r, fragments.BranchesList(list))
+		h.render(w, r, fragments.BranchesListWithCount(list))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
@@ -265,7 +269,7 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.TagsList(h.tagsFrag(r, repo, result.Tags, true)))
+		h.render(w, r, fragments.TagsListWithCount(h.tagsFrag(r, repo, result.Tags, true)))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
@@ -307,7 +311,7 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.TagsList(h.tagsFrag(r, repo, result.Tags, true)))
+		h.render(w, r, fragments.TagsListWithCount(h.tagsFrag(r, repo, result.Tags, true)))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})

@@ -11,11 +11,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func branchPages(data view.BranchesFragData) int {
-	if data.PageSize <= 0 {
+func refPages(total, pageSize int) int {
+	if pageSize <= 0 {
 		return 1
 	}
-	return max(1, (data.Total+data.PageSize-1)/data.PageSize)
+	return max(1, (total+pageSize-1)/pageSize)
 }
 
 func branchListQuery(data view.BranchesFragData, page int, extra url.Values) string {
@@ -28,9 +28,6 @@ func branchListQuery(data view.BranchesFragData, page int, extra url.Values) str
 	}
 	if data.Sort != "" {
 		v.Set("sort", data.Sort)
-	}
-	if data.TagQuery != "" {
-		v.Set("tq", data.TagQuery)
 	}
 	if page > 1 {
 		v.Set("page", strconv.Itoa(page))
@@ -108,14 +105,8 @@ func branchDeleteAttrs(data view.BranchesFragData, branch string) templ.Attribut
 }
 
 func tagDeleteAttrs(data view.TagsFragData, tag string) templ.Attributes {
-	v := url.Values{"name": {tag}}
-	for k, s := range map[string]string{"tq": data.Query, "q": data.BranchQuery, "sort": data.BranchSort} {
-		if s != "" {
-			v.Set(k, s)
-		}
-	}
 	return templ.Attributes{
-		"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?" + v.Encode(),
+		"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?" + tagListQuery(data, data.Page, url.Values{"name": {tag}}),
 		"hx-target":           "#tags-list",
 		"hx-swap":             "outerHTML",
 		"hx-confirm":          tagDeleteConfirm(tag, data.Releases[tag]),
@@ -128,8 +119,24 @@ func tagDeleteAttrs(data view.TagsFragData, tag string) templ.Attributes {
 	}
 }
 
-func tagListURL(data view.TagsFragData) string {
-	return branchListURL(view.BranchesFragData{Owner: data.Owner, RepoName: data.RepoName, Sort: data.BranchSort}, 1, data.BranchQuery) + "#tags"
+func tagListQuery(data view.TagsFragData, page int, extra url.Values) string {
+	return branchListQuery(view.BranchesFragData{Query: data.Query}, page, extra)
+}
+
+func tagListURL(data view.TagsFragData, page int, q string) string {
+	data.Query = q
+	u := "/" + data.Owner + "/" + data.RepoName + "/refs/tags"
+	if qs := tagListQuery(data, page, nil); qs != "" {
+		u += "?" + qs
+	}
+	return u
+}
+
+func tagPagerURL(data view.TagsFragData, page, pages int) string {
+	if page < 1 || page > pages {
+		return ""
+	}
+	return tagListURL(data, page, data.Query)
 }
 
 func headPullURL(p service.HeadPull) string {

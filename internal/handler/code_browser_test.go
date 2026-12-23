@@ -440,14 +440,15 @@ func TestRefsPage_EscapesDeleteNames(t *testing.T) {
 			t.Fatalf("create tag t%s: %v", name, err)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, r.path+"/refs", nil)
-	req.AddCookie(&http.Cookie{Name: testCookieName, Value: r.owner.token})
-	rr := httptest.NewRecorder()
-	h.ServeHTTP(rr, req)
-	body := rr.Body.String()
-	for _, want := range []string{"branches?name=a%23b", "branches?name=c%2Bd", "tags?name=ta%23b", "tags?name=tc%2Bd"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("want %s in refs page", want)
+	for page, wants := range map[string][]string{
+		"/refs":      {"branches?name=a%23b", "branches?name=c%2Bd"},
+		"/refs/tags": {"tags?name=ta%23b", "tags?name=tc%2Bd"},
+	} {
+		body := asOwner(h, r, httptest.NewRequest(http.MethodGet, r.path+page, nil)).Body.String()
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("want %s in %s", want, page)
+			}
 		}
 	}
 }

@@ -11,15 +11,34 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
+templ BranchesListWithCount(data view.BranchesFragData) {
+	@BranchesList(data)
+	@BranchTabCount(data.AllCount, true)
+}
+
+templ TagsListWithCount(data view.TagsFragData) {
+	@TagsList(data)
+	@TagTabCount(data.AllCount, true)
+}
+
+templ BranchTabCount(n int, oob bool) {
+	@refTabCount("branches-tab-count", components.Count(n, "branch", "branches"), n, oob)
+}
+
+templ TagTabCount(n int, oob bool) {
+	@refTabCount("tags-tab-count", components.Count(n, "tag", "tags"), n, oob)
+}
+
+templ refTabCount(id, label string, n int, oob bool) {
+	<span id={ id } class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ label } if oob { hx-swap-oob="true" }>{ strconv.Itoa(n) }</span>
+}
+
 templ BranchesList(data view.BranchesFragData) {
 	<div id="branches-list">
 		<div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
 			<form role="search" method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="relative min-w-56 flex-1">
 				if data.Sort != "" {
 					<input type="hidden" name="sort" value={ data.Sort }/>
-				}
-				if data.TagQuery != "" {
-					<input type="hidden" name="tq" value={ data.TagQuery }/>
 				}
 				<label for="branch-q" class="sr-only">Search branches</label>
 				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
@@ -91,11 +110,15 @@ templ BranchesList(data view.BranchesFragData) {
 		} else {
 			<div class="px-4 py-8 text-center text-muted-foreground text-sm">No branches yet.</div>
 		}
-		if pages := branchPages(data); pages > 1 {
-			<div class="px-4 pb-3 border-t border-border [&>nav]:mt-3">
-				@components.Pager(data.Page, pages, branchPagerURL(data, data.Page-1, pages), branchPagerURL(data, data.Page+1, pages))
-			</div>
+		if pages := refPages(data.Total, data.PageSize); pages > 1 {
+			@refsPager(data.Page, pages, branchPagerURL(data, data.Page-1, pages), branchPagerURL(data, data.Page+1, pages))
 		}
+	</div>
+}
+
+templ refsPager(page, pages int, prevURL, nextURL string) {
+	<div class="px-4 pb-3 border-t border-border [&>nav]:mt-3">
+		@components.Pager(page, pages, prevURL, nextURL)
 	</div>
 }
 
@@ -204,21 +227,15 @@ templ divergenceCount(n int, capped bool, label string) {
 
 templ TagsList(data view.TagsFragData) {
 	<div id="tags-list">
-		if data.Total > 0 {
+		if data.AllCount > 0 {
 			<div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
-				<form role="search" method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs#tags") } class="relative min-w-56 flex-1">
-					if data.BranchQuery != "" {
-						<input type="hidden" name="q" value={ data.BranchQuery }/>
-					}
-					if data.BranchSort != "" {
-						<input type="hidden" name="sort" value={ data.BranchSort }/>
-					}
+				<form role="search" method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs/tags") } class="relative min-w-56 flex-1">
 					<label for="tag-q" class="sr-only">Search tags</label>
 					<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-					<input id="tag-q" type="search" name="tq" value={ data.Query } placeholder="Search tags" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+					<input id="tag-q" type="search" name="q" value={ data.Query } placeholder="Search tags" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 				</form>
 				if data.Query != "" {
-					<p class="text-[12px] text-muted-foreground">{ components.Count(len(data.Tags), "tag", "tags") }</p>
+					<p class="text-[12px] text-muted-foreground">{ components.Count(data.Total, "tag", "tags") }</p>
 				}
 			</div>
 		}
@@ -255,10 +272,13 @@ templ TagsList(data view.TagsFragData) {
 		} else if data.Query != "" {
 			<div class="px-4 py-8 text-center text-muted-foreground text-sm">
 				No tags match &ldquo;{ data.Query }&rdquo;.
-				<a href={ templ.SafeURL(tagListURL(data)) } class="text-primary hover:underline">Clear search</a>
+				<a href={ templ.SafeURL(tagListURL(data, 1, "")) } class="text-primary hover:underline">Clear search</a>
 			</div>
 		} else {
 			<div class="px-4 py-8 text-center text-muted-foreground text-sm">No tags yet.</div>
+		}
+		if pages := refPages(data.Total, data.PageSize); pages > 1 {
+			@refsPager(data.Page, pages, tagPagerURL(data, data.Page-1, pages), tagPagerURL(data, data.Page+1, pages))
 		}
 	</div>
 }

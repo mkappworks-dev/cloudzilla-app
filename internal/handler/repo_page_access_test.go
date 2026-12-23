@@ -207,7 +207,7 @@ func TestRepoPages_PrivateRepoOwner_Renders(t *testing.T) {
 	f := seedPrivateRepoFixture(t, db)
 
 	for _, pattern := range []string{
-		"/refs", "/tree/{ref}", "/blob/{ref}/*", "/blame/{ref}/*", "/commits/{ref}", "/commit/{sha}", "/commit/{sha}.patch", "/commit/{sha}.diff",
+		"/refs", "/refs/tags", "/tree/{ref}", "/blob/{ref}/*", "/blame/{ref}/*", "/commits/{ref}", "/commit/{sha}", "/commit/{sha}.patch", "/commit/{sha}.diff",
 		"/issues", "/issues/1", "/pulls", "/pulls/1", "/releases", "/releases/tag/1",
 		"/milestones", "/milestones/1", "/projects", "/projects/{id}", "/discussions", "/discussions/1",
 		"/network/dependencies", "/checks", "/pulse", "/graphs/contributors", "/stargazers",

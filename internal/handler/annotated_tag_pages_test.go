@@ -42,7 +42,7 @@ func TestCodeBrowserPages_AnnotatedTag(t *testing.T) {
 		t.Errorf("GET /tree/v1/pushed.txt: got %d %q, want 302 to %s", rr.Code, rr.Header().Get("Location"), want)
 	}
 
-	rr = requestAPI(api, http.MethodGet, r.path+"/refs", r.owner.token)
+	rr = requestAPI(api, http.MethodGet, r.path+"/refs/tags", r.owner.token)
 	assertTagHashes(t, "refs page", rr, tagged, tagObjects)
 
 	req := httptest.NewRequest(http.MethodDelete, "/api/repos/"+r.owner.name+"/"+r.name+"/tags?name=v2", nil)

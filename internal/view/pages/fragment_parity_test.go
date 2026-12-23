@@ -65,6 +65,9 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 		Rows: []service.BranchRow{{Name: "main", Hash: "1234567", IsDefault: true}, {Name: "feat/x y", Hash: "89abcde"}},
 	}
 
+	tagRefs := refs
+	tagRefs.ShowTags = true
+
 	cases := []struct {
 		name, id    string
 		page, frag  templ.Component
@@ -107,7 +110,7 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 		},
 		{
 			name: "tags", id: "tags-list",
-			page:        pages.Refs(refs),
+			page:        pages.Refs(tagRefs),
 			frag:        fragments.TagsList(refs.Tags),
 			wantDeletes: 2,
 		},

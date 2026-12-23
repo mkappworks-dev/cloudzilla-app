@@ -42,6 +42,7 @@ export const routes = [
   { name: 'pulse', path: '{repo}/pulse' },
   { name: 'repo settings', path: '{ownRepo}/settings' },
   { name: 'refs', path: '{repo}/refs' },
+  { name: 'refs-tags', path: '{repo}/refs/tags' },
   { name: 'new file', path: '{ownRepo}/new/main' },
   { name: 'edit file', path: '{ownRepo}/edit/main/README.md' },
   { name: 'stargazers', path: '{repo}/stargazers' },
