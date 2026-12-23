@@ -248,7 +248,7 @@ func WikiHistory(data view.WikiHistoryData) templ.Component {
 			for i, rev := range data.Revisions {
 				revSHA := shortSHA(rev.SHA)
 				revURL := wikiRevisionURL(data.Owner, data.RepoName, data.Slug, revSHA)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " <li class=\"px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " <li class=\"px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-accent\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

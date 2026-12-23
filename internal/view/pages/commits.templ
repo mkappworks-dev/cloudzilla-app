@@ -49,7 +49,7 @@ templ Commits(data view.CommitsData) {
 							<ol class="divide-y divide-border">
 								for _, c := range day.Commits {
 									{{ commitURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.FullHash) }}
-									<li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
+									<li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-accent">
 										@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
 										<div class="min-w-0 flex-1">
 											<a href={ commitURL } class="block text-[13px] font-medium hover:underline truncate">{ commitSubject(c.Message) }</a>

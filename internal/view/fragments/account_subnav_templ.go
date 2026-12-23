@@ -133,7 +133,7 @@ func accountSubnav(data AccountSubnavData, oob bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = accountSubnavTab(data, "settings", "Settings", "/settings").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.SubnavTab("/settings", "Settings", data.Active == "settings", 0, "ml-auto").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

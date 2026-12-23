@@ -26,7 +26,7 @@ templ accountSubnav(data AccountSubnavData, oob bool) {
 		@accountSubnavTab(data, "attention", "Attention", "/attention")
 		@accountSubnavTab(data, "activity", "Activity", "/activity")
 		@accountSubnavTab(data, "organizations", "Organizations", "/organizations")
-		@accountSubnavTab(data, "settings", "Settings", "/settings")
+		@components.SubnavTab("/settings", "Settings", data.Active == "settings", 0, "ml-auto")
 	</nav>
 }
 

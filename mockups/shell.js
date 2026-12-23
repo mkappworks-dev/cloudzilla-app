@@ -278,7 +278,7 @@
     ['stars', 'Stars', 'stars.html', 6], ['gists', 'Gists', 'gists.html?tab=private', 3],
     ['pulls', 'Pull requests', 'my_pulls.html', 2], ['issues', 'Issues', 'my_issues.html', 7],
     ['attention', 'Attention', 'attention.html', 5], ['activity', 'Activity', 'activity.html'],
-    ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html'],
+    ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html', 0, 'ml-auto'],
   ];
   var ORG_TABS = [
     ['overview', 'Overview', 'org_profile.html'], ['repositories', 'Repositories', 'org_profile.html'],
@@ -322,7 +322,7 @@
     }).join('') + '</nav>';
   } else if (accountTab) {
     subnav = '<nav data-scroll-strip aria-label="Primary" class="' + SUBNAV_CLS + '">' + ACCOUNT_TABS.map(function (t) {
-      return tab(t[0], t[1] + count(t[3], t[1]), t[2], t[0] === accountTab);
+      return tab(t[0], t[1] + count(t[3], t[1]), t[2], t[0] === accountTab, t[4]);
     }).join('') + '</nav>';
   }
 

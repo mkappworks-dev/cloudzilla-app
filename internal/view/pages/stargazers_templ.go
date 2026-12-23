@@ -121,7 +121,7 @@ func Stargazers(data view.StargazersData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, u := range data.Stargazers {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<li class=\"flex items-center gap-3 px-4 py-3 hover:bg-muted/50\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<li class=\"flex items-center gap-3 px-4 py-3 hover:bg-accent\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

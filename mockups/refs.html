@@ -190,7 +190,7 @@
   }
   function rowHTML(kind, r) {
     if (kind === 'tag') {
-      return '<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">' +
+      return '<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-accent border-b border-border last:border-b-0">' +
         '<div class="max-md:col-span-2 flex items-center gap-2 min-w-0">' +
         '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
         (r.release ? '<a href="release_detail.html" class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label="Release ' + esc(r.release) + '">' + RELEASE + 'Release</a>' : '') +
@@ -199,7 +199,7 @@
     }
     var DOT = '<span aria-hidden="true">·</span>';
     var meta = '<p class="flex items-center gap-1 min-w-0 whitespace-nowrap text-[12px] text-muted-foreground"><a href="commit.html" class="truncate min-w-0 hover:text-foreground hover:underline">' + esc(r.subject) + '</a>' + DOT + '<span class="shrink-0 truncate max-w-[45%]">' + esc(r.author) + '</span>' + DOT + '<time class="shrink-0">' + r.when + '</time></p>';
-    return '<div data-row class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4 px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
+    return '<div data-row class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4 px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-accent') + '">' +
       '<div class="min-w-0"><div class="flex items-center gap-2 min-w-0">' +
       '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
       (r.def ? DEFAULT_BADGE : '') +
