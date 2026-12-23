@@ -11,7 +11,7 @@
   };
   var BTN = {
     success: 'bg-success/15 text-success border-success/30 hover:bg-success/25',
-    outline: 'border-border text-foreground hover:bg-accent',
+    outline: 'bg-foreground/8 text-foreground/75 border-foreground/15 hover:bg-foreground/12',
     warning: 'bg-warning/15 text-warning border-warning/30 hover:bg-warning/25',
   };
   function signer(initials, user, extra) {

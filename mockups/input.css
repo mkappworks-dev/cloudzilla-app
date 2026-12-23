@@ -2,3 +2,38 @@
 @import "../cmd/server/frontend/static/code-themes.css";
 @source "./*.html";
 @source "./*.js";
+
+/* Trial of the container colours proposed for tailwind/input.css: white cards on a tinted page, and an outer edge
+ * darker than the dividers inside. Move it there when the app follows. */
+@layer base {
+  :root {
+    --background: 240 9% 96.5%;
+    --card: 0 0% 100%;
+    --muted: 240 5% 92%;
+    --accent: 240 5% 91%;
+    --secondary: 240 5% 91%;
+    --card-edge: 240 5.9% 80%;
+    --input: 240 5.9% 80%;
+    --field-edge: 240 4% 52%;
+  }
+  :root {
+    @variant dark {
+      --background: 0 0% 0%;
+      --card: 0 0% 7%;
+      --muted: 0 0% 12%;
+      --accent: 0 0% 15%;
+      --secondary: 0 0% 12%;
+      --card-edge: 0 0% 100% / 0.2;
+      --field-edge: 0 0% 100% / 0.38;
+    }
+  }
+}
+@layer utilities {
+  /* 3:1 against the page and the card (WCAG 1.4.11). Outlined buttons keep the lighter --input: their label names them. */
+  .border-input:where(.bg-field, input, select, textarea) {
+    border-color: hsl(var(--field-edge));
+  }
+  .border-border:where(.bg-card:not(.bg-card *)) {
+    border-color: hsl(var(--card-edge));
+  }
+}

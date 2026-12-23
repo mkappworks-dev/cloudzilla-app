@@ -30,7 +30,7 @@
         <p class="mt-1 text-[12px] text-muted-foreground">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
       </div>
 
-      <div id="mirror-box" class="rounded-md border border-border p-3 flex flex-col gap-3">
+      <div id="mirror-box" class="rounded-md border border-border p-3 flex flex-col gap-3 bg-card">
         <label class="flex items-start gap-3 cursor-pointer">
           <input id="import-mirror" name="mirror" type="checkbox" class="mt-0.5 h-4 w-4 accent-ring" />
           <span>
@@ -76,7 +76,7 @@
           <label for="import-owner-btn" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Owner<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <div class="relative" data-cselect>
           <input type="hidden" id="import-owner" name="owner" value="malith" />
-          <button type="button" id="import-owner-btn" aria-expanded="false" aria-haspopup="listbox" class="w-full flex items-center justify-between bg-background border border-border rounded-md px-2.5 py-2 text-[13px] text-foreground hover:border-border-strong focus:outline-hidden focus:border-ring">
+          <button type="button" id="import-owner-btn" aria-expanded="false" aria-haspopup="listbox" class="w-full flex items-center justify-between bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">
             <span class="truncate text-left" data-cselect-label>malith</span>
             <svg class="text-muted-foreground shrink-0 ml-2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
           </button>
@@ -87,7 +87,7 @@
           </ul>
         </div>
         </div>
-        <span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
+        <span class="text-muted-foreground pb-2.5" aria-hidden="true">/</span>
         <div>
           <label for="import-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value="" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
@@ -177,7 +177,7 @@
   <p class="text-[13.5px] font-medium text-destructive">The import failed</p>
   <p id="st-error" class="mt-1 text-[13px] text-foreground"></p>
   <div class="mt-4">
-    <a href="repo_import.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-xs">Try again</a>
+    <a href="repo_import.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-xs">Try again</a>
   </div>
 </div>
 </div>

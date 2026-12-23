@@ -33,15 +33,15 @@
           <form id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
             <input type="text" id="title-input" value="SSH server drops connection on large pack negotiation" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
             <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
+            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted shrink-0">Cancel</button>
           </form>
-          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
+          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span id="closed-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
-        <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Locked</span></span>
-        <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>
+        <span id="closed-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
+        <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Locked</span></span>
+        <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>
         <p class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground hover:underline">yumi</a>
           opened this issue
@@ -56,7 +56,7 @@
       <div class="min-w-0 lg:col-start-1 lg:row-start-1">
 
         <section id="issue-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issue description">
-          <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 dark:bg-blue-900/40 flex items-center gap-2 text-[12.5px]">
+          <header class="px-4 py-2.5 border-b border-border flex items-center gap-2 text-[12.5px]">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
@@ -68,7 +68,7 @@
             <p>Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.</p>
           </div>
           <form id="desc-form" hidden class="px-4 py-4">
-            <div class="border border-border rounded-md bg-card overflow-hidden">
+            <div class="border border-input rounded-md bg-field overflow-hidden">
               <div class="md-editor" data-md-editor>
         <div class="js-only flex items-center gap-2 @container/md-bar border-b border-border px-3">
           <div role="tablist" aria-label="Editor mode" class="flex">
@@ -89,7 +89,7 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
       </div>
             </div>
             <div class="flex justify-end gap-2 mt-3">
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted">Cancel</button>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
             </div>
           </form>
@@ -227,17 +227,17 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
                   <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
                 <button type="button" role="menuitemradio" aria-checked="true" data-key="P1" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-blue-500"></span>
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-warning"></span>
                   <span class="flex-1 truncate">P1 · High</span>
                   <svg data-check width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
                 <button type="button" role="menuitemradio" aria-checked="false" data-key="P2" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-warning"></span>
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-foreground/50"></span>
                   <span class="flex-1 truncate">P2 · Medium</span>
                   <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
                 <button type="button" role="menuitemradio" aria-checked="false" data-key="P3" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-muted-foreground"></span>
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 border border-foreground/50"></span>
                   <span class="flex-1 truncate">P3 · Low</span>
                   <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
@@ -248,10 +248,10 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
                     </div>
                   </div>
                 </div>
-            <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/10 text-destructive border-destructive/30">P0</span>
-            <span data-entry="P1" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-700 border-blue-500/30">P1</span>
-            <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30">P2</span>
-            <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-muted text-muted-foreground border-border">P3</span>
+            <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/15 text-destructive border-destructive/30">P0</span>
+            <span data-entry="P1" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/15 text-warning border-warning/30">P1</span>
+            <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-foreground/8 text-foreground/75 border-foreground/15">P2</span>
+            <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-foreground/25 text-foreground">P3</span>
                 <span data-empty hidden class="text-xs text-muted-foreground">No priority</span>
               </div>
             </section>
@@ -423,7 +423,7 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
             </div>
           </li>
           <li id="closed-event" class="relative pl-11 py-1 text-[13px] text-muted-foreground">
-            <span class="cz-timeline-icon text-destructive bg-destructive/15" aria-hidden="true">
+            <span class="cz-timeline-icon text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] bg-[hsl(270_70%_50%/0.15)]" aria-hidden="true">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
             </span>
             <p>
@@ -439,8 +439,8 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
           <button type="button" disabled class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium h-9 px-3 text-[13px] border border-transparent bg-muted text-muted-foreground pointer-events-none">Reopen issue</button>
         </div>
         <section id="comment-composer" aria-label="Add a comment">
-          <form class="rounded-md border border-border bg-card overflow-hidden" onsubmit="return false">
-            <header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
+          <form class="rounded-md border border-input bg-field overflow-hidden" onsubmit="return false">
+            <header class="px-3 py-2 border-b border-border flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
               <span class="text-[13px] font-medium">Add a comment</span>
             </header>
@@ -460,8 +460,8 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
       </div>
             <div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end">
               <p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">Markdown supported<span class="js-only"> · drop or attach images</span></p>
-              <noscript><button type="submit" name="state" value="open" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">Reopen issue</button></noscript>
-              <button type="button" id="reopen-btn" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">
+              <noscript><button type="submit" name="state" value="open" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm border border-input bg-card hover:bg-accent">Reopen issue</button></noscript>
+              <button type="button" id="reopen-btn" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm border border-input bg-card hover:bg-accent">
                 Reopen issue
               </button>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">

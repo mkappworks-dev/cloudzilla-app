@@ -35,14 +35,14 @@
           Merging <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">main</span> until the pull request is merged.
         </p>
       </div>
-      <a data-back href="pr.html#merge=conflicts" class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
+      <a data-back href="pr.html#merge=conflicts" class="h-8 px-3 inline-flex items-center text-[13px] border border-input bg-card rounded-md hover:bg-accent shrink-0">Back to pull request</a>
     </div>
   </section>
 
   <div data-when="state=stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
     <svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
     <span class="flex-1 basis-56 min-w-0"><span data-onto class="font-mono"></span> moved while you were resolving, so these choices no longer match. <span data-when="mode=merge">Nothing was committed.</span><span data-when="mode=restack">No branch was changed.</span></span>
-    <button type="button" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
+    <button type="button" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Start again from the latest</button>
   </div>
 
   <div id="progress" class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
@@ -73,7 +73,7 @@
   </div>
 
   <div id="step-actions" class="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-    <button type="button" id="step-back" class="mr-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Back to commit 1</button>
+    <button type="button" id="step-back" class="mr-auto h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Back to commit 1</button>
     <span id="step-reason" class="text-[12px] text-muted-foreground"></span>
     <button type="button" id="step-next" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Continue</button>
   </div>
@@ -164,7 +164,7 @@
   function mono(lines, cls) {
     return lines.map(function (l) { return '<div class="px-3 whitespace-pre-wrap wrap-anywhere ' + (cls || '') + '">' + (esc(l) || ' ') + '</div>'; }).join('');
   }
-  var btn = 'h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent';
+  var btn = 'h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent';
 
   function hunkHtml(fi, hi, h) {
     var n = hi + 1, total = files[fi].hunks.length;
@@ -189,8 +189,8 @@
     var sel = function (v) { return f.res === v ? ' bg-accent border-foreground/40' : ''; };
     return '<div class="p-4 space-y-3"><p class="text-[13px] text-muted-foreground">' + (f.kind === 'binary' ? 'A binary file can\'t be merged line by line. Keep one side\'s version.' : (restacking() ? 'This commit changed the file and the base deleted it.' : 'One branch changed this file and the other deleted it.') + ' Keep the file or delete it.') + '</p>' +
       '<div class="grid sm:grid-cols-2 gap-2">' +
-      '<button type="button" data-side="' + fi + ',head" class="text-left rounded-md border border-input p-3 hover:bg-accent' + sel('head') + '"><span class="block text-[13px] font-medium">' + left + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteL + '</span></button>' +
-      '<button type="button" data-side="' + fi + ',base" class="text-left rounded-md border border-input p-3 hover:bg-accent' + sel('base') + '"><span class="block text-[13px] font-medium">' + right + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteR + '</span></button></div></div>';
+      '<button type="button" data-side="' + fi + ',head" class="text-left rounded-md border border-input bg-card p-3 hover:bg-accent' + sel('head') + '"><span class="block text-[13px] font-medium">' + left + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteL + '</span></button>' +
+      '<button type="button" data-side="' + fi + ',base" class="text-left rounded-md border border-input bg-card p-3 hover:bg-accent' + sel('base') + '"><span class="block text-[13px] font-medium">' + right + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteR + '</span></button></div></div>';
   }
 
   function fileCard(fi) {

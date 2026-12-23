@@ -56,7 +56,7 @@
     </div>
     <div class="flex gap-2">
       <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Filter</button>
-      <a href="audit_log.html" id="audit-reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Reset</a>
+      <a href="audit_log.html" id="audit-reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Reset</a>
     </div>
   </form>
 </div>
@@ -66,11 +66,11 @@
   <table id="audit-table" class="w-full text-sm">
     <thead>
       <tr class="text-left text-muted-foreground border-b border-border bg-muted">
-        <th scope="col" class="px-4 py-3 font-medium sm:hidden"><div data-sort-strip class="flex flex-wrap items-center gap-x-3 [&>a]:min-h-6"><span class="font-normal">Sort</span><a href="#" data-sort="time" aria-current="true" aria-label="Time, sorted descending" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Time <svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></a><a href="#" data-sort="actor" class="inline-flex items-center gap-1 hover:text-foreground">Actor <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a><a href="#" data-sort="action" class="inline-flex items-center gap-1 hover:text-foreground">Action <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a><a href="#" data-sort="target" class="inline-flex items-center gap-1 hover:text-foreground">Target <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></div></th>
+        <th scope="col" class="px-4 py-3 font-medium sm:hidden"><div data-sort-strip class="flex flex-wrap items-center gap-x-3 [&>a]:min-h-6"><span class="font-normal">Sort</span><a href="#" data-sort="time" aria-current="true" aria-label="Time, sorted descending" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Time <svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></a><a href="#" data-sort="actor" class="inline-flex items-center gap-1 hover:text-foreground">Actor <svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a><a href="#" data-sort="action" class="inline-flex items-center gap-1 hover:text-foreground">Action <svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a><a href="#" data-sort="target" class="inline-flex items-center gap-1 hover:text-foreground">Target <svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></div></th>
         <th scope="col" class="px-4 py-3 font-medium max-sm:hidden" aria-sort="descending"><a href="#" data-sort="time" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Time (UTC) <svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></a></th>
-        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden"><a href="#" data-sort="actor" class="inline-flex items-center gap-1 hover:text-foreground">Actor <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden"><a href="#" data-sort="action" class="inline-flex items-center gap-1 hover:text-foreground">Action <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
-        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden"><a href="#" data-sort="target" class="inline-flex items-center gap-1 hover:text-foreground">Target <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden"><a href="#" data-sort="actor" class="inline-flex items-center gap-1 hover:text-foreground">Actor <svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
+        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden"><a href="#" data-sort="action" class="inline-flex items-center gap-1 hover:text-foreground">Action <svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden"><a href="#" data-sort="target" class="inline-flex items-center gap-1 hover:text-foreground">Target <svg class="shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
         <th scope="col" class="max-sm:hidden px-4 py-3 font-medium">Details</th>
         <th scope="col" class="max-lg:hidden px-4 py-3 font-medium">IP address</th>
       </tr>
@@ -405,7 +405,7 @@
     <p>No entries match these filters:</p>
     <p id="audit-empty-filters" class="mt-1 text-sm text-foreground"></p>
     <div class="mt-4">
-      <a href="audit_log.html" id="audit-clear" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Clear filters</a>
+      <a href="audit_log.html" id="audit-clear" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Clear filters</a>
     </div>
   </div>
 </div>
@@ -413,7 +413,7 @@
 <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination" id="audit-pager">
   <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
   <span class="font-mono text-muted-foreground">Page 1 of 3</span>
-  <a href="#" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+  <a href="#" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
 </nav>
 </div>
 </main>
@@ -514,7 +514,7 @@
       a.classList.toggle('text-foreground', on);
       var icon = a.querySelector('svg');
       icon.innerHTML = on ? (sortDesc ? '<path d="M7 10l5 5 5-5"></path>' : '<path d="M7 14l5-5 5 5"></path>') : '<path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path>';
-      icon.classList.toggle('text-muted-foreground/60', !on);
+      icon.classList.toggle('text-muted-foreground', !on);
     });
   }
   heads.forEach(function (a) {

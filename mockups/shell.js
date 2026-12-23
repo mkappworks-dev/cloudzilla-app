@@ -159,8 +159,8 @@
       '<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 border rounded-sm ' +
       // Mock only: ?repo=private shows the header of a private repository.
       (new URLSearchParams(location.search).get('repo') === 'private'
-        ? 'bg-warning/15 border-warning/30 text-warning">Private</span>'
-        : 'bg-muted border-border text-muted-foreground">Public</span>');
+        ? 'gap-1 border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>'
+        : 'border-foreground/25 text-foreground">Public</span>');
   }
 
   // The header has no search field of its own: this opens the ⌘K palette, which also searches.
@@ -287,9 +287,29 @@
   ];
   var EXPLORE_TABS = [['repositories', 'Repositories', 'explore.html'], ['gists', 'Gists', 'gists.html']];
 
+  function repoSheet() {
+    var current = REPO_TABS.filter(function (t) { return t[0] === repoTab; })[0];
+    var name = current ? current[1] : 'Repository menu';
+    return '<div class="sm:hidden px-4 py-1"><button type="button" data-repo-sheet-open aria-haspopup="dialog" aria-controls="repo-sheet" aria-expanded="false" ' +
+      'class="h-10 px-2 inline-flex items-center gap-2 rounded-md text-sm font-medium hover:bg-accent">' +
+      (current ? svg(current[0], 16) : '') + '<span><span class="sr-only">Repository section: </span>' + name + '</span>' + (current ? count(current[3], name) : '') +
+      '<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<dialog id="repo-sheet" aria-labelledby="repo-sheet-title" class="sm:hidden fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none max-h-[85dvh] overflow-y-auto overscroll-contain ' +
+      'rounded-t-xl border border-b-0 border-border bg-popover text-popover-foreground shadow-2xl backdrop:bg-black/50 ' +
+      'transition-transform duration-200 starting:open:translate-y-full motion-reduce:transition-none">' +
+      '<div class="sticky top-0 z-10 flex items-center justify-between h-12 pl-5 pr-3 bg-popover border-b border-border">' +
+      '<h2 id="repo-sheet-title" class="text-sm font-medium truncate">Repository menu</h2>' +
+      '<button type="button" data-repo-sheet-close class="h-10 w-10 grid place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Close repository menu">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>' +
+      '<nav aria-label="Repository sections" class="flex flex-col p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">' + REPO_TABS.map(function (t) {
+        return '<a href="' + t[2] + '"' + (t[0] === repoTab ? ' aria-current="page" autofocus' : '') + ' class="min-h-11 px-3 flex items-center gap-3 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-foreground ' +
+          'aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">' + svg(t[0], 16) + '<span class="flex-1">' + t[1] + '</span>' + count(t[3], t[1]) + '</a>';
+      }).join('') + '</nav></dialog></div>';
+  }
+
   var subnav = '';
   if (repoTab) {
-    subnav = '<nav data-scroll-strip aria-label="Repository sections" class="' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
+    subnav = repoSheet() + '<nav data-scroll-strip aria-label="Repository sections" class="max-sm:hidden ' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
       return tab(t[0], svg(t[0], 14) + ' ' + t[1] + count(t[3], t[1]), t[2], t[0] === repoTab, t[4]);
     }).join('') + '</nav>';
   } else if (orgTab) {
@@ -337,6 +357,17 @@
     var headerNode = parse(header);
     mount.replaceWith(headerNode);
     if (adminMode) headerNode.insertAdjacentHTML('afterend', adminBanner);
+    var repoDialog = headerNode.querySelector('#repo-sheet');
+    if (repoDialog) {
+      var repoButton = headerNode.querySelector('[data-repo-sheet-open]');
+      repoButton.addEventListener('click', function () { repoDialog.showModal(); repoButton.setAttribute('aria-expanded', 'true'); });
+      repoDialog.addEventListener('close', function () { repoButton.setAttribute('aria-expanded', 'false'); });
+      repoDialog.addEventListener('click', function (e) {
+        if (e.target === repoDialog || e.target.closest('[data-repo-sheet-close]')) repoDialog.close();
+      });
+      // A dialog left open past the breakpoint is hidden but still blocks the page.
+      matchMedia('(min-width: 40rem)').addEventListener('change', function (e) { if (e.matches) repoDialog.close(); });
+    }
   }
   function mountFooter() {
     var m = document.getElementById('cz-footer');
@@ -426,7 +457,7 @@
         html += '<a id="' + panel.id + '-' + i + '" role="option" aria-selected="false" data-suggest-item href="' + r.href + '" class="' + SUGGEST_ROW + '">' +
           (r.kind === 'repo' ? BOOK : '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + escHtml(initialsOf(r.title)) + '</span>') +
           '<span class="shrink-0 truncate font-medium max-w-[65%]">' + escHtml(r.title) + '</span>' +
-          (r.priv ? '<span class="shrink-0 text-xs px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>' : '') +
+          (r.priv ? '<span class="shrink-0 text-xs px-1.5 py-0.5 border border-border rounded-sm text-foreground">Private</span>' : '') +
           (r.detail ? '<span class="truncate text-muted-foreground">' + escHtml(r.detail) + '</span>' : '') + '</a>';
       });
       html += '<a id="' + panel.id + '-' + rows.length + '" role="option" aria-selected="false" data-suggest-item href="search.html?q=' + encodeURIComponent(q) +
@@ -932,21 +963,25 @@
   });
 })();
 
-// Mock-only state switchers ("Mock state", "Viewing as") sit in a bottom sheet behind a corner button, so the page
+// Mock-only state switchers ("Mock state", "Viewing as") sit in a panel above a corner button (a bottom sheet on a phone), so the page
 // itself reads like the app. A framed fragment (?frag=) never shows them.
 (function () {
   if (new URLSearchParams(location.search).has('frag')) return;
   var bars = Array.prototype.slice.call(document.querySelectorAll('[aria-label="Mock state"], [data-mock-only]'));
   if (!bars.length) return;
+  // A bar with several rows stays open over an undimmed page, so states can be combined while watching it change.
+  var keepOpen = bars.some(function (bar) { return bar.hasAttribute('data-mock-keep-open'); });
 
   var scrim = document.createElement('div');
-  scrim.className = 'fixed inset-0 z-[89] bg-black/40 hidden';
+  scrim.className = 'fixed inset-0 z-[87] max-sm:z-[89] max-sm:bg-black/40 hidden';
   var sheet = document.createElement('div');
   sheet.id = 'mock-sheet';
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', 'Mock state');
-  sheet.className = 'fixed inset-x-0 bottom-0 z-[90] mx-auto max-w-2xl max-h-[70vh] overflow-y-auto rounded-t-xl border border-b-0 ' +
-    'border-border bg-popover text-popover-foreground shadow-2xl translate-y-full invisible transition-transform duration-200';
+  sheet.className = 'fixed inset-x-0 bottom-0 z-[90] overflow-y-auto border border-border bg-popover text-popover-foreground shadow-2xl ' +
+    'transition-transform duration-200 translate-y-full sm:translate-y-2 invisible max-sm:rounded-t-xl max-sm:border-b-0 ' +
+    'sm:left-auto sm:right-4 sm:bottom-16 sm:w-[27rem] sm:rounded-xl sm:max-h-[min(36rem,calc(100dvh-5rem))] ' +
+    (keepOpen ? 'max-sm:max-h-[45vh]' : 'max-sm:max-h-[70vh]');
   sheet.innerHTML =
     '<div class="sticky top-0 flex items-center justify-between h-12 px-4 bg-popover border-b border-border">' +
     '<span class="text-sm font-medium">Mock state</span>' +
@@ -972,13 +1007,15 @@
   var current = pill.querySelector('[data-mock-current]');
 
   function label() {
-    var on = body.querySelectorAll('[aria-pressed="true"]');
+    var on = body.querySelectorAll('[role=group]:not([hidden]) [data-mock-name][aria-pressed="true"]');
+    if (!on.length) on = body.querySelectorAll('[aria-pressed="true"]');
     current.textContent = Array.prototype.map.call(on, function (b) { return b.textContent.trim(); }).join(' · ');
   }
   function set(open) {
     sheet.classList.toggle('translate-y-full', !open);
+    sheet.classList.toggle('sm:translate-y-2', !open);
     sheet.classList.toggle('invisible', !open);
-    scrim.classList.toggle('hidden', !open);
+    scrim.classList.toggle('hidden', !open || keepOpen);
     pill.setAttribute('aria-expanded', String(open));
     if (open) sheet.querySelector('[data-mock-sheet-close]').focus();
     else pill.focus();
@@ -990,8 +1027,10 @@
   // Picking a state closes the sheet so the change is visible; the page's own handler runs first.
   body.addEventListener('click', function (e) {
     if (!e.target.closest('button')) return;
-    setTimeout(function () { label(); set(false); }, 0);
+    setTimeout(function () { label(); if (!keepOpen) set(false); }, 0);
   });
+
+  document.addEventListener('mock:state', label);
 
   document.body.append(scrim, sheet, pill);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', label);

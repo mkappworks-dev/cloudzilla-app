@@ -6,7 +6,7 @@ window.czContactBox = function (title, ask, named) {
   var muted = '<p class="text-muted-foreground">';
   var body = !none
     ? '<p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p>' +
-      '<a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>'
+      '<a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>'
     : named === false
       ? muted + 'This instance hasn\'t published a contact address. Ask the person who invited you or an administrator of this instance.</p>'
       : muted + 'This instance hasn\'t published a contact address. Ask the person who invited you, or reach one of its administrators outside Cloudzilla:</p>' +

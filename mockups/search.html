@@ -121,8 +121,9 @@
   var BADGES = {
     open: [BADGE + 'bg-success/15 text-success border-success/30', 'Open'],
     closed: [BADGE + 'bg-destructive/15 text-destructive border-destructive/30', 'Closed'],
+    completed: [BADGE + 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]', 'Closed · completed'],
     merged: [BADGE + 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]', 'Merged'],
-    draft: [BADGE + 'bg-muted text-muted-foreground border-transparent', 'Draft']
+    draft: [BADGE + 'bg-foreground/8 text-foreground/75 border-foreground/15', 'Draft']
   };
   function badge(state) { return '<span class="' + BADGES[state][0] + '">' + BADGES[state][1] + '</span>'; }
   var CHIP_STYLES = {
@@ -136,7 +137,7 @@
 
   var ISSUE_ICON = {
     open: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>',
-    closed: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-destructive" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>'
+    closed: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>'
   };
   var PR_ICON = {
     merged: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>',
@@ -150,8 +151,8 @@
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + hl(r.owner + '/' + r.name, q) + '</p>' +
       (r.priv
-        ? '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>'
-        : '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Public</span>') +
+        ? '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground gap-1"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>'
+        : '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Public</span>') +
       '</div></div>' +
       '<p class="pl-[27px] mb-1.5 text-[12.5px] text-muted-foreground truncate">' + esc(r.desc) + '</p>' +
       '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
@@ -170,7 +171,7 @@
     return '<li><a href="issue_detail.html" class="' + ROW_LINK + '">' +
       '<div class="flex items-start gap-3 mb-1.5">' + ISSUE_ICON[i.state] +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><span class="font-mono text-[12px] text-muted-foreground">' + esc(i.repo) + '</span>' + SEP +
-      '<p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + hl(i.title, q) + '</p>' + badge(i.state) + '</div></div>' +
+      '<p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + hl(i.title, q) + '</p>' + badge(i.state === 'closed' ? 'completed' : i.state) + '</div></div>' +
       '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
       '<span class="font-mono">#' + i.n + '</span>' + SEP +
       '<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">' + esc(initials(i.author)) + '</span>' +
@@ -217,7 +218,7 @@
       '</select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>' + CHEVRON + '</div></form></div>';
   }
 
-  var PAGER_LINK = 'h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5';
+  var PAGER_LINK = 'h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5';
   var PAGER_OFF = 'h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50';
   function pager(res) {
     var pages = Math.ceil(total(res, type) / PER_PAGE);
@@ -254,7 +255,7 @@
     }).join('') + '</nav>';
   }
 
-  var EMPTY = 'bg-background border border-border rounded-lg p-8 text-center';
+  var EMPTY = 'bg-card border border-border rounded-lg p-8 text-center';
   function render() {
     var out = document.getElementById('search-results');
     document.title = (query ? 'Search: ' + query : 'Search') + ' — Cloudzilla';
@@ -289,8 +290,8 @@
     // The real page only shows this when every group is empty, not just the selected tab's, and not after an error.
     if (empty && !failed) {
       html += stop
-        ? '<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + '“' + esc(query) + '” is too common to search on its own' + '</p><p class="text-sm text-muted-foreground max-w-md">Add a more specific word, such as a repository, issue or person&#39;s name.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="explore.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Explore repositories</a></div></div>'
-        : '<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + 'No results found for “' + esc(query) + '”.' + '</p><p class="text-sm text-muted-foreground max-w-md">Check the spelling, or search for the start of a word: “bra” finds “brave”.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="explore.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Explore repositories</a></div></div>';
+        ? '<div class="bg-card border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + '“' + esc(query) + '” is too common to search on its own' + '</p><p class="text-sm text-muted-foreground max-w-md">Add a more specific word, such as a repository, issue or person&#39;s name.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="explore.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Explore repositories</a></div></div>'
+        : '<div class="bg-card border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + 'No results found for “' + esc(query) + '”.' + '</p><p class="text-sm text-muted-foreground max-w-md">Check the spelling, or search for the start of a word: “bra” finds “brave”.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="explore.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Explore repositories</a></div></div>';
     }
     out.innerHTML = html;
   }

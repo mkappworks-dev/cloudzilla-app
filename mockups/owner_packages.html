@@ -55,13 +55,13 @@
           </div>
           <div>
             <dt class="sr-only">Role</dt>
-            <dd><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Superadmin</span></dd>
+            <dd><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Superadmin</span></dd>
           </div>
         </dl>
       </div>
       <div class="shrink-0 flex items-center gap-2">
-        <a href="account_settings.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit profile</a>
-        <button type="button" id="share-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+        <a href="account_settings.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit profile</a>
+        <button type="button" id="share-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
           <span>Share</span>
         </button>
@@ -118,8 +118,8 @@
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.4.1</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
-                <button type="button" data-owner-relink data-pkg-name="cloudzilla-server" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
-                <button type="button" data-owner-delete data-pkg-name="cloudzilla-server" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+                <button type="button" data-owner-relink data-pkg-name="cloudzilla-server" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+                <button type="button" data-owner-delete data-pkg-name="cloudzilla-server" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors h-7 px-2.5 text-[12px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete…</button>
               </td>
             </tr>
             <tr class="border-b border-border transition-colors hover:bg-muted/50">
@@ -133,8 +133,8 @@
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">0.4.1</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-05T16:24:00Z">yesterday</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
-                <button type="button" data-owner-relink data-pkg-name="cz-cli" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
-                <button type="button" data-owner-delete data-pkg-name="cz-cli" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+                <button type="button" data-owner-relink data-pkg-name="cz-cli" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+                <button type="button" data-owner-delete data-pkg-name="cz-cli" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors h-7 px-2.5 text-[12px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete…</button>
               </td>
             </tr>
             <tr class="border-b border-border transition-colors hover:bg-muted/50">
@@ -148,8 +148,8 @@
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.5.0-rc.1</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-03T10:00:00Z">3 days ago</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
-                <button type="button" data-owner-relink data-pkg-name="cloudzilla-runner" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
-                <button type="button" data-owner-delete data-pkg-name="cloudzilla-runner" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+                <button type="button" data-owner-relink data-pkg-name="cloudzilla-runner" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+                <button type="button" data-owner-delete data-pkg-name="cloudzilla-runner" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors h-7 px-2.5 text-[12px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete…</button>
               </td>
             </tr>
             <tr class="border-b border-border transition-colors hover:bg-muted/50">
@@ -163,8 +163,8 @@
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">2026.11.02</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-02T10:00:00Z">4 days ago</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
-                <button type="button" data-owner-relink data-pkg-name="migrations-bundle" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
-                <button type="button" data-owner-delete data-pkg-name="migrations-bundle" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+                <button type="button" data-owner-relink data-pkg-name="migrations-bundle" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+                <button type="button" data-owner-delete data-pkg-name="migrations-bundle" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors h-7 px-2.5 text-[12px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete…</button>
               </td>
             </tr>
             <tr class="border-b border-border transition-colors hover:bg-muted/50" data-when="manage delete relink" hidden>
@@ -178,8 +178,8 @@
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">main</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-10-12T10:00:00Z">Oct 12, 2026</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
-                <button type="button" data-owner-relink data-pkg-name="go-service-starter" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
-                <button type="button" data-owner-delete data-pkg-name="go-service-starter" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+                <button type="button" data-owner-relink data-pkg-name="go-service-starter" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+                <button type="button" data-owner-delete data-pkg-name="go-service-starter" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors h-7 px-2.5 text-[12px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete…</button>
               </td>
             </tr>
             <tr class="border-b border-border transition-colors hover:bg-muted/50" data-when="manage delete relink" hidden>
@@ -193,8 +193,8 @@
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v2.3.0</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-09-30T10:00:00Z">Sep 30, 2026</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
-                <button type="button" data-owner-relink data-pkg-name="internal-tools" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
-                <button type="button" data-owner-delete data-pkg-name="internal-tools" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+                <button type="button" data-owner-relink data-pkg-name="internal-tools" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+                <button type="button" data-owner-delete data-pkg-name="internal-tools" class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors h-7 px-2.5 text-[12px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete…</button>
               </td>
             </tr>
           </tbody>
@@ -216,7 +216,7 @@
       <input id="owner-delete-confirm" type="text" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" data-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" data-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" data-ok class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete package</button>
     </div>
   </form>
@@ -236,7 +236,7 @@
       </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" data-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" data-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" data-ok class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Re-link</button>
     </div>
   </form>

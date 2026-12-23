@@ -24,9 +24,9 @@
       <p class="mt-1 text-[13px] text-muted-foreground">Last edited by <a href="profile.html" class="font-medium text-foreground hover:underline">malith</a> <time datetime="2026-05-12T09:30:00Z" title="May 12, 2026 09:30 UTC">on May 12, 2026</time> · <a href="wiki_history.html" class="hover:text-foreground hover:underline">History (6 revisions)</a></p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <a href="wiki_edit.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a>
+      <a href="wiki_edit.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a>
       <div class="relative inline-block" id="wiki-more">
-        <button type="button" id="wiki-more-btn" aria-label="More page actions" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" id="wiki-more-btn" aria-label="More page actions" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
         </button>
         <div id="wiki-more-menu" role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
@@ -40,10 +40,10 @@
     <aside aria-label="Wiki pages" class="min-w-0">
       <form role="search" action="wiki_search.html" method="get" class="mb-4 flex items-center gap-1.5">
         <label for="wiki-search" class="sr-only">Search the wiki</label>
-        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
-        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
       </form>
-      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
+      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
         Pages
         <span class="font-mono text-[12px] font-normal text-muted-foreground">6</span>
         <span class="ml-auto text-muted-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></span>
@@ -140,7 +140,7 @@ open http://localhost:8080/mkappworks/cloudzilla/wiki/Home</code></pre>
     <p class="text-[13px] text-muted-foreground leading-snug">This permanently removes the "Home" page from the wiki. This cannot be undone.</p>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Delete page</a>
   </div>
 </dialog>

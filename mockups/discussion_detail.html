@@ -33,7 +33,7 @@
           <span id="title-text">RFC: Should we add OpenTelemetry tracing to the git transport layer?</span>
           <span class="text-muted-foreground font-normal font-mono">#42</span>
         </h1>
-        <button type="button" id="edit-title-btn" class="shrink-0 inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input text-muted-foreground hover:bg-muted hover:text-foreground">Edit</button>
+        <button type="button" id="edit-title-btn" class="shrink-0 inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input bg-card text-foreground hover:bg-muted hover:text-foreground">Edit</button>
        </div>
       </div>
       <div id="title-edit" hidden>
@@ -60,7 +60,7 @@
         </div>
 
       <article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
-        <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap text-[12.5px]">
+        <header class="px-4 py-2.5 border-b border-border flex items-center gap-2 flex-wrap text-[12.5px]">
           <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
           <strong class="text-foreground">malith</strong>
           <span class="text-muted-foreground">started the discussion</span>
@@ -78,7 +78,7 @@
             <p>Not committing to anything yet — looking for a steer.</p>
           </div>
           <form id="desc-editor" hidden>
-            <div class="rounded-md border border-border overflow-hidden">
+            <div class="rounded-md border border-input overflow-hidden bg-field">
               <div data-markdown-editor data-rows="12" data-placeholder="Edit the description…"><textarea>Our git transport layer — both the HTTP smart protocol and the SSH server — is entirely pure Go, which gives us a clean place to add instrumentation without shelling out to a `git` binary.
 
 I'd like opinions on wrapping `OpenTelemetry` spans around pack negotiation, ref advertisement, and the SSH auth handshake. Questions before anyone writes code:
@@ -90,8 +90,8 @@ I'd like opinions on wrapping `OpenTelemetry` spans around pack negotiation, ref
 Not committing to anything yet — looking for a steer.</textarea></div>
             </div>
             <div class="flex justify-end gap-2 mt-2">
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Cancel</button>
-              <button type="submit" id="desc-save" class="h-8 px-3 text-[13px] rounded-md font-medium bg-foreground text-background">Save changes</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Cancel</button>
+              <button type="submit" id="desc-save" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
             </div>
           </form>
         </div>
@@ -101,7 +101,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">🎉 <span class="text-xs font-medium">2</span></button>
             <details class="relative">
               <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-              <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+              <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                 <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                 <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                 <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>
@@ -239,7 +239,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">👍 <span class="text-xs font-medium">4</span></button>
               <details class="relative">
                 <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-                <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+                <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>
@@ -252,13 +252,13 @@ Not committing to anything yet — looking for a steer.</textarea></div>
               </details>
             </div>
             <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
-              <a href="?reply_to=1#reply-box-1" data-reply-to="1" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
+              <a href="?reply_to=1#reply-box-1" data-reply-to="1" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
               <span class="inline-flex items-center gap-2">
                 <span class="inline-flex items-center gap-1 text-[13px] font-medium text-success">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   Answer
                 </span>
-                <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Unmark answer</button>
+                <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Unmark answer</button>
               </span>
             </div>
           </footer>
@@ -281,7 +281,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-primary/10 border-primary ring-1 ring-primary text-foreground">👍 <span class="text-xs font-medium">3</span></button>
               <details class="relative">
                 <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-                <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+                <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>
@@ -294,7 +294,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
               </details>
             </div>
             <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
-              <a href="?reply_to=2#reply-box-1" data-reply-to="2" data-reply-who="yumi" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
+              <a href="?reply_to=2#reply-box-1" data-reply-to="2" data-reply-who="yumi" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
             </div>
           </footer>
         </article>
@@ -307,7 +307,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             </label>
             <div data-markdown-editor data-compact data-id="reply-box-1" data-rows="4" data-placeholder="Reply…" data-attrs="required"><textarea></textarea></div>
             <div class="flex justify-end gap-2">
-              <a href="discussion_detail.html" data-reply-cancel class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
+              <a href="discussion_detail.html" data-reply-cancel class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted">Cancel</a>
               <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
             </div>
           </form>
@@ -330,7 +330,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">🎉 <span class="text-xs font-medium">5</span></button>
               <details class="relative">
                 <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-                <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+                <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>
@@ -343,8 +343,8 @@ Not committing to anything yet — looking for a steer.</textarea></div>
               </details>
             </div>
             <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
-              <a href="?reply_to=3#reply-box-3" data-reply-to="3" data-reply-who="malith" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
-              <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace answer</button>
+              <a href="?reply_to=3#reply-box-3" data-reply-to="3" data-reply-who="malith" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
+              <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace answer</button>
             </div>
           </footer>
         </article>
@@ -363,7 +363,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             </div>
             <footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
               <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
-                <a href="?reply_to=4#reply-box-3" data-reply-to="4" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
+                <a href="?reply_to=4#reply-box-3" data-reply-to="4" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
               </div>
             </footer>
           </article>
@@ -376,7 +376,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             </label>
             <div data-markdown-editor data-compact data-id="reply-box-3" data-rows="4" data-placeholder="Reply…" data-attrs="required"><textarea></textarea></div>
             <div class="flex justify-end gap-2">
-              <a href="discussion_detail.html" data-reply-cancel class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
+              <a href="discussion_detail.html" data-reply-cancel class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted">Cancel</a>
               <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
             </div>
           </form>
@@ -387,9 +387,9 @@ Not committing to anything yet — looking for a steer.</textarea></div>
         <div id="cz-comment-editor" data-avatar="M" data-placeholder="Add to the discussion…" data-rows="6">
           <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Comment</button>
         </div>
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-[13px] text-muted-foreground">
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-[13px] text-muted-foreground bg-card">
           <span>Locking stops new replies until the discussion is unlocked.</span>
-          <button type="button" data-href="discussion_detail_locked.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg> Lock discussion</button>
+          <button type="button" data-href="discussion_detail_locked.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg> Lock discussion</button>
         </div>
     </div>
   </div>

@@ -41,21 +41,21 @@
         <span aria-hidden="true">·</span>
         <span class="font-mono">a3f9c1d27b8e</span>
         <span aria-hidden="true">·</span>
-        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Public</span>
+        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Public</span>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <div class="flex border border-border rounded-md overflow-hidden">
+      <div class="flex border border-border rounded-md overflow-hidden bg-card">
         <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Star</button>
         <span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">12<span class="sr-only"> stars</span></span>
       </div>
-      <button type="button" id="gist-fork" hidden class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] [&[hidden]]:hidden">Fork</button>
+      <button type="button" id="gist-fork" hidden class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] [&[hidden]]:hidden">Fork</button>
       <span class="text-[13px] text-muted-foreground">2 forks</span>
-      <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download all</a>
+      <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download all</a>
       <div id="gist-owner-actions" class="flex items-center gap-2">
-        <a href="gist_edit.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a>
+        <a href="gist_edit.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a>
         <span class="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
-        <button type="button" onclick="if (confirm('Delete this gist? The gist, its files and its comments are removed. Forks of it stay.')) window.location.href = 'gists.html'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete</button>
+        <button type="button" onclick="if (confirm('Delete this gist? The gist, its files and its comments are removed. Forks of it stay.')) window.location.href = 'gists.html'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button>
       </div>
     </div>
   </section>
@@ -67,8 +67,8 @@
         <h2 class="font-mono text-[13px] font-medium">retry.go</h2>
         <span class="ml-auto max-sm:hidden font-mono text-xs text-muted-foreground">25 lines · 0.5 KB</span>
         <div class="max-sm:ml-auto flex items-center gap-3">
-          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="const s = this.closest('section').querySelector('code'); czCopy(s.textContent, s).then(ok => { if (!ok) return; this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
-          <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
+          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="const s = this.closest('section').querySelector('code'); czCopy(s.textContent, s).then(ok => { if (!ok) return; this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+          <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
         </div>
       </header>
       <pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>package retry
@@ -103,8 +103,8 @@ func Do(ctx context.Context, attempts int, base time.Duration, fn func() error) 
         <h2 class="font-mono text-[13px] font-medium">retry_test.go</h2>
         <span class="ml-auto max-sm:hidden font-mono text-xs text-muted-foreground">20 lines · 0.3 KB</span>
         <div class="max-sm:ml-auto flex items-center gap-3">
-          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="const s = this.closest('section').querySelector('code'); czCopy(s.textContent, s).then(ok => { if (!ok) return; this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
-          <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
+          <button type="button" class="js-only inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="const s = this.closest('section').querySelector('code'); czCopy(s.textContent, s).then(ok => { if (!ok) return; this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+          <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
         </div>
       </header>
       <pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>package retry_test

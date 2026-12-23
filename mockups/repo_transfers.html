@@ -33,7 +33,7 @@
         <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
           <h2 class="text-base font-semibold tracking-tight flex flex-wrap items-center gap-2">
             <span class="font-mono break-all">openforge/runner</span>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Public</span>
+            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Public</span>
           </h2>
           <p class="text-[12px] text-muted-foreground">
             <span class="font-mono">@openforge</span> wants to transfer this repository to you. It would become <span class="font-mono break-all">malith/runner</span>.
@@ -43,11 +43,11 @@
           <p class="text-[13px] mb-3">Sandboxed CI runner written in Go</p>
           <p class="text-[13px] font-medium">These collaborators keep their access if you accept:</p>
           <ul class="mt-1.5 flex flex-wrap gap-1.5">
-            <li class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px]">
+            <li class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px] bg-card">
               <span class="font-mono">@daisy</span>
               <span class="text-muted-foreground">write</span>
             </li>
-            <li class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px]">
+            <li class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px] bg-card">
               <span class="font-mono">@kiyo</span>
               <span class="text-muted-foreground">read</span>
             </li>
@@ -60,17 +60,17 @@
         <div class="flex items-center p-5 border-t border-border">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" data-accept="openforge/runner" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Accept</button>
-            <button type="button" data-decline="openforge/runner" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Decline</button>
+            <button type="button" data-decline="openforge/runner" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Decline</button>
           </div>
         </div>
       </div>
     </li>
   </ol>
 
-  <div id="empty" hidden class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+  <div id="empty" hidden class="bg-card border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
     <p class="text-foreground font-medium">No repositories are waiting for you.</p>
     <p class="text-sm text-muted-foreground max-w-md">When another user offers you a repository it is listed here, and nothing moves until you accept.</p>
-    <div class="mt-2"><a href="my_repositories.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Back to Repositories</a></div>
+    <div class="mt-2"><a href="my_repositories.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Back to Repositories</a></div>
   </div>
 </main>
 

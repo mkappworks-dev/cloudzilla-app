@@ -16,7 +16,8 @@ extension: `/pr`, `/blob`, `/settings`.
 - `server.js` serves this folder and compiles `/assets/tailwind.css` on demand with the Tailwind v4 standalone CLI
   (`bin/tailwindcss`; a linked worktree falls back to the main checkout's, or set `TAILWIND=`). It rebuilds when any
   mock or `tailwind/input.css` changes.
-- `input.css` imports `tailwind/input.css`, so the tokens, `@theme` and custom utilities are the app's, not a copy.
+- `input.css` imports `tailwind/input.css`, so the tokens, `@theme` and custom utilities are the app's, not a copy. The
+  one exception is the block of proposed container colours at its end, which goes once `tailwind/input.css` has them.
 - `shell.js` renders the header, repo or account subnav, footer and theme toggle that `layout.templ` renders, and wires
   the dropdowns. Mount it with `<div id="cz-header" data-repo-tab="issues"></div>`; the options are in the file's header
   comment.
@@ -24,6 +25,10 @@ extension: `/pr`, `/blob`, `/settings`.
   a `<select data-select-menu>` opens the same listbox as `components.Select` in the app. It loads `scroll-strip.js`,
   `meta-sep.js`, `copy.js` and `popover-fit.js` the same way.
 - `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
+- `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
+- `pull-comment.js` draws their "Add comment" button and the box it opens. Load it after `markdown-editor.js`.
+- `pull-files.js` draws the file list and tree of `pr_files.html` and filters them.
+- `pull-threads.js` adds the extra unresolved conversations of `pr_files.html`, `#unresolved=N`.
 - `avatar-stack.js` draws `components.AvatarStack`: call `czAvatarStack(names, noun, showNoun)` in a page built by
   script, or write `<span data-avatar-stack="Reviewer" data-names="yuki,ada"></span>` in a static row.
 - `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the

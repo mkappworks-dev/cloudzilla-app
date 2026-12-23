@@ -64,7 +64,10 @@ Mocks show the happy path. These real states are not drawn:
 - **Read-only and signed-out views.** No Edit, Delete or Manage controls; "Sign in to reply."; a locked issue the viewer
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.
-- **PR states.** `pr.html` opens in other states through hashes: `#pr=open|draft|merged|closed`,
+- **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
+  viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
+  `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:
+  `#pr=open|draft|merged|closed`,
   `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto|stack|stack-blocked|stack-behind|stack-restack`,
   `#viewer=reviewer|author|readonly`, `#ci=success|failure|running|none` (the CI label under the title, and the merge
   box's row of checks that are not required; `none` says no checks are configured), `#branch=delete|restore` (on a
@@ -96,23 +99,77 @@ Mocks show the happy path. These real states are not drawn:
   "3 conversations, 2 unresolved": path and line, the first comment's opening words, the reply count and a Resolved or
   Outdated pill, each a link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
 - **Overview and Conversation tabs.** Every pull request mock has five tabs, and `pr.html` draws the first two:
-  `#tab=overview` (the default) and `#tab=conversation`. Overview runs the description, one row that counts the comments
-  and reviews and holds View conversation and Review changes (Finish review with `#pending=yes`), and the merge box (or,
-  on a merged or closed pull request, its state card). Conversation runs the unresolved conversations, then Activity
-  with its comment box above the entries; its sidebar keeps only Reviewers, participants and Notifications, and the
-  Stack is a strip under the title as on the other tabs. Activity has an All / Comments / History switch and a Newest
-  first / Oldest first menu, newest by default, and a posted comment lands at the matching end. Comments is the comments
-  and the review with a body; History is events, restacks and reviews without a body. `#desc=long` folds a long
-  description behind "Show full description". The blocker strip has no "Jump to merge box" link.
+  `#tab=overview` (the default) and `#tab=conversation`. Overview runs the description, the merge box (or, on a merged
+  or closed pull request, its state card), then Activity: one line per event, newest first, folded to six with "Show N
+  older". A comment, a review and a resolved conversation are lines that link to their card in Conversation.
+  Conversation holds two groups, Unresolved and Resolved, with one sort menu; its sidebar keeps only what needs a look,
+  Reviewers, participants and Unsubscribe. Commits, Checks and Files changed have no sidebar: the tab counts say what is
+  new, and the diff needs the width. `#desc=long` folds a long description behind "Show full description".
+- **What needs a look.** The sidebar opens with a card of links, which stays out of the folded Details below `lg`. From
+  `lg` up it stays in view while the rest of the page scrolls. Its first row says how many comments are new to the
+  viewer and counts what is unresolved; it leads to Conversation, and there it opens the new ones. Its second is about
+  the reviewer's own review: `#review=changed` (the default) says "1 changed file" and leads to it, `current` says the
+  review is up to date, `none` that there is none yet; Review changes sits under it, and submitting the dialog moves it
+  to `current`. `#pending=yes` adds the pending comments and turns the button into Finish review. A read-only viewer
+  never sees the review rows, and an author only the pending one. While it is `changed`, the Files changed tab shows "1
+  changed" on every pull request page, and `pr_files.html` (same `#review`) offers those files as a filter. The row
+  links to `pr_files.html#show=changed`, which opens with the filter on.
+- **Pull request details.** Every section is a card on the page background, so its outlined buttons stand out. Below the
+  first come Reviewers, then one card divided into groups, each value under its name (Assignees, Labels, Milestone,
+  Linked issues, Participants), then the Unsubscribe and Convert to draft buttons. Long lists fold: four reviewers
+  (changes requested first, then waiting, then approved), three assignees, five labels, three linked issues and six
+  participants show, the rest behind "Show N more" or a "+N" chip, and a single extra one is never folded. A stacked
+  pull request has a Stack card between the first card and Reviewers, which always shows this pull request and its
+  neighbours, highlights this one, and folds the rest. `#size=many` fills every list, with `&merge=stack` for a Stack of
+  nine.
 - **Conflict steps.** With conflicts the merge box lists the files and folds the git commands behind "Resolve on your
   machine". They start open for `#head=fork|hidden` and `#viewer=readonly`, which have no Resolve conflicts button.
 - **Met requirements.** Every merge box folds the rows that pass into one "N requirements met" line ("All N" when
   nothing blocks), and keeps blockers and notes in view.
-- **Unresolved conversations.** `pr.html#pr=open` (and `#pr=draft`) starts the Conversation tab with "Unresolved
-  conversations": a card for each of the review-bot's two open threads (one Outdated) with the code it is about, its
-  comments, View in files, and Reply and Resolve for `#viewer=reviewer|author`. A card folds to an excerpt. Merged and
-  closed show none; with more than three the real page starts them all folded. The real page lists only threads that
-  hold a published comment the viewer can see.
+- **Unresolved conversations.** The Unresolved group of the Conversation tab lists every general comment and review
+  summary, then conversations on code; each one stays there until someone resolves it. Files changed is the home of a
+  conversation on code, so it is a row here too. Every card starts collapsed to its name or file and line, its tags
+  (Suggested change, Outdated, Changes requested, Reopened), and two lines of its first comment, with the number of
+  replies and the date of the last one at the right (at the bottom on phones); no replies shows no count. It opens in
+  place, where the count and date give way to the comments; only following a link to a card opens it for you. "Expand
+  all" opens every one. An open code card names the file and line, links to it with View in files, which a collapsed row
+  leaves out, and holds the code in its own bordered box with the commented line in blue; the comments follow on the
+  card along a thread line, a suggested change in a box of its own. Comment text wraps at about 100 characters however
+  wide the card is. Resolving moves a card to Resolved, folded to its opening words and who resolved it, and adds a line
+  to Activity.
+- **New comments.** Comments by others since the viewer last opened a conversation count as new: the row gets an "N new"
+  tag and shows the newest comment's words, and it sorts to the top of Unresolved. Opening the row clears the tag but
+  doesn't move it, and marks the new comments inside until they have been on screen for three seconds. "Show new" opens
+  only those rows, and the Conversation tab counts what is left on every pull request page. What counts as new follows
+  `#viewer`.
+- **Comment replies.** Every comment has a Reply bar, one level deep. Only conversations on code count towards the merge
+  box and its branch protection row. Every comment and reply has a "⋯" menu: Edit on your own, Quote reply, Copy link,
+  and Delete comment… for `#viewer=reviewer|author`. Reply, Quote reply and Edit open the full comment box (Write,
+  Preview, toolbar), and Reply and resolve does both at once. Deleting a comment that has replies leaves "This comment
+  was deleted." above them; deleting the only one removes its card, and the dialog says so. A review summary takes
+  replies and can be resolved like any comment, but can't be deleted.
+- **Finding comments on the code.** The side panel of `pr_files.html` has two tabs. Files marks a file with a comment
+  icon and count, dark while a conversation is unresolved, grey once none is, and a folded folder in the tree view adds
+  up its files. Comments lists every conversation by file with its line, state, opening words and replies, and a click
+  jumps to it. "N unresolved", next to Review changes, is a button that goes to the next open one; with two or more,
+  arrows beside it step both ways and it reads "2 of 5 unresolved" ("2 of 5" on phones). `pr_files.html#unresolved=5`
+  has five, the default two. Conversations stay between the lines, at a readable width; a round marker beside the line
+  number, holding the comment count, folds one away or brings it back, and "Fold comments" (in View on phones) does it
+  for all of them. A folded one leaves a button in place of its line number, solid with an icon and its comment count,
+  or outlined with a tick once resolved, which opens it as a card over the diff, so the code never moves: beside its
+  line from `lg` up, a bottom sheet below. Escape, a click elsewhere or resolving it closes the card and keeps a reply
+  draft; "Show in diff" puts it back between the lines. With comments folded, the Comments tab and the arrows open the
+  card too. The page opens in Split, Single file and list view, with Previous and Next file under the diff; below `md`
+  it shows the unified diff.
+- **File list.** The side panel starts level with the diff controls and holds the viewed count, the added and removed
+  totals and the files, so no summary line sits above the diff. The list, the default, gives each file two lines: a mark
+  for added, modified, deleted or renamed, the name, and its comments; then its folder and line counts. File names are
+  medium weight and dark; folders are small grey monospace ending in "/", with a filled folder icon and guide lines in
+  the tree, and a line between files in the list. A viewed file is dimmed with a tick, one changed since it was viewed
+  has a blue dot, a conflict a red triangle. The tree drops the line counts and puts a folder holding a single folder on
+  one row. "N changed since your review" narrows the list, the diff and Previous and Next to those files; it is the only
+  sign of them, for one file or hundreds. Past ten files there is a "Find a file" box: `pr_files.html#files=many` has
+  128, of which only the first four have a diff. Below `xl` the diff options fold into View.
 - **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
   `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
   real pages a number with nothing behind it stays plain text.
@@ -121,9 +178,15 @@ Mocks show the happy path. These real states are not drawn:
   highlighted, a muted "stays open" line for the one above) and "Requirements for #341", then "Squash and merge 2"; the
   timeline entries sit under History. `stack-blocked` has a failing check on the one below, `stack-behind` is out of
   date with a Restack button, and `stack-restack` is a restack the server couldn't do, on a pull request whose Stack was
-  dissolved. The Files, Commits and Checks mocks always draw the chain strip, and `pulls.html` and `my_pulls.html` draw
-  the "2/3" chip on #341. The Try again button, shown once the conflict is gone, leaving a Stack, a rewritten branch
-  below, and a member above the Bottom that conflicts with the base have no mock.
+  dissolved. `pulls.html` and `my_pulls.html` draw the "2/3" chip on #341. The Try again button, shown once the conflict
+  is gone, leaving a Stack, a rewritten branch below, and a member above the Bottom that conflicts with the base have no
+  mock.
+- **Switching inside a Stack.** On `pr.html`, choosing another pull request in the Stack card, the header's Stack menu
+  or the merge box replaces the page's content without a page load. The row shows a spinner while it loads, the tab
+  stays, the page goes to the top with focus on the title, and Back returns. An unsent comment waits on the pull request
+  it was typed on. `&pull=340|341|342` opens a member directly (#340 and #341 are open, #342 is a draft; up to 348 with
+  `&size=many`). Members other than #341 have a short description, no comments, #341's people and labels, and a merge
+  box that doesn't list the Stack. The Stack menus on the Files, Commits and Checks mocks load `pr.html` instead.
 - **Resolving a restack conflict.** `pr.html#merge=stack-restack` offers Resolve conflicts; `&restack=local` is a
   conflict the page can't handle, and `#merge=checks-pending&restack=done` shows the timeline entry afterwards.
   `pr_conflicts.html#mode=restack` is the editor, one commit at a time: `&step=1|2|review`, `&onto=stack` (above the
@@ -135,11 +198,35 @@ Mocks show the happy path. These real states are not drawn:
   the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where
   it says that resolving updates the branch. Below `sm` Update branch and Dismiss review sit under their row's text; a
   Ready box with nothing to note stays green and has no mock.
-- **Blocker strip.** All four PR mocks carry the "Blocked" row under the "wants to merge" line, one link per blocker.
-  `pr.html` follows its box: `#merge=conflicts|changes|failing|needs|checks-pending` each list what that box marks
-  failing (`changes` adds "0 of 1 approvals"), `#pr=draft` shows only "Draft", and `ready`, `auto` and `#pr=merged` show
-  nothing. The Files, Commits and Checks mocks draw a fixed four-item strip whose links open `pr.html` in the matching
-  box state. "Unavailable" mergeability has no mock; it drops Conflicts and keeps the rest.
+- **Stack and Blocked in the header.** `pull-header.js` draws both as small buttons on a status line under "wants to
+  merge": Stack, the CI status, then Blocked, in place of the app's two rows. A lone status joins the line above
+  instead; the mocks draw this for CI only (`pr.html#merge=ready`), not for a Stack or a blocker without CI. The header
+  keeps its height on every tab. "Stack 2 of 3" opens the list of pull requests, on Overview too, where the sidebar also
+  has the Stack card. One blocker is named on the button, which links to the merge box or Checks; several read "Blocked:
+  Conflicts with main +2", naming one that must be fixed before one that only waits, and open the full list. It is red
+  when something must be fixed and plain when only waiting, and a draft with nothing else wrong has none. `pr.html`
+  follows its box, and Commits and Files changed repeat the state last seen there; opened first, they show three
+  blockers, and Checks always does.
+- **Pull request tabs.** The app's filled tabs, in a box as wide as the tabs instead of between two dividers. Below `xl`
+  their icons and the added and removed line counts go. Below `sm` only the names stay, with "Files" for "Files
+  changed", and the "new" and "changed" badges become dots, so all five fit a 390px phone beside the comment button. On
+  anything narrower the row scrolls. The tabs and the comment button stick to the top of the screen while the page
+  scrolls.
+- **Repository menu on phones.** Below `sm` one button naming the current section replaces the row of repository
+  sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. The app
+  scrolls the row at every width.
+- **Add comment.** A button at the end of the tab row, an icon below `xl`, opens the pull request's only new-comment box
+  from every tab. From `lg` up the box pops up under the button, or above it when there is no room below; on anything
+  smaller it is a bottom sheet. A click outside, Escape or the button closes it and keeps the draft, and the button then
+  says "Finish comment" (a dot below `xl`). A comment posted from another tab raises the Conversation count and shows
+  "Comment added" with a View link that opens it; on Conversation the page scrolls to it. Mock only: the four pages
+  share posted comments and drafts until "Reset" or the browser tab closes. The app has the box in the page.
+- **Outdated and changed marks.** Outdated is grey, because the comment is only old. "Changed since you viewed" and its
+  dot in the file tree are blue, like the "1 changed" tag. The app draws all three in amber.
+- **Review changes.** The box opens under the button that was clicked, on Overview and Files changed, and scrolls inside
+  when there is little room below; it goes above the button only when that has more. Below `lg` it is a bottom sheet. A
+  click outside, Escape, Cancel or the button closes it and keeps what was typed. The app opens a dialog in the middle
+  of the page. `popdown.js` places this box and the Add comment one.
 - **Pending review.** Both new-comment and reply forms offer "Start a review" and "Add single comment"
   (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
   reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or
@@ -382,6 +469,19 @@ Some controls and forms have no behaviour. In particular:
 
 ## Deliberate differences from the real app
 
+- **Badge colours.** `badges.html` lists what each colour means and has no route: green is good, purple finished, red
+  failed or blocking, amber worth a look, solid blue changed since you looked, solid black or white new, grey quiet, and
+  an outline a fact. Every mock follows it. The app does not yet, and the page's last table shows both side by side.
+  Issue and discussion descriptions have a plain header where the app tints it blue.
+- **Buttons.** `buttons.html` says which button to use and has no route: solid for the one main action of an area, white
+  with an edge for the rest, plain for small tools, a red edge to ask and solid red to delete, green for merging only.
+  Every mock follows it. The app's outlined button has no fill, and it still uses green to reopen, unarchive, unsuspend
+  and approve.
+- **Container colours.** Every mock shows the proposed colours, which the app does not have yet: in light mode white
+  cards and outlined buttons on a lightly tinted page, and in both themes an outer card edge stronger than the dividers
+  inside. The README title bar on repo, profile and organization pages is plain. They live at the end of `input.css`.
+- **Contrast.** Field borders reach 3:1 and grey text 4.5:1 in both themes, which the app's light field borders and its
+  `text-muted-foreground/60` and `/70` text do not. Outlined buttons keep a lighter border than fields.
 - **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.

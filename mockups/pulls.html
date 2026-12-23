@@ -339,7 +339,7 @@
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
               <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
                 <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">WIP: dependency graph data model</a>
-                <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
+                <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Draft</span>
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
@@ -458,7 +458,7 @@
       </form>
     </section>
 
-    <div id="pulls-empty" hidden class="bg-background border border-border rounded-lg p-8 text-center">
+    <div id="pulls-empty" hidden class="bg-card border border-border rounded-lg p-8 text-center">
       <p class="text-muted-foreground" id="pulls-empty-title"></p>
       <p class="text-sm text-muted-foreground mt-2" id="pulls-empty-also" hidden></p>
     </div>
@@ -466,7 +466,7 @@
     <nav id="pulls-pager" class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
       <span class="font-mono text-muted-foreground">Page 1 of 2</span>
-      <a href="#" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+      <a href="#" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
     </nav>
   </div>
 </main>

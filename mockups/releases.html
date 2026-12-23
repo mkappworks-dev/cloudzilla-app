@@ -48,10 +48,10 @@
           <div class="flex flex-wrap items-center gap-2">
             <a href="release_detail.html" class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">v0.3.0 — Phase 16 perf</a>
             <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.3.0</code>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
+            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Draft</span>
           </div>
           <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground"><span>malith</span><span aria-hidden="true">·</span><span>Source code only</span></p>
-          <div class="relative z-10 mt-3 flex flex-wrap items-center gap-2"><a href="release_detail.html#draft" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a><button type="button" onclick="czPublish()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Publish</button></div>
+          <div class="relative z-10 mt-3 flex flex-wrap items-center gap-2"><a href="release_detail.html#draft" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a><button type="button" onclick="czPublish()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Publish</button></div>
           <div class="mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10 [&_:is(h1,h2,h3)]:text-base"><p>Rough notes for the next release; targeting end of June.</p></div><ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Files"><li class="flex flex-wrap items-center gap-x-2"><a href="tree.html" class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">Source code (zip)</a><span>generated from v0.3.0</span></li></ul>
         </div>
       </div>
@@ -165,7 +165,7 @@
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
     <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5 whitespace-pre-line wrap-anywhere"></p>
     <div class="flex justify-end gap-2">
-      <button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" id="cz-confirm-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Delete</button>
     </div>
   </div>

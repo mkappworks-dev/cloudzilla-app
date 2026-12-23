@@ -34,13 +34,13 @@
             <label for="title-input" class="block text-sm font-medium">Title<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
             <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required class="mb-1.5 w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"/>
           </div>
-          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
+          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
-        <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Locked</span></span>
-        <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>
+        <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Locked</span></span>
+        <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>
         <p class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground hover:underline">yumi</a>
           opened this issue
@@ -55,7 +55,7 @@
       <div class="min-w-0 lg:col-start-1 lg:row-start-1">
 
         <section id="issue-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issue description">
-          <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 dark:bg-blue-900/40 flex items-center gap-2 text-[12.5px]">
+          <header class="px-4 py-2.5 border-b border-border flex items-center gap-2 text-[12.5px]">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
@@ -70,7 +70,7 @@
             </ul>
           </div>
           <form id="desc-form" hidden novalidate class="px-4 py-4">
-            <div class="border border-border rounded-md bg-card overflow-hidden">
+            <div class="border border-input rounded-md bg-field overflow-hidden">
               <div class="md-editor" data-md-editor>
         <div class="js-only flex items-center gap-2 @container/md-bar border-b border-border px-3">
           <div role="tablist" aria-label="Editor mode" class="flex">
@@ -93,7 +93,7 @@ Two things would help:
             </div>
             <div class="flex items-start justify-end gap-2 mt-3">
               <div id="desc-error" class="mr-auto min-w-0 empty:hidden"></div>
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted">Cancel</button>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save title and description</button>
             </div>
           </form>
@@ -231,17 +231,17 @@ Two things would help:
                   <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
                 <button type="button" role="menuitemradio" aria-checked="true" data-key="P1" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-blue-500"></span>
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-warning"></span>
                   <span class="flex-1 truncate">P1 · High</span>
                   <svg data-check width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
                 <button type="button" role="menuitemradio" aria-checked="false" data-key="P2" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-warning"></span>
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-foreground/50"></span>
                   <span class="flex-1 truncate">P2 · Medium</span>
                   <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
                 <button type="button" role="menuitemradio" aria-checked="false" data-key="P3" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-muted-foreground"></span>
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 border border-foreground/50"></span>
                   <span class="flex-1 truncate">P3 · Low</span>
                   <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
@@ -252,10 +252,10 @@ Two things would help:
                     </div>
                   </div>
                 </div>
-            <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/10 text-destructive border-destructive/30">P0</span>
-            <span data-entry="P1" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-700 border-blue-500/30">P1</span>
-            <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30">P2</span>
-            <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-muted text-muted-foreground border-border">P3</span>
+            <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/15 text-destructive border-destructive/30">P0</span>
+            <span data-entry="P1" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/15 text-warning border-warning/30">P1</span>
+            <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-foreground/8 text-foreground/75 border-foreground/15">P2</span>
+            <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-foreground/25 text-foreground">P3</span>
                 <span data-empty hidden class="text-xs text-muted-foreground">No priority</span>
               </div>
             </section>
@@ -433,8 +433,8 @@ Two things would help:
           <button type="button" disabled class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium h-9 px-3 text-[13px] border border-transparent bg-muted text-muted-foreground pointer-events-none">Close issue</button>
         </div>
         <section id="comment-composer" aria-label="Add a comment">
-          <form class="rounded-md border border-border bg-card overflow-hidden" onsubmit="return false">
-            <header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
+          <form class="rounded-md border border-input bg-field overflow-hidden" onsubmit="return false">
+            <header class="px-3 py-2 border-b border-border flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
               <span class="text-[13px] font-medium">Add a comment</span>
             </header>
@@ -454,8 +454,8 @@ Two things would help:
       </div>
             <div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end">
               <p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">Markdown supported<span class="js-only"> · drop or attach images</span></p>
-              <noscript><div class="flex items-center gap-2"><div class="relative w-36 shrink-0"><select name="reason" aria-label="Close reason" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs text-[13px]"><option value="completed">As completed</option><option value="not_planned">As not planned</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="submit" name="state" value="closed" class="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Close issue</button></div></noscript>
-              <button type="button" id="close-issue-btn" class="js-only inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">
+              <noscript><div class="flex items-center gap-2"><div class="relative w-36 shrink-0"><select name="reason" aria-label="Close reason" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs text-[13px]"><option value="completed">As completed</option><option value="not_planned">As not planned</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="submit" name="state" value="closed" class="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close issue</button></div></noscript>
+              <button type="button" id="close-issue-btn" class="js-only inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
                 Close issue
               </button>
@@ -488,7 +488,7 @@ Two things would help:
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <form method="dialog" class="contents">
-      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
     <button type="button" id="close-confirm" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Close issue</button>
   </div>

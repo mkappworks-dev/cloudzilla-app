@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Buttons — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<div id="cz-header" data-anon></div>
+<script src="shell.js"></script>
+<main id="main-content" tabindex="-1" class="max-w-[1100px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Design system</p>
+  <h1 class="text-2xl font-semibold tracking-tight">Buttons</h1>
+  <p class="mt-1 max-w-2xl text-[13px] text-muted-foreground">Pick a button by the job it does. See also <a class="underline underline-offset-2 hover:text-foreground" href="badges.html">Badges and colours</a>.</p>
+
+  <section class="mt-8" aria-labelledby="b-pick">
+    <h2 id="b-pick" class="mb-3 text-sm font-semibold tracking-tight">Which one to use</h2>
+    <ol id="kinds" class="divide-y divide-border overflow-hidden rounded-md border border-border bg-card"></ol>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-rules">
+    <h2 id="b-rules" class="mb-3 text-sm font-semibold tracking-tight">Rules</h2>
+    <ul class="grid gap-3 text-[13px] sm:grid-cols-2">
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">One solid button per area</p><p class="mt-1 text-muted-foreground">An area is a page header, a toolbar, a card or a dialog. Two solid buttons side by side means nobody decided which one matters.</p></li>
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">An edge comes with a fill</p><p class="mt-1 text-muted-foreground">A button with an edge is filled with the card colour, on a card or on the page. No fill means no edge.</p></li>
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">Red twice</p><p class="mt-1 text-muted-foreground">The red outline opens the question, and the solid red answers it. Nothing is deleted by an outline alone unless it can be undone.</p></li>
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">Cancel follows its place</p><p class="mt-1 text-muted-foreground">In a dialog it has an edge, beside the solid button. At the end of a page form it is plain, because it is a way out and not a choice.</p></li>
+    </ul>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-sizes">
+    <h2 id="b-sizes" class="mb-3 text-sm font-semibold tracking-tight">Sizes</h2>
+    <div id="sizes" class="grid gap-4 rounded-md border border-border bg-card p-4 text-[13px] sm:grid-cols-3"></div>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-states">
+    <h2 id="b-states" class="mb-3 text-sm font-semibold tracking-tight">States</h2>
+    <div class="overflow-x-auto rounded-md border border-border bg-card"><table class="w-full text-left text-[13px]"><thead class="border-b border-border text-xs text-muted-foreground"><tr><th class="px-4 py-2 font-medium">Normal</th><th class="px-4 py-2 font-medium">Pointer over it</th><th class="px-4 py-2 font-medium">Keyboard focus</th><th class="px-4 py-2 font-medium">Not available</th></tr></thead><tbody id="states" class="divide-y divide-border"></tbody></table></div>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-places">
+    <h2 id="b-places" class="mb-3 text-sm font-semibold tracking-tight">Together</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <figure class="flex flex-col rounded-md border border-border bg-card p-4"><div class="flex flex-1 flex-wrap items-center justify-end gap-2" data-set="outline:Cancel,solid:Save changes"></div><figcaption class="mt-3 text-xs text-muted-foreground">Dialog</figcaption></figure>
+      <figure class="flex flex-col rounded-md border border-border bg-card p-4"><div class="flex flex-1 flex-wrap items-center gap-2" data-set="solid:Create issue,outline:Save draft,plain:Cancel"></div><figcaption class="mt-3 text-xs text-muted-foreground">End of a page form</figcaption></figure>
+      <figure class="flex flex-col rounded-md border border-border bg-card p-4"><div class="flex flex-1 flex-wrap items-center justify-end gap-2" data-set="outline:Cancel,danger:Delete page"></div><figcaption class="mt-3 text-xs text-muted-foreground">Dialog that deletes</figcaption></figure>
+      <figure class="flex flex-col rounded-md border border-border bg-background p-4"><div class="flex flex-1 flex-wrap items-center gap-2" data-set="outline:Edit,outline:Code,solid:Add comment"></div><figcaption class="mt-3 text-xs text-muted-foreground">Page header, on the page colour</figcaption></figure>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  var BASE = 'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground ';
+  var KIND = {
+    solid: ['bg-primary text-primary-foreground hover:bg-primary/90', 'bg-primary/90 text-primary-foreground'],
+    outline: ['border border-input bg-card hover:bg-accent', 'border border-input bg-accent'],
+    plain: ['text-muted-foreground hover:bg-accent hover:text-foreground', 'bg-accent text-foreground'],
+    dangerask: ['border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive', 'border border-destructive bg-destructive/10 text-destructive'],
+    danger: ['bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90', 'bg-destructive-fill/90 text-destructive-fill-foreground'],
+    merge: ['bg-success-fill text-success-fill-foreground hover:bg-success-fill/90', 'bg-success-fill/90 text-success-fill-foreground'],
+    toggle: ['border border-input bg-card text-muted-foreground hover:bg-accent', ''],
+    toggled: ['border border-foreground/60 bg-accent text-foreground', ''],
+  };
+  var SIZE = { 7: 'h-7 px-2.5 text-[12px] ', 8: 'h-8 px-3 text-[13px] ', 9: 'h-9 px-4 text-sm ' };
+  function btn(kind, text, size, extra, attrs) { return '<button type="button" data-kind="' + kind + '" ' + (attrs || '') + ' class="' + BASE + SIZE[size || 8] + KIND[kind][0] + ' ' + (extra || '') + '">' + text + '</button>'; }
+  function list(items) { return items.map(function (i) { return btn(i[0], i[1], i[2], '', i[0] === 'toggled' ? 'aria-pressed="true"' : i[0] === 'toggle' ? 'aria-pressed="false"' : ''); }).join(''); }
+
+  document.getElementById('kinds').innerHTML = [
+    ['Solid', 'The main thing to do here', 'Black in light mode, white in dark. It is what most people came to this area for.', [['solid', 'Add comment'], ['solid', 'New issue'], ['solid', 'Save changes']]],
+    ['White, with an edge', 'Everything else you can do here', 'White in light mode, dark grey in dark. The default when no other row fits.', [['outline', 'Edit'], ['outline', 'Cancel'], ['outline', 'Download']]],
+    ['Plain', 'Small tools, and ways out', 'No fill and no edge until the pointer is over it. For icons in a row, or Cancel at the end of a page form.', [['plain', 'Cancel'], ['plain', 'Show in diff']]],
+    ['Pressed or not', 'A setting that stays on', 'Off looks like a white button with a grey label. On is filled grey with a darker edge.', [['toggled', 'Single file'], ['toggle', 'Wrap lines']]],
+    ['Red edge', 'Asks before doing damage', 'It sits on the page and opens a dialog.', [['dangerask', 'Remove'], ['dangerask', 'Delete…']]],
+    ['Solid red', 'Does the damage', 'Only inside that dialog.', [['danger', 'Delete page']]],
+    ['Solid green', 'Merges a pull request', 'Used for nothing else, so it is never pressed by habit.', [['merge', 'Merge pull request']]],
+  ].map(function (k) {
+    return '<li class="grid gap-x-6 gap-y-3 p-4 md:grid-cols-[13rem_1fr_auto] md:items-center"><div><p class="text-[13px] font-medium">' + k[1] + '</p><p class="text-xs text-muted-foreground">' + k[0] + '</p></div><p class="text-[13px] text-muted-foreground">' + k[2] + '</p><div class="flex flex-wrap gap-2 md:justify-end">' + list(k[3]) + '</div></li>';
+  }).join('');
+
+  document.getElementById('sizes').innerHTML = [[9, '36px', 'Forms, dialogs and page headers'], [8, '32px', 'Toolbars, cards and list rows'], [7, '28px', 'Inside a file, a log or a table']].map(function (s) {
+    return '<div><div class="flex h-9 items-center gap-2">' + btn('solid', 'Save', s[0]) + btn('outline', 'Cancel', s[0]) + '</div><p class="mt-2"><span class="font-medium">' + s[1] + '</span> <span class="text-muted-foreground">' + s[2] + '</span></p></div>';
+  }).join('');
+
+  document.getElementById('states').innerHTML = [['solid', 'Save'], ['outline', 'Edit'], ['plain', 'Cancel'], ['dangerask', 'Remove'], ['danger', 'Delete'], ['merge', 'Merge']].map(function (k) {
+    var hover = '<span class="' + BASE + SIZE[8] + KIND[k[0]][1] + '">' + k[1] + '</span>';
+    return '<tr>' + [btn(k[0], k[1]), hover, btn(k[0], k[1], 8, 'ring-2 ring-ring'), btn(k[0], k[1], 8, '', 'disabled')].map(function (c) { return '<td class="px-4 py-2.5">' + c + '</td>'; }).join('') + '</tr>';
+  }).join('');
+
+  document.querySelectorAll('[data-set]').forEach(function (el) { el.innerHTML = el.dataset.set.split(',').map(function (b) { b = b.split(':'); return btn(b[0], b[1], 9); }).join(''); });
+})();
+</script>
+</body>
+</html>

@@ -133,7 +133,7 @@
                 <svg class="inline size-3 -mt-0.5 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
               </a>
             </td>
-            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span></td>
+            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium border-foreground/25 text-foreground">prod</span></td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all max-md:p-0">10.9.0</td>
             <td class="px-4 py-2 max-md:basis-full max-md:p-0 adv-col">
               <details class="group">
@@ -163,7 +163,7 @@
                 <svg class="inline size-3 -mt-0.5 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
               </a>
             </td>
-            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span></td>
+            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium border-foreground/25 text-foreground">prod</span></td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all max-md:p-0">2.0.4</td>
             <td class="px-4 py-2 max-md:basis-full max-md:p-0 adv-col"><span class="text-xs text-muted-foreground">No known advisories</span></td>
           </tr>
@@ -173,7 +173,7 @@
                 <svg class="inline size-3 -mt-0.5 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
               </a>
             </td>
-            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span></td>
+            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium border-foreground/25 text-foreground">dev</span></td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all max-md:p-0">4.1.0</td>
             <td class="px-4 py-2 max-md:basis-full max-md:p-0 adv-col"><span class="text-xs text-muted-foreground" title="The version is a range">Not checked</span></td>
           </tr>
@@ -205,7 +205,7 @@
                 <svg class="inline size-3 -mt-0.5 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
               </a>
             </td>
-            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span></td>
+            <td class="px-4 py-2 max-md:p-0"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium border-foreground/25 text-foreground">prod</span></td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all max-md:p-0">3.1.4</td>
             <td class="px-4 py-2 max-md:basis-full max-md:p-0 adv-col"><span class="text-xs text-muted-foreground" title="No PyPI advisory feed is loaded">Not checked: no PyPI feed</span></td>
           </tr>
@@ -213,10 +213,10 @@
       </table>
     </section>
 
-    <div id="vuln-empty" class="bg-background border border-border rounded-lg p-8 text-center" hidden>
+    <div id="vuln-empty" class="bg-card border border-border rounded-lg p-8 text-center" hidden>
       <p class="text-muted-foreground">No vulnerable dependencies in the checked versions. 3 dependencies were not checked.</p>
     </div>
-    <div id="deps-empty" class="bg-background border border-border rounded-lg p-8 text-center" hidden>
+    <div id="deps-empty" class="bg-card border border-border rounded-lg p-8 text-center" hidden>
       <p class="text-muted-foreground">No dependencies found. Cloudzilla scans the default branch root for: go.mod, package.json, requirements.txt, pyproject.toml, Pipfile, Cargo.toml, Gemfile.lock, Gemfile.</p>
     </div>
     <script>

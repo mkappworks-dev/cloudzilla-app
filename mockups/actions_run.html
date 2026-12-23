@@ -49,17 +49,17 @@
           <span data-f="badge"></span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-when="queued running waiting no-runner" data-cancel-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">
+          <button type="button" data-when="queued running waiting no-runner" data-cancel-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
             Cancel run
           </button>
           <div class="inline-flex" data-when="failed success cancelled yaml-error runner-lost no-log truncated">
-            <button type="button" data-rerun="all" data-f="rerun-main" class="inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+            <button type="button" data-rerun="all" data-f="rerun-main" class="inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path></svg>
               <span data-f="rerun-label">Re-run all jobs</span>
             </button>
             <div class="relative inline-block" data-dropdown>
-              <button type="button" class="inline-flex items-center justify-center rounded-r-md rounded-l-none font-medium transition-colors border border-l-0 border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-2" aria-haspopup="menu" aria-expanded="false" aria-label="More re-run options" title="More re-run options">
+              <button type="button" class="inline-flex items-center justify-center rounded-r-md rounded-l-none font-medium transition-colors border border-l-0 border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-2" aria-haspopup="menu" aria-expanded="false" aria-label="More re-run options" title="More re-run options">
                 <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
               </button>
               <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
@@ -191,8 +191,8 @@
     <h2 id="cancel-run-title" class="text-base font-semibold tracking-tight mb-1">Cancel this run?</h2>
     <p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Running jobs are stopped and keep the log they have so far. Jobs that haven't started are skipped. The commit status for each job becomes an error.</p>
     <div class="flex justify-end gap-2">
-      <button type="button" data-cancel-dismiss class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Keep running</button>
-      <button type="button" data-cancel-confirm class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive text-destructive-foreground hover:bg-destructive/90">Cancel run</button>
+      <button type="button" data-cancel-dismiss class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Keep running</button>
+      <button type="button" data-cancel-confirm class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Cancel run</button>
     </div>
   </div>
 </dialog>
@@ -336,7 +336,7 @@
       var col = '<li class="flex flex-col gap-2 lg:flex-1 min-w-0 lg:min-w-44 lg:max-w-lg">' + stage.map(function (name) {
         var s = j[name], on = name === job;
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
-          (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
+          (on ? 'bg-accent font-medium text-foreground' : 'bg-card text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
           icon(s[0]) + '<span class="font-mono min-w-0 break-all sm:truncate" title="' + name + '">' + name + '</span>' +
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
           (s[1] ? '<span class="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
@@ -353,16 +353,16 @@
   function logTable(stepIdx, lines, offset) {
     var gap = offset > 0 ? '<p class="min-w-max border-t border-border px-4 py-1 font-mono text-[12px] text-muted-foreground bg-muted/30">' + (offset === 1 ? 'Line 1 is in an earlier step' : 'Lines 1–' + offset + ' are in earlier steps') + '</p>' : '';
     return '<div class="overflow-x-auto bg-background">' + gap + '<table class="w-full border-t border-border font-mono text-[12px] leading-[1.6]"><tbody data-log="' + stepIdx + '" data-offset="' + offset + '">' +
-      lines.map(function (l, n) { return logRow(stepIdx, n + 1, l, offset, lines[n - 1]); }).join('') + '</tbody></table></div>';
+      lines.map(function (l, n) { return logRow(stepIdx, n + 1, l, offset); }).join('') + '</tbody></table></div>';
   }
   var FAIL_LINE = /^\s*(--- )?(FAIL|ERROR)\b|exit (status|code)[: ]+[1-9]|Error: process exited|runner lost/;
-  function logRow(stepIdx, n, l, offset, prev) {
+  function logRow(stepIdx, n, l, offset) {
     var id = job + '-' + stepIdx + '-L' + n;
     var err = FAIL_LINE.test(l[1].replace(/<[^>]*>/g, ''));
-    var t = l[0].slice(0, 8), same = prev && prev[0].slice(0, 8) === t;
+    var t = l[0].slice(0, 8);
     return '<tr id="' + id + '" class="data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] data-[current]:bg-warning/15 data-[current]:shadow-[inset_3px_0_0_var(--color-warning)] hover:bg-muted/50' + (err ? ' bg-destructive/10' : '') + '">' +
-      '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border in-data-failure:bg-destructive/15 in-data-failure:font-semibold in-data-failure:text-destructive in-data-failure:shadow-[inset_3px_0_0_var(--color-destructive)]"><a href="#' + id + '" data-ln class="hover:text-foreground">' + (n + (offset || 0)) + '</a></td>' +
-      '<td class="hidden group-data-[ts]/job:table-cell select-none w-[4.75rem] pl-3 py-0 align-top tabular-nums ' + (same ? 'text-muted-foreground/40' : 'text-muted-foreground') + '">' + t + '</td>' +
+      '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border in-data-failure:bg-destructive/5 in-data-failure:font-semibold in-data-failure:text-destructive in-data-failure:shadow-[inset_3px_0_0_var(--color-destructive)]"><a href="#' + id + '" data-ln class="hover:text-foreground">' + (n + (offset || 0)) + '</a></td>' +
+      '<td class="hidden group-data-[ts]/job:table-cell select-none w-[4.75rem] pl-3 py-0 align-top tabular-nums text-muted-foreground">' + t + '</td>' +
       '<td data-line class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere' + (err ? ' text-destructive' : '') + '">' + l[1] + '</td></tr>';
   }
 
@@ -377,12 +377,12 @@
       '<div class="min-w-0"><h2 id="job-title" class="text-[13.5px] font-medium font-mono break-all">' + job + '</h2><p class="text-[12px] text-muted-foreground mt-0.5">' + sub + '</p></div></div>' +
       (s[0] === 'running' ? '<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>' : '') +
       '<div class="ml-auto flex items-center gap-1.5">%%DL%%</div></header>';
-    var BTN = 'h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5';
+    var BTN = 'h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5';
     var failed = s[0] === 'failure';
     var bar = '<div id="log-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 px-4 py-2 bg-card/95 backdrop-blur">' +
       '<div class="flex min-w-0 items-center gap-1.5 max-sm:w-full"><label for="log-search" class="sr-only">Search this job\'s log</label><div class="relative min-w-0 max-sm:flex-1">' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
-      '<input id="log-search" type="search" placeholder="Search log" class="w-44 max-sm:w-full h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></div>' +
+      '<input id="log-search" type="search" placeholder="Search log" class="w-44 max-sm:w-full h-8 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></div>' +
       '<span data-match-count role="status" class="min-w-[4.5rem] shrink-0 text-[12px] text-muted-foreground font-mono empty:hidden"></span>' +
       '<button type="button" data-search-prev aria-label="Previous match" class="' + BTN + ' shrink-0 px-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 15 12 9 6 15"></polyline></svg></button>' +
       '<button type="button" data-search-next aria-label="Next match" class="' + BTN + ' shrink-0 px-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg></button></div>' +
@@ -450,7 +450,7 @@
         '<span class="font-mono text-[12px] text-muted-foreground md:text-right">' + a[1] + '</span>' +
         '<span class="font-mono text-[12px] text-muted-foreground" title="SHA-256 ' + a[2] + '…">' + a[2] + '</span>' +
         '<span class="text-[12px] text-muted-foreground"><time>' + expiry + '</time></span>' +
-        '<a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center justify-center gap-1.5 text-[12px] shrink-0">' +
+        '<a href="#" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent text-muted-foreground inline-flex items-center justify-center gap-1.5 text-[12px] shrink-0">' +
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download</a></li>';
     }).join('');
   }
