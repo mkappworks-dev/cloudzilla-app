@@ -15,11 +15,10 @@ const (
 	ButtonDefault            ButtonVariant = "default"
 	ButtonOutline            ButtonVariant = "outline"
 	ButtonGhost              ButtonVariant = "ghost"
-	ButtonSecondary          ButtonVariant = "secondary"
 	ButtonDestructive        ButtonVariant = "destructive"
 	ButtonDestructiveOutline ButtonVariant = "destructive-outline"
 	ButtonDestructiveGhost   ButtonVariant = "destructive-ghost"
-	// Approve, reopen and restore only; a create or save button is ButtonDefault.
+	// Merging a pull request and nothing else, so it is never pressed by habit.
 	ButtonSuccess ButtonVariant = "success"
 	ButtonLink    ButtonVariant = "link"
 )
@@ -36,15 +35,13 @@ const (
 func buttonVariantClass(v ButtonVariant) string {
 	switch v {
 	case ButtonOutline:
-		return "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground"
+		return "border border-input bg-card hover:bg-accent"
 	case ButtonGhost:
-		return "hover:bg-accent hover:text-accent-foreground"
-	case ButtonSecondary:
-		return "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+		return "text-muted-foreground hover:bg-accent hover:text-foreground"
 	case ButtonDestructive:
 		return "bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90"
 	case ButtonDestructiveOutline:
-		return "border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive"
+		return "border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
 	case ButtonDestructiveGhost:
 		return "text-muted-foreground hover:text-destructive hover:bg-destructive/10"
 	case ButtonSuccess:
@@ -154,7 +151,7 @@ func LinkButton(href string, variant ButtonVariant, size ButtonSize, attrs templ
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/button.templ`, Line: 73, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/button.templ`, Line: 70, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {

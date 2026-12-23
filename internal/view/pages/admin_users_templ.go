@@ -496,7 +496,7 @@ func AdminUsers(data view.AdminUsersData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.LinkButton("/admin/users", components.ButtonSecondary, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.LinkButton("/admin/users", components.ButtonOutline, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1545,7 +1545,7 @@ func adminUserActions(data view.AdminUserData) templ.Component {
 								}()
 							}
 							ctx = templ.InitializeContext(ctx)
-							templ_7745c5c3_Err = adminActionButton(components.ButtonSuccess, "Unsuspend", "Unsuspend @"+u.Username+"?", "@"+u.Username+" will be able to sign in, push and use tokens again.", false).Render(ctx, templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = adminActionButton(components.ButtonOutline, "Unsuspend", "Unsuspend @"+u.Username+"?", "@"+u.Username+" will be able to sign in, push and use tokens again.", false).Render(ctx, templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}

@@ -31,11 +31,21 @@ translating an older mock or snippet.
 | (field edge)      | `--field-edge`                          | none: `border-input` picks it on a field or `bg-field`                                                 |
 | (field surface)   | `--field`                               | `bg-field`                                                                                             |
 
-Primary action colour: green (`bg-success-fill`, `ButtonSuccess`) means merge and nothing else. Review controls (Review
-changes, Finish review, Submit review, Start a review, Apply suggestion) use the standard primary
-(`bg-primary text-primary-foreground`, `ButtonDefault`), the same as Comment and New issue. Greens outside merge and
-review that predate this rule (Unsuspend, device and OAuth approve, Re-open) move to the primary when their page is next
-touched.
+A button's variant says what it does, as on [`mockups/buttons.html`](../mockups/buttons.html). Markup that can't use
+`components.Button` copies the variant's classes:
+
+| Variant                    | Job                                                            | Look                                                                   |
+| -------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `ButtonDefault`            | the one main action of a page header, toolbar, card or dialog  | `bg-primary text-primary-foreground`                                   |
+| `ButtonOutline`            | everything else, Cancel in a dialog included                   | `border border-input bg-card hover:bg-accent`                          |
+| `ButtonGhost`              | small tools, and Cancel at the end of a page form              | `text-muted-foreground hover:bg-accent hover:text-foreground`          |
+| `ButtonDestructiveOutline` | asks before doing damage, or does damage that can be undone    | `border border-destructive/40 bg-card text-destructive`                |
+| `ButtonDestructive`        | does the damage, inside the dialog the red outline opened      | `bg-destructive-fill text-destructive-fill-foreground`                 |
+| `ButtonDestructiveGhost`   | a red icon in a row of small tools                             | `text-muted-foreground hover:bg-destructive/10 hover:text-destructive` |
+| `ButtonSuccess`            | merges a pull request or turns auto-merge on, and nothing else | `bg-success-fill text-success-fill-foreground`                         |
+
+A setting that stays on is `border border-input bg-card text-muted-foreground` when off and
+`border border-foreground/60 bg-accent text-foreground` when on, with `aria-pressed`.
 
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as

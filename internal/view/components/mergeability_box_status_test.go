@@ -39,15 +39,15 @@ func TestMergeabilityBox_NoChecksConfiguredIsNamed(t *testing.T) {
 	}
 }
 
-func TestMergeabilityBox_DraftWithConflictsDoesNotOfferAGreenReadyButton(t *testing.T) {
+func TestMergeabilityBox_DraftWithConflictsOutlinesTheReadyButton(t *testing.T) {
 	d := MergeabilityBoxData{CanWrite: true, Draft: true, HasConflicts: true, PatchURL: "/p"}
 	out := renderBox(t, d)
-	if !strings.Contains(out, "Ready for review") || strings.Contains(out, "bg-success-fill text-success-fill-foreground") {
+	if !strings.Contains(out, "Ready for review") || strings.Contains(out, buttonVariantClass(ButtonDefault)) {
 		t.Errorf("a draft with conflicts keeps a neutral Ready for review: %s", out)
 	}
 	d.HasConflicts = false
-	if out := renderBox(t, d); !strings.Contains(out, "bg-success-fill text-success-fill-foreground") {
-		t.Errorf("a clean draft keeps the primary Ready for review")
+	if out := renderBox(t, d); !strings.Contains(out, buttonVariantClass(ButtonDefault)) {
+		t.Errorf("a clean draft keeps the solid Ready for review")
 	}
 }
 

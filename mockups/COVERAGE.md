@@ -474,8 +474,7 @@ Some controls and forms have no behaviour. In particular:
   an outline a fact. Every mock follows it. The app does not yet, and the page's last table shows both side by side.
 - **Buttons.** `buttons.html` says which button to use and has no route: solid for the one main action of an area, white
   with an edge for the rest, plain for small tools, a red edge to ask and solid red to delete, green for merging only.
-  Every mock follows it. The app's outlined button has no fill, and it still uses green to reopen, unarchive, unsuspend
-  and approve.
+  Every mock follows it. Outlined buttons the app writes by hand still have no fill.
 - **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.

@@ -3028,7 +3028,7 @@ func RepoSettings(data view.RepoSettingsData) templ.Component {
 								}
 								return nil
 							})
-							templ_7745c5c3_Err = components.Button(components.ButtonSuccess, components.ButtonSizeSM, templ.Attributes{
+							templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 								"hx-post":              "/api/repos/" + data.Owner + "/" + data.RepoName + "/unarchive",
 								"hx-target":            "body",
 								"hx-confirm":           "Push access will be restored and " + data.RepoName + " will return to active views.",

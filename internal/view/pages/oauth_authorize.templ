@@ -53,7 +53,7 @@ templ OAuthAuthorize(data view.OAuthAuthorizeData) {
 						</div>
 					}
 					<div class="flex items-center gap-2">
-						@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit"}) {
+						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit"}) {
 							Authorize
 						}
 						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "deny", "type": "submit", "formnovalidate": true}) {

@@ -85,7 +85,7 @@ templ AdminUsers(data view.AdminUsersData) {
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 							Filter
 						}
-						@components.LinkButton("/admin/users", components.ButtonSecondary, components.ButtonSizeDefault, nil) {
+						@components.LinkButton("/admin/users", components.ButtonOutline, components.ButtonSizeDefault, nil) {
 							Reset
 						}
 					</div>
@@ -328,7 +328,7 @@ templ adminUserActions(data view.AdminUserData) {
 				if u.Suspended() {
 					@adminActionRow("Unsuspend", "Lets the account sign in again. Its tokens, SSH keys and app grants work again; its old sessions stay signed out.") {
 						@adminActionForm(u.Username, "unsuspend", "Account unsuspended") {
-							@adminActionButton(components.ButtonSuccess, "Unsuspend", "Unsuspend @"+u.Username+"?", "@"+u.Username+" will be able to sign in, push and use tokens again.", false)
+							@adminActionButton(components.ButtonOutline, "Unsuspend", "Unsuspend @"+u.Username+"?", "@"+u.Username+" will be able to sign in, push and use tokens again.", false)
 						}
 					}
 				} else {

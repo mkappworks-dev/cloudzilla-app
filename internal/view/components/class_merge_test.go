@@ -194,7 +194,7 @@ func TestWithClass_StableOrder(t *testing.T) {
 // Variant and size strings are merged with the base too, so a conflict
 // between them would surface only once a caller passes a class.
 func TestButtonVariants_CallerClassKeepsDefaults(t *testing.T) {
-	variants := []ButtonVariant{ButtonDefault, ButtonOutline, ButtonGhost, ButtonSecondary, ButtonDestructive, ButtonDestructiveOutline, ButtonSuccess, ButtonLink}
+	variants := []ButtonVariant{ButtonDefault, ButtonOutline, ButtonGhost, ButtonDestructive, ButtonDestructiveOutline, ButtonDestructiveGhost, ButtonSuccess, ButtonLink}
 	sizes := []ButtonSize{ButtonSizeSM, ButtonSizeDefault, ButtonSizeLG, ButtonSizeIcon}
 	render := func(c templ.Component) map[string]int {
 		var buf bytes.Buffer

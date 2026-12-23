@@ -97,7 +97,7 @@ templ DeviceConfirm(data view.DeviceConfirmData) {
 						</div>
 					}
 					<div class="flex items-center gap-2">
-						@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit", "disabled": data.Confirm.AwaitingProvider(), ":disabled": "!proven"}) {
+						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit", "disabled": data.Confirm.AwaitingProvider(), ":disabled": "!proven"}) {
 							Authorize cz
 						}
 						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "deny", "type": "submit", "formnovalidate": true}) {

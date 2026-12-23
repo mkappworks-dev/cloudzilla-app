@@ -390,7 +390,7 @@ func DeviceConfirm(data view.DeviceConfirmData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit", "disabled": data.Confirm.AwaitingProvider(), ":disabled": "!proven"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit", "disabled": data.Confirm.AwaitingProvider(), ":disabled": "!proven"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
