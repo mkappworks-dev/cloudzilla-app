@@ -213,8 +213,8 @@ Mocks show the happy path. These real states are not drawn:
   anything narrower the row scrolls. The tabs and the comment button stick to the top of the screen while the page
   scrolls.
 - **Repository menu on phones.** Below `sm` one button naming the current section replaces the row of repository
-  sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. The app
-  scrolls the row at every width.
+  sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. Without
+  scripts the row stays, and scrolls sideways.
 - **Add comment.** A button at the end of the tab row, an icon below `xl`, opens the pull request's only new-comment box
   from every tab. From `lg` up the box pops up under the button, or above it when there is no room below; on anything
   smaller it is a bottom sheet. A click outside, Escape or the button closes it and keeps the draft, and the button then
