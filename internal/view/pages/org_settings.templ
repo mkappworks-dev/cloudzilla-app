@@ -354,7 +354,9 @@ templ OrgSettings(data view.OrgSettingsData) {
 												<time datetime={ timefmt.ISO(e.CreatedAt) } class="text-muted-foreground shrink-0 w-32">
 													{ timefmt.DateTime(e.CreatedAt) }
 												</time>
-												<span class={ "shrink-0 px-2 py-0.5 rounded-full text-xs border " + auditActionClass(e.Action) }>{ e.Action }</span>
+												@components.Badge(auditActionVariant(e.Action)) {
+													{ e.Action }
+												}
 												<span class="truncate text-muted-foreground">
 													if e.ActorName != "" {
 														<a href={ templ.SafeURL("/" + e.ActorName) } class="text-foreground hover:underline">{ "@" + e.ActorName }</a>
@@ -392,7 +394,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 										<button
 											type="button"
 											onclick="document.getElementById('transfer-org-dialog').showModal()"
-											class="h-9 px-4 text-sm rounded-md font-medium border border-input bg-transparent hover:bg-accent text-destructive shrink-0"
+											class="h-9 px-4 text-sm rounded-md font-medium border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
 										>
 											Transfer
 										</button>
@@ -543,7 +545,7 @@ templ orgTeamDialog(orgName string) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create team</button>
 			}
 		</form>
@@ -598,7 +600,7 @@ templ orgTransferDialog(orgName string) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Transfer ownership</button>
 			}
 		</form>
@@ -651,7 +653,7 @@ templ orgDeleteDialog(orgName string, memberCount int) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete organization permanently</button>
 			}
 		</form>
@@ -673,20 +675,14 @@ func viewerUserID(base view.BasePage) int64 {
 	return base.CurrentUser.UserID
 }
 
-func auditActionClass(action string) string {
+func auditActionVariant(action string) components.BadgeVariant {
 	switch action {
-	case model.AuditActionOrgDelete, model.AuditActionTeamDelete:
-		return "bg-destructive/15 text-destructive border-destructive/30"
-	case model.AuditActionOrgProfileUpdate, model.AuditActionOrgRename, model.AuditActionOrgDefaultsUpdate, model.AuditActionTeamCreate, model.AuditActionTeamUpdate, model.AuditActionTeamMemberAdd, model.AuditActionTeamMemberRemove:
-		return "bg-accent text-foreground border-border"
 	case model.AuditActionRepoCreate:
-		return "bg-success/15 text-success border-success/30"
-	case model.AuditActionRepoDelete:
-		return "bg-destructive/15 text-destructive border-destructive/30"
-	case model.AuditActionRepoTransfer, model.AuditActionRepoTransferRequest:
-		return "bg-primary/15 text-primary border-primary/30"
+		return components.BadgeSuccess
+	case model.AuditActionOrgDelete, model.AuditActionTeamDelete, model.AuditActionRepoDelete:
+		return components.BadgeDestructive
 	}
-	return "bg-accent text-muted-foreground border-border"
+	return components.BadgeOutline
 }
 
 func auditActionVerb(action string) string {

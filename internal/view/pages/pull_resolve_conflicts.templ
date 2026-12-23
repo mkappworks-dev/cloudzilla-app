@@ -6,6 +6,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
@@ -40,13 +41,13 @@ templ PullResolveConflicts(data view.PullResolveData) {
 							</p>
 						}
 					</div>
-					<a href={ templ.SafeURL(data.PullURL) } class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
+					<a href={ templ.SafeURL(data.PullURL) } class="h-8 px-3 inline-flex items-center text-[13px] border border-input bg-card rounded-md hover:bg-accent shrink-0">Back to pull request</a>
 				</div>
 			</section>
 			<div x-show="stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
 				<svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
 				<span class="flex-1 basis-56 min-w-0">A branch moved while you were resolving, so these choices no longer match. No branch was changed.</span>
-				<button type="button" x-on:click="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
+				<button type="button" x-on:click="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Start again from the latest</button>
 			</div>
 			<div x-show="files.length > 0" class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
 				if data.Payload.Restack != nil {
@@ -93,15 +94,15 @@ templ PullResolveConflicts(data view.PullResolveData) {
 						<section class="rounded-md border border-border bg-card" x-bind:aria-label="file.path">
 							<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">
 								<span class="font-mono text-[13px] min-w-0 truncate" x-text="file.path"></span>
-								<span class="inline-flex items-center h-[20px] px-2 rounded-full border border-border text-[11px] text-muted-foreground" x-text="file.label"></span>
-								<span x-show="file.auto &amp;&amp; file.kind === 'text'" class="inline-flex items-center h-[20px] px-2 rounded-full border border-success/30 bg-success/15 text-[11px] text-success">Merged automatically</span>
+								<span class={ components.BadgeClass(components.BadgeOutline) } x-text="file.label"></span>
+								<span x-show="file.auto &amp;&amp; file.kind === 'text'" class={ components.BadgeClass(components.BadgeSuccess) }>Merged automatically</span>
 								<span class="ml-auto text-[12px]" x-bind:class="isDone(file) ? 'text-success' : 'text-destructive'" x-text="isDone(file) ? 'Resolved' : 'Needs resolving'"></span>
 							</header>
 							<template x-if="file.kind === 'text' &amp;&amp; file.editing">
 								<div class="p-3 space-y-2">
 									<label for="whole-file" class="sr-only">Merged text of the whole file</label>
 									<textarea id="whole-file" x-model="file.edited" rows="24" spellcheck="false" class="w-full rounded-md border border-input bg-field px-3 py-2 text-[12.5px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"></textarea>
-									<button type="button" x-on:click="discardEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Back to hunks</button>
+									<button type="button" x-on:click="discardEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent">Back to hunks</button>
 								</div>
 							</template>
 							<template x-if="file.kind === 'text' &amp;&amp; !file.editing">
@@ -128,13 +129,13 @@ templ PullResolveConflicts(data view.PullResolveData) {
 																</span>
 															</template>
 															<template x-if="row.res">
-																<button type="button" x-on:click="pick(file, row.ci, null)" class="ml-auto h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Undo</button>
+																<button type="button" x-on:click="pick(file, row.ci, null)" class="ml-auto h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent">Undo</button>
 															</template>
 															<template x-if="!row.res">
 																<div class="ml-auto flex flex-wrap gap-1.5">
-																	<button type="button" x-on:click="pick(file, row.ci, 'head')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent" x-text="'Accept ' + words.head.name"></button>
-																	<button type="button" x-on:click="pick(file, row.ci, 'base')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept base</button>
-																	<button type="button" x-on:click="pick(file, row.ci, 'both')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept both</button>
+																	<button type="button" x-on:click="pick(file, row.ci, 'head')" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent" x-text="'Accept ' + words.head.name"></button>
+																	<button type="button" x-on:click="pick(file, row.ci, 'base')" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent">Accept base</button>
+																	<button type="button" x-on:click="pick(file, row.ci, 'both')" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent">Accept both</button>
 																</div>
 															</template>
 														</div>
@@ -159,7 +160,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 										</template>
 									</div>
 									<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2">
-										<button type="button" x-on:click="startEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Edit the whole file</button>
+										<button type="button" x-on:click="startEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent">Edit the whole file</button>
 										<span>Opens the merged text with no markers. Hunks you already picked are kept; <span x-text="'the rest start as ' + words.head.lines + '.'"></span></span>
 									</div>
 								</div>
@@ -176,7 +177,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 												<button
 													type="button"
 													x-on:click="file.choice = o.value"
-													class="text-left rounded-md border border-input p-3 hover:bg-accent"
+													class="text-left rounded-md border border-input bg-card p-3 hover:bg-accent"
 													x-bind:class="file.choice === o.value ? 'bg-accent border-foreground/40' : ''"
 													x-bind:aria-pressed="file.choice === o.value ? 'true' : 'false'"
 												>
@@ -312,7 +313,7 @@ templ restackBlocked() {
 
 templ restackActions() {
 	<div class="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-		<button type="button" x-show="steps.length > 0" x-on:click="back()" x-bind:disabled="busy" x-text="backLabel" class="mr-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent disabled:pointer-events-none disabled:text-muted-foreground"></button>
+		<button type="button" x-show="steps.length > 0" x-on:click="back()" x-bind:disabled="busy" x-text="backLabel" class="mr-auto h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent disabled:pointer-events-none disabled:text-muted-foreground"></button>
 		<span class="min-w-0 wrap-anywhere text-[12px]" role="status" x-bind:class="error ? 'text-destructive' : 'text-muted-foreground'" x-text="error || restackReason"></span>
 		<button type="button" x-show="!step.blocked" x-on:click="reviewing ? apply() : next()" x-bind:disabled="!canContinue" x-text="nextLabel" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground"></button>
 	</div>

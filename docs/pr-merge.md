@@ -256,6 +256,10 @@ Auto-merge is offered only in "Review required" and "Waiting on checks": failing
 first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
+**Colours.** Merging is the only green button. Ready for review is the solid black or white one on a clean draft and
+outlined while the draft has something to fix. A merged pull request is purple, an Outdated thread grey, and a file that
+changed since you viewed it blue.
+
 **Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
 with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch". That box
 keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read

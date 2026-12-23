@@ -20,7 +20,7 @@ templ Packages(data view.PackagesData) {
 				</div>
 				if data.CanWrite && !data.Empty {
 					<div class="relative" x-data="{ open: false, tab: 'container' }">
-						<button type="button" x-on:click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
+						<button type="button" x-on:click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-9 px-4 text-sm">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
 							Publish
 							<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>

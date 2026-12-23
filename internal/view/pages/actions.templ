@@ -200,9 +200,13 @@ templ actionsRunRow(row view.RunRow) {
 				@components.RunStatusWord(row.Status)
 				if row.Badge != "" {
 					if row.BadgeWarning {
-						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">{ row.Badge }</span>
+						@components.Badge(components.BadgeWarning) {
+							{ row.Badge }
+						}
 					} else {
-						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">{ row.Badge }</span>
+						@components.Badge(components.BadgeDestructive) {
+							{ row.Badge }
+						}
 					}
 				}
 				if row.Note != "" {

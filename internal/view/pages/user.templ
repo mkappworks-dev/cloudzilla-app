@@ -318,7 +318,7 @@ templ userReposTab(data view.UserData) {
 				</p>
 			</div>
 			if data.BasePage.CurrentUser != nil && data.BasePage.CurrentUser.UserID == data.User.ID {
-				<a href="/repos/new" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-foreground text-background hover:bg-foreground/90 shrink-0">
+				<a href="/repos/new" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 					New repository
 				</a>
@@ -457,7 +457,7 @@ templ userGistsTab(data view.UserData) {
 				</p>
 			</div>
 			if data.IsOwnProfile {
-				<a href="/gists/new" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-foreground text-background hover:bg-foreground/90 shrink-0">
+				<a href="/gists/new" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 					New gist
 				</a>
@@ -766,7 +766,7 @@ templ pinReposModal(data view.UserData) {
 				<button
 					type="submit"
 					data-pin-close
-					class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4"
+					class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent h-9 px-4"
 				>
 					Close
 				</button>

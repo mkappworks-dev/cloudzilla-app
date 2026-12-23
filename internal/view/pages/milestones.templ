@@ -83,7 +83,9 @@ templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through text-muted-foreground", closed) }>{ m.Title }</a>
 					if ready {
-						<span class="inline-flex items-center h-5 px-2 rounded-full border border-success/30 bg-success/10 text-[11px] font-medium text-success">Ready to close</span>
+						@components.Badge(components.BadgeSuccess) {
+							Ready to close
+						}
 					}
 				</div>
 				<p class="text-xs text-muted-foreground mt-0.5">

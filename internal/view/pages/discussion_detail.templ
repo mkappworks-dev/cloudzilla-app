@@ -48,7 +48,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 							<span class="text-muted-foreground font-normal font-mono">#{ strconv.Itoa(data.Discussion.Number) }</span>
 						</h1>
 						if data.CanWrite {
-							<button type="button" id="edit-desc-btn" class="shrink-0 inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input text-muted-foreground hover:bg-muted hover:text-foreground">Edit</button>
+							<button type="button" id="edit-desc-btn" class="shrink-0 inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input bg-card text-foreground hover:bg-accent">Edit</button>
 						}
 					</div>
 					if data.CanWrite {
@@ -97,8 +97,8 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 										@components.MarkdownEditor("desc-body", "body", data.Discussion.Body, "Edit the description…", 12)
 									</div>
 									<div class="flex justify-end gap-2 mt-2">
-										<button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Cancel</button>
-										<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-foreground text-background">Save changes</button>
+										<button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Cancel</button>
+										<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
 									</div>
 								</form>
 							}
@@ -356,7 +356,7 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 		</label>
 		@components.MarkdownEditorCompact("reply-box-"+rootID, "body", prefill, "Reply…", 4, templ.Attributes{"required": true, "x-ref": "box"})
 		<div class="flex justify-end gap-2">
-			<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "#thread-" + rootID) } x-on:click.prevent="replying = false" class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
+			<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "#thread-" + rootID) } x-on:click.prevent="replying = false" class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Cancel</a>
 			<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
 		</div>
 	</form>

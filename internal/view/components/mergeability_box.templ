@@ -210,7 +210,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							hx-vals={ `{"auto_merge":"disable"}` }
 							hx-swap="none"
 							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Auto-merge disabled'}));location.reload();}"
-							class="h-9 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent"
+							class="h-9 px-3 text-[13px] rounded-md border border-input bg-card text-foreground hover:bg-accent"
 						>
 							Disable auto-merge
 						</button>

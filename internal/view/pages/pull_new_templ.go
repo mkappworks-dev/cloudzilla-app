@@ -441,7 +441,7 @@ func PullNew(data view.PullNewData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\" class=\"text-sm text-muted-foreground hover:underline\">Cancel</a> <span id=\"pr-submit-reason\" class=\"text-[12px] text-muted-foreground\" x-show=\"reason\" x-text=\"reason\"></span></div></div></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\" class=\"inline-flex h-9 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground\">Cancel</a> <span id=\"pr-submit-reason\" class=\"text-[12px] text-muted-foreground\" x-show=\"reason\" x-text=\"reason\"></span></div></div></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -360,7 +360,7 @@ func notifUnsubscribeBlocked(n model.Notification) string {
 	return "This notification has no thread to unsubscribe from"
 }
 
-const notifIconBtnClass = "size-7 grid place-items-center border border-border rounded-md bg-card text-muted-foreground hover:text-foreground hover:bg-accent"
+const notifIconBtnClass = "size-7 grid place-items-center border border-input rounded-md bg-card text-muted-foreground hover:text-foreground hover:bg-accent"
 
 // The server widens the id to the row's thread.
 func notifRowIDs(g model.NotificationGroup) string {

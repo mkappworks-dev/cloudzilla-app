@@ -222,7 +222,7 @@ Mocks show the happy path. These real states are not drawn:
   "Comment added" with a View link that opens it; on Conversation the page scrolls to it. Mock only: the four pages
   share posted comments and drafts until "Reset" or the browser tab closes. The app has the box in the page.
 - **Outdated and changed marks.** Outdated is grey, because the comment is only old. "Changed since you viewed" and its
-  dot in the file tree are blue, like the "1 changed" tag. The app draws all three in amber.
+  dot in the file tree are blue, like the "1 changed" tag.
 - **Review changes.** The box opens under the button that was clicked, on Overview and Files changed, and scrolls inside
   when there is little room below; it goes above the button only when that has more. Below `lg` it is a bottom sheet. A
   click outside, Escape, Cancel or the button closes it and keeps what was typed. The app opens a dialog in the middle
@@ -471,10 +471,10 @@ Some controls and forms have no behaviour. In particular:
 
 - **Badge colours.** `badges.html` lists what each colour means and has no route: green is good, purple finished, red
   failed or blocking, amber worth a look, solid blue changed since you looked, solid black or white new, grey quiet, and
-  an outline a fact. Every mock follows it. The app does not yet, and the page's last table shows both side by side.
+  an outline a fact. Every mock follows it.
 - **Buttons.** `buttons.html` says which button to use and has no route: solid for the one main action of an area, white
   with an edge for the rest, plain for small tools, a red edge to ask and solid red to delete, green for merging only.
-  Every mock follows it. Outlined buttons the app writes by hand still have no fill.
+  Every mock follows it.
 - **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.

@@ -224,7 +224,7 @@ func WikiPage(data view.WikiPageData) templ.Component {
 					})
 					templ_7745c5c3_Err = components.DropdownMenuTrigger(templ.Attributes{
 						"aria-label": "More page actions",
-						"class":      "inline-grid h-8 w-8 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground",
+						"class":      "inline-grid h-8 w-8 place-items-center rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
 					}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

@@ -96,9 +96,9 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 								if data.CanManage {
 									<td class="p-4 align-middle text-right whitespace-nowrap">
 										if len(ownerRelinkTargets(data, p)) > 0 {
-											<button type="button" data-pkg-action="owner-relink" onclick={ openOwnerPackageDialog(ownerPackageDialogID("relink", p)) } class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-[12px]">Re-link…</button>
+											<button type="button" data-pkg-action="owner-relink" onclick={ openOwnerPackageDialog(ownerPackageDialogID("relink", p)) } class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-7 px-2.5 text-[12px]">Re-link…</button>
 										}
-										<button type="button" data-pkg-action="owner-delete" onclick={ openOwnerPackageDialog(ownerPackageDialogID("delete", p)) } class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
+										<button type="button" data-pkg-action="owner-delete" onclick={ openOwnerPackageDialog(ownerPackageDialogID("delete", p)) } class="ml-1 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-7 px-2.5 text-[12px]">Delete…</button>
 									</td>
 								}
 							</tr>
@@ -134,7 +134,7 @@ templ ownerPackageDeleteDialog(data view.OwnerPackagesData, p model.PackageSumma
 				@components.ConfirmNameField(ownerPackageDialogID("delete", p), p.Name)
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete package</button>
 			}
 		</form>
@@ -167,7 +167,7 @@ templ ownerPackageRelinkDialog(data view.OwnerPackagesData, p model.PackageSumma
 				}
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Re-link</button>
 			}
 		</form>

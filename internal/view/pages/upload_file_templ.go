@@ -372,7 +372,47 @@ func UploadFiles(data view.UploadFilesData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\" x-ref=\"folder\" @input=\"folder = $event.target.value\" placeholder=\"docs/ (blank for the repository root)\" spellcheck=\"false\" autocomplete=\"off\" class=\"w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"><p class=\"text-xs text-muted-foreground mt-1\">Folders in the path are created automatically. Each file keeps its name; a chosen folder keeps its layout.</p></div><div class=\"p-5\"><p id=\"up-file-label\" class=\"block text-[12px] font-medium mb-1.5\">Upload files</p><div @dragover.prevent=\"dragging = true\" @dragleave=\"dragging = false\" @drop.prevent=\"drop($event)\" :class=\"dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'\" class=\"rounded-md border border-dashed px-4 py-5 text-center\"><div x-ref=\"paths\" hidden></div><input id=\"up-file\" name=\"file\" type=\"file\" multiple x-ref=\"file\" @change=\"pick($event)\" :class=\"'sr-only'\" :tabindex=\"-1\" :aria-hidden=\"true\" aria-labelledby=\"up-file-label\" aria-describedby=\"up-file-hint\" class=\"mx-auto block text-[13px]\"> <input type=\"file\" webkitdirectory x-ref=\"dir\" @change=\"pick($event, true)\" class=\"sr-only\" tabindex=\"-1\" aria-hidden=\"true\"><p x-cloak class=\"text-[13px] text-muted-foreground\">Drop files or a folder here, or</p><div x-cloak class=\"mt-2 flex flex-wrap items-center justify-center gap-2\"><button type=\"button\" @click=\"$refs.file.click()\" aria-describedby=\"up-file-hint\" aria-labelledby=\"up-file-label up-file-choose\" class=\"h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg> <span id=\"up-file-choose\" x-text=\"files.length ? 'Add more files' : 'Choose files'\">Choose files</span></button> <button type=\"button\" @click=\"$refs.dir.click()\" aria-describedby=\"up-file-hint\" class=\"h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z\"></path></svg> Choose folder</button></div><p id=\"up-file-hint\" class=\"mt-2 text-[12px] text-muted-foreground\">Up to 100 files and 100 MB, 25 MB each, in one commit. Files already on the branch are replaced.</p></div><div x-show=\"files.length\" x-cloak class=\"mt-4\"><div class=\"flex items-center justify-between gap-3 text-[12px] text-muted-foreground mb-1.5\"><p aria-live=\"polite\" x-text=\"summary\"></p><button type=\"button\" @click=\"clear()\" class=\"text-primary hover:underline\">Remove all</button></div><ul class=\"rounded-md border border-border bg-card divide-y divide-border max-h-72 overflow-y-auto\"><template x-for=\"(f, i) in files\" :key=\"f.key\"><li class=\"flex items-center gap-3 px-3 py-2 text-[13px]\"><span class=\"min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1\"><span class=\"block max-w-full truncate font-mono text-[12px]\" :title=\"dest(f)\" x-text=\"dest(f)\"></span> <span x-show=\"replaces(f)\" class=\"shrink-0 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] text-warning\">Replaces existing</span></span> <span class=\"shrink-0 font-mono text-[11px] text-muted-foreground\" x-text=\"size(f.file.size)\"></span> <button type=\"button\" @click=\"remove(i)\" :aria-label=\"'Remove ' + f.rel\" class=\"grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 6l12 12M18 6L6 18\"></path></svg></button></li></template></ul></div></div></div><div class=\"order-2 flex flex-wrap items-center gap-2\"><button type=\"submit\" id=\"up-submit\" :disabled=\"!files.length || busy\" x-text=\"buttonText\" class=\"h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none font-medium\">Commit files</button>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\" x-ref=\"folder\" @input=\"folder = $event.target.value\" placeholder=\"docs/ (blank for the repository root)\" spellcheck=\"false\" autocomplete=\"off\" class=\"w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"><p class=\"text-xs text-muted-foreground mt-1\">Folders in the path are created automatically. Each file keeps its name; a chosen folder keeps its layout.</p></div><div class=\"p-5\"><p id=\"up-file-label\" class=\"block text-[12px] font-medium mb-1.5\">Upload files</p><div @dragover.prevent=\"dragging = true\" @dragleave=\"dragging = false\" @drop.prevent=\"drop($event)\" :class=\"dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'\" class=\"rounded-md border border-dashed px-4 py-5 text-center\"><div x-ref=\"paths\" hidden></div><input id=\"up-file\" name=\"file\" type=\"file\" multiple x-ref=\"file\" @change=\"pick($event)\" :class=\"'sr-only'\" :tabindex=\"-1\" :aria-hidden=\"true\" aria-labelledby=\"up-file-label\" aria-describedby=\"up-file-hint\" class=\"mx-auto block text-[13px]\"> <input type=\"file\" webkitdirectory x-ref=\"dir\" @change=\"pick($event, true)\" class=\"sr-only\" tabindex=\"-1\" aria-hidden=\"true\"><p x-cloak class=\"text-[13px] text-muted-foreground\">Drop files or a folder here, or</p><div x-cloak class=\"mt-2 flex flex-wrap items-center justify-center gap-2\"><button type=\"button\" @click=\"$refs.file.click()\" aria-describedby=\"up-file-hint\" aria-labelledby=\"up-file-label up-file-choose\" class=\"h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg> <span id=\"up-file-choose\" x-text=\"files.length ? 'Add more files' : 'Choose files'\">Choose files</span></button> <button type=\"button\" @click=\"$refs.dir.click()\" aria-describedby=\"up-file-hint\" class=\"h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z\"></path></svg> Choose folder</button></div><p id=\"up-file-hint\" class=\"mt-2 text-[12px] text-muted-foreground\">Up to 100 files and 100 MB, 25 MB each, in one commit. Files already on the branch are replaced.</p></div><div x-show=\"files.length\" x-cloak class=\"mt-4\"><div class=\"flex items-center justify-between gap-3 text-[12px] text-muted-foreground mb-1.5\"><p aria-live=\"polite\" x-text=\"summary\"></p><button type=\"button\" @click=\"clear()\" class=\"text-primary hover:underline\">Remove all</button></div><ul class=\"rounded-md border border-border bg-card divide-y divide-border max-h-72 overflow-y-auto\"><template x-for=\"(f, i) in files\" :key=\"f.key\"><li class=\"flex items-center gap-3 px-3 py-2 text-[13px]\"><span class=\"min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1\"><span class=\"block max-w-full truncate font-mono text-[12px]\" :title=\"dest(f)\" x-text=\"dest(f)\"></span> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			{
+				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
+				templ_7745c5c3_Buffer := templ.GetBuffer()
+				var templ_7745c5c3_ElementScripts []templ.ComponentScript
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<span x-show=\"replaces(f)\" class=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var18 = []any{components.BadgeClass(components.BadgeWarning)}
+				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var18...)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var19 string
+				templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var18).String()).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/upload_file.templ`, Line: 1, Col: 0}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, ">Replaces existing</span></span> <span class=\"shrink-0 font-mono text-[11px] text-muted-foreground\" x-text=\"size(f.file.size)\"></span> <button type=\"button\" @click=\"remove(i)\" :aria-label=\"'Remove ' + f.rel\" class=\"grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 6l12 12M18 6L6 18\"></path></svg></button></li></template></ul></div></div></div><div class=\"order-2 flex flex-wrap items-center gap-2\"><button type=\"submit\" id=\"up-submit\" :disabled=\"!files.length || busy\" x-text=\"buttonText\" class=\"h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none font-medium\">Commit files</button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -380,33 +420,33 @@ func UploadFiles(data view.UploadFilesData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var18 string
-			templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName)).ResolveURL(ctx)
+			var templ_7745c5c3_Var20 string
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/upload_file.templ`, Line: 219, Col: 68}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\" class=\"h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground\">Cancel</a></div></form></div><script src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\" class=\"h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground\">Cancel</a></div></form></div><script src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var19 string
-			templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/upload-files.js")).ResolveURL(ctx)
+			var templ_7745c5c3_Var21 string
+			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/upload-files.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/upload_file.templ`, Line: 223, Col: 53}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\" defer></script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "\" defer></script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -55,7 +55,9 @@ templ WikiHistory(data view.WikiHistoryData) {
 										<p class="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 text-[13px]">
 											<a href={ templ.SafeURL(revURL) } class="font-medium hover:underline break-words sm:truncate">{ commitSubject(rev.Message) }</a>
 											if data.Page == 1 && i == 0 {
-												<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30">Current</span>
+												@components.SmallBadge(components.BadgeSuccess) {
+													Current
+												}
 											}
 										</p>
 										<p class="text-[12px] text-muted-foreground">

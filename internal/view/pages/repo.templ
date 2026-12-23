@@ -306,7 +306,7 @@ templ Repo(data view.RepoData) {
 							aria-label="Topics"
 						>
 							for _, t := range data.Topics {
-								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
+								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
 							}
 						</div>
 					</section>
@@ -324,7 +324,9 @@ templ Repo(data view.RepoData) {
 							@releaseCard(data, featured)
 							if draft, ok := newestDraft(data.Releases); ok && draft.ID != featured.ID {
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(draft.TagName)) } class="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-foreground">
-									<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted font-mono">Draft</span>
+									@components.Badge(components.BadgeNeutral) {
+										Draft
+									}
 									<span class="truncate">{ releaseName(draft) }</span>
 								</a>
 							}
@@ -432,7 +434,7 @@ templ Repo(data view.RepoData) {
 						</div>
 					}
 					@components.DialogFooter() {
-						<button type="button" onclick="this.closest('dialog').close()" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Cancel</button>
+						<button type="button" onclick="this.closest('dialog').close()" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent">Cancel</button>
 						<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Save changes</button>
 					}
 				</form>
@@ -527,13 +529,19 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 				}
 			</span>
 			if !rel.IsDraft && !rel.IsPrerelease {
-				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
+				@components.Badge(components.BadgeSuccess) {
+					Latest
+				}
 			}
 			if rel.IsPrerelease {
-				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-warning/30 bg-warning/10 text-warning font-mono">Pre-release</span>
+				@components.Badge(components.BadgeWarning) {
+					Pre-release
+				}
 			}
 			if rel.IsDraft {
-				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted text-muted-foreground font-mono">Draft</span>
+				@components.Badge(components.BadgeNeutral) {
+					Draft
+				}
 			}
 		</p>
 		if rel.Name != "" && rel.Name != rel.TagName {
@@ -683,10 +691,10 @@ templ mirrorBanner(m view.MirrorBanner) {
 
 templ mirrorBannerActions(m view.MirrorBanner) {
 	if m.SettingsURL != "" && m.Failed {
-		<a href={ templ.SafeURL(m.SettingsURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Mirror settings</a>
+		<a href={ templ.SafeURL(m.SettingsURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Mirror settings</a>
 	}
 	if m.SyncURL != "" {
-		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync now</button>
+		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Sync now</button>
 	}
 }
 
@@ -706,12 +714,12 @@ templ forkSyncStrip(f view.ForkSyncStrip) {
 			<a href={ templ.SafeURL(f.ParentURL) } class="font-mono text-[12.5px] hover:underline">{ f.ParentPath }:{ f.ParentBranch }</a>
 		</p>
 		if f.CompareURL != "" {
-			<a href={ templ.SafeURL(f.CompareURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Compare</a>
+			<a href={ templ.SafeURL(f.CompareURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Compare</a>
 		}
 		if f.SyncURL != "" {
 			<form method="post" action={ templ.SafeURL(f.SyncURL) } hx-post={ f.SyncURL } hx-swap="none" data-toast={ "Synced " + f.Branch + " with " + f.ParentPath }>
 				@components.CSRFField()
-				<button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
+				<button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
 			</form>
 		}
 	</div>

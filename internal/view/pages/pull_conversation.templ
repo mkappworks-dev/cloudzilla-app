@@ -170,7 +170,9 @@ templ unresolvedThread(data view.PullDetailData, t view.UnresolvedThreadItem, op
 						@components.PathLine(t.Path, t.Lines)
 					</span>
 					if t.Outdated {
-						<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+						@components.Badge(components.BadgeNeutral) {
+							Outdated
+						}
 					}
 				</span>
 				<span class="group-open/thread:hidden line-clamp-2 sm:line-clamp-1 wrap-anywhere text-[13px] text-muted-foreground"><span class="font-medium text-foreground">{ t.Author }</span> { t.Excerpt }</span>
@@ -227,9 +229,9 @@ templ unresolvedThread(data view.PullDetailData, t view.UnresolvedThreadItem, op
 		}
 		<div x-show="!replying" class="flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 px-3 py-2">
 			if canReply {
-				<button type="button" x-on:click={ "replying = true; $nextTick(() => document.getElementById('lc-reply-" + id + "').focus())" } class="js-only h-8 flex-1 max-sm:basis-full px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+				<button type="button" x-on:click={ "replying = true; $nextTick(() => document.getElementById('lc-reply-" + id + "').focus())" } class="js-only h-8 flex-1 max-sm:basis-full px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
 			}
-			<a href={ templ.SafeURL(threadFilesURL(data.Owner, data.RepoName, data.Pull.Number, t.ID)) } class="inline-flex h-8 items-center justify-center rounded-md border border-input px-3 text-[13px] hover:bg-accent max-sm:flex-1">View in files</a>
+			<a href={ templ.SafeURL(threadFilesURL(data.Owner, data.RepoName, data.Pull.Number, t.ID)) } class="inline-flex h-8 items-center justify-center rounded-md border border-input bg-card px-3 text-[13px] hover:bg-accent max-sm:flex-1">View in files</a>
 			if t.CanResolve {
 				<button
 					type="button"
@@ -237,7 +239,7 @@ templ unresolvedThread(data view.PullDetailData, t view.UnresolvedThreadItem, op
 					hx-swap="none"
 					hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Conversation resolved'}));location.reload();}"
 					aria-label={ "Resolve conversation on " + t.Path + ":" + t.Lines }
-					class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input px-3 text-[13px] hover:bg-accent max-sm:flex-1"
+					class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-3 text-[13px] hover:bg-accent max-sm:flex-1"
 				>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					Resolve

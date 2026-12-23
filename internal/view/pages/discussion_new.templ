@@ -85,7 +85,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 									Create discussion
 								}
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions") } class="inline-flex h-9 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">Cancel</a>
 							</div>
 						</form>
 					</section>

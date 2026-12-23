@@ -58,7 +58,7 @@ templ DeviceConfirm(data view.DeviceConfirmData) {
 							} else {
 								Unknown
 							}
-							<span class="ml-1.5 text-xs text-muted-foreground border border-border rounded px-1.5 py-0.5">unverified</span>
+							<span class={ components.BadgeClass(components.BadgeWarning) + " ml-1.5" }>unverified</span>
 						</dd>
 					</div>
 					<div class="flex items-center justify-between gap-3 px-3 py-2"><dt class="text-muted-foreground">Requested from</dt><dd>{ data.RequesterIP }, { data.RequestedAt }</dd></div>
