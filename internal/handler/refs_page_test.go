@@ -162,6 +162,11 @@ func TestRefsPage_OldTagSearchRedirects(t *testing.T) {
 	if want := r.path + "/refs/tags?q=a%26b"; rr.Code != http.StatusFound || rr.Header().Get("Location") != want {
 		t.Errorf("got %d %q, want 302 to %s", rr.Code, rr.Header().Get("Location"), want)
 	}
+	for _, path := range []string{"//evil.example/refs?tq=x", "/%2Fevil.example/x/refs?tq=x"} {
+		if rr := getAnonymous(h, path); rr.Header().Get("Location") != "" {
+			t.Errorf("GET %s redirects to %q", path, rr.Header().Get("Location"))
+		}
+	}
 }
 
 func TestDeleteTag_KeepsTheSearchAndPageAndUpdatesTheCount(t *testing.T) {

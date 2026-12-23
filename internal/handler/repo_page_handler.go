@@ -466,11 +466,6 @@ func redirectToRepoSettings(w http.ResponseWriter, r *http.Request, owner, repoN
 const visibilityFormError = "#visibility-form-error"
 
 func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
-	// Tags shared this page until they got their own tab, so old links carry their search as tq.
-	if tq := r.URL.Query().Get("tq"); tq != "" {
-		http.Redirect(w, r, "/"+chi.URLParam(r, "owner")+"/"+chi.URLParam(r, "repo")+"/refs/tags?"+url.Values{"q": {tq}}.Encode(), http.StatusFound)
-		return
-	}
 	h.pageRefs(w, r, false)
 }
 
@@ -484,6 +479,11 @@ func (h *Handler) pageRefs(w http.ResponseWriter, r *http.Request, showTags bool
 
 	repo, ok := h.readableRepoPage(w, r, owner, repoName)
 	if !ok {
+		return
+	}
+	// Tags shared the Branches page until they got their own tab, so old links carry their search as tq.
+	if tq := r.URL.Query().Get("tq"); tq != "" && !showTags {
+		http.Redirect(w, r, "/"+repo.OwnerName+"/"+repo.Name+"/refs/tags?"+url.Values{"q": {tq}}.Encode(), http.StatusFound)
 		return
 	}
 	userID := viewerOf(r)
