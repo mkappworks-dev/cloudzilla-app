@@ -139,7 +139,11 @@ func (s *PullReviewThreadStore) HasPublishedComment(ctx context.Context, id int6
 }
 
 func (s *PullReviewThreadStore) Resolve(ctx context.Context, id, byID int64, byName string) error {
-	_, err := s.db.ExecContext(ctx,
+	return resolveThread(ctx, s.db, id, byID, byName)
+}
+
+func resolveThread(ctx context.Context, db execer, id, byID int64, byName string) error {
+	_, err := db.ExecContext(ctx,
 		`UPDATE pull_review_threads SET resolved_by_id=$2, resolved_by_name=$3, resolved_at=NOW() WHERE id=$1 AND resolved_at IS NULL`,
 		id, byID, byName)
 	if err != nil {

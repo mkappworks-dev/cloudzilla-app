@@ -12,6 +12,10 @@ import (
 
 var ErrCommentNotFound = errors.New("comment not found")
 
+var ErrResolveReply = errors.New("only a conversation can be resolved, not a reply")
+
+var ErrResolveNeedsConversation = errors.New("only a reply can resolve a conversation as it is posted")
+
 var ErrReviewSummaryKept = errors.New("a review summary can be edited but not deleted")
 
 type CommentService struct {
@@ -70,23 +74,24 @@ func (s *CommentService) CreateForIssue(ctx context.Context, repo model.Reposito
 }
 
 func (s *CommentService) CreateForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, authorID int64, authorName, body string) (*model.Comment, error) {
-	return s.createForPull(ctx, repo, pullID, pullNumber, nil, authorID, authorName, body)
+	return s.createForPull(ctx, repo, pullID, pullNumber, nil, false, authorID, authorName, body)
 }
 
-// ReplyForPull adds to the conversation that toID belongs to. The first comment may have been deleted.
-func (s *CommentService) ReplyForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, toID, authorID int64, authorName, body string) (*model.Comment, error) {
+// ReplyForPull adds to the conversation that toID belongs to. The first comment may have been deleted. The caller
+// verifies the user may resolve it when resolve is set.
+func (s *CommentService) ReplyForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, toID int64, resolve bool, authorID int64, authorName, body string) (*model.Comment, error) {
 	first, err := s.PullConversation(ctx, pullID, toID)
 	if err != nil {
 		return nil, err
 	}
-	c, err := s.createForPull(ctx, repo, pullID, pullNumber, &first.ID, authorID, authorName, body)
+	c, err := s.createForPull(ctx, repo, pullID, pullNumber, &first.ID, resolve, authorID, authorName, body)
 	if errors.Is(err, store.ErrCommentParentGone) {
 		return nil, ErrCommentNotFound
 	}
 	return c, err
 }
 
-func (s *CommentService) createForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, parentID *int64, authorID int64, authorName, body string) (*model.Comment, error) {
+func (s *CommentService) createForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, parentID *int64, resolve bool, authorID int64, authorName, body string) (*model.Comment, error) {
 	c := &model.Comment{
 		RepoID:     repo.ID,
 		PullID:     &pullID,
@@ -95,7 +100,11 @@ func (s *CommentService) createForPull(ctx context.Context, repo model.Repositor
 		AuthorName: authorName,
 		Body:       body,
 	}
-	if err := s.comments.Create(ctx, c); err != nil {
+	create := s.comments.Create
+	if resolve {
+		create = s.comments.CreateResolving
+	}
+	if err := create(ctx, c); err != nil {
 		return nil, err
 	}
 	autoSubscribe(ctx, s.threads, authorID, repo.ID, model.ThreadKindPull, pullNumber, model.ThreadReasonComment)
@@ -117,6 +126,16 @@ func (s *CommentService) PullConversation(ctx context.Context, pullID, id int64)
 		return nil, ErrCommentNotFound
 	}
 	return c, nil
+}
+
+// The caller verifies the user may resolve it, and that id is the first comment of a conversation.
+func (s *CommentService) Resolve(ctx context.Context, id, byID int64, byName string) error {
+	return s.comments.Resolve(ctx, id, byID, byName)
+}
+
+// The caller verifies the user may reopen it.
+func (s *CommentService) Unresolve(ctx context.Context, id int64) error {
+	return s.comments.Unresolve(ctx, id)
 }
 
 func (s *CommentService) GetByID(ctx context.Context, id int64) (*model.Comment, error) {

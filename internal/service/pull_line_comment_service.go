@@ -72,14 +72,22 @@ var ErrPendingSuggestion = errors.New("a pending suggestion cannot be applied")
 // A non-zero threadID replies to that thread, and the position is ignored. A zero startLine means a
 // comment on line alone.
 func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string) (*model.PullLineComment, error) {
-	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, false)
+	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, false, false)
 }
 
 func (s *PullLineCommentService) CreatePending(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string) (*model.PullLineComment, error) {
-	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, true)
+	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, true, false)
 }
 
-func (s *PullLineCommentService) create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string, pending bool) (*model.PullLineComment, error) {
+// CreateResolving replies to a thread and resolves it. The caller verifies the user may.
+func (s *PullLineCommentService) CreateResolving(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, body string) (*model.PullLineComment, error) {
+	if threadID == 0 {
+		return nil, ErrResolveNeedsConversation
+	}
+	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, "", "", 0, 0, body, false, true)
+}
+
+func (s *PullLineCommentService) create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string, pending, resolve bool) (*model.PullLineComment, error) {
 	if strings.TrimSpace(body) == "" {
 		return nil, ErrLineCommentBodyRequired
 	}
@@ -121,6 +129,7 @@ func (s *PullLineCommentService) create(ctx context.Context, owner, repoName str
 		IsSuggestion:   isSuggestion,
 		SuggestionBody: suggestionBody,
 		StartPending:   pending,
+		ResolveThread:  resolve,
 	}
 	if threadID != 0 {
 		thread, err := s.threads.GetByID(ctx, threadID, authorID)

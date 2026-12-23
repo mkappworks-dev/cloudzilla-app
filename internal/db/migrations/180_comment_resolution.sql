@@ -1,0 +1,4 @@
+ALTER TABLE comments
+    ADD COLUMN IF NOT EXISTS resolved_by_id BIGINT REFERENCES users(id),
+    ADD COLUMN IF NOT EXISTS resolved_by_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;

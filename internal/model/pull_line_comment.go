@@ -26,9 +26,11 @@ type PullLineComment struct {
 	PendingReviewID *int64 `db:"pending_review_id" json:"pending_review_id,omitempty"`
 	ReviewID        *int64 `db:"review_id"         json:"review_id,omitempty"`
 	// Asks Create to add the comment to the author's pending review.
-	StartPending bool      `db:"-" json:"-"`
-	CreatedAt    time.Time `db:"created_at"      json:"created_at"`
-	UpdatedAt    time.Time `db:"updated_at"      json:"updated_at"`
+	StartPending bool `db:"-" json:"-"`
+	// Asks Create to resolve the thread the comment replies to.
+	ResolveThread bool      `db:"-" json:"-"`
+	CreatedAt     time.Time `db:"created_at"      json:"created_at"`
+	UpdatedAt     time.Time `db:"updated_at"      json:"updated_at"`
 }
 
 func firstLine(startLine, line int) int {

@@ -85,11 +85,11 @@ Mocks show the happy path. These real states are not drawn:
   `pr_files.html#merged=unavailable` is a merged PR whose diff was never recorded ("Diff unavailable after merge."); the
   Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
-  a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
-  thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
-  comment has a "⋯" menu (Edit for the author's own comments, Quote reply, Copy link, Delete comment… behind a confirm
-  dialog), and the "+" shows on hover, focus or a tap on the line number in every row, deleted ones included. Dragging
-  from "+" or a line number, or Shift-clicking a second "+", comments on several lines through the app's
+  a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, Reply and resolve, deleting a comment
+  and starting a thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in
+  step. Each comment has a "⋯" menu (Edit for the author's own comments, Quote reply, Copy link, Delete comment… behind
+  a confirm dialog), and the "+" shows on hover, focus or a tap on the line number in every row, deleted ones included.
+  Dragging from "+" or a line number, or Shift-clicking a second "+", comments on several lines through the app's
   `static/diff-line-ranges.js`. Switching to Split moves the threads and open forms into the split table with the app's
   `static/diff-threads.js`. An Outdated thread (its line was changed or removed) renders collapsed above its file's
   first hunk with an "Outdated" pill and its line, in `docs/api-reference.md`; Show expands it, and it isn't counted in

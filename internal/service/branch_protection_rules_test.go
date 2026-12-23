@@ -350,6 +350,10 @@ func TestResolvedThreads_BlockMergeUntilResolved(t *testing.T) {
 	if err := e.checkMerge(pr, head, e.alice, "ff"); err != nil {
 		t.Fatalf("no threads = %v, want nil", err)
 	}
+	testutil.Exec(t, e.db, `INSERT INTO comments (repo_id, pull_id, author_id, author_name, body) VALUES ($1, $2, $3, 'alice', 'an open question')`, e.repo.ID, pr.ID, e.alice)
+	if err := e.checkMerge(pr, head, e.alice, "ff"); err != nil {
+		t.Fatalf("unresolved general comment = %v, want nil", err)
+	}
 	testutil.InsertLineComment(t, e.db, pr.ID, e.repo.ID, e.alice, "alice", "b.txt", "right", 1, "why?", "")
 	err := e.checkMerge(pr, head, e.carol, "ff")
 	if !errors.Is(err, service.ErrUnresolvedThreads) {

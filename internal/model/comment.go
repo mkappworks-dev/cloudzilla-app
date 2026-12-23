@@ -12,12 +12,16 @@ type Comment struct {
 	// ReviewID and ReviewState, the verdict given with it, are set on a review's summary.
 	ReviewID    *int64        `db:"review_id" json:"review_id,omitempty"`
 	ReviewState PRReviewState `db:"review_state" json:"review_state,omitempty"`
-	AuthorID    int64         `db:"author_id"   json:"author_id"`
-	AuthorName  string        `db:"author_name" json:"author_name,omitempty"`
-	Body        string        `db:"body"        json:"body"`
-	DeletedAt   *time.Time    `db:"deleted_at" json:"deleted_at,omitempty"`
-	CreatedAt   time.Time     `db:"created_at"  json:"created_at"`
-	UpdatedAt   time.Time     `db:"updated_at"  json:"updated_at"`
+	// The resolution is that of the conversation the comment starts; a reply has none.
+	ResolvedByID   *int64     `db:"resolved_by_id" json:"resolved_by_id,omitempty"`
+	ResolvedByName string     `db:"resolved_by_name" json:"resolved_by_name,omitempty"`
+	ResolvedAt     *time.Time `db:"resolved_at" json:"resolved_at,omitempty"`
+	AuthorID       int64      `db:"author_id"   json:"author_id"`
+	AuthorName     string     `db:"author_name" json:"author_name,omitempty"`
+	Body           string     `db:"body"        json:"body"`
+	DeletedAt      *time.Time `db:"deleted_at" json:"deleted_at,omitempty"`
+	CreatedAt      time.Time  `db:"created_at"  json:"created_at"`
+	UpdatedAt      time.Time  `db:"updated_at"  json:"updated_at"`
 }
 
 func (c Comment) IsReviewSummary() bool { return c.ReviewState != "" }

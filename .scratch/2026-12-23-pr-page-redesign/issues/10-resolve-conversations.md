@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 09
 
 Spec: [../spec.md](../spec.md).
@@ -24,8 +24,8 @@ a reply.
 
 ## Acceptance criteria
 
-- [ ] Only Review threads count towards the merge box and `require_resolved_threads`; an unresolved general comment
+- [x] Only Review threads count towards the merge box and `require_resolved_threads`; an unresolved general comment
       never blocks a merge
-- [ ] Resolving a reply answers `422`, and one on another pull request `404`
-- [ ] Tests cover each of the three permitted roles and a refused one, on an open and a merged pull request
-- [ ] `docs/pr-merge.md` and `docs/api-reference.md` describe the endpoints
+- [x] Resolving a reply answers `422`, and one on another pull request `404`
+- [x] Tests cover each of the three permitted roles and a refused one, on an open and a merged pull request
+- [x] `docs/pr-merge.md` and `docs/api-reference.md` describe the endpoints

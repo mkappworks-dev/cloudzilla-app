@@ -38,6 +38,7 @@ var ghostReassignments = []struct{ table, idCol, nameCol string }{
 	{"issues", "author_id", ""},
 	{"pull_requests", "author_id", ""},
 	{"comments", "author_id", "author_name"},
+	{"comments", "resolved_by_id", "resolved_by_name"},
 	{"notifications", "actor_id", "actor_name"},
 	{"invitations", "invited_by_id", ""},
 	{"releases", "author_id", ""},

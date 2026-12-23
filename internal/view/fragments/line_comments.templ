@@ -140,6 +140,9 @@ templ LineThread(data view.ThreadFragData) {
 							} else {
 								<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button>
 							}
+							if data.CanResolve && !t.Resolved() {
+								<button type="submit" name="resolve" value="true" x-on:click="$el.form.elements.pending.value = 'false'" class="px-3 py-1 min-h-8 bg-card border border-input rounded-sm text-xs hover:bg-accent">Reply and resolve</button>
+							}
 							<button type="button" x-on:click="replying = false" class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-accent">Cancel</button>
 						</div>
 					</form>
@@ -154,7 +157,7 @@ templ LineThread(data view.ThreadFragData) {
 						if data.CanResolve {
 							<button
 								type="button"
-								hx-post={ threadURL(data) + "/review_threads/" + id + "/" + resolveAction(t) }
+								hx-post={ threadURL(data) + "/review_threads/" + id + "/" + resolveVerb(t.Resolved()) }
 								hx-target={ "#" + view.ThreadDOMID(t.ID) }
 								hx-swap="outerHTML"
 								class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"
@@ -222,13 +225,6 @@ func threadURL(data view.ThreadFragData) string {
 
 func threadCollapsed(t view.RenderedThread) bool {
 	return t.Resolved() || t.OutdatedAt != nil || t.Detached
-}
-
-func resolveAction(t view.RenderedThread) string {
-	if t.Resolved() {
-		return "unresolve"
-	}
-	return "resolve"
 }
 
 func commentNoun(n int) string {
@@ -337,7 +333,11 @@ func threadTextActions(who view.ConversationViewer, t view.UnresolvedThreadItem,
 
 // The check on the target leaves out requests from inside the element, such as an editor's preview.
 func reloadWithToast(message string) string {
-	return "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:" + components.JSLiteral(message) + "}));location.reload();}"
+	return reloadWithToastExpr(components.JSLiteral(message))
+}
+
+func reloadWithToastExpr(js string) string {
+	return "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:" + js + "}));location.reload();}"
 }
 
 // ThreadReplyForm posts to a conversation on code from the Conversation tab.
@@ -347,7 +347,7 @@ templ ThreadReplyForm(who view.ConversationViewer, t view.UnresolvedThreadItem) 
 		x-cloak
 		hx-post={ who.APIBase() + "/line_comments" }
 		hx-swap="none"
-		hx-on::after:request={ templ.JSUnsafeFuncCall(reloadWithToast("Reply posted")) }
+		hx-on::after:request={ templ.JSUnsafeFuncCall(reloadWithToastExpr("ctx.request.submitter?.name==='resolve'?'Conversation resolved':'Reply posted'")) }
 		x-on:md-draft-restored="replying = true; $root.open = true"
 		class="border-t border-border px-3 py-3"
 	>
@@ -356,6 +356,9 @@ templ ThreadReplyForm(who view.ConversationViewer, t view.UnresolvedThreadItem) 
 		@commentBox(commentBoxData{Title: "Reply", Username: who.Username, ID: lineReplyID(t.ID), Placeholder: "Reply…"}) {
 			@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
 				Cancel
+			}
+			if t.CanResolve {
+				@replyAndResolveButton()
 			}
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 				Reply

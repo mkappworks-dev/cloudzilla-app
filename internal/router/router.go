@@ -586,6 +586,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Post("/{number}/comments", h.CreatePullComment)
 			r.With(authMW).Patch("/{number}/comments/{commentID}", h.UpdateComment)
 			r.With(authMW).Delete("/{number}/comments/{commentID}", h.DeleteComment)
+			r.With(authMW).Post("/{number}/comments/{commentID}/resolve", h.ResolveConversation)
+			r.With(authMW).Post("/{number}/comments/{commentID}/unresolve", h.UnresolveConversation)
 			r.Get("/{number}/line_comments", h.ListLineComments)
 			r.With(authMW).Post("/{number}/line_comments", h.CreateLineComment)
 			r.With(authMW).Get("/{number}/line_comments/form", h.GetLineCommentForm)

@@ -19,16 +19,59 @@ var ErrCommentParentGone = errors.New("the comment replied to no longer exists")
 
 // author is the expression for the author's name: the stored copy, or the joined user's current one.
 func commentColumns(author string) string {
-	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.review_id, c.review_state, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at`
+	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.review_id, c.review_state, c.resolved_by_id, c.resolved_by_name, c.resolved_at, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at`
 }
 
 var commentSelect = `SELECT ` + commentColumns("u.username") + ` FROM comments c JOIN users u ON c.author_id = u.id `
 
 func scanComment(row rowScanner, c *model.Comment) error {
-	return row.Scan(&c.ID, &c.RepoID, &c.IssueID, &c.PullID, &c.ParentID, &c.ReviewID, &c.ReviewState, &c.AuthorID, &c.AuthorName, &c.Body, &c.DeletedAt, &c.CreatedAt, &c.UpdatedAt)
+	return row.Scan(&c.ID, &c.RepoID, &c.IssueID, &c.PullID, &c.ParentID, &c.ReviewID, &c.ReviewState, &c.ResolvedByID, &c.ResolvedByName, &c.ResolvedAt, &c.AuthorID, &c.AuthorName, &c.Body, &c.DeletedAt, &c.CreatedAt, &c.UpdatedAt)
 }
 
 func (s *CommentStore) Create(ctx context.Context, c *model.Comment) error {
+	return createComment(ctx, s.db, c)
+}
+
+// CreateResolving posts the reply c and resolves its conversation as the reply's author.
+func (s *CommentStore) CreateResolving(ctx context.Context, c *model.Comment) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("comment create: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := createComment(ctx, tx, c); err != nil {
+		return err
+	}
+	if err := resolveConversation(ctx, tx, *c.ParentID, c.AuthorID, c.AuthorName); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *CommentStore) Resolve(ctx context.Context, id, byID int64, byName string) error {
+	return resolveConversation(ctx, s.db, id, byID, byName)
+}
+
+func resolveConversation(ctx context.Context, db execer, id, byID int64, byName string) error {
+	_, err := db.ExecContext(ctx,
+		`UPDATE comments SET resolved_by_id = $2, resolved_by_name = $3, resolved_at = NOW()
+		 WHERE id = $1 AND parent_id IS NULL AND resolved_at IS NULL`, id, byID, byName)
+	if err != nil {
+		return fmt.Errorf("comment resolve: %w", err)
+	}
+	return nil
+}
+
+func (s *CommentStore) Unresolve(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE comments SET resolved_by_id = NULL, resolved_by_name = '', resolved_at = NULL WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("comment unresolve: %w", err)
+	}
+	return nil
+}
+
+func createComment(ctx context.Context, db queryRower, c *model.Comment) error {
 	var issueID, pullID sql.NullInt64
 	if c.IssueID != nil && *c.IssueID != 0 {
 		issueID = sql.NullInt64{Int64: *c.IssueID, Valid: true}
@@ -37,7 +80,7 @@ func (s *CommentStore) Create(ctx context.Context, c *model.Comment) error {
 		pullID = sql.NullInt64{Int64: *c.PullID, Valid: true}
 	}
 
-	err := scanComment(s.db.QueryRowContext(ctx,
+	err := scanComment(db.QueryRowContext(ctx,
 		`INSERT INTO comments AS c (repo_id, issue_id, pull_id, parent_id, author_id, author_name, body)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7)
 		 RETURNING `+commentColumns("c.author_name"),

@@ -25,6 +25,7 @@ type createCommentRequest struct {
 type createPullCommentRequest struct {
 	createCommentRequest
 	ParentID int64 `json:"parent_id"`
+	Resolve  bool  `json:"resolve"`
 }
 
 func commentEventBody(body string) string {
@@ -184,6 +185,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		req.Body = r.FormValue("body")
+		req.Resolve = r.FormValue("resolve") == "true"
 		if v := r.FormValue("parent_id"); v != "" {
 			if req.ParentID, err = strconv.ParseInt(v, 10, 64); err != nil {
 				writeError(w, http.StatusBadRequest, "invalid parent id")
@@ -209,9 +211,19 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Resolve {
+		if req.ParentID == 0 {
+			writeError(w, http.StatusUnprocessableEntity, service.ErrResolveNeedsConversation.Error())
+			return
+		}
+		if _, ok := h.resolvableConversation(w, r, repo, pull, req.ParentID, claims.UserID); !ok {
+			return
+		}
+	}
+
 	var comment *model.Comment
 	if req.ParentID != 0 {
-		comment, err = h.Services.Comment.ReplyForPull(r.Context(), *repo, pull.ID, pull.Number, req.ParentID, claims.UserID, claims.Username, body)
+		comment, err = h.Services.Comment.ReplyForPull(r.Context(), *repo, pull.ID, pull.Number, req.ParentID, req.Resolve, claims.UserID, claims.Username, body)
 	} else {
 		comment, err = h.Services.Comment.CreateForPull(r.Context(), *repo, pull.ID, pull.Number, claims.UserID, claims.Username, body)
 	}
@@ -246,7 +258,11 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	}
 	if hxRequest {
 		if comment.ParentID != nil {
-			toast(w, "success", "Reply posted")
+			if req.Resolve {
+				toast(w, "success", "Conversation resolved")
+			} else {
+				toast(w, "success", "Reply posted")
+			}
 			h.renderPullConversation(w, r, repo, pull, comment.ID)
 			return
 		}
@@ -260,8 +276,96 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, comment)
 }
 
+// resolvableConversation answers 404 unless id is a comment on pull, and 403 unless the user may resolve its
+// conversation. It returns the first comment, which id may be a reply to.
+func (h *Handler) resolvableConversation(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, id, userID int64) (*model.Comment, bool) {
+	first, err := h.Services.Comment.PullConversation(r.Context(), pull.ID, id)
+	if errors.Is(err, service.ErrCommentNotFound) {
+		writeError(w, http.StatusNotFound, "comment not found")
+		return nil, false
+	}
+	if err != nil {
+		slog.Error("load conversation failed", "owner", repo.OwnerName, "repo", repo.Name, "comment_id", id, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return nil, false
+	}
+	if !h.mayResolve(r.Context(), repo, pull, first.AuthorID, userID) {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return nil, false
+	}
+	return first, true
+}
+
+func (h *Handler) ResolveConversation(w http.ResponseWriter, r *http.Request) {
+	h.setConversationResolved(w, r, true)
+}
+
+func (h *Handler) UnresolveConversation(w http.ResponseWriter, r *http.Request) {
+	h.setConversationResolved(w, r, false)
+}
+
+func (h *Handler) setConversationResolved(w http.ResponseWriter, r *http.Request, resolved bool) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	repo, ok := h.readableRepoJSON(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
+	if !ok {
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull request number")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "commentID"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid comment id")
+		return
+	}
+	pull, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "pull request not found")
+		return
+	}
+	first, ok := h.resolvableConversation(w, r, repo, pull, id, claims.UserID)
+	if !ok {
+		return
+	}
+	if first.ID != id {
+		writeError(w, http.StatusUnprocessableEntity, service.ErrResolveReply.Error())
+		return
+	}
+
+	message := "Conversation reopened"
+	if resolved {
+		message = "Conversation resolved"
+		err = h.Services.Comment.Resolve(r.Context(), id, claims.UserID, claims.Username)
+	} else {
+		err = h.Services.Comment.Unresolve(r.Context(), id)
+	}
+	if err != nil {
+		slog.Error("set conversation resolved failed", "owner", repo.OwnerName, "repo", repo.Name, "comment_id", id, "resolved", resolved, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		toast(w, "success", message)
+		h.renderPullConversation(w, r, repo, pull, id)
+		return
+	}
+	updated, err := h.Services.Comment.PullConversation(r.Context(), pull.ID, id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
 func (h *Handler) conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest) view.ConversationViewer {
-	who := view.ConversationViewer{Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number}
+	who := view.ConversationViewer{Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, PullAuthorID: pull.AuthorID}
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		who.ViewerID, who.Username = claims.UserID, claims.Username
 		who.CanWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)

@@ -101,10 +101,14 @@ comments it published. Each User has one standing verdict per Pull request.
 **Pending review** — comments a User is holding back, visible only to them, until they submit them with a Review or
 discard them. Not a Review request.
 
-**Review thread** — a conversation anchored to one line of a Pull request's diff, made of the comments posted on it. One
+**Conversation** — a comment on a Pull request, a Review's summary or a Review thread, with its replies. Replies are one
+level deep.
+
+**Review thread** — a Conversation anchored to one line of a Pull request's diff, made of the comments posted on it. One
 line can hold several threads.
 
-**Resolved** — the state of a Review thread someone has marked done. It stays readable and can be unresolved.
+**Resolved** — the state of a Conversation someone has marked done. It stays readable and can be unresolved. Only Review
+threads count towards a merge.
 
 **Outdated** — the state of a Review thread whose line was changed or removed by a later push. It stays readable.
 

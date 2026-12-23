@@ -29,12 +29,19 @@ templ ConversationItem(c view.PullConversation) {
 templ Conversation(c view.PullConversation) {
 	{{ replyID := c.DOMID() + "-reply" }}
 	{{ barID := c.DOMID() + "-bar" }}
+	{{ canResolve := c.CanResolve(c.First.AuthorID) }}
 	<article id={ c.DOMID() } data-activity-comment aria-label={ conversationLabel(c) } x-data="{ replying: false }" class="rounded-md border border-border bg-card">
 		if c.First.IsReviewSummary() {
 			<header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-2.5">
 				<h3 class="text-[13px] font-medium text-foreground">Review summary</h3>
 				@ReviewStateBadge(c.First.ReviewState)
 			</header>
+		}
+		if c.Resolved() {
+			<p class="flex items-center gap-1.5 border-b border-border bg-success/10 px-4 py-1.5 text-[12px] text-success">
+				@resolveIcon()
+				Resolved by { c.First.ResolvedByName }
+			</p>
 		}
 		<ul aria-label="Comments" class="wrap-lines flex flex-col gap-5 px-4 py-4">
 			for i, m := range c.Comments() {
@@ -57,6 +64,9 @@ templ Conversation(c view.PullConversation) {
 					@components.Button(components.ButtonGhost, components.ButtonSizeDefault, templ.Attributes{"type": "button", "x-on:click": "replying = false"}) {
 						Cancel
 					}
+					if canResolve && !c.Resolved() {
+						@replyAndResolveButton()
+					}
 					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 						Reply
 					}
@@ -67,9 +77,42 @@ templ Conversation(c view.PullConversation) {
 					@components.Avatar(c.Username, components.AvatarSizeSM, "")
 				</span>
 				@replyBar(barID, replyID)
+				if canResolve {
+					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+						"type":      "button",
+						"id":        c.DOMID() + "-resolve",
+						"hx-post":   c.APIBase() + "/comments/" + strconv.FormatInt(c.First.ID, 10) + "/" + resolveVerb(c.Resolved()),
+						"hx-target": "#" + c.DOMID(),
+						"hx-swap":   "outerHTML",
+					}) {
+						@resolveIcon()
+						if c.Resolved() {
+							Unresolve
+						} else {
+							Resolve
+						}
+					}
+				}
 			</div>
 		}
 	</article>
+}
+
+templ resolveIcon() {
+	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
+}
+
+templ replyAndResolveButton() {
+	@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "resolve", "value": "true"}) {
+		Reply and resolve
+	}
+}
+
+func resolveVerb(resolved bool) string {
+	if resolved {
+		return "unresolve"
+	}
+	return "resolve"
 }
 
 func conversationLabel(c view.PullConversation) string {

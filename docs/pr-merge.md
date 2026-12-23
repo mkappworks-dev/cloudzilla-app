@@ -456,7 +456,9 @@ Comments and replies can be created only on an open pull request (`422` otherwis
 replies, and deleting a thread's last comment deletes the thread in the same transaction.
 
 A thread is resolved with `POST …/pulls/{n}/review_threads/{id}/resolve` and reopened with `…/unresolve`. The thread's
-starter, the pull request's author and writers may do either, in any pull request state; anyone else gets `403`.
+starter, the pull request's author and writers may do either, in any pull request state; anyone else gets `403`
+(`Handler.mayResolve`, which [general comments](#resolving-a-general-comment) share). **Reply and resolve** posts the
+reply with `resolve=true` and does both in one transaction, or neither. Such a reply is never held in a pending review.
 `resolved_by_id` and `started_by_id` follow the account-deletion ghost reassignment with their name columns. A resolved
 thread renders as one line naming the resolver, with Show to expand it.
 
@@ -504,6 +506,17 @@ deleting the last reply under a deleted comment removes both. A deleted comment 
 delete, but its conversation still takes replies. Only `CommentStore.ListConversationsByPull` and `ListConversation`
 return deleted rows; the list counts, `sort:comments`, the Conversation count, the participants and the export skip
 them.
+
+### Resolving a general comment
+
+`POST …/pulls/{n}/comments/{id}/resolve` and `…/unresolve` resolve and reopen the conversation a comment or a review
+summary starts, under the same rule as a thread: its first comment's author, the pull request's author and writers, in
+any pull request state. `resolved_by_id`, `resolved_by_name` and `resolved_at` sit on the first comment, so the ID of a
+reply answers `422`, and a conversation whose first comment was deleted can still be resolved. `resolve=true` with
+`parent_id` replies and resolves at once.
+
+It is a note for readers only. The merge box, `require_resolved_threads` and the unresolved counts read review threads,
+so an unresolved general comment never blocks a merge.
 
 ### Review summaries
 

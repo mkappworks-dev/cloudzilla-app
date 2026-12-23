@@ -74,6 +74,11 @@ func (s *PullLineCommentStore) Create(ctx context.Context, c *model.PullLineComm
 	if pendingID.Valid {
 		c.PendingReviewID = &pendingID.Int64
 	}
+	if c.ResolveThread {
+		if err := resolveThread(ctx, tx, c.ThreadID, c.AuthorID, c.AuthorName); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
 }
 
