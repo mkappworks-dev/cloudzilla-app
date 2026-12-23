@@ -343,7 +343,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, e := range data.Entries {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<tr class=\"hover:bg-muted/40\"><td class=\"sm:hidden px-4 py-3 space-y-1.5\"><div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<tr class=\"hover:bg-accent\"><td class=\"sm:hidden px-4 py-3 space-y-1.5\"><div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

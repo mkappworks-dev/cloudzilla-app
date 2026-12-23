@@ -272,7 +272,7 @@ func pullCommitsBody(data view.PullCommitsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, c := range day.Commits {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<li class=\"px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<li class=\"px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-accent\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

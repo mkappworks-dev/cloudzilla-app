@@ -503,7 +503,7 @@ func discussionRow(data view.DiscussionsData, d model.Discussion) templ.Componen
 		replyCount := data.ReplyCounts[d.ID]
 		labels := data.Labels[d.ID]
 		category := discussionCategoryByID(data.Categories, d.CategoryID)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<li><div class=\"group relative px-4 py-3 transition-[padding] hover:bg-muted/50 hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100\"><div class=\"flex items-start gap-3 mb-1.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<li><div class=\"group relative px-4 py-3 hover:bg-accent\"><div class=\"flex items-start gap-3 mb-1.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

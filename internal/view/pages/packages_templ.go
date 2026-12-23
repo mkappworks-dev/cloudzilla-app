@@ -244,7 +244,7 @@ func Packages(data view.PackagesData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					for _, p := range data.Packages {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<tr class=\"border-b border-border transition-colors hover:bg-muted/50\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><div class=\"flex items-center gap-2.5 min-w-0\">")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<tr class=\"border-b border-border transition-colors hover:bg-accent\"><th scope=\"row\" class=\"p-4 align-middle font-normal text-left\"><div class=\"flex items-center gap-2.5 min-w-0\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

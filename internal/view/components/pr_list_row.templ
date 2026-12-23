@@ -42,7 +42,7 @@ templ PRListRow(d PRListRowData) {
 			@BulkRowCheckbox(d.SelectID, fmt.Sprintf("Select pull request #%d %s", d.Number, d.Title), d.Bulk)
 		}
 		// The title's link covers the row instead of wrapping it, so the reviewers can be a control of their own.
-		<div class={ "group relative px-4 py-3", templ.KV("transition-[padding] group-hover/row:pl-[18px]", d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
+		<div class={ "group relative px-4 py-3", templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
 			<div class="flex items-start gap-3 mb-1.5">
 				@PRStateIcon(d.State)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">

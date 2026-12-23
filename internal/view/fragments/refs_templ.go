@@ -146,7 +146,7 @@ func BranchesList(data view.BranchesFragData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var7 = []any{"flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4 px-4 py-3 border-b border-border last:border-b-0", templ.KV("bg-muted/40", b.IsDefault), templ.KV("hover:bg-muted/50", !b.IsDefault)}
+					var templ_7745c5c3_Var7 = []any{"flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4 px-4 py-3 border-b border-border last:border-b-0", templ.KV("bg-muted/40", b.IsDefault), templ.KV("hover:bg-accent", !b.IsDefault)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var7...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1319,7 +1319,7 @@ func TagsList(data view.TagsFragData) templ.Component {
 		}
 		if len(data.Tags) > 0 {
 			for _, t := range data.Tags {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 104, "<div class=\"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0\"><div class=\"max-md:col-span-2 flex items-center gap-2 min-w-0\"><a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 104, "<div class=\"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-accent border-b border-border last:border-b-0\"><div class=\"max-md:col-span-2 flex items-center gap-2 min-w-0\"><a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

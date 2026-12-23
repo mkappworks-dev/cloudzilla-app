@@ -49,7 +49,7 @@ templ WikiHistory(data view.WikiHistoryData) {
 								{{ revSHA := shortSHA(rev.SHA) }}
 								{{ revURL := wikiRevisionURL(data.Owner, data.RepoName, data.Slug, revSHA) }}
 								// Below sm the hash and Changes drop under the message, which wraps instead of truncating.
-								<li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
+								<li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-accent">
 									@wikiRevisionAvatar(rev)
 									<div class="min-w-0 flex-1">
 										<p class="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 text-[13px]">

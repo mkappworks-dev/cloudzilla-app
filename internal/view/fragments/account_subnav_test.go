@@ -92,6 +92,17 @@ func TestAccountSubnav_TabsAndKeys(t *testing.T) {
 	}
 }
 
+func TestAccountSubnav_SettingsSitsAtTheRight(t *testing.T) {
+	var buf bytes.Buffer
+	if err := AccountSubnav(AccountSubnavData{Active: "overview"}).Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := buf.String()
+	if strings.Count(out, "ml-auto") != 1 || !strings.Contains(out[strings.Index(out, `href="/settings"`):], "ml-auto") {
+		t.Errorf("only the Settings tab should be pushed right: %s", out)
+	}
+}
+
 func TestAccountSubnav_NoExploreGistsTab(t *testing.T) {
 	var buf bytes.Buffer
 	if err := AccountSubnav(AccountSubnavData{Active: "overview"}).Render(context.Background(), &buf); err != nil {
