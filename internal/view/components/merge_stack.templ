@@ -53,7 +53,7 @@ templ mergeStackRows(s MergeStack) {
 						} else {
 							@mergeRowIcon(true)
 						}
-						<span class="min-w-0 flex-1 truncate">
+						<span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate">
 							if i == len(s.Rows)-1 {
 								<span class="font-mono">#{ strconv.Itoa(r.Number) }</span> { r.Title } · this pull request
 							} else {
@@ -61,9 +61,9 @@ templ mergeStackRows(s MergeStack) {
 							}
 						</span>
 						if r.Blocker != nil {
-							<a href={ templ.SafeURL(r.Blocker.Href) } class="text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
+							<a href={ templ.SafeURL(r.Blocker.Href) } class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
 						} else if r.Note != "" {
-							<span class="text-xs text-muted-foreground">{ r.Note }</span>
+							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-muted-foreground">{ r.Note }</span>
 						}
 					</li>
 				}

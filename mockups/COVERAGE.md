@@ -104,8 +104,8 @@ Mocks show the happy path. These real states are not drawn:
   numbered pull requests the merge lands, "Squash and merge 2", and the timeline entries. `stack-blocked` has a failing
   check on the one below, `stack-behind` is out of date with a Restack button, and `stack-restack` is a restack the
   server couldn't do, on a pull request whose Stack was dissolved. The Files, Commits and Checks mocks always draw the
-  chain strip, and `pulls.html` draws the "2/3" chip on #341. Leaving a Stack, a rewritten branch below, and a member
-  above the Bottom that conflicts with the base have no mock.
+  chain strip, and `pulls.html` and `my_pulls.html` draw the "2/3" chip on #341. Leaving a Stack, a rewritten branch
+  below, and a member above the Bottom that conflicts with the base have no mock.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
   (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
   the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where
