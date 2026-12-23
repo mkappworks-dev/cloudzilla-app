@@ -8,54 +8,57 @@ import (
 )
 
 templ Refs(data view.RefsData) {
+	{{ refsURL := "/" + data.Owner + "/" + data.RepoName + "/refs" }}
 	@layout.Base(data.BasePage, data.Owner+"/"+data.RepoName+" · Branches & tags") {
+		if !data.ShowTags {
+			// Old links to the tags end in #tags, which never reaches the server.
+			<script>if (location.hash === "#tags") location.replace(location.pathname.replace(/\/$/, "") + "/tags");</script>
+		}
 		<div class="space-y-6">
-			<section aria-labelledby="refs-title">
-				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
-					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
-					<span aria-hidden="true">·</span>
-					Branches
-				</p>
-				<h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
-				<nav class="mt-2 flex items-center gap-4 text-[13px] text-muted-foreground" aria-label="On this page">
-					<a href="#branches" class="hover:text-foreground hover:underline">Branches</a>
-					<a href="#tags" class="hover:text-foreground hover:underline">Tags</a>
-				</nav>
+			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="refs-title">
+				<div class="min-w-0">
+					<h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
+				</div>
+				if data.CanWrite && data.ShowTags {
+					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
+						"type":    "button",
+						"onclick": templ.JSUnsafeFuncCall("document.getElementById('new-tag-dialog').showModal()"),
+					}) {
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+						New tag
+					}
+				} else if data.CanWrite {
+					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
+						"type":    "button",
+						"onclick": templ.JSUnsafeFuncCall("document.getElementById('new-branch-dialog').showModal()"),
+					}) {
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+						New branch
+					}
+				}
 			</section>
-			<div id="branches" class="rounded-md border border-border bg-card scroll-mt-4">
-				<div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-					<h2 class="font-semibold text-foreground">Branches</h2>
-					if data.CanWrite {
-						@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
-							"type":    "button",
-							"onclick": templ.JSUnsafeFuncCall("document.getElementById('new-branch-dialog').showModal()"),
-						}) {
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
-							New branch
-						}
-					}
-				</div>
-				@fragments.BranchesList(data.BranchList)
-			</div>
-			<div id="tags" class="rounded-md border border-border bg-card scroll-mt-4">
-				<div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-					<h2 class="font-semibold text-foreground">Tags</h2>
-					if data.CanWrite {
-						@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
-							"type":    "button",
-							"onclick": templ.JSUnsafeFuncCall("document.getElementById('new-tag-dialog').showModal()"),
-						}) {
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
-							New tag
-						}
-					}
-				</div>
-				@fragments.TagsList(data.Tags)
+			<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Branches and tags">
+				@components.TabLink(refsURL, !data.ShowTags) {
+					Branches
+					@fragments.BranchTabCount(len(data.NewBranchSources), false)
+				}
+				@components.TabLink(refsURL+"/tags", data.ShowTags) {
+					Tags
+					@fragments.TagTabCount(len(data.NewBranchTags), false)
+				}
+			</nav>
+			<div class="rounded-md border border-border bg-card">
+				if data.ShowTags {
+					@fragments.TagsList(data.Tags)
+				} else {
+					@fragments.BranchesList(data.BranchList)
+				}
 			</div>
 		</div>
-		if data.CanWrite {
-			@newBranchDialog(data)
+		if data.CanWrite && data.ShowTags {
 			@newTagDialog(data)
+		} else if data.CanWrite {
+			@newBranchDialog(data)
 		}
 	}
 }

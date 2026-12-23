@@ -16,24 +16,17 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div class="space-y-6">
-    <section aria-labelledby="refs-title">
-      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
-        <a href="repo.html" class="hover:underline">cloudzilla</a>
-        <span aria-hidden="true">·</span>
-        Branches
-      </p>
-      <h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
-      <nav class="mt-2 flex items-center gap-4 text-[13px] text-muted-foreground" aria-label="On this page">
-        <a href="#branches" class="hover:text-foreground hover:underline">Branches</a>
-        <a href="#tags" class="hover:text-foreground hover:underline">Tags</a>
-      </nav>
+    <section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="refs-title">
+      <div class="min-w-0">
+        <h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
+      </div>
+      <button type="button" data-new="branch" onclick="document.getElementById('new-branch-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New branch</button>
+      <button type="button" data-new="tag" hidden onclick="document.getElementById('new-tag-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New tag</button>
     </section>
 
-    <div id="branches" class="rounded-md border border-border bg-card scroll-mt-4">
-      <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-        <h2 class="font-semibold text-foreground">Branches</h2>
-        <button type="button" onclick="document.getElementById('new-branch-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New branch</button>
-      </div>
+    <nav id="ref-tabs" class="flex items-center gap-1 border-b border-border text-sm" aria-label="Branches and tags"></nav>
+
+    <div id="branches-panel" class="rounded-md border border-border bg-card">
       <div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
         <form id="branch-search" role="search" onsubmit="return false" class="relative min-w-56 flex-1">
           <label for="branch-q" class="sr-only">Search branches</label>
@@ -46,20 +39,17 @@
       <nav id="branches-pager" class="px-4 py-3 border-t border-border flex items-center justify-center gap-4 text-[12px]" aria-label="Branches pagination"></nav>
     </div>
 
-    <div id="tags" class="rounded-md border border-border bg-card scroll-mt-4">
-      <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-        <h2 class="font-semibold text-foreground">Tags</h2>
-        <button type="button" onclick="document.getElementById('new-tag-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New tag</button>
-      </div>
+    <div id="tags-panel" hidden class="rounded-md border border-border bg-card">
       <div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
         <form role="search" onsubmit="return false" class="relative min-w-56 flex-1">
           <label for="tag-q" class="sr-only">Search tags</label>
           <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-          <input id="tag-q" type="search" name="tq" placeholder="Search tags" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          <input id="tag-q" type="search" name="q" placeholder="Search tags" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
         </form>
         <p id="tag-count" class="text-[12px] text-muted-foreground empty:hidden" aria-live="polite"></p>
       </div>
       <div id="tags-list"></div>
+      <nav id="tags-pager" class="px-4 py-3 border-t border-border flex items-center justify-center gap-4 text-[12px]" aria-label="Tags pagination"></nav>
     </div>
   </div>
 </main>
@@ -163,7 +153,10 @@
       { name: 'v0.2.0', hash: '420b44b', when: '2 days ago', release: 'v0.2.0 — Release assets' },
       { name: 'v0.2.0-rc.1', hash: '9f3c1ae', when: '1 week ago' },
       { name: 'v0.1.0', hash: '1c7a9d3', when: '3 months ago', release: 'v0.1.0' }
-    ]
+    ].concat(Array.from({ length: 21 }, function (_, i) {
+      var v = 'v0.0.' + (21 - i);
+      return { name: v, hash: ('c' + (i + 10) + '4e8b1').slice(0, 7), when: (i + 4) + ' months ago', release: i % 3 ? '' : v };
+    }))
   };
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function div(r) {
@@ -228,46 +221,55 @@
     return 'The ' + r.name + ' tag is removed from the repository. The commit it marks stays' + (r.release ? ', and the release ' + r.release + ' stays without its tag.' : '.');
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };
-  var PAGE = 20, st = { q: '', page: 1, tq: '' };
-  var hq = /q=([^&]*)/.exec(location.hash);
-  if (hq) st.q = decodeURIComponent(hq[1].replace(/\+/g, ' '));
-  function render(kind) {
-    var list = document.getElementById(PLURAL[kind] + '-list');
-    var rows = kind === 'tag' ? DATA.tag.slice() : DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }).sort(function (a, b) { return (a.days || 0) - (b.days || 0); }));
-    if (kind === 'tag' && st.tq) {
-      rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(st.tq.toLowerCase()) >= 0; });
-      if (!rows.length) {
-        document.getElementById('tag-count').textContent = '0 tags';
-        list.innerHTML = '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No tags match &ldquo;' + esc(st.tq) + '&rdquo;. <a href="#tags" data-clear-tags class="text-primary hover:underline">Clear search</a></div>';
-        return;
-      }
-    }
-    if (kind === 'tag') document.getElementById('tag-count').textContent = st.tq ? count(rows.length, 'tag', 'tags') : '';
-    if (kind === 'branch') {
-      var q = st.q.toLowerCase();
-      if (q) rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; });
-      var total = rows.length, pages = Math.max(1, Math.ceil(total / PAGE));
-      st.page = Math.min(st.page, pages);
-      document.getElementById('branch-count').textContent = q ? total + (total === 1 ? ' branch' : ' branches') : '';
-      var pager = document.getElementById('branches-pager');
-      pager.classList.toggle('hidden', pages === 1);
-      pager.innerHTML = pages === 1 ? '' :
-        (st.page > 1 ? '<a href="#" data-page="' + (st.page - 1) + '" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">← Previous</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>') +
-        '<span class="font-mono text-muted-foreground">Page ' + st.page + ' of ' + pages + '</span>' +
-        (st.page < pages ? '<a href="#" data-page="' + (st.page + 1) + '" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">Next →</span>');
-      rows = rows.slice((st.page - 1) * PAGE, st.page * PAGE);
-      if (!rows.length) {
-        list.innerHTML = '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No branches match &ldquo;' + esc(st.q) + '&rdquo;. <a href="#" data-clear class="text-primary hover:underline">Clear search</a></div>';
-        return;
-      }
-    }
-    list.innerHTML = rows.length
-      ? rows.map(function (r) { return rowHTML(kind, r); }).join('')
-      : '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No ' + PLURAL[kind] + ' yet.</div>';
+  var PAGE = 20, st = { branch: { q: '', page: 1 }, tag: { q: '', page: 1 } }, active = 'branch';
+  var TAB = 'px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5 ';
+  function renderTabs() {
+    document.getElementById('ref-tabs').innerHTML = ['branch', 'tag'].map(function (kind) {
+      var on = kind === active, n = DATA[kind].length, label = PLURAL[kind];
+      return '<a href="#' + label + '"' + (on ? ' aria-current="page"' : '') + ' class="' + TAB + (on ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground') + '">' +
+        label.charAt(0).toUpperCase() + label.slice(1) + ' <span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label="' + count(n, kind, label) + '">' + n + '</span></a>';
+    }).join('');
   }
-  document.getElementById('branch-q').value = st.q;
-  document.getElementById('branch-q').addEventListener('input', function (e) { st.q = e.target.value.trim(); st.page = 1; render('branch'); });
-  document.getElementById('tag-q').addEventListener('input', function (e) { st.tq = e.target.value.trim(); render('tag'); });
+  function pagerLink(text, page, on) {
+    return on
+      ? '<a href="#" data-page="' + page + '" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">' + text + '</a>'
+      : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">' + text + '</span>';
+  }
+  function render(kind) {
+    var s = st[kind], plural = PLURAL[kind], q = s.q.toLowerCase();
+    var rows = kind === 'tag' ? DATA.tag : DATA.branch.filter(function (r) { return r.def; }).concat(DATA.branch.filter(function (r) { return !r.def; }).sort(function (a, b) { return (a.days || 0) - (b.days || 0); }));
+    rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; });
+    var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    s.page = Math.min(s.page, pages);
+    document.getElementById(kind + '-count').textContent = q ? count(rows.length, kind, plural) : '';
+    var pager = document.getElementById(plural + '-pager');
+    pager.hidden = pages === 1;
+    pager.innerHTML = pagerLink('← Previous', s.page - 1, s.page > 1) +
+      '<span class="font-mono text-muted-foreground">Page ' + s.page + ' of ' + pages + '</span>' +
+      pagerLink('Next →', s.page + 1, s.page < pages);
+    document.getElementById(plural + '-list').innerHTML = rows.length
+      ? rows.slice((s.page - 1) * PAGE, s.page * PAGE).map(function (r) { return rowHTML(kind, r); }).join('')
+      : '<div class="px-4 py-8 text-center text-muted-foreground text-sm">' + (q
+        ? 'No ' + plural + ' match &ldquo;' + esc(s.q) + '&rdquo;. <a href="#" data-clear class="text-primary hover:underline">Clear search</a>'
+        : 'No ' + plural + ' yet.') + '</div>';
+    renderTabs();
+  }
+  function search(kind, q) { st[kind] = { q: q, page: 1 }; render(kind); }
+  function openFromHash() {
+    var m = /^#(?:(branches|tags)(?:&|$))?(?:q=([^&]*))?$/.exec(location.hash || '#branches');
+    if (!m) return;
+    active = m[1] === 'tags' ? 'tag' : 'branch';
+    ['branch', 'tag'].forEach(function (kind) {
+      var q = kind === active && m[2] ? decodeURIComponent(m[2].replace(/\+/g, ' ')) : '';
+      document.getElementById(kind + '-q').value = q;
+      document.getElementById(PLURAL[kind] + '-panel').hidden = kind !== active;
+      document.querySelector('[data-new="' + kind + '"]').hidden = kind !== active;
+      search(kind, q);
+    });
+  }
+  ['branch', 'tag'].forEach(function (kind) {
+    document.getElementById(kind + '-q').addEventListener('input', function (e) { search(kind, e.target.value.trim()); });
+  });
   document.addEventListener('click', function (e) {
     var more = e.target.closest('[data-more]');
     document.querySelectorAll('[data-more]').forEach(function (b) {
@@ -275,13 +277,12 @@
       b.nextElementSibling.hidden = !open;
       b.setAttribute('aria-expanded', open);
     });
-    if (e.target.closest('[data-clear-tags]')) { st.tq = ''; document.getElementById('tag-q').value = ''; render('tag'); return; }
     var pg = e.target.closest('[data-page]');
-    if (pg) { e.preventDefault(); st.page = +pg.dataset.page; render('branch'); return; }
-    if (e.target.closest('[data-clear]')) { e.preventDefault(); st.q = ''; st.page = 1; document.getElementById('branch-q').value = ''; render('branch'); }
+    if (pg) { e.preventDefault(); st[active].page = +pg.dataset.page; render(active); window.scrollTo(0, 0); return; }
+    if (e.target.closest('[data-clear]')) { e.preventDefault(); document.getElementById(active + '-q').value = ''; search(active, ''); }
   });
-  render('branch');
-  render('tag');
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
 
   document.querySelectorAll('[data-create]').forEach(function (form) {
     form.addEventListener('submit', function (e) {

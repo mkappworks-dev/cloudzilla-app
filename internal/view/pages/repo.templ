@@ -143,7 +143,7 @@ templ Repo(data view.RepoData) {
 						<span class="text-xs text-muted-foreground">
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ components.Count(data.BranchCount, "branch", "branches") }</a>
 							<span aria-hidden="true">·</span>
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs#tags") } class="hover:underline">{ components.Count(data.TagCount, "tag", "tags") }</a>
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs/tags") } class="hover:underline">{ components.Count(data.TagCount, "tag", "tags") }</a>
 							if data.CommitCount > 0 {
 								<span class="sm:hidden">
 									<span aria-hidden="true">·</span>

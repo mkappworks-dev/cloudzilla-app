@@ -151,10 +151,10 @@ func TestBranchesList_OnlyTheMessageIsCut(t *testing.T) {
 	}
 }
 
-func TestTagsList_FilterKeepsTheBranchList(t *testing.T) {
+func TestTagsList_SearchPagerAndDeleteKeepTheView(t *testing.T) {
 	var buf bytes.Buffer
 	err := TagsList(view.TagsFragData{
-		Owner: "alice", RepoName: "app", CanWrite: true, Total: 3, Query: "rc", BranchQuery: "dep", BranchSort: "name",
+		Owner: "alice", RepoName: "app", CanWrite: true, AllCount: 60, Total: 45, Page: 2, PageSize: 20, Query: "rc",
 		Tags: []service.TagInfo{{Name: "v1-rc"}},
 	}).Render(context.Background(), &buf)
 	if err != nil {
@@ -162,18 +162,19 @@ func TestTagsList_FilterKeepsTheBranchList(t *testing.T) {
 	}
 	out := buf.String()
 	for _, want := range []string{
-		`action="/alice/app/refs#tags"`, `name="tq" value="rc"`, `<input type="hidden" name="q" value="dep">`, "1 tag<",
-		`hx-delete="/api/repos/alice/app/tags?name=v1-rc&amp;q=dep&amp;sort=name&amp;tq=rc"`,
+		`action="/alice/app/refs/tags"`, `name="q" value="rc"`, "45 tags<", "Page 2 of 3",
+		`href="/alice/app/refs/tags?q=rc"`, `href="/alice/app/refs/tags?page=3&amp;q=rc"`,
+		`hx-delete="/api/repos/alice/app/tags?name=v1-rc&amp;page=2&amp;q=rc"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("tags list lacks %q", want)
 		}
 	}
 	buf.Reset()
-	if err := TagsList(view.TagsFragData{Owner: "alice", RepoName: "app", Total: 3, Query: "zz", BranchQuery: "dep"}).Render(context.Background(), &buf); err != nil {
+	if err := TagsList(view.TagsFragData{Owner: "alice", RepoName: "app", AllCount: 3, Query: "zz"}).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
-	if out := buf.String(); !strings.Contains(out, "No tags match &ldquo;zz&rdquo;.") || !strings.Contains(out, `href="/alice/app/refs?q=dep#tags"`) {
+	if out := buf.String(); !strings.Contains(out, "No tags match &ldquo;zz&rdquo;.") || !strings.Contains(out, `href="/alice/app/refs/tags" class="text-primary hover:underline">Clear search`) {
 		t.Errorf("empty tag search state missing:\n%s", out)
 	}
 }

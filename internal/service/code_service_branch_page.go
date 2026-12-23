@@ -30,7 +30,9 @@ type BranchRow struct {
 
 // Page is the page shown, the last one when the one asked for is past the end.
 type BranchPage struct {
-	Rows  []BranchRow
+	Rows []BranchRow
+	// All counts every branch; Total counts those matching the query.
+	All   int
 	Total int
 	Page  int
 }
@@ -54,8 +56,10 @@ func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defau
 		hash plumbing.Hash
 	}
 	var branches []branch
+	all := 0
 	q := strings.ToLower(query)
 	_ = iter.ForEach(func(ref *plumbing.Reference) error {
+		all++
 		name := ref.Name().Short()
 		if strings.Contains(strings.ToLower(name), q) {
 			branches = append(branches, branch{name, ref.Hash()})
@@ -89,7 +93,7 @@ func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defau
 	}
 
 	pageSize = max(pageSize, 1)
-	out := &BranchPage{Total: len(branches)}
+	out := &BranchPage{All: all, Total: len(branches)}
 	pages := max(1, (len(branches)+pageSize-1)/pageSize)
 	out.Page = min(max(page, 1), pages)
 	shown := branches[min((out.Page-1)*pageSize, len(branches)):min(out.Page*pageSize, len(branches))]

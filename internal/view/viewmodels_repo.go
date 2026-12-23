@@ -350,7 +350,9 @@ type RefsData struct {
 	Repo     model.Repository
 	Owner    string
 	RepoName string
-	// NewBranchSources and NewBranchTags are every ref, whatever the two lists are filtered to.
+	// ShowTags picks the tab; only that tab's list is filled in.
+	ShowTags bool
+	// NewBranchSources and NewBranchTags are every ref, whatever the shown list is filtered to.
 	NewBranchSources []service.BranchInfo
 	NewBranchTags    []service.TagInfo
 	BranchList       BranchesFragData
@@ -370,8 +372,8 @@ type BranchesFragData struct {
 	CanWrite      bool
 	DefaultBranch string
 	HeadPulls     map[string]service.HeadPulls
-	// TagQuery is the tag list's filter, carried so that searching the branches keeps it.
-	TagQuery string
+	// AllCount counts every branch; Total counts those matching Query.
+	AllCount int
 }
 
 type TagsFragData struct {
@@ -380,11 +382,12 @@ type TagsFragData struct {
 	Tags     []service.TagInfo
 	CanWrite bool
 	Releases map[string]string
-	// Total counts every tag; Tags holds those matching Query.
-	Total int
-	Query string
-	// BranchQuery and BranchSort are the branch list's, carried so that filtering the tags keeps them.
-	BranchQuery, BranchSort string
+	// AllCount counts every tag; Total counts those matching Query.
+	AllCount int
+	Total    int
+	Page     int
+	PageSize int
+	Query    string
 }
 
 type TreeData struct {

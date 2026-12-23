@@ -425,8 +425,10 @@ Some controls and forms have no behaviour. In particular:
   `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`);
   `#state=empty` and `#state=truncated` draw the two states the app reaches only with a filtered search that matches
   nothing or stops at the 10,000-commit cap. The app submits each popover as a GET and renders the result on the server.
-- **Mock-only state:** `refs.html#q=dependabot` searches the branches; the data holds a capped `2,000+` row and a "No
-  shared history" row. The real page says "No shared history" only when both histories fit within the 2,000-commit cap.
+- **Mock-only state:** `refs.html#tags` opens the Tags tab, which the app serves at `/refs/tags`.
+  `refs.html#q=dependabot` searches the branches and `refs.html#tags&q=rc` the tags; the data holds a capped `2,000+`
+  row and a "No shared history" row. The real page says "No shared history" only when both histories fit within the
+  2,000-commit cap.
 - **Mock-only state:** `upload_file.html#many|one|error` fills the list with sample files (several, or one) or shows a
   refused batch. The app reaches the list by choosing or dropping files, and the refusal only from a submit the server
   turns down; its client checks catch a duplicate or an over-limit file before sending.
