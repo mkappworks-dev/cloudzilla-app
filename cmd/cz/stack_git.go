@@ -210,12 +210,24 @@ func (g *checkout) saveLink(ctx context.Context, branch string, l stackLink) err
 
 // push sends branch to origin. The first push sets the upstream. A later one may rewrite the branch, but only when the
 // local branch has already held what origin has: a bare lease would pass after any fetch and undo a server restack.
+// --force-if-includes would check that too, but it refuses a branch that was only just checked out.
 func (g *checkout) push(ctx context.Context, branch string) error {
 	refspec := localRef(branch) + ":" + localRef(branch)
-	if g.tip(ctx, originRef(branch)) == "" {
+	remote := g.tip(ctx, originRef(branch))
+	if remote == "" {
 		return g.remoteGit(ctx, "push", "--quiet", "--set-upstream", "origin", refspec)
 	}
-	return g.remoteGit(ctx, "push", "--quiet", "--force-with-lease="+branch, "--force-if-includes", "origin", refspec)
+	held, err := g.git(ctx, "reflog", "show", "--format=%H", localRef(branch), "--")
+	if err != nil {
+		return err
+	}
+	args := append([]string{"rev-list", "--count", remote, "--not", localRef(branch)}, unique(strings.Fields(held))...)
+	if missing, err := g.git(ctx, args...); err != nil {
+		return err
+	} else if missing != "0" {
+		return fmt.Errorf("origin has commits that %s never had", branch)
+	}
+	return g.remoteGit(ctx, "push", "--quiet", "--force-with-lease="+branch+":"+remote, "origin", refspec)
 }
 
 func (g *checkout) authenticate(creds cli.Credentials, repo cli.Repo) {

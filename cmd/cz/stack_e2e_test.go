@@ -344,3 +344,18 @@ func TestStackSubmit_WillNotUndoAServerRestack(t *testing.T) {
 	}
 	e.wantChain("origin/main", map[string]string{"a": "Add a, More a", "b": "Add b", "c": "Add c"}, "a", "b", "c")
 }
+
+func TestStackSync_FromAFreshClone(t *testing.T) {
+	e := submitted(t)
+	e.git("switch", "-q", "a")
+	e.commit("a2.txt", "a2\n", "More a")
+	e.cz("stack", "submit")
+
+	e.dir = filepath.Join(t.TempDir(), "again")
+	e.cz("repo", "clone", e.repo.String(), e.dir)
+	e.git("switch", "-q", "b")
+	if out := e.cz("stack", "sync"); !strings.Contains(out, "Pushed b") {
+		t.Errorf("sync:\n%s", out)
+	}
+	e.wantChain("origin/a", map[string]string{"b": "Add b"}, "b")
+}
