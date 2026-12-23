@@ -15,6 +15,7 @@ import (
 templ PullCommits(data view.PullCommitsData) {
 	@layout.Base(data.BasePage, "Commits · "+data.Pull.Title+" · PR #"+strconv.Itoa(data.Pull.Number)+" · "+data.OwnerName+"/"+data.Repo.Name) {
 		@fragments.PullChrome(fragments.PullChromeData{
+			Base:           data.BasePage,
 			OwnerName:      data.OwnerName,
 			Repo:           data.Repo,
 			Pull:           data.Pull,

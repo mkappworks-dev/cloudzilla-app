@@ -252,8 +252,9 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 
+	commentURL := "/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(pull.Number) + "/conversation#comment-" + strconv.FormatInt(comment.ID, 10)
 	if formPost {
-		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/"+strconv.Itoa(pull.Number)+"/conversation#comment-"+strconv.FormatInt(comment.ID, 10), http.StatusSeeOther)
+		http.Redirect(w, r, commentURL, http.StatusSeeOther)
 		return
 	}
 	if hxRequest {
@@ -266,7 +267,12 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 			h.renderPullConversation(w, r, repo, pull, comment.ID, view.ConversationCardState{Open: !req.Resolve})
 			return
 		}
-		toast(w, "success", "Comment added")
+		// Conversation swaps the card in; on the other tabs the comment is a page away.
+		if strings.HasSuffix(r.Header.Get("HX-Target"), "#conv-open-list") {
+			toast(w, "success", "Comment added")
+		} else {
+			toastWithLink(w, "Comment added", "View", commentURL)
+		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Conversation(view.PullConversation{
 			ConversationViewer: conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
 			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},

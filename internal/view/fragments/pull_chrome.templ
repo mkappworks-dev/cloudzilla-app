@@ -3,6 +3,7 @@ package fragments
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -10,6 +11,7 @@ import (
 )
 
 type PullChromeData struct {
+	Base           view.BasePage
 	OwnerName      string
 	Repo           *model.Repository
 	Pull           *model.PullRequest
@@ -142,9 +144,16 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 					}
 				</nav>
 			</div>
+			if data.Base.CurrentUser != nil {
+				@addCommentButton(pullPath)
+			}
 		</div>
+		if data.Base.CurrentUser != nil {
+			@pullCommentBox(data, pullPath)
+		}
 		@children
 	</div>
+	<script src={ assets.URL("/static/popdown.js") } defer></script>
 	if data.CanWrite {
 		<script>
 			(function () {

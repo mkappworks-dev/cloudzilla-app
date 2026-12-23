@@ -23,27 +23,28 @@ templ pullConversationBody(data view.PullDetailData) {
 		<div class="min-w-0 flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
 			@pullConversations(data)
 			if data.BasePage.CurrentUser != nil {
-				@components.CommentEditor(templ.Attributes{
-					"method":               "post",
-					"action":               apiBase + "/comments",
-					"hx-post":              apiBase + "/comments",
-					"hx-target":            "#conv-open-list",
-					"hx-swap":              "afterbegin",
-					"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400) this.reset()"),
-					"id":                   "pr-comment-form",
-				}) {
-					@components.CommentEditorHeader(data.BasePage.CurrentUser.Username)
-					@components.MarkdownEditor("pr-comment-body", "body", "", "Leave a comment — Markdown supported", 5)
-					@components.CommentEditorActions() {
-						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-							Comment
-						}
-					}
-				}
+				<noscript>
+					@plainCommentForm(apiBase + "/comments")
+				</noscript>
 			}
 		</div>
 	</div>
 	@pullReviewDialog(data)
+}
+
+// Its ids differ from the Add comment box's: when htmx swaps a page in, what is inside <noscript> becomes real elements.
+templ plainCommentForm(action string) {
+	<form id="new-comment" method="post" action={ templ.SafeURL(action) } class="scroll-mt-16 rounded-md border border-border bg-card p-4">
+		@components.CSRFField()
+		<label for="new-comment-body" class="mb-2 block text-sm font-medium">Add a comment</label>
+		<textarea id="new-comment-body" name="body" rows="6" required class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm"></textarea>
+		<div class="mt-2 flex items-center justify-between gap-3">
+			<p class="text-xs text-muted-foreground">Markdown supported</p>
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+				Comment
+			}
+		</div>
+	</form>
 }
 
 templ pullConversations(data view.PullDetailData) {

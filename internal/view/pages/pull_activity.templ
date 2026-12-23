@@ -12,7 +12,7 @@ import (
 )
 
 templ pullActivity(data view.PullDetailData) {
-	<section aria-labelledby="activity-heading" class="mt-5">
+	<section id="pull-activity" aria-labelledby="activity-heading" class="mt-5">
 		<h2 id="activity-heading" class="mb-4 text-base font-medium">Activity</h2>
 		<ol id="pr-timeline" class="cz-timeline flex flex-col gap-4" aria-label="Pull request activity">
 			for _, it := range data.Activity {

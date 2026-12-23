@@ -116,9 +116,15 @@ const branchMovedMsg = "branch was updated while saving; reload and try again"
 
 // Must be called before the response body — sets an HTTP header.
 func toast(w http.ResponseWriter, toastType, message string) {
-	payload, err := json.Marshal(map[string]any{
-		"toast": map[string]string{"type": toastType, "message": message},
-	})
+	triggerToast(w, map[string]string{"type": toastType, "message": message})
+}
+
+func toastWithLink(w http.ResponseWriter, message, link, href string) {
+	triggerToast(w, map[string]string{"type": "success", "message": message, "link": link, "href": href})
+}
+
+func triggerToast(w http.ResponseWriter, detail map[string]string) {
+	payload, err := json.Marshal(map[string]any{"toast": detail})
 	if err != nil {
 		return
 	}

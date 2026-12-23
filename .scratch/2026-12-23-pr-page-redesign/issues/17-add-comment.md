@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 07, 11
 
 Spec: [../spec.md](../spec.md).
@@ -26,6 +26,6 @@ button, or as a bottom sheet on tablets and phones.
 
 ## Acceptance criteria
 
-- [ ] Works on all five tabs at 1440, 820 and 390
-- [ ] Focus goes into the box, stays in the bottom sheet, and returns to the button
-- [ ] A draft survives a tab switch, a reload and a failed post, and goes once posted
+- [x] Works on all five tabs at 1440, 820 and 390
+- [x] Focus goes into the box, stays in the bottom sheet, and returns to the button
+- [x] A draft survives a tab switch, a reload and a failed post, and goes once posted

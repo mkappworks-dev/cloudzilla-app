@@ -24,6 +24,7 @@ func pullPageTitle(data view.PullDetailData) string {
 
 func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChromeData {
 	return fragments.PullChromeData{
+		Base:           data.BasePage,
 		OwnerName:      data.Owner,
 		Repo:           &data.Repo,
 		Pull:           &data.Pull,

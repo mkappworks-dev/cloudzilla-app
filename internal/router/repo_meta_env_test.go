@@ -69,6 +69,7 @@ type metaReq struct {
 	form                  url.Values
 	json                  string
 	htmx                  bool
+	hxTarget              string
 }
 
 func (e metaEnv) do(t *testing.T, m metaReq) *httptest.ResponseRecorder {
@@ -82,6 +83,7 @@ func (e metaEnv) do(t *testing.T, m metaReq) *httptest.ResponseRecorder {
 	}
 	if m.htmx {
 		req.Header.Set("HX-Request", "true")
+		req.Header.Set("HX-Target", m.hxTarget)
 	}
 	rr := httptest.NewRecorder()
 	e.h.ServeHTTP(rr, req)

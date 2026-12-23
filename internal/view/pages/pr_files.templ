@@ -19,6 +19,7 @@ import (
 templ PullFiles(data view.PullFilesData) {
 	@layout.Base(data.BasePage, "Files changed · "+data.Pull.Title+" · PR #"+strconv.Itoa(data.Pull.Number)+" · "+data.OwnerName+"/"+data.Repo.Name) {
 		@fragments.PullChrome(fragments.PullChromeData{
+			Base:           data.BasePage,
 			OwnerName:      data.OwnerName,
 			Repo:           data.Repo,
 			Pull:           data.Pull,

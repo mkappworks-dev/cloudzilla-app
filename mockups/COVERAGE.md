@@ -216,7 +216,7 @@ Mocks show the happy path. These real states are not drawn:
   smaller it is a bottom sheet. A click outside, Escape or the button closes it and keeps the draft, and the button then
   says "Finish comment" (a dot below `xl`). A comment posted from another tab raises the Conversation count and shows
   "Comment added" with a View link that opens it; on Conversation the page scrolls to it. Mock only: the four pages
-  share posted comments and drafts until "Reset" or the browser tab closes. The app has the box in the page.
+  share posted comments and drafts until "Reset" or the browser tab closes.
 - **Outdated and changed marks.** Outdated is grey, because the comment is only old. "Changed since you viewed" and its
   dot in the file tree are blue, like the "1 changed" tag.
 - **Review changes.** The box opens under the button that was clicked, on Overview and Files changed, and scrolls inside

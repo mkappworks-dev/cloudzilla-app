@@ -96,13 +96,6 @@ func TestEventHandlerAttributes_SurviveSanitization(t *testing.T) {
 			"Pull request reopened",
 		},
 		{
-			"pull comment form resets",
-			render(t, pages.PullConversation(view.PullDetailData{
-				BasePage: signedIn, Owner: "alice", RepoName: "r", CanWrite: true, Pull: model.PullRequest{State: model.PRStateOpen},
-			})),
-			"this.reset()",
-		},
-		{
 			"pull close dialog",
 			render(t, pages.PullDetail(view.PullDetailData{
 				BasePage: signedIn, Owner: "alice", RepoName: "r", CanWrite: true, Pull: model.PullRequest{State: model.PRStateOpen},

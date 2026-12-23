@@ -102,6 +102,23 @@ func TestPullCommentReplies_HTMXReturnsTheConversation(t *testing.T) {
 	}
 }
 
+func TestPullComment_LinksToTheConversationFromAnotherTab(t *testing.T) {
+	e := newGitMetaEnv(t)
+	pullID, n := e.seedPull(t, "change", "open")
+	for _, tc := range []struct {
+		target string
+		linked bool
+	}{{"form#pr-comment-form", true}, {"ul#conv-open-list", false}} {
+		rr := e.do(t, metaReq{method: "POST", target: e.path("/pulls/%d/comments", n), token: e.writer.token, htmx: true,
+			hxTarget: tc.target, form: url.Values{"body": {"a comment"}}})
+		wantStatus(t, rr, http.StatusOK)
+		href := e.pagePath("/pulls/%d/conversation#comment-%d", n, e.count(t, `SELECT MAX(id) FROM comments WHERE pull_id = $1`, pullID))
+		if got := strings.Contains(rr.Header().Get("HX-Trigger"), href); got != tc.linked {
+			t.Errorf("target %s: HX-Trigger = %q, linked = %v", tc.target, rr.Header().Get("HX-Trigger"), got)
+		}
+	}
+}
+
 func TestPullCommentReplies_TellPeopleLikeAComment(t *testing.T) {
 	e := newGitMetaEnv(t)
 	pullID, n := e.seedPull(t, "change", "open")
