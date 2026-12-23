@@ -38,7 +38,7 @@ func OrgTeams(data view.OrgTeamsFragData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(data.Teams) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<ul class=\"divide-y divide-border border border-border rounded-md\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<ul class=\"divide-y divide-border border border-border bg-card rounded-md\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

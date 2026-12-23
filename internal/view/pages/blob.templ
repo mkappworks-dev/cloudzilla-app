@@ -284,7 +284,7 @@ templ blobActionsMenu(data view.BlobData) {
 }
 
 templ blobViewSwitch(data view.BlobData) {
-	<div role="tablist" aria-label="File view" class="inline-flex items-center border border-border rounded-md overflow-hidden h-7">
+	<div role="tablist" aria-label="File view" class="inline-flex items-center border border-border bg-card rounded-md overflow-hidden h-7">
 		<button type="button" role="tab" id="blob-tab-preview" aria-controls="blob-pane-preview" @click="view = 'preview'" :aria-selected="view === 'preview'" aria-selected={ boolAttr(!data.Plain) } :class="view === 'preview' ? 'bg-muted text-foreground' : 'text-muted-foreground'" class="h-full px-2.5 text-[12px] hover:bg-accent">Preview</button>
 		<button type="button" role="tab" id="blob-tab-code" aria-controls="blob-pane-code" @click="view = 'code'" :aria-selected="view === 'code'" aria-selected={ boolAttr(data.Plain) } :class="view === 'code' ? 'bg-muted text-foreground' : 'text-muted-foreground'" class="h-full px-2.5 text-[12px] border-l border-border hover:bg-accent">Code</button>
 	</div>

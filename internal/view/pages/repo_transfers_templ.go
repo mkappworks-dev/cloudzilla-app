@@ -355,7 +355,7 @@ func repoTransferCard(t view.IncomingRepoTransfer) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					for _, c := range t.Collaborators {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<li class=\"inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px]\"><span class=\"font-mono\">")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<li class=\"inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-0.5 text-[12px]\"><span class=\"font-mono\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

@@ -8,7 +8,7 @@ import (
 )
 
 templ GistStarButton(data view.GistStarData) {
-	<div id="gist-star-button" class="flex border border-border rounded-md overflow-hidden">
+	<div id="gist-star-button" class="flex border border-border bg-card rounded-md overflow-hidden">
 		if !data.LoggedIn {
 			<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
 				@gistStarIcon(false)

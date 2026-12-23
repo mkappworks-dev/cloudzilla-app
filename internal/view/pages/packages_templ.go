@@ -203,7 +203,7 @@ func Packages(data view.PackagesData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" placeholder=\"Filter by name\" class=\"w-56 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"></div></div></nav></form><section class=\"rounded-md border border-border bg-card overflow-hidden\" aria-labelledby=\"pkg-table\"><h2 id=\"pkg-table\" class=\"sr-only\">Packages in ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" placeholder=\"Filter by name\" class=\"w-56 h-8 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"></div></div></nav></form><section class=\"rounded-md border border-border bg-card overflow-hidden\" aria-labelledby=\"pkg-table\"><h2 id=\"pkg-table\" class=\"sr-only\">Packages in ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -128,7 +128,7 @@ templ milestoneItemsSection(data view.MilestoneDetailData, base string) {
 				</a>
 			</div>
 			<div class="flex items-center px-2 py-1.5 sm:ml-auto">
-				<div class="inline-flex border border-border rounded-md overflow-hidden text-[12px]" role="group" aria-label="Filter by state">
+				<div class="inline-flex border border-border bg-card rounded-md overflow-hidden text-[12px]" role="group" aria-label="Filter by state">
 					<a
 						href={ templ.SafeURL(stateBase + "open") }
 						class={ "px-2.5 py-1", templ.KV("bg-muted text-foreground", data.State == "open"), templ.KV("text-muted-foreground hover:text-foreground", data.State != "open") }

@@ -348,7 +348,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							}
 							@components.CardContent() {
 								if len(data.AuditEntries) > 0 {
-									<ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px]">
+									<ul class="divide-y divide-border border border-border bg-card rounded-md font-mono text-[12px]">
 										for _, e := range data.AuditEntries {
 											<li class="py-2.5 px-4 flex items-center gap-3">
 												<time datetime={ timefmt.ISO(e.CreatedAt) } class="text-muted-foreground shrink-0 w-32">

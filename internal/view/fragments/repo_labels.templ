@@ -11,7 +11,7 @@ templ RepoLabels(data view.RepoLabelsFragData) {
 	<div id="repo-labels" class="space-y-2">
 		if len(data.Labels) > 0 {
 			for _, lbl := range data.Labels {
-				<div class="flex items-center justify-between rounded-md border border-border p-3">
+				<div class="flex items-center justify-between rounded-md border border-border bg-card p-3">
 					<div class="flex items-center gap-2 min-w-0">
 						<span class="w-4 h-4 rounded-full inline-block border border-border shrink-0" style={ "background-color: " + lbl.Color } aria-hidden="true"></span>
 						<span class="text-sm font-medium text-foreground">{ lbl.Name }</span>

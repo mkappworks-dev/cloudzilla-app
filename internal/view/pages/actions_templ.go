@@ -705,7 +705,7 @@ func actionsRuns(data view.ActionsData) templ.Component {
 			}
 		}
 		if data.NoRunner && data.CanManage && len(data.Rows) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div class=\"bg-background border border-border rounded-lg p-6 text-center\"><p class=\"text-muted-foreground\">No runners registered.</p><p class=\"text-sm text-muted-foreground mt-2\">Register one in <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div class=\"bg-card border border-border rounded-lg p-6 text-center\"><p class=\"text-muted-foreground\">No runners registered.</p><p class=\"text-sm text-muted-foreground mt-2\">Register one in <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1250,7 +1250,7 @@ func actionsEmpty(data view.ActionsData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "<section class=\"bg-background border border-border rounded-lg p-5 sm:p-8\" aria-labelledby=\"actions-empty-title\"><h2 id=\"actions-empty-title\" class=\"text-center text-base font-semibold\">No workflows in this repository yet</h2><p class=\"mt-2 text-center text-sm text-muted-foreground\">Add a YAML file under <span class=\"font-mono\">.cloudzilla/workflows/</span> on the default branch. The next push runs it.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "<section class=\"bg-card border border-border rounded-lg p-5 sm:p-8\" aria-labelledby=\"actions-empty-title\"><h2 id=\"actions-empty-title\" class=\"text-center text-base font-semibold\">No workflows in this repository yet</h2><p class=\"mt-2 text-center text-sm text-muted-foreground\">Add a YAML file under <span class=\"font-mono\">.cloudzilla/workflows/</span> on the default branch. The next push runs it.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1382,7 +1382,7 @@ func actionsNoRuns(data view.ActionsData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "<section class=\"bg-background border border-border rounded-lg p-5 sm:p-8 text-center\" aria-labelledby=\"actions-empty-title\"><h2 id=\"actions-empty-title\" class=\"text-base font-semibold\">No runs yet</h2><p class=\"mt-2 text-sm text-muted-foreground\">The workflows in <span class=\"font-mono\">.cloudzilla/workflows/</span> run on the next push or pull request their <span class=\"font-mono\">on:</span> matches. ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "<section class=\"bg-card border border-border rounded-lg p-5 sm:p-8 text-center\" aria-labelledby=\"actions-empty-title\"><h2 id=\"actions-empty-title\" class=\"text-base font-semibold\">No runs yet</h2><p class=\"mt-2 text-sm text-muted-foreground\">The workflows in <span class=\"font-mono\">.cloudzilla/workflows/</span> run on the next push or pull request their <span class=\"font-mono\">on:</span> matches. ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2158,7 +2158,7 @@ func checksEmptyState(statusAPIURL string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 162, "<section class=\"bg-background border border-border rounded-lg p-5 sm:p-8\"><p class=\"text-center text-muted-foreground\">No commit statuses reported yet.</p><p class=\"mt-2 text-center text-sm text-muted-foreground\">External CI reports a status by posting it for a commit SHA with a personal access token:</p><div class=\"mt-4\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 162, "<section class=\"bg-card border border-border rounded-lg p-5 sm:p-8\"><p class=\"text-center text-muted-foreground\">No commit statuses reported yet.</p><p class=\"mt-2 text-center text-sm text-muted-foreground\">External CI reports a status by posting it for a commit SHA with a personal access token:</p><div class=\"mt-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

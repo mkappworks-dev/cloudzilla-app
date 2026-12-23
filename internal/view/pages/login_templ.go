@@ -150,7 +150,7 @@ func authGoogleOption(next string) templ.Component {
 
 // PasswordInput defaults to the compact settings field; this matches it to the
 // components.Input fields on the sign-in and sign-up cards.
-var authPasswordClass = "bg-transparent text-sm shadow-xs focus:outline-solid focus:border-input"
+var authPasswordClass = "text-sm shadow-xs focus:outline-solid"
 
 func nextInput(next string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -424,7 +424,7 @@ func Login(data view.LoginData) templ.Component {
 					}
 				}
 				if data.LDAPEnabled {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<details class=\"border border-border rounded-md\"><summary class=\"px-4 py-2 text-sm font-medium cursor-pointer hover:bg-muted transition-colors\">Sign in with LDAP</summary><div class=\"p-4 border-t border-border space-y-3\"><form method=\"POST\" action=\"/auth/ldap\" data-validate class=\"space-y-3\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<details class=\"border border-border bg-card rounded-md\"><summary class=\"px-4 py-2 text-sm font-medium cursor-pointer hover:bg-muted transition-colors\">Sign in with LDAP</summary><div class=\"p-4 border-t border-border space-y-3\"><form method=\"POST\" action=\"/auth/ldap\" data-validate class=\"space-y-3\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

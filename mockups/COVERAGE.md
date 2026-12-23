@@ -472,16 +472,10 @@ Some controls and forms have no behaviour. In particular:
 - **Badge colours.** `badges.html` lists what each colour means and has no route: green is good, purple finished, red
   failed or blocking, amber worth a look, solid blue changed since you looked, solid black or white new, grey quiet, and
   an outline a fact. Every mock follows it. The app does not yet, and the page's last table shows both side by side.
-  Issue and discussion descriptions have a plain header where the app tints it blue.
 - **Buttons.** `buttons.html` says which button to use and has no route: solid for the one main action of an area, white
   with an edge for the rest, plain for small tools, a red edge to ask and solid red to delete, green for merging only.
   Every mock follows it. The app's outlined button has no fill, and it still uses green to reopen, unarchive, unsuspend
   and approve.
-- **Container colours.** Every mock shows the proposed colours, which the app does not have yet: in light mode white
-  cards and outlined buttons on a lightly tinted page, and in both themes an outer card edge stronger than the dividers
-  inside. The README title bar on repo, profile and organization pages is plain. They live at the end of `input.css`.
-- **Contrast.** Field borders reach 3:1 and grey text 4.5:1 in both themes, which the app's light field borders and its
-  `text-muted-foreground/60` and `/70` text do not. Outlined buttons keep a lighter border than fields.
 - **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.

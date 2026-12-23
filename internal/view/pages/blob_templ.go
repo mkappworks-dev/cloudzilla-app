@@ -1248,7 +1248,7 @@ func blobViewSwitch(data view.BlobData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 87, "<div role=\"tablist\" aria-label=\"File view\" class=\"inline-flex items-center border border-border rounded-md overflow-hidden h-7\"><button type=\"button\" role=\"tab\" id=\"blob-tab-preview\" aria-controls=\"blob-pane-preview\" @click=\"view = 'preview'\" :aria-selected=\"view === 'preview'\" aria-selected=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 87, "<div role=\"tablist\" aria-label=\"File view\" class=\"inline-flex items-center border border-border bg-card rounded-md overflow-hidden h-7\"><button type=\"button\" role=\"tab\" id=\"blob-tab-preview\" aria-controls=\"blob-pane-preview\" @click=\"view = 'preview'\" :aria-selected=\"view === 'preview'\" aria-selected=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

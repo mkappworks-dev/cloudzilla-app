@@ -53,7 +53,7 @@ func WebhookDeliveriesList(data view.WebhookDeliveriesFragData) templ.Component 
 		}
 		if len(data.Deliveries) > 0 {
 			for _, d := range data.Deliveries {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"border border-border rounded-lg p-3 text-sm\"><div class=\"flex justify-between items-start gap-3\"><div class=\"min-w-0 flex-1\"><div class=\"flex items-center gap-2 flex-wrap\"><span class=\"font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"border border-border bg-card rounded-lg p-3 text-sm\"><div class=\"flex justify-between items-start gap-3\"><div class=\"min-w-0 flex-1\"><div class=\"flex items-center gap-2 flex-wrap\"><span class=\"font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

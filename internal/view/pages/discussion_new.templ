@@ -73,7 +73,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 
 							<div class="space-y-1.5">
 								<label for="body" class="block text-sm font-medium">Body</label>
-								<div class="rounded-md border border-border bg-card overflow-hidden">
+								<div class="rounded-md border border-input bg-field overflow-hidden">
 									@components.MarkdownEditor("body", "body", data.Body, "Share the context, your question, or your idea.", 12)
 								</div>
 								<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>

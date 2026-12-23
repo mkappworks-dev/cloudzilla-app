@@ -71,14 +71,14 @@ func OAuthAppsList(data view.OAuthAppsFragData) templ.Component {
 		}
 		if len(data.Apps) > 0 {
 			for _, app := range data.Apps {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"flex items-center gap-3 border border-border rounded-md p-3\" data-app-id=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"flex items-center gap-3 border border-border bg-card rounded-md p-3\" data-app-id=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(app.ID, 10)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/oauth_apps.templ`, Line: 29, Col: 120}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/oauth_apps.templ`, Line: 29, Col: 128}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 				if templ_7745c5c3_Err != nil {
@@ -201,7 +201,7 @@ func OAuthAuthorizationsList(data view.OAuthAuthorizationsFragData) templ.Compon
 		}
 		if len(data.Authorizations) > 0 {
 			for _, auth := range data.Authorizations {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"flex items-center gap-3 border border-border rounded-md p-3\"><div class=\"min-w-0 flex-1\"><p class=\"text-[13.5px] font-medium\">App ID <span class=\"font-mono\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"flex items-center gap-3 border border-border bg-card rounded-md p-3\"><div class=\"min-w-0 flex-1\"><p class=\"text-[13.5px] font-medium\">App ID <span class=\"font-mono\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

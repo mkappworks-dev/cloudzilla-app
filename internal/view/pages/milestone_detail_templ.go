@@ -587,7 +587,7 @@ func milestoneItemsSection(data view.MilestoneDetailData, base string) templ.Com
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span></a></div><div class=\"flex items-center px-2 py-1.5 sm:ml-auto\"><div class=\"inline-flex border border-border rounded-md overflow-hidden text-[12px]\" role=\"group\" aria-label=\"Filter by state\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span></a></div><div class=\"flex items-center px-2 py-1.5 sm:ml-auto\"><div class=\"inline-flex border border-border bg-card rounded-md overflow-hidden text-[12px]\" role=\"group\" aria-label=\"Filter by state\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

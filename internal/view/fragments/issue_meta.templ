@@ -305,7 +305,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 			hx-swap="outerHTML"
 		}
 	>
-		<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 dark:bg-blue-900/40 flex items-center gap-2 text-[12.5px]">
+		<header class="px-4 py-2.5 border-b border-border flex items-center gap-2 text-[12.5px]">
 			@components.Avatar(data.AuthorName, components.AvatarSizeSM, data.AuthorName)
 			<strong class="text-foreground">{ data.AuthorName }</strong>
 			<span class="text-muted-foreground">opened</span>
@@ -313,7 +313,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 		</header>
 		if data.Editing {
 			<form id={ IssueEditFormID } data-validate novalidate hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/edit" } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4">
-				<div class="border border-border rounded-md bg-card overflow-hidden">
+				<div class="border border-input rounded-md bg-field overflow-hidden">
 					@components.MarkdownEditor("issue-body-textarea", "body", data.Body, "Issue description", 10)
 				</div>
 				<div class="flex items-start justify-end gap-2 mt-3">

@@ -133,7 +133,7 @@ templ actionsRuns(data view.ActionsData) {
 		</div>
 	}
 	if data.NoRunner && data.CanManage && len(data.Rows) > 0 {
-		<div class="bg-background border border-border rounded-lg p-6 text-center">
+		<div class="bg-card border border-border rounded-lg p-6 text-center">
 			<p class="text-muted-foreground">No runners registered.</p>
 			<p class="text-sm text-muted-foreground mt-2">Register one in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#runners") } class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, or add an instance runner under <a href="/admin/runners" class="text-foreground underline underline-offset-2 hover:no-underline">Admin → Runners</a>.</p>
 		</div>
@@ -248,7 +248,7 @@ templ actionsRunRow(row view.RunRow) {
 }
 
 templ actionsEmpty(data view.ActionsData) {
-	<section class="bg-background border border-border rounded-lg p-5 sm:p-8" aria-labelledby="actions-empty-title">
+	<section class="bg-card border border-border rounded-lg p-5 sm:p-8" aria-labelledby="actions-empty-title">
 		<h2 id="actions-empty-title" class="text-center text-base font-semibold">No workflows in this repository yet</h2>
 		<p class="mt-2 text-center text-sm text-muted-foreground">Add a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it.</p>
 		if data.NewWorkflowURL != "" {
@@ -269,7 +269,7 @@ templ actionsEmpty(data view.ActionsData) {
 }
 
 templ actionsNoRuns(data view.ActionsData) {
-	<section class="bg-background border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="actions-empty-title">
+	<section class="bg-card border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="actions-empty-title">
 		<h2 id="actions-empty-title" class="text-base font-semibold">No runs yet</h2>
 		<p class="mt-2 text-sm text-muted-foreground">
 			The workflows in <span class="font-mono">.cloudzilla/workflows/</span> run on the next push or pull request their <span class="font-mono">on:</span> matches.
@@ -415,7 +415,7 @@ templ checksCommitCard(owner, repoName string, c service.CommitChecks) {
 }
 
 templ checksEmptyState(statusAPIURL string) {
-	<section class="bg-background border border-border rounded-lg p-5 sm:p-8">
+	<section class="bg-card border border-border rounded-lg p-5 sm:p-8">
 		<p class="text-center text-muted-foreground">No commit statuses reported yet.</p>
 		<p class="mt-2 text-center text-sm text-muted-foreground">External CI reports a status by posting it for a commit SHA with a personal access token:</p>
 		<div class="mt-4">

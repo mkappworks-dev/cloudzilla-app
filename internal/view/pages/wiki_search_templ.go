@@ -174,7 +174,7 @@ func WikiSearch(data view.WikiSearchData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" maxlength=\"200\" class=\"flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring\"> <button type=\"submit\" class=\"inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0\">Search</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" maxlength=\"200\" class=\"flex h-9 w-full rounded-md border border-input bg-field px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring\"> <button type=\"submit\" class=\"inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0\">Search</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

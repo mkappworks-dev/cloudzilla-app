@@ -65,7 +65,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
-				<div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
+				<div class="max-md:hidden inline-flex items-center border border-border bg-card rounded-md overflow-hidden" role="group" aria-label="Diff layout">
 					<button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
 						Unified
@@ -130,7 +130,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						<svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 						Changed files
 					</button>
-					<div class="inline-flex items-center border border-border rounded-sm overflow-hidden" role="group" aria-label="File list layout">
+					<div class="inline-flex items-center border border-border bg-card rounded-sm overflow-hidden" role="group" aria-label="File list layout">
 						<button type="button" id="diff-files-list-btn" aria-pressed="true" title="List view" aria-label="List view" class={ "h-6 w-6 inline-grid place-items-center hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
 						</button>
@@ -175,7 +175,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 				for i, f := range data.Diff.Files {
 					{{ viewState := prFileViewState(data, f) }}
-					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
+					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
 						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header scroll-mt-6 px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
 							<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
 								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>

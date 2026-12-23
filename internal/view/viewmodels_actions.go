@@ -109,11 +109,10 @@ const (
 )
 
 type LogLine struct {
-	No       int
-	Spans    []LogSpan
-	Error    bool
-	Time     string
-	SameTime bool
+	No    int
+	Spans []LogSpan
+	Error bool
+	Time  string
 }
 
 type StepView struct {

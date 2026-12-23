@@ -59,7 +59,7 @@ templ pullDetailBody(data view.PullDetailData) {
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
 			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
-				<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2">
+				<header class="px-4 py-2.5 border-b border-border flex items-center gap-2">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
 					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
 						<a href={ templ.SafeURL("/" + prAuthor(data)) } class="text-[13px] font-medium hover:underline wrap-anywhere">{ "@" + prAuthor(data) }</a>
@@ -94,7 +94,7 @@ templ pullDetailBody(data view.PullDetailData) {
 					@descriptionFoldScript()
 					if data.CanWrite {
 						<form id="desc-editor" class="hidden" hx-patch={ apiBase } hx-swap="none" hx-on::after:request="if(event.target===this&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Description updated'}));location.reload();}">
-							<div class="rounded-md border border-border overflow-hidden">
+							<div class="rounded-md border border-input bg-field overflow-hidden">
 								@components.MarkdownEditor("desc-body", "body", data.Pull.Body, "Edit the description…", 14)
 							</div>
 							<div class="flex justify-end gap-2 mt-2">

@@ -189,7 +189,7 @@ templ UploadFiles(data view.UploadFilesData) {
 								<p aria-live="polite" x-text="summary"></p>
 								<button type="button" @click="clear()" class="text-primary hover:underline">Remove all</button>
 							</div>
-							<ul class="rounded-md border border-border divide-y divide-border max-h-72 overflow-y-auto">
+							<ul class="rounded-md border border-border bg-card divide-y divide-border max-h-72 overflow-y-auto">
 								<template x-for="(f, i) in files" :key="f.key">
 									<li class="flex items-center gap-3 px-3 py-2 text-[13px]">
 										<span class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">

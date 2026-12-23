@@ -33,7 +33,7 @@ templ authGoogleOption(next string) {
 
 // PasswordInput defaults to the compact settings field; this matches it to the
 // components.Input fields on the sign-in and sign-up cards.
-var authPasswordClass = "bg-transparent text-sm shadow-xs focus:outline-solid focus:border-input"
+var authPasswordClass = "text-sm shadow-xs focus:outline-solid"
 
 templ nextInput(next string) {
 	if next != "" {
@@ -107,7 +107,7 @@ templ Login(data view.LoginData) {
 						}
 					}
 					if data.LDAPEnabled {
-						<details class="border border-border rounded-md">
+						<details class="border border-border bg-card rounded-md">
 							<summary class="px-4 py-2 text-sm font-medium cursor-pointer hover:bg-muted transition-colors">
 								Sign in with LDAP
 							</summary>

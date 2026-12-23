@@ -51,7 +51,7 @@ templ GistNew(data view.GistNewData) {
 						</fieldset>
 
 						<div id="file-rows" class="space-y-4">
-							<section class="rounded-md border border-border bg-card overflow-hidden">
+							<section class="rounded-md border border-input bg-field overflow-hidden">
 								@components.GistFilenameHeader("gist-filename-0", "", "filename.ext")
 								@components.FileEditor("gist-content-0", "content[]", "", "File contents…", 8, "")
 							</section>

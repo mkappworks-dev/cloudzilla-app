@@ -47,7 +47,7 @@ templ RepoFork(data view.RepoForkData) {
 								}
 								@repoNewCustomSelect("fork-owner", "owner", forkOwnerOpts(data.Owners), repoNewSelectOption{Value: defaultOwner, Label: defaultOwner})
 							</div>
-							<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
+							<span class="text-muted-foreground pb-2.5" aria-hidden="true">/</span>
 							<div>
 								@components.Label("fork-name", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 									Repository name

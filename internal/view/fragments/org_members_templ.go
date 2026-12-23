@@ -153,7 +153,7 @@ func OrgMembers(data view.OrgMembersFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var8 = []any{"divide-y divide-border border border-border rounded-md", templ.KV("bg-card", data.People)}
+				var templ_7745c5c3_Var8 = []any{"divide-y divide-border border border-border bg-card rounded-md", templ.KV("bg-card", data.People)}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var8...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -201,7 +201,7 @@ func OrgMembers(data view.OrgMembersFragData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"border border-border rounded-md px-4 py-3 text-muted-foreground text-sm\">No members yet.</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"border border-border bg-card rounded-md px-4 py-3 text-muted-foreground text-sm\">No members yet.</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

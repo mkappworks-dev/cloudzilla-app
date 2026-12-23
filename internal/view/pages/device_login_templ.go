@@ -171,7 +171,7 @@ func DeviceConfirm(data view.DeviceConfirmData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div><div role=\"note\" class=\"border border-warning/40 bg-warning/10 text-warning rounded-md px-3 py-2 text-[12.5px]\">Only continue if you just ran <span class=\"font-mono\">cz auth login</span> and this code matches your terminal.</div><dl class=\"rounded-md border border-border divide-y divide-border text-[13px]\"><div class=\"flex items-center justify-between gap-3 px-3 py-2\"><dt class=\"text-muted-foreground\">Code</dt><dd class=\"font-mono tracking-widest\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div><div role=\"note\" class=\"border border-warning/40 bg-warning/10 text-warning rounded-md px-3 py-2 text-[12.5px]\">Only continue if you just ran <span class=\"font-mono\">cz auth login</span> and this code matches your terminal.</div><dl class=\"rounded-md border border-border bg-card divide-y divide-border text-[13px]\"><div class=\"flex items-center justify-between gap-3 px-3 py-2\"><dt class=\"text-muted-foreground\">Code</dt><dd class=\"font-mono tracking-widest\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

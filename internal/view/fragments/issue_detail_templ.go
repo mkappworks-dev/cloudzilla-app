@@ -34,7 +34,7 @@ func IssueDetail(data view.IssueDetailFragData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"issue-detail\" class=\"bg-background border border-border rounded-lg p-6\"><div class=\"flex justify-between items-start mb-4\"><div><h1 class=\"text-3xl font-bold\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"issue-detail\" class=\"bg-card border border-border rounded-lg p-6\"><div class=\"flex justify-between items-start mb-4\"><div><h1 class=\"text-3xl font-bold\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

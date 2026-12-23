@@ -199,7 +199,7 @@ func Home(data view.HomeData) templ.Component {
 				}
 			}
 			if len(data.Stats) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<section aria-labelledby=\"stats-heading\"><h2 id=\"stats-heading\" class=\"sr-only\">Workspace statistics</h2><dl class=\"grid grid-cols-2 md:grid-cols-4 border border-border rounded-md\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<section aria-labelledby=\"stats-heading\"><h2 id=\"stats-heading\" class=\"sr-only\">Workspace statistics</h2><dl class=\"grid grid-cols-2 md:grid-cols-4 border border-border bg-card rounded-md\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

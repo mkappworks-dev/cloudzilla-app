@@ -46,12 +46,12 @@ func TestAuthPasswordFields_HaveRevealToggleAndMatchInput(t *testing.T) {
 					t.Fatalf("password input has no class:\n%s", input)
 				}
 				classes := " " + m[1] + " "
-				for _, want := range []string{"bg-transparent", "text-sm", "shadow-xs"} {
+				for _, want := range []string{"bg-field", "text-sm", "shadow-xs"} {
 					if !strings.Contains(classes, " "+want+" ") {
 						t.Errorf("password input lacks Input's %s: %s", want, m[1])
 					}
 				}
-				for _, dropped := range []string{"bg-background", "text-[13px]", "focus:outline-hidden"} {
+				for _, dropped := range []string{"text-[13px]", "focus:outline-hidden"} {
 					if strings.Contains(classes, " "+dropped+" ") {
 						t.Errorf("password input keeps the settings field's %s: %s", dropped, m[1])
 					}

@@ -58,7 +58,7 @@ templ Home(data view.HomeData) {
 			if len(data.Stats) > 0 {
 				<section aria-labelledby="stats-heading">
 					<h2 id="stats-heading" class="sr-only">Workspace statistics</h2>
-					<dl class="grid grid-cols-2 md:grid-cols-4 border border-border rounded-md">
+					<dl class="grid grid-cols-2 md:grid-cols-4 border border-border bg-card rounded-md">
 						for i, it := range data.Stats {
 							<div class={ "p-5", templ.KV("border-l border-border", i > 0) }>
 								<dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">{ it.Label }</dt>

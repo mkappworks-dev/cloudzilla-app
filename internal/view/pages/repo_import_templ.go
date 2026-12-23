@@ -101,7 +101,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.MirrorIntervals) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"rounded-md border p-3 flex flex-col gap-3\" :class=\"mirror ? 'border-ring/60 bg-ring/5' : 'border-border'\"><label class=\"flex items-start gap-3 cursor-pointer\"><input id=\"import-mirror\" name=\"mirror\" type=\"checkbox\" x-model=\"mirror\" class=\"mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]\"> <span><span class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 12a9 9 0 0 1-15.5 6.2L3 16\"></path><path d=\"M3 21v-5h5\"></path><path d=\"M3 12a9 9 0 0 1 15.5-6.2L21 8\"></path><path d=\"M21 3v5h-5\"></path></svg> Keep this repository in sync</span> <span class=\"mt-0.5 block text-[12.5px] text-muted-foreground\">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"rounded-md border p-3 bg-card flex flex-col gap-3\" :class=\"mirror ? 'border-ring/60 bg-ring/5' : 'border-border'\"><label class=\"flex items-start gap-3 cursor-pointer\"><input id=\"import-mirror\" name=\"mirror\" type=\"checkbox\" x-model=\"mirror\" class=\"mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]\"> <span><span class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 12a9 9 0 0 1-15.5 6.2L3 16\"></path><path d=\"M3 21v-5h5\"></path><path d=\"M3 12a9 9 0 0 1 15.5-6.2L21 8\"></path><path d=\"M21 3v5h-5\"></path></svg> Keep this repository in sync</span> <span class=\"mt-0.5 block text-[12.5px] text-muted-foreground\">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -270,7 +270,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div><span class=\"text-muted-foreground/70 pb-2.5\" aria-hidden=\"true\">/</span><div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div><span class=\"text-muted-foreground pb-2.5\" aria-hidden=\"true\">/</span><div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

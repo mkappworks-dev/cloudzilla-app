@@ -7,7 +7,7 @@ import (
 )
 
 templ StarButton(data view.StarButtonData) {
-	<div id="star-button" class="flex border border-border rounded-md overflow-hidden">
+	<div id="star-button" class="flex border border-border bg-card rounded-md overflow-hidden">
 		if data.LoggedIn {
 			if data.IsStarred {
 				<button

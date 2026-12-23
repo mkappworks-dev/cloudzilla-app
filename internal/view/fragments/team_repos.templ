@@ -53,7 +53,7 @@ templ TeamRepos(data view.TeamReposFragData) {
 			</form>
 		}
 		if len(data.Grants) > 0 {
-			<ul class="divide-y divide-border border border-border rounded-md">
+			<ul class="divide-y divide-border border border-border bg-card rounded-md">
 				for _, g := range data.Grants {
 					<li class="px-4 py-3 flex items-center gap-3">
 						<div class="min-w-0 flex-1">

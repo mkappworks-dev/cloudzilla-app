@@ -16,8 +16,7 @@ extension: `/pr`, `/blob`, `/settings`.
 - `server.js` serves this folder and compiles `/assets/tailwind.css` on demand with the Tailwind v4 standalone CLI
   (`bin/tailwindcss`; a linked worktree falls back to the main checkout's, or set `TAILWIND=`). It rebuilds when any
   mock or `tailwind/input.css` changes.
-- `input.css` imports `tailwind/input.css`, so the tokens, `@theme` and custom utilities are the app's, not a copy. The
-  one exception is the block of proposed container colours at its end, which goes once `tailwind/input.css` has them.
+- `input.css` imports `tailwind/input.css`, so the tokens, `@theme` and custom utilities are the app's, not a copy.
 - `shell.js` renders the header, repo or account subnav, footer and theme toggle that `layout.templ` renders, and wires
   the dropdowns. Mount it with `<div id="cz-header" data-repo-tab="issues"></div>`; the options are in the file's header
   comment.

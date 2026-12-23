@@ -81,7 +81,7 @@ templ SigningKeysList(data view.SigningKeysFragData) {
 	{{ sshRemoved := removedSSHKeys(data.SSHKeys) }}
 	<div id="signing-keys-list">
 		if len(data.GPGKeys) == 0 && len(data.SSHKeys) == 0 {
-			<div class="bg-background border border-border rounded-lg p-8 text-center">
+			<div class="bg-card border border-border rounded-lg p-8 text-center">
 				<p class="text-muted-foreground">No signing keys yet.</p>
 				<p class="text-sm text-muted-foreground mt-2">Add a GPG key or an SSH key you sign commits with. Your signed commits then show as Verified.</p>
 			</div>
@@ -175,7 +175,7 @@ templ revokedBadge() {
 }
 
 templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
-	<div class="flex items-start gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-start gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("mt-1")
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
@@ -225,7 +225,7 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 }
 
 templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
-	<div class="flex items-center gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
@@ -252,7 +252,7 @@ templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
 }
 
 templ removedGPGKeyRow(k model.GPGKey) {
-	<div class="flex items-center gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<p class="text-[13.5px] font-medium">Key ID <span class="font-mono">{ k.KeyID }</span></p>
@@ -269,7 +269,7 @@ templ removedGPGKeyRow(k model.GPGKey) {
 }
 
 templ removedSSHKeyRow(k model.SSHSigningKey) {
-	<div class="flex items-center gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<p class="text-[13.5px] font-medium">{ k.Title }</p>

@@ -81,7 +81,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 						</div>
 					}
 					<article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
-						<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap text-[12.5px]">
+						<header class="px-4 py-2.5 border-b border-border flex items-center gap-2 flex-wrap text-[12.5px]">
 							@components.Avatar(data.Discussion.AuthorName, components.AvatarSizeSM, data.Discussion.AuthorName)
 							<strong class="text-foreground">{ data.Discussion.AuthorName }</strong>
 							<span class="text-muted-foreground">started the discussion</span>
@@ -93,7 +93,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 							</div>
 							if data.CanWrite {
 								<form id="desc-editor" class="hidden" hx-patch={ patchURL } hx-swap="none" hx-on::after:request="if(event.target===this&&ctx.response.status<400){location.reload();}">
-									<div class="rounded-md border border-border overflow-hidden">
+									<div class="rounded-md border border-input bg-field overflow-hidden">
 										@components.MarkdownEditor("desc-body", "body", data.Discussion.Body, "Edit the description…", 12)
 									</div>
 									<div class="flex justify-end gap-2 mt-2">
@@ -215,7 +215,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 								}
 							}
 							if data.CanWrite {
-								<div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-[13px] text-muted-foreground">
+								<div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground">
 									<span>Locking stops new replies until the discussion is unlocked.</span>
 									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 										"type":                 "button",

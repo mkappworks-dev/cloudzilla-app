@@ -131,7 +131,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 				Checks
 				if data.ChecksTotal > 0 {
 					if data.ChecksPassed >= data.ChecksTotal {
-						<span class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-success/10 text-success">✓ { strconv.Itoa(data.ChecksTotal) }</span>
+						<span class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-card text-success">✓ { strconv.Itoa(data.ChecksTotal) }</span>
 					} else {
 						<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(data.ChecksPassed) }/{ strconv.Itoa(data.ChecksTotal) }</span>
 					}

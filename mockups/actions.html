@@ -124,7 +124,7 @@
       </div>
     </div>
 
-    <div data-when="no-runner" data-needs="admin" class="bg-background border border-border rounded-lg p-6 text-center">
+    <div data-when="no-runner" data-needs="admin" class="bg-card border border-border rounded-lg p-6 text-center">
       <p class="text-muted-foreground">No runners registered.</p>
       <p class="text-sm text-muted-foreground mt-2">Register one in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, or add an instance runner under <a href="admin_runners.html" class="text-foreground underline underline-offset-2 hover:no-underline">Admin → Runners</a>.</p>
     </div>
@@ -133,7 +133,7 @@
       <ol id="run-rows" class="divide-y divide-border"></ol>
     </section>
 
-    <section data-when="statuses-empty" class="bg-background border border-border rounded-lg p-5 sm:p-8">
+    <section data-when="statuses-empty" class="bg-card border border-border rounded-lg p-5 sm:p-8">
       <p class="text-center text-muted-foreground">No commit statuses reported yet.</p>
       <p class="mt-2 text-center text-sm text-muted-foreground">External CI reports a status by posting it for a commit SHA with a personal access token:</p>
       <div class="mt-4 flex items-start gap-1 rounded-sm bg-muted p-1.5"><pre id="status-command" data-scroll-strip class="min-w-0 flex-1 overflow-x-auto p-1.5 text-xs text-foreground font-mono">curl -X POST \
@@ -158,13 +158,13 @@
       <p class="text-sm text-muted-foreground mt-2">Workflow Release · branch main · status Failed</p>
     </div>
 
-    <section data-when="no-runs" class="bg-background border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="actions-no-runs-title">
+    <section data-when="no-runs" class="bg-card border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="actions-no-runs-title">
       <h2 id="actions-no-runs-title" class="text-base font-semibold">No runs yet</h2>
       <p class="mt-2 text-sm text-muted-foreground">The workflows in <span class="font-mono">.cloudzilla/workflows/</span> run on the next push or pull request their <span class="font-mono">on:</span> matches. <span data-needs="writer">One with <span class="font-mono">workflow_dispatch</span> can start now from Run workflow.</span></p>
       <p class="mt-4 text-sm text-muted-foreground">Statuses that external CI posts show under the <a href="#" class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.</p>
     </section>
 
-    <section data-when="empty" class="bg-background border border-border rounded-lg p-5 sm:p-8" aria-labelledby="actions-empty-title">
+    <section data-when="empty" class="bg-card border border-border rounded-lg p-5 sm:p-8" aria-labelledby="actions-empty-title">
       <h2 id="actions-empty-title" class="text-center text-base font-semibold">No workflows in this repository yet</h2>
       <p class="mt-2 text-center text-sm text-muted-foreground">Add a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it.</p>
       <div class="mt-4 flex justify-center" data-needs="writer">

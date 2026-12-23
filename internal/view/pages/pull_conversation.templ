@@ -34,7 +34,7 @@ templ pullConversationBody(data view.PullDetailData) {
 				<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 					<h2 id="activity-heading" class="text-base font-medium">Activity</h2>
 					<div class="js-only flex flex-wrap items-center gap-2">
-						<div role="group" aria-label="Filter activity" class="flex items-center gap-1 rounded-md border border-border p-0.5">
+						<div role="group" aria-label="Filter activity" class="flex items-center gap-1 rounded-md border border-border bg-card p-0.5">
 							@activityFilterButton("all", "All", true)
 							@activityFilterButton("comment", "Comments", false)
 							@activityFilterButton("history", "History", false)

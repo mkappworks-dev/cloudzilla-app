@@ -21,7 +21,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 			</p>
 		}
 		if len(data.Members) > 0 {
-			<div class={ "divide-y divide-border border border-border rounded-md", templ.KV("bg-card", data.People) }>
+			<div class={ "divide-y divide-border border border-border bg-card rounded-md", templ.KV("bg-card", data.People) }>
 				for _, m := range data.Members {
 					@orgMemberRow(data, m)
 				}
@@ -29,7 +29,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 		} else if data.Filtered() {
 			@components.EmptyStateAction("No members match.", "Try another name or role.", "/"+data.OrgName+"?tab=people", "Clear search")
 		} else {
-			<div class="border border-border rounded-md px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
+			<div class="border border-border bg-card rounded-md px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
 		}
 	</div>
 	if data.People && data.Swap {

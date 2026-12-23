@@ -18,7 +18,7 @@ translating an older mock or snippet.
 | `--border-strong` | `--border-strong`                       | `border-border-strong`                                                                                 |
 | `--fg`            | `--foreground`                          | `text-foreground`                                                                                      |
 | `--fg-2`          | `--muted-foreground`                    | `text-muted-foreground`                                                                                |
-| `--fg-3`          | `--muted-foreground` at 70% opacity     | `text-muted-foreground/70`                                                                             |
+| `--fg-3`          | `--muted-foreground`                    | `text-muted-foreground`                                                                                |
 | `--focus`         | `--ring`                                | `focus-visible:outline-ring`                                                                           |
 | `--link`          | `--primary`                             | `text-primary`                                                                                         |
 | `--success`       | `--success`                             | `text-success`, `bg-success`                                                                           |
@@ -27,6 +27,8 @@ translating an older mock or snippet.
 | (solid button)    | `--success-fill`, `--destructive-fill`  | `bg-success-fill text-success-fill-foreground`, `bg-destructive-fill text-destructive-fill-foreground` |
 | (diff row)        | `--diff-add`, `--diff-del`              | `bg-diff-add`, `bg-diff-del`                                                                           |
 | (field border)    | `--input`                               | `border-input`                                                                                         |
+| (card edge)       | `--card-edge`                           | none: `border-border` picks it on an outermost `bg-card`                                               |
+| (field edge)      | `--field-edge`                          | none: `border-input` picks it on a field or `bg-field`                                                 |
 | (field surface)   | `--field`                               | `bg-field`                                                                                             |
 
 Primary action colour: green (`bg-success-fill`, `ButtonSuccess`) means merge and nothing else. Review controls (Review
@@ -38,7 +40,8 @@ touched.
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as
 text on dark surfaces and turn neon or salmon as a fill. Form fields use `bg-field` (white in light, a 4% white lift in
-dark, so a field reads the same on any surface) and `border-input`, which is stronger than `border-border` in dark.
+dark, so a field reads the same on any surface) and `border-input`, which reaches 3:1 there and stays lighter on an
+outlined button. Grey text is `text-muted-foreground` at full strength: `/60` and `/70` fall under 4.5:1.
 
 ## Utility classes
 
@@ -46,7 +49,7 @@ dark, so a field reads the same on any surface) and `border-input`, which is str
 | ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mono`                 | `font-mono`                         |                                                                                                                                                            |
 | `fg2`                  | `text-muted-foreground`             |                                                                                                                                                            |
-| `fg3`                  | `text-muted-foreground/70`          |                                                                                                                                                            |
+| `fg3`                  | `text-muted-foreground`             |                                                                                                                                                            |
 | `b` (border container) | `border-border`                     | combine with `border` Tailwind utility                                                                                                                     |
 | `bs` (stronger border) | `border-border-strong`              | requires the `--border-strong` token                                                                                                                       |
 | `surface`              | `bg-card`                           |                                                                                                                                                            |

@@ -107,8 +107,8 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 		if data.Editing {
 			<form id={ ReleaseEditFormID } hx-patch={ base } hx-target="#release-body-card" hx-swap="outerHTML" class="px-5 py-4" x-data="{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }">
 				<label for="release-body-textarea" class="sr-only">Release notes</label>
-				<div class="border border-border rounded-md bg-card overflow-hidden">
-					<header class="px-3 border-b border-border bg-background flex items-center gap-3">
+				<div class="border border-input rounded-md bg-field overflow-hidden">
+					<header class="px-3 border-b border-border flex items-center gap-3">
 						<div role="tablist" aria-label="Release notes editor mode" class="flex">
 							<button
 								type="button"

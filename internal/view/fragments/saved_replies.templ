@@ -9,7 +9,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 	<div id="saved-replies-list" class="space-y-2">
 		if len(data.Replies) > 0 {
 			for _, reply := range data.Replies {
-				<div class="border border-border rounded-md p-3" data-reply-id={ strconv.FormatInt(reply.ID, 10) }>
+				<div class="border border-border bg-card rounded-md p-3" data-reply-id={ strconv.FormatInt(reply.ID, 10) }>
 					<div class="flex items-start gap-3">
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
 						<div class="min-w-0 flex-1">

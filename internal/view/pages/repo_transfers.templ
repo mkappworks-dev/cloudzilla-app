@@ -88,7 +88,7 @@ templ repoTransferCard(t view.IncomingRepoTransfer) {
 				<p class="text-[13px] font-medium">These collaborators keep their access if you accept:</p>
 				<ul class="mt-1.5 flex flex-wrap gap-1.5">
 					for _, c := range t.Collaborators {
-						<li class="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px]">
+						<li class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-0.5 text-[12px]">
 							<span class="font-mono">{ "@" + c.Username }</span>
 							<span class="text-muted-foreground">{ string(c.Role) }</span>
 						</li>

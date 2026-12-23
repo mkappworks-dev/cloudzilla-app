@@ -290,7 +290,7 @@ func sortLink(label, href, dir string, attrs templ.Attributes) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var14 = []any{"shrink-0", templ.KV("text-muted-foreground/60", dir == "")}
+			var templ_7745c5c3_Var14 = []any{"shrink-0", templ.KV("text-muted-foreground", dir == "")}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var14...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

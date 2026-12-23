@@ -54,7 +54,7 @@ templ pushMirrorsSection(s view.PushMirrorSettings) {
 }
 
 templ pushMirrorRow(m view.PushMirrorRow, disabled bool) {
-	<div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4" data-push-mirror={ m.ID }>
+	<div class="rounded-md border border-border bg-card p-4 flex flex-wrap items-start justify-between gap-4" data-push-mirror={ m.ID }>
 		<div class="min-w-0 flex-1 space-y-1.5">
 			<p class="font-medium text-sm font-mono break-all text-foreground">{ m.RemoteLabel }</p>
 			<p class="text-xs text-muted-foreground">

@@ -129,7 +129,7 @@ func pullConversationBody(data view.PullDetailData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<section aria-labelledby=\"activity-heading\"><div class=\"mb-4 flex flex-wrap items-center justify-between gap-2\"><h2 id=\"activity-heading\" class=\"text-base font-medium\">Activity</h2><div class=\"js-only flex flex-wrap items-center gap-2\"><div role=\"group\" aria-label=\"Filter activity\" class=\"flex items-center gap-1 rounded-md border border-border p-0.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<section aria-labelledby=\"activity-heading\"><div class=\"mb-4 flex flex-wrap items-center justify-between gap-2\"><h2 id=\"activity-heading\" class=\"text-base font-medium\">Activity</h2><div class=\"js-only flex flex-wrap items-center gap-2\"><div role=\"group\" aria-label=\"Filter activity\" class=\"flex items-center gap-1 rounded-md border border-border bg-card p-0.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

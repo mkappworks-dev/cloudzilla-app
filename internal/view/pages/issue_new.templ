@@ -119,7 +119,7 @@ templ IssueNew(data view.IssueNewData) {
 					<div class="min-w-0 rounded-b-md border border-t-0 border-border bg-card px-6 pb-6 space-y-5 lg:col-start-1 lg:row-start-2">
 						<div class="space-y-1.5">
 							<label for="body" class="block text-sm font-medium">Description</label>
-							<div class="rounded-md border border-border bg-card overflow-hidden">
+							<div class="rounded-md border border-input bg-field overflow-hidden">
 								@components.MarkdownEditor("body", "body", data.Selected, "Describe the issue. Markdown supported.", 12)
 							</div>
 							<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
