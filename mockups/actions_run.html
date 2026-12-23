@@ -243,18 +243,20 @@
     'yaml-error': { wf: 'Deploy', crumb: '#152', title: 'ci: add a deploy workflow', trigger: 'Push by malith', branch: 'main', sha: '5be12f0', timing: '2 minutes ago', run: 'failure', label: 'Invalid workflow' },
   };
 
-  var STAGES = [['lint', 'vet'], ['test', 'integration-with-a-rather-long-job-name-for-truncation'], ['build']];
+  var STAGES = [['lint', 'vet'], ['test', 'integration'], ['build']];
+  // The Cancelled run carries a name long enough to test truncation and wrapping.
+  var LONG_NAME_STAGES = [['lint', 'vet'], ['test', 'integration-with-a-rather-long-job-name-for-truncation'], ['build']];
   var JOBS = {
-    queued: { lint: ['queued'], vet: ['queued'], test: ['queued'], 'integration-with-a-rather-long-job-name-for-truncation': ['queued'], build: ['queued'] },
-    running: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['running', '54s'], 'integration-with-a-rather-long-job-name-for-truncation': ['running', '40s'], build: ['queued'] },
-    failed: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '2m 41s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['skipped'] },
-    success: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '1m 22s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 04s'], build: ['success', '34s'] },
+    queued: { lint: ['queued'], vet: ['queued'], test: ['queued'], integration: ['queued'], build: ['queued'] },
+    running: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['running', '54s'], integration: ['running', '40s'], build: ['queued'] },
+    failed: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '2m 41s'], integration: ['success', '1m 10s'], build: ['skipped'] },
+    success: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '1m 22s'], integration: ['success', '1m 04s'], build: ['success', '34s'] },
     cancelled: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['cancelled', '18s'], 'integration-with-a-rather-long-job-name-for-truncation': ['cancelled', '16s'], build: ['skipped'] },
-    waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], 'integration-with-a-rather-long-job-name-for-truncation': ['waiting'], build: ['waiting'] },
-    'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['queued'] },
-    'runner-lost': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '5m 12s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['skipped'] },
-    'no-log': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '1m 00s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['skipped'] },
-    truncated: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '9m 02s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 04s'], build: ['success', '34s'] },
+    waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], integration: ['waiting'], build: ['waiting'] },
+    'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], integration: ['success', '1m 10s'], build: ['queued'] },
+    'runner-lost': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '5m 12s'], integration: ['success', '1m 10s'], build: ['skipped'] },
+    'no-log': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '1m 00s'], integration: ['success', '1m 10s'], build: ['skipped'] },
+    truncated: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '9m 02s'], integration: ['success', '1m 04s'], build: ['success', '34s'] },
   };
 
   // Each log line: [timestamp, html]. Colours are token classes standing in for ANSI SGR codes.
@@ -311,7 +313,7 @@
   ];
 
   function stepsFor(job, st, sha) {
-    var run = job === 'test' ? 'go test ./...' : job === 'lint' ? 'golangci-lint run' : job === 'vet' ? 'go vet ./...' : job === 'integration-with-a-rather-long-job-name-for-truncation' ? 'make migrate-check' : 'make build';
+    var run = job === 'test' ? 'go test ./...' : job === 'lint' ? 'golangci-lint run' : job === 'vet' ? 'go vet ./...' : job.indexOf('integration') === 0 ? 'make migrate-check' : 'make build';
     var main = job === 'test' && state === 'runner-lost' ? LIVE.concat([LOST]) :
       job === 'test' && state === 'truncated' ? [LIVE[0], MASKED].concat(Array.from({ length: 8 }, function (_, n) { return ['10:02:' + (22 + n) + '.000', C.txt('soak iteration ' + (n + 1) + ': delivered 10000 webhooks, 0 failed')]; }), [TRUNC]) :
       job === 'test' ? (st === 'failure' ? TEST_FAIL : st === 'running' ? LIVE : TEST_OK) : [['10:02:20.001', C.cmd('$ ' + run)], ['10:02:31.000', C.ok('done')]];
@@ -329,8 +331,8 @@
   var approved = false, state = 'failed', job = 'test', showTs = false, query = '', liveTimer = null;
 
   function renderGraph() {
-    var j = JOBS[state];
-    document.querySelector('[data-f=graph]').innerHTML = STAGES.map(function (stage, i) {
+    var j = JOBS[state], stages = state === 'cancelled' ? LONG_NAME_STAGES : STAGES;
+    document.querySelector('[data-f=graph]').innerHTML = stages.map(function (stage, i) {
       var col = '<li class="flex flex-col gap-2 lg:flex-1 min-w-0 lg:min-w-44 lg:max-w-lg">' + stage.map(function (name) {
         var s = j[name], on = name === job;
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
@@ -339,7 +341,7 @@
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
           (s[1] ? '<span class="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
-      var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 self-center text-muted-foreground"><svg class="size-3 sm:size-4 max-lg:rotate-90" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
+      var arrow = i < stages.length - 1 ? '<li aria-hidden="true" class="shrink-0 self-center text-muted-foreground"><svg class="size-3 sm:size-4 max-lg:rotate-90" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
       return col + arrow;
     }).join('');
   }
@@ -410,7 +412,7 @@
     } else if (s[0] === 'queued' && (state === 'queued' || state === 'waiting')) {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">Waiting for a runner.</p><p class="text-sm text-muted-foreground mt-2">2 runs are ahead of this one. The page updates when it starts.</p></div>';
     } else if (s[0] === 'queued' || s[0] === 'skipped') {
-      body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">integration-with-a-rather-long-job-name-for-truncation</span>.</p></div>';
+      body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">integration</span>.</p></div>';
     } else if (state === 'no-log' && s[0] === 'failure') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Use “Re-run failed jobs” to capture its log, or check that a runner is online.</p></div>';
     } else {
