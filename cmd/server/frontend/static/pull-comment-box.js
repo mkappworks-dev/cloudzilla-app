@@ -18,12 +18,6 @@
     button.querySelector('[data-comment-draft]').hidden = !waiting;
   }
 
-  function fail(message) {
-    var slot = el('comment-error');
-    slot.textContent = message;
-    slot.hidden = !message;
-  }
-
   function added(form) {
     form.reset();
     el('comment-panel').close();
@@ -46,19 +40,6 @@
     return form && form.id === 'pr-comment-form' && form.isConnected ? form : null;
   }
 
-  // Captured, because the layout shows a failed request as a toast, which the bottom sheet's backdrop would cover.
-  document.addEventListener('htmx:after:request', function (e) {
-    if (!ownForm(e) || e.detail.ctx.response.status < 400) return;
-    var message = '';
-    try { message = JSON.parse(e.detail.ctx.text).error; } catch (err) {}
-    fail(message || 'Your comment wasn’t posted (HTTP ' + e.detail.ctx.response.status + ').');
-    if (el('comment-panel').open) e.preventDefault();
-  }, true);
-  document.addEventListener('htmx:error', function (e) {
-    if (!ownForm(e) || e.detail.ctx.response) return;
-    fail('Your comment wasn’t posted. Check your connection and try again.');
-    if (el('comment-panel').open) e.stopPropagation();
-  }, true);
   // Not captured, so that markdown-drafts.js, which clears the draft, reads the same form.
   document.addEventListener('htmx:after:request', function (e) {
     var form = ownForm(e);
@@ -71,9 +52,7 @@
   });
 
   document.addEventListener('input', function (e) {
-    if (e.target.id !== 'pr-comment-body') return;
-    fail('');
-    label();
+    if (e.target.id === 'pr-comment-body') label();
   });
   document.addEventListener('keydown', function (e) {
     if (e.target.id !== 'pr-comment-body' || e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;

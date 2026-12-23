@@ -86,6 +86,34 @@
     panel.dispatchEvent(new CustomEvent('popdown:close', { bubbles: true }));
   }, true);
 
+  function fail(box, message) {
+    var slot = box.querySelector('[data-popdown-error]');
+    if (slot) { slot.textContent = message; slot.hidden = !message; }
+    return !!slot && box.open;
+  }
+  function boxOf(e) {
+    var source = e.detail && e.detail.ctx && e.detail.ctx.sourceElement;
+    var box = source && source.closest('dialog');
+    return box && document.querySelector('[data-popdown-open="' + box.id + '"]') ? box : null;
+  }
+  // Captured, because the layout shows a failed request as a toast, which the bottom sheet's backdrop would cover.
+  document.addEventListener('htmx:after:request', function (e) {
+    var box = boxOf(e), ctx = e.detail && e.detail.ctx;
+    if (!box || ctx.response.status < 400) return;
+    var message = '';
+    try { message = JSON.parse(ctx.text).error; } catch (err) {}
+    if (fail(box, message || 'That didn’t work (HTTP ' + ctx.response.status + '). Try again.')) e.preventDefault();
+  }, true);
+  document.addEventListener('htmx:error', function (e) {
+    var box = boxOf(e);
+    if (!box || e.detail.ctx.response) return;
+    if (fail(box, 'That didn’t reach the server. Check your connection and try again.')) e.stopPropagation();
+  }, true);
+  document.addEventListener('input', function (e) {
+    var box = e.target.closest('dialog');
+    if (box) fail(box, '');
+  });
+
   window.addEventListener('resize', function () { if (opened()) place(); });
   // Choosing the side again would make the box jump over its button while the page scrolls.
   window.addEventListener('scroll', function () { if (opened()) place(true); }, { passive: true });

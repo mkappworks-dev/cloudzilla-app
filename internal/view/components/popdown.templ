@@ -15,3 +15,8 @@ templ Popdown(id, width string) {
 func PopdownOpener(id string) templ.Attributes {
 	return templ.Attributes{"type": "button", "data-popdown-open": id, "aria-haspopup": "dialog", "aria-expanded": "false", "aria-controls": id}
 }
+
+// PopdownError is where popdown.js puts a failed request's message; the bottom sheet's backdrop would cover a toast.
+templ PopdownError(class string) {
+	<p data-popdown-error role="alert" hidden class={ "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive wrap-anywhere", class }></p>
+}

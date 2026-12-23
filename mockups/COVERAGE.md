@@ -221,8 +221,8 @@ Mocks show the happy path. These real states are not drawn:
   dot in the file tree are blue, like the "1 changed" tag.
 - **Review changes.** The box opens under the button that was clicked, on Overview and Files changed, and scrolls inside
   when there is little room below; it goes above the button only when that has more. Below `lg` it is a bottom sheet. A
-  click outside, Escape, Cancel or the button closes it and keeps what was typed. The app opens a dialog in the middle
-  of the page. `popdown.js` places this box and the Add comment one.
+  click outside, Escape, Cancel or the button closes it and keeps what was typed. `popdown.js` places this box and the
+  Add comment one.
 - **Pending review.** Both new-comment and reply forms offer "Start a review" and "Add single comment"
   (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
   reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or

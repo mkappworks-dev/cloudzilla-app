@@ -217,5 +217,6 @@ A list that filters, acts per row and selects many follows [list-pattern](./list
 `components.Popdown(id, width)` is a dialog that `popdown.js` opens under the button carrying
 `components.PopdownOpener(id)`, or above it when there is little room below and more above. Below `lg` it is a modal
 bottom sheet. The side is picked on opening and kept while the page scrolls. Escape, a click outside,
-`[data-popdown-close]` and the button close it and keep what was typed. It fires `popdown:open` and `popdown:close`.
-Show a failed request inside the box: the sheet's backdrop covers toasts.
+`[data-popdown-close]` and the button close it and keep what was typed. It fires `popdown:open` and `popdown:close`. A
+failed request from inside the box shows its error in `components.PopdownError`, because the sheet's backdrop would
+cover a toast.

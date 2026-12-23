@@ -21,29 +21,27 @@ func ReviewButtonLabel(pending int) string {
 	return "Review changes"
 }
 
-const ReviewDialogOpenScript = "document.getElementById('review-dialog').showModal()"
-
-// The form wraps only the body, so DialogClose's own form isn't nested in it; the footer submit reaches it by id.
+// The form wraps only the body, so that it isn't around the fixed header and footer; the submit reaches it by id.
 // Cancelling invalid suppresses the browser's bubble, which would cover the inline rule; the submit is still blocked.
 templ ReviewDialog(d ReviewDialogData) {
-	@Dialog("review-dialog") {
-		@DialogHeader() {
-			@DialogTitle("review-dialog") {
+	@Popdown("review-dialog", "w-[30rem] scroll-py-20") {
+		<div class="sticky top-0 z-10 bg-card flex flex-col gap-1 px-4 py-3 border-b border-border">
+			<h2 id="review-dialog-title" class="text-base font-semibold leading-tight">
 				if d.PendingCount > 0 {
 					Finish your review
 				} else {
 					Review changes
 				}
-			}
-			@DialogDescription() {
+			</h2>
+			<p class="text-[13px] text-muted-foreground leading-snug">
 				if d.PendingCount > 0 {
 					Your <strong class="text-foreground">{ strconv.Itoa(d.PendingCount) } pending { pendingNoun(d.PendingCount) }</strong> { pendingBe(d.PendingCount) } published with this verdict on
 					<strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
 				} else {
 					Add a summary and choose a verdict for <strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
 				}
-			}
-		}
+			</p>
+		</div>
 		<form
 			id="review-form"
 			x-data={ "{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + ", rejected: false }" }
@@ -57,7 +55,7 @@ templ ReviewDialog(d ReviewDialogData) {
 			if d.HeadSHA != "" {
 				<input type="hidden" name="head_sha" value={ d.HeadSHA }/>
 			}
-			@DialogBody() {
+			<div class="p-4 text-sm">
 				@MarkdownEditorCompact("review-body", "body", "", "Leave a summary — Markdown supported", 4, templ.Attributes{
 					":required":        "state === 'changes_requested' || (state === 'commented' && pending === 0)",
 					":aria-invalid":    "rejected ? 'true' : null",
@@ -88,9 +86,10 @@ templ ReviewDialog(d ReviewDialogData) {
 						</p>
 					}
 				</div>
-			}
+			</div>
 		</form>
-		@DialogFooter() {
+		<div class="sticky bottom-0 z-10 bg-card flex flex-wrap items-center justify-end gap-2 px-4 py-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border">
+			@PopdownError("w-full")
 			if d.PendingCount > 0 {
 				<button
 					type="button"
@@ -108,13 +107,13 @@ templ ReviewDialog(d ReviewDialogData) {
 					<span class="hidden sm:inline">Discard pending review…</span>
 				</button>
 			}
-			@DialogClose() {
+			@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "data-popdown-close": true}) {
 				Cancel
 			}
 			@Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "review-form"}) {
 				Submit review
 			}
-		}
+		</div>
 	}
 }
 
@@ -157,7 +156,7 @@ templ ReviewCount(n int) {
 }
 
 templ ReviewButton(variant ButtonVariant, size ButtonSize) {
-	@Button(variant, size, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall(ReviewDialogOpenScript)}) {
+	@Button(variant, size, PopdownOpener("review-dialog")) {
 		{ children... }
 	}
 }
