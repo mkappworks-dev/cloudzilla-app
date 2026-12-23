@@ -220,7 +220,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	})
 
 	if formPost {
-		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/"+strconv.Itoa(pull.Number)+"#comment-"+strconv.FormatInt(comment.ID, 10), http.StatusSeeOther)
+		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/"+strconv.Itoa(pull.Number)+"/conversation#comment-"+strconv.FormatInt(comment.ID, 10), http.StatusSeeOther)
 		return
 	}
 	if hxRequest {

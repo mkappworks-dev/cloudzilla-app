@@ -46,15 +46,8 @@ func issueMetaSummary(data view.IssueDetailData) string {
 }
 
 func pullMetaSummary(data view.PullDetailData) string {
-	var reviewers []string
-	for _, r := range reviewersList(data.Reviews) {
-		reviewers = append(reviewers, r.AuthorName)
-	}
-	for _, t := range data.TeamRequests {
-		reviewers = append(reviewers, data.Owner+"/"+t.Slug)
-	}
 	groups := []components.MetaGroup{
-		{Value: components.MetaNames(reviewers), Empty: "No reviewers"},
+		{Value: components.MetaNames(reviewerNames(data)), Empty: "No reviewers"},
 		{Value: components.MetaNames(userNames(data.Assignees)), Empty: "No assignees"},
 		{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"},
 		milestoneSummary(data.Milestone),
@@ -67,4 +60,22 @@ func pullMetaSummary(data view.PullDetailData) string {
 
 func discussionMetaSummary(data view.DiscussionDetailData) string {
 	return components.MetaSummary(components.MetaGroup{Value: data.Category.Name}, components.MetaGroup{Value: components.MetaNames(labelNames(data.Labels)), Empty: "No labels"})
+}
+
+func conversationMetaSummary(data view.PullDetailData) string {
+	return components.MetaSummary(
+		components.MetaGroup{Value: components.MetaNames(reviewerNames(data)), Empty: "No reviewers"},
+		components.MetaGroup{Value: components.Count(len(data.Participants), "participant", "participants")},
+	)
+}
+
+func reviewerNames(data view.PullDetailData) []string {
+	var reviewers []string
+	for _, r := range reviewersList(data.Reviews) {
+		reviewers = append(reviewers, r.AuthorName)
+	}
+	for _, t := range data.TeamRequests {
+		reviewers = append(reviewers, data.Owner+"/"+t.Slug)
+	}
+	return reviewers
 }

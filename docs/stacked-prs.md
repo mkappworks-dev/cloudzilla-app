@@ -103,9 +103,10 @@ those in a later commit shows up only when that commit is reached.
 
 ## Merge box
 
-It lists the members that would merge, lowest first, each with its own blockers (`mergeStackRow`), and a conflict with
-the landing branch is shown on the lowest member that has it. A `409` or `422` from the Restack button re-renders the
-box with status 200, because htmx doesn't swap a 4xx.
+Its Stack section is a numbered rail of the members that would merge, lowest first, with this one highlighted and a
+"stays open" line for those above. Each row has its own blockers (`mergeStackRow`), and a conflict with the landing
+branch is shown on the lowest member that has it. A `409` or `422` from the Restack button re-renders the box with
+status 200, because htmx doesn't swap a 4xx.
 
 ## Approvals
 
@@ -142,8 +143,8 @@ and [webhook actions](./webhooks.md#pull_request-stack-actions).
 
 ## Pages
 
-The Conversation tab has a Stack section at the top of the sidebar, the other tabs a strip under the title, and the
-lists a "2/3" chip (`internal/view/components/stack.templ`, `merge_stack.templ`). All of it is absent outside a Stack.
+Overview has a Stack section at the top of the sidebar, the other tabs a strip under the title, and the lists a "2/3"
+chip (`internal/view/components/stack.templ`, `merge_stack.templ`). All of it is absent outside a Stack.
 
 ## `cz stack`
 

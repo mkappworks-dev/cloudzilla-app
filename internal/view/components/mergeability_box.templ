@@ -170,112 +170,8 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 			</div>
 		</header>
 		if !d.Unavailable {
-			@mergeStackRows(d.Stack)
-			<ul class="divide-y divide-border text-[13px]">
-				if d.NeedsRestack {
-					@needsRestackRow(d)
-				} else if d.Stack.Behind != nil {
-					@stackBehindRow(d, *d.Stack.Behind)
-				} else {
-				<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
-					if d.Behind == 0 {
-						@mergeRowIcon(true)
-						<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
-					} else {
-						@mergeNoteIcon()
-						<span class={ "flex-1", mergeRowTextWithAction } data-merge-note="behind">
-							{ aheadBehindDescription(d.Ahead, d.Behind) } · { behindAdvice(d) }
-							if d.CanUpdateBranch {
-								<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
-							}
-						</span>
-						if d.CanUpdateBranch {
-							<button
-								type="button"
-								hx-post={ d.PatchURL + "/update-branch" }
-								hx-swap="none"
-								hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
-								class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }
-							>
-								Update branch
-							</button>
-						}
-					}
-				</li>
-				}
-				if d.NoChecks {
-					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="no-checks">
-						@mergeNoteIcon()
-						<span class="flex-1">No checks configured for this repository</span>
-					</li>
-				}
-				if d.RequiredChecks > 0 {
-					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeRowIcon(d.PassingChecks >= d.RequiredChecks)
-						<span class="flex-1">{ checksDescription(d.PassingChecks, d.RequiredChecks) }</span>
-					</li>
-				}
-				if d.OtherChecks.Total > 0 {
-					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks">
-						if d.OtherChecks.Passed == d.OtherChecks.Total {
-							@mergeRowIcon(true)
-						} else {
-							@mergeNoteIcon()
-						}
-						<span class="flex-1">
-							<a href={ templ.SafeURL(d.ChecksURL) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
-							· Not required to merge
-						</span>
-					</li>
-				}
-				if d.RequiredReviews > 0 {
-					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeRowIcon(d.ApprovedReviews >= d.RequiredReviews)
-						<span class="flex-1">{ reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) }</span>
-					</li>
-				}
-				for _, b := range d.RuleBlocks {
-					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeBlockIcon()
-						<span class="flex-1">{ b.Label }</span>
-					</li>
-				}
-				if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
-					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="unresolved-threads">
-						<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-						<span class="flex-1">
-							<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
-							{ " · Resolving them is optional" }
-						</span>
-					</li>
-				}
-				if d.ChangesRequested && len(d.Blockers) == 0 {
-					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeBlockIcon()
-						<span class="flex-1">A reviewer requested changes</span>
-					</li>
-				}
-				for _, b := range d.Blockers {
-					<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
-						@mergeBlockIcon()
-						<span class={ "flex-1", mergeRowTextWithAction }>Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
-						if d.CanManage {
-							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }>Dismiss review</button>
-						}
-					</li>
-				}
-				if !d.NeedsRestack {
-					<li class="px-5 py-3 flex items-center gap-3">
-						if d.HasConflicts {
-							@mergeBlockIcon()
-							<span class="flex-1">This branch has conflicts with <span class="font-mono">{ conflictBase(d) }</span></span>
-						} else {
-							@mergeRowIcon(true)
-							<span class="flex-1">This branch has no conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
-						}
-					</li>
-				}
-			</ul>
+			@mergeStackSection(d.Stack)
+			@mergeRequirements(d, st)
 		}
 		if st == mergeConflicts || st == mergeDraft && d.HasConflicts {
 			if d.Stack.aboveBottom() {
@@ -371,6 +267,192 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 	</section>
 }
 
+// Rows that pass fold into one line, so what blocks the merge isn't lost among them; a lone one reads better as itself.
+templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
+	{{ met := metRequirements(d) }}
+	if d.Stack.shown() && len(d.Stack.Rows) > 0 {
+		<h4 class="px-5 pt-4 pb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">{ fmt.Sprintf("Requirements for #%d", d.Stack.own()) }</h4>
+	}
+	<ul class="divide-y divide-border text-[13px]">
+		if d.NeedsRestack {
+			@needsRestackRow(d)
+		} else if d.Stack.Behind != nil {
+			@stackBehindRow(d, *d.Stack.Behind)
+		} else if d.Behind > 0 {
+			<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
+				@mergeNoteIcon()
+				<span class={ "flex-1", mergeRowTextWithAction } data-merge-note="behind">
+					{ aheadBehindDescription(d.Ahead, d.Behind) } · { behindAdvice(d) }
+					if d.CanUpdateBranch {
+						<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
+					}
+				</span>
+				if d.CanUpdateBranch {
+					<button
+						type="button"
+						hx-post={ d.PatchURL + "/update-branch" }
+						hx-swap="none"
+						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
+						class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }
+					>
+						Update branch
+					</button>
+				}
+			</li>
+		}
+		if d.NoChecks {
+			<li class="px-5 py-3 flex items-center gap-3" data-merge-note="no-checks">
+				@mergeNoteIcon()
+				<span class="flex-1">No checks configured for this repository</span>
+			</li>
+		}
+		if d.PassingChecks < d.RequiredChecks {
+			<li class="px-5 py-3 flex items-center gap-3">
+				@mergeRowIcon(false)
+				<span class="flex-1">{ checksDescription(d.PassingChecks, d.RequiredChecks) }</span>
+			</li>
+		}
+		if d.OtherChecks.Passed < d.OtherChecks.Total {
+			@otherChecksRow(d)
+		}
+		if d.ApprovedReviews < d.RequiredReviews {
+			<li class="px-5 py-3 flex items-center gap-3">
+				@mergeRowIcon(false)
+				<span class="flex-1">{ reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) }</span>
+			</li>
+		}
+		for _, b := range d.RuleBlocks {
+			<li class="px-5 py-3 flex items-center gap-3">
+				@mergeBlockIcon()
+				<span class="flex-1">{ b.Label }</span>
+			</li>
+		}
+		if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
+			<li class="px-5 py-3 flex items-center gap-3" data-merge-note="unresolved-threads">
+				<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+				<span class="flex-1">
+					<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
+					{ " · Resolving them is optional" }
+				</span>
+			</li>
+		}
+		if d.ChangesRequested && len(d.Blockers) == 0 {
+			<li class="px-5 py-3 flex items-center gap-3">
+				@mergeBlockIcon()
+				<span class="flex-1">A reviewer requested changes</span>
+			</li>
+		}
+		for _, b := range d.Blockers {
+			<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
+				@mergeBlockIcon()
+				<span class={ "flex-1", mergeRowTextWithAction }>Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
+				if d.CanManage {
+					<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }>Dismiss review</button>
+				}
+			</li>
+		}
+		if d.HasConflicts && !d.NeedsRestack {
+			<li class="px-5 py-3 flex items-center gap-3">
+				@mergeBlockIcon()
+				<span class="flex-1">This branch has conflicts with <span class="font-mono">{ conflictBase(d) }</span></span>
+			</li>
+		}
+		if met == 1 {
+			@metRequirementRows(d)
+		} else if met > 1 {
+			<li>
+				<details class="group/met">
+					<summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+						@mergeRowIcon(true)
+						<span class="flex-1">{ metRequirementsLabel(met, st) }</span>
+						<svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+					</summary>
+					<ul class="divide-y divide-border border-t border-border bg-muted/30">
+						@metRequirementRows(d)
+					</ul>
+				</details>
+			</li>
+		}
+	</ul>
+}
+
+templ metRequirementRows(d MergeabilityBoxData) {
+	if d.upToDateWithBase() {
+		<li class="px-5 py-3 flex items-center gap-3">
+			@mergeRowIcon(true)
+			<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
+		</li>
+	}
+	if d.requiredChecksPass() {
+		<li class="px-5 py-3 flex items-center gap-3">
+			@mergeRowIcon(true)
+			<span class="flex-1">{ checksDescription(d.PassingChecks, d.RequiredChecks) }</span>
+		</li>
+	}
+	if d.OtherChecks.Total > 0 && d.OtherChecks.Passed == d.OtherChecks.Total {
+		@otherChecksRow(d)
+	}
+	if d.requiredReviewsMet() {
+		<li class="px-5 py-3 flex items-center gap-3">
+			@mergeRowIcon(true)
+			<span class="flex-1">{ reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) }</span>
+		</li>
+	}
+	if d.noConflicts() {
+		<li class="px-5 py-3 flex items-center gap-3">
+			@mergeRowIcon(true)
+			<span class="flex-1">This branch has no conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
+		</li>
+	}
+}
+
+templ otherChecksRow(d MergeabilityBoxData) {
+	<li class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks">
+		if d.OtherChecks.Passed == d.OtherChecks.Total {
+			@mergeRowIcon(true)
+		} else {
+			@mergeNoteIcon()
+		}
+		<span class="flex-1">
+			<a href={ templ.SafeURL(d.ChecksURL) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
+			· Not required to merge
+		</span>
+	</li>
+}
+
+func (d MergeabilityBoxData) upToDateWithBase() bool {
+	return !d.NeedsRestack && d.Stack.Behind == nil && d.Behind == 0
+}
+
+func (d MergeabilityBoxData) requiredChecksPass() bool {
+	return d.RequiredChecks > 0 && d.PassingChecks >= d.RequiredChecks
+}
+
+func (d MergeabilityBoxData) requiredReviewsMet() bool {
+	return d.RequiredReviews > 0 && d.ApprovedReviews >= d.RequiredReviews
+}
+
+func (d MergeabilityBoxData) noConflicts() bool { return !d.NeedsRestack && !d.HasConflicts }
+
+// metRequirements leaves out checks that aren't required: they fold with the rest but were never a requirement.
+func metRequirements(d MergeabilityBoxData) int {
+	n := 0
+	for _, met := range []bool{d.upToDateWithBase(), d.requiredChecksPass(), d.requiredReviewsMet(), d.noConflicts()} {
+		if met {
+			n++
+		}
+	}
+	return n
+}
+
+func metRequirementsLabel(n int, st mergeState) string {
+	label := strconv.Itoa(n) + " requirements met"
+	if st == mergeReady || st == mergeWaitingMaintainer {
+		return "All " + label
+	}
+	return label
+}
+
 // The command steps stay under the resolver button: they are the way out for any conflict the page can't express.
 templ conflictGuidance(d MergeabilityBoxData) {
 	<div class="px-5 py-4 border-t border-border flex flex-col gap-2.5">
@@ -386,33 +468,40 @@ templ conflictGuidance(d MergeabilityBoxData) {
 		} else if d.ResolveNote != "" {
 			<p class="text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
 		}
-		<h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
-		<ol class="flex flex-col gap-3">
-			@conflictStep(1) {
-				@CommandCard("conflict-merge-commands", "Merge "+mergeBase(d)+" into "+d.HeadBranch, "Copy merge commands", conflictMergeCommands(d))
-			}
-			@conflictStep(2) {
-				<p class="text-[12px] font-medium">Fix the conflicted files</p>
-				<p class="text-[12px] text-muted-foreground">Edit each file to keep the changes you want and remove the conflict markers.</p>
-				if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
-					<div class="flex flex-col gap-1">
-						<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
-						<ul class="text-[12px] font-mono flex flex-col gap-0.5">
-							for _, p := range shown {
-								<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
-							}
-						</ul>
-						if more > 0 {
-							<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
-						}
-					</div>
+		if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
+			<div class="flex flex-col gap-1">
+				<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
+				<ul class="text-[12px] font-mono flex flex-col gap-0.5">
+					for _, p := range shown {
+						<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
+					}
+				</ul>
+				if more > 0 {
+					<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
 				}
-			}
-			@conflictStep(3) {
-				@CommandCard("conflict-push-commands", "Commit the merge and push", "Copy commit and push commands", conflictPushCommands(d))
-				<p class="text-[12px] text-muted-foreground">If this page doesn't update after the push, check again.</p>
-			}
-		</ol>
+			</div>
+		}
+		<details open?={ !d.CanResolveConflicts } class="group/local rounded-md border border-border">
+			<summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium [&::-webkit-details-marker]:hidden hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+				<span class="flex-1">Resolve on your machine</span>
+				<svg class="shrink-0 text-muted-foreground transition-transform group-open/local:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+			</summary>
+			<div class="border-t border-border p-3">
+				<ol class="flex flex-col gap-3">
+					@conflictStep(1) {
+						@CommandCard("conflict-merge-commands", "Merge "+mergeBase(d)+" into "+d.HeadBranch, "Copy merge commands", conflictMergeCommands(d))
+					}
+					@conflictStep(2) {
+						<p class="text-[12px] font-medium">Fix the conflicted files</p>
+						<p class="text-[12px] text-muted-foreground">Edit each file to keep the changes you want and remove the conflict markers.</p>
+					}
+					@conflictStep(3) {
+						@CommandCard("conflict-push-commands", "Commit the merge and push", "Copy commit and push commands", conflictPushCommands(d))
+						<p class="text-[12px] text-muted-foreground">If this page doesn't update after the push, check again.</p>
+					}
+				</ol>
+			</div>
+		</details>
 		<div>
 			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>

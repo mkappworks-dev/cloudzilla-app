@@ -398,7 +398,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   content: ''; position: absolute; left: 19px; top: 0; bottom: -16px;
   width: 2px; background: hsl(var(--border));
 }
-.cz-timeline > li:last-child::before { display: none; }
+.cz-timeline > li:not(:has(~ li:not([hidden], .hidden)))::before { display: none; }
 .cz-timeline-icon {
   position: absolute; left: 8px; top: 4px;
   height: 24px; width: 24px;

@@ -59,14 +59,10 @@ func TestPullChrome_BlockerStripShowsOnEveryTab(t *testing.T) {
 		Pull:     &model.PullRequest{Number: 4, Title: "T", State: model.PRStateOpen, BaseBranch: "main", HeadBranch: "feat"},
 		Blockers: []components.Blocker{{Kind: components.BlockerConflicts, Label: "Merge conflicts", Href: "#merge-box"}},
 	}
-	d.Active = "conversation"
-	out := renderChrome(t, d)
-	if !strings.Contains(out, `aria-label="Merge blockers"`) || !strings.Contains(out, ">Jump to merge box<") {
-		t.Errorf("the conversation tab shows the strip so the header keeps its height, with a link down: %s", out)
-	}
-	d.Active = "files"
-	out = renderChrome(t, d)
-	if !strings.Contains(out, `aria-label="Merge blockers"`) || strings.Contains(out, "Jump to merge box") {
-		t.Errorf("other tabs keep the strip, and their blocker links already lead to the merge box")
+	for _, tab := range []string{"overview", "conversation", "commits", "checks", "files"} {
+		d.Active = tab
+		if !strings.Contains(renderChrome(t, d), `aria-label="Merge blockers"`) {
+			t.Errorf("the %s tab lacks the blocker strip", tab)
+		}
 	}
 }

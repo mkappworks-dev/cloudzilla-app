@@ -403,6 +403,7 @@ type UnresolvedThreadItem struct {
 	Author     string
 	CanResolve bool
 	Comments   []RenderedLineComment
+	Snippet    []service.SnippetLine
 }
 
 // Must match the rule the resolve endpoint applies: the thread's starter, the pull request's author and writers.

@@ -122,7 +122,7 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 	}
 	kind, subjectURL := model.ThreadKindIssue, fmt.Sprintf("/%s/%s/issues/%d", repo.OwnerName, repo.Name, subjectNumber)
 	if c.IssueID == nil {
-		kind, subjectURL = model.ThreadKindPull, fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, subjectNumber)
+		kind, subjectURL = model.ThreadKindPull, fmt.Sprintf("/%s/%s/pulls/%d/conversation", repo.OwnerName, repo.Name, subjectNumber)
 	}
 	title := s.subjectTitle(ctx, c)
 	seen := map[int64]bool{actorID: true}

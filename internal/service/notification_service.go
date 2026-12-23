@@ -309,7 +309,7 @@ func (s *NotificationService) NotifyPRComment(ctx context.Context, repo model.Re
 		RepoName:     repo.Name,
 		OwnerName:    repo.OwnerName,
 		SubjectID:    int64(pr.Number),
-		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pr.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d/conversation", repo.OwnerName, repo.Name, pr.Number),
 		SubjectTitle: pr.Title,
 	}
 	s.notifyThread(ctx, &repo, n, model.ThreadKindPull, pr.AuthorID, true)
@@ -343,7 +343,7 @@ func (s *NotificationService) NotifyPRReview(ctx context.Context, repo model.Rep
 		RepoName:     repo.Name,
 		OwnerName:    repo.OwnerName,
 		SubjectID:    int64(pr.Number),
-		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pr.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d/conversation", repo.OwnerName, repo.Name, pr.Number),
 		SubjectTitle: pr.Title,
 	}
 	s.notifyThread(ctx, &repo, n, model.ThreadKindPull, pr.AuthorID, true)

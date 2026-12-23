@@ -273,7 +273,11 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 }
 
 templ ThreadCommentText(c view.RenderedLineComment) {
-	<li class="min-w-0">
+	<li class="flex items-start gap-2">
+		<span class="mt-0.5 flex shrink-0">
+			@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
+		</span>
+		<div class="min-w-0 flex-1">
 		<p class="flex flex-wrap items-center gap-x-2 text-xs">
 			<a href={ templ.SafeURL("/" + c.AuthorName) } class="font-semibold text-foreground hover:underline">{ c.AuthorName }</a>
 			<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
@@ -290,6 +294,7 @@ templ ThreadCommentText(c view.RenderedLineComment) {
 			</p>
 			@suggestionDiff(c)
 		}
+		</div>
 	</li>
 }
 

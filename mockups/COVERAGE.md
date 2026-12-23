@@ -90,23 +90,38 @@ Mocks show the happy path. These real states are not drawn:
   line was changed or removed) renders collapsed above its file's first hunk with an "Outdated" pill and its line, in
   `docs/api-reference.md`; Show expands it, and it isn't counted in the demo's unresolved total. A thread whose line is
   in no hunk looks the same without the pill, and one on a file no longer in the diff sits above the first file.
-- **Reviews on the Conversation tab.** In `pr.html` the review-bot "Changes requested" entry lists the threads it
-  published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
-  link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
-- **Unresolved conversations.** `pr.html#pr=open` (and `#pr=draft`) ends the timeline with "2 unresolved conversations":
-  the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Show thread, which
-  expands the comments in place, and Resolve for `#viewer=reviewer|author` and none for `readonly`. Merged and closed
-  show no entry. The real page lists only threads that hold a published comment the viewer can see.
+- **Reviews in Activity.** In `pr.html` the review-bot "Changes requested" entry folds the threads it published behind
+  "3 conversations, 2 unresolved": path and line, the first comment's opening words, the reply count and a Resolved or
+  Outdated pill, each a link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
+- **Overview and Conversation tabs.** Every pull request mock has five tabs, and `pr.html` draws the first two:
+  `#tab=overview` (the default) and `#tab=conversation`. Overview runs the description, one row that counts the comments
+  and reviews and holds View conversation and Review changes (Finish review with `#pending=yes`), and the merge box (or,
+  on a merged or closed pull request, its state card). Conversation runs the unresolved conversations, then Activity
+  with its comment box above the entries; its sidebar keeps only Reviewers, participants and Notifications, and the
+  Stack is a strip under the title as on the other tabs. Activity has an All / Comments / History switch and a Newest
+  first / Oldest first menu, newest by default, and a posted comment lands at the matching end. Comments is the comments
+  and the review with a body; History is events, restacks and reviews without a body. `#desc=long` folds a long
+  description behind "Show full description". The blocker strip has no "Jump to merge box" link.
+- **Conflict steps.** With conflicts the merge box lists the files and folds the git commands behind "Resolve on your
+  machine". They start open for `#head=fork|hidden` and `#viewer=readonly`, which have no Resolve conflicts button.
+- **Met requirements.** Every merge box folds the rows that pass into one "N requirements met" line ("All N" when
+  nothing blocks), and keeps blockers and notes in view.
+- **Unresolved conversations.** `pr.html#pr=open` (and `#pr=draft`) starts the Conversation tab with "Unresolved
+  conversations": a card for each of the review-bot's two open threads (one Outdated) with the code it is about, its
+  comments, View in files, and Reply and Resolve for `#viewer=reviewer|author`. A card folds to an excerpt. Merged and
+  closed show none; with more than three the real page starts them all folded. The real page lists only threads that
+  hold a published comment the viewer can see.
 - **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
   `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
   real pages a number with nothing behind it stays plain text.
-- **Stacks.** `pr.html#merge=stack` is the middle of a three-member Stack: the Stack section first in the sidebar, the
-  numbered pull requests the merge lands, "Squash and merge 2", and the timeline entries. `stack-blocked` has a failing
-  check on the one below, `stack-behind` is out of date with a Restack button, and `stack-restack` is a restack the
-  server couldn't do, on a pull request whose Stack was dissolved. The Files, Commits and Checks mocks always draw the
-  chain strip, and `pulls.html` and `my_pulls.html` draw the "2/3" chip on #341. The Try again button, shown once the
-  conflict is gone, leaving a Stack, a rewritten branch below, and a member above the Bottom that conflicts with the
-  base have no mock.
+- **Stacks.** `pr.html#merge=stack` is the middle of a three-member Stack: the Stack section first in the sidebar and a
+  merge box of two labelled sections, Stack (the numbered rail of the pull requests the merge lands, this one
+  highlighted, a muted "stays open" line for the one above) and "Requirements for #341", then "Squash and merge 2"; the
+  timeline entries sit under History. `stack-blocked` has a failing check on the one below, `stack-behind` is out of
+  date with a Restack button, and `stack-restack` is a restack the server couldn't do, on a pull request whose Stack was
+  dissolved. The Files, Commits and Checks mocks always draw the chain strip, and `pulls.html` and `my_pulls.html` draw
+  the "2/3" chip on #341. The Try again button, shown once the conflict is gone, leaving a Stack, a rewritten branch
+  below, and a member above the Bottom that conflicts with the base have no mock.
 - **Resolving a restack conflict.** `pr.html#merge=stack-restack` offers Resolve conflicts; `&restack=local` is a
   conflict the page can't handle, and `#merge=checks-pending&restack=done` shows the timeline entry afterwards.
   `pr_conflicts.html#mode=restack` is the editor, one commit at a time: `&step=1|2|review`, `&onto=stack` (above the

@@ -185,3 +185,25 @@ func TestCheckApplicable_RefusesAnOutdatedOrStaleThread(t *testing.T) {
 		t.Errorf("an outdated thread, err = %v, want ErrThreadOutdated", err)
 	}
 }
+
+func TestThreadSnippets_AnOutdatedThreadKeepsTheCodeItWasWrittenAbout(t *testing.T) {
+	f := newAnchorFixture(t, testutil.OpenTestDB(t))
+	f.commit("feature", "f.txt", "1\n2\n3\n4\n5\n6\n")
+	f.start("f.txt", "right", 5)
+	f.commit("feature", "f.txt", "1\n2\n3\n4\nFIVE\n6\n")
+	thread := f.reload()
+	if thread.OutdatedAt == nil {
+		t.Fatal("the thread must be Outdated")
+	}
+
+	unreadable := model.PullReviewThread{ID: 999, Path: "f.txt", Line: 1, AnchorBlob: "0123456789012345678901234567890123456789"}
+	unanchored := model.PullReviewThread{ID: 998, Path: "f.txt", DiffSide: "right", Line: 1}
+	got := f.code.ThreadSnippets(context.Background(), f.owner, f.repo, f.pr, []model.PullReviewThread{thread, unreadable, unanchored})
+	var text string
+	for _, l := range got[thread.ID] {
+		text += l.Text
+	}
+	if text != "2345" || len(got) != 2 || len(got[998]) != 1 {
+		t.Errorf("snippets = %+v, want lines 2 to 5 as written, line 1 for the unanchored thread and nothing for the unreadable blob", got)
+	}
+}

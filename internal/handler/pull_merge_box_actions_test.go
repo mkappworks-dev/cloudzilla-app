@@ -117,7 +117,7 @@ func TestDismissReview_OnlyRepoAdminsAndOwners(t *testing.T) {
 		t.Errorf("audit metadata = reason %q, reviewer %q", reason, reviewer)
 	}
 
-	body := requestAPI(f.app, http.MethodGet, f.path+"/pulls/1", f.owner.token).Body.String()
+	body := requestAPI(f.app, http.MethodGet, f.path+"/pulls/1/conversation", f.owner.token).Body.String()
 	assertContains(t, body, "Dismissed by")
 	assertContains(t, body, "the author reworked it")
 }
@@ -204,7 +204,7 @@ func TestPullDetail_ConflictsSayWhatToDo(t *testing.T) {
 
 	for name, token := range map[string]string{"writer": f.writer.token, "reader": seedSignedInUser(t, db).token} {
 		body := requestAPI(f.app, http.MethodGet, f.path+"/pulls/1", token).Body.String()
-		assertContains(t, body, "Resolve the conflicts on your machine")
+		assertContains(t, body, "Resolve on your machine")
 		assertContains(t, body, "git merge origin/main")
 		assertContains(t, body, "git push origin feature")
 		assertContains(t, body, "Check again")

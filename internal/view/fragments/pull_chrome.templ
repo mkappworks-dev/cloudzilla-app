@@ -92,7 +92,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 					<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">{ view.PullHeadLabel(data.Pull) }</span>
 				</p>
 			</div>
-			if data.Active != "conversation" {
+			if data.Active != "overview" {
 				@components.StackStrip(data.Stack)
 			}
 			if len(data.Blockers) > 0 {
@@ -104,14 +104,15 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 							{ b.Label }
 						</a>
 					}
-					if data.Active == "conversation" {
-						<a href="#merge-box" class="ml-auto text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground hover:decoration-foreground">Jump to merge box</a>
-					}
 				</div>
 			}
 		</section>
 		<nav class="border-b border-border mb-6 py-1.5 flex flex-wrap items-center gap-1 text-sm" aria-label="Pull request views">
-			<a href={ templ.SafeURL(pullPath) } class={ chromeTabClass(data.Active == "conversation") } { chromeTabCurrent(data.Active == "conversation")... }>
+			<a href={ templ.SafeURL(pullPath) } class={ chromeTabClass(data.Active == "overview") } { chromeTabCurrent(data.Active == "overview")... }>
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M7 13h10M7 16.5h6"></path></svg>
+				Overview
+			</a>
+			<a href={ templ.SafeURL(pullPath + "/conversation") } class={ chromeTabClass(data.Active == "conversation") } { chromeTabCurrent(data.Active == "conversation")... }>
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
 				Conversation
 				if data.ConvCount > 0 {
