@@ -58,7 +58,7 @@ templ pullDetailBody(data view.PullDetailData) {
 	</script>
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
-			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
+			<article id="pr-description" x-data x-on:hashchange.window="$dispatch('follow-hash')" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
 				<header class="px-4 py-2.5 border-b border-border flex items-center gap-2">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
 					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
@@ -727,6 +727,7 @@ func lastComment(data view.PullDetailData) (name string, at time.Time) {
 templ descriptionFoldScript() {
 	<script>
 		(function () {
+			var card = document.getElementById('pr-description');
 			var prose = document.getElementById('desc-prose');
 			var fade = document.getElementById('desc-fade');
 			var more = document.getElementById('desc-more');
@@ -745,12 +746,13 @@ templ descriptionFoldScript() {
 			function expand() { if (!expanded) { expanded = true; fold(); } }
 			more.addEventListener('click', function () { expanded = !expanded; fold(); });
 			prose.addEventListener('focusin', expand);
-			window.addEventListener('hashchange', function () {
+			card.addEventListener('follow-hash', function () {
 				var target = document.getElementById(location.hash.slice(1));
 				if (target && prose.contains(target)) { expand(); target.scrollIntoView(); }
 			});
-			window.addEventListener('load', fold);
-			window.addEventListener('resize', fold);
+			// The folded text itself never changes size, but what is in it does: images, fonts, diagrams, a narrower window.
+			var sizes = new ResizeObserver(fold);
+			Array.from(prose.children).forEach(function (el) { sizes.observe(el); });
 			fold();
 		})();
 	</script>

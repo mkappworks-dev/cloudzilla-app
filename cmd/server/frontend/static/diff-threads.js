@@ -1,15 +1,16 @@
 // The Files tab renders each review thread and comment slot once, in the unified table, and this moves them to whichever
 // layout is on screen. Rendering them in both would duplicate the ids htmx swaps by, and lose a draft on switching.
 (function () {
-  var root = document.getElementById('diff-root');
-  if (!root) return;
+  if (window.czDiffThreads) return;
+  window.czDiffThreads = true;
+  var root = null;
   // Below this width input.css shows the unified diff whatever the toggle says.
   var wide = matchMedia('(width >= 48rem)');
 
   // Crossing the breakpoint hides the old table, and so blurs the field being typed in, before the change event runs.
   var field = null;
-  root.addEventListener('focusin', function (e) { field = e.target; });
-  root.addEventListener('focusout', function (e) { if (e.target.checkVisibility()) field = null; });
+  document.addEventListener('focusin', function (e) { field = e.target.closest('#diff-root') && e.target; });
+  document.addEventListener('focusout', function (e) { if (e.target.checkVisibility()) field = null; });
 
   function move(from, to) {
     var rows = from.querySelectorAll('tr[data-line]');
@@ -28,6 +29,7 @@
   }
 
   function place() {
+    if (!root) return;
     var split = root.dataset.view === 'split' && wide.matches;
     root.querySelectorAll('.diff-file').forEach(function (file) {
       var unified = file.querySelector('.diff-unified');
@@ -41,11 +43,20 @@
     });
   }
 
-  new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['data-view'] });
+  var layout = new MutationObserver(place);
+  function run() {
+    var found = document.getElementById('diff-root');
+    if (found !== root) {
+      layout.disconnect();
+      root = found;
+      if (root) layout.observe(root, { attributes: true, attributeFilter: ['data-view'] });
+    }
+    place();
+  }
   wide.addEventListener('change', function () {
     place();
     if (field && document.activeElement === document.body) field.focus({ preventScroll: true });
   });
-  document.addEventListener('htmx:after:swap', place);
-  place();
+  document.addEventListener('htmx:after:swap', run);
+  run();
 })();

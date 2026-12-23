@@ -116,7 +116,9 @@ func metaDisclosureAttrs(attrs templ.Attributes) templ.Attributes {
 	if _, ok := out["x-data"]; !ok {
 		out["x-data"] = "{}"
 	}
-	out["x-init"] = "const m = matchMedia('(min-width: 1024px)'); const sync = () => { if (m.matches) $el.open = true }; sync(); m.addEventListener('change', sync)"
+	openAtLG := "if (matchMedia('(min-width: 1024px)').matches) $el.open = true"
+	out["x-init"] = openAtLG
+	out["x-on:resize.window"] = openAtLG
 	return out
 }
 

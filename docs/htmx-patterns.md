@@ -186,6 +186,18 @@ editor's Preview tab, a newly posted comment) stays raw. The mermaid loader in `
 does it load `mermaid.min.js` (once per page) and call `mermaid.run()`, so pages without diagrams never download it. A
 fragment that renders markdown needs no script of its own.
 
+A script on a page whose `#main-content` can be swapped runs again each time, so a listener it adds to `window`,
+`document` or a `matchMedia` query would pile up. Such a script does one of these:
+
+- puts its listeners on elements inside `#main-content`, which go with the page. For a window event, let Alpine own the
+  listener, as `x-on:hashchange.window="$dispatch('follow-hash')"` on `#diff-root` does, and listen for the dispatched
+  event on that element. Alpine removes it with the element, because `#main-content` itself has an `x-data`;
+- or binds once for the document behind a flag, and looks its elements up when the listener runs, as `diff-threads.js`
+  and `diff-line-ranges.js` do.
+
+A swapped-in page also misses `load`, `DOMContentLoaded` and `alpine:init`. Watch sizes with a `ResizeObserver`, and
+register a store at once when `window.Alpine` exists.
+
 Load such scripts through `assets.URL(...)` (see `internal/assets`) so their URLs carry a content hash.
 
 ## Keyboard Shortcuts and Drafts

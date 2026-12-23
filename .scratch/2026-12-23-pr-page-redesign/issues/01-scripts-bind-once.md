@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -22,8 +22,8 @@ without leaving listeners behind, so later tickets can replace page content in p
 
 ## Acceptance criteria
 
-- [ ] Swapping `#main-content` with itself ten times leaves the same number of window and document listeners as one
+- [x] Swapping `#main-content` with itself ten times leaves the same number of window and document listeners as one
       load
-- [ ] After a swap these still work once per action: description fold, thread links, dragging over lines, moving
+- [x] After a swap these still work once per action: description fold, thread links, dragging over lines, moving
       threads between Unified and Split, line wrap
-- [ ] A full page load behaves as before
+- [x] A full page load behaves as before

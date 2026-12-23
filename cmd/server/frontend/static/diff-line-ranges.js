@@ -2,8 +2,8 @@
 // with the button's own hx-get. Both ends must be commentable lines on the same side of one hunk, so a range never covers
 // lines the diff doesn't show.
 (function () {
-  var root = document.getElementById('diff-root');
-  if (!root) return;
+  if (window.czDiffLineRanges) return;
+  window.czDiffLineRanges = true;
   var last = null;
   var drag = null;
   var range = null;
@@ -11,8 +11,8 @@
   var MAX_LINES = 500;
 
   function buttonIn(target) {
-    var cell = target.closest('td');
-    if (!cell || !root.contains(cell)) return null;
+    var cell = target.closest('#diff-root td');
+    if (!cell) return null;
     var own = cell.querySelector(':scope > .line-comment-button');
     // The unified table's second number column has no button of its own.
     return own || (!cell.closest('.diff-split') && cell.classList.contains('select-none')
@@ -40,8 +40,13 @@
     return { from: from, end: end, rows: rows };
   }
 
+  function picking(on) {
+    var root = document.getElementById('diff-root');
+    if (root) root.classList.toggle('picking-lines', on);
+  }
+
   function mark(rows) {
-    root.querySelectorAll('tr.line-picked').forEach(function (tr) { tr.classList.remove('line-picked'); });
+    document.querySelectorAll('#diff-root tr.line-picked').forEach(function (tr) { tr.classList.remove('line-picked'); });
     rows.forEach(function (tr) { tr.classList.add('line-picked'); });
   }
 
@@ -68,7 +73,7 @@
     else if (range.ready) { range = null; mark([]); }
   }
 
-  root.addEventListener('pointerdown', function (e) {
+  document.addEventListener('pointerdown', function (e) {
     var from = e.button === 0 && !e.shiftKey && buttonIn(e.target);
     if (from) drag = { from: from, picked: null, id: e.pointerId };
   });
@@ -80,14 +85,14 @@
     var picked = span(drag.from, row);
     if (!picked) return;
     drag.picked = picked;
-    root.classList.add('picking-lines');
+    picking(true);
     mark(picked.rows);
   });
   function stop(e) {
     if (!drag || e.pointerId !== drag.id) return;
     var picked = drag.picked;
     drag = null;
-    root.classList.remove('picking-lines');
+    picking(false);
     if (!picked) return;
     if (e.type === 'pointerup' && picked.end !== picked.from) open(picked);
     else mark(range ? range.rows : []);
@@ -96,8 +101,8 @@
   document.addEventListener('pointercancel', stop);
 
   // Captured, so the button's own hx-get doesn't also open a form for the one line.
-  root.addEventListener('click', function (e) {
-    var button = e.target.closest('.line-comment-button');
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('#diff-root .line-comment-button');
     if (!button) return;
     if (e.shiftKey && last && last !== button && last.isConnected && side(last) === side(button)) {
       var picked = span(last, button.closest('tr'));
