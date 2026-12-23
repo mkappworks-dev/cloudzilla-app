@@ -226,7 +226,7 @@ jobs:
       var badge = r.badge ? '<span class="' + BADGE[r.badge[0]] + '">' + r.badge[1] + '</span>' : '';
       var note = r.note ? '<span class="text-[12px] text-warning">' + r.note + '</span>' : '';
       var dur = r.dur === '—' ? '<span class="font-mono">—</span>' : '<span class="inline-flex items-center gap-1 font-mono">' + CLOCK + r.dur + '</span>';
-      return '<li class="relative px-4 py-3 flex items-start gap-3 hover:bg-muted/40">' +
+      return '<li class="relative px-4 py-3 flex items-start gap-3 hover:bg-accent">' +
         '<span class="mt-[3px]" data-status="' + r.status + '"></span>' +
         '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2">' +
         '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
@@ -240,7 +240,7 @@ jobs:
         '<div class="hidden sm:flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-muted-foreground">' + dur + '<span>' + r.when + '</span></div></li>';
     }
     function statusRow(x) {
-      return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-muted/40"><span class="mt-[3px]" data-status="' + x[0] + '"></span>' +
+      return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="mt-[3px]" data-status="' + x[0] + '"></span>' +
         '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono flex flex-wrap items-baseline gap-2">' + x[1] + window.czStatusWord(x[0]) + '</p>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground">' + x[2] + ' · <span class="' + BRANCH + '">main</span> <span class="font-mono">' + x[3] + '</span></p></div>' +
         '<a href="#" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">Details</a></li>';

@@ -3,7 +3,7 @@ package components
 import "strconv"
 
 templ ProgressBarBare(closedCount, totalCount int) {
-	<div class="w-full bg-border rounded-full h-1.5" role="presentation">
+	<div class="w-full bg-foreground/10 rounded-full h-1.5" role="presentation">
 		<div class="bg-success h-1.5 rounded-full" style={ "width: " + strconv.Itoa(Percent(closedCount, totalCount)) + "%" }></div>
 	</div>
 }

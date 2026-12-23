@@ -64,7 +64,7 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 					</thead>
 					<tbody class="[&_tr:last-child]:border-0">
 						for _, p := range data.Packages {
-							<tr data-pkg-row={ p.Name } class="border-b border-border transition-colors hover:bg-muted/50">
+							<tr data-pkg-row={ p.Name } class="border-b border-border transition-colors hover:bg-accent">
 								<th scope="row" class="p-4 align-middle font-normal text-left">
 									<div class="flex items-center gap-2.5 min-w-0">
 										@packageTypeIcon(p.Type, 16)

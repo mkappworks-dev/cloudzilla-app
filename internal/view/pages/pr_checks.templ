@@ -83,7 +83,7 @@ templ pullChecksBody(data view.PullChecksData) {
 				}
 				<ol class="divide-y divide-border" aria-label="Status checks">
 					for _, r := range data.Rows {
-						<li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
+						<li class="px-4 py-3 flex items-center gap-3 hover:bg-accent">
 							@checkRowIcon(r.State)
 							<div class="min-w-0 flex-1">
 								<p class="text-[13.5px] font-medium font-mono">{ r.Context }</p>
@@ -131,7 +131,7 @@ templ pullCheckRun(i int, run view.CheckRun) {
 		}
 		<ol class="divide-y divide-border" aria-label={ "Jobs in " + run.Title }>
 			for _, j := range run.Jobs {
-				<li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
+				<li class="px-4 py-3 flex items-center gap-3 hover:bg-accent">
 					@checkRowIcon(j.State)
 					<div class="min-w-0 flex-1">
 						<p class="text-[13.5px] font-medium font-mono flex flex-wrap items-baseline gap-2">

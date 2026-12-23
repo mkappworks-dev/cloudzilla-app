@@ -112,10 +112,8 @@ func TestUser_RowCardsUseTailwindUtilities(t *testing.T) {
 			continue
 		}
 		classes := strings.Fields(m[1])
-		for _, want := range []string{"hover:pl-[18px]", "motion-reduce:hover:pl-4", "before:bg-foreground", "hover:before:opacity-100"} {
-			if !slices.Contains(classes, want) {
-				t.Errorf("%s tab: row anchor lacks %q (classes %q)", tc.tab, want, m[1])
-			}
+		if !slices.Contains(classes, "hover:bg-accent") {
+			t.Errorf("%s tab: row anchor lacks the hover fill (classes %q)", tc.tab, m[1])
 		}
 		if slices.Contains(classes, "row-card") {
 			t.Errorf("%s tab: row anchor still uses the removed row-card class", tc.tab)

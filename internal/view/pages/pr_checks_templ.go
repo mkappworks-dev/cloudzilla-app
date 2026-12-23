@@ -283,7 +283,7 @@ func pullChecksBody(data view.PullChecksData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, r := range data.Rows {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<li class=\"px-4 py-3 flex items-center gap-3 hover:bg-muted/40\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<li class=\"px-4 py-3 flex items-center gap-3 hover:bg-accent\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -557,7 +557,7 @@ func pullCheckRun(i int, run view.CheckRun) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, j := range run.Jobs {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<li class=\"px-4 py-3 flex items-center gap-3 hover:bg-muted/40\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<li class=\"px-4 py-3 flex items-center gap-3 hover:bg-accent\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

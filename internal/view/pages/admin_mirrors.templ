@@ -38,7 +38,7 @@ templ AdminMirrors(data view.AdminMirrorsData) {
 						</thead>
 						<tbody class="divide-y divide-border">
 							for _, m := range data.Mirrors {
-								<tr class="hover:bg-muted/40 align-top">
+								<tr class="hover:bg-accent align-top">
 									<td class="px-4 py-3 min-w-0">
 										<a href={ templ.SafeURL("/" + m.Owner + "/" + m.Repo + "/settings#mirror") } class="font-medium text-foreground hover:underline">{ m.Owner }/{ m.Repo }</a>
 										<p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">{ m.RemoteURL }</p>

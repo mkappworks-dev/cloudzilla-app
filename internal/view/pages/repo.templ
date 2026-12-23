@@ -188,7 +188,7 @@ templ Repo(data view.RepoData) {
 								</thead>
 								<tbody>
 									for _, entry := range data.Entries {
-										<tr class="border-b border-border last:border-b-0 hover:bg-muted/40">
+										<tr class="border-b border-border last:border-b-0 hover:bg-accent">
 											<td class="px-4 py-2 w-8">
 												if entry.IsDir {
 													<svg style="color:#6ea8fe" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"></path></svg>
@@ -560,7 +560,7 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 
 templ insightRow(href, label, count string) {
 	<li class="border-b border-border last:border-b-0">
-		<a href={ templ.SafeURL(href) } class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-muted/40">
+		<a href={ templ.SafeURL(href) } class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent">
 			{ children... }
 			<span>{ label }</span>
 			if count != "" && count != "0" {
