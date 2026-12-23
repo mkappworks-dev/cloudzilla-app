@@ -1164,7 +1164,7 @@ func threadTextActions(who view.ConversationViewer, t view.UnresolvedThreadItem,
 		a.Delete = templ.Attributes{
 			"hx-delete":            who.APIBase() + "/line_comments/" + id,
 			"hx-swap":              "none",
-			"hx-on::after:request": reloadWithToast("Comment deleted"),
+			"hx-on::after:request": templ.JSUnsafeFuncCall(reloadWithToast("Comment deleted")),
 			"hx-confirm":           view.DeleteCommentNote(c.AuthorName, t.Path+":"+t.Lines, i == 0, len(t.Comments)-1),
 		}
 	}
