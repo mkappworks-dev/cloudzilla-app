@@ -2,21 +2,23 @@
   var hash = new URLSearchParams(location.hash.slice(1));
   var many = hash.get('files') === 'many';
   var sections = Array.prototype.slice.call(document.querySelectorAll('.diff-file'));
-  var KIND = { A: ['Added', 'text-success', '<path d="M12 8v8M8 12h8"></path>'], M: ['Modified', 'text-muted-foreground', '<circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>'], D: ['Deleted', 'text-destructive', '<path d="M8 12h8"></path>'], R: ['Renamed', 'text-muted-foreground', '<path d="M8 12h8M13 8.5l3.5 3.5-3.5 3.5"></path>'] };
+  var KIND = { A: ['Added', 'text-success', '<path d="M12 8v8M8 12h8"></path>'], M: ['Modified', 'text-muted-foreground', '<circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>'], D: ['Deleted', 'text-destructive', '<path d="M8 12h8"></path>'], U: ['No longer changed', 'text-muted-foreground', '<path d="M10 8l-3 3 3 3M7 11h6a3 3 0 010 6h-1"></path>'], R: ['Renamed', 'text-muted-foreground', '<path d="M8 12h8M13 8.5l3.5 3.5-3.5 3.5"></path>'] };
+  var since = czCompare.files || czSince.files, narrow = !!czCompare.files || czSince.show === 'changed';
   var files = [
     { path: 'docs/api-reference.md', kind: 'M', add: 9, del: 0 },
     { path: 'internal/db/migrations/0042_access_token_scopes.sql', kind: 'A', add: 12, del: 0 },
     { path: 'internal/middleware/auth.go', kind: 'M', add: 14, del: 5, conflict: true },
-    { path: 'internal/store/token_store.go', kind: 'M', add: 6, del: 0, since: true },
+    { path: 'internal/store/token_store.go', kind: 'M', add: 6, del: 0 },
   ];
-  files.forEach(function (f, i) { f.id = sections[i].id; f.state = sections[i].dataset.viewState; });
+  files.forEach(function (f) { f.since = f.path in since; });
+  files.forEach(function (f, i) { f.conflict = f.conflict && !czCompare.old; f.id = sections[i].id; f.state = sections[i].dataset.viewState; });
   if (many) {
     var NAMES = ['access', 'branch', 'comment', 'commit', 'issue', 'label', 'org', 'package', 'project', 'pull', 'release', 'review', 'secret', 'team', 'user', 'webhook'];
     [['internal/handler', '_handler.go'], ['internal/model', '.go'], ['internal/service', '_service.go'], ['internal/service', '_service_test.go'], ['internal/store', '_store.go'], ['internal/view/pages', '_list.templ'], ['internal/view/fragments', '_row.templ'], ['cmd/server/frontend/static', '.js']].forEach(function (d, i) {
       NAMES.forEach(function (n, j) {
         if (files.length === 128) return;
         var k = i * 16 + j;
-        files.push({ path: d[0] + '/' + n + d[1], kind: k % 17 === 5 ? 'D' : k % 11 === 3 ? 'A' : k % 23 === 7 ? 'R' : 'M', add: k % 17 === 5 ? 0 : (k * 7) % 40 + 1, del: k % 11 === 3 ? 0 : (k * 5) % 19, since: k % 4 === 1 && k % 17 !== 5, state: k % 4 === 1 ? 'changed' : k % 3 === 0 ? 'viewed' : 'unmarked' });
+        files.push({ path: d[0] + '/' + n + d[1], kind: k % 17 === 5 ? 'D' : k % 11 === 3 ? 'A' : k % 23 === 7 ? 'R' : 'M', add: k % 17 === 5 ? 0 : (k * 7) % 40 + 1, del: k % 11 === 3 ? 0 : (k * 5) % 19, since: !czCompare.files && k % 4 === 1 && k % 17 !== 5, state: k % 4 === 1 ? 'changed' : k % 3 === 0 ? 'viewed' : 'unmarked' });
       });
     });
     files.sort(function (a, b) { return a.path < b.path ? -1 : 1; });
@@ -27,8 +29,24 @@
   text('total', files.length);
   text('add', '+' + sum('add'));
   text('del', '−' + sum('del'));
-  text('changed', changed + ' changed');
+  text('changed', (czCompare.files ? Object.keys(czSince.files).length : changed) + ' changed');
   text('since', changed);
+  var listed = files;
+  if (narrow) {
+    if (czSince.gone) {
+      files.push(Object.assign(czSince.gone, { id: 'diff-4', state: 'unmarked' }));
+      text('changed', changed + 1 + ' changed');
+      text('since', ++changed);
+    }
+    files.forEach(function (f) { if (f.path in since) { f.add = since[f.path][0]; f.del = since[f.path][1]; } });
+    listed = files.filter(function (f) { return f.since; });
+    [['total', listed.length], ['add', '+' + listed.reduce(function (n, f) { return n + f.add; }, 0)], ['del', '−' + listed.reduce(function (n, f) { return n + f.del; }, 0)]].forEach(function (t) {
+      document.querySelector('#diff-files-outline [data-files=' + t[0] + ']').textContent = t[1];
+    });
+  } else if (czSince.every) {
+    text('changed', changed + 1 + ' changed');
+    text('since', changed + 1);
+  }
 
   function mark(f) {
     var k = KIND[f.kind];
@@ -74,7 +92,7 @@
   var search = document.getElementById('diff-files-search');
   var none = document.getElementById('diff-files-none');
   search.parentElement.hidden = files.length <= 10;
-  function on() { return only.getAttribute('aria-pressed') === 'true'; }
+  function on() { return 'on' in only.dataset; }
   function filter() {
     var q = search.value.trim().toLowerCase(), left = 0;
     lists.forEach(function (ul) {
@@ -88,12 +106,17 @@
     none.hidden = left > 0;
   }
   function setOnly(next) {
+    if (czCompare.files) next = true;
     if (next === on()) return;
-    only.setAttribute('aria-pressed', next);
+    only.toggleAttribute('data-on', next);
+    only.dataset.show = next ? 'all' : 'changed';
+    var choice = document.getElementById('diff-since-switch');
+    choice.hidden = !next;
+    choice.querySelectorAll('a').forEach(function (a) { if (a.dataset.show === czSince.show) a.setAttribute('aria-current', 'true'); });
+    document.getElementById('diff-since-strip').hidden = !next || czSince.show !== 'changed';
     filter();
     document.dispatchEvent(new Event('files:filter'));
   }
-  only.addEventListener('click', function () { setOnly(!on()); });
   search.addEventListener('input', filter);
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-no-diff]')) return;
@@ -103,9 +126,11 @@
 
   window.czPullFiles = {
     many: many,
+    narrow: narrow,
     setOnly: setOnly,
     total: function () { return on() ? changed : files.length; },
-    count: files.length,
+    count: narrow ? listed.filter(function (f) { return f.kind !== 'U'; }).length : files.length,
+    listed: function (section) { return !narrow || listed.some(function (f) { return f.id === section.id; }); },
     viewed: files.filter(function (f) { return !f.id && f.state === 'viewed'; }).length,
     shows: function (section) { return !on() || files.some(function (f) { return f.id === section.id && f.since; }); },
   };

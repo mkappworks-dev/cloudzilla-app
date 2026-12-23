@@ -8,13 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+<script>
+  try { if (/[#&]wide=on/.test(location.hash) || localStorage.getItem('cz-mock-pr-files-wide') === 'on') document.documentElement.dataset.wide = ''; } catch (e) {}
+</script>
 </head>
 <body class="min-h-screen flex flex-col antialiased font-sans">
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-repo-tab="pull_requests"></div>
 
-<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<main id="main-content" tabindex="-1" class="max-w-[1400px] in-data-wide:max-w-none mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div>
     <section class="mb-4" aria-labelledby="pull-title">
       <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
@@ -71,8 +74,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         <a href="actions_run.html?state=success" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run"><span aria-hidden="true" data-status="success" data-size="15"></span>CI passed</a>
       </div>
     </section>
-    <div class="sticky top-0 z-30 -mx-6 mb-4 sm:-mt-2 flex items-center justify-between gap-3 max-sm:gap-1.5 bg-background px-6 py-2">
-    <div class="min-w-0 rounded-lg border border-border bg-card p-1 max-sm:flex-1 max-sm:p-0.5">
+    <div class="sticky top-0 z-30 -mx-6 mb-4 sm:-mt-2 flex items-center gap-2 max-sm:gap-1.5 bg-background px-6 py-2">
+    <div class="mr-auto min-w-0 rounded-lg border border-border bg-card p-1 max-sm:flex-1 max-sm:p-0.5">
     <nav data-scroll-strip aria-label="Pull request views" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-sm max-sm:justify-between max-sm:gap-0 max-sm:text-[12.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <a href="pr.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
         <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 8.5h9M7.5 12.5h9M7.5 16.5h5"></path></svg>
@@ -81,8 +84,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr.html#tab=conversation" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
         <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
         Conversation
-        <span class="font-mono text-xs text-muted-foreground max-sm:hidden">6</span>
-        <span class="inline-flex items-center h-[18px] px-1.5 rounded-full bg-primary/80 text-primary-foreground text-xs font-medium max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:size-1.5 max-sm:p-0"><span class="max-sm:sr-only">4 new</span></span>
+        <span data-tab-comments class="font-mono text-xs text-muted-foreground max-sm:hidden">6</span>
+        <span data-tab-new class="inline-flex items-center h-[18px] px-1.5 rounded-full bg-primary/80 text-primary-foreground text-xs font-medium max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:size-1.5 max-sm:p-0"><span class="max-sm:sr-only">4 new</span></span>
       </a>
       <a href="pr_commits.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
         <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"></circle><path d="M1.5 12h6M16.5 12h6"></path></svg>
@@ -96,14 +99,17 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       </a>
       <a href="pr_files.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground" aria-current="page">
         <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-        <span>Files<span class="max-sm:sr-only"> changed</span></span>
-        <span data-av="open" data-files="total" class="font-mono text-xs text-muted-foreground max-sm:hidden">4</span>
-        <span data-av="open" data-files="add" class="font-mono text-xs font-medium text-success max-xl:hidden">+41</span>
-        <span data-av="open" data-files="del" class="font-mono text-xs font-medium text-destructive max-xl:hidden">−5</span>
+        <span>Files<span class="sr-only"> changed</span></span>
+        <span data-tab-files class="max-sm:hidden"><span data-av="open" data-files="total" class="font-mono text-xs text-muted-foreground max-sm:hidden">4</span></span>
         <span data-review-changed class="inline-flex items-center h-[18px] px-1.5 rounded-full text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:size-1.5 max-sm:p-0 "><span class="max-sm:sr-only" data-files="changed">1 changed</span></span>
       </a>
     </nav>
     </div>
+        <button type="button" data-review-open class="max-sm:hidden inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring h-9 px-3 text-[13px]">
+          <span><span data-review-label>Review</span><span data-review-rest class="sm:max-lg:sr-only"> changes</span></span>
+          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+        </button>
     </div>
     <div data-av="unavailable" hidden class="bg-card border border-border rounded-lg p-8 text-center">
       <p class="text-muted-foreground">Diff unavailable after merge. This pull request merged before its changes were recorded, and its branches no longer show them.</p>
@@ -155,59 +161,58 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       </div>
     </dialog>
     <div id="diff-root" data-av="open" data-view="split" class="grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
-    <section data-av="open" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:col-start-2" aria-label="Diff view and review">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden bg-card" role="group" aria-label="Diff layout">
-          <button type="button" id="diff-view-unified" data-view="unified" aria-pressed="false" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-            Unified
-          </button>
-          <button type="button" id="diff-view-split" data-view="split" aria-pressed="true" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
-            Split
-          </button>
+    <section data-av="open" class="flex flex-wrap items-center justify-between max-sm:justify-start gap-x-3 max-sm:gap-x-1.5 gap-y-2 lg:col-start-2" aria-label="Diff view and review">
+      <div class="flex max-sm:contents flex-wrap items-center gap-1.5">
+        <div class="relative max-sm:-order-3" data-menu>
+          <button type="button" id="compare-trigger" data-menu-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="compare-panel" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center gap-1.5">
+            <svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v6M12 16v6"></path></svg>
+            <span class="sr-only">Changes shown: </span><span id="compare-label">All changes</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
+          <div id="compare-panel" data-menu-panel role="dialog" aria-label="Choose which changes to show" hidden class="absolute left-0 top-full z-50 mt-1.5 w-[26rem] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md">
+            <a href="#" id="compare-all" data-compare="" class="group/pick flex items-center gap-2 rounded-xs px-2 py-1.5 text-[13px] hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="shrink-0 invisible group-aria-[current=true]/pick:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All changes</span><span class="text-xs text-muted-foreground"><span data-files="total">4</span> files</span></a>
+            <a href="#show=changed" id="compare-since" data-compare="show=changed" data-review-changed class="group/pick flex items-center gap-2 rounded-xs px-2 py-1.5 text-[13px] hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="shrink-0 invisible group-aria-[current=true]/pick:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">Since your review</span><span class="text-xs text-muted-foreground"><span data-files="changed">1 changed</span></span></a>
+            <div role="separator" class="my-1 h-px bg-border"></div>
+            <h3 class="px-2 pt-1.5 pb-1 text-xs text-muted-foreground">Everything up to a commit, or only that commit</h3>
+            <ol id="compare-commits" class="max-h-64 overflow-y-auto"></ol>
+            <div role="separator" class="my-1 h-px bg-border"></div>
+            <form id="compare-form" class="px-2 pt-1.5 pb-2">
+              <h3 class="mb-2 text-xs text-muted-foreground">Compare two commits</h3>
+              <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
+                <label for="compare-from" class="text-[12.5px]">After</label><div class="relative min-w-0"><select id="compare-from" name="from" data-select-menu class="appearance-none flex h-8 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-[12.5px] shadow-xs disabled:cursor-not-allowed"></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+                <label for="compare-to" class="text-[12.5px]">Up to</label><div class="relative min-w-0"><select id="compare-to" name="to" data-select-menu class="appearance-none flex h-8 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-[12.5px] shadow-xs disabled:cursor-not-allowed"></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              </div>
+              <div class="mt-2.5 flex justify-end"><button type="submit" class="h-8 rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Compare</button></div>
+            </form>
+          </div>
         </div>
-        <button type="button" id="diff-ws-toggle" aria-pressed="false" class="max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-          Hide whitespace
-        </button>
-        <button type="button" id="diff-wrap-toggle" aria-pressed="false" class="max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
-          Wrap lines
-        </button>
-        <button type="button" id="diff-single-file" data-state="on" aria-pressed="true" class="max-xl:hidden h-8 px-3 rounded-md border border-input bg-card hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-          Single file
-        </button>
-        <button type="button" id="diff-comments-toggle" aria-pressed="false" class="max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-          Fold comments
-        </button>
-        <button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
+        <button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden -order-2 h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
           Files
           <span data-review-changed class="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400"><span class="sr-only">, some changed since your review</span></span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
-        <div class="xl:hidden">
-          <div class="relative inline-block" data-menu>
-            <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">View<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
-            <div role="menu" hidden class="absolute left-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-ws-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Hide whitespace<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-wrap-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Wrap lines<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-single-file" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Single file<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-comments-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Fold comments<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            </div>
-          </div>
-        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex max-sm:contents flex-wrap items-center gap-1.5">
         <span id="unresolved-summary" class="inline-flex h-8 items-center rounded-md border border-input bg-card text-[12.5px] text-muted-foreground"><button type="button" data-step="1" id="unresolved-next" class="h-full rounded-[inherit] px-2.5 tabular-nums hover:bg-accent hover:text-foreground"><strong id="unresolved-total" class="font-medium text-foreground">1</strong><span id="unresolved-word"> unresolved</span><span class="sr-only">, go to the next one</span></button><span id="unresolved-arrows" class="inline-flex self-stretch border-l border-border"><button type="button" data-step="-1" aria-label="Previous unresolved conversation" class="inline-grid h-full w-7 place-items-center hover:bg-accent hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button><button type="button" data-step="1" aria-label="Next unresolved conversation" class="inline-grid h-full w-7 place-items-center border-l border-border hover:bg-accent hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button></span></span>
         <button type="button" id="commit-suggestions" data-when="batched" data-needs-write hidden class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           Commit suggestions
           <span class="font-mono text-xs text-muted-foreground">1</span>
         </button>
-        <button type="button" data-needs-write data-review-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
-          <span data-review-label>Review changes</span>
+        <div class="relative max-sm:-order-1" data-menu>
+          <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center gap-1.5"><svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"></path><circle cx="15" cy="7" r="2.5"></circle><circle cx="9" cy="17" r="2.5"></circle></svg>View<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
+          <div role="menu" aria-label="View" hidden class="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 min-w-[13rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-[13px]">
+            <div role="group" aria-label="Diff layout" class="max-md:hidden">
+            <button type="button" id="diff-view-unified" role="menuitemradio" aria-checked="false" class="group flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Unified<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" id="diff-view-split" role="menuitemradio" aria-checked="true" class="group flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Split<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+              <div role="separator" class="my-1 h-px bg-border"></div>
+            </div>
+            <button type="button" id="diff-wide-toggle" role="menuitemcheckbox" aria-checked="false" class="group hidden min-[1400px]:flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Full width<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" id="diff-single-file" role="menuitemcheckbox" aria-checked="true" data-state="on" class="group flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Single file<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" id="diff-wrap-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Wrap lines<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" id="diff-ws-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Hide whitespace<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" id="diff-comments-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-6 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Fold comments<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+          </div>
+        </div>
+        <button type="button" data-review-open class="sm:hidden inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring h-8 px-3 text-[13px]">
+          <span><span data-review-label>Review</span><span data-review-rest class="sm:max-lg:sr-only"> changes</span></span>
           <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
@@ -240,18 +245,27 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
           <div class="mb-1.5 flex items-center justify-between gap-2 text-xs"><p id="diff-viewed-count" class="text-muted-foreground"></p><p class="font-mono"><span data-files="add" class="text-success"></span> <span data-files="del" class="text-destructive"></span></p></div>
           <div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1"><div id="diff-viewed-bar" class="h-full bg-success"></div></div>
         </div>
-        <button type="button" id="diff-files-since" data-review-changed aria-pressed="false" class="group/since mb-2 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[12.5px] hover:bg-accent aria-pressed:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-          <span class="min-w-0 flex-1"><span class="mr-0.5 inline-flex h-[18px] items-center rounded-full px-1.5 text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950"><span data-files="since"></span>&nbsp;changed</span> since your review</span>
-          <span class="shrink-0 text-xs font-medium group-aria-pressed/since:hidden" aria-hidden="true">Show</span><span class="hidden shrink-0 text-xs font-medium group-aria-pressed/since:inline" aria-hidden="true">Show all</span>
-        </button>
+        <div data-review-changed class="mb-2">
+          <a href="#show=changed" id="diff-files-since" data-show="changed" class="group/since flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[12.5px] hover:bg-accent data-on:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <span class="min-w-0 flex-1"><span class="mr-0.5 inline-flex h-[18px] items-center rounded-full px-1.5 text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950"><span data-files="since"></span>&nbsp;changed</span> since your review</span>
+            <span class="shrink-0 text-xs font-medium group-data-on/since:hidden">Show</span><span class="hidden shrink-0 text-xs font-medium group-data-on/since:inline">Show all</span>
+          </a>
+          <nav id="diff-since-switch" aria-label="What to show of the changed files" hidden class="mt-1.5 flex overflow-hidden rounded-md border border-border bg-card text-[12.5px] [&[hidden]]:hidden">
+            <a href="#show=changed" data-show="changed" class="flex-1 px-2 h-7 inline-flex items-center justify-center text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=true]:bg-foreground/15 aria-[current=true]:text-foreground aria-[current=true]:inset-ring-1 aria-[current=true]:inset-ring-foreground">Only new changes</a>
+            <a href="#show=files" data-show="files" class="flex-1 px-2 h-7 inline-flex items-center justify-center text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=true]:bg-foreground/15 aria-[current=true]:text-foreground aria-[current=true]:inset-ring-1 aria-[current=true]:inset-ring-foreground border-l border-border">Whole files</a>
+          </nav>
+        </div>
         <div class="mb-2" hidden><input id="diff-files-search" type="search" aria-label="Find a file" placeholder="Find a file…" class="h-8 w-full rounded-md border border-input bg-field px-2.5 text-[12.5px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" /></div>
         <ul id="diff-files-list" class="text-[12.5px] divide-y divide-border"></ul>
         <ul id="diff-files-tree" class="hidden text-[12.5px]"></ul>
+        <p id="diff-since-gone" hidden class="mt-2 border-t border-border px-2 pt-2 text-xs text-muted-foreground">1 changed file is no longer in the pull request. <a href="#" data-show="changed" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">See what was undone</a></p>
         <p id="diff-files-none" hidden class="px-2 py-3 text-[12.5px] text-muted-foreground">No files match.</p>
         </div>
         </div>
       </aside>
       <div class="@container space-y-6 min-w-0">
+        <p id="compare-strip" hidden class="rounded-md border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground"><span id="compare-strip-text"></span> <a href="#" data-compare="" class="whitespace-nowrap font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">Show all changes</a></p>
+        <p id="diff-since-strip" hidden class="lg:hidden rounded-md border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground">Only what changed since your review on May 13, 2026. <a href="#" data-show="all" class="whitespace-nowrap font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">Show all files</a></p>
         <section id="diff-0" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="unmarked">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">
@@ -938,6 +952,30 @@ Suggested change
     <button type="button" data-mock-set="review=current" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Up to date</button>
     </div>
   </div>
+  <div role="group" aria-label="Changed since" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Changed since</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="since=one" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">1 file</button>
+    <button type="button" data-mock-set="since=all" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Every case</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Changes shown" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Changes shown</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="compare=all" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">All</button>
+    <button type="button" data-mock-set="compare=upto" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Up to a commit</button>
+    <button type="button" data-mock-set="compare=only" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">One commit</button>
+    <button type="button" data-mock-set="compare=two" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Two commits</button>
+    <button type="button" data-mock-set="compare=gone" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Commit rewritten</button>
+    </div>
+  </div>
+  <div role="group" aria-label="New comments" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">New comments</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="new=4" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">4</button>
+    <button type="button" data-mock-set="new=0" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">None</button>
+    </div>
+  </div>
   <div role="group" aria-label="Pending comments" class="flex max-sm:flex-col gap-1.5">
     <span class="w-28 shrink-0 sm:leading-7">Pending comments</span>
     <div class="flex flex-wrap gap-1.5">
@@ -992,6 +1030,8 @@ Suggested change
   });
 </script>
 <script src="saved-replies.js"></script>
+<script src="pull-since.js"></script>
+<script src="pull-compare.js"></script>
 <script src="pull-files.js"></script>
 <script>
   // The server names each row's lines and puts a comment button in both layouts; the static rows get theirs here.
@@ -1019,7 +1059,7 @@ Suggested change
         }
         if (left) keys.push('left-' + left);
         if (right) keys.push('right-' + right);
-        if (left && tr.cells[1].classList.contains('bg-diff-del')) offer(tr.cells[0], 'Comment on deleted line ' + left);
+        if (left && !('rightOnly' in file.dataset) && tr.cells[1].classList.contains('bg-diff-del')) offer(tr.cells[0], 'Comment on deleted line ' + left);
         if (right) offer(tr.cells[2], 'Comment on line ' + right);
         tr.dataset.lines = keys.join(' ');
         tr.classList.add('group');
@@ -1104,8 +1144,9 @@ Suggested change
     }
     function refreshViewedCount() {
       var total = czPullFiles.count;
-      var done = document.querySelectorAll('.diff-file[data-view-state="viewed"]').length + czPullFiles.viewed;
-      viewedCount.textContent = done + ' of ' + total + ' viewed';
+      var done = Array.from(document.querySelectorAll('.diff-file[data-view-state="viewed"]')).filter(czPullFiles.listed).length + (czPullFiles.narrow ? 0 : czPullFiles.viewed);
+      viewedCount.textContent = czCompare.old ? total + (total === 1 ? ' file' : ' files') : done + ' of ' + total + ' viewed';
+      viewedBar.parentNode.hidden = czCompare.old;
       viewedBar.parentNode.setAttribute('aria-valuemax', total);
       viewedBar.style.width = Math.floor(done * 100 / total) + '%';
       viewedBar.parentNode.setAttribute('aria-valuenow', done);
@@ -1171,7 +1212,7 @@ Suggested change
     singleBtn.addEventListener('click', function () {
       var on = !singleOn();
       singleBtn.dataset.state = on ? 'on' : 'off';
-      singleBtn.setAttribute('aria-pressed', on);
+      singleBtn.setAttribute('aria-checked', on);
       applySingle();
     });
     if ('IntersectionObserver' in window) {
@@ -1192,8 +1233,9 @@ Suggested change
     });
 
     function pair(a, b, first) {
-      a.setAttribute('aria-pressed', first);
-      b.setAttribute('aria-pressed', !first);
+      var attr = a.hasAttribute('aria-checked') ? 'aria-checked' : 'aria-pressed';
+      a.setAttribute(attr, first);
+      b.setAttribute(attr, !first);
     }
     var unifiedBtn = document.getElementById('diff-view-unified');
     var splitBtn = document.getElementById('diff-view-split');
@@ -1204,14 +1246,14 @@ Suggested change
     wsBtn.addEventListener('click', function () {
       var on = !root.classList.contains('hide-ws');
       root.classList.toggle('hide-ws', on);
-      wsBtn.setAttribute('aria-pressed', on);
+      wsBtn.setAttribute('aria-checked', on);
     });
 
     var wrapBtn = document.getElementById('diff-wrap-toggle');
     function setWrap(on) {
       root.classList.toggle('wrap-lines', on);
       if (window.czDiffWrap) window.czDiffWrap();
-      wrapBtn.setAttribute('aria-pressed', on);
+      wrapBtn.setAttribute('aria-checked', on);
     }
     if (wrapBtn) {
       setWrap(matchMedia('(width < 40rem)').matches);
@@ -1221,17 +1263,16 @@ Suggested change
       });
     }
 
-    document.querySelectorAll('[data-diff-opt]').forEach(function (item) {
-      var btn = document.getElementById(item.dataset.diffOpt);
-      function sync() { item.setAttribute('aria-checked', btn.getAttribute('aria-pressed')); }
-      item.addEventListener('click', function () {
-        btn.click();
-        var menu = item.closest('[role=menu]');
-        menu.hidden = true;
-        menu.previousElementSibling.setAttribute('aria-expanded', 'false');
-      });
-      new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });
-      sync();
+    var wideBtn = document.getElementById('diff-wide-toggle');
+    function setWide(on) {
+      document.documentElement.toggleAttribute('data-wide', on);
+      wideBtn.setAttribute('aria-checked', on);
+    }
+    setWide('wide' in document.documentElement.dataset);
+    wideBtn.addEventListener('click', function () {
+      var on = wideBtn.getAttribute('aria-checked') !== 'true';
+      setWide(on);
+      try { localStorage.setItem('cz-mock-pr-files-wide', on ? 'on' : 'off'); } catch (e) {}
     });
 
     // Below lg the file list sits above the diffs, so it starts folded and folds again after a jump.
@@ -1289,7 +1330,7 @@ Suggested change
       '<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border"><button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full">' + CHECK + '<span data-resolve-label>Resolve conversation</span></button></div></div></td>';
     var BUBBLE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>';
     function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-    function threads(scope) { return Array.from(scope.querySelectorAll('tr:has(> td [data-card])')); }
+    function threads(scope) { return Array.from(scope.querySelectorAll('tr:has(> td [data-card])')).filter(function (tr) { return !tr.closest('[data-off]'); }); }
     function outdated(tr) { return !tr.hasAttribute('data-thread'); }
     function isOpen(tr) { return tr.dataset.resolved === 'false' && !tr.hasAttribute('data-pending-thread'); }
     function badge(el, open, closed) {
@@ -1444,7 +1485,7 @@ Suggested change
       if (section.querySelector('.diff-file-body').classList.contains('hidden')) section.querySelector('.diff-file-toggle').click();
       if (tr.dataset.resolved === 'true') setThread(tr, true, true);
       else if (outdated(tr)) { tr.querySelector('[data-line]').hidden = true; tr.querySelector('[data-card]').hidden = false; }
-      if (tr.dataset.line && foldBtn.getAttribute('aria-pressed') === 'true') {
+      if (tr.dataset.line && foldBtn.getAttribute('aria-checked') === 'true') {
         if (floating) return;
         var spot = shownMarker(tr);
         tr.hidden = true;
@@ -1486,7 +1527,8 @@ Suggested change
         });
         panel.append(group);
       });
-      if (!panel.children.length) panel.innerHTML = '<p class="px-2 text-[12.5px] text-muted-foreground">No comments on the code yet. Hover a line and use + to start one.</p>';
+      if (czCompare.old) panel.innerHTML = '<p class="px-2 text-[12.5px] text-muted-foreground">Comments show on the latest version.</p>';
+      else if (!panel.children.length) panel.innerHTML = '<p class="px-2 text-[12.5px] text-muted-foreground">No comments on the code yet. Hover a line and use + to start one.</p>';
     }
     var newThread = 100;
     function updateCounts() {
@@ -1516,8 +1558,8 @@ Suggested change
     document.querySelectorAll('.diff-tree-folder').forEach(function (b) { b.addEventListener('click', function () { setTimeout(updateCounts); }); });
     var foldBtn = document.getElementById('diff-comments-toggle');
     foldBtn.addEventListener('click', function () {
-      var on = foldBtn.getAttribute('aria-pressed') !== 'true';
-      foldBtn.setAttribute('aria-pressed', on);
+      var on = foldBtn.getAttribute('aria-checked') !== 'true';
+      foldBtn.setAttribute('aria-checked', on);
       threads(document).forEach(function (tr) { tr.hidden = on; });
       markers();
     });
@@ -1692,7 +1734,12 @@ Suggested change
       if (p.review) review = p.review;
       var asks = review === 'changed' && (p.viewer || 'reviewer') === 'reviewer' && p.merged !== 'unavailable';
       document.querySelectorAll('[data-review-changed]').forEach(function (el) { el.hidden = !asks; });
-      if (!asks) czPullFiles.setOnly(false); else if (p.show === 'changed') czPullFiles.setOnly(true);
+      document.querySelector('#outline-files > [data-review-changed]').hidden = !asks || !!czCompare.files;
+      document.querySelector('[data-tab-files]').hidden = asks;
+      var fresh = p.new !== '0';
+      document.querySelector('[data-tab-new]').hidden = !fresh;
+      document.querySelector('[data-tab-comments]').hidden = fresh;
+      czPullFiles.setOnly(!!czCompare.files || (asks && czSince.show !== 'all'));
       var state = ['pending', 'batched', 'applied'].indexOf(p.sugg) >= 0 ? p.sugg : 'pending';
       var readonly = p.viewer === 'readonly';
       document.querySelectorAll('[data-when]').forEach(function (el) {
@@ -1701,7 +1748,9 @@ Suggested change
       document.querySelectorAll('[data-needs-write]:not([data-when])').forEach(function (el) { el.hidden = readonly; });
       document.querySelectorAll('[data-readonly-only]').forEach(function (el) { el.hidden = !readonly; });
       document.getElementById('sugg-target').textContent = state === 'applied' ? UPDATED : ORIGINAL;
-      var now = { viewer: p.viewer || 'reviewer', review: review, sugg: state, merged: p.merged || 'available', pending: String(window.pendingCount || 0), files: czPullFiles.many ? 'many' : 'few', unresolved: czUnresolvedMock };
+      syncReview();
+      var compare = p.from && p.to ? (p.from === '5d2e8c1' && p.to === '9c8e2a4' ? 'two' : 'only') : p.to === '0000000' ? 'gone' : p.to ? 'upto' : 'all';
+      var now = { new: fresh ? '4' : '0', compare: compare, viewer: p.viewer || 'reviewer', review: review, sugg: state, merged: p.merged || 'available', pending: String(window.pendingCount || 0), since: czSince.every ? 'all' : 'one', files: czPullFiles.many ? 'many' : 'few', unresolved: czUnresolvedMock };
       document.querySelectorAll('[data-mock-set]').forEach(function (b) {
         var kv = b.dataset.mockSet.split('=');
         b.setAttribute('aria-pressed', now[kv[0]] === kv[1]);
@@ -1716,10 +1765,13 @@ Suggested change
       b.addEventListener('click', function () {
         var kv = b.dataset.mockSet.split('=');
         var p = params();
-        p[kv[0]] = kv[1];
+        if (kv[0] === 'compare') {
+          var range = { all: {}, upto: { to: '3b1f7da' }, only: { from: '5d2e8c1', to: '3b1f7da' }, two: { from: '5d2e8c1', to: '9c8e2a4' }, gone: { to: '0000000' } }[kv[1]];
+          delete p.show; delete p.only; p.from = range.from; p.to = range.to;
+        } else p[kv[0]] = kv[1];
         if (kv[0] === 'pending') window.setPending(+kv[1]);
         location.hash = Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + '=' + p[k]; }).join('&');
-        if (kv[0] === 'files' || kv[0] === 'unresolved') location.reload();
+        if (['files', 'unresolved', 'since', 'review', 'viewer', 'compare'].indexOf(kv[0]) >= 0) location.reload();
       });
     });
     document.querySelector('[data-mock-reset]').addEventListener('click', function () {
@@ -1740,9 +1792,18 @@ Suggested change
       show(dialog.querySelector('[data-pn=some]'), window.pendingCount > 0);
     }
     window.pendingCount = 0;
+    function syncReview() {
+      var viewer = params().viewer, on = viewer !== 'readonly' && params().merged !== 'unavailable' && (viewer !== 'author' || window.pendingCount > 0);
+      document.querySelectorAll('[data-review-open]').forEach(function (b) { b.hidden = !on; });
+      var comment = document.querySelector('[data-comment-open]');
+      ['bg-primary', 'text-primary-foreground', 'hover:bg-primary/90'].forEach(function (c) { comment.classList.toggle(c, !on); });
+      ['border', 'border-input', 'bg-card', 'hover:bg-accent'].forEach(function (c) { comment.classList.toggle(c, on); });
+    }
     window.setPending = function (n) {
       window.pendingCount = n;
-      document.querySelectorAll('[data-review-label]').forEach(function (el) { el.textContent = n > 0 ? 'Finish review' : 'Review changes'; });
+      syncReview();
+      document.querySelectorAll('[data-review-label]').forEach(function (el) { el.textContent = n > 0 ? 'Finish' : 'Review'; });
+      document.querySelectorAll('[data-review-rest]').forEach(function (el) { el.textContent = n > 0 ? ' review' : ' changes'; });
       document.querySelectorAll('[data-review-count]').forEach(function (el) { el.textContent = n; show(el, n > 0); });
       document.querySelectorAll('[data-start-label]').forEach(function (el) { el.textContent = n > 0 ? 'Add review comment' : 'Start a review'; });
       dialog.querySelector('[data-review-title]').textContent = n > 0 ? 'Finish your review' : 'Review changes';
@@ -1798,7 +1859,7 @@ Suggested change
     function closeMenus(except) {
       document.querySelectorAll('[data-menu]').forEach(function (m) {
         if (m === except) return;
-        m.querySelector('[role=menu]').hidden = true;
+        m.querySelector('[role=menu], [data-menu-panel]').hidden = true;
         m.querySelector('[data-menu-trigger]').setAttribute('aria-expanded', 'false');
       });
     }
@@ -1828,10 +1889,13 @@ Suggested change
       var trigger = e.target.closest('[data-menu-trigger]');
       if (trigger) {
         var wrap = trigger.closest('[data-menu]');
-        var menu = wrap.querySelector('[role=menu]');
+        var menu = wrap.querySelector('[role=menu], [data-menu-panel]');
         closeMenus(wrap);
         menu.hidden = !menu.hidden;
         trigger.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+        menu.style.translate = '';
+        var over = menu.getBoundingClientRect().right - document.documentElement.clientWidth + 8;
+        if (over > 0) menu.style.translate = -over + 'px';
         return;
       }
       var item = e.target.closest('[data-menu] [role=menuitem]');

@@ -259,7 +259,7 @@
       ? '<a href="' + href + '" aria-current="page" class="' + base + ' bg-accent font-medium text-foreground">' + text + '</a>'
       : '<a href="' + href + '" class="' + base + ' text-muted-foreground hover:text-foreground hover:bg-accent">' + text + '</a>';
   }
-  var SUBNAV_CLS = 'max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto ' +
+  var SUBNAV_CLS = 'max-w-[1400px] in-data-wide:max-w-none mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto ' +
     '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
   function count(n, text) {
     return n ? ' <span class="font-mono text-xs text-muted-foreground ml-0.5" aria-label="' + n + ' ' + text + '">' + n + '</span>' : '';
@@ -327,7 +327,7 @@
   }
 
   var header =
-    '<header role="banner" class="border-b border-border"><div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-2 sm:gap-3">' +
+    '<header role="banner" class="border-b border-border"><div class="max-w-[1400px] in-data-wide:max-w-none mx-auto px-6 h-12 flex items-center gap-2 sm:gap-3">' +
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
@@ -336,7 +336,7 @@
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
   var footer =
-    '<footer role="contentinfo" class="mt-20 w-full max-w-[1400px] mx-auto px-6 text-xs text-muted-foreground">' +
+    '<footer role="contentinfo" class="mt-20 w-full max-w-[1400px] in-data-wide:max-w-none mx-auto px-6 text-xs text-muted-foreground">' +
     '<div class="border-t border-border py-6 flex max-sm:flex-col sm:items-center justify-between gap-3"><p class="font-mono whitespace-nowrap">cloudzilla / v0.8.0-92-g6e11e609</p>' +
     '<nav aria-label="Footer"><ul class="flex gap-4 list-none"><li><a href="' + DOCS_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">Docs</a></li>' +
     '<li><a href="' + API_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">API</a></li>' +
@@ -349,7 +349,7 @@
   // layout.templ renders the banner between </header> and <main>; mirrored here as the header's next sibling.
   var adminBanner =
     '<div role="status" class="border-b border-warning/40 bg-warning/10 text-sm">' +
-    '<form method="GET" action="admin_mode.html" class="max-w-[1400px] mx-auto px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">' +
+    '<form method="GET" action="admin_mode.html" class="max-w-[1400px] in-data-wide:max-w-none mx-auto px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">' +
     '<span class="font-medium text-warning">Acting as instance admin</span>' +
     '<span class="text-muted-foreground">· expires <time datetime="2026-11-07T15:32:00Z">15:32 UTC</time> (in 2 hours) ·</span>' +
     '<button type="submit" class="underline underline-offset-2 hover:no-underline">Leave admin mode</button></form></div>';
