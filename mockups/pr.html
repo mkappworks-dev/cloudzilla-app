@@ -619,10 +619,10 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <div class="relative inline-flex" data-merge>
-              <div class="inline-flex rounded-md overflow-hidden">
-                <button type="button" data-begin class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <div class="inline-flex w-full rounded-md overflow-hidden">
+                <button type="button" data-begin class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex flex-1 items-center justify-center gap-1.5">
                   <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
                   <span data-merge-label>Squash and merge</span>
                 </button>
@@ -667,7 +667,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
               </div>
             </div>
             <span data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           </section>
         <section aria-label="Mergeability" data-when="pr=open merge=ready viewer=readonly" class="border border-border rounded-md bg-card">
@@ -700,10 +700,10 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
-          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <div class="relative inline-flex" data-merge>
-              <div class="inline-flex rounded-md overflow-hidden">
-                <button type="button" data-begin class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <div class="inline-flex w-full rounded-md overflow-hidden">
+                <button type="button" data-begin class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex flex-1 items-center justify-center gap-1.5">
                   <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
                   <span><span data-merge-label>Squash and merge</span> 2</span>
                 </button>
@@ -747,14 +747,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           </button>
               </div>
             </div>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer></section>
         <section data-when="pr=open merge=stack-blocked" aria-label="Mergeability" class="border border-border rounded-md bg-card"><header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-destructive/10"><span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-destructive-fill text-destructive-fill-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><div class="min-w-0"><h3 class="text-[14px] font-semibold text-destructive">A pull request below this one can&#39;t merge</h3><p class="text-[12px] text-muted-foreground mt-0.5">This pull request is ready, but it merges together with #340.</p></div></header><section aria-labelledby="stack-blocked-stack" class="px-5 py-4 border-b border-border"><h4 id="stack-blocked-stack" class="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">Stack</h4><ol class="flex flex-col gap-3 text-[13px]" aria-label="Stack merge order"><li class="relative flex gap-3 after:absolute after:left-2.5 after:top-5 after:-bottom-3 after:w-px after:bg-border"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-border">1</span><div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate"><a href="#" data-pull="340" class="font-mono hover:underline">#340</a> Scopes table and model</span> <a href="pr_checks.html" class="max-sm:w-full max-sm:pl-[23px] text-xs text-destructive underline underline-offset-2">1 failing check</a></div></li><li class="relative flex gap-3 after:absolute after:left-2.5 after:top-5 after:-bottom-3 after:w-px after:bg-border" aria-current="true"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-border">2</span><div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 -my-1 -mx-2 rounded-sm bg-accent px-2 py-1"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate"><span class="font-mono">#341</span> Add OAuth scopes to access tokens · this pull request</span> <span class="max-sm:w-full max-sm:pl-[23px] text-xs text-muted-foreground">1 approval · 6/6 checks</span></div></li><li class="relative flex gap-3 text-muted-foreground" data-merge-note="stack-above"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-dashed border-border-strong"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></span><p class="min-w-0 flex-1 text-[13px] wrap-anywhere"><a href="#" data-pull="342" class="font-mono hover:underline">#342</a>  stays open and is restacked after the merge.</p></li></ol></section><section aria-labelledby="stack-blocked-req"><h4 id="stack-blocked-req" class="px-5 pt-4 pb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">Requirements for #341</h4><details class="group/met text-[13px]"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">4 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
             <li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start max-sm:[&amp;&gt;svg]:mt-0.5"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 commits ahead, 0 behind the base branch</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
-          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2"><button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md border border-dashed border-border-strong bg-muted text-muted-foreground cursor-not-allowed">Squash and merge 2</button> <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Enable auto-merge</button> <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button></footer></section>
+          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch"><button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md border border-dashed border-border-strong bg-muted text-muted-foreground cursor-not-allowed">Squash and merge 2</button> <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Enable auto-merge</button> <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button></footer></section>
         <section data-when="pr=open merge=stack-behind" aria-label="Mergeability" class="border border-border rounded-md bg-card"><header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40"><span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-success-fill text-success-fill-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></span><div class="min-w-0"><h3 class="text-[14px] font-semibold text-foreground">Ready to merge 2 pull requests</h3><p class="text-[12px] text-muted-foreground mt-0.5">Merging this also merges the pull request below it, in order, into main.</p></div></header><section aria-labelledby="stack-behind-stack" class="px-5 py-4 border-b border-border"><h4 id="stack-behind-stack" class="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">Stack</h4><ol class="flex flex-col gap-3 text-[13px]" aria-label="Stack merge order"><li class="relative flex gap-3 after:absolute after:left-2.5 after:top-5 after:-bottom-3 after:w-px after:bg-border"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-border">1</span><div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate"><a href="#" data-pull="340" class="font-mono hover:underline">#340</a> Scopes table and model</span> <span class="max-sm:w-full max-sm:pl-[23px] text-xs text-muted-foreground">1 approval · 6/6 checks</span></div></li><li class="relative flex gap-3 after:absolute after:left-2.5 after:top-5 after:-bottom-3 after:w-px after:bg-border" aria-current="true"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-border">2</span><div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 -my-1 -mx-2 rounded-sm bg-accent px-2 py-1"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate"><span class="font-mono">#341</span> Add OAuth scopes to access tokens · this pull request</span> <span class="max-sm:w-full max-sm:pl-[23px] text-xs text-muted-foreground">1 approval · 6/6 checks</span></div></li><li class="relative flex gap-3 text-muted-foreground" data-merge-note="stack-above"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-dashed border-border-strong"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></span><p class="min-w-0 flex-1 text-[13px] wrap-anywhere"><a href="#" data-pull="342" class="font-mono hover:underline">#342</a>  stays open and is restacked after the merge.</p></li></ol></section><section aria-labelledby="stack-behind-req"><h4 id="stack-behind-req" class="px-5 pt-4 pb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">Requirements for #341</h4><ul class="divide-y divide-border text-[13px]">
             <li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start max-sm:[&amp;&gt;svg]:mt-0.5" data-merge-note="out-of-date"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1 max-sm:min-w-[calc(100%-27px)]"><a href="#" data-pull="340" class="font-mono hover:underline">#340</a>  has 2 new commits this branch doesn&#39;t have <span class="block text-[12px] text-muted-foreground mt-0.5">Restack replays this pull request's 3 commits onto <span class="font-mono">daisy/scopes-table</span>.</span></span><button type="button" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0 max-sm:ml-[27px]">Restack</button></li>
           </ul>
@@ -762,10 +762,10 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
-          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <div class="relative inline-flex" data-merge>
-              <div class="inline-flex rounded-md overflow-hidden">
-                <button type="button" data-begin class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <div class="inline-flex w-full rounded-md overflow-hidden">
+                <button type="button" data-begin class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex flex-1 items-center justify-center gap-1.5">
                   <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
                   <span><span data-merge-label>Squash and merge</span> 2</span>
                 </button>
@@ -809,7 +809,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           </button>
               </div>
             </div>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer></section>
         <section data-when="pr=open merge=stack-restack" aria-label="Mergeability" class="border border-border rounded-md bg-card"><header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-destructive/10"><span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-destructive-fill text-destructive-fill-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg></span><div class="min-w-0"><h3 class="text-[14px] font-semibold text-destructive">Needs restack</h3><p class="text-[12px] text-muted-foreground mt-0.5">Merging is blocked until this branch is replayed onto the one it is based on.</p></div></header><section aria-labelledby="stack-restack-stack" class="px-5 py-4 border-b border-border"><h4 id="stack-restack-stack" class="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">Stack</h4><ol class="flex flex-col gap-3 text-[13px]" aria-label="Stack merge order"><li class="relative flex gap-3 after:absolute after:left-2.5 after:top-5 after:-bottom-3 after:w-px after:bg-border" aria-current="true"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-border">1</span><div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 -my-1 -mx-2 rounded-sm bg-accent px-2 py-1"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate"><span class="font-mono">#341</span> Add OAuth scopes to access tokens · this pull request</span> <span class="max-sm:w-full max-sm:pl-[23px] text-xs text-destructive">Needs restack</span></div></li><li class="relative flex gap-3 text-muted-foreground" data-merge-note="stack-above"><span aria-hidden="true" class="relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground border-dashed border-border-strong"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></span><p class="min-w-0 flex-1 text-[13px] wrap-anywhere"><a href="#" data-pull="342" class="font-mono hover:underline">#342</a>  stays open and is restacked after the merge.</p></li></ol></section><section aria-labelledby="stack-restack-req"><h4 id="stack-restack-req" class="px-5 pt-4 pb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">Requirements for #341</h4><ul class="divide-y divide-border text-[13px]">
             <li class="px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2 bg-destructive/5 max-sm:items-start max-sm:[&amp;&gt;svg]:mt-0.5" data-merge-note="needs-restack"><svg class="text-destructive shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><div class="min-w-0 flex-1 max-sm:min-w-[calc(100%-27px)]"><p class="wrap-anywhere"><span class="font-medium">Needs restack</span> · This branch couldn't be replayed onto <span class="font-mono">main</span>: conflict in internal/auth/scopes.go.</p><div data-when="restack=resolve,done" class="mt-2 mb-3 flex flex-wrap items-center gap-3"><a href="pr_conflicts.html#mode=restack" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Resolve conflicts</a><p class="min-w-0 text-[12px] text-muted-foreground">Fix them here, one commit at a time. No branch changes until the last one is done.</p></div><p data-when="restack=local" class="mt-1 text-[12px] text-muted-foreground">This conflict can't be resolved here: a symlink or submodule conflicts (docs/latest).</p><p class="mt-1 text-[12px] text-muted-foreground"><span data-when="restack=resolve,done">Or resolve</span><span data-when="restack=local">Resolve</span> it on your machine and push:</p><pre class="mt-1.5 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto">cz stack sync</pre><details class="mt-2"><summary class="cursor-pointer text-[12px] text-muted-foreground hover:text-foreground">Use git without cz</summary><ol class="mt-2 flex flex-col gap-3"><li class="flex gap-2.5"><span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">1</span><div class="flex min-w-0 flex-1 flex-col gap-1.5"><div class="min-w-0 rounded-md border border-border bg-muted/40"><div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1"><span class="min-w-0 flex-1 text-[12px] font-medium">Rebase onto main</span> <span class="js-only inline-flex shrink-0"><button type="button" data-copy-source="restack-rebase-commands" class="h-7 min-w-[5.5rem] px-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-border text-[12px] font-medium hover:bg-accent text-muted-foreground" aria-label="Copy rebase commands" title="Copy rebase commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span aria-hidden="true" data-copy-word>Copy</span></button></span></div><pre id="restack-rebase-commands" data-copy="git fetch origin
@@ -819,7 +819,7 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
           <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">2 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
-          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2"><button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button></footer></section>
+          </ul></details></section><footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch"><button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button></footer></section>
         <section aria-label="Mergeability" data-when="pr=open merge=needs" class="border border-border rounded-md bg-card">
           <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-warning/10">
             <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-warning text-warning-foreground">
@@ -827,7 +827,7 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             </span>
             <div class="min-w-0">
               <h3 class="text-[14px] font-semibold text-warning">Review required</h3>
-              <p class="text-[12px] text-muted-foreground mt-0.5">1 of 2 required reviews approved; 1 approval predates the latest push and no longer counts.</p>
+              <p class="text-[12px] text-muted-foreground mt-0.5">It can merge after 1 more approval.</p>
             </div>
           </header>
           <ul class="divide-y divide-border text-[13px]">
@@ -838,15 +838,14 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <div class="relative inline-flex" data-merge>
-              <div class="inline-flex rounded-md overflow-hidden">
-                <button type="button" data-auto class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <div class="inline-flex h-9 w-full rounded-md border border-input bg-card overflow-hidden">
+                <button type="button" data-auto class="px-4 text-[13px] font-medium hover:bg-accent inline-flex flex-1 items-center justify-center gap-1.5">
                   <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
-                  <span>Enable auto-merge · </span>
-                  <span data-merge-label>Squash and merge</span>
+                  <span class="whitespace-nowrap">Enable auto-merge<span class="font-normal text-muted-foreground max-sm:sr-only"> · <span data-merge-label>Squash and merge</span></span></span>
                 </button>
-                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-fill-foreground/25">
+                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="px-2.5 grid place-items-center hover:bg-accent border-l border-input">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
                 </button>
               </div>
@@ -886,7 +885,7 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
           </button>
               </div>
             </div>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -902,13 +901,13 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             </span>
             <div class="min-w-0">
               <h3 class="text-[14px] font-semibold text-warning">Blocked by branch protection</h3>
-              <p class="text-[12px] text-muted-foreground mt-0.5">2 unresolved conversations on code. The branch protection rule on main holds this back.</p>
+              <p class="text-[12px] text-muted-foreground mt-0.5">The branch protection rule on main has 4 requirements left to meet.</p>
             </div>
           </header>
           <ul class="divide-y divide-border text-[13px]">
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">You're not on this branch's merge list</span></li>
-            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">2 unresolved conversations</span></li>
-            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">Commit 3f9a2c1 is not verified</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1"><a href="pr_files.html#thread-1" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">2 unresolved conversations</a></span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">Commit <a href="commit.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground"><span class="font-mono">3f9a2c1</span></a> is not verified</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">Needs code owner approval: @ada, @cloudzilla/core</span></li>
           </ul>
           <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">4 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
@@ -917,15 +916,14 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <div class="relative inline-flex" data-merge>
-              <div class="inline-flex rounded-md overflow-hidden">
-                <button type="button" data-auto class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <div class="inline-flex h-9 w-full rounded-md border border-input bg-card overflow-hidden">
+                <button type="button" data-auto class="px-4 text-[13px] font-medium hover:bg-accent inline-flex flex-1 items-center justify-center gap-1.5">
                   <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
-                  <span>Enable auto-merge · </span>
-                  <span data-merge-label>Squash and merge</span>
+                  <span class="whitespace-nowrap">Enable auto-merge<span class="font-normal text-muted-foreground max-sm:sr-only"> · <span data-merge-label>Squash and merge</span></span></span>
                 </button>
-                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-fill-foreground/25">
+                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="px-2.5 grid place-items-center hover:bg-accent border-l border-input">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
                 </button>
               </div>
@@ -965,7 +963,7 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
           </button>
               </div>
             </div>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -981,26 +979,30 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             </span>
             <div class="min-w-0">
               <h3 class="text-[14px] font-semibold text-warning">Waiting on checks</h3>
-              <p class="text-[12px] text-muted-foreground mt-0.5">4 of 6 required checks passed.</p>
+              <p class="text-[12px] text-muted-foreground mt-0.5">It can merge after 2 more passing checks.</p>
             </div>
           </header>
           <ul class="divide-y divide-border text-[13px]">
-            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">4 of 6 required checks passed</span></li>
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">4 of 6 required checks passed</a>
+              <ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks holding this back">
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="running" data-size="13"></span><a href="actions_run.html?state=running" class="hover:underline">ci/test</a><span class="text-muted-foreground">Running for 1m 12s</span></li>
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="queued" data-size="13"></span><a href="actions_run.html?state=running" class="hover:underline">ci/lint</a><span class="text-muted-foreground">Not reported yet</span></li>
+              </ul>
+            </span></li>
           </ul>
           <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 commits ahead, 0 behind the base branch</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <div class="relative inline-flex" data-merge>
-              <div class="inline-flex rounded-md overflow-hidden">
-                <button type="button" data-auto class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+              <div class="inline-flex h-9 w-full rounded-md border border-input bg-card overflow-hidden">
+                <button type="button" data-auto class="px-4 text-[13px] font-medium hover:bg-accent inline-flex flex-1 items-center justify-center gap-1.5">
                   <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
-                  <span>Enable auto-merge · </span>
-                  <span data-merge-label>Squash and merge</span>
+                  <span class="whitespace-nowrap">Enable auto-merge<span class="font-normal text-muted-foreground max-sm:sr-only"> · <span data-merge-label>Squash and merge</span></span></span>
                 </button>
-                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-fill-foreground/25">
+                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="px-2.5 grid place-items-center hover:bg-accent border-l border-input">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
                 </button>
               </div>
@@ -1040,7 +1042,7 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
           </button>
               </div>
             </div>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -1056,21 +1058,24 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             </span>
             <div class="min-w-0">
               <h3 class="text-[14px] font-semibold text-destructive">Checks failing</h3>
-              <p class="text-[12px] text-muted-foreground mt-0.5">2 required checks failed. Fix them and push before this can merge.</p>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Merging is blocked until every required check passes.</p>
             </div>
           </header>
           <ul class="divide-y divide-border text-[13px]">
-            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">4 of 6 required checks passed</span></li>
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">5 of 6 required checks passed</a>
+              <ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks holding this back">
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="failure" data-size="13"></span><a href="actions_run.html?state=failed" class="hover:underline">ci/test</a><span class="text-muted-foreground">Failed after 2m 41s</span></li>
+              </ul>
+            </span></li>
           </ul>
           <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 commits ahead, 0 behind the base branch</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md bg-muted text-muted-foreground cursor-not-allowed">Merge</button>
-            <a href="pr_checks.html" class="text-[13px] text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">View checks →</a>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -1098,8 +1103,8 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -1135,18 +1140,25 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
                   <div class="flex flex-col gap-1">
                     <p class="text-[12px] font-medium">13 conflicting files</p>
                     <ul class="text-[12px] font-mono flex flex-col gap-0.5">
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
-                    </ul>
-                    <p class="text-[12px] text-muted-foreground">and 3 more</p>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
+              </ul>
+              <details class="group/files flex flex-col text-[12px]">
+                <summary class="order-last w-fit cursor-pointer list-none rounded-sm text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span class="group-open/files:hidden">Show 10 more files</span><span class="hidden group-open/files:inline">Show fewer files</span></summary>
+                <ul class="-mt-0.5 mb-1 font-mono flex flex-col gap-0.5">
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router_test.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes_test.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/cli.md</a></li>
+                </ul>
+              </details>
                   </div>
             <details data-local-steps class="group/local rounded-md border border-border bg-card">
               <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium [&::-webkit-details-marker]:hidden hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><span class="flex-1">Resolve on your machine</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/local:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
@@ -1196,8 +1208,8 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
               <button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Check again</button>
             </div>
           </div>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -1207,13 +1219,13 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
           </footer>
         </section>
         <section aria-label="Mergeability" data-when="pr=open merge=auto" class="border border-border rounded-md bg-card">
-          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-warning/10">
-            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-warning text-warning-foreground">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
             </span>
             <div class="min-w-0">
-              <h3 class="text-[14px] font-semibold text-warning">Review required</h3>
-              <p class="text-[12px] text-muted-foreground mt-0.5">1 of 2 required reviews approved.</p>
+              <h3 class="text-[14px] font-semibold text-foreground">Will merge after 1 more approval</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Auto-merge is on: squash and merge, turned on by malith.</p>
             </div>
           </header>
           <ul class="divide-y divide-border text-[13px]">
@@ -1224,13 +1236,9 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
-            <p class="text-[13px] text-muted-foreground inline-flex items-center gap-2">
-              <svg class="text-success shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Auto-merge is on (squash and merge), armed by @malith. It merges once the requirements are met.
-            </p>
-            <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent">Disable auto-merge</button>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Disable auto-merge</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -1255,9 +1263,9 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul></details>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <button type="button" data-ready class="h-9 px-4 text-[13px] font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90">Ready for review</button>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
@@ -1293,18 +1301,25 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
                   <div class="flex flex-col gap-1">
                     <p class="text-[12px] font-medium">13 conflicting files</p>
                     <ul class="text-[12px] font-mono flex flex-col gap-0.5">
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
-                    <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
-                    </ul>
-                    <p class="text-[12px] text-muted-foreground">and 3 more</p>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
+              </ul>
+              <details class="group/files flex flex-col text-[12px]">
+                <summary class="order-last w-fit cursor-pointer list-none rounded-sm text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span class="group-open/files:hidden">Show 10 more files</span><span class="hidden group-open/files:inline">Show fewer files</span></summary>
+                <ul class="-mt-0.5 mb-1 font-mono flex flex-col gap-0.5">
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router_test.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes_test.go</a></li>
+                <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/cli.md</a></li>
+                </ul>
+              </details>
                   </div>
             <details data-local-steps class="group/local rounded-md border border-border bg-card">
               <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium [&::-webkit-details-marker]:hidden hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><span class="flex-1">Resolve on your machine</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/local:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
@@ -1354,10 +1369,10 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
               <button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Check again</button>
             </div>
           </div>
-          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
             <span class="text-[12px] text-muted-foreground">Resolve the conflicts first; it can't merge until then.</span>
             <button type="button" data-ready class="h-9 px-4 text-[13px] font-medium rounded-md border border-input bg-card hover:bg-accent">Ready for review</button>
-            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
             <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">

@@ -76,7 +76,7 @@ Mocks show the happy path. These real states are not drawn:
   ends with a card that offers Reopen to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a
   blocking request for changes), `#head=fork|hidden` (a pull request from another repository's branch, named
   `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it drops the check-out menu and swaps
-  Update branch for a note; join with `&`). `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and
+  Update branch for a note; join with `&`). `#merge=conflicts` lists 3 of 13 conflicting files, and
   `#pr=draft&merge=conflicts` keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond
   reviews and checks (open conversations, an unverified commit, a missing code owner approval), each its own row and
   entry in the header. The `conflicts` box carries the command-line steps in three numbered steps: merge, fix, then a
@@ -123,6 +123,11 @@ Mocks show the happy path. These real states are not drawn:
   machine". They start open for `#head=fork|hidden` and `#viewer=readonly`, which have no Resolve conflicts button.
 - **Met requirements.** Every merge box folds the rows that pass into one "N requirements met" line ("All N" when
   nothing blocks), and keeps blockers and notes in view.
+- **What holds the merge back.** The merge box header says what has to happen next and the rows give the detail. A row
+  links to where it is fixed: the required checks row to Checks, with each failing or running check named under it,
+  unresolved conversations to the first one, an unverified commit to that commit. "Enable auto-merge" is outlined, since
+  only merging is green. Once it is on (`#merge=auto`) the header names what it waits for and who turned it on.
+  Conflicts list three files, the rest behind "Show 10 more files". On a phone the footer buttons stack at full width.
 - **Unresolved conversations.** The Unresolved group of the Conversation tab lists every general comment and review
   summary, then conversations on code; each one stays there until someone resolves it. Files changed is the home of a
   conversation on code, so it is a row here too. Every card starts collapsed to its name or file and line, its tags
@@ -347,6 +352,8 @@ Some controls and forms have no behaviour. In particular:
   submission without feedback.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
 - **Mock-only state:** `?repo=private` on any repository page shows the header of a private repository.
+- **Mock-only state:** `repo.html?outsider=ada` shows the header on a repository whose owner the viewer has no role
+  with; the account menu then starts with a row for that owner. Only the header and the title name them.
 - **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
   HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
   account with no repositories.

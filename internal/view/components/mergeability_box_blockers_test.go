@@ -57,7 +57,7 @@ func TestMergeabilityBox_BlockingRowsAreRedAndNotesAreNot(t *testing.T) {
 	if row := behindRow(conflicts); strings.Contains(row, "text-destructive") {
 		t.Errorf("the behind row stays a note beside a conflict: %s", row)
 	}
-	ruled := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1, RuleBlocks: []RuleBlock{{BlockerSignedCommits, "Commit 3f9a2c1 is not verified"}}})
+	ruled := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1, RuleBlocks: []RuleBlock{{Kind: BlockerSignedCommits, Label: "Commit 3f9a2c1 is not verified"}}})
 	if row := rowContaining(ruled, "Commit 3f9a2c1"); !strings.Contains(row, "text-destructive") {
 		t.Errorf("a failing rule should use the destructive icon: %s", ruled)
 	}
@@ -73,7 +73,7 @@ func TestMergeabilityBox_UnresolvedThreadsNoteUnlessARuleBlocks(t *testing.T) {
 		t.Errorf("the note must not change the merge state: %s", out)
 	}
 
-	d.RuleBlocks = []RuleBlock{{BlockerResolvedThreads, "2 unresolved conversations"}}
+	d.RuleBlocks = []RuleBlock{{Kind: BlockerResolvedThreads, Label: "2 unresolved conversations"}}
 	out = renderBox(t, d)
 	if strings.Contains(out, "data-merge-note") || !strings.Contains(out, "2 unresolved conversations") {
 		t.Errorf("a blocking rule row replaces the note: %s", out)

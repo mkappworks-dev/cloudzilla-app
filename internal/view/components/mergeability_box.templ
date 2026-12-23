@@ -1,8 +1,10 @@
 package components
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"net/url"
 	"strings"
@@ -18,6 +20,11 @@ type BlockingReview struct {
 // The checks neither passed nor failed are still running.
 type CheckTally struct {
 	Total, Passed, Failed int
+}
+
+// An empty State means nothing has reported on the check.
+type HeldCheck struct {
+	Name, State, Description, URL string
 }
 
 type MergeabilityBoxData struct {
@@ -54,6 +61,8 @@ type MergeabilityBoxData struct {
 	FailingChecks    int
 	ChangesRequested bool
 	ChecksURL        string
+	// HeldChecks are the failing ones first. Only the page's own box has them.
+	HeldChecks []HeldCheck
 
 	Blockers                []BlockingReview
 	CanManage               bool
@@ -122,6 +131,7 @@ const (
 	mergeWaitingMaintainer
 	mergeNeedsRestack
 	mergeBlockedBelow
+	mergeArmed
 )
 
 func mergeStateOf(d MergeabilityBoxData) mergeState {
@@ -157,8 +167,35 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 	}
 }
 
+// boxStateOf is mergeStateOf, except that auto-merge which only has to wait gets a state of its own. One that needs a
+// person first keeps the state that says so.
+func boxStateOf(d MergeabilityBoxData) mergeState {
+	st := mergeStateOf(d)
+	if !d.AutoMergeEnabled || !d.armedStrategyFits() {
+		return st
+	}
+	switch st {
+	case mergeReady, mergeWaitingMaintainer, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked, mergeBlockedBelow:
+		return mergeArmed
+	}
+	return st
+}
+
+func (d MergeabilityBoxData) armedStrategyFits() bool {
+	switch d.AutoMergeStrategy {
+	case "squash":
+		return d.CanSquash
+	case "merge":
+		return d.CanThreeWayMerge
+	case "rebase":
+		return d.CanRebase
+	default:
+		return d.CanFastForward
+	}
+}
+
 templ MergeabilityBox(d MergeabilityBoxData) {
-	{{ st := mergeStateOf(d) }}
+	{{ st := boxStateOf(d) }}
 	<section id="merge-box" aria-label="Mergeability" class="border border-border bg-card rounded-md">
 		<header class={ "px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(d, st) }>
 			<span class={ "h-8 w-8 rounded-full grid place-items-center shrink-0", mergeIconClass(st) }>
@@ -183,7 +220,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 			}
 		}
 		if d.CanWrite {
-			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
 				switch {
 					case d.Draft:
 						if d.HasConflicts {
@@ -200,10 +237,9 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							Ready for review
 						}
 					case d.AutoMergeEnabled:
-						<p class="text-[13px] text-muted-foreground inline-flex items-center gap-2">
-							<svg class="text-success shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-							{ autoMergeSummary(d) }
-						</p>
+						if st != mergeArmed {
+							<p class="text-[13px] text-muted-foreground">{ autoMergeSummary(d) }</p>
+						}
 						<button
 							type="button"
 							hx-patch={ d.PatchURL }
@@ -239,9 +275,6 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						}
 					case st == mergeChecksFailing:
 						<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md bg-muted text-muted-foreground cursor-not-allowed">Merge</button>
-						if d.ChecksURL != "" {
-							<a href={ templ.SafeURL(d.ChecksURL) } class="text-[13px] text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">View checks →</a>
-						}
 				}
 				if d.NoMethodFits && st == mergeReady {
 					<span class="text-[12px] text-muted-foreground">No merge method allowed by this repository fits this pull request. Update the branch or change the allowed methods in settings.</span>
@@ -249,10 +282,13 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				if d.UpdateFromFork {
 					<span class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
 				}
-				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Close pull request</button>
+				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Close pull request</button>
 			</footer>
 		} else {
 			<footer class="px-5 py-4 border-t border-border">
+				if d.AutoMergeEnabled && !d.Draft && st != mergeArmed {
+					<p class="mb-1.5 text-[13px] text-muted-foreground">{ autoMergeSummary(d) }</p>
+				}
 				<p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
 					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
 					Only collaborators with write access can merge or close this pull request.
@@ -306,10 +342,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 			</li>
 		}
 		if d.PassingChecks < d.RequiredChecks {
-			<li class="px-5 py-3 flex items-center gap-3">
-				@mergeRowIcon(false)
-				<span class="flex-1">{ checksDescription(d.PassingChecks, d.RequiredChecks) }</span>
-			</li>
+			@requiredChecksRow(d)
 		}
 		if d.OtherChecks.Passed < d.OtherChecks.Total {
 			@otherChecksRow(d)
@@ -323,14 +356,16 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 		for _, b := range d.RuleBlocks {
 			<li class="px-5 py-3 flex items-center gap-3">
 				@mergeBlockIcon()
-				<span class="flex-1">{ b.Label }</span>
+				<span class="flex-1">
+					@ruleBlockLabel(d, b)
+				</span>
 			</li>
 		}
 		if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
 			<li class="px-5 py-3 flex items-center gap-3" data-merge-note="unresolved-threads">
 				<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
 				<span class="flex-1">
-					<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
+					<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class={ mergeRowLink }>{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
 					{ " · Resolving them is optional" }
 				</span>
 			</li>
@@ -363,7 +398,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 				<details class="group/met">
 					<summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
 						@mergeRowIcon(true)
-						<span class="flex-1">{ metRequirementsLabel(met, st) }</span>
+						<span class="flex-1">{ metRequirementsLabel(met, st == mergeReady || st == mergeWaitingMaintainer || st == mergeArmed && stillNeeded(d) == "") }</span>
 						<svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
 					</summary>
 					<ul class="divide-y divide-border border-t border-border bg-muted/30">
@@ -374,6 +409,50 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 		}
 	</ul>
 }
+
+templ requiredChecksRow(d MergeabilityBoxData) {
+	<li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5">
+		@mergeRowIcon(false)
+		<div class="min-w-0 flex-1">
+			<a href={ templ.SafeURL(d.ChecksURL) } class={ mergeRowLink }>{ checksDescription(d.PassingChecks, d.RequiredChecks) }</a>
+			if len(d.HeldChecks) > 0 {
+				<ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks holding this back">
+					for _, c := range d.HeldChecks[:min(len(d.HeldChecks), maxHeldChecksShown)] {
+						<li class="flex flex-wrap items-center gap-x-2">
+							@RunStatusIconSized(cmp.Or(c.State, "queued"), 13)
+							<a href={ templ.URL(cmp.Or(c.URL, d.ChecksURL)) } class="min-w-0 wrap-anywhere hover:underline">{ c.Name }</a>
+							<span class="min-w-0 wrap-anywhere text-muted-foreground">{ heldCheckNote(c) }</span>
+						</li>
+					}
+					if more := len(d.HeldChecks) - maxHeldChecksShown; more > 0 {
+						<li class="text-muted-foreground">and { strconv.Itoa(more) } more</li>
+					}
+				</ul>
+			}
+		</div>
+	</li>
+}
+
+const maxHeldChecksShown = 5
+
+func heldCheckNote(c HeldCheck) string {
+	if c.State == "" {
+		return "Not reported yet"
+	}
+	return cmp.Or(c.Description, RunStatusLabel(c.State))
+}
+
+templ ruleBlockLabel(d MergeabilityBoxData, b RuleBlock) {
+	if b.Kind == BlockerResolvedThreads {
+		<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class={ mergeRowLink }>{ b.Label }</a>
+	} else if before, after, ok := strings.Cut(b.Label, b.LinkText); ok && b.LinkText != "" {
+		{ before }<a href={ templ.SafeURL(b.Href) } class={ mergeRowLink, templ.KV("font-mono", b.LinksHash) }>{ b.LinkText }</a>{ after }
+	} else {
+		{ b.Label }
+	}
+}
+
+const mergeRowLink = "font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground"
 
 templ metRequirementRows(d MergeabilityBoxData) {
 	if d.upToDateWithBase() {
@@ -413,7 +492,7 @@ templ otherChecksRow(d MergeabilityBoxData) {
 			@mergeNoteIcon()
 		}
 		<span class="flex-1">
-			<a href={ templ.SafeURL(d.ChecksURL) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
+			<a href={ templ.SafeURL(d.ChecksURL) } class={ mergeRowLink }>{ otherChecksDescription(d.OtherChecks, d.RequiredChecks > 0) }</a>
 			· Not required to merge
 		</span>
 	</li>
@@ -443,9 +522,9 @@ func metRequirements(d MergeabilityBoxData) int {
 	return n
 }
 
-func metRequirementsLabel(n int, st mergeState) string {
+func metRequirementsLabel(n int, all bool) string {
 	label := strconv.Itoa(n) + " requirements met"
-	if st == mergeReady || st == mergeWaitingMaintainer {
+	if all {
 		return "All " + label
 	}
 	return label
@@ -466,16 +545,22 @@ templ conflictGuidance(d MergeabilityBoxData) {
 		} else if d.ResolveNote != "" {
 			<p class="text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
 		}
-		if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
+		if shown, folded := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
 			<div class="flex flex-col gap-1">
 				<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
 				<ul class="text-[12px] font-mono flex flex-col gap-0.5">
-					for _, p := range shown {
-						<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
-					}
+					@conflictPathItems(d, shown)
 				</ul>
-				if more > 0 {
-					<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+				if len(folded) > 0 {
+					<details class="group/files flex flex-col text-[12px]">
+						<summary class="order-last w-fit cursor-pointer list-none rounded-sm text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+							<span class="group-open/files:hidden">Show { strconv.Itoa(len(folded)) } more files</span>
+							<span class="hidden group-open/files:inline">Show fewer files</span>
+						</summary>
+						<ul class="-mt-0.5 mb-1 font-mono flex flex-col gap-0.5">
+							@conflictPathItems(d, folded)
+						</ul>
+					</details>
 				}
 			</div>
 		}
@@ -506,13 +591,20 @@ templ conflictGuidance(d MergeabilityBoxData) {
 	</div>
 }
 
-const maxConflictPathsShown = 10
-
-func conflictPathsShown(paths []string) (shown []string, more int) {
-	if len(paths) <= maxConflictPathsShown {
-		return paths, 0
+templ conflictPathItems(d MergeabilityBoxData, paths []string) {
+	for _, p := range paths {
+		<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
 	}
-	return paths[:maxConflictPathsShown], len(paths) - maxConflictPathsShown
+}
+
+const maxConflictPathsShown = 3
+
+// A fold that hides a single path would take as much room as the path.
+func conflictPathsShown(paths []string) (shown, folded []string) {
+	if len(paths) <= maxConflictPathsShown+1 {
+		return paths, nil
+	}
+	return paths[:maxConflictPathsShown], paths[maxConflictPathsShown:]
 }
 
 func FileAnchorID(path string) string {
@@ -611,15 +703,15 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 	{{ defKey, defLabel := defaultMergeStrategy(d) }}
 	if mergeStrategyCount(d) == 1 {
 		<div x-data={ mergeScope(d, defKey, defLabel) } class="inline-flex">
-			@mergePrimaryButton(d, auto, defKey, defLabel, "rounded-md")
+			@mergePrimaryButton(d, auto, defKey, defLabel, false)
 			if !auto {
 				@mergeConfirmDialog(d)
 			}
 		</div>
 	} else if mergeStrategyCount(d) > 1 {
 		<div x-data={ mergeScope(d, defKey, defLabel) } class="relative inline-flex">
-			<div class="inline-flex rounded-md overflow-hidden">
-				@mergePrimaryButton(d, auto, defKey, defLabel, "rounded-none")
+			<div class={ "inline-flex w-full rounded-md overflow-hidden", templ.KV("h-9 border border-input bg-card", auto) }>
+				@mergePrimaryButton(d, auto, defKey, defLabel, true)
 				<button
 					type="button"
 					x-on:click="open = !open"
@@ -628,7 +720,7 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 					:aria-expanded="open ? 'true' : 'false'"
 					aria-haspopup="menu"
 					aria-label="Choose merge strategy" title="Choose merge strategy"
-					class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 border-l border-success-fill-foreground/25"
+					class={ "px-2.5 grid place-items-center border-l", templ.KV("border-input hover:bg-accent", auto), templ.KV("h-9 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 border-success-fill-foreground/25", !auto) }
 				>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
 				</button>
@@ -663,9 +755,20 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 }
 
 // Merging opens the confirm dialog; enabling auto-merge patches at once, since that merge's message isn't known yet.
-templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel, rounded string) {
+templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel string, split bool) {
 	{{
-	attrs := templ.Attributes{"type": "button", "class": "text-[13px] " + rounded}
+	variant, class := ButtonSuccess, "flex-1 text-[13px]"
+	if auto {
+		variant = ButtonOutline
+	}
+	if split {
+		class += " rounded-none"
+		if auto {
+			// The wrapper draws the one border around both halves.
+			class += " h-full border-0"
+		}
+	}
+	attrs := templ.Attributes{"type": "button", "class": class}
 	if auto {
 		attrs["hx-patch"] = d.PatchURL
 		attrs["hx-vals"] = autoMergeVals(defKey)
@@ -676,12 +779,15 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel, rou
 		attrs["x-on:click"] = "begin()"
 	}
 	}}
-	@Button(ButtonSuccess, ButtonSizeDefault, attrs) {
+	@Button(variant, ButtonSizeDefault, attrs) {
 		@mergeStrategyIcon(defKey)
 		if auto {
-			<span>Enable auto-merge · </span>
+			<span>
+				Enable auto-merge<span class="font-normal text-muted-foreground max-sm:sr-only">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
+			</span>
+		} else {
+			<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
 		}
-		<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
 	}
 }
 
@@ -805,7 +911,7 @@ templ mergeStateIcon(st mergeState) {
 	switch st {
 	case mergeDraft:
 		<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
-	case mergeWaitingMaintainer:
+	case mergeWaitingMaintainer, mergeArmed:
 		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
 	case mergeReady:
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -913,7 +1019,7 @@ func readyForReviewVariant(conflicts bool) ButtonVariant {
 }
 
 func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
-	if readyWithNotes(d, st) {
+	if readyWithNotes(d, st) || st == mergeArmed {
 		return "text-foreground"
 	}
 	switch st {
@@ -948,6 +1054,11 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 			title += ", " + rest
 		}
 		return title
+	case mergeArmed:
+		if needs := stillNeeded(d.forAnyMerger()); needs != "" {
+			return "Will merge " + needs
+		}
+		return "Will merge automatically"
 	case mergeNeedsRestack:
 		return "Needs restack"
 	case mergeBlockedBelow:
@@ -987,6 +1098,8 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 			return "Merging this also merges the " + Pluralize(below, "pull request", strconv.Itoa(below)+" pull requests") + " below it, in order, into " + mergeBase(d) + "."
 		}
 		return "Nothing blocks this pull request."
+	case mergeArmed:
+		return autoMergeSummary(d)
 	case mergeNeedsRestack:
 		return "Merging is blocked until this branch is replayed onto the one it is based on."
 	case mergeBlockedBelow:
@@ -1005,18 +1118,54 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeChangesRequested:
 		return "A reviewer asked for changes. Merging is blocked until they approve or the review is dismissed."
 	case mergeChecksFailing:
-		return fmt.Sprintf("%s failed. Fix them and push before this can merge.", Count(d.FailingChecks, "required check", "required checks"))
-	case mergeNeedsReview:
-		return reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) + "."
-	case mergeChecksPending:
-		return checksDescription(d.PassingChecks, d.RequiredChecks) + "."
+		return "Merging is blocked until every required check passes."
+	case mergeNeedsReview, mergeChecksPending:
+		return "It can merge " + stillNeeded(d) + "."
 	case mergeRuleBlocked:
-		return d.RuleBlocks[0].Label + ". The branch protection rule on " + mergeBase(d) + " holds this back."
+		s := fmt.Sprintf("The branch protection rule on %s has %s left to meet", mergeBase(d), Count(len(d.RuleBlocks), "requirement", "requirements"))
+		if below := d.Stack.BlockedBelow; below != 0 {
+			s += ", and #" + strconv.Itoa(below) + " isn't ready"
+		}
+		return s + "."
 	case mergeChecking:
 		return "Mergeability is still being computed — refresh in a moment."
 	default:
 		return "Refresh the page to try computing merge status again."
 	}
+}
+
+// stillNeeded says what the merge waits for, like "after 1 more approval, once #340 is ready", or "" for nothing.
+func stillNeeded(d MergeabilityBoxData) string {
+	var after []string
+	for _, need := range []struct {
+		n         int
+		one, many string
+	}{
+		{d.RequiredReviews - d.ApprovedReviews, "more approval", "more approvals"},
+		{d.RequiredChecks - d.PassingChecks, "more passing check", "more passing checks"},
+		{len(d.RuleBlocks), "more branch requirement", "more branch requirements"},
+	} {
+		if need.n > 0 {
+			after = append(after, Count(need.n, need.one, need.many))
+		}
+	}
+	var parts []string
+	switch n := len(after); {
+	case n == 1:
+		parts = append(parts, "after "+after[0])
+	case n > 1:
+		parts = append(parts, "after "+strings.Join(after[:n-1], ", ")+" and "+after[n-1])
+	}
+	if below := d.Stack.BlockedBelow; below != 0 {
+		parts = append(parts, "once #"+strconv.Itoa(below)+" is ready")
+	}
+	return strings.Join(parts, ", ")
+}
+
+// forAnyMerger leaves out the merge list, which is about the person viewing: auto-merge acts for whoever turned it on.
+func (d MergeabilityBoxData) forAnyMerger() MergeabilityBoxData {
+	d.RuleBlocks = slices.DeleteFunc(slices.Clone(d.RuleBlocks), func(b RuleBlock) bool { return b.Kind == BlockerMergeList })
+	return d
 }
 
 func aheadBehindDescription(ahead, behind int) string {
@@ -1074,11 +1223,11 @@ func autoMergeVals(strategy string) string {
 const autoMergeValsExpr = "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy })"
 
 func autoMergeSummary(d MergeabilityBoxData) string {
-	s := "Auto-merge is on (" + strategyName(d.AutoMergeStrategy) + ")"
+	s := "Auto-merge is on: " + strategyName(d.AutoMergeStrategy)
 	if d.AutoMergeByName != "" {
-		s += ", armed by @" + d.AutoMergeByName
+		s += ", turned on by " + d.AutoMergeByName
 	}
-	return s + ". It merges once the requirements are met."
+	return s + "."
 }
 
 func strategyName(key string) string {
