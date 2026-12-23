@@ -361,7 +361,9 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 		headSHA = head.Hash.String()
 	}
 	strategy := "merge"
-	if box.CanFastForward {
+	if pull.AutoMergeEnabled {
+		strategy = pull.AutoMergeStrategy
+	} else if box.CanFastForward {
 		strategy = "ff"
 	}
 	blocks, err := h.Services.BranchProtection.MergeBlocks(ctx, repo.ID, pull, headSHA, strategy, ctxUserID(ctx))
@@ -369,15 +371,15 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 		warn("branch protection rules failed; the merge box won't name them", err)
 		return nil
 	}
+	repoPath := "/" + repo.OwnerName + "/" + repo.Name
 	out := make([]components.RuleBlock, len(blocks))
 	for i, b := range blocks {
-		out[i] = components.RuleBlock{Kind: components.BlockerKind(b.Kind), Label: b.Label}
-		repoPath := "/" + repo.OwnerName + "/" + repo.Name
+		out[i] = components.RuleBlock{Kind: components.BlockerKind(b.Kind), Label: b.Label, LinkText: b.UnverifiedText}
 		switch n := len(b.Unverified); {
 		case n == 1:
-			out[i].LinkText, out[i].Href = b.Unverified[0][:7], repoPath+"/commit/"+b.Unverified[0]
+			out[i].Href, out[i].LinksHash = repoPath+"/commit/"+b.Unverified[0], true
 		case n > 1:
-			out[i].LinkText, out[i].Href = fmt.Sprintf("%d commits", n), fmt.Sprintf("%s/pulls/%d/commits", repoPath, pull.Number)
+			out[i].Href = fmt.Sprintf("%s/pulls/%d/commits", repoPath, pull.Number)
 		}
 	}
 	return out

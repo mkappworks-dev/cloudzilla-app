@@ -31,3 +31,14 @@ func TestPullPage_MergeBoxLinksUnverifiedCommits(t *testing.T) {
 	f.commit(t, "a", "a2.txt", "a2\n")
 	wantOn(t, "two commits", f.page(t, "/pulls/1"), ">2 commits</a> are not verified")
 }
+
+func TestPullPage_ArmedSquashNamesTheMissingSigningKey(t *testing.T) {
+	f := newStackFixture(t)
+	f.protect(t, "main", `require_signed_commits = true`)
+	const noKey = "No instance signing key"
+	wantNotOn(t, "a fast-forward needs no key", f.page(t, "/pulls/1"), noKey)
+	if code, body := f.patch(1, `{"auto_merge":"enable","auto_merge_strategy":"squash"}`); code >= 300 {
+		t.Fatalf("arm: %d %s", code, body)
+	}
+	wantOn(t, "armed squash", f.page(t, "/pulls/1"), noKey, "Will merge after 2 more branch requirements")
+}

@@ -111,3 +111,29 @@ func TestMergeabilityBox_OnlyMergingIsGreen(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeabilityBox_ReaderIsToldAutoMergeIsOnUnderAProblem(t *testing.T) {
+	d := armedBox()
+	d.CanWrite, d.HasConflicts, d.Mergeable = false, true, false
+	if footer := boxPart(t, renderBox(t, d), "footer"); !strings.Contains(footer, "Auto-merge is on") || strings.Contains(footer, "Disable") {
+		t.Errorf("want the state without the action: %s", footer)
+	}
+}
+
+func TestMergeabilityBox_ArmedWithAStrategyThatNoLongerFitsPromisesNothing(t *testing.T) {
+	d := armedBox()
+	d.AutoMergeStrategy, d.CanFastForward, d.Behind = "ff", false, 1
+	if header := boxPart(t, renderBox(t, d), "header"); strings.Contains(header, "Will merge") {
+		t.Errorf("a fast-forward can't land on a base that moved: %s", header)
+	}
+}
+
+func TestMergeabilityBox_RuleHeaderNamesTheMemberBelowToo(t *testing.T) {
+	d := writerBox()
+	d.BaseBranch, d.Stack.BlockedBelow = "main", 340
+	d.RuleBlocks = []RuleBlock{{Kind: BlockerCodeOwners, Label: "Needs code owner approval: @ada"}}
+	want := "The branch protection rule on main has 1 requirement left to meet, and #340 isn&#39;t ready."
+	if header := boxPart(t, renderBox(t, d), "header"); !strings.Contains(header, want) {
+		t.Errorf("want %q in %s", want, header)
+	}
+}

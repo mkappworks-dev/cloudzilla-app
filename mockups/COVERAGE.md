@@ -76,7 +76,7 @@ Mocks show the happy path. These real states are not drawn:
   ends with a card that offers Reopen to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a
   blocking request for changes), `#head=fork|hidden` (a pull request from another repository's branch, named
   `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it drops the check-out menu and swaps
-  Update branch for a note; join with `&`). `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and
+  Update branch for a note; join with `&`). `#merge=conflicts` lists 3 of 13 conflicting files, and
   `#pr=draft&merge=conflicts` keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond
   reviews and checks (open conversations, an unverified commit, a missing code owner approval), each its own row and
   entry in the header. The `conflicts` box carries the command-line steps in three numbered steps: merge, fix, then a

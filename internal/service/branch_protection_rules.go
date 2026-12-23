@@ -37,9 +37,11 @@ const (
 type MergeBlock struct {
 	Kind  MergeBlockKind
 	Label string
-	// Unverified are the full hashes of the commits a signed_commits block is about, oldest first.
-	Unverified []string
-	Err        error
+	// Unverified are the full hashes of the commits a signed_commits block is about, oldest first, and UnverifiedText
+	// the words in Label that name them.
+	Unverified     []string
+	UnverifiedText string
+	Err            error
 }
 
 type repoManagers interface {
@@ -221,15 +223,17 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 	switch len(unsigned) {
 	case 0:
 	case 1:
+		short := hashes[0][:7]
 		blocks = append(blocks, MergeBlock{
 			Kind:  MergeBlockSigned,
-			Label: "Commit " + hashes[0][:7] + " is not verified", Unverified: hashes,
+			Label: "Commit " + short + " is not verified", Unverified: hashes, UnverifiedText: short,
 			Err: fmt.Errorf("%w: commit %s is not verified", ErrUnsignedCommit, unsigned[0].Hash),
 		})
 	default:
+		text := fmt.Sprintf("%d commits", len(unsigned))
 		blocks = append(blocks, MergeBlock{
 			Kind:  MergeBlockSigned,
-			Label: fmt.Sprintf("%d commits are not verified", len(unsigned)), Unverified: hashes,
+			Label: text + " are not verified", Unverified: hashes, UnverifiedText: text,
 			Err: fmt.Errorf("%w: commit %s is not verified", ErrUnsignedCommit, unsigned[0].Hash),
 		})
 	}

@@ -27,6 +27,7 @@ type RuleBlock struct {
 	Label string
 	// LinkText is the part of Label that links to Href.
 	LinkText, Href string
+	LinksHash      bool
 }
 
 type Blocker struct {

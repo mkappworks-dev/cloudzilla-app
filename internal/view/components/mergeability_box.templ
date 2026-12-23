@@ -22,7 +22,7 @@ type CheckTally struct {
 	Total, Passed, Failed int
 }
 
-// HeldCheck is a required check that hasn't passed. An empty State means nothing has reported on it.
+// An empty State means nothing has reported on the check.
 type HeldCheck struct {
 	Name, State, Description, URL string
 }
@@ -171,7 +171,7 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 // person first keeps the state that says so.
 func boxStateOf(d MergeabilityBoxData) mergeState {
 	st := mergeStateOf(d)
-	if !d.AutoMergeEnabled || d.NoMethodFits {
+	if !d.AutoMergeEnabled || !d.armedStrategyFits() {
 		return st
 	}
 	switch st {
@@ -179,6 +179,19 @@ func boxStateOf(d MergeabilityBoxData) mergeState {
 		return mergeArmed
 	}
 	return st
+}
+
+func (d MergeabilityBoxData) armedStrategyFits() bool {
+	switch d.AutoMergeStrategy {
+	case "squash":
+		return d.CanSquash
+	case "merge":
+		return d.CanThreeWayMerge
+	case "rebase":
+		return d.CanRebase
+	default:
+		return d.CanFastForward
+	}
 }
 
 templ MergeabilityBox(d MergeabilityBoxData) {
@@ -273,6 +286,9 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 			</footer>
 		} else {
 			<footer class="px-5 py-4 border-t border-border">
+				if d.AutoMergeEnabled && !d.Draft && st != mergeArmed {
+					<p class="mb-1.5 text-[13px] text-muted-foreground">{ autoMergeSummary(d) }</p>
+				}
 				<p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
 					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
 					Only collaborators with write access can merge or close this pull request.
@@ -382,7 +398,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 				<details class="group/met">
 					<summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
 						@mergeRowIcon(true)
-						<span class="flex-1">{ metRequirementsLabel(met, st) }</span>
+						<span class="flex-1">{ metRequirementsLabel(met, st == mergeReady || st == mergeWaitingMaintainer || st == mergeArmed && stillNeeded(d) == "") }</span>
 						<svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
 					</summary>
 					<ul class="divide-y divide-border border-t border-border bg-muted/30">
@@ -430,7 +446,7 @@ templ ruleBlockLabel(d MergeabilityBoxData, b RuleBlock) {
 	if b.Kind == BlockerResolvedThreads {
 		<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class={ mergeRowLink }>{ b.Label }</a>
 	} else if before, after, ok := strings.Cut(b.Label, b.LinkText); ok && b.LinkText != "" {
-		{ before }<a href={ templ.SafeURL(b.Href) } class={ mergeRowLink }>{ b.LinkText }</a>{ after }
+		{ before }<a href={ templ.SafeURL(b.Href) } class={ mergeRowLink, templ.KV("font-mono", b.LinksHash) }>{ b.LinkText }</a>{ after }
 	} else {
 		{ b.Label }
 	}
@@ -506,9 +522,9 @@ func metRequirements(d MergeabilityBoxData) int {
 	return n
 }
 
-func metRequirementsLabel(n int, st mergeState) string {
+func metRequirementsLabel(n int, all bool) string {
 	label := strconv.Itoa(n) + " requirements met"
-	if st == mergeReady || st == mergeWaitingMaintainer {
+	if all {
 		return "All " + label
 	}
 	return label
@@ -1106,7 +1122,11 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeNeedsReview, mergeChecksPending:
 		return "It can merge " + stillNeeded(d) + "."
 	case mergeRuleBlocked:
-		return fmt.Sprintf("The branch protection rule on %s has %s left to meet.", mergeBase(d), Count(len(d.RuleBlocks), "requirement", "requirements"))
+		s := fmt.Sprintf("The branch protection rule on %s has %s left to meet", mergeBase(d), Count(len(d.RuleBlocks), "requirement", "requirements"))
+		if below := d.Stack.BlockedBelow; below != 0 {
+			s += ", and #" + strconv.Itoa(below) + " isn't ready"
+		}
+		return s + "."
 	case mergeChecking:
 		return "Mergeability is still being computed — refresh in a moment."
 	default:
