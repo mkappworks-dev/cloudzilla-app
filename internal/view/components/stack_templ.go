@@ -157,7 +157,7 @@ func StackSection(c *StackChain) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var6 = []any{"flex items-center gap-2 py-1.5 pl-2 border-l-2", templ.KV("border-foreground bg-accent rounded-r-sm", m.Number == c.Current), templ.KV("border-transparent", m.Number != c.Current)}
+					var templ_7745c5c3_Var6 = []any{"flex items-center gap-2 py-1.5 pl-2", templ.KV("bg-accent rounded-sm", m.Number == c.Current)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var6...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -267,7 +267,7 @@ func StackSection(c *StackChain) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<li class=\"flex items-center gap-2 py-1.5 pl-2 border-l-2 border-transparent text-muted-foreground\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"shrink-0\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"></circle><path d=\"M6 9v12\"></path></svg> <span class=\"truncate font-mono text-[12px]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<li class=\"flex items-center gap-2 py-1.5 pl-2 text-muted-foreground\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"shrink-0\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"></circle><path d=\"M6 9v12\"></path></svg> <span class=\"truncate font-mono text-[12px]\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
