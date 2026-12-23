@@ -63,7 +63,9 @@ templ mergeStackRows(s MergeStack) {
 								<a href={ pullPath(s.RepoPath, r.Number) } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
 							}
 						</span>
-						if r.Blocker != nil {
+						if r.Blocker != nil && i == len(s.Rows)-1 && strings.HasSuffix(r.Blocker.Href, "#merge-box") {
+							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive">{ r.Blocker.Label }</span>
+						} else if r.Blocker != nil {
 							<a href={ templ.SafeURL(r.Blocker.Href) } class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
 						} else if r.Note != "" {
 							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-muted-foreground">{ r.Note }</span>

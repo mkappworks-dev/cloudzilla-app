@@ -126,3 +126,19 @@ func TestMergeabilityBox_RestackRows(t *testing.T) {
 		t.Errorf("blockers = %+v, want needs restack alone", b)
 	}
 }
+
+func TestMergeabilityBox_StackRowNeverLinksToItsOwnBox(t *testing.T) {
+	d := stackedBox()
+	d.Stack.Rows[0].Blocker = &Blocker{BlockerReviewRequired, "0 of 1 approvals", "/o/r/pulls/340#merge-box"}
+	d.Stack.Rows[1].Blocker = &Blocker{BlockerNeedsRestack, "Needs restack", "/o/r/pulls/341#merge-box"}
+	out := renderBox(t, d)
+	assertOrder(t, out, `href="/o/r/pulls/340#merge-box"`, "this pull request", "Needs restack")
+	if strings.Contains(out, `href="/o/r/pulls/341#merge-box"`) {
+		t.Error("the box's own row links to the box it is in")
+	}
+
+	d.Stack.Rows[1].Blocker = &Blocker{BlockerFailingChecks, "1 failing check", "/o/r/pulls/341/checks"}
+	if out := renderBox(t, d); !strings.Contains(out, `href="/o/r/pulls/341/checks"`) {
+		t.Error("the box's own row lost its link to the checks")
+	}
+}
