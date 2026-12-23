@@ -12,7 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Each test opens its own schema: an enabled rule in the shared one would refuse other packages' test requests.
+// Each test opens its own database: an enabled rule in the shared one would refuse other packages' test requests.
 
 func newAllowlistService(t *testing.T) *service.IPAllowlistService {
 	t.Helper()

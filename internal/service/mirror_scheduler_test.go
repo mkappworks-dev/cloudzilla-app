@@ -1,6 +1,6 @@
 package service_test
 
-// Each test gets a fresh schema: the loop claims every due mirror in the database.
+// Each test gets a fresh database: the loop claims every due mirror in the database.
 
 import (
 	"context"

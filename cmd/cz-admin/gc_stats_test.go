@@ -56,20 +56,18 @@ func useConfig(t *testing.T, dsn, reposRoot string) {
 	t.Setenv("CZ_GIT_REPOS_ROOT", reposRoot)
 }
 
-func freshSchema(t *testing.T) (*sql.DB, string) {
+func freshDatabase(t *testing.T) (*sql.DB, string) {
 	t.Helper()
 	d := testutil.OpenFreshTestDB(t)
-	var schema string
-	if err := d.QueryRow(`SELECT current_schema()`).Scan(&schema); err != nil {
+	var name string
+	if err := d.QueryRow(`SELECT current_database()`).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
 	u, err := url.Parse(os.Getenv("TEST_DATABASE_DSN"))
 	if err != nil || u.Scheme == "" {
 		t.Skip("TEST_DATABASE_DSN must be a postgres:// URL")
 	}
-	q := u.Query()
-	q.Set("search_path", schema)
-	u.RawQuery = q.Encode()
+	u.Path = "/" + name
 	return d, u.String()
 }
 
@@ -176,7 +174,7 @@ func looseObject(dir string, h plumbing.Hash) string {
 }
 
 func TestGCCommand(t *testing.T) {
-	d, dsn := freshSchema(t)
+	d, dsn := freshDatabase(t)
 	suffix := testutil.UniqueSuffix(t)
 	ownerID := testutil.SeedUser(t, d, suffix)
 	owner := "testuser_" + suffix
@@ -301,7 +299,7 @@ func TestGCCommand_BadConfig(t *testing.T) {
 }
 
 func TestStatsBackfill(t *testing.T) {
-	d, dsn := freshSchema(t)
+	d, dsn := freshDatabase(t)
 	suffix := testutil.UniqueSuffix(t)
 	ownerID := testutil.SeedUser(t, d, suffix)
 	owner := "testuser_" + suffix

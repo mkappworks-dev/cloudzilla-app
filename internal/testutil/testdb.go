@@ -12,7 +12,6 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
-	"github.com/mkappworks-dev/cloudzilla-app/internal/db"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -33,14 +32,14 @@ func OpenTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// A new, migrated schema first on the search_path, for tests that need tables no other test writes to (such as an empty
-// users table).
+// A new, migrated database, for tests that need tables no other test writes to (such as an empty users table).
 func OpenFreshTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	fresh := OpenEmptyTestDB(t)
-	if err := db.Migrate(fresh); err != nil {
-		t.Fatalf("migrate fresh test db: %v", err)
+	fresh, err := sql.Open("pgx", freshDatabase(t))
+	if err != nil {
+		t.Fatalf("open fresh test db: %v", err)
 	}
+	t.Cleanup(func() { fresh.Close() })
 	return fresh
 }
 

@@ -2,8 +2,10 @@ package db
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"embed"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -163,6 +165,22 @@ func migrationFiles(migFS fs.FS) ([]string, error) {
 	}
 	sort.Strings(files)
 	return files, nil
+}
+
+func MigrationsDigest() (string, error) {
+	files, err := migrationFiles(migrationsFS)
+	if err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	for _, f := range files {
+		content, err := fs.ReadFile(migrationsFS, "migrations/"+f)
+		if err != nil {
+			return "", fmt.Errorf("read migration %s: %w", f, err)
+		}
+		_, _ = fmt.Fprintf(h, "%s %d\n%s", f, len(content), content)
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func MigrationKnown(version string) (bool, error) {

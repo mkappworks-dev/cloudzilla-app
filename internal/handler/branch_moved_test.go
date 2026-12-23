@@ -206,7 +206,7 @@ func TestWikiEdits_PushLandsMidCommit_Conflict(t *testing.T) {
 }
 
 // Lands a push on branch while CheckMerge reads the head commit's statuses, by blocking that read on a table lock.
-// db must be a fresh schema, so no other test's query can block on the lock.
+// db must be a fresh database, so no other test's query can block on the lock.
 func pushDuringStatusCheck(t *testing.T, db *sql.DB, git *gogit.Repository, branch string, pushed plumbing.Hash, start func()) {
 	t.Helper()
 	ctx := context.Background()

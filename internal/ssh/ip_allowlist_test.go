@@ -14,7 +14,7 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 )
 
-// The test dials from 127.0.0.1. It uses its own schema: an enabled rule in the
+// The test dials from 127.0.0.1. It uses its own database: an enabled rule in the
 // shared one would refuse other packages' test requests.
 func TestPublicKeyHandler_IPAllowlist(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)

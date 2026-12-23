@@ -1,6 +1,6 @@
 package store_test
 
-// Each test gets a fresh schema: ClaimDue sees every mirror in the database.
+// Each test gets a fresh database: ClaimDue sees every mirror in the database.
 
 import (
 	"context"
