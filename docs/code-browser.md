@@ -14,7 +14,7 @@
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |
 | Commit as a patch       | `/{owner}/{repo}/commit/{sha}.patch`           |
 | Commit as a diff        | `/{owner}/{repo}/commit/{sha}.diff`            |
-| Branches & Tags         | `/{owner}/{repo}/refs`                         |
+| Branches & Tags         | `/{owner}/{repo}/refs`, `…/refs/tags`          |
 | Add a file (GET/POST)   | `/{owner}/{repo}/new/{ref}/{path...}`          |
 | Upload files (GET/POST) | `/{owner}/{repo}/upload/{ref}/{path...}`       |
 | Edit file (GET/POST)    | `/{owner}/{repo}/edit/{ref}/{path...}`         |
@@ -395,8 +395,10 @@ blob in memory while it builds the patch; the patch then streams to the response
 
 ## Branch & Tag Management
 
-The Refs page (`/{owner}/{repo}/refs`) lists the branches a page at a time and every tag. Authenticated users with write
-access create branches and tags from the New branch and New tag dialogs in each card's header, and delete them per row.
+The Refs page has two tabs, each its own URL: Branches (`/{owner}/{repo}/refs`) and Tags (`/{owner}/{repo}/refs/tags`).
+Both page at 20 rows. Authenticated users with write access create a branch or tag from the button beside the title,
+which follows the tab, and delete them per row. Old links still work: `/refs?tq=…` redirects to the Tags tab, and a
+script on the Branches tab sends `/refs#tags` there.
 
 **Permission rules:**
 
@@ -422,7 +424,8 @@ leading `-` or `HEAD`) with `gitref.ErrInvalidName`; the create endpoints answer
 a git client could then fail to clone or fetch. Releases create their tag through `CreateTag`, so the same check backs
 them.
 
-HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment-tags-list` into `#tags-list`.
+HTMX responses swap `BranchesList` into `#branches-list` or `TagsList` into `#tags-list`, and update that tab's count
+out of band.
 
 ### Branches
 
@@ -450,10 +453,9 @@ HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment
 
 ### Tags
 
-Every tag is on the page, under a jump link (`#tags`) beside the title. `tq` filters them by a case-insensitive
-substring; each list's search form carries the other's parameters, so filtering one keeps the other's search and sort
-(not its page), and creating or deleting a tag keeps the filter. Below `md` a row's History and Delete sit in a "More"
-menu.
+Newest first. `q` filters by a case-insensitive substring of the name and `page` works as it does for branches; creating
+or deleting a tag keeps both. The tab counts are totals, so a search leaves them alone. Below `md` a row's History and
+Delete sit in a "More" menu.
 
 The repo home, tree, blob and blame pages share a branch/tag picker (`components.RefPicker`) that lists every ref from
 `ListRefs`, the default branch first, and checks the one being viewed. A commit URL has no row to check, so the button

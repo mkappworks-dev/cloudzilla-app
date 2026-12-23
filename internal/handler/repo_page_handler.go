@@ -466,6 +466,19 @@ func redirectToRepoSettings(w http.ResponseWriter, r *http.Request, owner, repoN
 const visibilityFormError = "#visibility-form-error"
 
 func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
+	// Tags shared this page until they got their own tab, so old links carry their search as tq.
+	if tq := r.URL.Query().Get("tq"); tq != "" {
+		http.Redirect(w, r, "/"+chi.URLParam(r, "owner")+"/"+chi.URLParam(r, "repo")+"/refs/tags?"+url.Values{"q": {tq}}.Encode(), http.StatusFound)
+		return
+	}
+	h.pageRefs(w, r, false)
+}
+
+func (h *Handler) PageRefTags(w http.ResponseWriter, r *http.Request) {
+	h.pageRefs(w, r, true)
+}
+
+func (h *Handler) pageRefs(w http.ResponseWriter, r *http.Request, showTags bool) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 
@@ -483,23 +496,23 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 
 	canWrite := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
-	list, err := h.branchList(r, owner, repoName, repo, canWrite)
-	if err != nil {
-		h.NotFound(w, r)
-		return
-	}
-
-	h.render(w, r, pages.Refs(view.RefsData{
+	data := view.RefsData{
 		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
 		Repo:             *repo,
 		Owner:            owner,
 		RepoName:         repoName,
+		ShowTags:         showTags,
 		NewBranchSources: result.Branches,
 		NewBranchTags:    result.Tags,
-		BranchList:       list,
-		Tags:             h.tagsFrag(r, repo, result.Tags, canWrite),
 		CanWrite:         canWrite,
-	}))
+	}
+	if showTags {
+		data.Tags = h.tagsFrag(r, repo, result.Tags, canWrite)
+	} else if data.BranchList, err = h.branchList(r, owner, repoName, repo, canWrite); err != nil {
+		h.NotFound(w, r)
+		return
+	}
+	h.render(w, r, pages.Refs(data))
 }
 
 func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {

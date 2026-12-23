@@ -330,6 +330,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/pulls/{number}/files", h.PagePullFiles)
 	r.With(authMW).Get("/{owner}/{repo}/pulls/{number}/resolve-conflicts", h.PagePullResolveConflicts)
 	r.With(optAuthMW).Get("/{owner}/{repo}/refs", h.PageRefs)
+	r.With(optAuthMW).Get("/{owner}/{repo}/refs/tags", h.PageRefTags)
 	r.With(optAuthMW).Get("/{owner}/{repo}/tree/{ref}", h.PageTree)
 	r.With(optAuthMW).Get("/{owner}/{repo}/tree/{ref}/*", h.PageTree)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blob/{ref}/*", h.PageBlob)

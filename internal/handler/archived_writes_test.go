@@ -229,7 +229,7 @@ func TestReadOnlyRepo_PagesHideContentWriteControls(t *testing.T) {
 				{"", `href="` + r.path + `/new/main"`},
 				{"/refs", `aria-label="Delete branch feature"`},
 				{"/refs", `hx-post="/api/repos` + r.path + `/branches"`},
-				{"/refs", `hx-post="/api/repos` + r.path + `/tags"`},
+				{"/refs/tags", `hx-post="/api/repos` + r.path + `/tags"`},
 				{"/releases", `href="` + r.path + `/releases/new"`},
 				{"/pulls/1", `merge_strategy`},
 			}

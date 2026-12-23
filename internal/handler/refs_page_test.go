@@ -100,16 +100,79 @@ func TestRefsPage_RowsShowTheTipAndDivergence(t *testing.T) {
 
 func TestRefsPage_ReaderSeesNoWriteControls(t *testing.T) {
 	h, r := seedBranchRepo(t)
-	body := getAnonymous(h, r.path+"/refs").Body.String()
-	for _, bad := range []string{"Delete branch", "new-branch-dialog", "New branch", "new-tag-dialog", "New tag", "Delete tag"} {
-		if strings.Contains(body, bad) {
-			t.Errorf("reader's refs page has %q", bad)
+	for page, dialog := range map[string]string{"/refs": "new-branch-dialog", "/refs/tags": "new-tag-dialog"} {
+		body := getAnonymous(h, r.path+page).Body.String()
+		for _, bad := range []string{"Delete branch", "new-branch-dialog", "New branch", "new-tag-dialog", "New tag", "Delete tag"} {
+			if strings.Contains(body, bad) {
+				t.Errorf("reader's %s has %q", page, bad)
+			}
+		}
+		owner := asOwner(h, r, httptest.NewRequest(http.MethodGet, r.path+page, nil)).Body.String()
+		if !strings.Contains(owner, dialog) {
+			t.Errorf("owner's %s lacks %q", page, dialog)
 		}
 	}
-	owner := asOwner(h, r, httptest.NewRequest(http.MethodGet, r.path+"/refs", nil)).Body.String()
-	for _, want := range []string{"new-branch-dialog", "new-tag-dialog", "A branch, tag or full commit SHA."} {
-		if !strings.Contains(owner, want) {
-			t.Errorf("owner's refs page lacks %q", want)
+}
+
+func seedTagRepo(t *testing.T) (http.Handler, seededRepo) {
+	t.Helper()
+	h, r, code, _ := seedCodeRepoWith(t)
+	for i := range 25 {
+		if err := code.CreateTag(context.Background(), r.owner.name, r.name, fmt.Sprintf("t-%02d", i), "main"); err != nil {
+			t.Fatalf("create t-%02d: %v", i, err)
+		}
+	}
+	return h, r
+}
+
+func TestRefTagsPage_PagesAndSearches(t *testing.T) {
+	h, r := seedTagRepo(t)
+	for _, tt := range []struct {
+		query      string
+		rows       int
+		wantInHTML string
+	}{
+		{"", 20, "Page 1 of 2"},
+		{"?page=2", 5, "Page 2 of 2"},
+		{"?page=99", 5, "Page 2 of 2"},
+		{"?q=T-1", 10, "10 tags<"},
+		{"?q=nothing", 0, "No tags match &ldquo;nothing&rdquo;."},
+	} {
+		t.Run(tt.query, func(t *testing.T) {
+			rr := getAnonymous(h, r.path+"/refs/tags"+tt.query)
+			body := rr.Body.String()
+			if rr.Code != http.StatusOK || strings.Count(body, `aria-label="Commit history of t-`) != tt.rows {
+				t.Errorf("status %d, %d rows, want %d", rr.Code, strings.Count(body, `aria-label="Commit history of t-`), tt.rows)
+			}
+			for _, want := range []string{tt.wantInHTML, `aria-label="25 tags">25<`} {
+				if !strings.Contains(body, want) {
+					t.Errorf("page lacks %q", want)
+				}
+			}
+			if strings.Contains(body, `id="branches-list"`) {
+				t.Error("the Tags tab renders the branch list")
+			}
+		})
+	}
+}
+
+func TestRefsPage_OldTagSearchRedirects(t *testing.T) {
+	h, r := seedTagRepo(t)
+	rr := getAnonymous(h, r.path+"/refs?q=dep&tq=a%26b")
+	if want := r.path + "/refs/tags?q=a%26b"; rr.Code != http.StatusFound || rr.Header().Get("Location") != want {
+		t.Errorf("got %d %q, want 302 to %s", rr.Code, rr.Header().Get("Location"), want)
+	}
+}
+
+func TestDeleteTag_KeepsTheSearchAndPageAndUpdatesTheCount(t *testing.T) {
+	h, r := seedTagRepo(t)
+	req := httptest.NewRequest(http.MethodDelete, "/api/repos"+r.path+"/tags?"+url.Values{"name": {"t-00"}, "q": {"t-"}, "page": {"2"}}.Encode(), nil)
+	req.Header.Set("HX-Request", "true")
+	rr := asOwner(h, r, req)
+	body := rr.Body.String()
+	for _, want := range []string{`value="t-"`, "Page 2 of 2", `id="tags-tab-count"`, `aria-label="24 tags" hx-swap-oob="true">24<`} {
+		if rr.Code != http.StatusOK || !strings.Contains(body, want) {
+			t.Errorf("status %d, fragment lacks %q", rr.Code, want)
 		}
 	}
 }
@@ -129,6 +192,9 @@ func TestDeleteBranch_KeepsTheSearchAndPage(t *testing.T) {
 	body := del("feat-00", "2")
 	if names := branchRowNames(body); len(names) != 4 || names[0] != "feat-21" {
 		t.Errorf("after deleting feat-00 on page 2: rows %v, want feat-21..feat-24", names)
+	}
+	if !strings.Contains(body, `aria-label="26 branches" hx-swap-oob="true">26<`) {
+		t.Error("the tab count should cover every branch, whatever the search")
 	}
 	if !strings.Contains(body, `value="feat-"`) || !strings.Contains(body, "Page 2 of 2") {
 		t.Error("the re-rendered list lost the search or page")
