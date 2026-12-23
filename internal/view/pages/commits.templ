@@ -69,7 +69,7 @@ templ Commits(data view.CommitsData) {
 										<div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
 											@components.CommitCIBadge(data.CI[c.FullHash], 14)
 											if c.IsMerge() {
-												<span class="inline-flex shrink-0 items-center h-[20px] px-2 rounded-full border border-border bg-accent text-[11px] font-medium text-muted-foreground" title={ "Merged " + c.Parents[1][:7] }>Merge</span>
+												<span class={ components.BadgeClass(components.BadgeOutline) } title={ "Merged " + c.Parents[1][:7] }>Merge</span>
 											}
 											@components.SignatureBadge(c.Signature)
 											<a href={ commitURL } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ c.FullHash }>{ c.FullHash[:7] }</a>

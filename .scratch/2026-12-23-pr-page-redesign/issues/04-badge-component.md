@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md).
@@ -25,7 +25,7 @@ A badge's colour means the same thing on every page, as on `mockups/badges.html`
 
 ## Acceptance criteria
 
-- [ ] Two sizes only: 22px beside titles and in rows, 18px in tabs and comment headers
-- [ ] Every badge passes 4.5:1 in both themes
-- [ ] A component test pins each variant, and tests that name an old class are updated
-- [ ] No caller of an old variant is left, and the old variants are deleted
+- [x] Two sizes only: 22px beside titles and in rows, 18px in tabs and comment headers
+- [x] Every badge passes 4.5:1 in both themes
+- [x] A component test pins each variant, and tests that name an old class are updated
+- [x] No caller of an old variant is left, and the old variants are deleted

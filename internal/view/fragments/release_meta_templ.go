@@ -259,7 +259,7 @@ func ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = components.Badge(components.BadgeDraft).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.Badge(components.BadgeNeutral).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -282,7 +282,7 @@ func ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" hx-target=\"#release-title-section\" hx-swap=\"outerHTML\" onclick=\"document.body.dispatchEvent(new CustomEvent('release-edit-start'))\" class=\"ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0\">Edit</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" hx-target=\"#release-title-section\" hx-swap=\"outerHTML\" onclick=\"document.body.dispatchEvent(new CustomEvent('release-edit-start'))\" class=\"ml-auto h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center shrink-0\">Edit</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -391,7 +391,7 @@ func ReleaseBodyCard(data view.ReleaseBodyCardData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\" hx-target=\"#release-body-card\" hx-swap=\"outerHTML\" class=\"px-5 py-4\" x-data=\"{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }\"><label for=\"release-body-textarea\" class=\"sr-only\">Release notes</label><div class=\"border border-border rounded-md bg-card overflow-hidden\"><header class=\"px-3 border-b border-border bg-background flex items-center gap-3\"><div role=\"tablist\" aria-label=\"Release notes editor mode\" class=\"flex\"><button type=\"button\" role=\"tab\" x-on:click=\"tab = 'write'\" :aria-selected=\"tab === 'write' ? 'true' : 'false'\" class=\"px-3 py-2.5 border-b -mb-px text-[13px]\" :class=\"tab === 'write' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\">Write</button> <button type=\"button\" role=\"tab\" x-on:click=\"tab = 'preview'\" :aria-selected=\"tab === 'preview' ? 'true' : 'false'\" hx-post=\"/api/markdown/preview\" hx-vals=\"js:{body: document.getElementById('release-body-textarea').value}\" hx-target=\"#release-body-preview\" hx-swap=\"innerHTML\" class=\"px-3 py-2.5 border-b -mb-px text-[13px]\" :class=\"tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\">Preview</button></div><div class=\"ml-auto flex items-center gap-1 text-muted-foreground\" aria-label=\"Formatting toolbar\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\" hx-target=\"#release-body-card\" hx-swap=\"outerHTML\" class=\"px-5 py-4\" x-data=\"{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }\"><label for=\"release-body-textarea\" class=\"sr-only\">Release notes</label><div class=\"border border-input rounded-md bg-field overflow-hidden\"><header class=\"px-3 border-b border-border flex items-center gap-3\"><div role=\"tablist\" aria-label=\"Release notes editor mode\" class=\"flex\"><button type=\"button\" role=\"tab\" x-on:click=\"tab = 'write'\" :aria-selected=\"tab === 'write' ? 'true' : 'false'\" class=\"px-3 py-2.5 border-b -mb-px text-[13px]\" :class=\"tab === 'write' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\">Write</button> <button type=\"button\" role=\"tab\" x-on:click=\"tab = 'preview'\" :aria-selected=\"tab === 'preview' ? 'true' : 'false'\" hx-post=\"/api/markdown/preview\" hx-vals=\"js:{body: document.getElementById('release-body-textarea').value}\" hx-target=\"#release-body-preview\" hx-swap=\"innerHTML\" class=\"px-3 py-2.5 border-b -mb-px text-[13px]\" :class=\"tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\">Preview</button></div><div class=\"ml-auto flex items-center gap-1 text-muted-foreground\" aria-label=\"Formatting toolbar\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -504,7 +504,7 @@ func ReleaseBodyCard(data view.ReleaseBodyCardData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</div></div><div class=\"flex justify-end gap-2 mt-3\"><button type=\"button\" onclick=\"document.body.dispatchEvent(new CustomEvent('release-edit-cancel'))\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted\">Cancel</button> <button type=\"submit\" class=\"h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90\">Save changes</button></div></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</div></div><div class=\"flex justify-end gap-2 mt-3\"><button type=\"button\" onclick=\"document.body.dispatchEvent(new CustomEvent('release-edit-cancel'))\" class=\"h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent\">Cancel</button> <button type=\"submit\" class=\"h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90\">Save changes</button></div></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

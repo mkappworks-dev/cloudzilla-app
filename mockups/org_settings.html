@@ -351,7 +351,7 @@
                 <p class="text-xs mt-1 text-success">Active</p>
               </div>
               <div class="flex gap-2 ml-4 shrink-0">
-                <button type="button" onclick="document.getElementById('webhook-deliveries-1').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
+                <button type="button" onclick="document.getElementById('webhook-deliveries-1').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground text-muted-foreground hover:bg-accent hover:text-foreground h-8 px-3 text-[13px]">Deliveries</button>
                 <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
               </div>
             </div>
@@ -383,7 +383,7 @@
                 <p class="text-xs mt-1 text-muted-foreground">Inactive</p>
               </div>
               <div class="flex gap-2 ml-4 shrink-0">
-                <button type="button" onclick="document.getElementById('webhook-deliveries-2').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
+                <button type="button" onclick="document.getElementById('webhook-deliveries-2').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground text-muted-foreground hover:bg-accent hover:text-foreground h-8 px-3 text-[13px]">Deliveries</button>
                 <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
               </div>
             </div>
@@ -520,27 +520,27 @@
           <ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px] bg-card">
           <li class="py-2.5 px-4 flex items-center gap-3">
             <time datetime="2026-10-28T14:02:00Z" class="text-muted-foreground shrink-0 w-32">Oct 28, 2026 14:02 UTC</time>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-accent text-foreground border-border">org.profile.update</span>
+            <span class="shrink-0 px-2 h-[22px] inline-flex items-center rounded-full text-xs font-medium border border-foreground/25 text-foreground">org.profile.update</span>
             <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@mkappworks</a> updated profile on <span class="text-foreground">acme-corp</span></span>
           </li>
           <li class="py-2.5 px-4 flex items-center gap-3">
             <time datetime="2026-10-21T09:47:00Z" class="text-muted-foreground shrink-0 w-32">Oct 21, 2026 09:47 UTC</time>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-success/15 text-success border-success/30">repo.create</span>
+            <span class="shrink-0 px-2 h-[22px] inline-flex items-center rounded-full text-xs font-medium border bg-success/15 text-success border-success/30">repo.create</span>
             <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@daisy</a> created <span class="text-foreground">acme-corp/runner</span></span>
           </li>
           <li class="py-2.5 px-4 flex items-center gap-3">
             <time datetime="2026-10-15T17:30:00Z" class="text-muted-foreground shrink-0 w-32">Oct 15, 2026 17:30 UTC</time>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-accent text-foreground border-border">org.defaults.update</span>
+            <span class="shrink-0 px-2 h-[22px] inline-flex items-center rounded-full text-xs font-medium border border-foreground/25 text-foreground">org.defaults.update</span>
             <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@mkappworks</a> updated repository defaults on <span class="text-foreground">acme-corp</span></span>
           </li>
           <li class="py-2.5 px-4 flex items-center gap-3">
             <time datetime="2026-09-30T11:12:00Z" class="text-muted-foreground shrink-0 w-32">Sep 30, 2026 11:12 UTC</time>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-primary/15 text-primary border-primary/30">repo.transfer</span>
+            <span class="shrink-0 px-2 h-[22px] inline-flex items-center rounded-full text-xs font-medium border border-foreground/25 text-foreground">repo.transfer</span>
             <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@mkappworks</a> transferred <span class="text-foreground">legacy-site</span></span>
           </li>
           <li class="py-2.5 px-4 flex items-center gap-3">
             <time datetime="2026-09-12T08:00:00Z" class="text-muted-foreground shrink-0 w-32">Sep 12, 2026 08:00 UTC</time>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-destructive/15 text-destructive border-destructive/30">repo.delete</span>
+            <span class="shrink-0 px-2 h-[22px] inline-flex items-center rounded-full text-xs font-medium border bg-destructive/15 text-destructive border-destructive/30">repo.delete</span>
             <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@daisy</a> deleted <span class="text-foreground">scratch-pad</span></span>
           </li>
           </ul>

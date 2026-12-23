@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -19,6 +19,6 @@ counts, in place of a row that scrolls sideways.
 
 ## Acceptance criteria
 
-- [ ] The sheet lists exactly the sections the viewer may see, Settings included for a manager only
-- [ ] Focus is kept in the sheet and returns to the button
-- [ ] `repo_subnav_test.go` covers the button's label on each section
+- [x] The sheet lists exactly the sections the viewer may see, Settings included for a manager only
+- [x] Focus is kept in the sheet and returns to the button
+- [x] `repo_subnav_test.go` covers the button's label on each section

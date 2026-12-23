@@ -47,7 +47,7 @@ func PullStateBadge(state model.PRState, isDraft bool) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = Badge(BadgeDraft).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = Badge(BadgeNeutral).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -95,7 +95,7 @@ func PullStateBadge(state model.PRState, isDraft bool) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = Badge(BadgeMerged).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = Badge(BadgeDone).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

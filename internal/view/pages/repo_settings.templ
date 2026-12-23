@@ -61,15 +61,7 @@ templ visibilitySection(owner, repoName string, private bool) {
 		}
 		@components.CardContent() {
 			<div class="flex items-center justify-between gap-3">
-				if private {
-					@components.Badge(components.BadgeWarning) {
-						Private
-					}
-				} else {
-					@components.Badge(components.BadgeSuccess) {
-						Public
-					}
-				}
+				@components.VisibilityBadge(private)
 				@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('visibility-dialog').showModal()")}) {
 					if private {
 						Make public
@@ -116,7 +108,7 @@ templ visibilityDialog(owner, repoName string, private bool) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">
 					if private {
 						Make public
@@ -727,7 +719,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							@components.CardContent() {
 								<div class="flex justify-end">
 									if data.Repo.IsArchived {
-										@components.Button(components.ButtonSuccess, components.ButtonSizeSM, templ.Attributes{
+										@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 											"hx-post":              "/api/repos/" + data.Owner + "/" + data.RepoName + "/unarchive",
 											"hx-target":            "body",
 											"hx-confirm":           "Push access will be restored and " + data.RepoName + " will return to active views.",
@@ -851,7 +843,7 @@ templ archiveDialog(owner, repoName string) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Archive repository</button>
 			}
 		</form>
@@ -876,7 +868,7 @@ templ deleteRepoDialog(owner, repoName string) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete repository</button>
 			}
 		</form>
@@ -895,7 +887,7 @@ templ mirrorSettingsSection(m view.MirrorSettings) {
 			}
 			@components.CardContent() {
 				<div class="flex flex-col gap-5">
-					<div class="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-background px-3.5 py-3">
+					<div class="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-card px-3.5 py-3">
 						<dl class="grid grid-cols-3 gap-6 text-[13px]">
 							<div>
 								<dt class="text-xs text-muted-foreground">Last synced</dt>

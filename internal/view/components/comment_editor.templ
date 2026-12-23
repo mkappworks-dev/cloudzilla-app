@@ -7,7 +7,7 @@ import (
 
 templ CommentEditor(attrs templ.Attributes) {
 	<section aria-label="Add a comment">
-		<form { withClass(attrs, "rounded-md border border-border bg-card overflow-hidden")... }>
+		<form { withClass(attrs, "rounded-md border border-input bg-field overflow-hidden")... }>
 			if strings.EqualFold(fmt.Sprint(attrs["method"]), "post") {
 				@CSRFField()
 			}
@@ -17,7 +17,7 @@ templ CommentEditor(attrs templ.Attributes) {
 }
 
 templ CommentEditorHeader(username string) {
-	<header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
+	<header class="px-3 py-2 border-b border-border flex items-center gap-2">
 		@Avatar(username, AvatarSizeSM, username)
 		<span class="text-[13px] font-medium">Add a comment</span>
 	</header>

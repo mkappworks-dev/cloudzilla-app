@@ -53,7 +53,7 @@ templ TeamRepos(data view.TeamReposFragData) {
 			</form>
 		}
 		if len(data.Grants) > 0 {
-			<ul class="divide-y divide-border border border-border rounded-md">
+			<ul class="divide-y divide-border border border-border bg-card rounded-md">
 				for _, g := range data.Grants {
 					<li class="px-4 py-3 flex items-center gap-3">
 						<div class="min-w-0 flex-1">
@@ -83,7 +83,7 @@ templ TeamRepos(data view.TeamReposFragData) {
 							data-confirm-label="Remove"
 							data-confirm-danger="true"
 							data-toast="Repository removed"
-							class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0"
+							class="h-8 px-2.5 text-[12px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
 						>
 							Remove
 						</button>

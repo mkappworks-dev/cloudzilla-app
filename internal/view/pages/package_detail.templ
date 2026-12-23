@@ -30,9 +30,7 @@ templ PackageDetail(data view.PackageDetailData) {
 						{ packageTypeLabel(data.Pkg.Type) }
 					}
 					if data.Repo.Private {
-						@components.Badge(components.BadgeWarning) {
-							Private
-						}
+						@components.VisibilityBadge(true)
 					}
 				</div>
 				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
@@ -115,15 +113,7 @@ templ PackageDetail(data view.PackageDetailData) {
 					<section aria-labelledby="pk-vis-heading" class="border-t border-border pt-5">
 						<h2 id="pk-vis-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Visibility</h2>
 						<p>
-							if data.Repo.Private {
-								@components.Badge(components.BadgeWarning) {
-									Private
-								}
-							} else {
-								@components.Badge(components.BadgeOutline) {
-									Public
-								}
-							}
+							@components.VisibilityBadge(data.Repo.Private)
 						</p>
 						<p class="mt-2 text-[12px] text-muted-foreground">Follows the repository. Anyone who can read the code can pull; writers can push and delete.</p>
 					</section>
@@ -154,9 +144,9 @@ templ PackageDetail(data view.PackageDetailData) {
 						<section aria-labelledby="pk-danger-heading" class="border-t border-border pt-5 flex flex-col gap-2">
 							<h2 id="pk-danger-heading" class="text-[12px] font-medium text-muted-foreground">Manage</h2>
 							if len(data.RelinkTargets) > 0 {
-								<button type="button" data-pkg-action="relink" onclick="document.getElementById('pkg-relink-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Re-link…</button>
+								<button type="button" data-pkg-action="relink" onclick="document.getElementById('pkg-relink-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Re-link…</button>
 							}
-							<button type="button" data-pkg-action="delete-package" onclick="document.getElementById('pkg-delete-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete package</button>
+							<button type="button" data-pkg-action="delete-package" onclick="document.getElementById('pkg-delete-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete package</button>
 						</section>
 					}
 				</aside>
@@ -280,7 +270,7 @@ templ packageFilesCard(data view.PackageDetailData) {
 							<p class="font-mono text-[13px] truncate">{ f.Filename }</p>
 							<p class="font-mono text-xs text-muted-foreground truncate" title={ "sha256:" + f.SHA256 }>{ "sha256:" + f.SHA256[:12] + "…" + f.SHA256[len(f.SHA256)-4:] } · { service.FormatBytes(f.Size) }</p>
 						</div>
-						<a href={ templ.SafeURL(packageFileHref(data, data.Versions[0].Version, f.Filename)) } class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+						<a href={ templ.SafeURL(packageFileHref(data, data.Versions[0].Version, f.Filename)) } class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
 							Download
 						</a>
@@ -351,7 +341,7 @@ templ packageDeleteDialog(data view.PackageDetailData) {
 				@components.ConfirmNameField("pkg-delete", data.Pkg.Name)
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete package</button>
 			}
 		</form>
@@ -384,7 +374,7 @@ templ packageRelinkDialog(data view.PackageDetailData) {
 				}
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Re-link</button>
 			}
 		</form>

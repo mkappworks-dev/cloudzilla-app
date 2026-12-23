@@ -40,12 +40,12 @@ templ Repo(data view.RepoData) {
 						<span class="text-muted-foreground" aria-hidden="true">/</span>
 						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="font-semibold hover:underline">{ data.RepoName }</a>
 						if data.IsArchived {
-							@components.Badge(components.BadgeDraft) {
+							@components.Badge(components.BadgeNeutral) {
 								Archived
 							}
 						}
 						if data.Mirror != nil {
-							@components.Badge(components.BadgeDraft) {
+							@components.Badge(components.BadgeOutline) {
 								Mirror
 							}
 						}
@@ -67,7 +67,7 @@ templ Repo(data view.RepoData) {
 						hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/watch" }
 						hx-trigger="load"
 						hx-swap="outerHTML"
-						class="flex border border-border rounded-md overflow-hidden"
+						class="flex border border-border bg-card rounded-md overflow-hidden"
 					>
 						<span class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 text-muted-foreground">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -76,7 +76,7 @@ templ Repo(data view.RepoData) {
 						<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border text-muted-foreground">…</span>
 					</div>
 
-					<div id="star-button" class="flex border border-border rounded-md overflow-hidden">
+					<div id="star-button" class="flex border border-border bg-card rounded-md overflow-hidden">
 						if data.BasePage.CurrentUser != nil {
 							if data.IsStarred {
 								<button hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/star" } hx-target="#star-button" hx-swap="outerHTML" type="button" aria-pressed="true" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 bg-warning/10 text-warning hover:bg-warning/15">
@@ -98,7 +98,7 @@ templ Repo(data view.RepoData) {
 						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border hover:bg-accent" aria-label={ "View " + strconv.Itoa(data.StarCount) + " stargazers" }>{ strconv.Itoa(data.StarCount) }</a>
 					</div>
 
-					<div id="fork-button" class="flex border border-border rounded-md overflow-hidden">
+					<div id="fork-button" class="flex border border-border bg-card rounded-md overflow-hidden">
 						if data.BasePage.CurrentUser != nil {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/fork") } class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
@@ -228,7 +228,7 @@ templ Repo(data view.RepoData) {
 
 					if data.ReadmeHTML != "" {
 						<article class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="readme-heading">
-							<header class="px-5 py-3 border-b border-border bg-muted flex items-center gap-2">
+							<header class="px-5 py-3 border-b border-border flex items-center gap-2">
 								<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 								<h2 id="readme-heading" class="text-[13px] font-medium">
 									if data.ReadmeName != "" {
@@ -306,7 +306,7 @@ templ Repo(data view.RepoData) {
 							aria-label="Topics"
 						>
 							for _, t := range data.Topics {
-								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
+								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
 							}
 						</div>
 					</section>
@@ -324,7 +324,9 @@ templ Repo(data view.RepoData) {
 							@releaseCard(data, featured)
 							if draft, ok := newestDraft(data.Releases); ok && draft.ID != featured.ID {
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(draft.TagName)) } class="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-foreground">
-									<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted font-mono">Draft</span>
+									@components.Badge(components.BadgeNeutral) {
+										Draft
+									}
 									<span class="truncate">{ releaseName(draft) }</span>
 								</a>
 							}
@@ -432,7 +434,7 @@ templ Repo(data view.RepoData) {
 						</div>
 					}
 					@components.DialogFooter() {
-						<button type="button" onclick="this.closest('dialog').close()" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Cancel</button>
+						<button type="button" onclick="this.closest('dialog').close()" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent">Cancel</button>
 						<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Save changes</button>
 					}
 				</form>
@@ -527,13 +529,19 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 				}
 			</span>
 			if !rel.IsDraft && !rel.IsPrerelease {
-				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
+				@components.Badge(components.BadgeSuccess) {
+					Latest
+				}
 			}
 			if rel.IsPrerelease {
-				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-warning/30 bg-warning/10 text-warning font-mono">Pre-release</span>
+				@components.Badge(components.BadgeWarning) {
+					Pre-release
+				}
 			}
 			if rel.IsDraft {
-				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted text-muted-foreground font-mono">Draft</span>
+				@components.Badge(components.BadgeNeutral) {
+					Draft
+				}
 			}
 		</p>
 		if rel.Name != "" && rel.Name != rel.TagName {
@@ -557,9 +565,9 @@ templ insightRow(href, label, count string) {
 			<span>{ label }</span>
 			if count != "" && count != "0" {
 				<span class="font-mono text-muted-foreground ml-auto">{ count }</span>
-				<svg class="text-muted-foreground/70 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+				<svg class="text-muted-foreground shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
 			} else {
-				<svg class="text-muted-foreground/70 shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+				<svg class="text-muted-foreground shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
 			}
 		</a>
 	</li>
@@ -683,10 +691,10 @@ templ mirrorBanner(m view.MirrorBanner) {
 
 templ mirrorBannerActions(m view.MirrorBanner) {
 	if m.SettingsURL != "" && m.Failed {
-		<a href={ templ.SafeURL(m.SettingsURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Mirror settings</a>
+		<a href={ templ.SafeURL(m.SettingsURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Mirror settings</a>
 	}
 	if m.SyncURL != "" {
-		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync now</button>
+		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Sync now</button>
 	}
 }
 
@@ -706,12 +714,12 @@ templ forkSyncStrip(f view.ForkSyncStrip) {
 			<a href={ templ.SafeURL(f.ParentURL) } class="font-mono text-[12.5px] hover:underline">{ f.ParentPath }:{ f.ParentBranch }</a>
 		</p>
 		if f.CompareURL != "" {
-			<a href={ templ.SafeURL(f.CompareURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Compare</a>
+			<a href={ templ.SafeURL(f.CompareURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Compare</a>
 		}
 		if f.SyncURL != "" {
 			<form method="post" action={ templ.SafeURL(f.SyncURL) } hx-post={ f.SyncURL } hx-swap="none" data-toast={ "Synced " + f.Branch + " with " + f.ParentPath }>
 				@components.CSRFField()
-				<button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
+				<button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
 			</form>
 		}
 	</div>

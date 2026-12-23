@@ -12,7 +12,7 @@ templ TokensList(data view.TokensListFragData) {
 	<div id="tokens-list" class="space-y-2 mb-4">
 		if len(data.Tokens) > 0 {
 			for _, t := range data.Tokens {
-				<div class="flex items-center gap-3 border border-border rounded-md p-3">
+				<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3">
 					<span role="img" class="h-2 w-2 rounded-full bg-success shrink-0" aria-label="Active"></span>
 					<div class="min-w-0 flex-1">
 						<p class="text-[13.5px] font-medium">{ t.Name }</p>
@@ -54,7 +54,7 @@ templ TokensList(data view.TokensListFragData) {
 						data-confirm-danger="true"
 						data-toast="Token revoked"
 						data-focus-after="#tokens-heading"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0"
+						class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
 					>Revoke</button>
 				</div>
 			}

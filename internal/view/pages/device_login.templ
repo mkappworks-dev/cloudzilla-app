@@ -48,7 +48,7 @@ templ DeviceConfirm(data view.DeviceConfirmData) {
 				<div role="note" class="border border-warning/40 bg-warning/10 text-warning rounded-md px-3 py-2 text-[12.5px]">
 					Only continue if you just ran <span class="font-mono">cz auth login</span> and this code matches your terminal.
 				</div>
-				<dl class="rounded-md border border-border divide-y divide-border text-[13px]">
+				<dl class="rounded-md border border-border bg-card divide-y divide-border text-[13px]">
 					<div class="flex items-center justify-between gap-3 px-3 py-2"><dt class="text-muted-foreground">Code</dt><dd class="font-mono tracking-widest">{ data.UserCode }</dd></div>
 					<div class="flex items-center justify-between gap-3 px-3 py-2">
 						<dt class="text-muted-foreground">Device</dt>
@@ -58,7 +58,7 @@ templ DeviceConfirm(data view.DeviceConfirmData) {
 							} else {
 								Unknown
 							}
-							<span class="ml-1.5 text-xs text-muted-foreground border border-border rounded px-1.5 py-0.5">unverified</span>
+							<span class={ components.BadgeClass(components.BadgeWarning) + " ml-1.5" }>unverified</span>
 						</dd>
 					</div>
 					<div class="flex items-center justify-between gap-3 px-3 py-2"><dt class="text-muted-foreground">Requested from</dt><dd>{ data.RequesterIP }, { data.RequestedAt }</dd></div>
@@ -97,7 +97,7 @@ templ DeviceConfirm(data view.DeviceConfirmData) {
 						</div>
 					}
 					<div class="flex items-center gap-2">
-						@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit", "disabled": data.Confirm.AwaitingProvider(), ":disabled": "!proven"}) {
+						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "approve", "type": "submit", "disabled": data.Confirm.AwaitingProvider(), ":disabled": "!proven"}) {
 							Authorize cz
 						}
 						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"name": "action", "value": "deny", "type": "submit", "formnovalidate": true}) {

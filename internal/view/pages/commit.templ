@@ -80,11 +80,11 @@ templ Commit(data view.CommitData) {
 				if len(data.Commit.Files) > 0 {
 					<div data-diff-tools hidden class="flex flex-wrap items-center gap-1.5">
 						<span id="diff-viewed-count" class="font-mono text-xs mr-1">0 / { strconv.Itoa(len(data.Commit.Files)) } viewed</span>
-						<button type="button" id="diff-collapse-all" class="h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">
+						<button type="button" id="diff-collapse-all" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-foreground inline-flex items-center gap-1.5">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
 							<span>Collapse all</span>
 						</button>
-						<div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
+						<div class="max-md:hidden inline-flex items-center border border-border bg-card rounded-md overflow-hidden" role="group" aria-label="Diff layout">
 							<button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
 								Unified

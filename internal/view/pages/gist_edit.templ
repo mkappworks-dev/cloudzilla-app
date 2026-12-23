@@ -56,7 +56,7 @@ templ GistEdit(data view.GistEditData) {
 
 						<div id="file-rows" class="space-y-4">
 							for i, f := range data.Files {
-								<section class="rounded-md border border-border bg-card overflow-hidden">
+								<section class="rounded-md border border-input bg-field overflow-hidden">
 									@components.GistFilenameHeader("gist-edit-filename-"+strconv.Itoa(i), f.Filename, "filename.ext")
 									@components.FileEditor("gist-edit-content-"+strconv.Itoa(i), "content[]", f.Content, "File contents…", 8, f.Filename)
 								</section>

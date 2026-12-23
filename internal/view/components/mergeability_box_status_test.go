@@ -39,15 +39,15 @@ func TestMergeabilityBox_NoChecksConfiguredIsNamed(t *testing.T) {
 	}
 }
 
-func TestMergeabilityBox_DraftWithConflictsDoesNotOfferAGreenReadyButton(t *testing.T) {
+func TestMergeabilityBox_DraftWithConflictsOutlinesTheReadyButton(t *testing.T) {
 	d := MergeabilityBoxData{CanWrite: true, Draft: true, HasConflicts: true, PatchURL: "/p"}
 	out := renderBox(t, d)
-	if !strings.Contains(out, "Ready for review") || strings.Contains(out, "bg-success-fill text-success-fill-foreground") {
+	if !strings.Contains(out, "Ready for review") || strings.Contains(out, buttonVariantClass(ButtonDefault)) {
 		t.Errorf("a draft with conflicts keeps a neutral Ready for review: %s", out)
 	}
 	d.HasConflicts = false
-	if out := renderBox(t, d); !strings.Contains(out, "bg-success-fill text-success-fill-foreground") {
-		t.Errorf("a clean draft keeps the primary Ready for review")
+	if out := renderBox(t, d); !strings.Contains(out, buttonVariantClass(ButtonDefault)) {
+		t.Errorf("a clean draft keeps the solid Ready for review")
 	}
 }
 
@@ -81,5 +81,12 @@ func TestMergeabilityBox_ChecksThatAreNotRequiredGetARow(t *testing.T) {
 	}
 	if out := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1}); strings.Contains(out, "other-checks") {
 		t.Errorf("no row expected when only required checks ran")
+	}
+}
+
+func TestMergeabilityBox_ReadyForReviewReloadsAfterTheRequest(t *testing.T) {
+	out := renderBox(t, MergeabilityBoxData{CanWrite: true, Draft: true, PatchURL: "/p"})
+	if !strings.Contains(out, "Marked ready for review") {
+		t.Errorf("the after:request handler was dropped: %s", out)
 	}
 }

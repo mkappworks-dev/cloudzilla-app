@@ -39,7 +39,7 @@ func RepoLabels(data view.RepoLabelsFragData) templ.Component {
 		}
 		if len(data.Labels) > 0 {
 			for _, lbl := range data.Labels {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"flex items-center justify-between rounded-md border border-border p-3\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"w-4 h-4 rounded-full inline-block border border-border shrink-0\" style=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"flex items-center justify-between rounded-md border border-border bg-card p-3\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"w-4 h-4 rounded-full inline-block border border-border shrink-0\" style=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

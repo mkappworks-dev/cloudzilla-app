@@ -103,9 +103,9 @@ templ StackStrip(c *StackChain) {
 				<span class="inline-flex min-w-0 max-w-full items-center gap-1.5">
 					<span class="text-muted-foreground" aria-hidden="true">←</span>
 					if m.Number == c.Current {
-						<span aria-current="page" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border border-foreground/40 bg-accent text-foreground font-medium"><span class="font-mono">#{ strconv.Itoa(m.Number) }</span> This pull request</span>
+						<span aria-current="page" class={ BadgeClass(BadgeOutline) }><span class="font-mono">#{ strconv.Itoa(m.Number) }</span> This pull request</span>
 					} else {
-						<a href={ pullPath(c.RepoPath, m.Number) } class={ "inline-flex min-w-0 items-center gap-1 h-[22px] px-2 rounded-full border", templ.KV("border-transparent bg-muted text-muted-foreground hover:text-foreground", m.Draft), templ.KV("border-success/30 bg-success/10 text-success hover:bg-success/15", !m.Draft) }>
+						<a href={ pullPath(c.RepoPath, m.Number) } { withClass(templ.Attributes{"class": "min-w-0 shrink hover:underline"}, BadgeClass(stackMemberVariant(m)))... }>
 							<span class="font-mono">#{ strconv.Itoa(m.Number) }</span>
 							<span class="truncate max-w-[16rem]">{ m.Title }</span>
 							if m.Draft {
@@ -142,4 +142,11 @@ templ stackChip(p StackPlace, href templ.SafeURL) {
 			{ fmt.Sprintf("%d/%d", p.Position, len(p.Numbers)) }
 		</a>
 	}
+}
+
+func stackMemberVariant(m StackChainMember) BadgeVariant {
+	if m.Draft {
+		return BadgeNeutral
+	}
+	return BadgeSuccess
 }

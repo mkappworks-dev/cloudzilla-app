@@ -58,7 +58,7 @@ templ Home(data view.HomeData) {
 			if len(data.Stats) > 0 {
 				<section aria-labelledby="stats-heading">
 					<h2 id="stats-heading" class="sr-only">Workspace statistics</h2>
-					<dl class="grid grid-cols-2 md:grid-cols-4 border border-border rounded-md">
+					<dl class="grid grid-cols-2 md:grid-cols-4 border border-border bg-card rounded-md">
 						for i, it := range data.Stats {
 							<div class={ "p-5", templ.KV("border-l border-border", i > 0) }>
 								<dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">{ it.Label }</dt>
@@ -120,7 +120,7 @@ templ Home(data view.HomeData) {
 											x-on:click="openMenu = (openMenu === 'filter' ? null : 'filter')"
 											:aria-expanded="openMenu === 'filter' ? 'true' : 'false'"
 											aria-haspopup="menu"
-											class="h-7 px-2.5 text-[12px] border border-input rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+											class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
 										>
 											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
 											Filter
@@ -155,7 +155,7 @@ templ Home(data view.HomeData) {
 											:aria-expanded="openMenu === 'sort' ? 'true' : 'false'"
 											aria-haspopup="menu"
 											aria-label={ "Sort by, current: " + repoSortLabel(data.RepoSort) }
-											class="h-7 px-2.5 text-[12px] border border-input rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+											class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
 										>
 											<span aria-hidden="true">{ repoSortLabel(data.RepoSort) }</span>
 											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
@@ -224,10 +224,16 @@ templ Home(data view.HomeData) {
 													<span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
 													<span class="text-muted-foreground text-[12px]">{ repo.DefaultBranch }</span>
 													if repo.Private {
-														<span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>
+														<span class="ml-1.5">
+															@components.VisibilityBadge(true)
+														</span>
 													}
 													if repo.IsArchived {
-														<span class="ml-1.5 inline-flex items-center text-[12px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Archived</span>
+														<span class="ml-1.5">
+															@components.Badge(components.BadgeNeutral) {
+																Archived
+															}
+														</span>
 													}
 													if repo.Description != "" {
 														<p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">{ repo.Description }</p>

@@ -65,7 +65,7 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 						Pre-release
 					}
 				case "draft":
-					@components.Badge(components.BadgeDraft) {
+					@components.Badge(components.BadgeNeutral) {
 						Draft
 					}
 			}
@@ -76,7 +76,7 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 					hx-target="#release-title-section"
 					hx-swap="outerHTML"
 					onclick="document.body.dispatchEvent(new CustomEvent('release-edit-start'))"
-					class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
+					class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -107,8 +107,8 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 		if data.Editing {
 			<form id={ ReleaseEditFormID } hx-patch={ base } hx-target="#release-body-card" hx-swap="outerHTML" class="px-5 py-4" x-data="{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }">
 				<label for="release-body-textarea" class="sr-only">Release notes</label>
-				<div class="border border-border rounded-md bg-card overflow-hidden">
-					<header class="px-3 border-b border-border bg-background flex items-center gap-3">
+				<div class="border border-input rounded-md bg-field overflow-hidden">
+					<header class="px-3 border-b border-border flex items-center gap-3">
 						<div role="tablist" aria-label="Release notes editor mode" class="flex">
 							<button
 								type="button"
@@ -164,7 +164,7 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 					<button
 						type="button"
 						onclick="document.body.dispatchEvent(new CustomEvent('release-edit-cancel'))"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
 				</div>

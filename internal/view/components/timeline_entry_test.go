@@ -35,7 +35,7 @@ func TestTimelineEntry_VariantPerKind(t *testing.T) {
 		{TimelineEntryComment, TimelineDefault},
 		{TimelineEntryClosed, TimelineDestructive},
 		{TimelineEntryReopened, TimelineSuccess},
-		{TimelineEntryMerged, TimelineMerged},
+		{TimelineEntryMerged, TimelineDone},
 		{TimelineEntryLabeled, TimelineDefault},
 		{TimelineEntryAssigned, TimelineDefault},
 		{TimelineEntryReviewed, TimelineSuccess},

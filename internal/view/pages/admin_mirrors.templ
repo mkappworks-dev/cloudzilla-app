@@ -90,11 +90,11 @@ templ adminMirrorStatus(m view.AdminMirrorRow) {
 			}
 			<span class="ml-1.5 text-xs text-muted-foreground">{ components.Count(m.ConsecutiveFailures, "time", "times") } in a row</span>
 		case m.Syncing:
-			@components.Badge(components.BadgeSecondary) {
+			@components.Badge(components.BadgeNeutral) {
 				Syncing
 			}
 		case m.LastSyncAt == nil:
-			@components.Badge(components.BadgeOutline) {
+			@components.Badge(components.BadgeNeutral) {
 				Not synced yet
 			}
 		default:

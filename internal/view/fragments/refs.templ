@@ -228,7 +228,7 @@ templ TagsList(data view.TagsFragData) {
 						<div class="max-md:col-span-2 flex items-center gap-2 min-w-0">
 							<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", t.Name, "")) } class="font-mono text-sm text-foreground hover:underline truncate">{ t.Name }</a>
 							if title, ok := data.Releases[t.Name]; ok {
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(t.Name)) } class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label={ "Release " + title }>
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(t.Name)) } class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label={ "Release " + title }>
 									<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>
 									Release
 								</a>

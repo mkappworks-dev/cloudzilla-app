@@ -59,7 +59,7 @@ templ pullDetailBody(data view.PullDetailData) {
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
 			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
-				<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2">
+				<header class="px-4 py-2.5 border-b border-border flex items-center gap-2">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
 					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
 						<a href={ templ.SafeURL("/" + prAuthor(data)) } class="text-[13px] font-medium hover:underline wrap-anywhere">{ "@" + prAuthor(data) }</a>
@@ -71,7 +71,7 @@ templ pullDetailBody(data view.PullDetailData) {
 					</div>
 					<span class="ml-auto text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
 					if data.CanWrite {
-						<button type="button" id="edit-desc-btn" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
+						<button type="button" id="edit-desc-btn" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input bg-card hover:bg-accent text-[12px] text-foreground">
 							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 							Edit
 						</button>
@@ -94,11 +94,11 @@ templ pullDetailBody(data view.PullDetailData) {
 					@descriptionFoldScript()
 					if data.CanWrite {
 						<form id="desc-editor" class="hidden" hx-patch={ apiBase } hx-swap="none" hx-on::after:request="if(event.target===this&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Description updated'}));location.reload();}">
-							<div class="rounded-md border border-border overflow-hidden">
+							<div class="rounded-md border border-input bg-field overflow-hidden">
 								@components.MarkdownEditor("desc-body", "body", data.Pull.Body, "Edit the description…", 14)
 							</div>
 							<div class="flex justify-end gap-2 mt-2">
-								<button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Cancel</button>
+								<button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Cancel</button>
 								<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
 							</div>
 						</form>
@@ -249,7 +249,7 @@ templ reviewSummary(data view.PullDetailData, conversationURL string) {
 			}
 		</div>
 		<div class="flex flex-wrap items-center gap-2 *:whitespace-nowrap max-sm:w-full max-sm:*:flex-1">
-			<a href={ templ.SafeURL(conversationURL) } class="inline-flex h-9 items-center justify-center rounded-md border border-input px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View conversation</a>
+			<a href={ templ.SafeURL(conversationURL) } class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View conversation</a>
 			if canSubmitReview(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
 				@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -384,10 +384,14 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 								@components.PathLine(t.Path, t.Lines)
 							</span>
 							if t.Resolved {
-								<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span>
+								@components.Badge(components.BadgeSuccess) {
+									Resolved
+								}
 							}
 							if t.Outdated {
-								<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+								@components.Badge(components.BadgeNeutral) {
+									Outdated
+								}
 							}
 						</span>
 						<span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0">
@@ -426,15 +430,15 @@ templ reviewStateBadge(state string) {
 			Changes requested
 		}
 	case "requested":
-		@components.Badge(components.BadgeSecondary) {
+		@components.Badge(components.BadgeNeutral) {
 			Awaiting review
 		}
 	case "dismissed":
-		@components.Badge(components.BadgeSecondary) {
+		@components.Badge(components.BadgeNeutral) {
 			Dismissed
 		}
 	default:
-		@components.Badge(components.BadgeSecondary) {
+		@components.Badge(components.BadgeNeutral) {
 			Commented
 		}
 	}
@@ -593,7 +597,7 @@ templ pullEventIcon(t string) {
 func pullEventVariant(t string) components.TimelineVariant {
 	switch t {
 	case model.PullEventMerged:
-		return components.TimelineMerged
+		return components.TimelineDone
 	case model.PullEventClosed:
 		return components.TimelineDestructive
 	case model.PullEventReopened, model.PullEventReadied:

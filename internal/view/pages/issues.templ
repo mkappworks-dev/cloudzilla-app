@@ -92,7 +92,7 @@ templ Issues(data view.IssuesData) {
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
-				<div class="bg-background border border-border rounded-lg p-8 text-center">
+				<div class="bg-card border border-border rounded-lg p-8 text-center">
 					<p class="text-muted-foreground">{ "No " + data.StateFilter + " issues match these filters." }</p>
 					<a href={ templ.SafeURL(data.ClearURL) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
 				</div>

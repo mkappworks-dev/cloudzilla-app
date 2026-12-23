@@ -64,14 +64,14 @@ templ Pulls(data view.PullsData) {
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
-				<div class="bg-background border border-border rounded-lg p-8 text-center">
+				<div class="bg-card border border-border rounded-lg p-8 text-center">
 					<p class="text-muted-foreground">{ "No " + pullsStateNoun(data.StateFilter) + " pull requests match these filters." }</p>
 					<a href={ templ.SafeURL(data.ClearURL) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
 				</div>
 			} else if data.RepoEmpty {
 				@components.EmptyStateWithHint("No pull requests yet.", "Pull requests propose merging one branch into another.")
 			} else {
-				<div class="bg-background border border-border rounded-lg p-8 text-center">
+				<div class="bg-card border border-border rounded-lg p-8 text-center">
 					<p class="text-muted-foreground">{ "No " + pullsStateNoun(data.StateFilter) + " pull requests." }</p>
 					if others := pullsInOtherStates(data); len(others) > 0 {
 						<p class="text-sm text-muted-foreground mt-2">

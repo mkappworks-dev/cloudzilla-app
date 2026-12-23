@@ -16,7 +16,7 @@ const (
 	TimelineSuccess     TimelineVariant = "success"
 	TimelineWarning     TimelineVariant = "warning"
 	TimelineDestructive TimelineVariant = "destructive"
-	TimelineMerged      TimelineVariant = "merged"
+	TimelineDone        TimelineVariant = "done"
 )
 
 func timelineIconClass(v TimelineVariant) string {
@@ -27,8 +27,8 @@ func timelineIconClass(v TimelineVariant) string {
 		return "text-warning bg-warning/15"
 	case TimelineDestructive:
 		return "text-destructive bg-destructive/15"
-	case TimelineMerged:
-		return "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] bg-[hsl(270_70%_50%/0.15)]"
+	case TimelineDone:
+		return DoneTextClass + " bg-[hsl(270_70%_50%/0.15)]"
 	default:
 		return "text-muted-foreground bg-muted"
 	}
@@ -328,7 +328,7 @@ func timelineEntryVariant(k TimelineEntryKind) TimelineVariant {
 	case TimelineEntryOpened, TimelineEntryReopened, TimelineEntryReviewed:
 		return TimelineSuccess
 	case TimelineEntryMerged:
-		return TimelineMerged
+		return TimelineDone
 	default:
 		return TimelineDefault
 	}

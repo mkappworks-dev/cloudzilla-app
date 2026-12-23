@@ -222,12 +222,12 @@ func Compare(data view.ComparePageData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input rounded-md hover:bg-accent shrink-0\" title=\"Compare the other way round\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3\"></path></svg> Swap</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input bg-card rounded-md hover:bg-accent shrink-0\" title=\"Compare the other way round\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3\"></path></svg> Swap</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><noscript><button type=\"submit\" class=\"mt-3 h-8 px-3 text-[13px] border border-input rounded-md\">Compare</button></noscript></form></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><noscript><button type=\"submit\" class=\"mt-3 h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent\">Compare</button></noscript></form></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

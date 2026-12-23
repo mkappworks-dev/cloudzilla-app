@@ -65,7 +65,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
-				<div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
+				<div class="max-md:hidden inline-flex items-center border border-border bg-card rounded-md overflow-hidden" role="group" aria-label="Diff layout">
 					<button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
 						Unified
@@ -75,19 +75,19 @@ templ pullFilesBody(data view.PullFilesData) {
 						Split
 					</button>
 				</div>
-				<button type="button" id="diff-ws-toggle" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+				<button type="button" id="diff-ws-toggle" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
 					Hide whitespace
 				</button>
-				<button type="button" id="diff-wrap-toggle" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+				<button type="button" id="diff-wrap-toggle" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
 					Wrap lines
 				</button>
-				<button type="button" id="diff-single-file" data-state="off" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 rounded-md border border-input hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+				<button type="button" id="diff-single-file" data-state="off" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 rounded-md border border-input bg-card hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 					Single file
 				</button>
-				<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
+				<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
 					Files
 					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 				</button>
@@ -102,7 +102,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						hx-swap="none"
 						:hx-vals="JSON.stringify({ ids: $store.suggestionBatch.ids.join(',') })"
 						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestions committed'}));location.reload();}"
-						class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]"
+						class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]"
 					>
 						Commit suggestions
 						<span class="font-mono text-xs text-muted-foreground" x-text="$store.suggestionBatch.ids.length"></span>
@@ -130,7 +130,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						<svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 						Changed files
 					</button>
-					<div class="inline-flex items-center border border-border rounded-sm overflow-hidden" role="group" aria-label="File list layout">
+					<div class="inline-flex items-center border border-border bg-card rounded-sm overflow-hidden" role="group" aria-label="File list layout">
 						<button type="button" id="diff-files-list-btn" aria-pressed="true" title="List view" aria-label="List view" class={ "h-6 w-6 inline-grid place-items-center hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
 						</button>
@@ -175,20 +175,20 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 				for i, f := range data.Diff.Files {
 					{{ viewState := prFileViewState(data, f) }}
-					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
+					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
 						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header scroll-mt-6 px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
 							<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
 								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 								<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") }><bdi>{ f.DisplayPath() }</bdi></span>
 							</button>
 							if data.Conflicts[f.DisplayPath()] {
-								<span class="shrink-0 inline-flex items-center gap-1 h-[20px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30" title="Both branches changed this file, so it blocks the merge" data-file-conflict>
+								<span class={ components.BadgeClass(components.BadgeDestructive) } title="Both branches changed this file, so it blocks the merge" data-file-conflict>
 									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
 									Conflict
 								</span>
 							}
 							if prTracksViews(data) {
-								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
+								<span class={ "diff-changed-pill shrink-0 items-center whitespace-nowrap h-[22px] px-2 rounded-full border text-xs font-medium max-sm:size-2 max-sm:p-0 max-sm:border-0", components.BadgeColorClass(components.BadgeChanged), templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
 							}
 							if !f.IsBinary {
 								<span class="ml-auto font-mono text-xs shrink-0">
@@ -204,7 +204,7 @@ templ pullFilesBody(data view.PullFilesData) {
 								<a href={ templ.SafeURL(codeurl.Path(data.OwnerName, data.Repo.Name, "blob", data.Pull.HeadBranch, f.DisplayPath())) } class={ templ.KV("ml-auto", f.IsBinary), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
 							}
 							if prTracksViews(data) && service.FileViewBlob(f) != "" {
-								<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success", templ.KV("ml-auto", f.IsBinary && data.Pull.CrossRepo) }>
+								<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success", templ.KV("ml-auto", f.IsBinary && data.Pull.CrossRepo) }>
 									<input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success" checked?={ viewState == "viewed" }/>
 									Viewed
 								</label>
@@ -489,7 +489,7 @@ templ pullFilesBody(data view.PullFilesData) {
 templ diffViewMenu() {
 	<div class="sm:hidden">
 		@components.DropdownMenu() {
-			@components.DropdownMenuTrigger(templ.Attributes{"class": "h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5"}) {
+			@components.DropdownMenuTrigger(templ.Attributes{"class": "h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5"}) {
 				View
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 			}
@@ -512,7 +512,15 @@ templ diffViewOption(button, label string) {
 templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ filePath := f.DisplayPath() }}
 	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
-	<div class="hl overflow-x-auto">
+	<div
+		class="hl overflow-x-auto focus-visible:-outline-offset-2"
+		// With comment buttons inside, the keyboard can already scroll it.
+		if !commentable {
+			tabindex="0"
+			role="region"
+			aria-label={ "Changes to " + filePath }
+		}
+	>
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
 				for hi, hunk := range f.Hunks {
@@ -591,7 +599,7 @@ templ prViewMark(tracked bool, state string) {
 		<span class="view-mark shrink-0 inline-grid place-items-center">
 			<svg class={ "vm-file shrink-0 opacity-70", templ.KV("hidden", state != "") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 			<svg class={ "vm-viewed text-success shrink-0", templ.KV("hidden", state != "viewed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg>
-			<svg class={ "vm-changed text-warning shrink-0", templ.KV("hidden", state != "changed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg>
+			<svg class={ "vm-changed text-blue-600 dark:text-blue-400 shrink-0", templ.KV("hidden", state != "changed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg>
 		</span>
 	} else {
 		<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>

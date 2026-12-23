@@ -26,11 +26,11 @@ templ AvatarControl(d AvatarControlData) {
 					data-toast="Picture updated"
 				>
 					<input id={ d.ErrorSlot + "-file" } type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp" class="peer sr-only"/>
-					<label for={ d.ErrorSlot + "-file" } class="inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-border bg-card hover:bg-accent cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring">Upload new picture</label>
+					<label for={ d.ErrorSlot + "-file" } class="inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring">Upload new picture</label>
 				</form>
 				if d.AvatarKey != "" {
 					<form hx-post={ d.RemoveURL } hx-swap="none" data-toast="Picture removed">
-						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground">Remove</button>
+						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card text-foreground hover:bg-accent">Remove</button>
 					</form>
 				}
 			</div>

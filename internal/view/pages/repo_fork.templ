@@ -47,7 +47,7 @@ templ RepoFork(data view.RepoForkData) {
 								}
 								@repoNewCustomSelect("fork-owner", "owner", forkOwnerOpts(data.Owners), repoNewSelectOption{Value: defaultOwner, Label: defaultOwner})
 							</div>
-							<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
+							<span class="text-muted-foreground pb-2.5" aria-hidden="true">/</span>
 							<div>
 								@components.Label("fork-name", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 									Repository name
@@ -65,15 +65,7 @@ templ RepoFork(data view.RepoForkData) {
 
 						<div>
 							<p class="text-[12px] font-medium text-muted-foreground mb-1">Visibility</p>
-							if data.Private {
-								@components.Badge(components.BadgeWarning) {
-									Private
-								}
-							} else {
-								@components.Badge(components.BadgeSuccess) {
-									Public
-								}
-							}
+							@components.VisibilityBadge(data.Private)
 							<p class="mt-1 text-[12px] text-muted-foreground">Forks keep the visibility of the repository they are forked from.</p>
 						</div>
 

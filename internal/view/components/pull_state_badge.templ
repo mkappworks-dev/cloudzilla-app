@@ -4,7 +4,7 @@ import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
 
 templ PullStateBadge(state model.PRState, isDraft bool) {
 	if isDraft {
-		@Badge(BadgeDraft) {
+		@Badge(BadgeNeutral) {
 			Draft
 		}
 	} else {
@@ -14,7 +14,7 @@ templ PullStateBadge(state model.PRState, isDraft bool) {
 				Open
 			}
 		case model.PRStateMerged:
-			@Badge(BadgeMerged) {
+			@Badge(BadgeDone) {
 				Merged
 			}
 		default:

@@ -26,7 +26,7 @@ templ OAuthAppsList(data view.OAuthAppsFragData) {
 		}
 		if len(data.Apps) > 0 {
 			for _, app := range data.Apps {
-				<div class="flex items-center gap-3 border border-border rounded-md p-3" data-app-id={ strconv.FormatInt(app.ID, 10) }>
+				<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-app-id={ strconv.FormatInt(app.ID, 10) }>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
 					<div class="min-w-0 flex-1">
 						<p class="text-[13.5px] font-medium">{ app.Name }</p>
@@ -45,7 +45,7 @@ templ OAuthAppsList(data view.OAuthAppsFragData) {
 						data-confirm-label="Delete"
 						data-confirm-danger="true"
 						data-toast="Application deleted"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0"
+						class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
 					>Delete</button>
 				</div>
 			}
@@ -59,7 +59,7 @@ templ OAuthAuthorizationsList(data view.OAuthAuthorizationsFragData) {
 	<div id="oauth-authorizations-list" class="space-y-2">
 		if len(data.Authorizations) > 0 {
 			for _, auth := range data.Authorizations {
-				<div class="flex items-center gap-3 border border-border rounded-md p-3">
+				<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3">
 					<div class="min-w-0 flex-1">
 						<p class="text-[13.5px] font-medium">App ID <span class="font-mono">{ strconv.FormatInt(auth.AppID, 10) }</span></p>
 						<p class="text-[12px] text-muted-foreground">
@@ -81,7 +81,7 @@ templ OAuthAuthorizationsList(data view.OAuthAuthorizationsFragData) {
 						data-confirm-label="Revoke"
 						data-confirm-danger="true"
 						data-toast="Access revoked"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0"
+						class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
 					>Revoke</button>
 				</div>
 			}

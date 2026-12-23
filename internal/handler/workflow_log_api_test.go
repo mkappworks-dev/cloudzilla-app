@@ -338,13 +338,10 @@ func TestWorkflowLogWindow_EveryLineShowsTheTimeItsChunkArrived(t *testing.T) {
 	}
 
 	body := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/log-window?start=0&end=3", e.base(), e.spec.JobID), e.r.owner.token, "", nil).Body.String()
-	for _, at := range []time.Time{t0, t1} {
-		if want := at.Local().Format("15:04:05"); strings.Count(body, ">"+want+"<") < 1 {
-			t.Errorf("fragment lacks the time %s: %s", want, body)
+	for at, lines := range map[time.Time]int{t0: 2, t1: 1} {
+		if want := at.Local().Format("15:04:05"); strings.Count(body, ">"+want+"<") != lines {
+			t.Errorf("want the time %s on %d lines: %s", want, lines, body)
 		}
-	}
-	if got := strings.Count(body, "text-muted-foreground/40"); got != 1 {
-		t.Errorf("%d dimmed times, want 1 (line b repeats line a's time)", got)
 	}
 
 	rr := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/logs", e.apiBase(), e.spec.JobID), e.r.owner.token, "", nil)

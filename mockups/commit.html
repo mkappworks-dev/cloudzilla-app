@@ -133,10 +133,11 @@ Adds an is_private column with an index, and tightens the visibility check in Re
         </details>
       </nav>
       <div class="min-w-0 flex flex-col gap-6">
+<div class="relative group/card">
 <details id="diff-0" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/service/repo_service.go"><bdi>internal/service/repo_service.go</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/service/repo_service.go"><bdi>internal/service/repo_service.go</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></summary>
 <div class="diff-unified">
-<div class="hl overflow-x-auto">
+<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to internal/service/repo_service.go">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
 <tr>
@@ -220,11 +221,14 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 <div class="diff-split"></div>
 </details>
+<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> internal/service/repo_service.go</span></span></label>
+</div>
 
+<div class="relative group/card">
 <details id="diff-1" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/db/migrations/0042_repo_visibility.sql"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/db/migrations/0042_repo_visibility.sql"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></summary>
 <div class="diff-unified">
-<div class="hl overflow-x-auto">
+<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to internal/db/migrations/0042_repo_visibility.sql">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
 <tr>
@@ -266,11 +270,14 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 <div class="diff-split"></div>
 </details>
+<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> internal/db/migrations/0042_repo_visibility.sql</span></span></label>
+</div>
 
+<div class="relative group/card">
 <details id="diff-2" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="docs/git-transport.md"><bdi>docs/git-transport.md</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="docs/git-transport.md"><bdi>docs/git-transport.md</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span></span></summary>
 <div class="diff-unified">
-<div class="hl overflow-x-auto">
+<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to docs/git-transport.md">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
 <tr>
@@ -306,10 +313,13 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 <div class="diff-split"></div>
 </details>
+<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> docs/git-transport.md</span></span></label>
+</div>
+<div class="relative group/card">
 <details id="diff-3" class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="package-lock.json"><bdi>package-lock.json</bdi></code><span class="shrink-0 text-[12px] text-muted-foreground">Large diff · 1,204 lines</span></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+1,180</span> <span class="text-destructive">−24</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="package-lock.json"><bdi>package-lock.json</bdi></code><span class="shrink-0 text-[12px] text-muted-foreground">Large diff · 1,204 lines</span></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+1,180</span> <span class="text-destructive">−24</span></span></summary>
 <div class="diff-unified">
-<div class="hl overflow-x-auto">
+<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to package-lock.json">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
 <tr>
@@ -333,6 +343,8 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 <div class="diff-split"></div>
 </details>
+<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> package-lock.json</span></span></label>
+</div>
       </div>
     </div>
   </div>
@@ -441,19 +453,17 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 
   var count = document.getElementById('diff-viewed-count');
   function markViewed(f, on) {
-    f.querySelector('.diff-viewed-box').checked = on;
+    f.parentElement.querySelector('.diff-viewed-box').checked = on;
     f.querySelector('.diff-file-path').classList.toggle('text-muted-foreground', on);
     f.querySelector('.diff-file-path').classList.toggle('text-foreground', !on);
     var a = document.querySelector('#outline-list a[href="#' + f.id + '"]');
     if (a) a.classList.toggle('opacity-60', on);
-    count.textContent = files.filter(function (x) { return x.querySelector('.diff-viewed-box').checked; }).length + ' / ' + files.length + ' viewed';
+    count.textContent = files.filter(function (x) { return x.parentElement.querySelector('.diff-viewed-box').checked; }).length + ' / ' + files.length + ' viewed';
   }
   files.forEach(function (f) {
-    var box = f.querySelector('.diff-viewed-box');
-    // A click on the label inside <summary> would also toggle the file; only the checkbox should change.
-    f.querySelector('[data-viewed]').addEventListener('click', function (e) {
-      e.preventDefault();
-      markViewed(f, !box.checked);
+    var box = f.parentElement.querySelector('.diff-viewed-box');
+    box.addEventListener('change', function () {
+      markViewed(f, box.checked);
       if (box.checked) f.open = false;
     });
   });

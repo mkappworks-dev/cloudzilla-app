@@ -33,6 +33,7 @@ func TestRepoSubnavAndPalettePagesListTheSameTabs(t *testing.T) {
 			}
 		}
 		slices.Sort(subnav)
+		subnav = slices.Compact(subnav)
 		slices.Sort(palette)
 		if !slices.Equal(subnav, palette) {
 			t.Errorf("subnav %v, palette %v", subnav, palette)

@@ -167,7 +167,7 @@ templ UploadFiles(data view.UploadFilesData) {
 									@click="$refs.file.click()"
 									aria-describedby="up-file-hint"
 									aria-labelledby="up-file-label up-file-choose"
-									class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+									class="h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
 								>
 									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
 									<span id="up-file-choose" x-text="files.length ? 'Add more files' : 'Choose files'">Choose files</span>
@@ -176,7 +176,7 @@ templ UploadFiles(data view.UploadFilesData) {
 									type="button"
 									@click="$refs.dir.click()"
 									aria-describedby="up-file-hint"
-									class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+									class="h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
 								>
 									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
 									Choose folder
@@ -189,12 +189,12 @@ templ UploadFiles(data view.UploadFilesData) {
 								<p aria-live="polite" x-text="summary"></p>
 								<button type="button" @click="clear()" class="text-primary hover:underline">Remove all</button>
 							</div>
-							<ul class="rounded-md border border-border divide-y divide-border max-h-72 overflow-y-auto">
+							<ul class="rounded-md border border-border bg-card divide-y divide-border max-h-72 overflow-y-auto">
 								<template x-for="(f, i) in files" :key="f.key">
 									<li class="flex items-center gap-3 px-3 py-2 text-[13px]">
 										<span class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 											<span class="block max-w-full truncate font-mono text-[12px]" :title="dest(f)" x-text="dest(f)"></span>
-											<span x-show="replaces(f)" class="shrink-0 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] text-warning">Replaces existing</span>
+											<span x-show="replaces(f)" class={ components.BadgeClass(components.BadgeWarning) }>Replaces existing</span>
 										</span>
 										<span class="shrink-0 font-mono text-[11px] text-muted-foreground" x-text="size(f.file.size)"></span>
 										<button type="button" @click="remove(i)" :aria-label="'Remove ' + f.rel" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">

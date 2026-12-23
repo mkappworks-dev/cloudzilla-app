@@ -45,6 +45,11 @@ stand-in scripts in `fakepg_test.go` run.
 `make test-integration` does not migrate the database. On a fresh one, run
 `CZ_DATABASE_DSN=<the same DSN> go run ./cmd/cz-admin migrate` once first.
 
+Tests that need tables to themselves call `testutil.OpenFreshTestDB`, which clones a migrated template database instead
+of running every migration again, so the test role needs `CREATEDB`. The template is named
+`cz_template_<digest of the migrations>` and is kept for the next run. A changed migration makes a new one, and the old
+ones can be dropped at any time.
+
 Run the backup and seed packages before changing `internal/backup`, `internal/seed` or the schema they dump.
 
 ## Local desktop accessibility checks

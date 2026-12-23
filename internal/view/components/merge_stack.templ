@@ -117,7 +117,7 @@ templ restackButton(d MergeabilityBoxData, label string) {
 			hx-target="#merge-box"
 			hx-swap="outerHTML"
 			hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status===204){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restacked'}));location.reload();}"
-			class={ "h-7 px-2.5 text-[12px] rounded-md border border-input bg-background hover:bg-accent shrink-0", mergeRowAction }
+			class={ "h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0", mergeRowAction }
 		>
 			{ label }
 		</button>

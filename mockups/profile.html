@@ -351,7 +351,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     var stat = 'inline-flex items-center gap-1';
     return '<li><a href="repo.html" class="' + RL.li + '"><div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.n + '</p>' +
-      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border gap-1 text-xs font-medium ' + fact + '">' + (r.priv ? '<svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private' : 'Public') + '</span>' +
+      '<span class="inline-flex items-center shrink-0 h-[22px] px-2 rounded-full border gap-1 text-xs font-medium ' + fact + '">' + (r.priv ? '<svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private' : 'Public') + '</span>' +
       (r.tmpl ? '<span class="' + RL.label + fact + '">Template</span>' : '') +
       (r.archived ? '<span class="' + RL.label + plain + '">Archived</span>' : '') +
       (r.fork ? '<span class="' + RL.label + fact + '">Fork</span>' : '') +
@@ -364,7 +364,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
       '</div></a></li>';
   }
   var ROW = 'group relative block px-4 py-3 hover:bg-accent hover:pl-[18px] transition-[padding-left] duration-[120ms] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-[2px] before:bg-foreground before:opacity-0 before:transition-opacity before:duration-[120ms] hover:before:opacity-100 motion-reduce:transition-none motion-reduce:hover:pl-4 motion-reduce:before:transition-none';
-  var PILL = 'inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium shrink-0 ';
+  var PILL = 'inline-flex items-center h-[22px] px-2 rounded-full border text-xs font-medium shrink-0 ';
   var LANG = { Go: '#00ADD8', TypeScript: '#3178C6', Rust: '#DEA584', Shell: '#89E051', Lua: '#000080' };
   var STAR_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
   var FORK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="21" r="3"/><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"/></svg>';

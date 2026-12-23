@@ -7,6 +7,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
@@ -81,7 +82,7 @@ templ SigningKeysList(data view.SigningKeysFragData) {
 	{{ sshRemoved := removedSSHKeys(data.SSHKeys) }}
 	<div id="signing-keys-list">
 		if len(data.GPGKeys) == 0 && len(data.SSHKeys) == 0 {
-			<div class="bg-background border border-border rounded-lg p-8 text-center">
+			<div class="bg-card border border-border rounded-lg p-8 text-center">
 				<p class="text-muted-foreground">No signing keys yet.</p>
 				<p class="text-sm text-muted-foreground mt-2">Add a GPG key or an SSH key you sign commits with. Your signed commits then show as Verified.</p>
 			</div>
@@ -143,7 +144,7 @@ templ signingKeyRemove(path, id, title string) {
 		data-confirm-label="Remove"
 		data-confirm-danger="true"
 		data-toast="Signing key removed"
-		class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive"
+		class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
 	>Remove</button>
 }
 
@@ -158,7 +159,7 @@ templ signingKeyRevoke(path, id, title string) {
 		data-confirm-label="Revoke"
 		data-confirm-danger="true"
 		data-toast="Signing key revoked"
-		class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive"
+		class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
 	>Revoke</button>
 }
 
@@ -166,16 +167,18 @@ templ signingKeyRestore(kind, path, id string) {
 	<button
 		type="button"
 		x-on:click={ "kind = '" + kind + "'; restoreURL = '" + path + id + "/restore'; document.getElementById('restore-signing-key-dialog').showModal()" }
-		class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
+		class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 	>Restore</button>
 }
 
 templ revokedBadge() {
-	<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Revoked</span>
+	@components.Badge(components.BadgeDestructive) {
+		Revoked
+	}
 }
 
 templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
-	<div class="flex items-start gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-start gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("mt-1")
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
@@ -183,7 +186,9 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 				if k.Status == model.SigningKeyRevoked {
 					@revokedBadge()
 				} else if gpgExpired(k) {
-					<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Expired</span>
+					@components.Badge(components.BadgeDestructive) {
+						Expired
+					}
 				}
 			</div>
 			<p class="text-xs text-muted-foreground font-mono break-all">{ gpgFingerprint(k.Fingerprint) }</p>
@@ -193,9 +198,13 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 						<span class="inline-flex flex-wrap items-center gap-1.5">
 							<span class="text-[12px]">{ email }</span>
 							if data.VerifiedEmails[strings.ToLower(email)] {
-								<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Verified email</span>
+								@components.Badge(components.BadgeSuccess) {
+									Verified email
+								}
 							} else {
-								<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Not on your account</span>
+								@components.Badge(components.BadgeWarning) {
+									Not on your account
+								}
 							}
 						</span>
 					}
@@ -225,7 +234,7 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 }
 
 templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
-	<div class="flex items-center gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
@@ -252,7 +261,7 @@ templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
 }
 
 templ removedGPGKeyRow(k model.GPGKey) {
-	<div class="flex items-center gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<p class="text-[13.5px] font-medium">Key ID <span class="font-mono">{ k.KeyID }</span></p>
@@ -269,7 +278,7 @@ templ removedGPGKeyRow(k model.GPGKey) {
 }
 
 templ removedSSHKeyRow(k model.SSHSigningKey) {
-	<div class="flex items-center gap-3 border border-border rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
+	<div class="flex items-center gap-3 border border-border bg-card rounded-md p-3" data-key-id={ strconv.FormatInt(k.ID, 10) }>
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<p class="text-[13.5px] font-medium">{ k.Title }</p>

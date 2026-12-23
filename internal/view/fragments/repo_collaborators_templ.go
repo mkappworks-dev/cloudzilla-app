@@ -142,7 +142,7 @@ func RepoCollaborators(data view.RepoCollaboratorsFragData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<ul class=\"divide-y divide-border rounded-md border border-border\"><li class=\"px-4 py-3 flex items-center gap-3\"><span class=\"inline-grid place-items-center h-7 w-7 rounded-full bg-muted border border-border text-xs font-medium\" aria-hidden=\"true\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<ul class=\"divide-y divide-border rounded-md border border-border bg-card\"><li class=\"px-4 py-3 flex items-center gap-3\"><span class=\"inline-grid place-items-center h-7 w-7 rounded-full bg-muted border border-border text-xs font-medium\" aria-hidden=\"true\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

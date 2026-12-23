@@ -30,9 +30,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					@components.IssueStateBadge(string(data.Issue.State), data.Issue.CloseReason)
 					@issueLockedBadge(data.Issue.IsLocked, false)
 					if data.Issue.Visibility == "private" {
-						@components.Badge(components.BadgeWarning) {
-							Private
-						}
+						@components.VisibilityBadge(true)
 					}
 					<p class="text-[13px] text-muted-foreground">
 						<a href={ templ.SafeURL("/" + data.Issue.AuthorName) } class="font-medium text-foreground hover:underline">{ data.Issue.AuthorName }</a>
@@ -168,11 +166,11 @@ templ IssueDetail(data view.IssueDetailData) {
 										}
 									} else {
 										<noscript>
-											@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "formaction": stateURL, "name": "state", "value": "open"}) {
+											@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "formaction": stateURL, "name": "state", "value": "open"}) {
 												Reopen issue
 											}
 										</noscript>
-										@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{
+										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 											"hx-patch": "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number),
 											"hx-vals":  `{"state":"open"}`,
 											"hx-swap":  "none",
@@ -290,7 +288,7 @@ templ MaintainerFragment(owner, repoName string, number int, pinned, locked bool
 templ issueLockedBadge(locked, oob bool) {
 	<span id="issue-locked-badge" class="empty:hidden" if oob { hx-swap-oob="true" }>
 		if locked {
-			@components.Badge(components.BadgeSecondary) {
+			@components.Badge(components.BadgeNeutral) {
 				Locked
 			}
 		}
@@ -304,7 +302,7 @@ templ maintainerToggle(endpoint, action, label string) {
 		hx-vals={ `{"action":"` + action + `"}` }
 		hx-target="#maintainer-section"
 		hx-swap="outerHTML"
-		class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-border text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
+		class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-input bg-card text-[13px] text-foreground hover:bg-accent"
 	>
 		{ children... }
 		{ label }

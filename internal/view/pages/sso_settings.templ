@@ -211,7 +211,6 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"name":              "saml_acs_url",
 									"value":             data.SAMLConfig.Config["acs_url"],
 									"placeholder":       data.SAMLCallbackURL,
-									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.SAMLKeyACSURL],
 								})
 							} else {
@@ -220,7 +219,6 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"type":              "text",
 									"name":              "saml_acs_url",
 									"placeholder":       data.SAMLCallbackURL,
-									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.SAMLKeyACSURL],
 								})
 							}
@@ -387,7 +385,6 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 					"name":         "ldap_sync_password",
 					"autocomplete": "new-password",
 					"placeholder":  ldapSyncPasswordPlaceholder(data.LDAPConfig),
-					"class": ssoExampleClass,
 				})
 			</div>
 		</div>
@@ -474,9 +471,6 @@ func samlEncryptionCert(cfg *model.SSOConfig) string {
 	}
 	return cfg.Config[model.SAMLKeyEncCert]
 }
-
-// ssoExampleClass keeps an example value from reading as a saved one.
-const ssoExampleClass = "placeholder:text-muted-foreground/55"
 
 templ ssoSwitchState() {
 	<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span>

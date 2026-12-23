@@ -50,7 +50,7 @@ func WebhooksList(data view.WebhooksFragData) templ.Component {
 		}
 		if len(data.Webhooks) > 0 {
 			for _, wh := range data.Webhooks {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div><div class=\"rounded-md border border-border p-4 flex justify-between items-start\"><div class=\"min-w-0 flex-1\"><p class=\"font-medium text-sm font-mono break-all text-foreground\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div><div class=\"rounded-md border border-border bg-card p-4 flex justify-between items-start\"><div class=\"min-w-0 flex-1\"><p class=\"font-medium text-sm font-mono break-all text-foreground\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

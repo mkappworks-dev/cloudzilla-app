@@ -7,7 +7,7 @@ import (
 )
 
 templ WatchButton(data view.WatchButtonData) {
-	<div id="watch-button" class="flex border border-border rounded-md overflow-hidden">
+	<div id="watch-button" class="flex border border-border bg-card rounded-md overflow-hidden">
 		if data.LoggedIn {
 			if data.Level != "" {
 				<button

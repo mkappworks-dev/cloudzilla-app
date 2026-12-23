@@ -9,17 +9,16 @@ import (
 )
 
 type priorityOption struct {
-	Key      string
-	Label    string
-	DotClass string
+	Key   string
+	Label string
 }
 
 func priorityOptionList() []priorityOption {
 	return []priorityOption{
-		{"P0", "P0 · Critical", "bg-destructive"},
-		{"P1", "P1 · High", "bg-blue-500"},
-		{"P2", "P2 · Medium", "bg-warning"},
-		{"P3", "P3 · Low", "bg-muted-foreground"},
+		{"P0", "P0 · Critical"},
+		{"P1", "P1 · High"},
+		{"P2", "P2 · Medium"},
+		{"P3", "P3 · Low"},
 	}
 }
 
@@ -54,24 +53,11 @@ templ metaEditIcon() {
 templ prStateIcon(state string) {
 	switch state {
 		case "merged":
-			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class={ "shrink-0", components.DoneTextClass } aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
 		case "closed":
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-destructive" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
 		default:
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-	}
-}
-
-templ priorityBadge(p string) {
-	switch p {
-		case "P0":
-			<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/10 text-destructive border-destructive/30">P0</span>
-		case "P1":
-			<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-700 border-blue-500/30">P1</span>
-		case "P2":
-			<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30">P2</span>
-		case "P3":
-			<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-muted text-muted-foreground border-border">P3</span>
 	}
 }
 
@@ -113,7 +99,7 @@ templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 									aria-checked={ strconv.FormatBool(current) }
 									class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
 								>
-									<span class={ "h-2 w-2 rounded-full inline-block shrink-0", opt.DotClass }></span>
+									<span class={ "h-2 w-2 rounded-full inline-block shrink-0", components.PriorityDotClass(opt.Key) }></span>
 									<span class="flex-1 truncate">{ opt.Label }</span>
 									if current {
 										@metaCheckIcon()
@@ -139,7 +125,7 @@ templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 			}
 		</div>
 		if data.Priority != nil {
-			@priorityBadge(*data.Priority)
+			@components.PriorityBadge(*data.Priority)
 		} else {
 			<span class="text-xs text-muted-foreground">No priority</span>
 		}
@@ -274,7 +260,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					hx-target="#issue-title-section"
 					hx-swap="outerHTML"
 					onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-start'))"
-					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
+					class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -305,7 +291,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 			hx-swap="outerHTML"
 		}
 	>
-		<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 dark:bg-blue-900/40 flex items-center gap-2 text-[12.5px]">
+		<header class="px-4 py-2.5 border-b border-border flex items-center gap-2 text-[12.5px]">
 			@components.Avatar(data.AuthorName, components.AvatarSizeSM, data.AuthorName)
 			<strong class="text-foreground">{ data.AuthorName }</strong>
 			<span class="text-muted-foreground">opened</span>
@@ -313,7 +299,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 		</header>
 		if data.Editing {
 			<form id={ IssueEditFormID } data-validate novalidate hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/edit" } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4">
-				<div class="border border-border rounded-md bg-card overflow-hidden">
+				<div class="border border-input rounded-md bg-field overflow-hidden">
 					@components.MarkdownEditor("issue-body-textarea", "body", data.Body, "Issue description", 10)
 				</div>
 				<div class="flex items-start justify-end gap-2 mt-3">
@@ -321,7 +307,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 					<button
 						type="button"
 						onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-cancel'))"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save title and description</button>
 				</div>

@@ -49,7 +49,7 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 					hx-target="#milestone-title-section"
 					hx-swap="outerHTML"
 					onclick="document.body.dispatchEvent(new CustomEvent('milestone-edit-start'))"
-					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
+					class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -76,7 +76,9 @@ templ MilestoneHeaderDue(m model.Milestone, oob bool) {
 	{{ due := m.DueDate }}
 	<p id="milestone-header-due" class="text-[13px] text-muted-foreground flex flex-wrap items-center gap-2" if oob { hx-swap-oob="true" }>
 		if m.Overdue(time.Now()) {
-			<span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-destructive/15 text-destructive border border-destructive/30">Overdue</span>
+			@components.Badge(components.BadgeDestructive) {
+				Overdue
+			}
 			<span>Was due by <strong class="text-foreground"><time datetime={ timefmt.ISO(*due) }>{ timefmt.Date(*due) }</time></strong></span>
 		} else if due != nil {
 			<span>Due by <strong class="text-foreground"><time datetime={ timefmt.ISO(*due) }>{ timefmt.Date(*due) }</time></strong></span>
@@ -114,7 +116,7 @@ templ MilestoneBodyCard(data view.MilestoneBodyCardData) {
 					<button
 						type="button"
 						onclick="document.body.dispatchEvent(new CustomEvent('milestone-edit-cancel'))"
-						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
 				</div>
@@ -166,7 +168,7 @@ templ MilestoneDueSection(owner, repoName string, number int, due *time.Time, ca
 						hx-get={ base }
 						hx-target="#milestone-due-section"
 						hx-swap="outerHTML"
-						class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-muted"
+						class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent"
 					>Cancel</button>
 					<button type="submit" class="h-7 px-2.5 text-[12px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
 				</div>

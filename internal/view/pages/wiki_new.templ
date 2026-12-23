@@ -44,7 +44,7 @@ templ WikiNew(data view.WikiNewData) {
 
 						<div class="space-y-1.5">
 							<label for="wiki-content" class="block text-sm font-medium">Content (Markdown)</label>
-							<div class="border border-border rounded-md overflow-hidden">
+							<div class="border border-input bg-field rounded-md overflow-hidden">
 								@components.MarkdownEditor("wiki-content", "content", "", "# Page heading…\n\nWrite your page in Markdown…", 18)
 							</div>
 						</div>

@@ -3,6 +3,8 @@ package fragments
 import (
 	"bytes"
 	"context"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -67,8 +69,8 @@ func TestRepoSubnav_MarksOnlyActiveTab(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	if got := strings.Count(out, `aria-current="page"`); got != 1 {
-		t.Fatalf("expected exactly 1 active tab, got %d; output: %s", got, out)
+	if got := strings.Count(out, `aria-current="page"`); got != 2 {
+		t.Fatalf("expected 1 active tab in the row and 1 in the sheet, got %d; output: %s", got, out)
 	}
 	active := activeTabLabel(out)
 	if !strings.Contains(active, "Pull requests") {
@@ -143,8 +145,8 @@ func TestRepoSubnav_OmitsMissingCount(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	if got := strings.Count(out, badgeSpanMarker); got != 1 {
-		t.Errorf("expected exactly 1 badge span (pull_requests=7), got %d; output: %s", got, out)
+	if got := strings.Count(out, badgeSpanMarker); got != 2 {
+		t.Errorf("expected 1 badge span (pull_requests=7) in the row and 1 in the sheet, got %d; output: %s", got, out)
 	}
 }
 
@@ -196,5 +198,62 @@ func TestRepoSubnav_InsightsIsUngatedAndSelectable(t *testing.T) {
 	}
 	if active := activeTabLabel(buf.String()); !strings.Contains(active, "Insights") {
 		t.Errorf("expected Insights active; got %q", active)
+	}
+}
+
+func TestRepoSubnav_PhoneButtonNamesTheCurrentSection(t *testing.T) {
+	data := RepoSubnavData{
+		OwnerName: "alice", RepoName: "demo",
+		AllowIssues: true, AllowDiscussions: true, AllowProjects: true, AllowWiki: true,
+		ShowActions: true, CanWrite: true, CanManage: true,
+	}
+	render := func(active string, counts map[string]int) string {
+		data.Active, data.Counts = active, counts
+		var buf bytes.Buffer
+		if err := RepoSubnav(data).Render(context.Background(), &buf); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		_, button, _ := strings.Cut(buf.String(), `aria-controls="repo-sheet"`)
+		button, _, _ = strings.Cut(button, "</button>")
+		return button
+	}
+	for key, label := range map[string]string{
+		"code": "Code", "pull_requests": "Pull requests", "issues": "Issues", "milestones": "Milestones",
+		"actions": "Actions", "discussions": "Discussions", "projects": "Projects", "wiki": "Wiki",
+		"releases": "Releases", "packages": "Packages", "insights": "Insights", "security": "Security",
+		"settings": "Settings",
+	} {
+		if got := render(key, nil); !strings.Contains(got, `Repository section: </span>`+label+`</span>`) {
+			t.Errorf("%s: button does not name %q: %s", key, label, got)
+		}
+	}
+	if got := render("issues", map[string]int{"issues": 23, "releases": 3}); !strings.Contains(got, ">23<") || strings.Contains(got, ">3<") {
+		t.Errorf("button should carry the current section's count only: %s", got)
+	}
+	if got := render("", nil); !strings.Contains(got, "Repository menu") {
+		t.Errorf("button without a current section: %s", got)
+	}
+}
+
+func TestRepoSubnav_SheetListsTheRowsSections(t *testing.T) {
+	hrefs := regexp.MustCompile(`href="([^"]*)"`)
+	for _, data := range []RepoSubnavData{
+		{Active: "code"},
+		{Active: "code", AllowIssues: true, CanWrite: true},
+		{Active: "code", AllowIssues: true, AllowDiscussions: true, AllowProjects: true, AllowWiki: true, ShowActions: true, CanWrite: true, CanManage: true},
+	} {
+		data.OwnerName, data.RepoName = "alice", "demo"
+		var buf bytes.Buffer
+		if err := RepoSubnav(data).Render(context.Background(), &buf); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		sheet, row, _ := strings.Cut(buf.String(), "</dialog>")
+		got, want := hrefs.FindAllString(sheet, -1), hrefs.FindAllString(row, -1)
+		if len(want) == 0 || !slices.Equal(got, want) {
+			t.Errorf("sheet lists %v, row lists %v", got, want)
+		}
+		if has := slices.Contains(got, `href="/alice/demo/settings"`); has != data.CanManage {
+			t.Errorf("Settings in the sheet = %v for CanManage %v", has, data.CanManage)
+		}
 	}
 }

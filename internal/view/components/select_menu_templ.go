@@ -102,7 +102,7 @@ func SelectMenu(id, name, label string, options []SelectMenuOption, selected str
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" x-ref=\"trigger\" aria-haspopup=\"listbox\" :aria-expanded=\"open ? 'true' : 'false'\" x-on:click=\"open ? hide(false) : show()\" x-on:keydown.down.prevent=\"show()\" x-on:keydown.up.prevent=\"show()\" class=\"relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm text-left shadow-xs\"><span x-ref=\"current\" class=\"flex min-w-0 items-center gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" x-ref=\"trigger\" aria-haspopup=\"listbox\" :aria-expanded=\"open ? 'true' : 'false'\" x-on:click=\"open ? hide(false) : show()\" x-on:keydown.down.prevent=\"show()\" x-on:keydown.up.prevent=\"show()\" class=\"relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm text-left shadow-xs\"><span x-ref=\"current\" class=\"flex min-w-0 items-center gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -11,23 +11,22 @@ import (
 )
 
 const (
-	runBtnOutline     = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]"
-	runBtnDanger      = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]"
+	runBtnOutline     = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]"
+	runBtnDanger      = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]"
 	runMenuItem       = "flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"
-	runDownloadButton = "h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5"
+	runDownloadButton = "h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5"
 )
 
-func runBadgeClass(status string) string {
-	base := "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium "
+func runBadgeVariant(status string) components.BadgeVariant {
 	switch status {
 	case "waiting", "running":
-		return base + "bg-warning/15 text-warning border-warning/30"
+		return components.BadgeWarning
 	case "failure":
-		return base + "bg-destructive/15 text-destructive border-destructive/30"
+		return components.BadgeDestructive
 	case "success":
-		return base + "bg-success/15 text-success border-success/30"
+		return components.BadgeSuccess
 	}
-	return base + "bg-muted text-muted-foreground border-transparent"
+	return components.BadgeNeutral
 }
 
 templ ActionsRun(d view.ActionsRunData) {
@@ -46,7 +45,9 @@ templ ActionsRun(d view.ActionsRunData) {
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div class="flex flex-wrap items-center gap-2 min-w-0">
 						<h1 id="run-title" class="text-2xl font-semibold tracking-tight min-w-0">{ d.Title }</h1>
-						<span class={ runBadgeClass(d.Status) }>{ d.StatusLabel }</span>
+						@components.Badge(runBadgeVariant(d.Status)) {
+							{ d.StatusLabel }
+						}
 					</div>
 					@runControls(d)
 				</div>
@@ -168,7 +169,7 @@ templ ActionsRun(d view.ActionsRunData) {
 					<h2 id="cancel-run-title" class="text-base font-semibold tracking-tight mb-1">Cancel this run?</h2>
 					<p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Running jobs are stopped and keep the log they have so far. Jobs that haven't started are skipped. The commit status for each job becomes an error.</p>
 					<div class="flex justify-end gap-2">
-						<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Keep running</button>
+						<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Keep running</button>
 						<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Cancel run</button>
 					</div>
 				</form>
@@ -201,7 +202,7 @@ templ runControls(d view.ActionsRunData) {
 					if d.RerunFailed {
 						<input type="hidden" name="failed" value="1"/>
 					}
-					<button type="submit" class={ "inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" }>
+					<button type="submit" class={ "inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path></svg>
 						if d.RerunFailed {
 							{ d.RerunFailedLabel }
@@ -211,7 +212,7 @@ templ runControls(d view.ActionsRunData) {
 					</button>
 				</form>
 				<div class="relative inline-block">
-					<button type="button" @click="open = !open" :aria-expanded="open" class="inline-flex items-center justify-center rounded-r-md rounded-l-none font-medium transition-colors border border-l-0 border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-2" aria-haspopup="menu" aria-label="More re-run options" title="More re-run options">
+					<button type="button" @click="open = !open" :aria-expanded="open" class="inline-flex items-center justify-center rounded-r-md rounded-l-none font-medium transition-colors border border-l-0 border-input bg-card hover:bg-accent h-8 px-2" aria-haspopup="menu" aria-label="More re-run options" title="More re-run options">
 						<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 					</button>
 					<div x-cloak x-show="open" role="menu" class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
@@ -455,7 +456,7 @@ templ runLogRows(lines []view.LogLine) {
 		<div id={ "L" + strconv.Itoa(l.No) } class={ logRowClass(l.Error) }>
 			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class={ "select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground " + logGutterFailure }>{ strconv.Itoa(l.No) }</a>
 			if l.Time != "" {
-				<span class={ "hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums", templ.KV("text-muted-foreground/40", l.SameTime), templ.KV("text-muted-foreground", !l.SameTime) }>{ l.Time }</span>
+				<span class="hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums text-muted-foreground">{ l.Time }</span>
 			}
 			<span data-line class={ "pl-4 pr-4 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere max-sm:min-w-0", templ.KV("text-destructive", l.Error) }>
 				for _, sp := range l.Spans {
@@ -491,7 +492,7 @@ func windowURL(base string, start, end int, dir string) string {
 // data-failure on the Jump to failure line. The failure bar sits on the gutter so it survives the row's own bars.
 const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] data-[current]:bg-warning/15 data-[current]:shadow-[inset_3px_0_0_var(--color-warning)]"
 
-const logGutterFailure = "in-data-failure:bg-destructive/15 in-data-failure:font-semibold in-data-failure:text-destructive in-data-failure:shadow-[inset_3px_0_0_var(--color-destructive)]"
+const logGutterFailure = "in-data-failure:bg-destructive/5 in-data-failure:font-semibold in-data-failure:text-destructive in-data-failure:shadow-[inset_3px_0_0_var(--color-destructive)]"
 
 func logRowClass(isErr bool) string {
 	if isErr {
@@ -517,7 +518,7 @@ templ runArtifacts(d view.ActionsRunData) {
 					<span class="font-mono text-[12px] text-muted-foreground md:text-right">{ a.Size }</span>
 					<span class="font-mono text-[12px] text-muted-foreground" title={ "SHA-256 " + a.SHA }>{ a.SHAShort }</span>
 					<span class="text-[12px] text-muted-foreground"><time>{ a.Expires }</time></span>
-					<a href={ templ.SafeURL(a.URL) } class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center justify-center gap-1.5 text-[12px] shrink-0">
+					<a href={ templ.SafeURL(a.URL) } class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent text-muted-foreground inline-flex items-center justify-center gap-1.5 text-[12px] shrink-0">
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
 						Download
 					</a>

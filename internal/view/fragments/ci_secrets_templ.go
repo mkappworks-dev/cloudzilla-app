@@ -564,7 +564,7 @@ func CISecretsCard(d view.CISettings) templ.Component {
 					}
 				}
 				if len(d.Inherited) > 0 {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"flex flex-col gap-2\"><p class=\"text-xs font-medium\">Inherited from the organization</p><ul class=\"flex flex-col divide-y divide-border rounded-md border border-border\" aria-label=\"Inherited organization secrets\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"flex flex-col gap-2\"><p class=\"text-xs font-medium\">Inherited from the organization</p><ul class=\"flex flex-col divide-y divide-border rounded-md border border-border bg-card\" aria-label=\"Inherited organization secrets\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -610,7 +610,7 @@ func CISecretsCard(d view.CISettings) templ.Component {
 							}
 							return nil
 						})
-						templ_7745c5c3_Err = components.Badge(components.BadgeDraft).Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = components.Badge(components.BadgeOutline).Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

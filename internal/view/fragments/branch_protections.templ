@@ -21,37 +21,37 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 	<div id="branch-protections" class="space-y-2">
 		if len(data.Rules) > 0 {
 			for _, rule := range data.Rules {
-				<div class="flex items-center justify-between rounded-md border border-border p-3 gap-3">
+				<div class="flex items-center justify-between rounded-md border border-border bg-card p-3 gap-3">
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2 flex-wrap">
 							<span class="font-mono text-sm font-medium text-foreground">{ rule.Pattern }</span>
 							if rule.RequirePullRequest {
-								@components.Badge(components.BadgeDestructive) {
+								@components.Badge(components.BadgeOutline) {
 									Pull request required
 								}
 							}
 							if rule.BlockForcePush {
-								@components.Badge(components.BadgeDestructive) {
+								@components.Badge(components.BadgeOutline) {
 									Force push blocked
 								}
 							}
 							if rule.RequireResolvedThreads {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Resolved conversations
 								}
 							}
 							if rule.RequireSignedCommits {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Signed commits
 								}
 							}
 							if rule.RequireCodeOwnerReview {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Code owner approval
 								}
 							}
 							if rule.AllowAdminBypass {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Admins bypass
 								}
 							}

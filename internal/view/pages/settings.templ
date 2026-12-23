@@ -132,7 +132,7 @@ templ settingsProfileSection(data view.SettingsData) {
 				</div>
 			</div>
 			<div class="flex items-center justify-end gap-2">
-				<button type="reset" class="h-9 px-4 text-sm rounded-md border border-input hover:bg-muted text-foreground">Cancel</button>
+				<button type="reset" class="h-9 px-4 text-sm rounded-md border border-input bg-card hover:bg-accent text-foreground">Cancel</button>
 				<button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save profile</button>
 			</div>
 		</form>
@@ -210,7 +210,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 						}
 					</div>
 					if data.HasPassword {
-						<button type="button" onclick="document.getElementById('change-password-dialog').showModal()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0">Change password</button>
+						<button type="button" onclick="document.getElementById('change-password-dialog').showModal()" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground shrink-0">Change password</button>
 					}
 				</div>
 				if data.PasswordError != "" {
@@ -226,9 +226,13 @@ templ settingsSecuritySection(data view.SettingsData) {
 						<p class="text-[13.5px] font-medium inline-flex items-center gap-2">
 							Two-factor authentication
 							if data.TOTPEnabled {
-								<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Enabled</span>
+								@components.Badge(components.BadgeSuccess) {
+									Enabled
+								}
 							} else {
-								<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">Disabled</span>
+								@components.Badge(components.BadgeNeutral) {
+									Disabled
+								}
 							}
 						</p>
 						<p class="mt-0.5 text-[12.5px] text-muted-foreground">TOTP via authenticator app (Google Authenticator, 1Password, Authy).</p>
@@ -237,7 +241,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 				if data.TOTPEnabled {
 					<form hx-post="/api/user/totp/disable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''" data-toast="Two-factor authentication disabled" data-confirm-identity="Disable 2FA" class="mt-4 flex flex-wrap items-end gap-3">
 						<div id="totp-disable-form-error" class="basis-full empty:hidden"></div>
-						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disable 2FA</button>
+						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Disable 2FA</button>
 					</form>
 				} else if data.TOTPPendingSecret != "" {
 					<div class="mt-4 space-y-4">
@@ -263,7 +267,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 				} else {
 					<form method="POST" action="/settings/security/setup" class="mt-3">
 						@components.CSRFField()
-						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Set up 2FA</button>
+						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Set up 2FA</button>
 					</form>
 				}
 			</li>
@@ -302,7 +306,7 @@ templ settingsChangePasswordDialog(withCode bool) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Change password</button>
 			}
 		</form>
@@ -327,20 +331,24 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 				<p class="text-[13.5px] font-medium inline-flex items-center gap-2">
 					Google
 					if data.GoogleConnected {
-						<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Connected</span>
+						@components.Badge(components.BadgeSuccess) {
+							Connected
+						}
 					} else {
-						<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">Not connected</span>
+						@components.Badge(components.BadgeNeutral) {
+							Not connected
+						}
 					}
 				</p>
 				if data.GoogleConnected && data.HasPassword {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">You can sign in with Google or with your password.</p>
 					<form method="POST" action="/settings/connected-accounts/google/disconnect" data-confirm-identity="Disconnect Google" class="mt-3 flex flex-wrap items-end gap-3">
 						@components.CSRFField()
-						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disconnect</button>
+						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Disconnect</button>
 					</form>
 				} else if data.GoogleConnected {
 					<p id="google-disconnect-help" class="mt-0.5 text-[12.5px] text-muted-foreground">Google is the only way to sign in to this account, which has no password. Disconnecting it would lock you out.</p>
-					<button type="button" disabled aria-describedby="google-disconnect-help" class="mt-3 h-8 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground cursor-not-allowed">Disconnect</button>
+					<button type="button" disabled aria-describedby="google-disconnect-help" class="mt-3 h-8 px-3 text-[13px] rounded-md bg-muted text-muted-foreground cursor-not-allowed">Disconnect</button>
 				} else if !data.GoogleConfigured {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">Google sign-in isn't set up on this instance.</p>
 				} else if data.HasPassword {
@@ -351,7 +359,7 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 					</form>
 				} else {
 					<p id="google-connect-help" class="mt-0.5 text-[12.5px] text-muted-foreground">Connecting needs your password to confirm it's you, and this account doesn't have one.</p>
-					<button type="button" disabled aria-describedby="google-connect-help" class="mt-3 h-8 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground cursor-not-allowed">Connect Google</button>
+					<button type="button" disabled aria-describedby="google-connect-help" class="mt-3 h-8 px-3 text-[13px] rounded-md bg-muted text-muted-foreground cursor-not-allowed">Connect Google</button>
 				}
 			</div>
 		</div>
@@ -412,7 +420,7 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add key</button>
 			}
 		</form>
@@ -482,7 +490,7 @@ templ settingsAddSigningKeyDialog(data view.SettingsData) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add key</button>
 			}
 		</form>
@@ -515,7 +523,7 @@ templ settingsRestoreSigningKeyDialog(data view.SettingsData) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Restore key</button>
 			}
 		</form>
@@ -598,7 +606,7 @@ templ settingsGenerateTokenDialog(data view.SettingsData) {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none" :disabled="picked === 0">Generate token</button>
 			}
 		</form>
@@ -670,7 +678,7 @@ templ settingsRegisterOAuthAppDialog() {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Register app</button>
 			}
 		</form>
@@ -759,7 +767,7 @@ templ settingsNewSavedReplyDialog() {
 				</div>
 			}
 			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add reply</button>
 			}
 		</form>
@@ -775,7 +783,7 @@ templ settingsSessionsSection(data view.SettingsData) {
 			</div>
 			<form method="POST" action="/settings/sessions/revoke" class="shrink-0">
 				@components.CSRFField()
-				<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Sign out other sessions</button>
+				<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Sign out other sessions</button>
 			</form>
 		</div>
 		if data.SessionsRevoked {
@@ -785,7 +793,7 @@ templ settingsSessionsSection(data view.SettingsData) {
 			<li class="py-3 flex items-center gap-3">
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
 				<div class="min-w-0 flex-1">
-					<p class="text-[13.5px] font-medium">This browser <span class="ml-2 text-[12px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Current</span></p>
+					<p class="text-[13.5px] font-medium">This browser <span class={ components.BadgeClass(components.BadgeSuccess) + " ml-2" }>Current</span></p>
 					<p class="text-[12px] text-muted-foreground">Sign out to end this session. Other sessions can't be listed, only signed out together.</p>
 				</div>
 			</li>
@@ -814,11 +822,17 @@ templ settingsEmailsSection(data view.SettingsData) {
 					<p class="text-[12px] text-muted-foreground">Used for sign-in and notifications.</p>
 				</div>
 				if data.User.EmailVerified() {
-					<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
+					@components.Badge(components.BadgeSuccess) {
+						Verified
+					}
 				} else {
-					<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-warning/40 bg-warning/10 text-warning">Unverified</span>
+					@components.Badge(components.BadgeWarning) {
+						Unverified
+					}
 				}
-				<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Primary</span>
+				@components.Badge(components.BadgeSuccess) {
+					Primary
+				}
 			</li>
 			for _, extra := range data.AdditionalEmails {
 				@settingsAdditionalEmail(extra, data.Confirm)
@@ -934,9 +948,13 @@ templ settingsAdditionalEmail(e model.UserEmail, confirm components.ConfirmFacto
 				}
 			</div>
 			if e.Verified() {
-				<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
+				@components.Badge(components.BadgeSuccess) {
+					Verified
+				}
 			} else {
-				<span class="text-[12px] px-1.5 py-0.5 rounded-full border border-warning/40 bg-warning/10 text-warning">Unverified</span>
+				@components.Badge(components.BadgeWarning) {
+					Unverified
+				}
 			}
 			@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "class": "shrink-0", "x-on:click": "removing = !removing", "x-bind:aria-expanded": "removing"}) {
 				Remove
@@ -1063,11 +1081,17 @@ templ exportStatusBadge(e *model.AccountExport) {
 	if e != nil {
 		switch e.Status {
 			case model.ExportRequested, model.ExportRunning:
-				<span class="text-[12px] font-normal px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">Preparing</span>
+				@components.Badge(components.BadgeNeutral) {
+					Preparing
+				}
 			case model.ExportReady:
-				<span class="text-[12px] font-normal px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Ready</span>
+				@components.Badge(components.BadgeSuccess) {
+					Ready
+				}
 			case model.ExportFailed:
-				<span class="text-[12px] font-normal px-1.5 py-0.5 rounded-full border border-destructive/40 bg-destructive/10 text-destructive">Failed</span>
+				@components.Badge(components.BadgeDestructive) {
+					Failed
+				}
 		}
 	}
 }

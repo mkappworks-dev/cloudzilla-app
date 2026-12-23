@@ -41,7 +41,7 @@ templ Discussions(data view.DiscussionsData) {
 					class={ "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs transition-colors", templ.KV("bg-foreground text-background border-foreground", data.ActiveCategoryID == 0), templ.KV("bg-muted text-muted-foreground border-border hover:text-foreground", data.ActiveCategoryID != 0) }
 				>
 					All
-					<span class="font-mono opacity-70">{ strconv.Itoa(data.TotalCount) }</span>
+					<span class="font-mono">{ strconv.Itoa(data.TotalCount) }</span>
 				</a>
 				for _, cat := range data.Categories {
 					<a
@@ -49,7 +49,7 @@ templ Discussions(data view.DiscussionsData) {
 						class={ "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs transition-colors", templ.KV("bg-foreground text-background border-foreground", cat.ID == data.ActiveCategoryID), templ.KV("bg-muted text-muted-foreground border-border hover:text-foreground", cat.ID != data.ActiveCategoryID) }
 					>
 						{ cat.Name }
-						<span class="font-mono opacity-70">{ strconv.Itoa(data.CategoryCounts[cat.ID]) }</span>
+						<span class="font-mono">{ strconv.Itoa(data.CategoryCounts[cat.ID]) }</span>
 					</a>
 				}
 			</nav>
@@ -72,7 +72,7 @@ templ Discussions(data view.DiscussionsData) {
 				<p role="status" class="mb-3 text-[12px] text-warning">{ data.PageNotice }</p>
 			}
 			if len(data.Discussions) == 0 && data.Filter.HasFilters {
-				<div class="bg-background border border-border rounded-lg p-8 text-center">
+				<div class="bg-card border border-border rounded-lg p-8 text-center">
 					<p class="text-muted-foreground">{ "No " + data.StateFilter + " discussions match these filters." }</p>
 					<a href={ templ.SafeURL(data.ClearURL) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
 				</div>
@@ -117,7 +117,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
 					<a href={ threadURL } class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">@components.Highlight(d.Title, data.Query)</a>
 					if d.IsLocked {
-						@components.Badge(components.BadgeSecondary) {
+						@components.Badge(components.BadgeNeutral) {
 							Locked
 						}
 					}

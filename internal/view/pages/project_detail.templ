@@ -140,7 +140,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 					<div class="flex items-center gap-2">
 						<h1 id="project-title" class="text-2xl font-semibold tracking-tight">{ data.Project.Name }</h1>
 						if data.Project.ClosedAt != nil {
-							@components.Badge(components.BadgeDraft) {
+							@components.Badge(components.BadgeNeutral) {
 								Closed
 							}
 						}
@@ -152,7 +152,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 				</div>
 				if data.CanWrite {
 					<div class="shrink-0">
-						@projectMenu(data.Owner, data.RepoName, data.Project, "inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Project deleted'}));location.href="+components.JSLiteral("/"+data.Owner+"/"+data.RepoName+"/projects")+";")
+						@projectMenu(data.Owner, data.RepoName, data.Project, "inline-grid h-9 w-9 place-items-center rounded-md border border-input bg-card text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Project deleted'}));location.href="+components.JSLiteral("/"+data.Owner+"/"+data.RepoName+"/projects")+";")
 					</div>
 				}
 			</section>
@@ -577,7 +577,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 // Coloured words, since a badge would compete with the card's labels.
 templ cardLinkState(card service.KanbanCardView) {
 	if card.LinkKind == "pull" && card.LinkState == string(model.PRStateMerged) {
-		<span class="font-medium text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]">Merged</span>
+		<span class={ "font-medium", components.DoneTextClass }>Merged</span>
 	} else if card.LinkState == "open" {
 		<span class="font-medium text-success">Open</span>
 	} else if card.LinkKind == "pull" {
@@ -585,7 +585,7 @@ templ cardLinkState(card service.KanbanCardView) {
 	} else if card.LinkCloseReason == "not_planned" {
 		<span class="font-medium text-muted-foreground">Closed · not planned</span>
 	} else {
-		<span class="font-medium text-destructive">Closed · completed</span>
+		<span class={ "font-medium", components.DoneTextClass }>Closed · completed</span>
 	}
 }
 

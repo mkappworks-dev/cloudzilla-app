@@ -130,10 +130,10 @@
 @layer base {
   /* Colours are bare "H S% L%" with an optional "/ A", since `@theme inline` wraps it in hsl(). */
   :root {
-    --background: 0 0% 100%;
+    --background: 240 9% 96.5%;
     --foreground: 240 10% 3.9%;
 
-    --card: 0 0% 98%;
+    --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
 
     --popover: 0 0% 100%;
@@ -142,13 +142,13 @@
     --primary: 240 5.9% 10%;
     --primary-foreground: 0 0% 98%;
 
-    --secondary: 240 4.8% 95.9%;
+    --secondary: 240 5% 91%;
     --secondary-foreground: 240 5.9% 10%;
 
-    --muted: 240 4.8% 95.9%;
+    --muted: 240 5% 92%;
     --muted-foreground: 240 3.8% 36%; /* darkened from shadcn default to pass WCAG AA */
 
-    --accent: 240 4.8% 95.9%;
+    --accent: 240 5% 91%;
     --accent-foreground: 240 5.9% 10%;
 
     --destructive: 0 70% 41%;
@@ -180,7 +180,9 @@
 
     --border: 240 5.9% 88%;
     --border-strong: 240 5.9% 70%;
-    --input: 240 5.9% 88%;
+    --card-edge: 240 5.9% 80%;
+    --input: 240 5.9% 80%;
+    --field-edge: 240 4% 52%;
     --field: 0 0% 100%;
     --ring: 240 5.9% 10%; /* the primary: focus rings and native controls follow the brand, not the OS blue */
     --switch: 212.4 100% 47.6%; /* Vercel Geist's toggle blue, #0070F3, in both themes, so .dark leaves it alone */
@@ -239,7 +241,9 @@
 
       --border: 0 0% 100% / 0.14; /* dividers and board columns still read one step above the card */
       --border-strong: 0 0% 100% / 0.22;
-      --input: 0 0% 100% / 0.35; /* 3:1 against the card (WCAG 1.4.11) */
+      --card-edge: 0 0% 100% / 0.2;
+      --input: 0 0% 100% / 0.35;
+      --field-edge: 0 0% 100% / 0.38;
       --field: 0 0% 100% / 0.04; /* form controls: a step above whatever surface holds them */
       --ring: 0 0% 98%;
       /* Grey, not black: a black scrim is invisible over the black page, so a dialog would separate by its border alone. */
@@ -476,6 +480,17 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 
 .dark .focus\:ring-blue-500:focus,
 .dark .focus\:ring-indigo-500:focus { box-shadow: 0 0 0 2px hsl(var(--ring)); }
+
+@layer utilities {
+  /* 3:1 against the page and the card (WCAG 1.4.11). Outlined buttons keep the lighter --input: their label names them. */
+  .border-input:where(.bg-field, input, select, textarea) {
+    border-color: hsl(var(--field-edge));
+  }
+  /* Only the outermost card: a border inside one is a divider and stays lighter. */
+  .border-border:where(.bg-card:not(.bg-card *)) {
+    border-color: hsl(var(--card-edge));
+  }
+}
 
 @utility grid-bg {
   background-image:

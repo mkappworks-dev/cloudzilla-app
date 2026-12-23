@@ -47,9 +47,9 @@ templ signatureWidget(r service.SignatureResult, floating bool, icon bool) {
 				if icon {
 					aria-label={ signatureLabel(r.Status) + " signature" }
 					title={ signatureLabel(r.Status) }
-					class={ "inline-flex items-center justify-center h-5 w-5 rounded-full border", signatureBadgeClass(r.Status) }
+					class={ "inline-flex items-center justify-center h-5 w-5 rounded-full border", BadgeColorClass(signatureVariant(r.Status)), signatureHoverClass(r.Status) }
 				} else {
-					class={ "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium", signatureBadgeClass(r.Status) }
+					class={ BadgeClass(signatureVariant(r.Status)), signatureHoverClass(r.Status) }
 				}
 			>
 				if icon {
@@ -142,14 +142,25 @@ templ signatureGlyph(s service.SignatureStatus, size int, class string) {
 	</svg>
 }
 
-func signatureBadgeClass(s service.SignatureStatus) string {
+func signatureVariant(s service.SignatureStatus) BadgeVariant {
 	switch s {
 	case service.SignatureVerified:
-		return "bg-success/15 text-success border-success/30 hover:bg-success/25"
+		return BadgeSuccess
 	case service.SignaturePartiallyVerified:
-		return "border-border text-foreground hover:bg-accent"
+		return BadgeNeutral
 	default:
-		return "bg-warning/15 text-warning border-warning/30 hover:bg-warning/25"
+		return BadgeWarning
+	}
+}
+
+func signatureHoverClass(s service.SignatureStatus) string {
+	switch s {
+	case service.SignatureVerified:
+		return "hover:bg-success/25"
+	case service.SignaturePartiallyVerified:
+		return "hover:bg-foreground/12"
+	default:
+		return "hover:bg-warning/25"
 	}
 }
 

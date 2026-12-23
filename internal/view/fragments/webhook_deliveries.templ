@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
@@ -12,31 +13,31 @@ templ WebhookDeliveriesList(data view.WebhookDeliveriesFragData) {
 	<div id={ "webhook-deliveries-" + strconv.FormatInt(data.WebhookID, 10) } class="space-y-2 mt-3">
 		if len(data.Deliveries) > 0 {
 			for _, d := range data.Deliveries {
-				<div class="border border-border rounded-lg p-3 text-sm">
+				<div class="border border-border bg-card rounded-lg p-3 text-sm">
 					<div class="flex justify-between items-start gap-3">
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2 flex-wrap">
 								<span class="font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm">{ d.Event }</span>
 								if d.ResponseCode > 0 {
 									if d.ResponseCode >= 200 && d.ResponseCode < 300 {
-										<span class="text-xs px-1.5 py-0.5 rounded-sm bg-success/10 text-success">
+										@components.Badge(components.BadgeSuccess) {
 											HTTP { strconv.Itoa(d.ResponseCode) }
-										</span>
+										}
 									} else {
-										<span class="text-xs px-1.5 py-0.5 rounded-sm bg-destructive/10 text-destructive">
+										@components.Badge(components.BadgeDestructive) {
 											HTTP { strconv.Itoa(d.ResponseCode) }
-										</span>
+										}
 									}
 								}
 								if d.AttemptCount > 1 {
-									<span class="text-xs bg-warning/10 text-warning px-1.5 py-0.5 rounded-sm">
+									@components.Badge(components.BadgeWarning) {
 										Attempt { strconv.Itoa(d.AttemptCount) }
-									</span>
+									}
 								}
 								if d.NextRetryAt != nil {
-									<span class="text-xs bg-primary/10 text-foreground px-1.5 py-0.5 rounded-sm">
+									@components.Badge(components.BadgeNeutral) {
 										Retry pending
-									</span>
+									}
 								}
 							</div>
 							if d.Error != "" {

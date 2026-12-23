@@ -213,8 +213,8 @@ Mocks show the happy path. These real states are not drawn:
   anything narrower the row scrolls. The tabs and the comment button stick to the top of the screen while the page
   scrolls.
 - **Repository menu on phones.** Below `sm` one button naming the current section replaces the row of repository
-  sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. The app
-  scrolls the row at every width.
+  sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. Without
+  scripts the row stays, and scrolls sideways.
 - **Add comment.** A button at the end of the tab row, an icon below `xl`, opens the pull request's only new-comment box
   from every tab. From `lg` up the box pops up under the button, or above it when there is no room below; on anything
   smaller it is a bottom sheet. A click outside, Escape or the button closes it and keeps the draft, and the button then
@@ -222,7 +222,7 @@ Mocks show the happy path. These real states are not drawn:
   "Comment added" with a View link that opens it; on Conversation the page scrolls to it. Mock only: the four pages
   share posted comments and drafts until "Reset" or the browser tab closes. The app has the box in the page.
 - **Outdated and changed marks.** Outdated is grey, because the comment is only old. "Changed since you viewed" and its
-  dot in the file tree are blue, like the "1 changed" tag. The app draws all three in amber.
+  dot in the file tree are blue, like the "1 changed" tag.
 - **Review changes.** The box opens under the button that was clicked, on Overview and Files changed, and scrolls inside
   when there is little room below; it goes above the button only when that has more. Below `lg` it is a bottom sheet. A
   click outside, Escape, Cancel or the button closes it and keeps what was typed. The app opens a dialog in the middle
@@ -471,17 +471,10 @@ Some controls and forms have no behaviour. In particular:
 
 - **Badge colours.** `badges.html` lists what each colour means and has no route: green is good, purple finished, red
   failed or blocking, amber worth a look, solid blue changed since you looked, solid black or white new, grey quiet, and
-  an outline a fact. Every mock follows it. The app does not yet, and the page's last table shows both side by side.
-  Issue and discussion descriptions have a plain header where the app tints it blue.
+  an outline a fact. Every mock follows it.
 - **Buttons.** `buttons.html` says which button to use and has no route: solid for the one main action of an area, white
   with an edge for the rest, plain for small tools, a red edge to ask and solid red to delete, green for merging only.
-  Every mock follows it. The app's outlined button has no fill, and it still uses green to reopen, unarchive, unsuspend
-  and approve.
-- **Container colours.** Every mock shows the proposed colours, which the app does not have yet: in light mode white
-  cards and outlined buttons on a lightly tinted page, and in both themes an outer card edge stronger than the dividers
-  inside. The README title bar on repo, profile and organization pages is plain. They live at the end of `input.css`.
-- **Contrast.** Field borders reach 3:1 and grey text 4.5:1 in both themes, which the app's light field borders and its
-  `text-muted-foreground/60` and `/70` text do not. Outlined buttons keep a lighter border than fields.
+  Every mock follows it.
 - **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.

@@ -15,7 +15,7 @@ func runnerStatusVariant(status string) components.BadgeVariant {
 	case "revoked":
 		return components.BadgeDestructive
 	}
-	return components.BadgeDraft
+	return components.BadgeNeutral
 }
 
 func runnerStatusLabel(status string) string {
@@ -177,7 +177,7 @@ templ RunnerToken(data view.RunnerTokenFragData) {
 		<div class="space-y-1.5">
 			<div class="flex items-center justify-between" x-data="{ copy: '' }">
 				<label for="runner-command" class="block text-xs font-medium">Run this on the runner host</label>
-				<button type="button" x-on:click="const c=document.getElementById('runner-command');czCopy(c.value,c).then(ok => { copy = ok ? 'Copied' : 'Copy failed'; setTimeout(() => copy = '', ok ? 1500 : 8000) })" class="h-7 px-2.5 text-[12px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"><span x-text="copy || 'Copy command'" aria-live="polite">Copy command</span></button>
+				<button type="button" x-on:click="const c=document.getElementById('runner-command');czCopy(c.value,c).then(ok => { copy = ok ? 'Copied' : 'Copy failed'; setTimeout(() => copy = '', ok ? 1500 : 8000) })" class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5"><span x-text="copy || 'Copy command'" aria-live="polite">Copy command</span></button>
 			</div>
 			<textarea id="runner-command" readonly rows="4" class="flex w-full rounded-md border border-input bg-muted/50 px-3 py-2 text-xs font-mono leading-relaxed">{ data.Command }</textarea>
 		</div>

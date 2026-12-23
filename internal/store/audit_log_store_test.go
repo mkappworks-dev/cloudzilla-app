@@ -1,6 +1,6 @@
 package store_test
 
-// Each test gets a fresh schema: other packages' tests write audit rows concurrently.
+// Each test gets a fresh database: other packages' tests write audit rows concurrently.
 
 import (
 	"context"

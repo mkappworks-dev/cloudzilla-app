@@ -136,11 +136,8 @@ templ AvatarStack(people []string, noun, nounPlural string, showNoun bool) {
 		<details class="relative z-10 min-w-0 text-xs text-muted-foreground">
 			<summary
 				class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
-				aria-label={ nounPlural + ": " + strings.Join(names, ", ") }
 			>
-				if showNoun {
-					<span>{ nounPlural }</span>
-				}
+				<span class={ templ.KV("sr-only", !showNoun) }>{ nounPlural }<span class="sr-only">{ ": " + strings.Join(names, ", ") }</span></span>
 				<span class="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
 					for i, name := range names {
 						if i < avatarStackShown {

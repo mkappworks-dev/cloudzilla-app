@@ -118,7 +118,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 			<p role="status" class="basis-full text-[12px] text-success">{ "Confirmed by signing in again with " + providerName(f.Provider) + ". It works for one change, within 10 minutes." }</p>
 		} else {
 			<div class="min-w-0">
-				<button type="button" onclick={ startProviderSignIn(f.Provider) } class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0">
+				<button type="button" onclick={ startProviderSignIn(f.Provider) } class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground shrink-0">
 					{ "Confirm with " + providerName(f.Provider) }
 				</button>
 				if f.ProviderFailed {
@@ -143,7 +143,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 					hx-on::config:request="ctx.request.body = new FormData()"
 					hx-target={ "#" + idPrefix + "-email-code-status" }
 					hx-swap="innerHTML"
-					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0"
+					class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground shrink-0"
 				>Email me a code</button>
 			</div>
 			<p id={ idPrefix + "-email-code-status" } class="mt-1 text-xs text-muted-foreground" aria-live="polite"></p>

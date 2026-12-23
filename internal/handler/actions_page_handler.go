@@ -780,7 +780,6 @@ func (h *Handler) failureLineNo(ctx context.Context, jobID int64, steps []model.
 func timedLine(ll view.LogLine, times []time.Time, i int) view.LogLine {
 	if i < len(times) {
 		ll.Time = times[i].Local().Format("15:04:05")
-		ll.SameTime = i > 0 && times[i].Equal(times[i-1])
 	}
 	return ll
 }

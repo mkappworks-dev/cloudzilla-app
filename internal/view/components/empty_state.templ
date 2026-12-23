@@ -1,20 +1,20 @@
 package components
 
 templ EmptyState(message string) {
-	<div class="bg-background border border-border rounded-lg p-8 text-center">
+	<div class="bg-card border border-border rounded-lg p-8 text-center">
 		<p class="text-muted-foreground">{ message }</p>
 	</div>
 }
 
 templ EmptyStateWithHint(message, hint string) {
-	<div class="bg-background border border-border rounded-lg p-8 text-center">
+	<div class="bg-card border border-border rounded-lg p-8 text-center">
 		<p class="text-muted-foreground">{ message }</p>
 		<p class="text-sm text-muted-foreground mt-2">{ hint }</p>
 	</div>
 }
 
 templ EmptyStateAction(message, hint, href, label string) {
-	<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+	<div class="bg-card border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
 		<p class="text-foreground font-medium">{ message }</p>
 		<p class="text-sm text-muted-foreground max-w-md">{ hint }</p>
 		if href != "" {
@@ -28,7 +28,7 @@ templ EmptyStateAction(message, hint, href, label string) {
 }
 
 templ EmptyStateActions(message, hint string) {
-	<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+	<div class="bg-card border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
 		<p class="text-foreground font-medium">{ message }</p>
 		<p class="text-sm text-muted-foreground max-w-md">{ hint }</p>
 		<div class="mt-2 flex flex-wrap items-center justify-center gap-2">

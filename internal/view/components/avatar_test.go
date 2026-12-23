@@ -70,7 +70,7 @@ func TestAvatarStack_OneNameOrAListThatOpens(t *testing.T) {
 		return renderString(t, context.Background(), AvatarStack(names, "Reviewer", "Reviewers", showNoun))
 	}
 	four := stack(true, "alice", "bob", "carol", "dave")
-	for _, want := range []string{"<details", ">+2<", `aria-label="Reviewers: alice, bob, carol, dave"`, "<span>Reviewers</span>"} {
+	for _, want := range []string{"<details", ">+2<", `>Reviewers<span class="sr-only">: alice, bob, carol, dave</span>`} {
 		if !strings.Contains(four, want) {
 			t.Errorf("want %q in %s", want, four)
 		}
@@ -81,7 +81,7 @@ func TestAvatarStack_OneNameOrAListThatOpens(t *testing.T) {
 			t.Errorf("the list should name and link %s: %s", name, two)
 		}
 	}
-	if strings.Contains(two, ">+") || strings.Contains(two, "<span>Reviewers</span>") {
+	if strings.Contains(two, ">+") || !strings.Contains(two, `<span class="sr-only">Reviewers<span`) {
 		t.Errorf("two people need no chip, and the word is off: %s", two)
 	}
 	one := stack(true, "alice")
@@ -106,7 +106,7 @@ func TestPRListRow_ReviewersAreNotInsideTheRowsLink(t *testing.T) {
 
 func TestAvatarStack_GhostIsListedOnceWithoutALink(t *testing.T) {
 	out := renderString(t, context.Background(), AvatarStack([]string{"ghost", "ada", "ghost"}, "Reviewer", "Reviewers", true))
-	if !strings.Contains(out, `aria-label="Reviewers: ghost, ada"`) || strings.Contains(out, `href="/ghost"`) {
+	if !strings.Contains(out, `Reviewers<span class="sr-only">: ghost, ada</span>`) || strings.Contains(out, `href="/ghost"`) {
 		t.Errorf("deleted reviewers share the ghost, which has no profile: %s", out)
 	}
 }

@@ -144,12 +144,12 @@ templ Projects(data view.ProjectsData) {
 										<div class="flex min-w-0 items-center gap-2">
 											<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(p.ID, 10)) } title={ p.Name } class="min-w-0 truncate text-[14px] font-medium text-foreground hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">{ p.Name }</a>
 											if p.IsClosed() {
-												@components.Badge(components.BadgeDraft) {
-													closed
+												@components.Badge(components.BadgeNeutral) {
+													Closed
 												}
 											} else {
 												@components.Badge(components.BadgeSuccess) {
-													open
+													Open
 												}
 											}
 										</div>

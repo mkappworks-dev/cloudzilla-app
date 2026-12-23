@@ -9,7 +9,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 	<div id="saved-replies-list" class="space-y-2">
 		if len(data.Replies) > 0 {
 			for _, reply := range data.Replies {
-				<div class="border border-border rounded-md p-3" data-reply-id={ strconv.FormatInt(reply.ID, 10) }>
+				<div class="border border-border bg-card rounded-md p-3" data-reply-id={ strconv.FormatInt(reply.ID, 10) }>
 					<div class="flex items-start gap-3">
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
 						<div class="min-w-0 flex-1">
@@ -20,7 +20,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 							<button
 								type="button"
 								onclick="this.closest('[data-reply-id]').querySelector('form').classList.toggle('hidden')"
-								class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground"
+								class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground"
 							>Edit</button>
 							<button
 								type="button"
@@ -32,7 +32,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 								data-confirm-label="Delete"
 								data-confirm-danger="true"
 								data-toast="Saved reply deleted"
-								class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive"
+								class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
 							>Delete</button>
 						</div>
 					</div>
@@ -52,7 +52,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 							<textarea id={ "reply-body-" + strconv.FormatInt(reply.ID, 10) } name="body" rows="4" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">{ reply.Body }</textarea>
 						</div>
 						<div class="flex justify-end gap-2">
-							<button type="button" onclick="this.form.reset(); this.form.classList.add('hidden')" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Cancel</button>
+							<button type="button" onclick="this.form.reset(); this.form.classList.add('hidden')" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Cancel</button>
 							<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
 						</div>
 					</form>

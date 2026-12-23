@@ -67,7 +67,7 @@ func SettingsSidebar(d SettingsSidebarData) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		plain, danger := d.split()
 		active := d.activeItem()
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav aria-label=\"Settings sections\" class=\"lg:hidden pb-2\"><details data-settings-picker class=\"group relative\"><summary class=\"list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent\"><span class=\"text-muted-foreground\">Section</span> <span data-settings-current class=\"min-w-0 truncate font-medium text-foreground\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav aria-label=\"Settings sections\" class=\"lg:hidden pb-2\"><details data-settings-picker class=\"group relative\"><summary class=\"list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-card text-[13px] cursor-pointer hover:bg-accent\"><span class=\"text-muted-foreground\">Section</span> <span data-settings-current class=\"min-w-0 truncate font-medium text-foreground\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

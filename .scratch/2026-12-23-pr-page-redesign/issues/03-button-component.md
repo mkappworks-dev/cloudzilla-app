@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md).
@@ -25,6 +25,6 @@ for merging only. This ticket covers every page that uses `components.Button`, a
 
 ## Acceptance criteria
 
-- [ ] `ButtonSecondary` is gone, and `ButtonSuccess` is used only for merging and enabling auto-merge
-- [ ] No toolbar, card, header or dialog that uses the component has two solid buttons
-- [ ] A component test pins each variant
+- [x] `ButtonSecondary` is gone, and `ButtonSuccess` is used only for merging and enabling auto-merge
+- [x] No toolbar, card, header or dialog that uses the component has two solid buttons
+- [x] A component test pins each variant

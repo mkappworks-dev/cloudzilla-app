@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/db"
 )
 
 type QueryCounter struct{ n atomic.Int64 }
@@ -46,11 +45,7 @@ func OpenCountingTestDB(t *testing.T) (*sql.DB, *QueryCounter) {
 // For instance-wide tables, such as the advisory feed, that other packages' tests must not see.
 func OpenFreshCountingTestDB(t *testing.T) (*sql.DB, *QueryCounter) {
 	t.Helper()
-	admin := OpenTestDB(t)
-	schema := "test_" + UniqueSuffix(t)
-	Exec(t, admin, `CREATE SCHEMA `+schema)
-	t.Cleanup(func() { Exec(t, admin, `DROP SCHEMA `+schema+` CASCADE`) })
-	cfg, err := pgx.ParseConfig(withSearchPath(os.Getenv("TEST_DATABASE_DSN"), schema))
+	cfg, err := pgx.ParseConfig(freshDatabase(t))
 	if err != nil {
 		t.Fatalf("parse test dsn: %v", err)
 	}
@@ -58,8 +53,5 @@ func OpenFreshCountingTestDB(t *testing.T) (*sql.DB, *QueryCounter) {
 	cfg.Tracer = counter
 	fresh := stdlib.OpenDB(*cfg)
 	t.Cleanup(func() { fresh.Close() })
-	if err := db.Migrate(fresh); err != nil {
-		t.Fatalf("migrate fresh test db: %v", err)
-	}
 	return fresh, counter
 }

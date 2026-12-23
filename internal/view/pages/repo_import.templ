@@ -36,7 +36,7 @@ templ RepoImport(data view.RepoImportData) {
 					</div>
 
 					if len(data.MirrorIntervals) > 0 {
-						<div class="rounded-md border p-3 flex flex-col gap-3" :class="mirror ? 'border-ring/60 bg-ring/5' : 'border-border'">
+						<div class="rounded-md border p-3 bg-card flex flex-col gap-3" :class="mirror ? 'border-ring/60 bg-ring/5' : 'border-border'">
 							<label class="flex items-start gap-3 cursor-pointer">
 								<input id="import-mirror" name="mirror" type="checkbox" x-model="mirror" class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]"/>
 								<span>
@@ -93,7 +93,7 @@ templ RepoImport(data view.RepoImportData) {
 							}
 							@repoNewCustomSelect("import-owner", "owner", repoImportOwnerOpts(me, data.OwnedOrgs), repoNewSelectOption{Value: initialOwner, Label: initialOwner})
 						</div>
-						<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
+						<span class="text-muted-foreground pb-2.5" aria-hidden="true">/</span>
 						<div>
 							@components.Label("import-name", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 								Repository name

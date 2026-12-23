@@ -110,7 +110,7 @@ templ ReleaseNew(data view.ReleaseNewData) {
 										:disabled="busy || created"
 										aria-describedby="r-assets-hint"
 										aria-labelledby="r-assets-label r-assets-choose"
-										class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none"
+										class="mt-2 h-8 px-3 border border-input bg-card rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground"
 									>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
 										<span id="r-assets-choose">Choose files</span>
@@ -120,7 +120,7 @@ templ ReleaseNew(data view.ReleaseNewData) {
 								<ul x-show="notices.length" x-cloak role="alert" class="space-y-1 text-[12px] text-destructive">
 									<template x-for="n in notices" :key="n"><li x-text="n"></li></template>
 								</ul>
-								<ul x-show="queue.length" x-cloak aria-label="Files to upload" class="rounded-md border border-border divide-y divide-border overflow-hidden">
+								<ul x-show="queue.length" x-cloak aria-label="Files to upload" class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden">
 									<template x-for="(item, i) in queue" :key="item.cleanName">
 										<li class="flex items-center gap-3 px-3 py-2">
 											<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>

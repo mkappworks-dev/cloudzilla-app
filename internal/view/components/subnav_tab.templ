@@ -8,18 +8,18 @@ templ SubnavTab(href, label string, active bool, count int, extra string) {
 		<a href={ templ.SafeURL(href) } aria-current="page" class={ "shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5", extra }>
 			{ children... }
 			{ label }
-			@subnavTabCount(label, count)
+			@SubnavTabCount(label, count)
 		</a>
 	} else {
 		<a href={ templ.SafeURL(href) } class={ "shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5", extra }>
 			{ children... }
 			{ label }
-			@subnavTabCount(label, count)
+			@SubnavTabCount(label, count)
 		</a>
 	}
 }
 
-templ subnavTabCount(label string, count int) {
+templ SubnavTabCount(label string, count int) {
 	if count > 0 {
 		<span class="font-mono text-xs text-muted-foreground ml-0.5" aria-label={ strconv.Itoa(count) + " " + label }>{ strconv.Itoa(count) }</span>
 	}
