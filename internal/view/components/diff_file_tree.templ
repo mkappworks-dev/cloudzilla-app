@@ -18,6 +18,8 @@ type DiffFileTreeItem struct {
 	Kind     string
 	View     string
 	Conflict bool
+	// Since marks a file that changed since the viewer's review.
+	Since bool
 }
 
 type diffTreeNode struct {

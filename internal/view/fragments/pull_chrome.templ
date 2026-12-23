@@ -23,6 +23,7 @@ type PullChromeData struct {
 	ChecksTotal    int
 	ChecksPassed   int
 	FilesCount     int
+	ChangedFiles   int
 	Added          int
 	Deleted        int
 	MergedBy       string
@@ -140,6 +141,9 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 						}
 						if data.Deleted > 0 {
 							<span class="max-xl:hidden font-mono text-xs font-medium text-destructive">−{ strconv.Itoa(data.Deleted) }</span>
+						}
+						if data.ChangedFiles > 0 {
+							<span class={ components.BadgeColorClass(components.BadgeChanged), "inline-flex items-center h-[18px] px-1.5 rounded-full text-xs font-medium max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:size-1.5 max-sm:p-0" }><span class="max-sm:sr-only">{ strconv.Itoa(data.ChangedFiles) } changed</span></span>
 						}
 					}
 				</nav>

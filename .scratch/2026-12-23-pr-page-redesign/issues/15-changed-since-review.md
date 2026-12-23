@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 13, 14
 
 Spec: [../spec.md](../spec.md).
@@ -26,7 +26,7 @@ sidebar says the same, and one click narrows the diff to those files.
 
 ## Acceptance criteria
 
-- [ ] Submitting a review clears the tag on every tab
-- [ ] A push that reverts to the reviewed content clears it too
-- [ ] The tag costs no diff on tabs that don't draw one
-- [ ] Service tests cover a push, a restack, an update from base, a deleted file, a rename and an unreadable commit
+- [x] Submitting a review clears the tag on every tab
+- [x] A push that reverts to the reviewed content clears it too
+- [x] The tag costs no diff on tabs that don't draw one
+- [x] Service tests cover a push, a restack, an update from base, a deleted file, a rename and an unreadable commit

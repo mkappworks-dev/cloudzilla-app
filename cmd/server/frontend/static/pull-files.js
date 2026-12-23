@@ -17,6 +17,8 @@
   function files() { return all('.diff-file'); }
   function active() { return root().querySelector('.diff-file[data-active]'); }
   function single() { return 'single' in root().dataset; }
+  function onlySince() { return 'only' in root().dataset; }
+  function shown() { return onlySince() ? files().filter(function (s) { return 'since' in s.dataset; }) : files(); }
   function rowsOf(section) { return all('#outline-files a[href="#' + section.id + '"]'); }
 
   function setCollapsed(section, collapsed) {
@@ -35,11 +37,11 @@
   }
 
   function showNav() {
-    var shown = files(), at = shown.indexOf(active()), nav = el('diff-file-nav');
+    var list = shown(), at = list.indexOf(active()), nav = el('diff-file-nav');
     nav.hidden = !single();
-    el('diff-file-position').textContent = 'File ' + (at + 1) + ' of ' + shown.length;
+    el('diff-file-position').textContent = 'File ' + (at + 1) + ' of ' + list.length;
     all('[data-file-step]', nav).forEach(function (b) {
-      var to = shown[at + +b.dataset.fileStep];
+      var to = list[at + +b.dataset.fileStep];
       b.disabled = !to;
       b.title = to ? to.dataset.path : '';
     });
@@ -53,6 +55,7 @@
   }
 
   function reveal(section) {
+    if (shown().indexOf(section) < 0) setOnly(false);
     if (section !== active()) setActive(section);
     if (section.querySelector('.diff-file-body').classList.contains('hidden')) setCollapsed(section, false);
   }
@@ -138,6 +141,7 @@
       setSingle(on);
       if (on) toTop(); else section.scrollIntoView();
     },
+    'diff-files-since': function (on) { setOnly(on); toTop(); },
     'diff-files-list-btn': function () { store('cz:pr-files:layout', 'list'); setFileLayout(false); },
     'diff-files-tree-btn': function () { store('cz:pr-files:layout', 'tree'); setFileLayout(true); },
   };
@@ -163,10 +167,19 @@
     if (narrow.matches && !panelOpen()) setPanelOpen(true);
   }
 
+  // Only the files that changed since the viewer's review.
+  function setOnly(on) {
+    if (!el('diff-files-since')) return;
+    root().toggleAttribute('data-only', on);
+    press('diff-files-since', on);
+    filterFiles();
+    if (shown().indexOf(active()) < 0) setActive(shown()[0]); else showNav();
+  }
+
   function filterFiles() {
     var q = el('diff-files-search').value.trim().toLowerCase(), left = 0;
     all('#outline-files li[data-path]').forEach(function (li) {
-      li.hidden = li.dataset.path.toLowerCase().indexOf(q) < 0;
+      li.hidden = (onlySince() && !('since' in li.dataset)) || li.dataset.path.toLowerCase().indexOf(q) < 0;
       if (!li.hidden) left++;
     });
     all('#diff-files-tree li[data-folder]').forEach(function (li) { li.hidden = !li.querySelector('li[data-path]:not([hidden])'); });
@@ -278,8 +291,8 @@
       return folderBadges();
     }
     if (at.dataset.fileStep) {
-      var shown = files();
-      setActive(shown[shown.indexOf(active()) + +at.dataset.fileStep]);
+      var list = shown();
+      setActive(list[list.indexOf(active()) + +at.dataset.fileStep]);
       return toTop();
     }
     if (at.matches('.diff-file-toggle, .diff-file-header')) {
@@ -332,6 +345,7 @@
     setFileLayout(load('cz:pr-files:layout') === 'tree');
     setActive(active());
     syncThreads();
+    if (new URLSearchParams(location.search).get('show') === 'changed') setOnly(true);
     followHash();
     watchScroll();
   }

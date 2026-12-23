@@ -24,6 +24,7 @@ templ PullChecks(data view.PullChecksData) {
 			ChecksTotal:    data.ChecksTotal,
 			ChecksPassed:   data.ChecksPassed,
 			FilesCount:     data.FilesCount,
+			ChangedFiles:   data.ChangedFiles(),
 			Added:          data.Added,
 			Deleted:        data.Deleted,
 			MergedBy:       data.MergedBy,

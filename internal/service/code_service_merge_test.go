@@ -48,7 +48,7 @@ func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
 		t.Errorf("PullDiffStats wrote into objects/: %s", strings.Join(written, ", "))
 	}
 	// main.txt landed on main after feature branched off, so it isn't counted.
-	if want := (DiffStats{Files: 3, Added: 2, Deleted: 1}); stats != want {
+	if want := (DiffStats{Paths: []string{"blob.bin", "edit.txt", "empty.txt"}, Added: 2, Deleted: 1}); !reflect.DeepEqual(stats, want) {
 		t.Errorf("PullDiffStats = %+v, want %+v", stats, want)
 	}
 
@@ -56,7 +56,11 @@ func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
-	if got := (DiffStats{Files: len(diff.Files), Added: diff.TotalAdded, Deleted: diff.TotalDeleted}); got != stats {
+	got := DiffStats{Added: diff.TotalAdded, Deleted: diff.TotalDeleted}
+	for _, f := range diff.Files {
+		got.Paths = append(got.Paths, f.DisplayPath())
+	}
+	if !reflect.DeepEqual(got, stats) {
 		t.Errorf("GetPullDiff totals = %+v, PullDiffStats = %+v", got, stats)
 	}
 }

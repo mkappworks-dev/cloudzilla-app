@@ -512,15 +512,26 @@ one query for the other tabs, and must agree with `view.ConversationList.Counts`
 ### The sidebar
 
 It opens with "What needs a look" (`needsALook`), which stays in view from `lg` up and stays out of the folded Details
-below it: what is unresolved, then for a writer who isn't the author whether their review is up to date, compared by
-`pull_reviews.commit_sha` with the head, then pending comments and Review changes or Finish review. A reader gets the
-first row only and an author adds only the pending one. `conversations.js` rewrites the first row after an answer, so
-its wording must match `lookComments`.
+below it: what is unresolved, then for a writer who isn't the author what changed since their review, then pending
+comments and Review changes or Finish review. A reader gets the first row only and an author adds only the pending one.
+`conversations.js` rewrites the first row after an answer, so its wording must match `lookComments`.
 
 The Stack, Reviewers (changes requested, waiting, approved, then the rest), the metadata groups and the buttons follow
 as cards; Conversation keeps only the people and Unsubscribe. The label, assignee, milestone and subscription fragments
 are shared with issues and discussions, which have no cards, so they pick their classes by kind. `sidebar-folds.js`
 folds long lists and the far ends of a Stack, and folds again after a swap; without JavaScript every row shows.
+
+### Changed since your review
+
+`pull_reviews.reviewed_sha` (migration 181) is the head of the user's last submitted review. It is not `commit_sha`,
+which stays with a standing verdict when its author comments later. `CodeService.ChangedSince` compares each file of the
+diff in the two trees by object id, so a push that puts the reviewed content back, or a restack that keeps it, changes
+nothing, and a base branch merged into the head counts when it changed a file of the diff. The paths come from the diff
+the tab already reads (`DiffStats.Paths`, or the files on Files changed).
+
+The result (`view.SinceReview`) gives the "N changed" tag on Files changed, the sidebar row and the filter in the side
+panel, which `?show=changed` opens with. A review with no commit recorded, or whose commit a force push and a clean-up
+removed, says "The branch changed since your review" with no count and no filter.
 
 ### Activity
 

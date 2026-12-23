@@ -23,13 +23,13 @@ func sidebarData(viewer int64, canWrite bool) view.PullDetailData {
 }
 
 func TestNeedsALook_OwnReviewRow(t *testing.T) {
-	reviewed := func(state model.PRReviewState, sha string) func(*view.PullDetailData) {
+	since := func(known bool, paths ...string) func(*view.PullDetailData) {
 		at := time.Date(2026, 5, 13, 0, 0, 0, 0, time.UTC)
 		return func(d *view.PullDetailData) {
-			d.Reviews = []model.PullReview{{AuthorID: 2, State: state, CommitSHA: sha, SubmittedAt: &at}}
+			d.SinceReview = &view.SinceReview{ReviewedAt: at, Known: known, Paths: paths}
 		}
 	}
-	all := []string{"4 files to review", "up to date", "Changed since your review", "2 pending comments", "Review changes", "Finish review"}
+	all := []string{"4 files to review", "up to date", "1 changed file", "?show=changed", "The branch changed since your review", "2 pending comments", "Review changes", "Finish review"}
 	for name, tc := range map[string]struct {
 		viewer   int64
 		canWrite bool
@@ -37,9 +37,9 @@ func TestNeedsALook_OwnReviewRow(t *testing.T) {
 		want     []string
 	}{
 		"not reviewed":     {2, true, nil, []string{"4 files to review", "Review changes"}},
-		"asked to review":  {2, true, reviewed(model.PRReviewRequested, ""), []string{"4 files to review", "Review changes"}},
-		"up to date":       {2, true, reviewed(model.PRReviewApproved, "new"), []string{"up to date", "Review changes"}},
-		"older commit":     {2, true, reviewed(model.PRReviewApproved, "old"), []string{"Changed since your review", "Review changes"}},
+		"up to date":       {2, true, since(true), []string{"up to date", "Review changes"}},
+		"changed":          {2, true, since(true, "a.go"), []string{"1 changed file", "?show=changed", "Review changes"}},
+		"unreadable":       {2, true, since(false), []string{"The branch changed since your review", "Review changes"}},
 		"pending":          {2, true, func(d *view.PullDetailData) { d.PendingCount = 2 }, []string{"2 pending comments", "Finish review"}},
 		"draft":            {2, true, func(d *view.PullDetailData) { d.Pull.IsDraft = true }, []string{"4 files to review"}},
 		"merged":           {2, true, func(d *view.PullDetailData) { d.Pull.State = model.PRStateMerged }, nil},

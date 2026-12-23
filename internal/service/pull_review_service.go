@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -118,6 +119,15 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		s.webhooks.Dispatch(repo.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
 	}
 	return r, nil
+}
+
+// LastReviewed reports false for a user who has not reviewed the pull request.
+func (s *PullReviewService) LastReviewed(ctx context.Context, pullID, userID int64) (sha string, at time.Time, reviewed bool, err error) {
+	sha, at, err = s.reviews.LastReviewed(ctx, pullID, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", time.Time{}, false, nil
+	}
+	return sha, at, err == nil, err
 }
 
 func (s *PullReviewService) PendingCount(ctx context.Context, pullID, userID int64) (int, error) {

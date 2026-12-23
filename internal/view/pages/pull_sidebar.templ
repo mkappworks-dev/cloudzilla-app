@@ -47,6 +47,8 @@ func pullSidebarSummary(data view.PullDetailData, conversation bool) string {
 
 const lookRow = "group/row flex min-w-0 flex-1 items-center gap-3 border-border px-3 py-2.5 hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 
+const lookIconBox = "grid h-8 w-8 shrink-0 place-items-center rounded-md"
+
 templ needsALook(data view.PullDetailData, conversation bool) {
 	{{ filesURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/files") }}
 	<nav aria-label="What needs a look" class="flex flex-col sm:max-lg:flex-row overflow-hidden rounded-md border border-border bg-card *:not-first:border-t sm:max-lg:*:not-first:border-t-0 sm:max-lg:*:not-first:border-l">
@@ -58,9 +60,17 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 			@lookText(title, note)
 		</a>
 		if row, ok := ownReviewRow(data); ok {
-			<a href={ filesURL } class={ lookRow }>
-				@lookIcon() {
-					@lookFileGlyph()
+			<a href={ filesURL + row.Query } class={ lookRow }>
+				if row.Changed {
+					<span class={ lookIconBox, components.BadgeColorClass(components.BadgeChanged) } aria-hidden="true">
+						@lookIconSVG() {
+							@lookFileGlyph()
+						}
+					</span>
+				} else {
+					@lookIcon() {
+						@lookFileGlyph()
+					}
 				}
 				@lookText(row.Title, row.Note)
 			</a>
@@ -84,7 +94,15 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 }
 
 templ lookIcon() {
-	<span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">{ children... }</svg></span>
+	<span class={ lookIconBox, "bg-muted text-muted-foreground" } aria-hidden="true">
+		@lookIconSVG() {
+			{ children... }
+		}
+	</span>
+}
+
+templ lookIconSVG() {
+	<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">{ children... }</svg>
 }
 
 templ lookFileGlyph() {
@@ -125,26 +143,32 @@ func lookComments(n model.ConversationCounts, live bool) (title, note string) {
 	return title, note
 }
 
-type lookRowText struct{ Title, Note string }
+type reviewLook struct {
+	Title, Note string
+	// Query opens Files changed on the changed files.
+	Query   templ.SafeURL
+	Changed bool
+}
 
-func ownReviewRow(data view.PullDetailData) (lookRowText, bool) {
+func ownReviewRow(data view.PullDetailData) (reviewLook, bool) {
 	if data.CurrentUser == nil || !data.CanWrite || data.Pull.State != model.PRStateOpen || isPullAuthor(data.BasePage, data.Pull) {
-		return lookRowText{}, false
+		return reviewLook{}, false
 	}
-	for _, r := range data.Reviews {
-		if r.AuthorID != data.CurrentUser.UserID || r.State == model.PRReviewRequested {
-			continue
+	if since := data.SinceReview; since != nil {
+		on := timefmt.Date(since.ReviewedAt)
+		switch {
+		case !since.Known:
+			return reviewLook{Title: "The branch changed since your review", Note: "You reviewed it on " + on, Changed: true}, true
+		case len(since.Paths) > 0:
+			return reviewLook{Title: components.Count(len(since.Paths), "changed file", "changed files"), Note: "See what changed since " + on, Query: "?show=changed", Changed: true}, true
 		}
-		if r.CommitSHA != "" && r.CommitSHA != data.Pull.HeadSHA {
-			return lookRowText{"Changed since your review", "You reviewed it on " + timefmt.Date(r.Date())}, true
-		}
-		return lookRowText{"Your review is up to date", "No code changes since " + timefmt.Date(r.Date())}, data.PendingCount == 0
+		return reviewLook{Title: "Your review is up to date", Note: "No code changes since " + on}, data.PendingCount == 0
 	}
 	title := "Files to review"
 	if data.FilesCount > 0 {
 		title = components.Count(data.FilesCount, "file", "files") + " to review"
 	}
-	return lookRowText{title, "You haven’t reviewed this yet"}, data.PendingCount == 0
+	return reviewLook{Title: title, Note: "You haven’t reviewed this yet"}, data.PendingCount == 0
 }
 
 templ pullReviewDialog(data view.PullDetailData) {

@@ -23,8 +23,8 @@ func (s *PullReviewStore) Upsert(ctx context.Context, r *model.PullReview) error
 
 func upsertReview(ctx context.Context, db queryRower, r *model.PullReview) error {
 	const q = `
-INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body, submitted_at, commit_sha)
-VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
+INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body, submitted_at, commit_sha, reviewed_sha, reviewed_at)
+VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $7, NOW())
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO UPDATE
   SET state = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
                    THEN pull_reviews.state ELSE $5 END,
@@ -34,6 +34,7 @@ ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO UPDATE
                           THEN pull_reviews.submitted_at ELSE NOW() END,
       commit_sha = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
                         THEN pull_reviews.commit_sha ELSE $7 END,
+      reviewed_sha = $7, reviewed_at = NOW(),
       dismissed_by_name = '', dismissed_reason = '', dismissed_at = NULL,
       updated_at = NOW()
 RETURNING id, state, body, submitted_at, commit_sha, created_at, updated_at`
@@ -361,6 +362,19 @@ WHERE id = $1 AND pull_id = $2 AND state = 'changes_requested'`, reviewID, pullI
 
 // MoveCommit makes the reviews of pullID that were given on commit from count as given on to.
 func (s *PullReviewStore) MoveCommit(ctx context.Context, pullID int64, from, to string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE pull_reviews SET commit_sha = $3 WHERE pull_id = $1 AND commit_sha = $2`, pullID, from, to)
+	_, err := s.db.ExecContext(ctx, `
+UPDATE pull_reviews
+SET commit_sha = CASE WHEN commit_sha = $2 THEN $3 ELSE commit_sha END,
+    reviewed_sha = CASE WHEN reviewed_sha = $2 THEN $3 ELSE reviewed_sha END
+WHERE pull_id = $1 AND $2 IN (commit_sha, reviewed_sha)`, pullID, from, to)
 	return err
+}
+
+// LastReviewed is the head userID last submitted a review on, empty for reviews from before it was recorded, or
+// sql.ErrNoRows without one.
+func (s *PullReviewStore) LastReviewed(ctx context.Context, pullID, userID int64) (sha string, at time.Time, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT reviewed_sha, reviewed_at FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND reviewed_at IS NOT NULL`,
+		pullID, userID).Scan(&sha, &at)
+	return sha, at, err
 }

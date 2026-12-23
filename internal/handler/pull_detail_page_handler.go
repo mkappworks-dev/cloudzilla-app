@@ -203,7 +203,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		own |= convBadge
 		tab = "/conversation"
 	}
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, own)
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewer, canWrite2}, own)
 	if conversation {
 		chromeCounts.ConversationCounts = conversations.Counts()
 	}

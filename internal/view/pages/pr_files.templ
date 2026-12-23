@@ -32,6 +32,7 @@ templ PullFiles(data view.PullFilesData) {
 			ChecksTotal:    data.ChecksTotal,
 			ChecksPassed:   data.ChecksPassed,
 			FilesCount:     data.FilesCount,
+			ChangedFiles:   data.ChangedFiles(),
 			Added:          data.Added,
 			Deleted:        data.Deleted,
 			MergedBy:       data.MergedBy,
@@ -107,6 +108,9 @@ templ pullFilesBody(data view.PullFilesData) {
 					</button>
 					<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
 						Files
+						if data.ChangedFiles() > 0 {
+							<span class="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400"><span class="sr-only">, some changed since your review</span></span>
+						}
 						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 					</button>
 					@diffViewMenu()
@@ -158,6 +162,13 @@ templ pullFilesBody(data view.PullFilesData) {
 					<div id="outline-comments" role="tabpanel" aria-labelledby="outline-tab-comments" hidden class="flex flex-col gap-3"></div>
 					<div id="outline-files" role="tabpanel" aria-labelledby="outline-tab-files">
 						@prFileTotals(data)
+						if n := data.ChangedFiles(); n > 0 {
+							<button type="button" id="diff-files-since" aria-pressed="false" class="js-only group/since mb-2 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[12.5px] hover:bg-accent aria-pressed:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+								<span class="min-w-0 flex-1"><span class={ components.BadgeColorClass(components.BadgeChanged), "mr-0.5 inline-flex h-[18px] items-center rounded-full px-1.5 text-xs font-medium" }>{ strconv.Itoa(n) } changed</span> since your review</span>
+								<span class="shrink-0 text-xs font-medium group-aria-pressed/since:hidden" aria-hidden="true">Show</span>
+								<span class="hidden shrink-0 text-xs font-medium group-aria-pressed/since:inline" aria-hidden="true">Show all</span>
+							</button>
+						}
 						<div class="js-only mb-2" hidden?={ len(data.Tree) <= findFileThreshold }>
 							<input id="diff-files-search" type="search" autocomplete="off" aria-label="Find a file" placeholder="Find a file…" class="h-8 w-full rounded-md border border-input bg-field px-2.5 text-[12.5px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
 						</div>
@@ -181,7 +192,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 				for i, f := range data.Diff.Files {
 					{{ viewState := prFileViewState(data, f) }}
-					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-16" data-path={ f.DisplayPath() } data-view-state={ viewState } data-active?={ i == 0 }>
+					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-16" data-path={ f.DisplayPath() } data-view-state={ viewState } data-active?={ i == 0 } data-since?={ i < len(data.Tree) && data.Tree[i].Since }>
 						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
 							<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
 								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -392,7 +403,7 @@ templ prFileTotals(data view.PullFilesData) {
 // prFileRow is a row of the list at depth -1, with a second line for its folder and line counts, and of the tree otherwise.
 templ prFileRow(item components.DiffFileTreeItem, tracked bool, depth int) {
 	{{ dir, name := path.Split(item.Path) }}
-	<li data-path={ item.Path }>
+	<li data-path={ item.Path } data-since?={ item.Since }>
 		<a
 			href={ templ.SafeURL("#" + item.Anchor) }
 			title={ item.Path }
