@@ -34,9 +34,9 @@
   mount.outerHTML = `
   <!-- CommentEditor -->
   <section class="mt-6" aria-label="Add a comment">
-    <form class="rounded-md border border-border bg-card overflow-hidden">
+    <form class="rounded-md border border-input bg-field overflow-hidden">
       <!-- CommentEditorHeader -->
-      <header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
+      <header class="px-3 py-2 border-b border-border flex items-center gap-2">
         <span class="h-6 w-6 rounded-full bg-muted border border-border grid place-items-center text-xs font-medium" aria-hidden="true">${avatar}</span>
         <span class="text-[13px] font-medium">Add a comment</span>
       </header>

@@ -31,7 +31,7 @@
         <p class="mt-1 text-[13px] text-muted-foreground">Container images and files published from this repository. They follow its visibility and access.</p>
       </div>
       <div class="relative" data-when="list publish" data-publish>
-        <button type="button" data-publish-btn aria-expanded="false" aria-haspopup="dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
+        <button type="button" data-publish-btn aria-expanded="false" aria-haspopup="dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
           Publish
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -43,10 +43,10 @@
           </div>
           <div data-ppanel="container" class="relative"><pre id="publish-container-cmd" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">docker login localhost:8080 -u malith
 docker tag myapp localhost:8080/mkappworks/myapp:1.0.0
-docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="publish-container-cmd" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="publish-container-cmd" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
           <div data-ppanel="generic" hidden class="relative"><pre id="publish-generic-cmd" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">curl -X PUT -H "Authorization: Bearer $CZ_TOKEN" \
   --upload-file dist/app.tar.gz \
-  http://localhost:8080/api/repos/mkappworks/cloudzilla/packages/generic/app/1.0.0/app.tar.gz</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="publish-generic-cmd" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+  http://localhost:8080/api/repos/mkappworks/cloudzilla/packages/generic/app/1.0.0/app.tar.gz</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="publish-generic-cmd" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
           <p class="text-xs text-muted-foreground mt-2">Sign in with a personal access token that has <span class="font-mono">packages:write</span> as the password. <a href="#" class="text-foreground hover:underline">Create a token</a></p>
         </div>
       </div>
@@ -71,7 +71,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
             <label for="pkg-filter" class="sr-only">Filter packages by name</label>
             <div class="relative">
               <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-              <input id="pkg-filter" type="search" name="q" placeholder="Filter by name" class="w-56 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+              <input id="pkg-filter" type="search" name="q" placeholder="Filter by name" class="w-56 h-8 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
             </div>
           </div>
         </nav>
@@ -99,7 +99,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Container</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Container</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.4.1</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">1,284</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
@@ -113,7 +113,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Generic</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Generic</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">0.4.1</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell text-muted-foreground">—</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-05T16:24:00Z">yesterday</time></td>
@@ -127,7 +127,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Container</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Container</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.5.0-rc.1</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">212</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-03T10:00:00Z">3 days ago</time></td>
@@ -141,7 +141,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Generic</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Generic</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">2026.11.02</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell text-muted-foreground">—</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-02T10:00:00Z">4 days ago</time></td>
@@ -160,7 +160,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
           <h2 id="packages-empty-title" class="text-base font-semibold tracking-tight">No packages published yet</h2>
           <p class="mt-1 max-w-prose text-[13px] text-muted-foreground">Push a container image or upload a file with a personal access token that has <span class="font-mono text-foreground">packages:write</span>. Pulling from a private repository needs <span class="font-mono text-foreground">packages:read</span>.</p>
         </div>
-        <a href="settings.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Create a token</a>
+        <a href="settings.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Create a token</a>
       </div>
       <div class="grid divide-y divide-border lg:grid-cols-2 lg:divide-y-0 lg:divide-x">
         <div class="flex min-w-0 flex-col gap-3 p-6">
@@ -171,7 +171,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
           <div class="relative flex-1"><pre id="empty-container-cmd" class="pr-12 h-full text-xs text-foreground bg-muted rounded-md p-3 font-mono whitespace-pre-wrap break-all">echo "$CZ_TOKEN" | docker login localhost:8080 \
   -u malith --password-stdin
 docker tag cloudzilla localhost:8080/mkappworks/cloudzilla:v0.1.0
-docker push localhost:8080/mkappworks/cloudzilla:v0.1.0</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="empty-container-cmd" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+docker push localhost:8080/mkappworks/cloudzilla:v0.1.0</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="empty-container-cmd" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
         </div>
         <div class="flex min-w-0 flex-col gap-3 p-6">
           <div>
@@ -181,7 +181,7 @@ docker push localhost:8080/mkappworks/cloudzilla:v0.1.0</pre><div class="absolut
           <div class="relative flex-1"><pre id="empty-generic-cmd" class="pr-12 h-full text-xs text-foreground bg-muted rounded-md p-3 font-mono whitespace-pre-wrap break-all">curl -X PUT \
   -H "Authorization: Bearer $CZ_TOKEN" \
   --upload-file dist/cz-cli_linux_amd64.tar.gz \
-  http://localhost:8080/api/repos/mkappworks/cloudzilla/packages/generic/cz-cli/0.1.0/cz-cli_linux_amd64.tar.gz</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="empty-generic-cmd" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+  http://localhost:8080/api/repos/mkappworks/cloudzilla/packages/generic/cz-cli/0.1.0/cz-cli_linux_amd64.tar.gz</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="empty-generic-cmd" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
         </div>
       </div>
     </section>

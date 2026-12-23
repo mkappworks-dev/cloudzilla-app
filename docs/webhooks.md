@@ -267,14 +267,25 @@ is submitted.
     "body": "See the inline notes.",
     "author": { "id": 2, "name": "bob" }
   },
-  "comments": [{ "id": 31, "thread_id": 12, "path": "cache.go", "side": "right", "line": 40, "body": "Needs a lock." }],
+  "comments": [
+    {
+      "id": 31,
+      "thread_id": 12,
+      "path": "cache.go",
+      "side": "right",
+      "start_line": 38,
+      "line": 40,
+      "body": "Needs a lock."
+    }
+  ],
   "repository": { "id": 12, "name": "app" }
 }
 ```
 
 `review.state` is `approved`, `changes_requested` or `commented`: the state that was submitted, so a Comment sent over a
 standing Approve reports `commented` although the stored review keeps its verdict. `comments` lists the pending comments
-the submit published (empty when there were none); `side` is `left` or `right`.
+the submit published (empty when there were none); `side` is `left` or `right`, and `start_line` equals `line` for a
+comment on one line.
 
 ## Delivery
 

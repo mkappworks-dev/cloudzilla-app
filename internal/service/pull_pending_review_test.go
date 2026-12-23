@@ -52,7 +52,7 @@ func newPendingEnv(t *testing.T) pendingEnv {
 
 func (e pendingEnv) pending(t *testing.T, threadID int64, line int, body string) *model.PullLineComment {
 	t.Helper()
-	c, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, threadID, "a.go", "right", line, body)
+	c, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, threadID, "a.go", "right", 0, line, body)
 	if err != nil {
 		t.Fatalf("CreatePending: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestPendingReview_OnlyTheAuthorSeesItsCommentsAndThreads(t *testing.T) {
 	if n := e.visible(t, e.reviewerID); n != 1 {
 		t.Errorf("the author sees %d comments, want 1", n)
 	}
-	if _, err := e.comments.Create(e.ctx, e.owner, e.repo, 1, e.otherID, e.other, c.ThreadID, "", "", 0, "reply"); !errors.Is(err, service.ErrThreadNotFound) {
+	if _, err := e.comments.Create(e.ctx, e.owner, e.repo, 1, e.otherID, e.other, c.ThreadID, "", "", 0, 0, "reply"); !errors.Is(err, service.ErrThreadNotFound) {
 		t.Errorf("reply to another user's pending thread = %v, want ErrThreadNotFound", err)
 	}
 	if _, err := e.comments.Update(e.ctx, c.ID, e.otherID, "x"); err == nil {
@@ -109,15 +109,15 @@ func TestPendingReview_RequiresWriteAccessAnOpenPullAndNoDraft(t *testing.T) {
 	e := newPendingEnv(t)
 	noWrite := service.NewPullLineCommentService(store.NewPullLineCommentStore(e.db), store.NewPullReviewThreadStore(e.db),
 		store.NewPullStore(e.db), store.NewRepoStore(e.db), nil)
-	if _, err := noWrite.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 1, "x"); !errors.Is(err, service.ErrPendingNotAllowed) {
+	if _, err := noWrite.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 0, 1, "x"); !errors.Is(err, service.ErrPendingNotAllowed) {
 		t.Errorf("no access check = %v, want ErrPendingNotAllowed", err)
 	}
 	testutil.Exec(t, e.db, `UPDATE pull_requests SET is_draft = true WHERE id = $1`, e.pullID)
-	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 1, "x"); !errors.Is(err, service.ErrPullIsDraft) {
+	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 0, 1, "x"); !errors.Is(err, service.ErrPullIsDraft) {
 		t.Errorf("draft = %v, want ErrPullIsDraft", err)
 	}
 	testutil.Exec(t, e.db, `UPDATE pull_requests SET is_draft = false, state = 'closed' WHERE id = $1`, e.pullID)
-	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 1, "x"); !errors.Is(err, service.ErrPullNotOpen) {
+	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 0, 1, "x"); !errors.Is(err, service.ErrPullNotOpen) {
 		t.Errorf("closed = %v, want ErrPullNotOpen", err)
 	}
 }
@@ -189,7 +189,7 @@ func TestSubmitReview_SummaryRulesWithPendingComments(t *testing.T) {
 
 func TestDiscardPending_RemovesCommentsAndEmptyThreadsButKeepsPublishedOnes(t *testing.T) {
 	e := newPendingEnv(t)
-	published, err := e.comments.Create(e.ctx, e.owner, e.repo, 1, e.otherID, e.other, 0, "a.go", "right", 3, "published")
+	published, err := e.comments.Create(e.ctx, e.owner, e.repo, 1, e.otherID, e.other, 0, "a.go", "right", 0, 3, "published")
 	if err != nil {
 		t.Fatal(err)
 	}

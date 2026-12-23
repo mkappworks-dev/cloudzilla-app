@@ -482,6 +482,7 @@ templ pullFilesBody(data view.PullFilesData) {
 			})();
 		</script>
 		<script src={ assets.URL("/static/diff-threads.js") } defer></script>
+		<script src={ assets.URL("/static/diff-line-ranges.js") } defer></script>
 	}
 }
 
@@ -728,7 +729,7 @@ templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
 }
 
 templ prCommentButton(data view.PullFilesData, key view.LineCommentKey, lineType string) {
-	<button type="button" hx-get={ prLineCommentFormURL(data, key.Path, key.Line, key.Side) } hx-target={ "#" + view.LineCommentFormID(key) } hx-swap="innerHTML" class="line-comment-button" aria-label={ prGutterLabel(lineType, key.Line) } title="Add a comment">+</button>
+	<button type="button" hx-get={ prLineCommentFormURL(data, key.Path, key.Line, key.Side) } hx-target={ "#" + view.LineCommentFormID(key) } hx-swap="innerHTML" data-comment-line={ key.DiffLine() } class="line-comment-button" aria-label={ prGutterLabel(lineType, key.Line) } title="Add a comment">+</button>
 }
 
 func prUnifiedLines(line service.DiffLine) string {

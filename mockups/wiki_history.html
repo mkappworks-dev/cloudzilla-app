@@ -28,10 +28,10 @@
     <aside aria-label="Wiki pages" class="min-w-0">
       <form role="search" action="wiki_search.html" method="get" class="mb-4 flex items-center gap-1.5">
         <label for="wiki-search" class="sr-only">Search the wiki</label>
-        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
-        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
       </form>
-      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
+      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
         Pages
         <span class="font-mono text-[12px] font-normal text-muted-foreground">6</span>
         <span class="ml-auto text-muted-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></span>
@@ -60,7 +60,7 @@
           </div>
           <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
             <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">420b44b</a>
-            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 420b44b">Changes</a>
+            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 420b44b">Changes</a>
           </div>
         </li>
         <li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
@@ -71,7 +71,7 @@
           </div>
           <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
             <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">1439e1e</a>
-            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 1439e1e">Changes</a>
+            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 1439e1e">Changes</a>
           </div>
         </li>
         <li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
@@ -82,7 +82,7 @@
           </div>
           <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
             <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">9be0a12</a>
-            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 9be0a12">Changes</a>
+            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 9be0a12">Changes</a>
           </div>
         </li>
         <li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
@@ -93,7 +93,7 @@
           </div>
           <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
             <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">c07d3f5</a>
-            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in c07d3f5">Changes</a>
+            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in c07d3f5">Changes</a>
           </div>
         </li>
         <li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
@@ -104,7 +104,7 @@
           </div>
           <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
             <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">5a8e771</a>
-            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 5a8e771">Changes</a>
+            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in 5a8e771">Changes</a>
           </div>
         </li>
         <li class="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 hover:bg-muted/40">
@@ -115,7 +115,7 @@
           </div>
           <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3 pl-9 sm:pl-0 shrink-0">
             <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">e3f20b9</a>
-            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in e3f20b9">Changes</a>
+            <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" aria-label="Changes in e3f20b9">Changes</a>
           </div>
         </li>
         </ol>

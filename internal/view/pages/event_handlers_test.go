@@ -97,7 +97,7 @@ func TestEventHandlerAttributes_SurviveSanitization(t *testing.T) {
 		},
 		{
 			"pull comment form resets",
-			render(t, pages.PullDetail(view.PullDetailData{
+			render(t, pages.PullConversation(view.PullDetailData{
 				BasePage: signedIn, Owner: "alice", RepoName: "r", CanWrite: true, Pull: model.PullRequest{State: model.PRStateOpen},
 			})),
 			"this.reset()",

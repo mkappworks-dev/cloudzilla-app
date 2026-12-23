@@ -41,7 +41,7 @@
           <label for="fork-owner-btn" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Owner<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <div class="relative" data-cselect>
           <input type="hidden" id="fork-owner" name="owner" value="malith" />
-          <button type="button" id="fork-owner-btn" aria-expanded="false" aria-haspopup="listbox" class="w-full flex items-center justify-between bg-background border border-border rounded-md px-2.5 py-2 text-[13px] text-foreground hover:border-border-strong focus:outline-hidden focus:border-ring">
+          <button type="button" id="fork-owner-btn" aria-expanded="false" aria-haspopup="listbox" class="w-full flex items-center justify-between bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">
             <span class="truncate text-left" data-cselect-label>malith</span>
             <svg class="text-muted-foreground shrink-0 ml-2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
           </button>
@@ -52,7 +52,7 @@
           </ul>
         </div>
         </div>
-        <span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
+        <span class="text-muted-foreground pb-2.5" aria-hidden="true">/</span>
         <div>
           <label for="fork-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="fork-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" value="cloudzilla" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
@@ -68,7 +68,7 @@
 
       <div>
         <p class="text-[12px] font-medium text-muted-foreground mb-1">Visibility</p>
-        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Public</span>
+        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Public</span>
         <p class="mt-1 text-[12px] text-muted-foreground">Forks keep the visibility of the repository they are forked from.</p>
       </div>
 

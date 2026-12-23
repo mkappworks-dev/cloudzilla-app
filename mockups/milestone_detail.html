@@ -28,7 +28,7 @@
         <div id="ms-title-form" hidden class="flex flex-1 min-w-0">
           <input type="text" id="ms-title-input" name="title" form="desc-form" value="Milestone 2: Public beta" required aria-label="Milestone title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
         </div>
-        <button type="button" id="ms-title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
+        <button type="button" id="ms-title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted inline-flex items-center shrink-0">Edit</button>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span id="ms-state-badge" class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-success/15 text-success border border-success/30">
@@ -77,7 +77,7 @@ Exit criteria:
         <div data-md-pane="preview" style="height:244px" class="hidden px-4 py-3 prose prose-sm dark:prose-invert max-w-none overflow-y-auto"><p class="text-muted-foreground">Nothing to preview.</p></div>
       </div>
             <div class="flex justify-end gap-2 mt-3">
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-muted">Cancel</button>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
             </div>
           </form>
@@ -105,7 +105,7 @@ Exit criteria:
               </a>
             </div>
             <div class="flex items-center px-2 py-1.5 sm:ml-auto">
-              <div class="inline-flex border border-border rounded-md overflow-hidden text-[12px]" role="group" aria-label="Filter by state">
+              <div class="inline-flex border border-border rounded-md overflow-hidden text-[12px] bg-card" role="group" aria-label="Filter by state">
                 <a href="#" data-state="open" class="px-2.5 py-1 bg-muted text-foreground">
                   Open <span class="font-mono text-muted-foreground" data-count="open">6</span>
                 </a>
@@ -217,7 +217,7 @@ Exit criteria:
               <time>Apr 20, 2026</time>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
         </li>
         <li class="relative flex items-start gap-3 px-4 py-3 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px] hover:bg-muted/50">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
@@ -231,7 +231,7 @@ Exit criteria:
               <time>Apr 18, 2026</time>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
         </li>
         <li class="relative flex items-start gap-3 px-4 py-3 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px] hover:bg-muted/50">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
@@ -245,7 +245,7 @@ Exit criteria:
               <time>Apr 15, 2026</time>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
         </li>
         <li class="relative flex items-start gap-3 px-4 py-3 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px] hover:bg-muted/50">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
@@ -259,7 +259,7 @@ Exit criteria:
               <time>Apr 12, 2026</time>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
         </li>
         <li class="relative flex items-start gap-3 px-4 py-3 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px] hover:bg-muted/50">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
@@ -273,7 +273,7 @@ Exit criteria:
               <time>Apr 2, 2026</time>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
         </li>
         </ol>
       </div>
@@ -351,7 +351,7 @@ Exit criteria:
               <time>Apr 26, 2026</time>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed · completed</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Closed · completed</span>
         </li>
         </ol>
       </div>
@@ -386,7 +386,7 @@ Exit criteria:
             <form id="due-form" hidden class="space-y-2">
               <input type="date" id="due-input" name="due_date" value="2026-06-30" aria-labelledby="ms-due-heading" class="w-full h-9 px-3 rounded-md border border-input bg-field text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"/>
               <div class="flex justify-end gap-2">
-                <button type="button" id="due-cancel" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-muted">Cancel</button>
+                <button type="button" id="due-cancel" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-muted">Cancel</button>
                 <button type="submit" class="h-7 px-2.5 text-[12px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
               </div>
               <p class="text-xs text-muted-foreground">Leave blank for an open-ended milestone.</p>
@@ -419,7 +419,7 @@ Exit criteria:
               <span id="ms-toggle-label">Close milestone</span>
             </button>
             </form>
-            <button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-transparent text-destructive border border-destructive/40 hover:bg-destructive/10">
+            <button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
               <span>Delete milestone</span>
             </button>
@@ -437,7 +437,7 @@ Exit criteria:
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <form method="dialog" class="contents">
-      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
     <form onsubmit="location.href='milestones.html';return false">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete milestone</button>

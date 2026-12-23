@@ -122,7 +122,7 @@
             </div>
 
             <div class="flex items-center justify-end gap-2">
-              <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+              <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
             </div>
           </form>
@@ -142,7 +142,7 @@
             <div id="org-rename-form-error" class="empty:hidden"></div>
             <div class="flex flex-wrap items-end gap-3">
               <div class="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full"><span class="max-w-1/2 truncate font-mono text-[13px] text-muted-foreground" title="/">/</span><input id="org-slug" type="text" name="name" value="acme-corp" required autocomplete="off" spellcheck="false" aria-describedby="org-slug-paths" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" /></div>
-              <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
+              <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
             </div>
             <dl id="org-slug-paths" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 py-1 text-[12px]"><dt class="text-muted-foreground">Now</dt><dd id="rename-now" class="min-w-0 wrap-anywhere font-mono text-foreground">/acme-corp</dd><dt class="text-muted-foreground">New</dt><dd class="min-w-0"><span id="rename-hint" class="text-muted-foreground">Change the name to enable Rename.</span><span id="rename-new" hidden class="wrap-anywhere font-mono text-foreground"></span></dd></dl>
             <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
@@ -177,17 +177,17 @@
             </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
           </div>
 
-          <div id="org-members-list" class="divide-y divide-border border border-border rounded-md">
+          <div id="org-members-list" class="divide-y divide-border border border-border rounded-md bg-card">
           <div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username="mkappworks" data-role="owner">
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="mkappworks">M</span>
             <div class="min-w-0 flex-1 basis-40">
               <div class="flex items-center gap-2">
                 <a href="profile.html" class="text-[13.5px] font-medium hover:underline">mkappworks</a>
-                <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">You</span>
+                <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">You</span>
               </div>
               <p class="text-xs text-muted-foreground font-mono">@mkappworks</p>
             </div>
-            <div class="ml-auto flex items-center gap-2"><span class="text-[12px] text-muted-foreground capitalize sm:w-[110px] sm:text-center">owner</span><button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">Remove</button></div>
+            <div class="ml-auto flex items-center gap-2"><span class="text-[12px] text-muted-foreground capitalize sm:w-[110px] sm:text-center">owner</span><button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input bg-card text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">Remove</button></div>
           </div>
           <div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username="daisy" data-role="owner">
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="daisy">D</span>
@@ -198,7 +198,7 @@
               </div>
               <p class="text-xs text-muted-foreground font-mono">@daisy</p>
             </div>
-            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of daisy" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner" selected>Owner</option><option value="member">Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" data-remove-member data-confirm-title="Remove mkappworks from this organization?" data-confirm="mkappworks will lose access to all repos in acme-corp. You can invite them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button></div>
+            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of daisy" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner" selected>Owner</option><option value="member">Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" data-remove-member data-confirm-title="Remove mkappworks from this organization?" data-confirm="mkappworks will lose access to all repos in acme-corp. You can invite them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></div>
           </div>
           <div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username="rchen" data-role="member">
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="rchen">R</span>
@@ -209,7 +209,7 @@
               </div>
               <p class="text-xs text-muted-foreground font-mono">@rchen</p>
             </div>
-            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of rchen" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button></div>
+            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of rchen" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></div>
           </div>
           <div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username="tomas" data-role="member">
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="tomas">T</span>
@@ -220,7 +220,7 @@
               </div>
               <p class="text-xs text-muted-foreground font-mono">@tomas</p>
             </div>
-            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of tomas" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button></div>
+            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of tomas" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></div>
           </div>
           <div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username="priya" data-role="member">
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="priya">P</span>
@@ -231,7 +231,7 @@
               </div>
               <p class="text-xs text-muted-foreground font-mono">@priya</p>
             </div>
-            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of priya" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button></div>
+            <div class="ml-auto flex items-center gap-2"><div class="relative w-[110px]"><select data-select-menu name="role" aria-label="Role of priya" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></div>
           </div>
           </div>
         </div>
@@ -246,12 +246,12 @@
               <h2 class="text-base font-semibold tracking-tight">Teams</h2>
               <p class="mt-1.5 text-[12px] text-muted-foreground">Name a group of members. Any member of acme-corp can see teams; only owners change them.</p>
             </div>
-            <button type="button" onclick="document.getElementById('team-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">New team</button>
+            <button type="button" onclick="document.getElementById('team-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">New team</button>
           </div>
         </div>
         <div class="p-5">
           <div id="org-teams-list">
-            <ul id="teams-rows" class="divide-y divide-border border border-border rounded-md">
+            <ul id="teams-rows" class="divide-y divide-border border border-border rounded-md bg-card">
             <li class="px-4 py-3 flex items-center gap-3">
               <div class="min-w-0 flex-1">
                 <a href="org_team.html" class="text-[13.5px] font-medium hover:underline">Platform</a>
@@ -273,7 +273,7 @@
               <span class="font-mono text-xs text-muted-foreground shrink-0">1 member</span>
             </li>
             </ul>
-            <div id="teams-empty" hidden class="bg-background border border-border rounded-lg p-8 text-center">
+            <div id="teams-empty" hidden class="bg-card border border-border rounded-lg p-8 text-center">
               <p class="text-muted-foreground">No teams yet.</p>
               <p class="text-sm text-muted-foreground mt-2">A team groups members of acme-corp under one name. and gives them a role on chosen repositories.</p>
             </div>
@@ -304,7 +304,7 @@
             </div>
 
             <div class="flex items-center justify-end gap-2">
-              <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+              <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
             </div>
           </form>
@@ -320,13 +320,13 @@
               <h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
               <p class="mt-1.5 text-[12px] text-muted-foreground">Receive HTTP POSTs for events in every repository of acme-corp. Signed with HMAC-SHA256.</p>
             </div>
-            <button type="button" onclick="document.getElementById('webhook-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add webhook</button>
+            <button type="button" onclick="document.getElementById('webhook-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add webhook</button>
           </div>
         </div>
         <div class="p-5">
           <div id="webhooks-list" class="space-y-2">
           <div>
-            <div class="rounded-md border border-border p-4 flex justify-between items-start">
+            <div class="rounded-md border border-border p-4 flex justify-between items-start bg-card">
               <div class="min-w-0 flex-1">
                 <p class="font-medium text-sm font-mono break-all text-foreground">https://ci.example.com/hooks/cloudzilla</p>
                 <p class="text-xs text-muted-foreground mt-1">
@@ -352,13 +352,13 @@
               </div>
               <div class="flex gap-2 ml-4 shrink-0">
                 <button type="button" onclick="document.getElementById('webhook-deliveries-1').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
-                <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+                <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
               </div>
             </div>
             <div id="webhook-deliveries-1"></div>
           </div>
           <div>
-            <div class="rounded-md border border-border p-4 flex justify-between items-start">
+            <div class="rounded-md border border-border p-4 flex justify-between items-start bg-card">
               <div class="min-w-0 flex-1">
                 <p class="font-medium text-sm font-mono break-all text-foreground">https://chat.example.com/integrations/git</p>
                 <p class="text-xs text-muted-foreground mt-1">
@@ -384,7 +384,7 @@
               </div>
               <div class="flex gap-2 ml-4 shrink-0">
                 <button type="button" onclick="document.getElementById('webhook-deliveries-2').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
-                <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+                <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
               </div>
             </div>
             <div id="webhook-deliveries-2"></div>
@@ -403,7 +403,7 @@
                 <h2 class="text-[13px] font-semibold leading-none tracking-tight">Secrets</h2>
                 <p class="text-[12px] text-muted-foreground">Available to workflows in every repository of acme-corp as <span class="font-mono">${{ secrets.NAME }}</span>. A repository's own secret of the same name takes precedence. Values are write-only.</p>
               </div>
-              <button type="button" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
+              <button type="button" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
             </div>
           </div>
           <div class="p-5 space-y-4">
@@ -427,8 +427,8 @@
                     <td class="py-3 text-muted-foreground">malith</td>
                     <td class="py-3 text-muted-foreground text-xs">Nov 2, 2026</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                      <button type="button" data-ci-confirm data-confirm-title="Delete DEPLOY_TOKEN?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-ci-confirm data-confirm-title="Delete DEPLOY_TOKEN?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] ml-1 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button>
                     </td>
                   </tr>
                   <tr>
@@ -436,8 +436,8 @@
                     <td class="py-3 text-muted-foreground">daisy</td>
                     <td class="py-3 text-muted-foreground text-xs">Oct 21, 2026</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                      <button type="button" data-ci-confirm data-confirm-title="Delete REGISTRY_PASSWORD?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-ci-confirm data-confirm-title="Delete REGISTRY_PASSWORD?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] ml-1 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button>
                     </td>
                   </tr>
                 </tbody>
@@ -455,7 +455,7 @@
                 <h2 class="text-[13px] font-semibold leading-none tracking-tight">Runners</h2>
                 <p class="text-[12px] text-muted-foreground">Machines that run Jobs of this organization's repositories only. Instance runners and a repository's own runners also pick up its Jobs.</p>
               </div>
-              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
+              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
             </div>
           </div>
           <div class="p-5">
@@ -476,14 +476,14 @@
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
                     <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td>
                     <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
-                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Revoke</button></td>
                   </tr>
                   <tr>
                     <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
-                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Offline</span></td>
                     <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
-                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke arm-runner?" data-confirm="Its token stops working on the next request." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke arm-runner?" data-confirm="Its token stops working on the next request." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Revoke</button></td>
                   </tr>
                 </tbody>
               </table>
@@ -517,7 +517,7 @@
           <p class="text-[12px] text-muted-foreground">Recent admin actions on acme-corp — profile edits and repository-default changes.</p>
         </div>
         <div class="p-5">
-          <ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px]">
+          <ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px] bg-card">
           <li class="py-2.5 px-4 flex items-center gap-3">
             <time datetime="2026-10-28T14:02:00Z" class="text-muted-foreground shrink-0 w-32">Oct 28, 2026 14:02 UTC</time>
             <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-accent text-foreground border-border">org.profile.update</span>
@@ -561,7 +561,7 @@
                 <p class="text-[13.5px] font-medium">Transfer ownership</p>
                 <p class="mt-0.5 text-[12.5px] text-muted-foreground">Hand over acme-corp to another user. You'll be downgraded to Member.</p>
               </div>
-              <button type="button" onclick="document.getElementById('transfer-org-dialog').showModal()" class="h-9 px-4 text-sm rounded-md font-medium border border-input bg-transparent hover:bg-accent text-destructive shrink-0">Transfer</button>
+              <button type="button" onclick="document.getElementById('transfer-org-dialog').showModal()" class="h-9 px-4 text-sm rounded-md font-medium shrink-0 border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Transfer</button>
             </li>
             <li id="delete" class="py-4 flex items-start justify-between gap-4">
               <div class="min-w-0">
@@ -614,7 +614,7 @@
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add member</button>
     </div>
   </form>
@@ -639,7 +639,7 @@
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Transfer ownership</button>
     </div>
   </form>
@@ -665,7 +665,7 @@
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create team</button>
     </div>
   </form>
@@ -692,7 +692,7 @@
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     <button type="submit" form="webhook-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add webhook</button>
   </div>
 </dialog>
@@ -715,7 +715,7 @@
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     <button type="submit" form="secret-form" id="secret-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save secret</button>
   </div>
 </dialog>
@@ -742,14 +742,14 @@
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
           <label for="runner-command" class="block text-xs font-medium">Run this on the runner host</label>
-          <button type="button" data-copy="runner-command" class="h-7 px-2.5 text-[12px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">Copy command</button>
+          <button type="button" data-copy="runner-command" class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5">Copy command</button>
         </div>
         <textarea id="runner-command" readonly rows="4" class="flex w-full rounded-md border border-input bg-muted/50 px-3 py-2 text-xs font-mono leading-relaxed"></textarea>
       </div>
     </div>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Close</button>
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Close</button>
     <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
   </div>
 </dialog>
@@ -759,7 +759,7 @@
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
     <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5 whitespace-pre-line wrap-anywhere"></p>
     <div class="flex justify-end gap-2">
-      <button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" id="cz-confirm-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Confirm</button>
     </div>
   </div>

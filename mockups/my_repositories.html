@@ -50,14 +50,14 @@
         <svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
       </div>
       <div class="relative" data-dropdown>
-        <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Filter by language: </span>
+        <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-9 px-2.5 text-[13px] bg-card border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Filter by language: </span>
           <span id="lang-label">All languages</span>
           <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
         <div role="menu" aria-label="Filter by language" id="lang-menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"></div>
       </div>
       <div class="relative" data-dropdown>
-        <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Sort repositories: </span>
+        <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-9 px-2.5 text-[13px] bg-card border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Sort repositories: </span>
           <span id="sort-label">Sort: last updated</span>
           <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
@@ -69,12 +69,12 @@
       <h2 id="repo-list" class="sr-only">Repositories</h2>
       <ol class="divide-y divide-border" id="repo-rows"></ol>
     </section>
-    <div id="repo-empty" hidden class="bg-background border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">No repositories match these filters.</p></div>
+    <div id="repo-empty" hidden class="bg-card border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">No repositories match these filters.</p></div>
 
     <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
       <span class="font-mono text-muted-foreground">Page 1 of 2</span>
-      <a href="my_repositories.html" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+      <a href="my_repositories.html" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
     </nav>
   </div>
 </main>
@@ -107,9 +107,9 @@
     return '<li><a href="repo.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100">' +
       '<div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.o + '/' + r.n + '</p>' +
-      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium ' + (r.priv ? 'bg-warning/15 text-warning border-warning/30' : 'bg-success/15 text-success border-success/30') + '">' + (r.priv ? 'Private' : 'Public') + '</span>' +
-      (r.tmpl ? '<span class="' + LABEL + 'bg-warning/15 text-warning border-warning/30">Template</span>' : '') +
-      (r.archived ? '<span class="' + LABEL + 'border-border bg-accent text-muted-foreground">Archived</span>' : '') +
+      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border gap-1 text-xs font-medium border-foreground/25 text-foreground">' + (r.priv ? '<svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private' : 'Public') + '</span>' +
+      (r.tmpl ? '<span class="' + LABEL + 'border-foreground/25 text-foreground">Template</span>' : '') +
+      (r.archived ? '<span class="' + LABEL + 'bg-foreground/8 text-foreground/75 border-foreground/15">Archived</span>' : '') +
       '</div></div><div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
       '<span class="' + (owner ? 'text-foreground font-medium' : 'text-muted-foreground') + '">' + (owner ? 'Owner' : 'Collaborator') + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
       (r.lang ? '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ' + DOT[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +

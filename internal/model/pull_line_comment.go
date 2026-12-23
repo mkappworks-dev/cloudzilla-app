@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// Path, DiffSide and Line are the thread's, read through a join.
+// Path, DiffSide, StartLine and Line are the thread's, read through a join.
 type PullLineComment struct {
 	ID         int64  `db:"id"              json:"id"`
 	PullID     int64  `db:"pull_id"         json:"pull_id"`
@@ -12,6 +12,7 @@ type PullLineComment struct {
 	ThreadID   int64  `db:"thread_id"       json:"thread_id"`
 	Path       string `db:"path"            json:"path"`
 	DiffSide   string `db:"diff_side"       json:"diff_side"`
+	StartLine  int    `db:"start_line"      json:"start_line,omitempty"`
 	Line       int    `db:"line"            json:"line"`
 	// The blob the new thread's line number refers to; used only when the comment starts a thread.
 	AnchorBlob     string     `db:"-"              json:"-"`
@@ -29,5 +30,14 @@ type PullLineComment struct {
 	CreatedAt    time.Time `db:"created_at"      json:"created_at"`
 	UpdatedAt    time.Time `db:"updated_at"      json:"updated_at"`
 }
+
+func firstLine(startLine, line int) int {
+	if startLine > 0 {
+		return startLine
+	}
+	return line
+}
+
+func (c PullLineComment) FirstLine() int { return firstLine(c.StartLine, c.Line) }
 
 func (c PullLineComment) IsPending() bool { return c.PendingReviewID != nil }

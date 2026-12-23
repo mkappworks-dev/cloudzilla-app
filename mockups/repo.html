@@ -28,7 +28,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full" role="group" aria-label="Repository actions">
-        <div id="watch-button" class="flex border border-border rounded-md overflow-hidden">
+        <div id="watch-button" class="flex border border-border rounded-md overflow-hidden bg-card">
           <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             <span data-label>Watch</span>
@@ -36,7 +36,7 @@
           <span data-count class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border text-muted-foreground">6</span>
         </div>
 
-        <div id="star-button" class="flex border border-border rounded-md overflow-hidden">
+        <div id="star-button" class="flex border border-border rounded-md overflow-hidden bg-card">
           <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             <span data-label>Star</span>
@@ -44,7 +44,7 @@
           <a href="stargazers.html" data-count class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border hover:bg-accent" aria-label="View 142 stargazers">142</a>
         </div>
 
-        <div id="fork-button" class="flex border border-border rounded-md overflow-hidden">
+        <div id="fork-button" class="flex border border-border rounded-md overflow-hidden bg-card">
           <a href="repo_fork.html" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
             Fork
@@ -60,9 +60,9 @@
         This branch is 2 commits ahead of, 3 behind
         <a href="repo.html" class="font-mono text-[12.5px] hover:underline">mkappworks/cloudzilla:main</a>
       </p>
-      <a href="compare.html" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Compare</a>
+      <a href="compare.html" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Compare</a>
       <form method="post" action="repo.html" onsubmit="return false">
-        <button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
+        <button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
       </form>
     </div>
 
@@ -98,7 +98,7 @@
       <div class="flex flex-col gap-6 min-w-0" data-finder-scope>
         <div class="flex flex-wrap items-center gap-2">
     <div class="relative" data-dropdown>
-      <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" aria-label="Switch branch or tag, current: main" class="h-8 px-3 text-[13px] text-foreground border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">
+      <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" aria-label="Switch branch or tag, current: main" class="h-8 px-3 text-[13px] text-foreground border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
         <span class="font-medium">main</span>
         <svg class="text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -157,7 +157,7 @@
             </div>
 
             <div class="relative" data-dropdown>
-              <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">
+              <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
                 Add file
                 <svg class="text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -188,7 +188,7 @@
                 <label for="clone-url" class="sr-only">Clone URL</label>
                 <div class="flex items-center gap-1.5">
                   <input id="clone-url" type="text" readonly value="http://localhost:8080/mkappworks/cloudzilla.git" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-                  <button type="button" data-copy-url class="js-only h-8 w-8 grid place-items-center border border-input rounded-md hover:bg-accent shrink-0" aria-label="Copy clone URL" title="Copy clone URL">
+                  <button type="button" data-copy-url class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0" aria-label="Copy clone URL" title="Copy clone URL">
                     <svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
                     <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
                   </button>
@@ -205,8 +205,8 @@
         </div>
 
         <!-- Mock-only state: ?state=empty (pages/repo.templ emptyRepoSetup). -->
-        <section data-empty-repo hidden aria-labelledby="empty-repo-heading" class="rounded-md border border-border bg-card"><header class="px-5 py-4 border-b border-border"><h2 id="empty-repo-heading" class="text-[14px] font-medium">This repository is empty</h2><p class="mt-1 text-[13px] text-muted-foreground">Push code you already have, or start with a file in the browser.</p></header><div class="px-5 py-4 flex flex-col gap-5"><div class="flex flex-wrap items-center gap-2"><div class="flex items-center gap-0.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol"><button type="button" role="tab" data-proto="https" aria-selected="true" class="px-2.5 py-1 rounded-sm text-[12px] bg-card text-foreground shadow-xs">HTTPS</button> <button type="button" role="tab" data-proto="ssh" aria-selected="false" class="px-2.5 py-1 rounded-sm text-[12px] text-muted-foreground hover:text-foreground">SSH</button></div><label for="empty-clone-url" class="sr-only">Clone URL</label> <input id="empty-clone-url" type="text" readonly value="https://cloudzilla.example/mkappworks/cloudzilla.git" class="flex-1 min-w-0 basis-56 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"><button type="button" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy clone URL" title="Copy clone URL"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><div><div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="text-[13px] font-medium">Push an existing repository</h3><button type="button" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><pre class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">git remote add origin <span data-clone-url>https://cloudzilla.example/mkappworks/cloudzilla.git</span>
-git push -u origin main</pre></div><div><div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="text-[13px] font-medium">Start a new repository on the command line</h3><button type="button" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><pre class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">echo &#39;# cloudzilla&#39; &gt; README.md
+        <section data-empty-repo hidden aria-labelledby="empty-repo-heading" class="rounded-md border border-border bg-card"><header class="px-5 py-4 border-b border-border"><h2 id="empty-repo-heading" class="text-[14px] font-medium">This repository is empty</h2><p class="mt-1 text-[13px] text-muted-foreground">Push code you already have, or start with a file in the browser.</p></header><div class="px-5 py-4 flex flex-col gap-5"><div class="flex flex-wrap items-center gap-2"><div class="flex items-center gap-0.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol"><button type="button" role="tab" data-proto="https" aria-selected="true" class="px-2.5 py-1 rounded-sm text-[12px] bg-card text-foreground shadow-xs">HTTPS</button> <button type="button" role="tab" data-proto="ssh" aria-selected="false" class="px-2.5 py-1 rounded-sm text-[12px] text-muted-foreground hover:text-foreground">SSH</button></div><label for="empty-clone-url" class="sr-only">Clone URL</label> <input id="empty-clone-url" type="text" readonly value="https://cloudzilla.example/mkappworks/cloudzilla.git" class="flex-1 min-w-0 basis-56 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"><button type="button" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy clone URL" title="Copy clone URL"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><div><div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="text-[13px] font-medium">Push an existing repository</h3><button type="button" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><pre class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">git remote add origin <span data-clone-url>https://cloudzilla.example/mkappworks/cloudzilla.git</span>
+git push -u origin main</pre></div><div><div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="text-[13px] font-medium">Start a new repository on the command line</h3><button type="button" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><pre class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">echo &#39;# cloudzilla&#39; &gt; README.md
 git init -b main
 git add README.md
 git commit -m &#34;First commit&#34;
@@ -412,7 +412,7 @@ git push -u origin main</pre></div><p class="text-[12px] text-muted-foreground">
         </section>
 
         <article data-readme class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="readme-heading">
-          <header class="px-5 py-3 border-b border-border bg-muted flex items-center gap-2">
+          <header class="px-5 py-3 border-b border-border flex items-center gap-2">
             <svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <h2 id="readme-heading" class="text-[13px] font-medium">
               README.md
@@ -699,14 +699,14 @@ make dev</code></pre>
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><line x1="2" y1="12" x2="8" y2="12"></line><line x1="16" y1="12" x2="22" y2="12"></line></svg>
               <span>Commits</span>
               <span class="font-mono text-muted-foreground ml-auto">245</span>
-            <svg class="text-muted-foreground/70 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+            <svg class="text-muted-foreground shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
           <li class="border-b border-border last:border-b-0">
             <a href="pulse.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-muted/40">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
               <span>Pulse</span>
-              <svg class="text-muted-foreground/70 shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+              <svg class="text-muted-foreground shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
           <li class="border-b border-border last:border-b-0">
@@ -714,14 +714,14 @@ make dev</code></pre>
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
               <span>Contributors</span>
               <span class="font-mono text-muted-foreground ml-auto">4</span>
-            <svg class="text-muted-foreground/70 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+            <svg class="text-muted-foreground shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
           <li class="border-b border-border last:border-b-0">
             <a href="dependencies.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-muted/40">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
               <span>Dependencies</span>
-              <svg class="text-muted-foreground/70 shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+              <svg class="text-muted-foreground shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
           </ul>
@@ -752,7 +752,7 @@ make dev</code></pre>
         </div>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-        <button type="submit" value="cancel" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Cancel</button>
+        <button type="submit" value="cancel" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent">Cancel</button>
         <button type="submit" value="save" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Save changes</button>
       </div>
     </form>

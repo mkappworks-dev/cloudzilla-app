@@ -52,7 +52,14 @@ var ErrPullIsDraft = errors.New("a draft pull request cannot be reviewed")
 
 var ErrLineCommentBodyRequired = errors.New("body is required")
 
-var ErrLineCommentPosition = errors.New("path and a line of 1 or more are required")
+var ErrLineCommentPosition = errors.New("path and a line of 1 or more are required, and a start line must come before it by fewer than 500 lines")
+
+// Every page view renders a suggestion's original lines, so an unbounded range would make one comment slow the page.
+const maxCommentLines = 500
+
+func ValidCommentRange(startLine, line int) bool {
+	return line >= 1 && startLine >= 0 && startLine <= line && (startLine == 0 || line-startLine < maxCommentLines)
+}
 
 const maxLineCommentPath = 4096
 
@@ -62,20 +69,27 @@ var ErrThreadPending = errors.New("a thread of pending comments cannot be resolv
 
 var ErrPendingSuggestion = errors.New("a pending suggestion cannot be applied")
 
-// A non-zero threadID replies to that thread, and path, diffSide and line are ignored.
-func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, line int, body string) (*model.PullLineComment, error) {
-	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, line, body, false)
+// A non-zero threadID replies to that thread, and the position is ignored. A zero startLine means a
+// comment on line alone.
+func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string) (*model.PullLineComment, error) {
+	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, false)
 }
 
-func (s *PullLineCommentService) CreatePending(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, line int, body string) (*model.PullLineComment, error) {
-	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, line, body, true)
+func (s *PullLineCommentService) CreatePending(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string) (*model.PullLineComment, error) {
+	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, true)
 }
 
-func (s *PullLineCommentService) create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, line int, body string, pending bool) (*model.PullLineComment, error) {
+func (s *PullLineCommentService) create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string, pending bool) (*model.PullLineComment, error) {
 	if strings.TrimSpace(body) == "" {
 		return nil, ErrLineCommentBodyRequired
 	}
-	if threadID == 0 && (path == "" || len(path) > maxLineCommentPath || line < 1) {
+	if threadID == 0 && (path == "" || len(path) > maxLineCommentPath) {
+		return nil, ErrLineCommentPosition
+	}
+	if startLine == line {
+		startLine = 0
+	}
+	if threadID == 0 && !ValidCommentRange(startLine, line) {
 		return nil, ErrLineCommentPosition
 	}
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
@@ -113,7 +127,7 @@ func (s *PullLineCommentService) create(ctx context.Context, owner, repoName str
 		if err != nil || thread.PullID != pr.ID {
 			return nil, ErrThreadNotFound
 		}
-		c.ThreadID, c.Path, c.DiffSide, c.Line = thread.ID, thread.Path, thread.DiffSide, thread.Line
+		c.ThreadID, c.Path, c.DiffSide, c.StartLine, c.Line = thread.ID, thread.Path, thread.DiffSide, thread.StartLine, thread.Line
 	} else {
 		if diffSide == "" {
 			diffSide = "right"
@@ -121,7 +135,7 @@ func (s *PullLineCommentService) create(ctx context.Context, owner, repoName str
 		if diffSide != "left" && diffSide != "right" {
 			return nil, fmt.Errorf("diff_side must be left or right")
 		}
-		c.Path, c.DiffSide, c.Line = path, diffSide, line
+		c.Path, c.DiffSide, c.StartLine, c.Line = path, diffSide, startLine, line
 		// A missing anchor is filled in when the Files tab next loads, without moving the thread.
 		if blob, err := s.code.PullAnchorBlob(ctx, owner, repoName, pr, path, diffSide); err == nil {
 			c.AnchorBlob = blob

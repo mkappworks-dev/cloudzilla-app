@@ -76,12 +76,12 @@ fast-forward.
 
 ## Deleting the head branch
 
-Every merged or closed PR ends with one state card (`components.PullStateCard`) under the timeline: merged links the
-commit the merge left on base (`merged_commit_sha`, read from base's tip right after the merge, so a PR merged before
-migration 164 shows no link), closed offers **Reopen pull request** to writers. Readers see the text and the link. On a
-merged PR whose head is a branch of its own repository (not a fork PR, whose head lives elsewhere) the card offers
-writers **Delete branch** while the branch exists, **Restore branch** once it is gone and the merged head commit is
-known (`merged_head_sha`, so a PR merged before migration 120 has no restore). `DELETE` and `POST`
+Every merged or closed PR shows one state card (`components.PullStateCard`) on Overview where the merge box was: merged
+links the commit the merge left on base (`merged_commit_sha`, read from base's tip right after the merge, so a PR merged
+before migration 164 shows no link), closed offers **Reopen pull request** to writers. Readers see the text and the
+link. On a merged PR whose head is a branch of its own repository (not a fork PR, whose head lives elsewhere) the card
+offers writers **Delete branch** while the branch exists, **Restore branch** once it is gone and the merged head commit
+is known (`merged_head_sha`, so a PR merged before migration 120 has no restore). `DELETE` and `POST`
 `.../pulls/{n}/head-branch` do the work (`Handler.deletePullHead`). Deleting refuses with `422` for the default or base
 branch, a read-only repository, a branch a protection rule would refuse to delete (`BranchProtection.CheckDelete`, for
 the acting user) and a branch another open PR, in this repository or a fork, uses as its head; the button is hidden in
@@ -103,7 +103,7 @@ A pull request in a Stack merges together with every member below it, or not at 
 
 ## Merge Flow
 
-1. `PagePullDetail` (the Conversation tab) calls `CodeService.Mergeability(ctx, base, head)` →
+1. `PagePullDetail` (the Overview tab) calls `CodeService.Mergeability(ctx, base, head)` →
    `Mergeability{Ahead, Behind, HasConflicts}` and derives the merge box's `CanFastForward`, `CanThreeWayMerge` and
    `CanSquash` flags from it
 2. The merge box offers only the strategies those flags allow
@@ -232,6 +232,12 @@ fire as for any web commit. Only the default branch is synced.
 
 ## The PR page's merge box
 
+The PR page is two tabs. **Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then one row that
+counts the comments and reviews and holds View conversation and Review changes, then the merge box. **Conversation**
+(`/pulls/{n}/conversation`) holds the unresolved conversations, then Activity: the comment box and the timeline, newest
+first, with a filter and an order menu that run in the browser. Links to a comment point at Conversation; Overview
+forwards an old `#comment-N` link with a script, since a fragment never reaches the server. `pagePull` serves both.
+
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
 | State             | When                                                   | Footer                          |
@@ -255,18 +261,21 @@ with unresolved threads no rule blocks on, it names what remains: "Ready to merg
 keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read
 as fine print under a success colour.
 
+**Requirements.** The rows that pass fold into one "N requirements met" line ("All N" when nothing blocks); blockers and
+notes stay in view. A lone passing row shows as itself. In a [Stack](./stacked-prs.md#merge-box) the rows sit under a
+"Requirements for #N" label.
+
 **Check rows.** Required checks get one row ("4 of 6 required checks passed"). Checks that ran on the head commit
 without being required get their own, linked to the Checks tab and ending "Not required to merge"
 (`MergeabilityBoxData.OtherChecks`), so a box is never silent about CI that ran. With neither, the box says no checks
 are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
 it.
 
-**Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
-line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge
-box" link at the row's end. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
-standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. The Conversation tab
-renders the box from it; the other tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers` maps
-those inputs to the ordered list, so the strip's first item is always the box's state:
+**Blocker strip.** Every PR tab shows a "Blocked" row under the "wants to merge" line, one link per blocker, so the
+header is the same height on all of them. `Handler.loadMergeInputs` reads everything the box depends on (draft,
+`Mergeability`, standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. Overview
+renders the box from it; the Commits, Checks and Files tabs call `loadMergeInputs` through `pullBlockers`.
+`components.MergeBlockers` maps those inputs to the ordered list, so the strip's first item is always the box's state:
 
 | Order | Blocker           | Label                               | Links to                     |
 | ----- | ----------------- | ----------------------------------- | ---------------------------- |
@@ -287,13 +296,14 @@ merge", and a lock line in place of the buttons. Their other states read the sam
 merge.
 
 **Conflicts:** the box lists up to 10 conflicting paths, each linked to its file on the Files tab, then "and N more"
-(`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). It then lists
-the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check again
-button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its
-footer puts the conflict note before Ready for review. A writer on an open same-repository pull request whose conflicts
-the page can express also sees **Resolve conflicts** above the steps (`MergeabilityBoxData.CanResolveConflicts`, from
-`PullConflicts`, read only for writers); otherwise `ResolveNote` says why: the head is in a fork, or the cause
-`PullConflicts.Unresolvable` names. See [Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
+(`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). Under them,
+"Resolve on your machine" unfolds the commands for merging base into head locally (`git fetch`, `git switch`,
+`git merge`, `git push`) and a Check again button; it starts open for a viewer who has no **Resolve conflicts** button.
+A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its footer puts
+the conflict note before Ready for review. A writer on an open same-repository pull request whose conflicts the page can
+express also sees **Resolve conflicts** (`MergeabilityBoxData.CanResolveConflicts`, from `PullConflicts`, read only for
+writers); otherwise `ResolveNote` says why: the head is in a fork, or the cause `PullConflicts.Unresolvable` names. See
+[Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
 JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
@@ -429,6 +439,11 @@ makes a second thread, so the Files tab groups comments by thread id and lists s
 order. Each thread's row carries the anchor `#thread-<id>`; opening the page at that anchor scrolls to the thread,
 highlights it and expands it if resolved.
 
+A thread can cover several lines: `line` is the last one and `start_line` the first, with `0` for a single line. In the
+Files tab, `static/diff-line-ranges.js` picks a range by dragging from a line's gutter or Shift-clicking a second line;
+both ends must be on the same side of one hunk. The API checks only that `start_line` isn't after `line` and that the
+range is at most 500 lines.
+
 The server renders each thread and comment slot once, in the unified table. `static/diff-threads.js` moves those rows to
 the split table and back when the layout changes, matching a row's `data-line` to the diff row whose `data-lines` names
 it, so ids stay unique and a draft survives the switch.
@@ -444,14 +459,15 @@ thread renders as one line naming the resolver, with Show to expand it.
 The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
 merging.
 
-The Conversation tab of an open pull request ends its timeline with "N unresolved conversations"
-(`#unresolved-threads`): every open thread holding a published comment the viewer can see, oldest first, as `path:line`,
-an excerpt of its first comment, who wrote it and the reply count, with an Outdated pill where it applies. Each row
-links to `#thread-<id>` on the Files tab, and a viewer who may resolve the thread (starter, author, writer) gets
-**Resolve**, which posts the endpoint above and reloads. `view.UnresolvedThreads` builds the list from the same threads
-and comments as each review's thread list, so both follow the Files tab's visibility. Merged and closed pull requests
-show no entry. The excerpt takes two lines below `sm`, and **Show thread** expands every comment in place, with Applied
-on a suggestion already committed, so a thread can be read in full before it is resolved.
+The Conversation tab of an open pull request starts with "Unresolved conversations" (`#unresolved-threads`): every open
+thread holding a published comment the viewer can see, oldest first, as a card with its `path:line`, an Outdated pill
+where it applies, the commented line under up to three lines of context, and every comment, with Applied on a suggestion
+already committed. Up to three cards start open; with more, all start folded to an excerpt of the first comment. **View
+in files** links to `#thread-<id>` on the Files tab, a signed-in viewer can reply, and one who may resolve the thread
+(starter, author, writer) gets **Resolve**; both post the thread endpoints and reload. `CodeService.ThreadSnippets`
+reads the code from the thread's `anchor_blob`, so an Outdated thread shows the line it was written about.
+`view.UnresolvedThreads` builds the list from the same threads and comments as each review's thread list, so both follow
+the Files tab's visibility. Merged and closed pull requests don't show the section.
 
 Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
 the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
@@ -460,14 +476,15 @@ A thread follows its line across pushes. `anchor_blob` is the blob its line numb
 right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the
 Files tab loads an open pull request, for any viewer, `PullLineCommentService.Reanchor` compares each thread's
 `anchor_blob` with the diff's current blob for its path. A changed blob re-anchors the line through a line diff
-(`ReanchorLine`) and writes `line` and `anchor_blob`, or sets `outdated_at` when the line was changed or removed; a
-thread on a path no longer in the diff is outdated, and a migrated thread with an empty anchor takes the current blob
-without moving. Each write is conditional on the `anchor_blob` it read, so a slower request cannot undo a newer one.
-Outdated stays set even if a later push restores the line, and merged and closed pull requests are left alone. An
-Outdated thread, and one whose line is in no hunk, renders collapsed above its file's first hunk (with an "Outdated"
-pill for the former); one on a file no longer in the diff renders above the first file. All can still be replied to and
-resolved. Applying a suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is
-not the head's current blob for the path; reloading the Files tab re-anchors it.
+(`ReanchorLines`) and writes `line` and `anchor_blob`, or sets `outdated_at` when the line was changed or removed. A
+range moves whole: a change to any of its lines, or a line added between them, makes it Outdated. A thread on a path no
+longer in the diff is outdated, and a migrated thread with an empty anchor takes the current blob without moving. Each
+write is conditional on the `anchor_blob` it read, so a slower request cannot undo a newer one. Outdated stays set even
+if a later push restores the line, and merged and closed pull requests are left alone. An Outdated thread, and one whose
+line is in no hunk, renders collapsed above its file's first hunk (with an "Outdated" pill for the former); one on a
+file no longer in the diff renders above the first file. All can still be replied to and resolved. Applying a
+suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is not the head's
+current blob for the path; reloading the Files tab re-anchors it.
 
 ### Pending review
 
@@ -496,7 +513,7 @@ Comment is accepted. `DELETE …/reviews/pending` discards the review, its comme
 when there is nothing to discard). Deleting an account deletes its pending reviews and their comments before the ghost
 reassignment.
 
-While a pending review exists the Review changes button reads "Finish review" with the count on Files and Conversation,
+While a pending review exists the Review changes button reads "Finish review" with the count on Files and Overview,
 whatever the pull request's state.
 
 ## Viewed files
@@ -524,13 +541,14 @@ clicked direction so the button keeps that direction's `data-focus-key` and `foc
 
 ## Suggestions
 
-A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a
-right-side suggestion of an open PR. Applying commits to the head branch through `CodeService.ApplySuggestions` and
-records `applied_at`, `applied_sha` and `applied_by` on the comment (migration 119), so a second apply gets `409`.
+A `suggestion` fence in a line comment renders as a diff of the line, or the whole range, it replaces. Writers see Apply
+suggestion on a right-side suggestion of an open PR. Applying commits to the head branch through
+`CodeService.ApplySuggestions` and records `applied_at`, `applied_sha` and `applied_by` on the comment (migration 119),
+so a second apply gets `409`.
 
 "Add to batch" is client-side state. "Commit suggestions" posts the ids to `POST …/pulls/{n}/suggestions/apply`, which
 applies them in one commit, bottom-up per file so a replacement that changes the line count doesn't shift the next one.
-Two suggestions on one line fail the whole batch with `422`, and nothing changes.
+Two suggestions whose lines overlap fail the whole batch with `422`, and nothing changes.
 
 ## `#N` in Descriptions and Comments
 
@@ -623,7 +641,7 @@ When `is_draft = true`:
 - A yellow "Draft" badge appears next to the PR title
 - A yellow banner is shown: "This pull request is still a work in progress."
 - All merge strategy buttons are hidden
-- The review prompt and "Review changes" dialog are hidden
+- The "Review changes" button and dialog are hidden
 - The muted "Draft" merge box offers "Ready for review" (calls `PATCH` with `{"is_draft":"false"}`); the banner only
   explains
 - The "Close pull request" button stays in the merge box, the one place that closes a PR

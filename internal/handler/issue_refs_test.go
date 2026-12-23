@@ -71,7 +71,8 @@ func TestBodies_LinkIssueAndPullNumbers(t *testing.T) {
 			url.Values{"body": {body}, "path": {"a.txt"}, "line": {"1"}, "diff_side": {"right"}}, 1},
 		{"discussion reply added", http.MethodPost, apiBase + "/discussions/" + discussion + "/replies", form, 1},
 		{"issue page", http.MethodGet, repo.path + "/issues/2", nil, 3},
-		{"pull request page", http.MethodGet, repo.path + "/pulls/1", nil, 5},
+		{"pull request page", http.MethodGet, repo.path + "/pulls/1", nil, 1},
+		{"pull request conversation", http.MethodGet, repo.path + "/pulls/1/conversation", nil, 4},
 		{"discussion page", http.MethodGet, repo.path + "/discussions/" + discussion, nil, 2},
 	} {
 		rr := adminRequest(t, api, tc.method, tc.path, repo.owner.token, tc.form, "HX-Request", "true")
@@ -79,7 +80,7 @@ func TestBodies_LinkIssueAndPullNumbers(t *testing.T) {
 			t.Errorf("%s: %d bodies with every link, want %d (status %d)", tc.name, got, tc.want, rr.Code)
 		}
 	}
-	for _, path := range []string{"/issues/2", "/pulls/1", "/discussions/" + discussion} {
+	for _, path := range []string{"/issues/2", "/pulls/1", "/pulls/1/conversation", "/discussions/" + discussion} {
 		page := requestAPI(api, http.MethodGet, repo.path+path, reader.token).Body.String()
 		if !strings.Contains(page, forReader) || strings.Contains(page, link("issues", "3")) {
 			t.Errorf("%s: a reader must see #3 as plain text beside the links", path)

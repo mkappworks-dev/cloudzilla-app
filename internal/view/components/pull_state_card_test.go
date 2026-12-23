@@ -90,7 +90,7 @@ func TestMergeabilityBox_CapsConflictingPaths(t *testing.T) {
 func TestMergeabilityBox_DraftWithConflictsKeepsResolveSteps(t *testing.T) {
 	out := renderString(t, context.Background(), MergeabilityBox(conflictBox(1, true)))
 
-	for _, w := range []string{"Resolve the conflicts on your machine", "git merge origin/main", "Ready for review"} {
+	for _, w := range []string{"Resolve on your machine", "git merge origin/main", "Ready for review"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("missing %q in %s", w, out)
 		}

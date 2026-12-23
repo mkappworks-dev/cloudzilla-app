@@ -38,7 +38,7 @@ func TestCommentComposer_PlainFormPostLandsOnTheNewComment(t *testing.T) {
 
 	rr = e.do(t, metaReq{method: http.MethodPost, target: api + "/pulls/1/comments", token: e.writer.token, form: url.Values{"body": {"plain pull comment"}}})
 	wantStatus(t, rr, http.StatusSeeOther)
-	if loc := rr.Header().Get("Location"); loc != e.pagePath("/pulls/1#comment-%d", lastComment()) {
+	if loc := rr.Header().Get("Location"); loc != e.pagePath("/pulls/1/conversation#comment-%d", lastComment()) {
 		t.Errorf("pull form post redirects to %q", loc)
 	}
 

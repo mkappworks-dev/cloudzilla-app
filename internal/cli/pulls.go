@@ -44,6 +44,7 @@ type Review struct {
 type LineComment struct {
 	AuthorName string `json:"author_name"`
 	Path       string `json:"path"`
+	StartLine  int    `json:"start_line"`
 	Line       int    `json:"line"`
 	Body       string `json:"body"`
 

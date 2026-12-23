@@ -140,7 +140,7 @@
   -H "Authorization: Bearer $CZ_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"state":"success","context":"ci/build","description":"Build passed","target_url":"https://ci.example.com/runs/1"}' \
-  http://localhost:8080/api/repos/mkappworks/cloudzilla/statuses/&lt;sha&gt;</pre><button type="button" data-copy-source="status-command" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy the command" title="Copy the command"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div>
+  http://localhost:8080/api/repos/mkappworks/cloudzilla/statuses/&lt;sha&gt;</pre><button type="button" data-copy-source="status-command" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy the command" title="Copy the command"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div>
     </section>
 
     <section data-when="statuses" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit statuses">
@@ -150,10 +150,10 @@
     <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination" data-when="runs waiting no-runner statuses yaml-error dispatch">
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
       <span class="font-mono text-muted-foreground">Page 1</span>
-      <a href="#" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+      <a href="#" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
     </nav>
 
-    <div data-when="no-match" class="bg-background border border-border rounded-lg p-8 text-center">
+    <div data-when="no-match" class="bg-card border border-border rounded-lg p-8 text-center">
       <p class="text-muted-foreground">No runs match these filters.</p>
       <p class="text-sm text-muted-foreground mt-2">Workflow Release · branch main · status Failed</p>
     </div>
@@ -178,7 +178,7 @@ jobs:
     runs-on: docker
     steps:
       - name: Test
-        run: go test ./...</pre><button type="button" data-copy-source="workflow-example" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy the example workflow" title="Copy the example workflow"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div>
+        run: go test ./...</pre><button type="button" data-copy-source="workflow-example" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy the example workflow" title="Copy the example workflow"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div>
       <p class="mt-4 text-center text-sm text-muted-foreground">Statuses that external CI posts still show under the <a href="#" class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter. CI can be turned off in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>.</p>
     </section>
 

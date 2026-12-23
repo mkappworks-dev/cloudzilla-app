@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Badges and colours — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<div id="cz-header" data-anon></div>
+<script src="shell.js"></script>
+<main id="main-content" tabindex="-1" class="max-w-[1100px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Design system</p>
+  <h1 class="text-2xl font-semibold tracking-tight">Badges and colours</h1>
+  <p class="mt-1 max-w-2xl text-[13px] text-muted-foreground">One colour, one meaning, on every page. Pick the row by what the badge tells the reader, not by the word in it. See also <a class="underline underline-offset-2 hover:text-foreground" href="buttons.html">Buttons</a>.</p>
+
+  <section class="mt-8" aria-labelledby="b-colours">
+    <h2 id="b-colours" class="mb-3 text-sm font-semibold tracking-tight">What each colour means</h2>
+    <div id="tones" class="divide-y divide-border overflow-hidden rounded-md border border-border bg-card"></div>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-rules">
+    <h2 id="b-rules" class="mb-3 text-sm font-semibold tracking-tight">Rules</h2>
+    <ul class="grid gap-3 text-[13px] sm:grid-cols-2">
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">Solid is for what is new to you</p><p class="mt-1 text-muted-foreground">Only “new” and “changed” counts are solid. Everything else is a tint or an outline, so the solid ones stand out. The red count on the bell is the one exception.</p></li>
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">Red and amber ask for something</p><p class="mt-1 text-muted-foreground">Red has failed or blocks you. Amber needs a look. A setting, a type or a rule is neither, so it gets an outline.</p></li>
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">The word carries the meaning</p><p class="mt-1 text-muted-foreground">Colour only helps the eye. A badge without its text, such as a dot on a phone, needs a label for screen readers.</p></li>
+      <li class="rounded-md border border-border bg-card p-4"><p class="font-medium">Two sizes</p><p class="mt-1.5 flex items-center gap-2 text-muted-foreground"><span data-badge="neutral">Outdated</span> 22px, beside titles and in rows</p><p class="mt-1.5 flex items-center gap-2 text-muted-foreground"><span data-badge="neutral" data-small>Outdated</span> 18px, in tabs and comment headers</p></li>
+    </ul>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-look">
+    <h2 id="b-look" class="mb-3 text-sm font-semibold tracking-tight">Same word, different colour</h2>
+    <div class="overflow-x-auto rounded-md border border-border bg-card"><table class="w-full text-left text-[13px]"><tbody id="pairs" class="divide-y divide-border"></tbody></table></div>
+  </section>
+
+  <section class="mt-8" aria-labelledby="b-labels">
+    <h2 id="b-labels" class="mb-3 text-sm font-semibold tracking-tight">Outside this system</h2>
+    <div class="rounded-md border border-border bg-card p-4 text-[13px]"><p class="flex flex-wrap items-center gap-2"><span class="rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span><span class="rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">api</span></p><p class="mt-2 text-muted-foreground">Issue and pull request labels take the colour their repository picked, so it means whatever that team decided. Lines added and removed stay green and red.</p></div>
+  </section>
+</main>
+<script>
+(function () {
+  var DONE = 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]';
+  var TONE = {
+    success: 'bg-success/15 text-success border-success/30',
+    done: DONE,
+    destructive: 'bg-destructive/15 text-destructive border-destructive/30',
+    warning: 'bg-warning/15 text-warning border-warning/30',
+    changed: 'bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 border-transparent',
+    fresh: 'bg-primary/80 text-primary-foreground border-transparent',
+    neutral: 'bg-foreground/8 text-foreground/75 border-foreground/15',
+    outline: 'border-foreground/25 text-foreground',
+  };
+  var SIZE = 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium ';
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function badge(tone, text, small) { return '<span data-tone="' + tone + '" class="' + SIZE + (small ? 'h-[18px] px-1.5 text-[10px] ' : 'h-[22px] px-2 text-xs ') + TONE[tone] + '">' + esc(text) + '</span>'; }
+  function row(tones, small) { return tones.map(function (t) { return badge(t[0], t[1], small); }).join(' '); }
+
+  var MEANING = [
+    ['success', 'Green', 'Good, live or in effect', 'Nothing to do.', ['Open', 'Approved', 'Verified', 'Latest', 'Healthy', 'Online', 'Active', 'Applied', 'default'], [['pr', 'Pull request'], ['releases', 'Releases'], ['admin_mirrors', 'Mirrors']]],
+    ['done', 'Purple', 'Finished as planned', 'The work landed. A pull request closed without merging is red.', ['Merged', 'Closed · completed'], [['my_pulls', 'My pull requests'], ['issue_detail_closed', 'Closed issue']]],
+    ['destructive', 'Red', 'Failed, or blocks you', 'Something must change before this works.', ['Changes requested', 'Conflict', 'Failing', 'Expired', 'Revoked', 'Suspended', 'Overdue', 'P0'], [['pr_files', 'Files changed'], ['account_settings', 'Signing keys']]],
+    ['warning', 'Amber', 'Take a look', 'It works, but it needs care or an answer.', ['Pending', 'Unverified', 'Not on your account', 'Blocked push', 'Pre-release', 'P1'], [['commits', 'Commits'], ['releases', 'Releases']]],
+    ['changed', 'Blue, solid', 'Changed since you looked', 'Used for nothing else. The dot is the same thing where there is no room for words.', ['1 changed', 'Changed since you viewed'], [['pr_files', 'Files changed']]],
+    ['fresh', 'Black or white, solid', 'New to you', 'Comments you have not read.', ['4 new', 'New'], [['pr', 'Pull request']]],
+    ['neutral', 'Grey', 'Quiet: ended, paused or waiting', 'Not live right now, and that is fine.', ['Outdated', 'Draft', 'Archived', 'Locked', 'Offline', 'Disabled', 'Awaiting review', 'Syncing', 'P2'], [['pr', 'Pull request'], ['discussions', 'Discussions']]],
+    ['outline', 'Outline', 'A fact about it', 'A kind, a role, a setting or a rule. Never a state.', ['Public', 'Private', 'Template', 'Owner', 'Superadmin', 'Container', 'Read-only', 'Signed commits', 'prod', 'P3'], [['my_repositories', 'Repositories'], ['settings', 'Branch rules']]],
+  ];
+  document.getElementById('tones').innerHTML = MEANING.map(function (m) {
+    return '<div class="grid gap-x-6 gap-y-2 p-4 md:grid-cols-[14rem_1fr]"><div><p class="text-[13px] font-medium">' + m[2] + '</p><p class="text-xs text-muted-foreground">' + m[1] + '</p></div>' +
+      '<div><p class="flex flex-wrap gap-1.5">' + m[4].map(function (w) { return badge(m[0], w); }).join('') + '</p><p class="mt-2 text-[13px] text-muted-foreground">' + m[3] + ' <span class="whitespace-nowrap">See ' + m[5].map(function (l) { return '<a class="underline underline-offset-2 hover:text-foreground" href="' + l[0] + '.html">' + l[1] + '</a>'; }).join(', ') + '.</span></p></div></div>';
+  }).join('');
+
+  document.getElementById('pairs').innerHTML = [
+    [[['success', 'Open'], ['destructive', 'Open']], 'An open pull request is healthy. An open secret alert is a leak nobody has dealt with.'],
+    [[['destructive', 'Closed'], ['done', 'Closed · completed'], ['neutral', 'Closed']], 'A pull request turned down, an issue finished, and a project put away.'],
+    [[['destructive', 'Revoked'], ['neutral', 'Closed · revoked']], 'A revoked key no longer works. On a secret alert, revoking the secret was the fix.'],
+  ].map(function (p) { return '<tr><td class="px-4 py-3"><span class="flex flex-wrap gap-1.5">' + row(p[0]) + '</span></td><td class="min-w-64 px-4 py-3 text-muted-foreground">' + p[1] + '</td></tr>'; }).join('');
+
+  document.querySelectorAll('[data-badge]').forEach(function (el) { el.outerHTML = badge(el.dataset.badge, el.textContent, 'small' in el.dataset); });
+})();
+</script>
+</body>
+</html>

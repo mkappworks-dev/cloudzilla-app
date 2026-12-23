@@ -33,13 +33,13 @@
           <span id="title-text">Should we drop Go 1.22 support in the next minor release?</span>
           <span class="text-muted-foreground font-normal font-mono">#31</span>
         </h1>
-        <button type="button" id="edit-title-btn" class="shrink-0 inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input text-muted-foreground hover:bg-muted hover:text-foreground">Edit</button>
+        <button type="button" id="edit-title-btn" class="shrink-0 inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-input bg-card text-foreground hover:bg-muted hover:text-foreground">Edit</button>
        </div>
       </div>
       <div id="title-edit" hidden>
        <div class="flex items-center gap-2">
         <input id="dd-title-input" type="text" value="Should we drop Go 1.22 support in the next minor release?" class="flex-1 min-w-0 h-9 rounded-md border border-input bg-field px-3 text-sm"/>
-        <button type="button" id="title-save" class="inline-flex items-center h-9 px-4 text-[13px] rounded-md font-medium bg-foreground text-background">Save</button>
+        <button type="button" id="title-save" class="inline-flex items-center h-9 px-4 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
         <button type="button" id="title-cancel" class="inline-flex items-center h-9 px-3 text-[13px] rounded-md text-muted-foreground hover:underline">Cancel</button>
        </div>
       </div>
@@ -53,18 +53,18 @@
       <span class="opacity-50 mx-1" aria-hidden="true">·</span>
       <span id="hdr-cat" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">General</span>
       <span id="hdr-labels" class="contents"><span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4ade8038;--label-border:#4ade808c;--label-fg:#21643a;--label-dark-fg:#4ade80">tooling</span></span>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Locked</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Locked</span>
     </div>
   </section>
   <div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5">
     <div class="space-y-5 min-w-0 lg:col-start-1 lg:row-start-1">
       <article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
-        <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap text-[12.5px]">
+        <header class="px-4 py-2.5 border-b border-border flex items-center gap-2 flex-wrap text-[12.5px]">
           <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="kiyo">K</span>
           <strong class="text-foreground">kiyo</strong>
           <span class="text-muted-foreground">started the discussion</span>
           <time class="text-muted-foreground">May 9, 2026</time>
-          <button type="button" id="edit-desc-btn" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
+          <button type="button" id="edit-desc-btn" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input bg-card hover:bg-accent text-[12px] text-foreground">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             Edit
           </button>
@@ -75,14 +75,14 @@
             <p>Dropping 1.22 lets us use the new <code>slices</code> / <code>maps</code> stdlib helpers directly and remove the <code>golang.org/x/exp</code> shim. Any reason to keep 1.22 around for the next minor?</p>
           </div>
           <form id="desc-editor" hidden>
-            <div class="rounded-md border border-border overflow-hidden">
+            <div class="rounded-md border border-border overflow-hidden bg-card">
               <div data-markdown-editor data-rows="12" data-placeholder="Edit the description…"><textarea>Go 1.23 has been our minimum since the transport rewrite, but `go.mod` still lists 1.22 as the floor for the CLI package.
 
 Dropping 1.22 lets us use the new `slices` / `maps` stdlib helpers directly and remove the `golang.org/x/exp` shim. Any reason to keep 1.22 around for the next minor?</textarea></div>
             </div>
             <div class="flex justify-end gap-2 mt-2">
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Cancel</button>
-              <button type="submit" id="desc-save" class="h-8 px-3 text-[13px] rounded-md font-medium bg-foreground text-background">Save</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Cancel</button>
+              <button type="submit" id="desc-save" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
             </div>
           </form>
         </div>
@@ -91,7 +91,7 @@ Dropping 1.22 lets us use the new `slices` / `maps` stdlib helpers directly and 
             <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">👍 <span class="text-xs font-medium">3</span></button>
             <details class="relative">
               <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-              <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+              <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                 <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                 <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                 <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>
@@ -228,7 +228,7 @@ Dropping 1.22 lets us use the new `slices` / `maps` stdlib helpers directly and 
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">👍 <span class="text-xs font-medium">2</span></button>
               <details class="relative">
                 <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-                <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+                <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>
@@ -259,7 +259,7 @@ Dropping 1.22 lets us use the new `slices` / `maps` stdlib helpers directly and 
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-primary/10 border-primary ring-1 ring-primary text-foreground">🎉 <span class="text-xs font-medium">2</span></button>
               <details class="relative">
                 <summary title="Add reaction" class="list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>React</summary>
-                <div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
+                <div class="absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👍</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">👎</button>
                   <button type="button" class="text-lg hover:scale-125 transition-transform leading-none">😄</button>

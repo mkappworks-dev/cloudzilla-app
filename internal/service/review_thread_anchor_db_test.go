@@ -62,7 +62,7 @@ func (f anchorFixture) reload() model.PullReviewThread {
 
 func (f anchorFixture) start(path, side string, line int) {
 	f.t.Helper()
-	if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, path, side, line, "note"); err != nil {
+	if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, path, side, 0, line, "note"); err != nil {
 		f.t.Fatal(err)
 	}
 }
@@ -183,5 +183,44 @@ func TestCheckApplicable_RefusesAnOutdatedOrStaleThread(t *testing.T) {
 	testutil.Exec(t, db, `UPDATE pull_review_threads SET outdated_at = NOW() WHERE id = $1`, thread.ID)
 	if err := check(); err != service.ErrThreadOutdated {
 		t.Errorf("an outdated thread, err = %v, want ErrThreadOutdated", err)
+	}
+}
+
+func TestThreadSnippets_AnOutdatedThreadKeepsTheCodeItWasWrittenAbout(t *testing.T) {
+	f := newAnchorFixture(t, testutil.OpenTestDB(t))
+	f.commit("feature", "f.txt", "1\n2\n3\n4\n5\n6\n")
+	f.start("f.txt", "right", 5)
+	f.commit("feature", "f.txt", "1\n2\n3\n4\nFIVE\n6\n")
+	thread := f.reload()
+	if thread.OutdatedAt == nil {
+		t.Fatal("the thread must be Outdated")
+	}
+
+	unreadable := model.PullReviewThread{ID: 999, Path: "f.txt", Line: 1, AnchorBlob: "0123456789012345678901234567890123456789"}
+	unanchored := model.PullReviewThread{ID: 998, Path: "f.txt", DiffSide: "right", Line: 1}
+	got := f.code.ThreadSnippets(context.Background(), f.owner, f.repo, f.pr, []model.PullReviewThread{thread, unreadable, unanchored})
+	var text string
+	for _, l := range got[thread.ID] {
+		text += l.Text
+	}
+	if text != "2345" || len(got) != 2 || len(got[998]) != 1 {
+		t.Errorf("snippets = %+v, want lines 2 to 5 as written, line 1 for the unanchored thread and nothing for the unreadable blob", got)
+	}
+}
+
+func TestReanchor_ARangeKeepsItsLengthWhenItMoves(t *testing.T) {
+	f := newAnchorFixture(t, testutil.OpenTestDB(t))
+	f.commit("feature", "f.txt", "one\ntwo\nthree\nfour\n")
+	if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, "f.txt", "right", 2, 3, "note"); err != nil {
+		t.Fatal(err)
+	}
+	f.commit("feature", "f.txt", "new\none\ntwo\nthree\nfour\n")
+	thread := f.reload()
+	if thread.StartLine != 3 || thread.Line != 4 || thread.OutdatedAt != nil {
+		t.Errorf("thread = lines %d-%d, outdated %v; want 3-4, current", thread.StartLine, thread.Line, thread.OutdatedAt)
+	}
+	got := f.code.ThreadSnippets(context.Background(), f.owner, f.repo, f.pr, []model.PullReviewThread{thread})[thread.ID]
+	if len(got) != 2 || got[0].Num != 3 || got[1].Text != "three" {
+		t.Errorf("snippet = %+v, want lines 3 and 4 alone", got)
 	}
 }

@@ -616,7 +616,7 @@ func (s *WebhookService) ReviewPayload(repo model.Repository, pr model.PullReque
 	published := make([]map[string]any, 0, len(comments))
 	for _, c := range comments {
 		published = append(published, map[string]any{
-			"id": c.ID, "thread_id": c.ThreadID, "path": c.Path, "side": c.DiffSide, "line": c.Line, "body": c.Body,
+			"id": c.ID, "thread_id": c.ThreadID, "path": c.Path, "side": c.DiffSide, "start_line": c.FirstLine(), "line": c.Line, "body": c.Body,
 		})
 	}
 	payload := s.PullPayload("submitted", repo, pr)

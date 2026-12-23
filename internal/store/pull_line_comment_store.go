@@ -15,7 +15,7 @@ func NewPullLineCommentStore(db *sql.DB) *PullLineCommentStore {
 	return &PullLineCommentStore{db: db}
 }
 
-const lineCommentColumns = `c.id, c.pull_id, c.repo_id, c.author_id, c.author_name, c.thread_id, t.path, t.diff_side, t.line,
+const lineCommentColumns = `c.id, c.pull_id, c.repo_id, c.author_id, c.author_name, c.thread_id, t.path, t.diff_side, t.start_line, t.line,
 	c.body, c.is_suggestion, c.suggestion_body, c.applied_at, c.applied_sha, c.applied_by, c.pending_review_id, c.review_id, c.created_at, c.updated_at`
 
 const lineCommentFrom = ` FROM pull_line_comments c JOIN pull_review_threads t ON t.id = c.thread_id`
@@ -28,7 +28,7 @@ func visibleComment(placeholder string) string {
 
 func scanLineComment(row rowScanner, c *model.PullLineComment) error {
 	return row.Scan(
-		&c.ID, &c.PullID, &c.RepoID, &c.AuthorID, &c.AuthorName, &c.ThreadID, &c.Path, &c.DiffSide, &c.Line,
+		&c.ID, &c.PullID, &c.RepoID, &c.AuthorID, &c.AuthorName, &c.ThreadID, &c.Path, &c.DiffSide, &c.StartLine, &c.Line,
 		&c.Body, &c.IsSuggestion, &c.SuggestionBody, &c.AppliedAt, &c.AppliedSHA, &c.AppliedBy, &c.PendingReviewID, &c.ReviewID, &c.CreatedAt, &c.UpdatedAt,
 	)
 }
@@ -41,9 +41,9 @@ func (s *PullLineCommentStore) Create(ctx context.Context, c *model.PullLineComm
 	defer func() { _ = tx.Rollback() }()
 	if c.ThreadID == 0 {
 		err := tx.QueryRowContext(ctx,
-			`INSERT INTO pull_review_threads (pull_id, repo_id, path, diff_side, line, anchor_blob, started_by_id, started_by_name)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-			c.PullID, c.RepoID, c.Path, c.DiffSide, c.Line, c.AnchorBlob, c.AuthorID, c.AuthorName,
+			`INSERT INTO pull_review_threads (pull_id, repo_id, path, diff_side, start_line, line, anchor_blob, started_by_id, started_by_name)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+			c.PullID, c.RepoID, c.Path, c.DiffSide, c.StartLine, c.Line, c.AnchorBlob, c.AuthorID, c.AuthorName,
 		).Scan(&c.ThreadID)
 		if err != nil {
 			return fmt.Errorf("pull review thread create: %w", err)

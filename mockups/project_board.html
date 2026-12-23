@@ -38,7 +38,7 @@
                 <input id="card-title-edit" type="text" maxlength="256" autocomplete="off" class="h-9 w-full rounded-md border border-input bg-field px-2.5 text-[15px] font-semibold focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-70"/>
                 <div class="flex items-center gap-2">
                   <button type="button" id="title-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Save</button>
-                  <button type="button" id="title-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>
+                  <button type="button" id="title-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>
                 </div>
               </div>
             </div>
@@ -73,7 +73,7 @@
                   </fieldset>
                   <div id="desc-actions" class="flex items-center gap-2">
                     <button type="button" id="desc-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Save</button>
-                    <button type="button" id="desc-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>
+                    <button type="button" id="desc-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>
                   </div>
                 </div>
               </div>
@@ -123,16 +123,16 @@
         <div class="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4">
           <div id="card-actions" class="flex w-full flex-wrap items-center gap-2">
             <p id="card-save-summary" class="mr-auto min-w-0 text-xs text-muted-foreground max-sm:basis-full"></p>
-            <button type="button" id="card-convert" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Convert to issue</button>
-            <button type="button" id="card-delete" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete</button>
+            <button type="button" id="card-convert" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Convert to issue</button>
+            <button type="button" id="card-delete" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button>
             <div id="create-actions" class="ml-auto flex items-center gap-2">
-              <button type="button" id="create-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+              <button type="button" id="create-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
               <button type="submit" id="create-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground">Create card</button>
             </div>
           </div>
           <div id="card-confirm" hidden class="flex w-full flex-wrap items-center justify-end gap-x-2 gap-y-3" role="group" aria-labelledby="card-confirm-text">
             <p id="card-confirm-text" class="basis-full text-[13px] font-medium"></p>
-            <button type="button" id="confirm-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+            <button type="button" id="confirm-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
             <button type="button" id="confirm-ok" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm"></button>
           </div>
         </div>
@@ -154,7 +154,7 @@
           </div>
         </div>
         <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-          <button type="button" id="add-column-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+          <button type="button" id="add-column-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
           <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add column</button>
         </div>
       </form>
@@ -178,7 +178,7 @@
           </div>
         </div>
         <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-          <button type="button" id="edit-project-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+          <button type="button" id="edit-project-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
           <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
         </div>
       </form>
@@ -195,13 +195,13 @@
         </p>
         <div class="flex items-center gap-2">
           <h1 id="project-title" class="text-2xl font-semibold tracking-tight">Roadmap Q2</h1>
-          <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Closed</span>
+          <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Closed</span>
         </div>
         <p id="project-desc" class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
         <p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown on the card.</p>
       </div>
       <div class="relative shrink-0" data-dropdown>
-            <button type="button" aria-label="Actions for project Roadmap Q2" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-9 w-9 place-items-center rounded-md border border-input text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+            <button type="button" aria-label="Actions for project Roadmap Q2" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-9 w-9 place-items-center rounded-md border border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
             <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" id="project-edit" data-name="Roadmap Q2" data-desc="Phase 16–17 work — performance, search, and the new SSO settings UI." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" id="toggle-closed" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Close project</span></button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" id="project-delete" data-name="Roadmap Q2" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
           </div>
     </section>
@@ -281,7 +281,7 @@
   }
   function linkState(card) {
     var s = card.state;
-    var cls = s === 'open' ? 'text-success' : s === 'merged' ? 'text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]' : 'text-destructive';
+    var cls = s === 'open' ? 'text-success' : s === 'merged' || (s === 'closed' && card.kind !== 'pull') ? 'text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]' : 'text-destructive';
     var text = s === 'closed' && card.kind !== 'pull' ? 'Closed · completed' : s.charAt(0).toUpperCase() + s.slice(1);
     return '<span class="font-medium ' + cls + '">' + text + '</span>';
   }
@@ -341,7 +341,7 @@
       '<div hidden data-col-panel class="absolute right-0 top-full z-20 mt-1 w-56 rounded-md border border-border bg-popover p-1 shadow-md">' +
       '<div data-col-ask role="menu"><button type="button" role="menuitem" data-col-delete class="w-full rounded px-2 py-1.5 text-left text-[13px] text-destructive hover:bg-muted">Delete column</button></div>' +
       '<div hidden data-col-confirm role="group" class="flex flex-col gap-2 p-2"><p class="text-[13px] font-medium">' + delPrompt(col.cards.length) + '</p>' +
-      '<div class="flex justify-end gap-2"><button type="button" data-col-cancel class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>' +
+      '<div class="flex justify-end gap-2"><button type="button" data-col-cancel class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>' +
       '<button type="button" data-col-remove class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Delete column</button></div></div>' +
       '</div></div></header>' +
       '<ul class="space-y-2 px-2 pb-2 min-h-2" data-cards>' + (col.cards.filter(matches).map(cardHTML).join('') || (filtering() && col.cards.length ? '<li class="px-1 py-2 text-[12px] text-muted-foreground">No matching cards</li>' : '')) + '</ul>' +

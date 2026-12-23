@@ -31,7 +31,7 @@ func TestPagePullDetail_ForkSuggestionQuotesTheForksLine(t *testing.T) {
 	}
 	testutil.InsertLineComment(t, db, pullID, f.id, f.owner.id, f.owner.name, "x.txt", "right", 1, "try this", "y")
 
-	page := requestAPI(api, http.MethodGet, f.path+"/pulls/1", f.owner.token).Body.String()
+	page := requestAPI(api, http.MethodGet, f.path+"/pulls/1/conversation", f.owner.token).Body.String()
 
 	assertContains(t, page, "Suggested change")
 	assertContains(t, page, ">-x</td>")

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="scroll-pt-16 dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,7 +16,7 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div>
-    <section class="mb-3 border-b border-border pb-3" aria-labelledby="pull-title">
+    <section class="mb-4" aria-labelledby="pull-title">
       <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
         <span aria-hidden="true">·</span>
@@ -30,9 +30,9 @@
           <span class="text-muted-foreground font-normal" aria-label="Pull request number 341">#341</span>
         </h1>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="edit-pr-btn" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Edit</button>
+          <button type="button" id="edit-pr-btn" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent">Edit</button>
           <div class="relative inline-block" data-dropdown>
-            <button type="button" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5" aria-haspopup="menu" aria-expanded="false">
+            <button type="button" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center gap-1.5" aria-haspopup="menu" aria-expanded="false">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
               Code
               <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -40,7 +40,7 @@
             <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
               <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
               <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
-git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="checkout-commands" class="js-only h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
+git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="checkout-commands" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
               <div role="separator" class="my-1 h-px bg-border"></div>
               <a href="tree.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap">Browse branch code</a>
             </div>
@@ -49,7 +49,6 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span data-av="open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
-        <a href="actions_run.html?state=success" class="sm:order-last inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run"><span aria-hidden="true" data-status="success" data-size="15"></span>CI passed</a>
         <span data-av="unavailable" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
         <p data-av="unavailable" hidden class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@malith</a>
@@ -68,106 +67,54 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
           <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">daisy/oauth-scopes</span>
         </p>
       </div>
-      <nav aria-label="Stack" class="mt-3 flex flex-wrap items-center gap-1.5 text-[12px]"><span class="mr-1 inline-flex items-center gap-1.5 text-muted-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg> Stack</span> <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm">main</span> <span class="inline-flex min-w-0 max-w-full items-center gap-1.5"><span class="text-muted-foreground" aria-hidden="true">←</span> <a href="#" class="inline-flex min-w-0 items-center gap-1 h-[22px] px-2 rounded-full border border-success/30 bg-success/10 text-success hover:bg-success/15"><span class="font-mono">#340</span> <span class="truncate max-w-[16rem]">Scopes table and model</span> </a></span><span class="inline-flex min-w-0 max-w-full items-center gap-1.5"><span class="text-muted-foreground" aria-hidden="true">←</span> <span aria-current="page" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border border-foreground/40 bg-accent text-foreground font-medium"><span class="font-mono">#341</span> This pull request</span></span><span class="inline-flex min-w-0 max-w-full items-center gap-1.5"><span class="text-muted-foreground" aria-hidden="true">←</span> <a href="#" class="inline-flex min-w-0 items-center gap-1 h-[22px] px-2 rounded-full border border-transparent bg-muted text-muted-foreground hover:text-foreground"><span class="font-mono">#342</span> <span class="truncate max-w-[16rem]">Scope badges in token list</span> <span class="shrink-0">· draft</span></a></span></nav>
-      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
-        <a href="pr.html#merge=conflicts" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>Conflicts with main</a>
-        <a href="pr.html#merge=changes" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>ada-silva requested changes</a>
-        <a href="pr.html#merge=needs" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>1 of 2 approvals</a>
-        <a href="pr_checks.html" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>1 failing check</a>
+      <div data-pull-header="saved" class="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <a href="actions_run.html?state=success" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run"><span aria-hidden="true" data-status="success" data-size="15"></span>CI passed</a>
       </div>
     </section>
-    <nav class="border-b border-border mb-6 py-1.5 flex flex-wrap items-center gap-1 text-sm" aria-label="Pull request views">
-      <a href="pr.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
+    <div class="sticky top-0 z-30 -mx-6 mb-4 sm:-mt-2 flex items-center justify-between gap-3 max-sm:gap-1.5 bg-background px-6 py-2">
+    <div class="min-w-0 rounded-lg border border-border bg-card p-1 max-sm:flex-1 max-sm:p-0.5">
+    <nav data-scroll-strip aria-label="Pull request views" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-sm max-sm:justify-between max-sm:gap-0 max-sm:text-[12.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <a href="pr.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
+        <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 8.5h9M7.5 12.5h9M7.5 16.5h5"></path></svg>
+        Overview
+      </a>
+      <a href="pr.html#tab=conversation" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
+        <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
         Conversation
-        <span class="font-mono text-xs text-muted-foreground">6</span>
+        <span class="font-mono text-xs text-muted-foreground max-sm:hidden">6</span>
+        <span class="inline-flex items-center h-[18px] px-1.5 rounded-full bg-primary/80 text-primary-foreground text-xs font-medium max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:size-1.5 max-sm:p-0"><span class="max-sm:sr-only">4 new</span></span>
       </a>
-      <a href="pr_commits.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="6" r="3"></circle><circle cx="12" cy="18" r="3"></circle><path d="M12 9v6"></path></svg>
+      <a href="pr_commits.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
+        <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"></circle><path d="M1.5 12h6M16.5 12h6"></path></svg>
         Commits
-        <span class="font-mono text-xs text-muted-foreground">3</span>
+        <span class="font-mono text-xs text-muted-foreground max-sm:hidden">3</span>
       </a>
-      <a href="pr_checks.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M9 12h6M15 6L9 10M15 18l-6-4"></path></svg>
+      <a href="pr_checks.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground">
+        <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 6.5l2.5 2.5L9.5 4M2.5 17l2.5 2.5L9.5 14.5M14 6.5h8M14 17h8"></path></svg>
         Checks
-        <span class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-success/10 text-success">✓ 6</span>
+        <span class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-success/10 text-success max-sm:hidden">✓ 6</span>
       </a>
-      <a href="pr_files.html" class="px-3 py-1.5 rounded-md bg-accent text-foreground font-medium inline-flex items-center gap-2 whitespace-nowrap" aria-current="page">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-        Files changed
-        <span data-av="open" class="font-mono text-xs text-muted-foreground">4</span>
-        <span data-av="open" class="font-mono text-xs font-medium text-success">+41</span>
-        <span data-av="open" class="font-mono text-xs font-medium text-destructive">−5</span>
+      <a href="pr_files.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground" aria-current="page">
+        <svg class="max-xl:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+        <span>Files<span class="max-sm:sr-only"> changed</span></span>
+        <span data-av="open" data-files="total" class="font-mono text-xs text-muted-foreground max-sm:hidden">4</span>
+        <span data-av="open" data-files="add" class="font-mono text-xs font-medium text-success max-xl:hidden">+41</span>
+        <span data-av="open" data-files="del" class="font-mono text-xs font-medium text-destructive max-xl:hidden">−5</span>
+        <span data-review-changed class="inline-flex items-center h-[18px] px-1.5 rounded-full text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 max-sm:absolute max-sm:right-0 max-sm:top-1 max-sm:size-1.5 max-sm:p-0 "><span class="max-sm:sr-only" data-files="changed">1 changed</span></span>
       </a>
     </nav>
-    <div data-av="unavailable" hidden class="bg-background border border-border rounded-lg p-8 text-center">
+    </div>
+    </div>
+    <div data-av="unavailable" hidden class="bg-card border border-border rounded-lg p-8 text-center">
       <p class="text-muted-foreground">Diff unavailable after merge. This pull request merged before its changes were recorded, and its branches no longer show them.</p>
     </div>
-    <section data-av="open" class="mb-4 max-sm:mb-3 flex items-center justify-between gap-3 max-sm:gap-y-2 flex-wrap" aria-label="Diff summary">
-      <div class="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-        <span><strong class="text-foreground">4</strong> changed files</span>
-        <span aria-hidden="true" class="opacity-50">·</span>
-        <span class="font-mono text-success">+41</span>
-        <span class="font-mono text-destructive">−5</span>
-        <span id="unresolved-sep" aria-hidden="true" class="opacity-50">·</span>
-        <span id="unresolved-summary"><strong id="unresolved-total" class="text-foreground">1</strong> unresolved</span>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
-          <button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-            Unified
-          </button>
-          <button type="button" id="diff-view-split" data-view="split" aria-pressed="false" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
-            Split
-          </button>
-        </div>
-        <button type="button" id="diff-ws-toggle" aria-pressed="false" class="max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-          Hide whitespace
-        </button>
-        <button type="button" id="diff-wrap-toggle" aria-pressed="false" class="max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
-          Wrap lines
-        </button>
-        <button type="button" id="diff-single-file" data-state="off" aria-pressed="false" class="max-sm:hidden h-8 px-3 rounded-md border border-input hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-          Single file
-        </button>
-        <button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
-          Files
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-        </button>
-        <div class="sm:hidden">
-          <div class="relative inline-block" data-menu>
-            <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">View<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
-            <div role="menu" hidden class="absolute left-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-ws-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Hide whitespace<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-wrap-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Wrap lines<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-single-file" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Single file<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
-            </div>
-          </div>
-        </div>
-        <button type="button" id="commit-suggestions" data-when="batched" data-needs-write hidden class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
-          Commit suggestions
-          <span class="font-mono text-xs text-muted-foreground">1</span>
-        </button>
-        <button type="button" data-needs-write onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
-          <span data-review-label>Review changes</span>
-          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-        </button>
-      </div>
-    </section>
-    <dialog id="review-dialog" aria-labelledby="review-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs">
-      <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <dialog id="review-dialog" aria-labelledby="review-dialog-title" class="w-[30rem]">
+      <div class="sticky top-0 z-10 bg-card flex flex-col gap-1 px-4 py-3 border-b border-border">
         <h2 id="review-dialog-title" class="text-base font-semibold leading-tight" data-review-title>Review changes</h2>
         <p class="text-[13px] text-muted-foreground leading-snug"><span data-desc="none">Add a summary and choose a verdict for <strong class="text-foreground">#341</strong>.</span><span data-desc="some" hidden>Your <strong class="text-foreground"><span data-pending-n>0</span> pending <span data-pending-noun>comments</span></strong> <span data-pending-be>are</span> published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
       </div>
       <form id="review-form" onsubmit="document.getElementById('review-dialog').close(); czToast('Review submitted'); return false">
-        <div class="p-5 text-sm">
+        <div class="p-4 text-sm">
           <div data-markdown-editor data-compact data-rows="4" data-id="review-body" data-placeholder="Leave a summary — Markdown supported" data-attrs='aria-describedby="review-body-hint"'></div>
           <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
             <span data-hint="commented"><span data-pn="none"><span data-rule>A Comment review needs a summary.</span><span data-fix hidden>Add a summary to submit a Comment review.</span></span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
@@ -199,23 +146,85 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
           </div>
         </div>
       </form>
-      <div class="sticky bottom-0 z-10 bg-popover flex flex-wrap items-center justify-end gap-2 p-5 border-t border-border">
+      <div class="sticky bottom-0 z-10 bg-card flex flex-wrap items-center justify-end gap-2 px-4 py-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border">
         <button type="button" data-discard hidden aria-label="Discard pending review" class="min-h-9 mr-auto whitespace-nowrap text-[13px] text-destructive hover:underline"><span class="sm:hidden">Discard…</span><span class="hidden sm:inline">Discard pending review…</span></button>
         <form method="dialog" class="contents">
-          <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+          <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
         </form>
         <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Submit review</button>
       </div>
     </dialog>
-    <div id="diff-root" data-av="open" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4 max-sm:gap-3">
-      <aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
-        <div class="flex items-center justify-between gap-2 px-1">
-          <p class="max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider">Changed files</p>
-          <button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground">
-            <svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            Changed files
+    <div id="diff-root" data-av="open" data-view="split" class="grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
+    <section data-av="open" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:col-start-2" aria-label="Diff view and review">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden bg-card" role="group" aria-label="Diff layout">
+          <button type="button" id="diff-view-unified" data-view="unified" aria-pressed="false" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            Unified
           </button>
-          <div class="inline-flex items-center border border-border rounded-sm overflow-hidden" role="group" aria-label="File list layout">
+          <button type="button" id="diff-view-split" data-view="split" aria-pressed="true" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
+            Split
+          </button>
+        </div>
+        <button type="button" id="diff-ws-toggle" aria-pressed="false" class="max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          Hide whitespace
+        </button>
+        <button type="button" id="diff-wrap-toggle" aria-pressed="false" class="max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
+          Wrap lines
+        </button>
+        <button type="button" id="diff-single-file" data-state="on" aria-pressed="true" class="max-xl:hidden h-8 px-3 rounded-md border border-input bg-card hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          Single file
+        </button>
+        <button type="button" id="diff-comments-toggle" aria-pressed="false" class="max-xl:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+          Fold comments
+        </button>
+        <button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
+          Files
+          <span data-review-changed class="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400"><span class="sr-only">, some changed since your review</span></span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+        </button>
+        <div class="xl:hidden">
+          <div class="relative inline-block" data-menu>
+            <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">View<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
+            <div role="menu" hidden class="absolute left-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
+            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-ws-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Hide whitespace<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-wrap-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Wrap lines<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-single-file" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Single file<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt="diff-comments-toggle" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Fold comments<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="unresolved-summary" class="inline-flex h-8 items-center rounded-md border border-input bg-card text-[12.5px] text-muted-foreground"><button type="button" data-step="1" id="unresolved-next" class="h-full rounded-[inherit] px-2.5 tabular-nums hover:bg-accent hover:text-foreground"><strong id="unresolved-total" class="font-medium text-foreground">1</strong><span id="unresolved-word"> unresolved</span><span class="sr-only">, go to the next one</span></button><span id="unresolved-arrows" class="inline-flex self-stretch border-l border-border"><button type="button" data-step="-1" aria-label="Previous unresolved conversation" class="inline-grid h-full w-7 place-items-center hover:bg-accent hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button><button type="button" data-step="1" aria-label="Next unresolved conversation" class="inline-grid h-full w-7 place-items-center border-l border-border hover:bg-accent hover:text-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button></span></span>
+        <button type="button" id="commit-suggestions" data-when="batched" data-needs-write hidden class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+          Commit suggestions
+          <span class="font-mono text-xs text-muted-foreground">1</span>
+        </button>
+        <button type="button" data-needs-write data-review-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
+          <span data-review-label>Review changes</span>
+          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+        </button>
+      </div>
+    </section>
+      <aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-[62px] lg:col-start-1 lg:row-start-1 lg:row-span-2 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex min-w-0 items-center gap-1">
+            <button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" aria-label="Files and comments" class="lg:hidden h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:text-foreground">
+              <svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div role="tablist" aria-label="Side panel" class="-ml-1 flex gap-0.5">
+              <button type="button" role="tab" id="outline-tab-files" aria-controls="outline-files" aria-selected="true" class="h-7 px-2 inline-flex items-center gap-1.5 rounded-sm text-[12.5px] text-muted-foreground hover:text-foreground aria-selected:bg-accent aria-selected:font-medium aria-selected:text-foreground">Files <span data-files="total" class="font-mono text-xs"></span></button>
+              <button type="button" role="tab" id="outline-tab-comments" aria-controls="outline-comments" aria-selected="false" class="h-7 px-2 inline-flex items-center gap-1.5 rounded-sm text-[12.5px] text-muted-foreground hover:text-foreground aria-selected:bg-accent aria-selected:font-medium aria-selected:text-foreground">Comments <span data-comment-total class="font-mono text-xs"></span></button>
+            </div>
+          </div>
+          <div id="diff-files-layout" class="inline-flex items-center border border-border rounded-sm overflow-hidden bg-card" role="group" aria-label="File list layout">
             <button type="button" id="diff-files-list-btn" aria-pressed="true" title="List view" aria-label="List view" class="h-6 w-6 inline-grid place-items-center hover:bg-accent text-muted-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
             </button>
@@ -224,137 +233,38 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             </button>
           </div>
         </div>
-        <div id="diff-files-body" class="max-lg:hidden mt-2">
-        <div class="px-1 mb-2">
-          <p id="diff-viewed-count" class="font-mono text-xs text-muted-foreground mb-1">1 / 4 viewed</p>
-          <div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1"><div id="diff-viewed-bar" class="h-full bg-success" style="width: 25%"></div></div>
+        <div id="diff-files-body" class="max-lg:hidden mt-3">
+        <div id="outline-comments" role="tabpanel" aria-labelledby="outline-tab-comments" hidden class="flex flex-col gap-3"></div>
+        <div id="outline-files" role="tabpanel" aria-labelledby="outline-tab-files">
+        <div class="mb-3 px-1">
+          <div class="mb-1.5 flex items-center justify-between gap-2 text-xs"><p id="diff-viewed-count" class="text-muted-foreground"></p><p class="font-mono"><span data-files="add" class="text-success"></span> <span data-files="del" class="text-destructive"></span></p></div>
+          <div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1"><div id="diff-viewed-bar" class="h-full bg-success"></div></div>
         </div>
-        <ul id="diff-files-list" class="text-[12.5px] space-y-0.5">
-          <li>
-            <a href="#diff-0" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">docs/api-reference.md</span>
-              <span class="font-mono text-xs text-success">+9</span>
-              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs" aria-label="1 unresolved threads">1</span>
-            </a>
-          </li>
-          <li>
-            <a href="#diff-1" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground opacity-60">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">internal/db/migrations/0042_access_token_scopes.sql</span>
-              <span class="font-mono text-xs text-success">+12</span>
-            </a>
-          </li>
-          <li>
-            <a href="#diff-2" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">internal/middleware/auth.go</span>
-              <span class="font-mono text-xs text-success">+14</span><span class="font-mono text-xs text-destructive">−5</span><span class="shrink-0 text-destructive" title="Conflicts with the base branch"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg><span class="sr-only">(conflicts with the base branch)</span></span>
-            </a>
-          </li>
-          <li>
-            <a href="#diff-3" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">internal/store/token_store.go</span>
-              <span class="font-mono text-xs text-success">+6</span>
-            </a>
-          </li>
-        </ul>
-        <ul id="diff-files-tree" class="text-[12.5px] space-y-0.5 hidden">
-          <li data-open="true">
-            <button type="button" class="diff-tree-folder w-full flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 8px">
-              <svg class="diff-tree-caret shrink-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              <span class="truncate font-mono">docs</span>
-            </button>
-            <ul>
-          <li>
-            <a href="#diff-0" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 20px">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">api-reference.md</span>
-              <span class="font-mono text-xs text-success">+9</span>
-              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs" aria-label="1 unresolved threads">1</span>
-            </a>
-          </li>
-            </ul>
-          </li>
-          <li data-open="true">
-            <button type="button" class="diff-tree-folder w-full flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 8px">
-              <svg class="diff-tree-caret shrink-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              <span class="truncate font-mono">internal</span>
-            </button>
-            <ul>
-          <li data-open="true">
-            <button type="button" class="diff-tree-folder w-full flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 20px">
-              <svg class="diff-tree-caret shrink-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              <span class="truncate font-mono">db</span>
-            </button>
-            <ul>
-          <li data-open="true">
-            <button type="button" class="diff-tree-folder w-full flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 32px">
-              <svg class="diff-tree-caret shrink-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              <span class="truncate font-mono">migrations</span>
-            </button>
-            <ul>
-          <li>
-            <a href="#diff-1" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground opacity-60" style="padding-left: 44px">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">0042_access_token_scopes.sql</span>
-              <span class="font-mono text-xs text-success">+12</span>
-            </a>
-          </li>
-            </ul>
-          </li>
-            </ul>
-          </li>
-          <li data-open="true">
-            <button type="button" class="diff-tree-folder w-full flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 20px">
-              <svg class="diff-tree-caret shrink-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              <span class="truncate font-mono">middleware</span>
-            </button>
-            <ul>
-          <li>
-            <a href="#diff-2" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 32px">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">auth.go</span>
-              <span class="font-mono text-xs text-success">+14</span><span class="font-mono text-xs text-destructive">−5</span><span class="shrink-0 text-destructive" title="Conflicts with the base branch"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg><span class="sr-only">(conflicts with the base branch)</span></span>
-            </a>
-          </li>
-            </ul>
-          </li>
-          <li data-open="true">
-            <button type="button" class="diff-tree-folder w-full flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 20px">
-              <svg class="diff-tree-caret shrink-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              <span class="truncate font-mono">store</span>
-            </button>
-            <ul>
-          <li>
-            <a href="#diff-3" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 32px">
-              <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
-              <span class="truncate flex-1 font-mono">token_store.go</span>
-              <span class="font-mono text-xs text-success">+6</span>
-            </a>
-          </li>
-            </ul>
-          </li>
-            </ul>
-          </li>
-        </ul>
+        <button type="button" id="diff-files-since" data-review-changed aria-pressed="false" class="group/since mb-2 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[12.5px] hover:bg-accent aria-pressed:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <span class="min-w-0 flex-1"><span class="mr-0.5 inline-flex h-[18px] items-center rounded-full px-1.5 text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950"><span data-files="since"></span>&nbsp;changed</span> since your review</span>
+          <span class="shrink-0 text-xs font-medium group-aria-pressed/since:hidden" aria-hidden="true">Show</span><span class="hidden shrink-0 text-xs font-medium group-aria-pressed/since:inline" aria-hidden="true">Show all</span>
+        </button>
+        <div class="mb-2" hidden><input id="diff-files-search" type="search" aria-label="Find a file" placeholder="Find a file…" class="h-8 w-full rounded-md border border-input bg-field px-2.5 text-[12.5px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" /></div>
+        <ul id="diff-files-list" class="text-[12.5px] divide-y divide-border"></ul>
+        <ul id="diff-files-tree" class="hidden text-[12.5px]"></ul>
+        <p id="diff-files-none" hidden class="px-2 py-3 text-[12.5px] text-muted-foreground">No files match.</p>
+        </div>
         </div>
       </aside>
       <div class="@container space-y-6 min-w-0">
-        <section id="diff-0" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state="unmarked">
+        <section id="diff-0" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="unmarked">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>docs/api-reference.md</bdi></span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 max-sm:size-2 max-sm:p-0 hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
             <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+9</span>
               
             </span>
             <a href="blob.html" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">View file →</a>
-          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label>
+          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label>
           </header>
           <div class="diff-file-body">
             <div class="diff-unified">
@@ -363,23 +273,23 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
 <tbody>
 <tr id="thread-3" data-outdated-thread>
 <td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans">
-<div data-line class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
-<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+<div data-line class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
+<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Outdated</span>
 <span class="text-xs text-muted-foreground min-w-0 max-sm:basis-full"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:119</span></span></span>
 <span class="text-muted-foreground">Thread by <span class="text-foreground">yumi</span> · 1 comment</span>
 <button type="button" onclick="var tr=this.closest('tr');tr.querySelector('[data-line]').hidden=true;tr.querySelector('[data-card]').hidden=false" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div data-card hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-thread-place class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:119</span></span></p><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p>
+<div data-card hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-thread-place class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:119</span></span></p><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p>
 <div class="flex items-start gap-2 px-3 py-2.5">
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs"><span class="flex items-center gap-2 min-w-0"><a href="profile.html" class="min-w-0 wrap-anywhere font-semibold hover:underline">yumi</a></span><span class="text-muted-foreground">Nov 6, 2026</span></div>
-<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>This heading is gone after the rewrite. Keep a pointer to the old anchor?</p></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"><p>This heading is gone after the rewrite. Keep a pointer to the old anchor?</p></div>
 </div>
 </div>
-<div class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30">
-<button type="button" class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
-<button type="button" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolve</button>
+<div class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border">
+<button type="button" class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
+<button type="button" class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolve</button>
 </div>
 </div>
 </td>
@@ -412,23 +322,23 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
 </tr>
 <tr id="thread-1" data-thread data-resolved="false">
 <td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans">
-<div data-resolved-line hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
+<div data-resolved-line hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
 <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 <span class="text-muted-foreground"><span class="text-foreground" data-resolver></span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
 <button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div data-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-thread-place hidden class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:122</span></span></p><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p>
+<div data-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-thread-place hidden class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>docs/</span><span>api-reference.md:122</span></span></p><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p>
 <div class="flex items-start gap-2 px-3 py-2.5">
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs"><span class="flex items-center gap-2 min-w-0"><a href="profile.html" class="min-w-0 wrap-anywhere font-semibold hover:underline">yumi</a></span><span class="text-muted-foreground">Nov 6, 2026</span></div>
-<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Token already has a helper for this, and it handles the wildcard.</p></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"><p>Token already has a helper for this, and it handles the wildcard.</p></div>
 <div class="mt-2 mb-1 rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card overflow-hidden font-sans">
 <div class="px-3 py-1.5 max-sm:px-0 border-b max-sm:border-b-0 border-border bg-muted/40 max-sm:bg-transparent flex items-center gap-2 text-xs text-muted-foreground">
 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 Suggested change
 <span data-when="applied" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
-<span data-when="batched" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
+<span data-when="batched" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">In batch</span>
 <span class="ml-auto font-mono">line 122</span>
 </div>
 <div class="overflow-x-auto">
@@ -448,10 +358,10 @@ Suggested change
 </div>
 <div data-when="pending" data-needs-write class="px-3 py-2 max-sm:px-0 border-t max-sm:border-t-0 border-border flex flex-wrap items-center gap-2">
 <button type="button" data-set="applied" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Apply suggestion</button>
-<button type="button" data-set="batched" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add to batch</button>
+<button type="button" data-set="batched" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add to batch</button>
 </div>
 <div data-when="batched" data-needs-write hidden class="px-3 py-2 max-sm:px-0 border-t max-sm:border-t-0 border-border flex flex-wrap items-center gap-2">
-<button type="button" data-set="pending" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove from batch</button>
+<button type="button" data-set="pending" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove from batch</button>
 <p class="text-[12px] text-muted-foreground">Committed together with the other batched suggestions.</p>
 </div>
 </div>
@@ -462,17 +372,17 @@ Suggested change
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">D</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs"><span class="flex items-center gap-2 min-w-0"><a href="profile.html" class="min-w-0 wrap-anywhere font-semibold hover:underline">daisy</a><span class="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span></span><span class="text-muted-foreground">Nov 6, 2026</span></div>
-<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Good call. I&#x27;ll switch to it.</p></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"><p>Good call. I&#x27;ll switch to it.</p></div>
 </div>
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
-<form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
+<form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border">
 <div data-markdown-editor data-compact data-rows="3" data-placeholder="Reply…" data-attrs="required"></div>
-<div class="flex flex-wrap gap-2"><button type="submit" data-needs-write data-pending data-start-label class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button><button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
+<div class="flex flex-wrap gap-2"><button type="submit" data-needs-write data-pending data-start-label class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-card border border-input rounded-sm text-xs hover:bg-muted/40">Add single comment</button><button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
 </form>
-<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30">
-<button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
-<button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span data-resolve-label>Resolve conversation</span></button>
+<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border">
+<button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
+<button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span data-resolve-label>Resolve conversation</span></button>
 </div>
 </div>
 </td>
@@ -554,19 +464,19 @@ Suggested change
             </div>
           </div>
         </section>
-        <section id="diff-1" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state="viewed">
+        <section id="diff-1" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="viewed">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="false">
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style="transform: rotate(-90deg)" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0 [direction:rtl] text-muted-foreground"><bdi>internal/db/migrations/0042_access_token_scopes.sql</bdi></span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 max-sm:size-2 max-sm:p-0 hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
             <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+12</span>
               
             </span>
             <a href="blob.html" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">View file →</a>
-          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success" checked/> Viewed</label>
+          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success" checked/> Viewed</label>
           </header>
           <div class="diff-file-body hidden">
 <div class="hl overflow-x-auto">
@@ -638,20 +548,20 @@ Suggested change
 </div>
           </div>
         </section>
-        <section id="diff-2" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state="unmarked">
+        <section id="diff-2" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="unmarked">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span>
             </button>
             <span class="shrink-0 inline-flex items-center gap-1 h-[20px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30" title="Both branches changed this file, so it blocks the merge" data-file-conflict><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>Conflict</span>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 max-sm:size-2 max-sm:p-0 hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
             <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+14</span>
               <span class="text-destructive ml-1">−5</span>
             </span>
             <a href="blob.html" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">View file →</a>
-          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label>
+          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label>
           </header>
           <div class="diff-file-body">
             <div class="diff-unified">
@@ -731,17 +641,17 @@ Suggested change
 </tr>
 <tr id="thread-2" data-thread data-resolved="true">
 <td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans">
-<div data-resolved-line class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
+<div data-resolved-line class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">
 <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 <span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
 <button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div data-card hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-thread-place hidden class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>internal/</span><span>middleware/</span><span>auth.go:80</span></span></p><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p>
+<div data-card hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-thread-place hidden class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"><span class="min-w-0 font-mono [&>span]:inline-block [&>span]:max-w-full [&>span]:wrap-anywhere"><span>internal/</span><span>middleware/</span><span>auth.go:80</span></span></p><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p>
 <div class="flex items-start gap-2 px-3 py-2.5">
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs"><span class="flex items-center gap-2 min-w-0"><a href="profile.html" class="min-w-0 wrap-anywhere font-semibold hover:underline">yumi</a></span><span class="text-muted-foreground">May 13, 2026</span></div>
-<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Unscoped legacy tokens now get <code>*</code> from the migration, so this branch is safe. Thanks for dropping <code>legacyAllScopes</code>.</p></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"><p>Unscoped legacy tokens now get <code>*</code> from the migration, so this branch is safe. Thanks for dropping <code>legacyAllScopes</code>.</p></div>
 </div>
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
@@ -749,17 +659,17 @@ Suggested change
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">D</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs"><span class="flex items-center gap-2 min-w-0"><a href="profile.html" class="min-w-0 wrap-anywhere font-semibold hover:underline">daisy</a><span class="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span></span><span class="text-muted-foreground">May 13, 2026</span></div>
-<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Dropped it in this PR. Tracked in <a href="issue_detail.html">#301</a>.</p></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert dark:prose-pre:bg-muted max-w-none"><p>Dropped it in this PR. Tracked in <a href="issue_detail.html">#301</a>.</p></div>
 </div>
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
-<form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
+<form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border">
 <div data-markdown-editor data-compact data-rows="3" data-placeholder="Reply…" data-attrs="required"></div>
-<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
+<div class="flex flex-wrap gap-2"><button type="submit" data-needs-write data-pending data-start-label class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-card border border-input rounded-sm text-xs hover:bg-muted/40">Add single comment</button><button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
 </form>
-<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30">
-<button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
-<button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span data-resolve-label>Unresolve conversation</span></button>
+<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border">
+<button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button>
+<button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span data-resolve-label>Unresolve conversation</span></button>
 </div>
 </div>
 </td>
@@ -891,19 +801,19 @@ Suggested change
             </div>
           </div>
         </section>
-        <section id="diff-3" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state="changed">
+        <section id="diff-3" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="changed">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/store/token_store.go</bdi></span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning inline-flex"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full text-xs font-medium bg-blue-700/85 text-white dark:bg-blue-300/90 dark:text-blue-950 max-sm:size-2 max-sm:p-0 inline-flex"><span class="max-sm:sr-only">Changed since you viewed</span></span>
             <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+6</span>
               
             </span>
             <a href="blob.html" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">View file →</a>
-          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label>
+          <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label>
           </header>
           <div class="diff-file-body">
             <div class="diff-unified">
@@ -1001,16 +911,88 @@ Suggested change
             </div>
           </div>
         </section>
+        <nav id="diff-file-nav" aria-label="Files" hidden class="flex items-center justify-between gap-2">
+          <button type="button" data-file-step="-1" class="h-8 px-3 rounded-md border border-input bg-card text-[13px] hover:bg-accent disabled:pointer-events-none disabled:opacity-50">Previous<span class="max-sm:hidden"> file</span></button>
+          <span id="diff-file-position" class="text-[12.5px] text-muted-foreground"></span>
+          <button type="button" data-file-step="1" class="h-8 px-3 rounded-md border border-input bg-card text-[13px] hover:bg-accent disabled:pointer-events-none disabled:opacity-50">Next<span class="max-sm:hidden"> file</span></button>
+        </nav>
       </div>
     </div>
   </div>
 </main>
 
 <div id="cz-footer"></div>
+<div aria-label="Mock state" data-mock-keep-open class="flex flex-col gap-3 text-[12px] text-muted-foreground">
+  <div role="group" aria-label="Viewing as" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Viewing as</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="viewer=reviewer" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Reviewer</button>
+    <button type="button" data-mock-set="viewer=author" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Author</button>
+    <button type="button" data-mock-set="viewer=readonly" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Read-only</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Your review" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Your review</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="review=changed" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Code changed since</button>
+    <button type="button" data-mock-set="review=current" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Up to date</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Pending comments" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Pending comments</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="pending=0" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">None</button>
+    <button type="button" data-mock-set="pending=3" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">3</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Suggestion" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Suggestion</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="sugg=pending" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Open</button>
+    <button type="button" data-mock-set="sugg=batched" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">In a batch</button>
+    <button type="button" data-mock-set="sugg=applied" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Applied</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Unresolved" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Unresolved</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="unresolved=1" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">1</button>
+    <button type="button" data-mock-set="unresolved=2" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">2</button>
+    <button type="button" data-mock-set="unresolved=5" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">5</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Files" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Files</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="files=few" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">4</button>
+    <button type="button" data-mock-set="files=many" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">128</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Diff" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Diff</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="merged=available" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Shown</button>
+    <button type="button" data-mock-set="merged=unavailable" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Unavailable after merge</button>
+    </div>
+  </div>
+  <div><button type="button" data-mock-reset class="h-7 rounded-sm underline underline-offset-2 hover:text-foreground">Reset to the default state</button></div>
+</div>
 <script src="shell.js"></script>
+<script src="pull-header.js"></script>
 <script src="actions_status_icons.js"></script>
+<script src="pull-threads.js"></script>
 <script src="markdown-toolbar.js"></script>
 <script src="markdown-editor.js"></script>
+<script src="popdown.js"></script>
+<script src="pull-comment.js"></script>
+<script>
+  czPopdown(document.getElementById('review-dialog'), '[data-review-open]', {
+    open: function () { document.getElementById('review-body').focus({ preventScroll: true }); },
+    close: function () {},
+  });
+</script>
+<script src="saved-replies.js"></script>
+<script src="pull-files.js"></script>
 <script>
   // The server names each row's lines and puts a comment button in both layouts; the static rows get theirs here.
   (function () {
@@ -1046,6 +1028,7 @@ Suggested change
   })();
 </script>
 <script src="/assets/diff-threads.js" defer></script>
+<script src="/assets/diff-line-ranges.js" defer></script>
 <script>
   (function () {
     var btn = document.getElementById('edit-pr-btn');
@@ -1073,7 +1056,10 @@ Suggested change
     var root = document.getElementById('diff-root');
     var sections = Array.prototype.slice.call(document.querySelectorAll('.diff-file'));
     var singleBtn = document.getElementById('diff-single-file');
-    var activeId = sections.length ? sections[0].id : null;
+    var fileNav = document.getElementById('diff-file-nav');
+    var linked = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    linked = linked && linked.closest('.diff-file');
+    var activeId = linked ? linked.id : sections.length ? sections[0].id : null;
     var fileLinks = {};
 
     document.querySelectorAll('#diff-files-list a[href^="#diff-"], #diff-files-tree a[href^="#diff-"]').forEach(function (a) {
@@ -1110,20 +1096,21 @@ Suggested change
       pill.classList.toggle('inline-flex', state === 'changed');
       section.querySelector('.diff-file-toggle > span').classList.toggle('text-muted-foreground', viewed);
       (fileLinks[section.id] || []).forEach(function (a) {
-        a.classList.toggle('opacity-60', viewed);
-        var m = a.querySelector('.view-mark');
-        m.querySelector('.vm-file').classList.toggle('hidden', state !== 'unmarked');
-        m.querySelector('.vm-viewed').classList.toggle('hidden', !viewed);
-        m.querySelector('.vm-changed').classList.toggle('hidden', state !== 'changed');
+        a.dataset.view = state;
+        a.querySelector('.vm-file').classList.toggle('hidden', viewed);
+        a.querySelector('.vm-viewed').classList.toggle('hidden', !viewed);
+        a.querySelector('.vm-changed').classList.toggle('hidden', state !== 'changed');
       });
     }
     function refreshViewedCount() {
-      var total = document.querySelectorAll('.diff-viewed-box').length;
-      var done = document.querySelectorAll('.diff-file[data-view-state="viewed"]').length;
-      viewedCount.textContent = done + ' / ' + total + ' viewed';
+      var total = czPullFiles.count;
+      var done = document.querySelectorAll('.diff-file[data-view-state="viewed"]').length + czPullFiles.viewed;
+      viewedCount.textContent = done + ' of ' + total + ' viewed';
+      viewedBar.parentNode.setAttribute('aria-valuemax', total);
       viewedBar.style.width = Math.floor(done * 100 / total) + '%';
       viewedBar.parentNode.setAttribute('aria-valuenow', done);
     }
+    refreshViewedCount();
     document.querySelectorAll('.diff-viewed-box').forEach(function (box) {
       box.addEventListener('change', function () {
         var section = box.closest('.diff-file');
@@ -1135,28 +1122,43 @@ Suggested change
     function revealHash() {
       var target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
       var section = target && target.closest('.diff-file');
+      if (section && !czPullFiles.shows(section)) czPullFiles.setOnly(false);
+      if (section && singleOn() && section.id !== activeId) { setActive(section.id); target.scrollIntoView({ block: 'center' }); }
       if (section && section.querySelector('.diff-file-body').classList.contains('hidden')) {
         setCollapsed(section, false);
         target.scrollIntoView({ block: 'center' });
       }
     }
     window.addEventListener('hashchange', revealHash);
-    revealHash();
+    setTimeout(revealHash);
 
     function singleOn() { return singleBtn.dataset.state === 'on'; }
     function highlight(id) {
       Object.keys(fileLinks).forEach(function (k) {
         fileLinks[k].forEach(function (a) {
           a.classList.toggle('bg-accent', k === id);
-          a.classList.toggle('text-foreground', k === id);
         });
       });
     }
+    function listed() { return sections.filter(czPullFiles.shows); }
     function applySingle() {
       var on = singleOn();
-      sections.forEach(function (s) { s.classList.toggle('hidden', on && s.id !== activeId); });
-      if (on) window.scrollTo(0, 0);
+      var shown = listed();
+      sections.forEach(function (s) { s.classList.toggle('hidden', shown.indexOf(s) < 0 || (on && s.id !== activeId)); });
+      if (on && root.getBoundingClientRect().top < 0) root.scrollIntoView();
+      var at = shown.findIndex(function (s) { return s.id === activeId; });
+      fileNav.hidden = !on;
+      document.getElementById('diff-file-position').textContent = 'File ' + (at + 1) + ' of ' + czPullFiles.total();
+      fileNav.querySelectorAll('[data-file-step]').forEach(function (b) {
+        var to = shown[at + +b.dataset.fileStep];
+        b.disabled = !to;
+        b.title = to ? to.querySelector('.diff-file-toggle > span').textContent.trim() : '';
+      });
     }
+    document.addEventListener('files:filter', function () {
+      var shown = listed();
+      if (shown.some(function (s) { return s.id === activeId; })) applySingle(); else setActive(shown[0].id);
+    });
     function setActive(id) { activeId = id; highlight(id); applySingle(); }
     Object.keys(fileLinks).forEach(function (id) {
       fileLinks[id].forEach(function (a) {
@@ -1180,6 +1182,14 @@ Suggested change
       sections.forEach(function (s) { spy.observe(s); });
     }
     highlight(activeId);
+    applySingle();
+    fileNav.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-file-step]');
+      if (!b) return;
+      var shown = listed();
+      var at = shown.findIndex(function (s) { return s.id === activeId; });
+      setActive(shown[at + +b.dataset.fileStep].id);
+    });
 
     function pair(a, b, first) {
       a.setAttribute('aria-pressed', first);
@@ -1260,11 +1270,11 @@ Suggested change
     });
 
     var PILL = '<span data-pending-pill class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>';
-    var REVIEW_BUTTONS = '<button type="submit" data-needs-write data-pending class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90" data-start-label>Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button>';
+    var REVIEW_BUTTONS = '<button type="submit" data-needs-write data-pending class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90" data-start-label>Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-card border border-input rounded-sm text-xs hover:bg-muted/40">Add single comment</button>';
     var FORM = '<td colspan="3" class="p-0"><form class="p-2 space-y-2">' +
       CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Leave a comment…', attrs: 'required' }) +
-      '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Comment</button>' +
-      '<button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form></td>';
+      '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Comment</button>' +
+      '<button type="button" data-cancel class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form></td>';
     var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>';
     var AVATAR = '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">M</span>';
     var MENU_AUTHOR = '<div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>';
@@ -1274,28 +1284,283 @@ Suggested change
       row.innerHTML = '<span class="flex shrink-0 mt-0.5">' + AVATAR + '</span><div class="flex-1 min-w-0"><div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs"><span class="flex items-center gap-2 min-w-0"><a href="profile.html" class="min-w-0 wrap-anywhere font-semibold hover:underline">malith</a>' + (pending ? PILL : '') + '</span><span class="text-muted-foreground">just now</span></div><p class="text-[13px] mt-0.5" data-body></p></div>' + MENU_AUTHOR;
       return row;
     }
-    var THREAD = '<td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button></div>' +
-      '<div data-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">' + CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Reply…', attrs: 'required' }) + '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
-      '<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border bg-muted/30"><button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full">' + CHECK + '<span data-resolve-label>Resolve conversation</span></button></div></div></td>';
-    var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs"></span>';
-    function updateCounts() {
-      var total = 0;
-      document.querySelectorAll('.diff-file').forEach(function (sec) {
-        var n = sec.querySelectorAll('tr[data-thread][data-resolved="false"]:not([data-pending-thread])').length;
-        total += n;
-        document.querySelectorAll('a[href="#' + sec.id + '"]').forEach(function (a) {
-          var b = a.querySelector('[data-unresolved]');
-          if (!b && n > 0) { a.insertAdjacentHTML('beforeend', BADGE); b = a.querySelector('[data-unresolved]'); }
-          if (!b) return;
-          b.hidden = n === 0;
-          b.textContent = n;
-          b.setAttribute('aria-label', n + (n === 1 ? ' unresolved thread' : ' unresolved threads'));
+    var THREAD = '<td colspan="3" class="px-3 py-2 max-sm:p-0 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card px-3 py-2 flex items-center max-sm:flex-wrap gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button></div>' +
+      '<div data-card class="sticky left-0 w-[calc(100cqw-1.625rem)] max-sm:w-[calc(100cqw-2px)] max-w-[56rem] max-sm:max-w-none rounded-md max-sm:rounded-none border max-sm:border-0 border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring"><p data-resolved-note hidden class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Resolved by malith</p><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border">' + CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Reply…', attrs: 'required' }) + '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
+      '<div data-footer class="flex items-center max-sm:flex-wrap gap-2 px-3 py-2 border-t border-border"><button type="button" data-reply class="flex-1 max-sm:basis-full h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-card hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent inline-flex items-center justify-center gap-1.5 max-sm:w-full">' + CHECK + '<span data-resolve-label>Resolve conversation</span></button></div></div></td>';
+    var BUBBLE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>';
+    function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    function threads(scope) { return Array.from(scope.querySelectorAll('tr:has(> td [data-card])')); }
+    function outdated(tr) { return !tr.hasAttribute('data-thread'); }
+    function isOpen(tr) { return tr.dataset.resolved === 'false' && !tr.hasAttribute('data-pending-thread'); }
+    function badge(el, open, closed) {
+      var b = el.querySelector('[data-comments-badge]');
+      if (!open && !closed) { if (b) b.remove(); return; }
+      if (!b) { (el.querySelector('[data-badge-slot]') || el).insertAdjacentHTML('beforeend', '<span data-comments-badge></span>'); b = el.querySelector('[data-comments-badge]'); }
+      b.className = 'shrink-0 inline-flex items-center gap-1 font-mono text-xs ' + (open ? 'font-medium text-foreground' : 'text-muted-foreground');
+      b.innerHTML = BUBBLE + '<span aria-hidden="true">' + (open || closed) + '</span><span class="sr-only">' + (open ? plural(open, 'unresolved conversation', 'unresolved conversations') : plural(closed, 'conversation, none open', 'conversations, none open')) + '</span>';
+    }
+    function describe(tr) {
+      var place = tr.querySelector('[data-thread-place]');
+      var lines = tr.querySelector('[data-thread-lines]');
+      return {
+        author: tr.querySelector('[data-card] a.font-semibold').textContent,
+        text: tr.querySelector('[data-card] .prose, [data-card] [data-body]').textContent.trim(),
+        count: tr.querySelectorAll('[data-card] a.font-semibold').length,
+        line: lines ? lines.textContent.match(/\d+/g).join('-') : tr.dataset.line ? tr.dataset.line.split('-')[1] : place.textContent.split(':').pop(),
+      };
+    }
+    // An Outdated conversation has no line to follow into the other layout, so it goes to the top of the table on screen.
+    function placeOutdated() {
+      var split = document.getElementById('diff-root').dataset.view === 'split' && matchMedia('(width >= 48rem)').matches;
+      threads(document).filter(outdated).forEach(function (tr) {
+        var body = tr.closest('.diff-file').querySelector((split ? '.diff-split' : '.diff-unified') + ' tbody');
+        if (!body || body.contains(tr)) return;
+        body.prepend(tr);
+        tr.cells[0].colSpan = split ? 4 : 3;
+      });
+    }
+    new MutationObserver(placeOutdated).observe(document.getElementById('diff-root'), { attributes: true, attributeFilter: ['data-view'] });
+    matchMedia('(width >= 48rem)').addEventListener('change', placeOutdated);
+    setTimeout(placeOutdated);
+    function setFolded(tr, folded) { tr.hidden = folded; markers(); }
+    var floating = null;
+    var sheet = matchMedia('(max-width: 1023.98px)');
+    var FLOAT = 'fixed inset-auto m-0 w-[32rem] max-w-none max-h-[min(34rem,70dvh)] flex-col overflow-hidden rounded-xl border border-border-strong bg-card p-0 font-sans text-foreground shadow-2xl open:flex ' +
+      'max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[40rem] max-lg:max-h-[85dvh] max-lg:rounded-b-none max-lg:border-b-0 max-lg:backdrop:bg-black/50 ' +
+      'transition duration-150 starting:open:opacity-0 motion-reduce:transition-none [&_[data-card]]:static [&_[data-card]]:w-full [&_[data-card]]:max-w-none [&_[data-card]]:rounded-none [&_[data-card]]:border-0 [&_[data-card]]:ring-0 [&_[data-thread-place]]:hidden';
+    var FLAT = ['p-0!', 'border-0!'];
+    function shownMarker(tr) {
+      return Array.from(document.querySelectorAll('[data-thread-marker="' + tr.id + '"]')).find(function (m) { return m.checkVisibility(); });
+    }
+    // The row keeps the conversation: its replies, drafts and buttons all look for the row they sit in.
+    function float(tr) {
+      var cell = tr.cells[0];
+      var box = document.createElement('div');
+      var d = describe(tr);
+      var path = tr.closest('.diff-file').querySelector('.diff-file-toggle > span').textContent.trim();
+      box.dataset.float = '';
+      box.popover = 'auto';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Conversation on line ' + d.line);
+      box.className = FLOAT;
+      box.innerHTML = '<header class="flex h-11 shrink-0 items-center gap-1 border-b border-border pl-3 pr-1.5 text-[12.5px]"><span class="font-medium">Line ' + d.line + '</span><span class="min-w-0 flex-1 truncate pl-1 font-mono text-[11px] text-muted-foreground"></span>' +
+        '<button type="button" data-unfloat class="h-8 shrink-0 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Show in diff</button>' +
+        '<button type="button" data-float-close aria-label="Close" class="grid size-8 max-lg:size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></header><div data-float-body class="min-h-0 overflow-y-auto overscroll-contain max-lg:pb-[env(safe-area-inset-bottom)]"></div>';
+      box.querySelector('header .font-mono').textContent = path;
+      box.lastElementChild.append.apply(box.lastElementChild, Array.from(cell.childNodes));
+      cell.append(box);
+      cell.classList.add.apply(cell.classList, FLAT);
+      tr.hidden = false;
+      floating = tr;
+      if (tr.dataset.resolved === 'true') setThread(tr, true, true); else markers();
+      var keep = false, below = null;
+      function place() {
+        if (sheet.matches) { box.style.cssText = ''; return; }
+        var now = shownMarker(tr);
+        if (!now) return;
+        var line = now.closest('tr').getBoundingClientRect(), diff = tr.closest('.diff-file').getBoundingClientRect();
+        var under = innerHeight - 8 - (line.bottom + 6), over = line.top - 6 - 66;
+        // The side is kept while a reply grows, so the card doesn't jump across the line mid-sentence.
+        if (below === null || (below ? under : over) < 240) below = under >= 340 || under >= over;
+        box.style.maxHeight = Math.min(544, Math.max(240, below ? under : over)) + 'px';
+        var top = below ? line.bottom + 6 : line.top - 6 - box.offsetHeight;
+        box.style.top = Math.max(66, Math.min(top, innerHeight - 8 - box.offsetHeight)) + 'px';
+        box.style.left = Math.max(8, Math.min(now.closest('td').getBoundingClientRect().left + 8, diff.right - box.offsetWidth)) + 'px';
+      }
+      var grown = new ResizeObserver(place);
+      box.addEventListener('toggle', function (e) {
+        if (e.newState === 'open') return;
+        grown.disconnect();
+        removeEventListener('scroll', place, true);
+        removeEventListener('resize', place);
+        cell.append.apply(cell, Array.from(box.querySelector('[data-float-body]').childNodes));
+        box.remove();
+        cell.classList.remove.apply(cell.classList, FLAT);
+        floating = null;
+        setFolded(tr, !keep);
+        var back = shownMarker(tr);
+        if (back && document.activeElement === document.body) back.focus({ preventScroll: true });
+      });
+      box.querySelector('[data-float-close]').addEventListener('click', function () { box.hidePopover(); });
+      box.querySelector('[data-unfloat]').addEventListener('click', function () { keep = true; box.hidePopover(); });
+      box.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-resolve]')) return;
+        setTimeout(function () { if (tr.dataset.resolved === 'true') { box.hidePopover(); czToast('Conversation resolved'); } });
+      });
+      box.showPopover();
+      place();
+      grown.observe(box.querySelector('[data-card]'));
+      if (sheet.matches) {
+        var hid = shownMarker(tr).closest('tr').getBoundingClientRect().bottom - (box.getBoundingClientRect().top - 24);
+        if (hid > 0) scrollBy(0, hid);
+      }
+      addEventListener('scroll', place, true);
+      addEventListener('resize', place);
+    }
+    // Sits on the border between the line number and the code, the one spot that is free in both layouts.
+    function markers() {
+      document.querySelectorAll('[data-thread-marker]').forEach(function (m) {
+        m.parentElement.classList.remove('text-transparent');
+        m.remove();
+      });
+      threads(document).forEach(function (tr) {
+        if (!tr.dataset.line) return;
+        var d = describe(tr);
+        tr.closest('.diff-file').querySelectorAll('tr[data-lines~="' + tr.dataset.line + '"]').forEach(function (row) {
+          var split = row.closest('.diff-split');
+          var cell = row.cells[split ? (tr.dataset.line.indexOf('left') === 0 ? 0 : 2) : 1];
+          var m = document.createElement('button');
+          m.type = 'button';
+          m.setAttribute('aria-expanded', !tr.hidden);
+          m.setAttribute('aria-label', plural(d.count, 'comment', 'comments') + ' on line ' + d.line);
+          var done = tr.dataset.resolved === 'true', folded = tr.hidden || floating === tr;
+          if (folded) {
+            // It takes the line number's place: there is no room for both, and past the column it would cover code.
+            cell.classList.add('text-transparent');
+            m.title = 'Line ' + d.line + ': ' + (done ? 'resolved, ' : '') + plural(d.count, 'comment', 'comments');
+            m.className = 'absolute -right-1 top-px z-10 inline-flex h-[18px] min-w-8 items-center justify-center gap-1 rounded-full border px-1.5 touch:min-w-0 touch:gap-0.5 touch:px-1 font-sans text-[11px] font-semibold leading-none cursor-pointer before:absolute before:-inset-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ' +
+              (done ? 'border-border-strong bg-card text-muted-foreground hover:bg-accent hover:text-foreground' : 'border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary/85');
+            m.innerHTML = (done ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>' : BUBBLE.replace(/"12"/g, '"11"')) + d.count;
+            if (floating === tr) m.classList.add('ring-2', 'ring-ring', 'ring-offset-1');
+          } else {
+            m.className = 'absolute -right-2.5 top-0.5 z-10 inline-grid h-4 min-w-4 place-items-center rounded-full border px-0.5 font-mono text-[10px] leading-none cursor-pointer before:absolute before:-inset-1 ' +
+              (done ? 'border-border bg-background text-muted-foreground' : 'border-primary bg-primary text-primary-foreground');
+            m.textContent = d.count;
+          }
+          m.dataset.threadMarker = tr.id;
+          var wasFloating = false;
+          // The press closes the card before the click arrives, which would open it again.
+          m.addEventListener('pointerdown', function () { wasFloating = floating === tr; });
+          m.addEventListener('click', function () {
+            if (wasFloating || floating === tr) { wasFloating = false; if (floating) floating.querySelector('[data-float]').hidePopover(); return; }
+            if (tr.hidden) float(tr); else setFolded(tr, true);
+          });
+          cell.classList.add('relative');
+          // On phones "+" hangs over this cell, which being positioned would otherwise cover it.
+          row.querySelectorAll('.line-comment-button').forEach(function (b) { b.classList.add('z-20'); });
+          cell.append(m);
         });
       });
-      document.getElementById('unresolved-total').textContent = total;
-      document.getElementById('unresolved-summary').hidden = total === 0;
-      document.getElementById('unresolved-sep').hidden = total === 0;
     }
+    function jump(tr) {
+      at = tr;
+      showPlace();
+      var section = tr.closest('.diff-file');
+      if (!czPullFiles.shows(section)) czPullFiles.setOnly(false);
+      if (section.classList.contains('hidden')) document.querySelector('#diff-files-list a[href="#' + section.id + '"]').click();
+      if (section.querySelector('.diff-file-body').classList.contains('hidden')) section.querySelector('.diff-file-toggle').click();
+      if (tr.dataset.resolved === 'true') setThread(tr, true, true);
+      else if (outdated(tr)) { tr.querySelector('[data-line]').hidden = true; tr.querySelector('[data-card]').hidden = false; }
+      if (tr.dataset.line && foldBtn.getAttribute('aria-pressed') === 'true') {
+        if (floating) return;
+        var spot = shownMarker(tr);
+        tr.hidden = true;
+        spot.closest('tr').scrollIntoView({ block: 'center' });
+        float(tr);
+        return;
+      }
+      setFolded(tr, false);
+      if (location.hash !== '#' + tr.id) location.hash = tr.id;
+      tr.scrollIntoView({ block: 'center' });
+    }
+    function listComments() {
+      var panel = document.getElementById('outline-comments');
+      panel.replaceChildren();
+      document.querySelectorAll('.diff-file').forEach(function (sec) {
+        var list = threads(sec).sort(function (a, b) { return isOpen(b) - isOpen(a); });
+        if (!list.length) return;
+        var group = document.createElement('section');
+        group.innerHTML = '<h3 class="mb-1 px-2 truncate font-mono text-xs text-muted-foreground" title=""></h3><ul class="flex flex-col gap-0.5"></ul>';
+        var name = sec.querySelector('.diff-file-toggle > span').textContent.trim();
+        group.firstElementChild.textContent = name;
+        group.firstElementChild.title = name;
+        list.forEach(function (tr) {
+          var d = describe(tr);
+          var open = isOpen(tr);
+          var li = document.createElement('li');
+          li.innerHTML = '<a class="flex flex-col gap-0.5 rounded-md px-2 py-1.5 hover:bg-accent"><span class="flex items-center gap-1.5 text-xs"><span class="font-mono font-medium text-foreground"></span><span data-state class="ml-auto shrink-0"></span></span><span data-text class="line-clamp-2 wrap-anywhere text-[12.5px]"></span><span data-by class="text-xs text-muted-foreground"></span></a>';
+          var a = li.firstElementChild;
+          a.href = '#' + tr.id;
+          a.querySelector('.font-mono').textContent = 'Line ' + d.line;
+          var state = a.querySelector('[data-state]');
+          state.textContent = outdated(tr) ? 'Outdated' : tr.hasAttribute('data-pending-thread') ? 'Pending' : open ? 'Unresolved' : 'Resolved';
+          state.classList.add(open ? 'text-foreground' : 'text-muted-foreground');
+          a.querySelector('[data-text]').textContent = d.text;
+          if (!open) a.querySelector('[data-text]').classList.add('text-muted-foreground');
+          a.querySelector('[data-by]').textContent = d.author + (d.count > 1 ? ' · ' + plural(d.count - 1, 'reply', 'replies') : '');
+          a.addEventListener('click', function (e) { e.preventDefault(); jump(tr); });
+          group.lastElementChild.append(li);
+        });
+        panel.append(group);
+      });
+      if (!panel.children.length) panel.innerHTML = '<p class="px-2 text-[12.5px] text-muted-foreground">No comments on the code yet. Hover a line and use + to start one.</p>';
+    }
+    var newThread = 100;
+    function updateCounts() {
+      threads(document).forEach(function (tr) { if (!tr.id) tr.id = 'thread-' + newThread++; });
+      var total = 0;
+      document.querySelectorAll('.diff-file').forEach(function (sec) {
+        var all = threads(sec);
+        var n = all.filter(isOpen).length;
+        total += n;
+        document.querySelectorAll('#outline-files a[href="#' + sec.id + '"]').forEach(function (a) { badge(a, n, all.length); });
+      });
+      document.querySelectorAll('.diff-tree-folder').forEach(function (b) {
+        var li = b.closest('li');
+        var n = 0;
+        if (li.dataset.open === 'false') li.querySelectorAll('a[href^="#diff-"]').forEach(function (a) { n += threads(document.querySelector(a.getAttribute('href'))).filter(isOpen).length; });
+        badge(b, n, 0);
+        b.querySelector('.truncate').classList.add('flex-1', 'text-left');
+      });
+      document.getElementById('unresolved-summary').hidden = total === 0;
+      document.getElementById('unresolved-arrows').hidden = total < 2;
+      showPlace();
+      document.querySelector('[data-comment-total]').textContent = threads(document).length;
+      document.querySelector('[data-comment-total]').classList.toggle('text-foreground', total > 0);
+      listComments();
+      markers();
+    }
+    document.querySelectorAll('.diff-tree-folder').forEach(function (b) { b.addEventListener('click', function () { setTimeout(updateCounts); }); });
+    var foldBtn = document.getElementById('diff-comments-toggle');
+    foldBtn.addEventListener('click', function () {
+      var on = foldBtn.getAttribute('aria-pressed') !== 'true';
+      foldBtn.setAttribute('aria-pressed', on);
+      threads(document).forEach(function (tr) { tr.hidden = on; });
+      markers();
+    });
+    var at = null;
+    function showPlace() {
+      var open = threads(document).filter(isOpen), i = open.indexOf(at), placed = i >= 0 && open.length > 1;
+      document.getElementById('unresolved-total').textContent = placed ? i + 1 + ' of ' + open.length : open.length;
+      document.getElementById('unresolved-word').classList.toggle('max-sm:sr-only', placed);
+    }
+    document.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var open = threads(document).filter(isOpen), step = +b.dataset.step;
+        // `at` may have been resolved since, so its place on the page counts, not its place among the open ones.
+        var ahead = at && open.filter(function (tr) { return at.compareDocumentPosition(tr) & (step > 0 ? 4 : 2); });
+        var pool = ahead && ahead.length ? ahead : open;
+        var next = pool[step > 0 ? 0 : pool.length - 1];
+        if (floating === next) return;
+        if (!floating) { jump(next); return; }
+        var card = floating.querySelector('[data-float]');
+        card.addEventListener('toggle', function () { jump(next); });
+        card.hidePopover();
+      });
+    });
+    var tabs = ['files', 'comments'].map(function (n) { return document.getElementById('outline-tab-' + n); });
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        tabs.forEach(function (o) {
+          o.setAttribute('aria-selected', o === t);
+          document.getElementById(o.getAttribute('aria-controls')).hidden = o !== t;
+        });
+        document.getElementById('diff-files-layout').classList.toggle('invisible', t !== tabs[0]);
+        var toggle = document.getElementById('diff-files-toggle');
+        if (toggle.checkVisibility() && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+      });
+    });
+    setTimeout(updateCounts);
     window.updateThreadCounts = updateCounts;
     // A linked thread opens and names its file and line, which the scroll may have carried off screen.
     function reveal() {
@@ -1303,6 +1568,7 @@ Suggested change
       var tr = /^#thread-\d+$/.test(location.hash) && document.querySelector(location.hash);
       if (!tr) return;
       tr.querySelector('[data-thread-place]').hidden = false;
+      tr.hidden = false;
       if (tr.dataset.resolved === 'true') setThread(tr, true, true);
       tr.scrollIntoView({ block: tr.offsetHeight > innerHeight ? 'start' : 'center' });
     }
@@ -1347,16 +1613,29 @@ Suggested change
       tr.querySelector('[data-count]').textContent = tr.querySelectorAll('[data-menu]').length;
       if (held) window.setPending(window.pendingCount + 1);
     });
-    document.querySelectorAll('[data-comment]').forEach(function (b) {
-      b.addEventListener('click', function () {
+    var buttons = document.querySelectorAll('[data-comment]');
+    window.htmx = { ajax: function (method, url) {
+      var q = new URL(url, location.href).searchParams;
+      openForm(buttons[q.get('button')], q.get('start_line'));
+    } };
+    function linesNote(attrs, text) {
+      return '<p class="text-xs text-muted-foreground font-sans' + attrs + '>' + text + '</p>';
+    }
+    function openForm(b, start) {
         var tr = b.closest('tr');
-        var keys = (tr.dataset.lines || '').split(' ');
-        var line = /deleted/.test(b.getAttribute('aria-label')) ? keys[0] : keys[keys.length - 1];
-        if (tr.closest('.diff-file').querySelector('[data-cform][data-line="' + line + '"]')) return;
+        var line = b.dataset.commentLine;
+        var open = tr.closest('.diff-file').querySelector('[data-cform][data-line="' + line + '"]');
+        if (open && !start && open.querySelector('form')) return;
+        if (open) open.remove();
         var row = document.createElement('tr');
-        row.setAttribute('data-cform', '');
+        var lines = start && start + ' to ' + line.split('-')[1];
+        row.setAttribute('data-cform', b.closest('.diff-file').id);
         row.dataset.line = line;
         row.innerHTML = FORM;
+        if (start) {
+          row.querySelector('form').insertAdjacentHTML('afterbegin', '<input type="hidden" name="start_line" value="' + start + '">' +
+            linesNote('"', 'Commenting on lines ' + lines));
+        }
         tr.after(row);
         document.dispatchEvent(new Event('htmx:after:swap'));
         if (window.renderMock) window.renderMock();
@@ -1376,13 +1655,20 @@ Suggested change
           var first = commentRow(true, held);
           first.querySelector('[data-body]').textContent = text;
           row.querySelector('[data-card]').prepend(first);
+          if (start) first.insertAdjacentHTML('beforebegin', linesNote(' px-3 py-1.5 border-b border-border" data-thread-lines', 'Comment on lines ' + lines));
           if (held) {
             row.dataset.pendingThread = '';
             window.setPending(window.pendingCount + 1);
           }
           updateCounts();
         });
-      });
+    }
+    buttons.forEach(function (b, i) {
+      var keys = (b.closest('tr').dataset.lines || '').split(' ');
+      b.dataset.commentLine = /deleted/.test(b.getAttribute('aria-label')) ? keys[0] : keys[keys.length - 1];
+      b.setAttribute('hx-get', '?button=' + i);
+      b.setAttribute('hx-target', '[data-cform="' + b.closest('.diff-file').id + '"][data-line="' + b.dataset.commentLine + '"]');
+      b.addEventListener('click', function () { openForm(b); });
     });
   })();
 </script>
@@ -1407,8 +1693,14 @@ Suggested change
       h.forEach(function (p) { var kv = p.split('='); out[kv[0]] = kv[1]; });
       return out;
     }
+    // Kept apart from the hash, which following a file link replaces.
+    var review = 'changed';
     function render() {
       var p = params();
+      if (p.review) review = p.review;
+      var asks = review === 'changed' && (p.viewer || 'reviewer') === 'reviewer' && p.merged !== 'unavailable';
+      document.querySelectorAll('[data-review-changed]').forEach(function (el) { el.hidden = !asks; });
+      if (!asks) czPullFiles.setOnly(false); else if (p.show === 'changed') czPullFiles.setOnly(true);
       var state = ['pending', 'batched', 'applied'].indexOf(p.sugg) >= 0 ? p.sugg : 'pending';
       var readonly = p.viewer === 'readonly';
       document.querySelectorAll('[data-when]').forEach(function (el) {
@@ -1417,11 +1709,31 @@ Suggested change
       document.querySelectorAll('[data-needs-write]:not([data-when])').forEach(function (el) { el.hidden = readonly; });
       document.querySelectorAll('[data-readonly-only]').forEach(function (el) { el.hidden = !readonly; });
       document.getElementById('sugg-target').textContent = state === 'applied' ? UPDATED : ORIGINAL;
+      var now = { viewer: p.viewer || 'reviewer', review: review, sugg: state, merged: p.merged || 'available', pending: String(window.pendingCount || 0), files: czPullFiles.many ? 'many' : 'few', unresolved: czUnresolvedMock };
+      document.querySelectorAll('[data-mock-set]').forEach(function (b) {
+        var kv = b.dataset.mockSet.split('=');
+        b.setAttribute('aria-pressed', now[kv[0]] === kv[1]);
+      });
+      document.dispatchEvent(new Event('mock:state'));
     }
     function set(state) {
       var p = params();
       location.hash = 'sugg=' + state + (p.viewer ? '&viewer=' + p.viewer : '');
     }
+    document.querySelectorAll('[data-mock-set]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kv = b.dataset.mockSet.split('=');
+        var p = params();
+        p[kv[0]] = kv[1];
+        if (kv[0] === 'pending') window.setPending(+kv[1]);
+        location.hash = Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + '=' + p[k]; }).join('&');
+        if (kv[0] === 'files' || kv[0] === 'unresolved') location.reload();
+      });
+    });
+    document.querySelector('[data-mock-reset]').addEventListener('click', function () {
+      history.replaceState(null, '', location.pathname);
+      location.reload();
+    });
     document.querySelectorAll('[data-set]').forEach(function (b) {
       b.addEventListener('click', function () { set(b.getAttribute('data-set')); });
     });
@@ -1454,6 +1766,8 @@ Suggested change
     document.getElementById('review-form').addEventListener('submit', function () {
       document.querySelectorAll('[data-pending-pill]').forEach(function (p) { p.remove(); });
       window.setPending(0);
+      review = 'current';
+      render();
     });
     dialog.querySelector('[data-discard]').addEventListener('click', function () {
       if (!window.confirm('Your ' + window.pendingCount + ' pending comments are deleted and nobody else has seen them.')) return;
@@ -1480,7 +1794,7 @@ Suggested change
     <h2 id="delete-dialog-title" class="text-base font-semibold tracking-tight mb-1">Delete this comment?</h2>
     <p id="delete-dialog-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>
     <div class="flex justify-end gap-2">
-      <button type="button" id="delete-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" id="delete-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" id="delete-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete comment</button>
     </div>
   </div>
@@ -1496,18 +1810,14 @@ Suggested change
         m.querySelector('[data-menu-trigger]').setAttribute('aria-expanded', 'false');
       });
     }
-    function lineOf(thread) {
-      var r = thread.previousElementSibling;
-      while (r && !r.classList.contains('diff-line')) r = r.previousElementSibling;
-      return r ? r.querySelector('td').textContent.replace('+', '').trim() : '';
-    }
+    function lineOf(thread) { return (thread.dataset.line || '').split('-')[1] || ''; }
     function startEdit(row) {
       var body = row.querySelector('[data-body], .prose');
       if (!body || row.querySelector('form[data-edit-form]')) return;
       var f = document.createElement('form');
       f.setAttribute('data-edit-form', '');
       f.className = 'flex flex-col gap-2 mt-1';
-      f.innerHTML = CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Edit comment', attrs: 'required' }) + '<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button><button type="button" data-edit-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>';
+      f.innerHTML = CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Edit comment', attrs: 'required' }) + '<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">Save</button><button type="button" data-edit-cancel class="px-3 py-1 bg-card border border-input text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>';
       f.elements.body.value = body.textContent.trim();
       body.hidden = true;
       body.after(f);

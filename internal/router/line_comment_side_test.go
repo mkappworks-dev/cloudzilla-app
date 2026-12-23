@@ -66,7 +66,7 @@ func TestLineComment_EachSideOfALineGetsItsOwnRow(t *testing.T) {
 	seedOpenPull(t, db, repo.ID, ownerID, 1)
 	comment := func(threadID int64, side, body string) *model.PullLineComment {
 		t.Helper()
-		c, err := svc.PullLineComment.Create(ctx, owner, repoName, 1, ownerID, owner, threadID, "f.txt", side, 2, body)
+		c, err := svc.PullLineComment.Create(ctx, owner, repoName, 1, ownerID, owner, threadID, "f.txt", side, 0, 2, body)
 		if err != nil {
 			t.Fatalf("PullLineComment.Create: %v", err)
 		}

@@ -193,6 +193,11 @@ type headResult struct {
 	body string
 }
 
+func (r editRepo) conversationPage(t *testing.T) string {
+	t.Helper()
+	return send(t, r.api, http.MethodGet, r.owner.token, r.path+"/pulls/1/conversation", nil, false).Body.String()
+}
+
 func (r editRepo) pullPage(t *testing.T, token string) string {
 	t.Helper()
 	return send(t, r.api, http.MethodGet, token, r.path+"/pulls/1", nil, false).Body.String()
@@ -221,7 +226,7 @@ func TestMergedPull_DeleteAndRestoreTheHeadBranch(t *testing.T) {
 	}
 	page := r.pullPage(t, r.owner.token)
 	assertContains(t, page, "Restore branch")
-	assertContains(t, page, "deleted the")
+	assertContains(t, r.conversationPage(t), "deleted the")
 
 	if res := r.headBranch(t, http.MethodPost, r.owner.token); res.code != http.StatusCreated {
 		t.Fatalf("restore = %d %s", res.code, res.body)
@@ -329,7 +334,7 @@ func TestUpdateRepoPulls_DisarmsAutoMergeWhoseMethodIsNoLongerAllowed(t *testing
 	if got := r.autoMergeEvents(t, squashPull); len(got) != 0 {
 		t.Errorf("a pull that stayed armed got events: %+v", got)
 	}
-	assertContains(t, r.pullPage(t, r.owner.token), "its merge method is no longer allowed")
+	assertContains(t, r.conversationPage(t), "its merge method is no longer allowed")
 }
 
 func TestUpdateRepoPulls_TellsWhoArmedAutoMergeThatItWasTurnedOff(t *testing.T) {
@@ -402,6 +407,5 @@ func TestUpdatePull_DisablingAutoMergeRecordsATimelineEvent(t *testing.T) {
 		t.Errorf("disabling an unarmed auto-merge added an event: %+v", got)
 	}
 
-	page := r.pullPage(t, r.owner.token)
-	assertContains(t, page, "turned off auto-merge")
+	assertContains(t, r.conversationPage(t), "turned off auto-merge")
 }

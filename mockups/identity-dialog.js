@@ -27,8 +27,8 @@
       '<input id="cz-identity-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" data-pattern-message="Use the digits only." maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="h-9 w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 text-foreground focus:outline-hidden focus:border-ring" /></div>' +
     '</div></div></div>' +
     '<div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">' +
-    '<button class="' + BTN + 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground" data-identity-cancel type="button">Cancel</button>' +
-    '<a href="login.html" class="' + BTN + 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground" data-identity-lockout hidden>Sign out</a>' +
+    '<button class="' + BTN + 'border border-input bg-card hover:bg-accent hover:text-accent-foreground" data-identity-cancel type="button">Cancel</button>' +
+    '<a href="login.html" class="' + BTN + 'border border-input bg-card hover:bg-accent hover:text-accent-foreground" data-identity-lockout hidden>Sign out</a>' +
     '<a href="forgot_password.html" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90" data-identity-lockout hidden>Reset password</a>' +
     '<button class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90" data-identity-ok data-identity-open type="submit">Confirm</button></div>' +
     '</form></dialog>';

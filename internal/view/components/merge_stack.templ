@@ -44,50 +44,68 @@ func (s MergeStack) aboveBottom() bool { return len(s.Rows) > 1 }
 
 func (s MergeStack) rewritten() bool { return s.Behind != nil && s.Behind.Rewritten }
 
-templ mergeStackRows(s MergeStack) {
-	if s.aboveBottom() || len(s.Above) > 0 {
-		<ol class="divide-y divide-border border-b border-border text-[13px]" aria-label="Stack merge order">
-			if s.aboveBottom() {
+// shown is false outside a Stack.
+func (s MergeStack) shown() bool { return s.aboveBottom() || len(s.Above) > 0 }
+
+// own is the number of the box's pull request.
+func (s MergeStack) own() int { return s.Rows[len(s.Rows)-1].Number }
+
+const stackRail = "relative flex gap-3 not-last:after:absolute not-last:after:left-2.5 not-last:after:top-5 not-last:after:-bottom-3 not-last:after:w-px not-last:after:bg-border"
+
+const stackStep = "relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-medium tabular-nums text-muted-foreground"
+
+templ mergeStackSection(s MergeStack) {
+	if s.shown() {
+		<div class="px-5 py-4 border-b border-border">
+			<h4 class="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">Stack</h4>
+			<ol class="flex flex-col gap-3 text-[13px]" aria-label="Stack merge order">
 				for i, r := range s.Rows {
-					<li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-						<span class="w-4 font-mono text-xs text-muted-foreground" aria-hidden="true">{ strconv.Itoa(i + 1) }</span>
-						if r.Blocker != nil {
-							@mergeBlockIcon()
-						} else {
-							@mergeRowIcon(true)
-						}
-						<span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate">
-							if i == len(s.Rows)-1 {
-								<span class="font-mono">#{ strconv.Itoa(r.Number) }</span> { r.Title } · this pull request
+					{{ own := i == len(s.Rows)-1 }}
+					<li class={ stackRail } if own {
+							aria-current="true"
+						}>
+						<span aria-hidden="true" class={ stackStep, "border-border" }>{ strconv.Itoa(i + 1) }</span>
+						<div class={ "min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5", templ.KV("-my-1 -mx-2 rounded-sm bg-accent px-2 py-1", own) }>
+							if r.Blocker != nil {
+								@mergeBlockIcon()
 							} else {
-								<a href={ pullPath(s.RepoPath, r.Number) } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
+								@mergeRowIcon(true)
 							}
-						</span>
-						if r.Blocker != nil && i == len(s.Rows)-1 && strings.HasSuffix(r.Blocker.Href, "#merge-box") {
-							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive">{ r.Blocker.Label }</span>
-						} else if r.Blocker != nil {
-							<a href={ templ.SafeURL(r.Blocker.Href) } class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
-						} else if r.Note != "" {
-							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-muted-foreground">{ r.Note }</span>
-						}
+							<span class="min-w-0 flex-1 max-sm:wrap-anywhere sm:truncate">
+								if own {
+									<span class="font-mono">#{ strconv.Itoa(r.Number) }</span> { r.Title } · this pull request
+								} else {
+									<a href={ pullPath(s.RepoPath, r.Number) } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
+								}
+							</span>
+							if r.Blocker != nil && own && strings.HasSuffix(r.Blocker.Href, "#merge-box") {
+								<span class="max-sm:w-full max-sm:pl-[23px] text-xs text-destructive">{ r.Blocker.Label }</span>
+							} else if r.Blocker != nil {
+								<a href={ templ.SafeURL(r.Blocker.Href) } class="max-sm:w-full max-sm:pl-[23px] text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
+							} else if r.Note != "" {
+								<span class="max-sm:w-full max-sm:pl-[23px] text-xs text-muted-foreground">{ r.Note }</span>
+							}
+						</div>
 					</li>
 				}
-			}
-			if len(s.Above) > 0 {
-				<li class="px-5 py-3 flex items-center gap-3 text-muted-foreground" data-merge-note="stack-above">
-					@mergeNoteIcon()
-					<span class="flex-1">
-						for i, n := range s.Above {
-							if i > 0 {
-								{ ", " }
+				if len(s.Above) > 0 {
+					<li class={ stackRail, "text-muted-foreground" } data-merge-note="stack-above">
+						<span aria-hidden="true" class={ stackStep, "border-dashed border-border-strong" }>
+							<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
+						</span>
+						<p class="min-w-0 flex-1 wrap-anywhere">
+							for i, n := range s.Above {
+								if i > 0 {
+									{ ", " }
+								}
+								<a href={ pullPath(s.RepoPath, n) } class="font-mono hover:underline">#{ strconv.Itoa(n) }</a>
 							}
-							<a href={ pullPath(s.RepoPath, n) } class="font-mono hover:underline">#{ strconv.Itoa(n) }</a>
-						}
-						{ " " + Pluralize(len(s.Above), "stays", "stay") + " open and " + Pluralize(len(s.Above), "is", "are") + " restacked after the merge." }
-					</span>
-				</li>
-			}
-		</ol>
+							{ " " + Pluralize(len(s.Above), "stays", "stay") + " open and " + Pluralize(len(s.Above), "is", "are") + " restacked after the merge." }
+						</p>
+					</li>
+				}
+			</ol>
+		</div>
 	}
 }
 

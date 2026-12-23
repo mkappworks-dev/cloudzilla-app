@@ -95,7 +95,7 @@ func TestUnresolvedThreads(t *testing.T) {
 	if len(got) != 2 || got[0].ID != 10 || got[1].ID != 13 {
 		t.Fatalf("got %+v, want threads 10 and 13: resolved and pending-only threads are not listed", got)
 	}
-	if a := got[0]; a.Author != "ada" || a.Replies != 1 || a.Excerpt != "first" || a.Path != "a.go" || a.Line != 3 || !a.CanResolve {
+	if a := got[0]; a.Author != "ada" || a.Replies != 1 || a.Excerpt != "first" || a.Path != "a.go" || a.Lines != "3" || !a.CanResolve {
 		t.Errorf("thread 10 = %+v; its starter may resolve it and pending replies don't count", a)
 	}
 	if b := got[1]; !b.Outdated || b.CanResolve {

@@ -80,7 +80,7 @@ func TestBodyMentions_ReleasesWikiAndLineComments(t *testing.T) {
 			t.Fatalf("CommitFile: %v", err)
 		}
 		_, n := e.seedPull(t, "lines", "open")
-		c, err := e.svc.PullLineComment.Create(context.Background(), e.owner.name, e.repoName, n, e.owner.id, e.owner.name, 0, "a.txt", "right", 1, "note")
+		c, err := e.svc.PullLineComment.Create(context.Background(), e.owner.name, e.repoName, n, e.owner.id, e.owner.name, 0, "a.txt", "right", 0, 1, "note")
 		if err != nil {
 			t.Fatalf("PullLineComment.Create: %v", err)
 		}

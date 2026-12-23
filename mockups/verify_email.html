@@ -62,7 +62,7 @@
   var q = location.search.match(/state=(expired|invalid)/);
   if (q) {
     var signedIn = location.search.indexOf('signed_in=1') !== -1;
-    var settings = '<a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
+    var settings = '<a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
     var next, actions;
     var admin = signedIn && location.search.indexOf('admin=1') !== -1;
     if (nosmtp && admin) {

@@ -31,7 +31,7 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
     <aside aria-label="Wiki pages" class="min-w-0">
-      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
+      <button type="button" onclick="this.setAttribute('aria-expanded', !document.getElementById('wiki-pages').classList.toggle('hidden')); this.lastElementChild.classList.toggle('rotate-180')" aria-expanded="false" aria-controls="wiki-pages" class="js-only flex h-9 w-full items-center gap-2 rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent lg:hidden">
         Pages
         <span class="font-mono text-[12px] font-normal text-muted-foreground">6</span>
         <span class="ml-auto text-muted-foreground"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg></span>
@@ -39,8 +39,8 @@
       <div id="wiki-pages" class="hidden lg:block mt-3 lg:mt-0">
       <form role="search" action="wiki_search.html" method="get" class="mb-4 flex items-center gap-1.5">
         <label for="wiki-search" class="sr-only">Search the wiki</label>
-        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
-        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+        <button type="submit" aria-label="Search" class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg></button>
       </form>
       <p class="hidden lg:block font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
       <ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
@@ -65,7 +65,7 @@
 
         <div class="space-y-1.5">
           <label for="wiki-content" class="block text-sm font-medium">Content (Markdown)</label>
-          <div class="border border-border rounded-md overflow-hidden">
+          <div class="border border-border rounded-md overflow-hidden bg-card">
             <div data-markdown-editor data-rows="18" data-placeholder="# Page heading…&#10;&#10;Write your page in Markdown…"></div>
           </div>
         </div>

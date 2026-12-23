@@ -50,7 +50,7 @@
             <div data-when="state=nohead" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option value="" selected disabled>Choose a branch</option><option>main</option><option>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
           </div>
         </div>
-        <a data-when="state=ok,empty,nonetwork,unavailable" href="compare.html" class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
+        <a data-when="state=ok,empty,nonetwork,unavailable" href="compare.html" class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input bg-card rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"></path></svg>
           Swap
         </a>
@@ -89,14 +89,14 @@
           </li>
         </ol>
       </section>
-      <details class="rounded-md border border-border overflow-hidden" open>
+      <details class="rounded-md border border-border overflow-hidden bg-card" open>
         <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
           <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/model/scope.go</bdi></span>
           <span class="ml-auto font-mono text-xs shrink-0"><span class="text-success">+4</span></span>
         </summary>
         <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">1</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>package model</td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">2</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span></td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">3</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>// Scope names one thing a token may do.</td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">4</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>type Scope string</td></tr></tbody></table></div>
       </details>
-      <details class="rounded-md border border-border overflow-hidden" open>
+      <details class="rounded-md border border-border overflow-hidden bg-card" open>
         <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
           <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span>
           <span class="ml-auto font-mono text-xs shrink-0"><span class="text-success">+2</span> <span class="text-destructive ml-1">−1</span></span>

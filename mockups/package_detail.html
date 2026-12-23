@@ -42,9 +42,9 @@
         <svg data-when="container private delete mismatch relink quota" class="text-muted-foreground shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
         <svg data-when="generic" class="text-muted-foreground shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
         <h1 id="pkg-title" class="text-2xl font-semibold tracking-tight font-mono min-w-0 break-all"><span data-when="container private delete mismatch relink quota">cloudzilla-server</span><span data-when="generic">cz-cli</span></h1>
-        <span data-when="container private delete mismatch relink quota" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Container</span>
-        <span data-when="generic" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Generic</span>
-        <span data-when="private" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>
+        <span data-when="container private delete mismatch relink quota" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Container</span>
+        <span data-when="generic" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Generic</span>
+        <span data-when="private" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>
       </div>
       <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
         <span class="inline-flex items-center gap-1.5">
@@ -71,16 +71,16 @@
             <p data-when="private" class="text-[12.5px] text-muted-foreground">This repository is private: <span class="font-mono text-foreground">docker login localhost:8080</span> first, with a token that has <span class="font-mono text-foreground">packages:read</span>.</p>
             <div class="flex items-center gap-1.5" data-when="container private delete mismatch relink quota">
               <label for="pull-cmd" class="sr-only">Pull command</label>
-              <input id="pull-cmd" type="text" readonly value="docker pull localhost:8080/mkappworks/cloudzilla-server:v0.4.1" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-              <button type="button" data-copy="pull-cmd" class="js-only h-8 w-8 grid place-items-center border border-input rounded-md hover:bg-accent shrink-0" aria-label="Copy pull command" title="Copy pull command">
+              <input id="pull-cmd" type="text" readonly value="docker pull localhost:8080/mkappworks/cloudzilla-server:v0.4.1" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+              <button type="button" data-copy="pull-cmd" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0" aria-label="Copy pull command" title="Copy pull command">
                 <svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
                 <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
               </button>
             </div>
             <div class="flex items-center gap-1.5" data-when="generic">
               <label for="curl-cmd" class="sr-only">Download command</label>
-              <input id="curl-cmd" type="text" readonly value="curl -LO http://localhost:8080/mkappworks/cloudzilla/packages/generic/cz-cli/0.4.1/cz-cli_linux_amd64.tar.gz" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-              <button type="button" data-copy="curl-cmd" class="js-only h-8 w-8 grid place-items-center border border-input rounded-md hover:bg-accent shrink-0" aria-label="Copy download command" title="Copy download command">
+              <input id="curl-cmd" type="text" readonly value="curl -LO http://localhost:8080/mkappworks/cloudzilla/packages/generic/cz-cli/0.4.1/cz-cli_linux_amd64.tar.gz" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+              <button type="button" data-copy="curl-cmd" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0" aria-label="Copy download command" title="Copy download command">
                 <svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
                 <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
               </button>
@@ -184,7 +184,7 @@
                 <p class="font-mono text-[13px] truncate">cz-cli_linux_amd64.tar.gz</p>
                 <p class="font-mono text-xs text-muted-foreground truncate" title="sha256:2b7e0f3a…">sha256:2b7e0f3a91c4…d81e · 6.1 MB</p>
               </div>
-              <a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+              <a href="#" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download
               </a>
@@ -195,7 +195,7 @@
                 <p class="font-mono text-[13px] truncate">cz-cli_darwin_arm64.tar.gz</p>
                 <p class="font-mono text-xs text-muted-foreground truncate">sha256:8d40c1e7a3f2…0b5c · 5.8 MB</p>
               </div>
-              <a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+              <a href="#" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download
               </a>
@@ -206,7 +206,7 @@
                 <p class="font-mono text-[13px] truncate">checksums.txt</p>
                 <p class="font-mono text-xs text-muted-foreground truncate">sha256:51aa09c2e8b7…7f30 · 182 B</p>
               </div>
-              <a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+              <a href="#" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent text-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download
               </a>
@@ -289,8 +289,8 @@
         </section>
         <section aria-labelledby="pk-vis-heading" class="border-t border-border pt-5">
           <h2 id="pk-vis-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Visibility</h2>
-          <p data-when="container generic delete mismatch relink quota"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Public</span></p>
-          <p data-when="private"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span></p>
+          <p data-when="container generic delete mismatch relink quota"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Public</span></p>
+          <p data-when="private"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span></p>
           <p class="mt-2 text-[12px] text-muted-foreground">Follows the repository. Anyone who can read the code can pull; writers can push and delete.</p>
         </section>
         <section data-when="container private delete mismatch relink quota" aria-labelledby="pk-plat-heading" class="border-t border-border pt-5">
@@ -307,9 +307,9 @@
         </section>
         <section aria-labelledby="pk-danger-heading" class="border-t border-border pt-5">
           <h2 id="pk-danger-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
-          <button type="button" data-relink class="mb-2 inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] w-full" data-when="container private delete mismatch relink quota generic">Re-link…</button>
+          <button type="button" data-relink class="mb-2 inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] w-full" data-when="container private delete mismatch relink quota generic">Re-link…</button>
           
-          <button type="button" data-delete-package class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] w-full">Delete package</button>
+          <button type="button" data-delete-package class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] w-full border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete package</button>
         </section>
       </aside>
     </div>
@@ -327,8 +327,8 @@
       <input id="delete-confirm" type="text" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors font-mono placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" data-delete-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-      <button type="button" data-delete-ok disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive text-destructive-foreground hover:bg-destructive/90 h-9 px-4 text-sm">Delete</button>
+      <button type="button" data-delete-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" data-delete-ok disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Delete</button>
     </div>
   </form>
 </dialog>
@@ -347,7 +347,7 @@
       </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" data-relink-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" data-relink-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" data-relink-ok class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4">Re-link</button>
     </div>
   </form>

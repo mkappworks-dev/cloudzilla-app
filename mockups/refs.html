@@ -93,7 +93,7 @@
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create branch</button>
     </div>
   </form>
@@ -119,7 +119,7 @@
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create tag</button>
     </div>
   </form>
@@ -132,7 +132,7 @@
       <div id="cz-confirm-details"></div>
     </div>
     <div class="flex justify-end gap-2">
-      <button type="button" autofocus id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="button" autofocus id="cz-confirm-cancel" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="button" id="cz-confirm-ok" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete</button>
     </div>
   </div>
@@ -252,9 +252,9 @@
       var pager = document.getElementById('branches-pager');
       pager.classList.toggle('hidden', pages === 1);
       pager.innerHTML = pages === 1 ? '' :
-        (st.page > 1 ? '<a href="#" data-page="' + (st.page - 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">← Previous</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>') +
+        (st.page > 1 ? '<a href="#" data-page="' + (st.page - 1) + '" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">← Previous</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>') +
         '<span class="font-mono text-muted-foreground">Page ' + st.page + ' of ' + pages + '</span>' +
-        (st.page < pages ? '<a href="#" data-page="' + (st.page + 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">Next →</span>');
+        (st.page < pages ? '<a href="#" data-page="' + (st.page + 1) + '" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">Next →</span>');
       rows = rows.slice((st.page - 1) * PAGE, st.page * PAGE);
       if (!rows.length) {
         list.innerHTML = '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No branches match &ldquo;' + esc(st.q) + '&rdquo;. <a href="#" data-clear class="text-primary hover:underline">Clear search</a></div>';
