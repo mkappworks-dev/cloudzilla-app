@@ -195,7 +195,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							"hx-patch":             d.PatchURL,
 							"hx-vals":              `{"is_draft":"false"}`,
 							"hx-swap":              "none",
-							"hx-on::after:request": "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Marked ready for review'}));location.reload();}",
+							"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Marked ready for review'}));location.reload();}"),
 						}) {
 							Ready for review
 						}

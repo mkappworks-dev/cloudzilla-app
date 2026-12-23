@@ -18,7 +18,7 @@ const (
 	ButtonDestructive        ButtonVariant = "destructive"
 	ButtonDestructiveOutline ButtonVariant = "destructive-outline"
 	ButtonDestructiveGhost   ButtonVariant = "destructive-ghost"
-	// Merging a pull request and nothing else, so it is never pressed by habit.
+	// Merging and auto-merge only, so it is never pressed by habit.
 	ButtonSuccess ButtonVariant = "success"
 	ButtonLink    ButtonVariant = "link"
 )

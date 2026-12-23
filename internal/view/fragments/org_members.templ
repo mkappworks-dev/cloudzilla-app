@@ -21,7 +21,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 			</p>
 		}
 		if len(data.Members) > 0 {
-			<div class={ "divide-y divide-border border border-border bg-card rounded-md", templ.KV("bg-card", data.People) }>
+			<div class="divide-y divide-border border border-border bg-card rounded-md">
 				for _, m := range data.Members {
 					@orgMemberRow(data, m)
 				}

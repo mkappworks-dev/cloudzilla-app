@@ -642,7 +642,7 @@ The pulls list page (`/{owner}/{repo}/pulls`) filters by `?state=` query param:
 
 When `is_draft = true`:
 
-- A yellow "Draft" badge appears next to the PR title
+- A grey "Draft" badge appears next to the PR title
 - A yellow banner is shown: "This pull request is still a work in progress."
 - All merge strategy buttons are hidden
 - The "Review changes" button and dialog are hidden

@@ -31,7 +31,7 @@ templ AuditLog(data view.AuditLogData) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>
 					Filters
 					if n := len(auditActiveFilters(data.Filter)); n > 0 {
-						<span class="rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">{ strconv.Itoa(n) }</span>
+						<span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">{ strconv.Itoa(n) }</span>
 					}
 				</button>
 				<div id="audit-filters" class="rounded-md border border-border bg-card p-4" x-bind:class="open ? '' : 'max-sm:hidden'">

@@ -177,8 +177,7 @@ templ PullResolveConflicts(data view.PullResolveData) {
 												<button
 													type="button"
 													x-on:click="file.choice = o.value"
-													class="text-left rounded-md border border-input bg-card p-3 hover:bg-accent"
-													x-bind:class="file.choice === o.value ? 'bg-accent border-foreground/40' : ''"
+													class="text-left rounded-md border border-input bg-card p-3 hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent"
 													x-bind:aria-pressed="file.choice === o.value ? 'true' : 'false'"
 												>
 													<span class="block text-[13px] font-medium" x-text="o.title"></span>

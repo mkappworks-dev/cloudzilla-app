@@ -83,3 +83,10 @@ func TestMergeabilityBox_ChecksThatAreNotRequiredGetARow(t *testing.T) {
 		t.Errorf("no row expected when only required checks ran")
 	}
 }
+
+func TestMergeabilityBox_ReadyForReviewReloadsAfterTheRequest(t *testing.T) {
+	out := renderBox(t, MergeabilityBoxData{CanWrite: true, Draft: true, PatchURL: "/p"})
+	if !strings.Contains(out, "Marked ready for review") {
+		t.Errorf("the after:request handler was dropped: %s", out)
+	}
+}

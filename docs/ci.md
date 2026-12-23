@@ -369,7 +369,7 @@ to load them. The sticky log bar holds:
   not the reader jumped to it.
 - **Expand all** and **Collapse all** for the Steps.
 - **Timestamps**, a time on every line. It is the time the server received the chunk holding the line, so the lines of
-  one chunk (about a second of output) share a time and repeats are dimmed. A Job whose chunks have expired shows none.
+  one chunk (about a second of output) share a time. A Job whose chunks have expired shows none.
 
 A line number selects its line, and Shift+click extends a range; the address becomes `#L10-L25` and a "Copy link" button
 appears on the range. Colour covers SGR foreground and background, bold, dim, italic and underline, and 256-colour and

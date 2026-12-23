@@ -24,7 +24,6 @@ const (
 	BadgeOutline BadgeVariant = "outline"
 )
 
-// Icons and words in the colour of BadgeDone.
 const DoneTextClass = "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]"
 
 const (
@@ -405,7 +404,7 @@ func PriorityBadge(priority string) templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(priority)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/badge.templ`, Line: 127, Col: 12}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/badge.templ`, Line: 126, Col: 12}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {

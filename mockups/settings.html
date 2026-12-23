@@ -1332,8 +1332,8 @@
     return '<div class="border border-border rounded-lg p-3 text-sm bg-card"><div class="flex justify-between items-start gap-3">' +
       '<div class="min-w-0 flex-1"><div class="flex items-center gap-2 flex-wrap">' +
       '<span class="font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm">' + d[0] + '</span>' +
-      '<span class="text-xs px-1.5 py-0.5 rounded-sm ' + (ok ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive') + '">HTTP ' + d[1] + '</span>' +
-      (d[2] > 1 ? '<span class="text-xs bg-warning/10 text-warning px-1.5 py-0.5 rounded-sm">Attempt ' + d[2] + '</span>' : '') +
+      '<span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium ' + (ok ? 'bg-success/15 text-success border-success/30' : 'bg-destructive/15 text-destructive border-destructive/30') + '">HTTP ' + d[1] + '</span>' +
+      (d[2] > 1 ? '<span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Attempt ' + d[2] + '</span>' : '') +
       '</div>' + (d[3] ? '<p class="text-destructive text-xs mt-1 font-mono">' + d[3].replace(/"/g, '&quot;') + '</p>' : '') +
       '<p class="text-muted-foreground text-xs mt-1">' + d[4] + '</p></div>' +
       '<button type="button" data-redeliver class="text-xs text-foreground hover:underline shrink-0">Redeliver</button></div></div>';

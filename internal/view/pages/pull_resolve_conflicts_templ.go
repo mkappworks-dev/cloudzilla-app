@@ -395,7 +395,7 @@ func PullResolveConflicts(data view.PullResolveData) templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, ">Merged automatically</span> <span class=\"ml-auto text-[12px]\" x-bind:class=\"isDone(file) ? 'text-success' : 'text-destructive'\" x-text=\"isDone(file) ? 'Resolved' : 'Needs resolving'\"></span></header><template x-if=\"file.kind === 'text' &amp;&amp; file.editing\"><div class=\"p-3 space-y-2\"><label for=\"whole-file\" class=\"sr-only\">Merged text of the whole file</label> <textarea id=\"whole-file\" x-model=\"file.edited\" rows=\"24\" spellcheck=\"false\" class=\"w-full rounded-md border border-input bg-field px-3 py-2 text-[12.5px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring\"></textarea> <button type=\"button\" x-on:click=\"discardEdit(file)\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Back to hunks</button></div></template><template x-if=\"file.kind === 'text' &amp;&amp; !file.editing\"><div><div class=\"font-mono text-[12.5px] leading-relaxed py-1\"><template x-for=\"row in rows(file)\" x-bind:key=\"row.key\"><div><template x-if=\"row.type === 'ctx'\"><div class=\"text-muted-foreground\"><template x-for=\"(l, li) in row.lines\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div></template><template x-if=\"row.type === 'skip'\"><div class=\"px-3 py-0.5 text-[11px] font-sans text-muted-foreground\" x-text=\"row.n + ' unchanged ' + (row.n === 1 ? 'line' : 'lines')\"></div></template><template x-if=\"row.type === 'hunk'\"><div><div class=\"flex flex-wrap items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px] font-sans\"><span class=\"font-medium\" x-text=\"'Conflict ' + row.n + ' of ' + row.total\"></span><template x-if=\"row.res\"><span class=\"inline-flex items-center gap-1 text-success\"><svg class=\"shrink-0\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"20 6 9 17 4 12\"></polyline></svg> <span x-text=\"'Resolved with ' + (row.res === 'both' ? 'both versions' : words[row.res].version)\"></span></span></template><template x-if=\"row.res\"><button type=\"button\" x-on:click=\"pick(file, row.ci, null)\" class=\"ml-auto h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Undo</button></template><template x-if=\"!row.res\"><div class=\"ml-auto flex flex-wrap gap-1.5\"><button type=\"button\" x-on:click=\"pick(file, row.ci, 'head')\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\" x-text=\"'Accept ' + words.head.name\"></button> <button type=\"button\" x-on:click=\"pick(file, row.ci, 'base')\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Accept base</button> <button type=\"button\" x-on:click=\"pick(file, row.ci, 'both')\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Accept both</button></div></template></div><template x-if=\"row.res\"><div class=\"bg-success/8\"><template x-for=\"(l, li) in row.picked\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div></template><template x-if=\"!row.res\"><div class=\"grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border\"><div class=\"bg-success/8 py-1\"><p class=\"px-3 py-1 font-sans text-[11px] font-medium text-success\"><span x-text=\"words.head.title\"></span> · <span class=\"font-mono\" x-text=\"headLabel\"></span></p><template x-for=\"(l, li) in row.head\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div><div class=\"bg-warning/10 py-1\"><p class=\"px-3 py-1 font-sans text-[11px] font-medium text-warning\">Base · <span class=\"font-mono\" x-text=\"baseLabel\"></span></p><template x-for=\"(l, li) in row.base\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div></div></template></div></template></div></template></div><div class=\"px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2\"><button type=\"button\" x-on:click=\"startEdit(file)\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Edit the whole file</button> <span>Opens the merged text with no markers. Hunks you already picked are kept; <span x-text=\"'the rest start as ' + words.head.lines + '.'\"></span></span></div></div></template><template x-if=\"file.kind !== 'text'\"><div class=\"p-4 space-y-3\"><p class=\"text-[13px] text-muted-foreground\" x-text=\"sideIntro(file)\"></p><template x-if=\"file.autoChoice\"><p class=\"text-[13px]\">Both branches deleted this file, so it is removed.</p></template><template x-if=\"!file.autoChoice\"><div class=\"grid sm:grid-cols-2 gap-2\"><template x-for=\"o in sideOptions(file)\" x-bind:key=\"o.value\"><button type=\"button\" x-on:click=\"file.choice = o.value\" class=\"text-left rounded-md border border-input bg-card p-3 hover:bg-accent\" x-bind:class=\"file.choice === o.value ? 'bg-accent border-foreground/40' : ''\" x-bind:aria-pressed=\"file.choice === o.value ? 'true' : 'false'\"><span class=\"block text-[13px] font-medium\" x-text=\"o.title\"></span> <span class=\"block text-[12px] text-muted-foreground mt-0.5\" x-text=\"o.note\"></span></button></template></div></template></div></template></section></template></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, ">Merged automatically</span> <span class=\"ml-auto text-[12px]\" x-bind:class=\"isDone(file) ? 'text-success' : 'text-destructive'\" x-text=\"isDone(file) ? 'Resolved' : 'Needs resolving'\"></span></header><template x-if=\"file.kind === 'text' &amp;&amp; file.editing\"><div class=\"p-3 space-y-2\"><label for=\"whole-file\" class=\"sr-only\">Merged text of the whole file</label> <textarea id=\"whole-file\" x-model=\"file.edited\" rows=\"24\" spellcheck=\"false\" class=\"w-full rounded-md border border-input bg-field px-3 py-2 text-[12.5px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring\"></textarea> <button type=\"button\" x-on:click=\"discardEdit(file)\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Back to hunks</button></div></template><template x-if=\"file.kind === 'text' &amp;&amp; !file.editing\"><div><div class=\"font-mono text-[12.5px] leading-relaxed py-1\"><template x-for=\"row in rows(file)\" x-bind:key=\"row.key\"><div><template x-if=\"row.type === 'ctx'\"><div class=\"text-muted-foreground\"><template x-for=\"(l, li) in row.lines\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div></template><template x-if=\"row.type === 'skip'\"><div class=\"px-3 py-0.5 text-[11px] font-sans text-muted-foreground\" x-text=\"row.n + ' unchanged ' + (row.n === 1 ? 'line' : 'lines')\"></div></template><template x-if=\"row.type === 'hunk'\"><div><div class=\"flex flex-wrap items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px] font-sans\"><span class=\"font-medium\" x-text=\"'Conflict ' + row.n + ' of ' + row.total\"></span><template x-if=\"row.res\"><span class=\"inline-flex items-center gap-1 text-success\"><svg class=\"shrink-0\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"20 6 9 17 4 12\"></polyline></svg> <span x-text=\"'Resolved with ' + (row.res === 'both' ? 'both versions' : words[row.res].version)\"></span></span></template><template x-if=\"row.res\"><button type=\"button\" x-on:click=\"pick(file, row.ci, null)\" class=\"ml-auto h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Undo</button></template><template x-if=\"!row.res\"><div class=\"ml-auto flex flex-wrap gap-1.5\"><button type=\"button\" x-on:click=\"pick(file, row.ci, 'head')\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\" x-text=\"'Accept ' + words.head.name\"></button> <button type=\"button\" x-on:click=\"pick(file, row.ci, 'base')\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Accept base</button> <button type=\"button\" x-on:click=\"pick(file, row.ci, 'both')\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Accept both</button></div></template></div><template x-if=\"row.res\"><div class=\"bg-success/8\"><template x-for=\"(l, li) in row.picked\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div></template><template x-if=\"!row.res\"><div class=\"grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border\"><div class=\"bg-success/8 py-1\"><p class=\"px-3 py-1 font-sans text-[11px] font-medium text-success\"><span x-text=\"words.head.title\"></span> · <span class=\"font-mono\" x-text=\"headLabel\"></span></p><template x-for=\"(l, li) in row.head\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div><div class=\"bg-warning/10 py-1\"><p class=\"px-3 py-1 font-sans text-[11px] font-medium text-warning\">Base · <span class=\"font-mono\" x-text=\"baseLabel\"></span></p><template x-for=\"(l, li) in row.base\" x-bind:key=\"li\"><div class=\"px-3 whitespace-pre-wrap wrap-anywhere\" x-text=\"show(l)\"></div></template></div></div></template></div></template></div></template></div><div class=\"px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2\"><button type=\"button\" x-on:click=\"startEdit(file)\" class=\"h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent\">Edit the whole file</button> <span>Opens the merged text with no markers. Hunks you already picked are kept; <span x-text=\"'the rest start as ' + words.head.lines + '.'\"></span></span></div></div></template><template x-if=\"file.kind !== 'text'\"><div class=\"p-4 space-y-3\"><p class=\"text-[13px] text-muted-foreground\" x-text=\"sideIntro(file)\"></p><template x-if=\"file.autoChoice\"><p class=\"text-[13px]\">Both branches deleted this file, so it is removed.</p></template><template x-if=\"!file.autoChoice\"><div class=\"grid sm:grid-cols-2 gap-2\"><template x-for=\"o in sideOptions(file)\" x-bind:key=\"o.value\"><button type=\"button\" x-on:click=\"file.choice = o.value\" class=\"text-left rounded-md border border-input bg-card p-3 hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent\" x-bind:aria-pressed=\"file.choice === o.value ? 'true' : 'false'\"><span class=\"block text-[13px] font-medium\" x-text=\"o.title\"></span> <span class=\"block text-[12px] text-muted-foreground mt-0.5\" x-text=\"o.note\"></span></button></template></div></template></div></template></section></template></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -412,7 +412,7 @@ func PullResolveConflicts(data view.PullResolveData) templ.Component {
 				var templ_7745c5c3_Var23 string
 				templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(data.Head)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 204, Col: 74}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 203, Col: 74}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 				if templ_7745c5c3_Err != nil {
@@ -425,7 +425,7 @@ func PullResolveConflicts(data view.PullResolveData) templ.Component {
 				var templ_7745c5c3_Var24 string
 				templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(data.Base)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 204, Col: 124}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 203, Col: 124}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 				if templ_7745c5c3_Err != nil {
@@ -443,7 +443,7 @@ func PullResolveConflicts(data view.PullResolveData) templ.Component {
 			var templ_7745c5c3_Var25 string
 			templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/resolve-conflicts.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 215, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 214, Col: 58}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
 			if templ_7745c5c3_Err != nil {
@@ -528,7 +528,7 @@ func restackReview(data view.PullResolveData, rs view.ResolveRestack) templ.Comp
 			var templ_7745c5c3_Var29 string
 			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(data.Head)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 273, Col: 40}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 272, Col: 40}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 			if templ_7745c5c3_Err != nil {
@@ -541,7 +541,7 @@ func restackReview(data view.PullResolveData, rs view.ResolveRestack) templ.Comp
 			var templ_7745c5c3_Var30 string
 			templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(data.Base)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 273, Col: 144}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 272, Col: 144}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 			if templ_7745c5c3_Err != nil {
@@ -581,7 +581,7 @@ func restackReview(data view.PullResolveData, rs view.ResolveRestack) templ.Comp
 				var templ_7745c5c3_Var32 string
 				templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.JoinStringErrs(rs.Approvers[0])
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 278, Col: 65}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 277, Col: 65}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var32))
 				if templ_7745c5c3_Err != nil {
@@ -599,7 +599,7 @@ func restackReview(data view.PullResolveData, rs view.ResolveRestack) templ.Comp
 				var templ_7745c5c3_Var33 string
 				templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(rs.Approvers, ", "))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 280, Col: 83}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 279, Col: 83}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 				if templ_7745c5c3_Err != nil {
@@ -636,7 +636,7 @@ func restackReview(data view.PullResolveData, rs view.ResolveRestack) templ.Comp
 				var templ_7745c5c3_Var35 string
 				templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(rs.Above))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 285, Col: 106}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 284, Col: 106}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
 				if templ_7745c5c3_Err != nil {
@@ -649,7 +649,7 @@ func restackReview(data view.PullResolveData, rs view.ResolveRestack) templ.Comp
 				var templ_7745c5c3_Var36 string
 				templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(rs.Above))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 285, Col: 168}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_resolve_conflicts.templ`, Line: 284, Col: 168}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 				if templ_7745c5c3_Err != nil {

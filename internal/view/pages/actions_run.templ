@@ -456,7 +456,7 @@ templ runLogRows(lines []view.LogLine) {
 		<div id={ "L" + strconv.Itoa(l.No) } class={ logRowClass(l.Error) }>
 			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class={ "select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground " + logGutterFailure }>{ strconv.Itoa(l.No) }</a>
 			if l.Time != "" {
-				<span class={ "hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums", "text-muted-foreground" }>{ l.Time }</span>
+				<span class="hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums text-muted-foreground">{ l.Time }</span>
 			}
 			<span data-line class={ "pl-4 pr-4 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere max-sm:min-w-0", templ.KV("text-destructive", l.Error) }>
 				for _, sp := range l.Spans {

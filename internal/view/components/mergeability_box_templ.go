@@ -414,7 +414,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 					"hx-patch":             d.PatchURL,
 					"hx-vals":              `{"is_draft":"false"}`,
 					"hx-swap":              "none",
-					"hx-on::after:request": "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Marked ready for review'}));location.reload();}",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Marked ready for review'}));location.reload();}"),
 				}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
