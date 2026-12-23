@@ -640,7 +640,7 @@ func chevronClass(open bool) string {
 
 func fileItemClass(active bool) string {
 	if active {
-		return "bg-accent text-foreground shadow-[inset_3px_0_0_var(--color-primary)]"
+		return "bg-accent text-foreground"
 	}
 	return "text-muted-foreground hover:text-foreground hover:bg-muted/50"
 }
