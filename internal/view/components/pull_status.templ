@@ -30,8 +30,6 @@ func PullStatusCount(stack *StackChain, ci CIBadge, blockers []Blocker) int {
 	return n
 }
 
-// headerBlockers puts what must be fixed before what only waits. A draft is left out: the badge beside the title's line
-// says so already.
 func headerBlockers(blockers []Blocker) []Blocker {
 	var stop, wait []Blocker
 	for _, b := range blockers {
@@ -46,13 +44,12 @@ func headerBlockers(blockers []Blocker) []Blocker {
 	return append(stop, wait...)
 }
 
-// A <details>, not a DropdownMenu, so its links can be reached without JavaScript.
 templ statusMenu(attrs templ.Attributes, summary templ.Component) {
 	<details
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }"
-		class="min-w-0 max-w-full sm:relative"
+		class="min-w-0 max-w-full sm:relative has-aria-busy:opacity-60"
 	>
 		<summary { withClass(attrs, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")... }>
 			@summary
@@ -75,7 +72,7 @@ templ stackMenu(c *StackChain) {
 							@stackMenuMember(m, true)
 						</div>
 					} else {
-						<a href={ pullPath(c.RepoPath, m.Number) } class={ statusMenuItem }>
+						<a { switchTo(c.memberPath(m.Number))... } x-on:click="$root.open = false" class={ statusMenuItem }>
 							@stackMenuMember(m, false)
 						</a>
 					}
@@ -144,7 +141,6 @@ templ blockedMenuLabel(blockers []Blocker) {
 	<span class="sr-only">and { strconv.Itoa(len(blockers) - 1) } more</span>
 }
 
-// toned colours the icon of something that must be fixed; on the red button it takes the button's own colour.
 templ blockerIcon(b Blocker, toned bool) {
 	<svg class={ "shrink-0", templ.KV("text-destructive", b.MustFix() && toned), templ.KV("text-muted-foreground", !b.MustFix()) } width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
 		<circle cx="12" cy="12" r="9"></circle>

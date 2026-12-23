@@ -48,6 +48,24 @@ func TestReviewDialog_ReviewerGetsAllThreeVerdicts(t *testing.T) {
 	}
 }
 
+func TestReviewButton_ExpandsTheBox(t *testing.T) {
+	var buf bytes.Buffer
+	if err := ReviewButton(ButtonDefault, ButtonSizeSM).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-popdown-open="review-dialog"`, `aria-controls="review-dialog"`, `aria-expanded="false"`, `aria-haspopup="dialog"`} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("opener lacks %s: %s", want, buf.String())
+		}
+	}
+	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", PullOpen: true})
+	for _, want := range []string{`<dialog id="review-dialog"`, "data-popdown-close", "data-popdown-error"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("box lacks %s", want)
+		}
+	}
+}
+
 func TestReviewDialog_PendingReviewFinishesAndOffersDiscard(t *testing.T) {
 	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", PullOpen: true, PendingCount: 2, DiscardURL: "/r/pending"})
 	for _, want := range []string{"Finish your review", "2 pending comments", `hx-delete="/r/pending"`, "Discard pending review"} {

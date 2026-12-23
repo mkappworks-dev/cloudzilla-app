@@ -1968,7 +1968,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       p.querySelector('[aria-haspopup]').setAttribute('aria-expanded', 'false');
     });
   }
-  // Hides with display, because applyState and the pickers own the hidden attribute.
   function foldLists() {
     document.querySelectorAll('[data-fold]').forEach(function (list) {
       var chip = 'foldChip' in list.dataset;
@@ -2103,7 +2102,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
 
   var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
-  // Mock only: enough of each member to tell them apart after a switch.
   var pulls = {
     340: { title: 'Scopes table and model', head: 'daisy/scopes-table', pr: 'open', review: 'current', commits: 2, files: 3, added: 58, removed: 0, body: 'Adds the <code>access_token_scopes</code> table and the scope model that the rest of this Stack builds on. Nothing reads the scopes yet.' },
     341: { title: 'Add OAuth scopes to access tokens', head: 'daisy/oauth-scopes', commits: 3, files: 4, added: 41, removed: 5 },
@@ -2127,11 +2125,9 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     if (state.merge.indexOf('stack') !== 0) return [];
     return Object.keys(pulls).slice(0, state.size === 'many' ? 9 : 3);
   }
-  // The hash describes #341; every other member brings its own state.
   function shown() {
     var now = Object.assign({}, state, { own: 'yes', stacked: chain().length ? 'yes' : 'no' });
     if (state.pull === '341') {
-      // A draft has one merge box, whether or not it is in a Stack.
       if (now.pr === 'draft' && now.stacked === 'yes') now.merge = 'ready';
       return now;
     }
@@ -2284,7 +2280,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     clearTimeout(switching);
     document.querySelectorAll('a[data-pull][aria-busy]').forEach(function (a) { a.removeAttribute('aria-busy'); });
     link.setAttribute('aria-busy', 'true');
-    // Mock only: stands in for the server's answer.
     switching = setTimeout(function () {
       history.replaceState(null, '', hash());
       switched = true;
@@ -2369,7 +2364,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   })();
 </script>
 <script>
-  // Mock only: who "Viewing as" makes you, which decides whose comments offer Edit.
   function me() { return { reviewer: 'malith', author: 'daisy', readonly: 'mkappworks' }[state.viewer]; }
 </script>
 <div id="comment-menu" role="menu" popover="auto" class="fixed inset-auto m-0 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
@@ -2411,7 +2405,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   function labelOf(card) { return card.querySelector('summary .font-medium').textContent; }
   function stateOf(card) { return card.dataset.resolved ? 'resolved' : 'open'; }
   var READ_AFTER = 3000;
-  // On screen, not just opened: "Expand all" opens cards nobody has scrolled to yet.
   var reader = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       var row = entry.target;
@@ -2495,7 +2488,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     var cards = cardsHere();
     cards.forEach(function (card) { if (newRows(card).length) card.dataset.pinned = ''; });
     cards.sort(function (a, b) {
-      // Reading a card must not move it, so this goes by what was new when the page loaded.
       var fresh = !('pinned' in a.dataset) - !('pinned' in b.dataset);
       if (fresh) return fresh;
       var general = (a.dataset.kind === 'code') - (b.dataset.kind === 'code');

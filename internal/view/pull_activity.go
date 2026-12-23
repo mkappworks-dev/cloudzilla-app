@@ -22,15 +22,13 @@ const (
 )
 
 type ActivityItem struct {
-	Kind  ActivityKind
-	At    time.Time
-	Actor string
-	// Anchor names the card on the Conversation tab; empty for a line that has none.
+	Kind   ActivityKind
+	At     time.Time
+	Actor  string
 	Anchor string
 	Words  string
 	Event  model.PullEvent
-	// Place is where on the code a resolved conversation stands; empty for a general one.
-	Place string
+	Place  string
 
 	State   model.PRReviewState
 	Summary bool
@@ -41,21 +39,17 @@ type ActivityItem struct {
 }
 
 type ActivitySource struct {
-	Pull     model.PullRequest
-	Author   string
-	Events   []model.PullEvent
-	Reviews  []model.PullReview
-	Comments []model.Comment
-	// Threads and LineComments must already be filtered for the viewer; pending comments are skipped here.
+	Pull         model.PullRequest
+	Author       string
+	Events       []model.PullEvent
+	Reviews      []model.PullReview
+	Comments     []model.Comment
 	Threads      []model.PullReviewThread
 	LineComments []model.PullLineComment
 }
 
-// A review and everything published with it are written in one transaction, so they share its time. That tells one
-// person's reviews apart although they share a row.
 type submission struct{ review, at int64 }
 
-// PullActivity is newest first.
 func PullActivity(src ActivitySource) []ActivityItem {
 	items := make([]ActivityItem, 0, len(src.Events)+len(src.Reviews)+len(src.Comments))
 	for _, e := range src.Events {
@@ -90,7 +84,6 @@ func reviewActivity(src ActivitySource) []ActivityItem {
 			it.State = r.State
 			continue
 		}
-		// Only a request for changes can be dismissed.
 		it.State = model.PRReviewChangesRequested
 		dismissed := ActivityItem{Kind: ActivityDismissal, At: r.UpdatedAt, Actor: r.DismissedBy, Reviewer: r.AuthorName, Reason: r.DismissedReason}
 		if r.DismissedAt != nil {
@@ -156,7 +149,6 @@ func resolvedActivity(src ActivitySource) []ActivityItem {
 		}
 	}
 	for _, t := range src.Threads {
-		// Only a thread with a published comment can be resolved.
 		if t.Resolved() {
 			out = append(out, ActivityItem{Kind: ActivityResolved, At: *t.ResolvedAt, Actor: t.ResolvedByName, Anchor: ThreadDOMID(t.ID), Place: t.Path + ":" + LinesLabel(t.StartLine, t.Line)})
 		}

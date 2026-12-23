@@ -46,3 +46,15 @@ test('wiki pages can be reordered using keyboard', async ({ page }) => {
   await expect.poll(() => items.evaluateAll(els => els.map(e => e.dataset.slug))).toEqual([before[1], before[0], ...before.slice(2)]);
   await expect(button).toBeFocused();
 });
+
+test('comment box takes focus, closes on Escape and hands focus back', async ({ page }) => {
+  await page.goto(`${fixtures().pull}/files`);
+  const opener = page.getByRole('button', { name: 'Add comment' });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  await expect(opener).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#pr-comment-body')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(opener).toHaveAttribute('aria-expanded', 'false');
+  await expect(opener).toBeFocused();
+});

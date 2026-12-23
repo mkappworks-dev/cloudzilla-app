@@ -233,9 +233,11 @@ fire as for any web commit. Only the default branch is synced.
 ## The PR page's merge box
 
 **Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then the merge box, then
-[Activity](#activity). **Conversation** (`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab) and
-the comment box. Both have the [sidebar](#the-sidebar). Links to a comment point at Conversation; Overview forwards an
-old `#comment-N` link with a script, since a fragment never reaches the server. `pagePull` serves both.
+[Activity](#activity). **Conversation** (`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab).
+Add comment, at the end of the tab row on every tab, opens the only new-comment box
+(`fragments/pull_comment_box.templ`); without JavaScript it links to a plain form on Conversation. Both pages have the
+[sidebar](#the-sidebar). Links to a comment point at Conversation; Overview forwards an old `#comment-N` link with a
+script, since a fragment never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 

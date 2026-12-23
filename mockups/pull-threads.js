@@ -1,6 +1,3 @@
-/* Extra unresolved conversations for pr_files.html, `#unresolved=N` in all (1 to 5, 2 by default). It runs before
-   markdown-editor.js, which fills in the reply box of each copy, and before the page's own script, which gives a
-   conversation its line from the row above it. */
 (function () {
   var EXTRA = [
     ['diff-3', 48, 'internal/store/token_store.go', 'If a scope fails here, the token row is already saved. Could both inserts share a transaction?'],

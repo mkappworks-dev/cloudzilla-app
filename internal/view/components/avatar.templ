@@ -179,7 +179,6 @@ templ AccountChip(name string) {
 	}
 }
 
-// AccountAvatar is AccountChip without the name, which shows on hover.
 templ AccountAvatar(name string) {
 	if name == ghostUsername {
 		<span title={ name } class="grid">

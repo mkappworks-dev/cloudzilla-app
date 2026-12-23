@@ -24,8 +24,6 @@ func (h *Handler) PagePullConversation(w http.ResponseWriter, r *http.Request) {
 	h.pagePull(w, r, true)
 }
 
-// pagePull serves Overview and Conversation: both need the header, the reviewers and the merge box's inputs. Only
-// Conversation renders the comments; Overview has a line for each in Activity.
 func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation bool) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -200,9 +198,10 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		headBranchAction = h.headBranchAction(r.Context(), repo, pull, *callerID)
 	}
 
-	own := checksBadge
+	own, tab := checksBadge, ""
 	if conversation {
 		own |= convBadge
+		tab = "/conversation"
 	}
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, own)
 	if conversation {
@@ -210,7 +209,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	}
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
-	chromeCounts.Stack = stackChain(owner, repoName, st, pull)
+	chromeCounts.Stack = stackChain(owner, repoName, st, pull, tab)
 
 	r = h.withAvatars(r, slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	data := view.PullDetailData{

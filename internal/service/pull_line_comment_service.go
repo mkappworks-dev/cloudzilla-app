@@ -54,7 +54,6 @@ var ErrLineCommentBodyRequired = errors.New("body is required")
 
 var ErrLineCommentPosition = errors.New("path and a line of 1 or more are required, and a start line must come before it by fewer than 500 lines")
 
-// Every page view renders a suggestion's original lines, so an unbounded range would make one comment slow the page.
 const maxCommentLines = 500
 
 func ValidCommentRange(startLine, line int) bool {
@@ -69,8 +68,6 @@ var ErrThreadPending = errors.New("a thread of pending comments cannot be resolv
 
 var ErrPendingSuggestion = errors.New("a pending suggestion cannot be applied")
 
-// A non-zero threadID replies to that thread, and the position is ignored. A zero startLine means a
-// comment on line alone.
 func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, startLine, line int, body string) (*model.PullLineComment, error) {
 	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, false, false)
 }
@@ -79,7 +76,6 @@ func (s *PullLineCommentService) CreatePending(ctx context.Context, owner, repoN
 	return s.create(ctx, owner, repoName, pullNumber, authorID, authorName, threadID, path, diffSide, startLine, line, body, true, false)
 }
 
-// CreateResolving replies to a thread and resolves it. The caller verifies the user may.
 func (s *PullLineCommentService) CreateResolving(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, body string) (*model.PullLineComment, error) {
 	if threadID == 0 {
 		return nil, ErrResolveNeedsConversation

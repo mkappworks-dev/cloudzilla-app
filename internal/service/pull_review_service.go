@@ -111,8 +111,6 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 	if s.notifs != nil {
 		s.notifs.NotifyPRReview(context.WithoutCancel(ctx), *repo, *pr, reviewerID, reviewerName)
 	}
-	// A Comment that leaves a standing verdict in place is an ordinary comment to its readers, so its mentions count; a
-	// verdict's do not.
 	if summary != nil && r.State != summary.ReviewState && s.comments != nil {
 		s.comments.processMentions(ctx, *repo, summary, pr.Number, reviewerID, reviewerName)
 	}

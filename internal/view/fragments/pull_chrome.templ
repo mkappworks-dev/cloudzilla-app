@@ -3,6 +3,7 @@ package fragments
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -10,6 +11,7 @@ import (
 )
 
 type PullChromeData struct {
+	Base           view.BasePage
 	OwnerName      string
 	Repo           *model.Repository
 	Pull           *model.PullRequest
@@ -45,7 +47,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 				<span aria-current="page">#{ strconv.Itoa(data.Pull.Number) }</span>
 			</p>
 			<div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-				<h1 id="pull-title" class="text-2xl tracking-tight font-medium min-w-0">
+				<h1 id="pull-title" tabindex="-1" class="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-2xl tracking-tight font-medium min-w-0">
 					<span id="pr-title-text">{ data.Pull.Title }</span>
 					<span class="text-muted-foreground font-normal" aria-label={ "Pull request number " + strconv.Itoa(data.Pull.Number) }>#{ strconv.Itoa(data.Pull.Number) }</span>
 				</h1>
@@ -142,9 +144,17 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 					}
 				</nav>
 			</div>
+			if data.Base.CurrentUser != nil {
+				@addCommentButton(pullPath)
+			}
 		</div>
+		if data.Base.CurrentUser != nil {
+			@pullCommentBox(data, pullPath)
+		}
 		@children
 	</div>
+	<script src={ assets.URL("/static/popdown.js") } defer></script>
+	<script src={ assets.URL("/static/pull-switch.js") } defer></script>
 	if data.CanWrite {
 		<script>
 			(function () {

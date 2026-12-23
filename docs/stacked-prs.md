@@ -147,6 +147,11 @@ Every tab has a "Stack 2 of 3" button in the header that opens the list of membe
 has a Stack section at the top of the sidebar, and the lists a "2/3" chip (`stack.templ`, `merge_stack.templ`, all in
 `internal/view/components/`). All of it is absent outside a Stack.
 
+A link to another member, in the header's list, the Stack section or the merge box, keeps the current tab and replaces
+`#main-content` and `#repo-sections` in place (`switchTo` in `stack.templ`, `static/pull-switch.js`). The page goes to
+the top with focus on the title. An error, a redirect or a page without the pull request tabs is loaded normally, and so
+are the links to a blocker, which carry a fragment.
+
 ## `cz stack`
 
 `cz stack create`, `submit`, `sync` and `view` manage the local branches: see [cli](./cli.md#stacks). `sync` is how an

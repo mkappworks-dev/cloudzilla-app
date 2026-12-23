@@ -77,8 +77,6 @@ func (s *CommentService) CreateForPull(ctx context.Context, repo model.Repositor
 	return s.createForPull(ctx, repo, pullID, pullNumber, nil, false, authorID, authorName, body)
 }
 
-// ReplyForPull adds to the conversation that toID belongs to. The first comment may have been deleted. The caller
-// verifies the user may resolve it when resolve is set.
 func (s *CommentService) ReplyForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, toID int64, resolve bool, authorID int64, authorName, body string) (*model.Comment, error) {
 	first, err := s.PullConversation(ctx, pullID, toID)
 	if err != nil {
@@ -112,8 +110,6 @@ func (s *CommentService) createForPull(ctx context.Context, repo model.Repositor
 	return c, nil
 }
 
-// PullConversation returns the first comment of the conversation that id belongs to. Comment IDs are global, so one on
-// another pull request is not found.
 func (s *CommentService) PullConversation(ctx context.Context, pullID, id int64) (*model.Comment, error) {
 	c, err := s.comments.GetConversation(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -128,12 +124,10 @@ func (s *CommentService) PullConversation(ctx context.Context, pullID, id int64)
 	return c, nil
 }
 
-// The caller verifies the user may resolve it, and that id is the first comment of a conversation.
 func (s *CommentService) Resolve(ctx context.Context, id, byID int64, byName string) error {
 	return s.comments.Resolve(ctx, id, byID, byName)
 }
 
-// The caller verifies the user may reopen it.
 func (s *CommentService) Unresolve(ctx context.Context, id int64) error {
 	return s.comments.Unresolve(ctx, id)
 }
@@ -161,7 +155,6 @@ func (s *CommentService) ListByPull(ctx context.Context, pullID int64) ([]model.
 	return s.comments.ListByPull(ctx, pullID)
 }
 
-// The caller verifies the user may delete it.
 func (s *CommentService) Delete(ctx context.Context, id int64) (conversationGone bool, err error) {
 	c, err := s.comments.GetByID(ctx, id)
 	if err == nil {
@@ -184,7 +177,6 @@ func (s *CommentService) CountConversations(ctx context.Context, pullID int64) (
 	return s.comments.CountConversations(ctx, pullID)
 }
 
-// ListConversation returns the conversation that id belongs to, oldest comment first.
 func (s *CommentService) ListConversation(ctx context.Context, id int64) ([]model.Comment, error) {
 	return s.comments.ListConversation(ctx, id)
 }

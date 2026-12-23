@@ -94,7 +94,6 @@ func Date(t time.Time) string {
 	return t.UTC().Format(dateLayout)
 }
 
-// DayShort leaves out the year within the current one.
 func DayShort(t time.Time) string {
 	return dayShortAt(t, time.Now())
 }

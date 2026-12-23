@@ -19,6 +19,7 @@ import (
 templ PullFiles(data view.PullFilesData) {
 	@layout.Base(data.BasePage, "Files changed · "+data.Pull.Title+" · PR #"+strconv.Itoa(data.Pull.Number)+" · "+data.OwnerName+"/"+data.Repo.Name) {
 		@fragments.PullChrome(fragments.PullChromeData{
+			Base:           data.BasePage,
 			OwnerName:      data.OwnerName,
 			Repo:           data.Repo,
 			Pull:           data.Pull,
@@ -117,7 +118,6 @@ templ pullFilesBody(data view.PullFilesData) {
 									remove: function (id) { this.ids = this.ids.filter(function (i) { return i !== id; }); }
 								});
 							}
-							// alpine:init is over by the time this page is swapped in.
 							if (window.Alpine) addStore();
 							else document.addEventListener('alpine:init', addStore, { once: true });
 						})();
@@ -519,7 +519,6 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
 	<div
 		class="hl overflow-x-auto focus-visible:-outline-offset-2"
-		// With comment buttons inside, the keyboard can already scroll it.
 		if !commentable {
 			tabindex="0"
 			role="region"

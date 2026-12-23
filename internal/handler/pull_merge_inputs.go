@@ -81,11 +81,11 @@ func (h *Handler) pullStack(ctx context.Context, pull *model.PullRequest) *model
 	return st
 }
 
-func stackChain(owner, repoName string, st *model.Stack, pull *model.PullRequest) *components.StackChain {
+func stackChain(owner, repoName string, st *model.Stack, pull *model.PullRequest, tab string) *components.StackChain {
 	if st == nil {
 		return nil
 	}
-	c := &components.StackChain{RepoPath: "/" + owner + "/" + repoName, Base: st.Members[0].BaseBranch, Current: pull.Number}
+	c := &components.StackChain{RepoPath: "/" + owner + "/" + repoName, Base: st.Members[0].BaseBranch, Current: pull.Number, Tab: tab}
 	for _, m := range st.Members {
 		c.Members = append(c.Members, components.StackChainMember{Number: m.Number, Title: m.Title, Draft: m.IsDraft})
 	}

@@ -1,5 +1,3 @@
-/* A dialog that opens under the button that was clicked, or as a bottom sheet below `lg`: the "Add comment" and
-   "Review changes" boxes. */
 window.czPopdown = function (panel, opener, on) {
   var MIN = 280;
   var small = matchMedia('(max-width: 1023.98px)');
@@ -39,11 +37,9 @@ window.czPopdown = function (panel, opener, on) {
   document.addEventListener('pointerdown', function (e) {
     if (panel.open && !small.matches && !panel.contains(e.target) && !e.target.closest(opener)) panel.close();
   });
-  // Only showModal() closes on Escape by itself.
   panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') panel.close(); });
   panel.addEventListener('close', function () { button.setAttribute('aria-expanded', 'false'); on.close(); });
   addEventListener('resize', function () { if (panel.open) place(); });
-  // Choosing the side again would make the box jump over its button while the page scrolls.
   addEventListener('scroll', function () { if (panel.open) place(true); });
   small.addEventListener('change', function () { if (panel.open) { var from = button; panel.close(); open(from); } });
 };

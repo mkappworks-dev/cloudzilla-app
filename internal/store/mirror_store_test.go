@@ -1,7 +1,5 @@
 package store_test
 
-// Each test gets a fresh database: ClaimDue sees every mirror in the database.
-
 import (
 	"context"
 	"database/sql"

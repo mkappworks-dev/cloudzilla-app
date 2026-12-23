@@ -569,7 +569,6 @@ const commentDeleted = "Comment deleted"
 func onConversationTab(r *http.Request) bool { return r.URL.Query().Get("view") == "conversation" }
 
 type threadRenderOpts struct {
-	// message and reopened show on the Conversation tab only.
 	message  string
 	reopened bool
 	expanded bool
@@ -600,7 +599,6 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 		toast(w, "success", opts.message)
 		who := conversationViewer(r, repo, pr, h.Services.Repo.CanWrite(r.Context(), repo, userID))
 		cards := h.renderThreadConversations(r, repo, pr, []model.PullReviewThread{*thread}, inThread, who)
-		// Only the viewer's own pending comments may be left, which the tab doesn't list.
 		if len(cards) == 0 {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -638,8 +636,6 @@ func (h *Handler) threadOnURLPull(ctx context.Context, owner, repoName string, n
 	return pr, t, true
 }
 
-// mayResolve lets a conversation's starter, the pull request's author and writers resolve and reopen it, in any pull
-// request state. view.ThreadResolvers must show the button to the same people.
 func (h *Handler) mayResolve(ctx context.Context, repo *model.Repository, pr *model.PullRequest, startedByID, userID int64) bool {
 	return startedByID == userID || pr.AuthorID == userID || h.Services.Repo.CanWrite(ctx, repo, userID)
 }

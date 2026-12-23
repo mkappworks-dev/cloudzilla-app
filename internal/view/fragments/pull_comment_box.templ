@@ -1,0 +1,74 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+const addCommentClass = "relative inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-xl:size-9 max-xl:p-0"
+
+templ addCommentButton(pullPath string) {
+	<button { components.PopdownOpener("comment-panel")... } class={ "js-only", addCommentClass }>
+		@addCommentIcon()
+		<span data-comment-label class="max-xl:sr-only">Add comment</span>
+		<span data-comment-draft hidden class="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-background bg-primary xl:hidden" aria-hidden="true"></span>
+	</button>
+	<noscript>
+		<a href={ templ.SafeURL(pullPath + "/conversation#new-comment") } class={ addCommentClass }>
+			@addCommentIcon()
+			<span class="max-xl:sr-only">Add comment</span>
+		</a>
+	</noscript>
+}
+
+templ addCommentIcon() {
+	<svg class="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path><path d="M12 7v6M9 10h6"></path></svg>
+}
+
+const commentBoxEditor = "[&_.md-editor]:rounded-none [&_.md-editor]:border-0 [&_.md-editor]:bg-transparent [&_[role=tablist]]:gap-1 [&_[role=tablist]]:py-1.5 [&_[data-md-tab]]:mb-0 [&_[data-md-tab]]:rounded-md [&_[data-md-tab]]:border-0 [&_[data-md-tab]]:px-2.5 [&_[data-md-tab]]:py-1 [&_[data-md-tab][aria-selected=true]]:bg-accent [&_textarea]:px-4 [&_[data-md-pane=preview]]:px-4"
+
+templ pullCommentBox(data PullChromeData, pullPath string) {
+	{{ number := "#" + strconv.Itoa(data.Pull.Number) }}
+	@components.Popdown("comment-panel", "w-[32rem]") {
+		<form
+			id="pr-comment-form"
+			novalidate
+			method="post"
+			action={ templ.SafeURL("/api/repos" + pullPath + "/comments") }
+			hx-post={ "/api/repos" + pullPath + "/comments" }
+			if data.Active == "conversation" {
+				hx-target="#conv-open-list"
+				hx-swap="afterbegin"
+			} else {
+				hx-swap="none"
+			}
+			data-draft-path={ pullPath + "/conversation" }
+			class={ commentBoxEditor }
+		>
+			@components.CSRFField()
+			<header class="flex items-center gap-3 py-3 pl-4 pr-2.5">
+				@components.AvatarImage(data.Base.CurrentUser.Username, components.AvatarURL(data.Base.AvatarKey), components.AvatarSizeMD, "")
+				<div class="min-w-0 flex-1">
+					<h2 id="comment-panel-title" class="text-sm font-medium leading-tight">Add a comment</h2>
+					<p class="mt-0.5 text-xs text-muted-foreground">Appears in Conversation on <span class="font-mono">{ number }</span></p>
+				</div>
+				<button type="button" data-popdown-close class="grid size-9 max-lg:size-10 shrink-0 place-items-center self-start rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" aria-label="Close and keep the draft" title="Close and keep the draft">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+				</button>
+			</header>
+			<div class="border-y border-border">
+				@components.MarkdownEditor("pr-comment-body", "body", "", "Write a comment…", 6)
+			</div>
+			@components.PopdownError("mx-4 mt-3")
+			<div class="flex items-center gap-3 py-3 pl-4 pr-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+				<p data-comment-hint class="min-w-0 flex-1 text-xs text-muted-foreground">Markdown supported · drop or attach images</p>
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+					Comment
+				}
+			</div>
+		</form>
+	}
+	<script src={ assets.URL("/static/pull-comment-box.js") } defer></script>
+}

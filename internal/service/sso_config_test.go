@@ -15,7 +15,6 @@ import (
 
 const ssoTestJWTSecret = "test-secret-32bytes-minimum-len!"
 
-// A fresh database, so configs, replay records and provisioned users never leak between tests.
 func newSSOTestService(t *testing.T) (*SSOService, *sql.DB) {
 	t.Helper()
 	db := testutil.OpenFreshTestDB(t)

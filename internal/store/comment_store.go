@@ -17,7 +17,6 @@ func NewCommentStore(db *sql.DB) *CommentStore { return &CommentStore{db: db} }
 
 var ErrCommentParentGone = errors.New("the comment replied to no longer exists")
 
-// author is the expression for the author's name: the stored copy, or the joined user's current one.
 func commentColumns(author string) string {
 	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.review_id, c.review_state, c.resolved_by_id, c.resolved_by_name, c.resolved_at, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at`
 }
@@ -32,7 +31,6 @@ func (s *CommentStore) Create(ctx context.Context, c *model.Comment) error {
 	return createComment(ctx, s.db, c)
 }
 
-// CreateResolving posts the reply c and resolves its conversation as the reply's author.
 func (s *CommentStore) CreateResolving(ctx context.Context, c *model.Comment) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -95,7 +93,6 @@ func createComment(ctx context.Context, db queryRower, c *model.Comment) error {
 	return nil
 }
 
-// Doesn't find a deleted comment, even while its replies keep the row; GetConversation does.
 func (s *CommentStore) GetByID(ctx context.Context, id int64) (*model.Comment, error) {
 	var c model.Comment
 	if err := scanComment(s.db.QueryRowContext(ctx, commentSelect+`WHERE c.id = $1 AND c.deleted_at IS NULL`, id), &c); err != nil {
@@ -104,7 +101,6 @@ func (s *CommentStore) GetByID(ctx context.Context, id int64) (*model.Comment, e
 	return &c, nil
 }
 
-// GetConversation returns the first comment of the conversation that id belongs to, which may be deleted.
 func (s *CommentStore) GetConversation(ctx context.Context, id int64) (*model.Comment, error) {
 	var c model.Comment
 	if err := scanComment(s.db.QueryRowContext(ctx,
@@ -114,8 +110,6 @@ func (s *CommentStore) GetConversation(ctx context.Context, id int64) (*model.Co
 	return &c, nil
 }
 
-// createReviewSummary runs in the transaction that submits the review, so its created_at equals the submitted_at that
-// NOW() gives a review recorded there. sameSummary relies on it.
 func createReviewSummary(ctx context.Context, db queryRower, r *model.PullReview, state model.PRReviewState, body string) (*model.Comment, error) {
 	var c model.Comment
 	err := scanComment(db.QueryRowContext(ctx,
@@ -129,11 +123,8 @@ func createReviewSummary(ctx context.Context, db queryRower, r *model.PullReview
 	return &c, nil
 }
 
-// sameSummary matches comment c to the review v it summarizes while v still stands: a later review
-// by the same person keeps the row's ID and moves its date.
 const sameSummary = `v.id = c.review_id AND COALESCE(v.submitted_at, v.created_at) = c.created_at`
 
-// Update also keeps pull_reviews.body in step when the comment is a review's current summary.
 func (s *CommentStore) Update(ctx context.Context, id int64, body string) (*model.Comment, error) {
 	var c model.Comment
 	err := scanComment(s.db.QueryRowContext(ctx,
@@ -156,12 +147,10 @@ func (s *CommentStore) ListByPull(ctx context.Context, pullID int64) ([]model.Co
 	return s.list(ctx, `WHERE c.pull_id = $1 AND c.deleted_at IS NULL ORDER BY c.created_at ASC, c.id`, pullID)
 }
 
-// ListConversationsByPull also returns the deleted comments that replies still hang from.
 func (s *CommentStore) ListConversationsByPull(ctx context.Context, pullID int64) ([]model.Comment, error) {
 	return s.list(ctx, `WHERE c.pull_id = $1 ORDER BY c.created_at ASC, c.id`, pullID)
 }
 
-// CountConversations leaves out threads that hold only pending comments, whoever wrote them.
 func (s *CommentStore) CountConversations(ctx context.Context, pullID int64) (model.ConversationCounts, error) {
 	var c model.ConversationCounts
 	var last sql.NullTime
@@ -274,15 +263,12 @@ func (s *CommentStore) CountByIssueIDs(ctx context.Context, issueIDs []int64) (m
 	return result, rows.Err()
 }
 
-// Delete keeps the row, emptied, while replies hang from it, and drops an emptied first comment with its last reply.
-// Its mentions and reactions go either way, so the queries that join them need no check for deleted comments.
 func (s *CommentStore) Delete(ctx context.Context, id int64) (conversationGone bool, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, fmt.Errorf("comment delete: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	// The lock makes a reply being posted wait, or this wait for it, so no reply goes with a comment thought to be alone.
 	var rootID int64
 	err = tx.QueryRowContext(ctx,
 		`SELECT id FROM comments WHERE id = (SELECT COALESCE(parent_id, id) FROM comments WHERE id = $1 AND deleted_at IS NULL) FOR UPDATE`,

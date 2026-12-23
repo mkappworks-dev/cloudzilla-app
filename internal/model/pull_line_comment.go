@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// Path, DiffSide, StartLine and Line are the thread's, read through a join.
 type PullLineComment struct {
 	ID         int64  `db:"id"              json:"id"`
 	PullID     int64  `db:"pull_id"         json:"pull_id"`
@@ -26,8 +25,7 @@ type PullLineComment struct {
 	PendingReviewID *int64 `db:"pending_review_id" json:"pending_review_id,omitempty"`
 	ReviewID        *int64 `db:"review_id"         json:"review_id,omitempty"`
 	// Asks Create to add the comment to the author's pending review.
-	StartPending bool `db:"-" json:"-"`
-	// Asks Create to resolve the thread the comment replies to.
+	StartPending  bool      `db:"-" json:"-"`
 	ResolveThread bool      `db:"-" json:"-"`
 	CreatedAt     time.Time `db:"created_at"      json:"created_at"`
 	UpdatedAt     time.Time `db:"updated_at"      json:"updated_at"`

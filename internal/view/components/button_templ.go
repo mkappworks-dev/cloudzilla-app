@@ -18,9 +18,8 @@ const (
 	ButtonDestructive        ButtonVariant = "destructive"
 	ButtonDestructiveOutline ButtonVariant = "destructive-outline"
 	ButtonDestructiveGhost   ButtonVariant = "destructive-ghost"
-	// Merging and auto-merge only, so it is never pressed by habit.
-	ButtonSuccess ButtonVariant = "success"
-	ButtonLink    ButtonVariant = "link"
+	ButtonSuccess            ButtonVariant = "success"
+	ButtonLink               ButtonVariant = "link"
 )
 
 type ButtonSize string
@@ -151,7 +150,7 @@ func LinkButton(href string, variant ButtonVariant, size ButtonSize, attrs templ
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(href)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/button.templ`, Line: 70, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/button.templ`, Line: 69, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {

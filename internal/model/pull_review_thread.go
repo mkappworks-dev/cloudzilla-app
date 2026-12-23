@@ -3,12 +3,11 @@ package model
 import "time"
 
 type PullReviewThread struct {
-	ID       int64  `db:"id"              json:"id"`
-	PullID   int64  `db:"pull_id"         json:"pull_id"`
-	RepoID   int64  `db:"repo_id"         json:"repo_id"`
-	Path     string `db:"path"            json:"path"`
-	DiffSide string `db:"diff_side"       json:"diff_side"`
-	// StartLine is 0 unless the thread covers several lines, StartLine to Line.
+	ID             int64      `db:"id"              json:"id"`
+	PullID         int64      `db:"pull_id"         json:"pull_id"`
+	RepoID         int64      `db:"repo_id"         json:"repo_id"`
+	Path           string     `db:"path"            json:"path"`
+	DiffSide       string     `db:"diff_side"       json:"diff_side"`
 	StartLine      int        `db:"start_line"      json:"start_line,omitempty"`
 	Line           int        `db:"line"            json:"line"`
 	AnchorBlob     string     `db:"anchor_blob"     json:"-"`

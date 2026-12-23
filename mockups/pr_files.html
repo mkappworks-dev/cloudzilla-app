@@ -1309,7 +1309,6 @@ Suggested change
         line: lines ? lines.textContent.match(/\d+/g).join('-') : tr.dataset.line ? tr.dataset.line.split('-')[1] : place.textContent.split(':').pop(),
       };
     }
-    // An Outdated conversation has no line to follow into the other layout, so it goes to the top of the table on screen.
     function placeOutdated() {
       var split = document.getElementById('diff-root').dataset.view === 'split' && matchMedia('(width >= 48rem)').matches;
       threads(document).filter(outdated).forEach(function (tr) {
@@ -1332,7 +1331,6 @@ Suggested change
     function shownMarker(tr) {
       return Array.from(document.querySelectorAll('[data-thread-marker="' + tr.id + '"]')).find(function (m) { return m.checkVisibility(); });
     }
-    // The row keeps the conversation: its replies, drafts and buttons all look for the row they sit in.
     function float(tr) {
       var cell = tr.cells[0];
       var box = document.createElement('div');
@@ -1360,7 +1358,6 @@ Suggested change
         if (!now) return;
         var line = now.closest('tr').getBoundingClientRect(), diff = tr.closest('.diff-file').getBoundingClientRect();
         var under = innerHeight - 8 - (line.bottom + 6), over = line.top - 6 - 66;
-        // The side is kept while a reply grows, so the card doesn't jump across the line mid-sentence.
         if (below === null || (below ? under : over) < 240) below = under >= 340 || under >= over;
         box.style.maxHeight = Math.min(544, Math.max(240, below ? under : over)) + 'px';
         var top = below ? line.bottom + 6 : line.top - 6 - box.offsetHeight;
@@ -1397,7 +1394,6 @@ Suggested change
       addEventListener('scroll', place, true);
       addEventListener('resize', place);
     }
-    // Sits on the border between the line number and the code, the one spot that is free in both layouts.
     function markers() {
       document.querySelectorAll('[data-thread-marker]').forEach(function (m) {
         m.parentElement.classList.remove('text-transparent');
@@ -1415,7 +1411,6 @@ Suggested change
           m.setAttribute('aria-label', plural(d.count, 'comment', 'comments') + ' on line ' + d.line);
           var done = tr.dataset.resolved === 'true', folded = tr.hidden || floating === tr;
           if (folded) {
-            // It takes the line number's place: there is no room for both, and past the column it would cover code.
             cell.classList.add('text-transparent');
             m.title = 'Line ' + d.line + ': ' + (done ? 'resolved, ' : '') + plural(d.count, 'comment', 'comments');
             m.className = 'absolute -right-1 top-px z-10 inline-flex h-[18px] min-w-8 items-center justify-center gap-1 rounded-full border px-1.5 touch:min-w-0 touch:gap-0.5 touch:px-1 font-sans text-[11px] font-semibold leading-none cursor-pointer before:absolute before:-inset-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ' +
@@ -1429,14 +1424,12 @@ Suggested change
           }
           m.dataset.threadMarker = tr.id;
           var wasFloating = false;
-          // The press closes the card before the click arrives, which would open it again.
           m.addEventListener('pointerdown', function () { wasFloating = floating === tr; });
           m.addEventListener('click', function () {
             if (wasFloating || floating === tr) { wasFloating = false; if (floating) floating.querySelector('[data-float]').hidePopover(); return; }
             if (tr.hidden) float(tr); else setFolded(tr, true);
           });
           cell.classList.add('relative');
-          // On phones "+" hangs over this cell, which being positioned would otherwise cover it.
           row.querySelectorAll('.line-comment-button').forEach(function (b) { b.classList.add('z-20'); });
           cell.append(m);
         });
@@ -1537,7 +1530,6 @@ Suggested change
     document.querySelectorAll('[data-step]').forEach(function (b) {
       b.addEventListener('click', function () {
         var open = threads(document).filter(isOpen), step = +b.dataset.step;
-        // `at` may have been resolved since, so its place on the page counts, not its place among the open ones.
         var ahead = at && open.filter(function (tr) { return at.compareDocumentPosition(tr) & (step > 0 ? 4 : 2); });
         var pool = ahead && ahead.length ? ahead : open;
         var next = pool[step > 0 ? 0 : pool.length - 1];
@@ -1694,7 +1686,6 @@ Suggested change
       h.forEach(function (p) { var kv = p.split('='); out[kv[0]] = kv[1]; });
       return out;
     }
-    // Kept apart from the hash, which following a file link replaces.
     var review = 'changed';
     function render() {
       var p = params();

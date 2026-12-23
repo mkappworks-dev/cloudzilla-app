@@ -267,7 +267,6 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 	</section>
 }
 
-// Rows that pass fold into one line, so what blocks the merge isn't lost among them; a lone one reads better as itself.
 templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 	{{ met := metRequirements(d) }}
 	if d.Stack.shown() && len(d.Stack.Rows) > 0 {
@@ -434,7 +433,6 @@ func (d MergeabilityBoxData) requiredReviewsMet() bool {
 
 func (d MergeabilityBoxData) noConflicts() bool { return !d.NeedsRestack && !d.HasConflicts }
 
-// metRequirements leaves out checks that aren't required: they fold with the rest but were never a requirement.
 func metRequirements(d MergeabilityBoxData) int {
 	n := 0
 	for _, met := range []bool{d.upToDateWithBase(), d.requiredChecksPass(), d.requiredReviewsMet(), d.noConflicts()} {

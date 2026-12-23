@@ -512,8 +512,6 @@ func (s *CodeService) SquashMergePullRequest(ctx context.Context, owner, repoNam
 	})
 }
 
-// Line is 1-based.
-// SuggestionEdit replaces StartLine to Line, or Line alone when StartLine is 0.
 type SuggestionEdit struct {
 	Path        string
 	StartLine   int

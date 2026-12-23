@@ -1,0 +1,19 @@
+package components
+
+templ Popdown(id, width string) {
+	<dialog
+		id={ id }
+		aria-labelledby={ id + "-title" }
+		class={ "fixed inset-auto z-[89] m-0 max-w-none overflow-y-auto overscroll-contain rounded-xl border border-border-strong bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/50 transition duration-150 starting:open:opacity-0 starting:open:-translate-y-1 motion-reduce:transition-none max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[40rem] max-lg:max-h-[85dvh] max-lg:rounded-b-none max-lg:border-b-0 max-lg:duration-200 max-lg:starting:open:opacity-100 max-lg:starting:open:translate-y-full", width }
+	>
+		{ children... }
+	</dialog>
+}
+
+func PopdownOpener(id string) templ.Attributes {
+	return templ.Attributes{"type": "button", "data-popdown-open": id, "aria-haspopup": "dialog", "aria-expanded": "false", "aria-controls": id}
+}
+
+templ PopdownError(class string) {
+	<p data-popdown-error role="alert" hidden class={ "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive wrap-anywhere", class }></p>
+}

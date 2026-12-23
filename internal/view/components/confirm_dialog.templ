@@ -124,6 +124,7 @@ templ ConfirmDialog() {
 			document.body.addEventListener('htmx:error', function (e) {
 				var ctx = e.detail.ctx;
 				if (!ctx || ctx.response || !ctx.request) return;
+				if (e.detail.error && e.detail.error.name === 'AbortError') return;
 				document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: 'The request failed. Check your connection and try again.' } }));
 			});
 

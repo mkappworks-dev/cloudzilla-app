@@ -1,6 +1,3 @@
-// Keeps unsent Markdown editor text across reloads: each editor's textarea is saved under the viewer, its page path
-// and its id, restored on the next visit, and cleared once its form submits successfully. Keys carry the user id and
-// sign-out drops them all, so a shared browser never shows one account's private draft to another.
 (function () {
   var PREFIX = 'cz-draft:';
   var palette = document.getElementById('command-palette');
@@ -12,7 +9,14 @@
   function storage() {
     try { return window.localStorage; } catch (e) { return null; }
   }
-  function keyOf(ta) { return PREFIX + user + ':' + location.pathname + '#' + ta.id; }
+  var keys = new WeakMap();
+  function keyOf(ta) {
+    if (!keys.has(ta)) {
+      var scope = ta.closest('[data-draft-path]');
+      keys.set(ta, PREFIX + user + ':' + (scope ? scope.dataset.draftPath : location.pathname) + '#' + ta.id);
+    }
+    return keys.get(ta);
+  }
   function read(key) {
     var st = storage();
     try { return st && JSON.parse(st.getItem(key) || 'null'); } catch (e) { return null; }
@@ -63,10 +67,14 @@
     ta.dispatchEvent(new CustomEvent('md-draft-restored', { bubbles: true }));
   }
 
-  var timers = new WeakMap();
+  var timers = new Map();
+  function settle(ta) {
+    clearTimeout(timers.get(ta));
+    timers.delete(ta);
+  }
   function clearForm(form) {
     editorAreas(form).forEach(function (ta) {
-      clearTimeout(timers.get(ta));
+      settle(ta);
       remove(keyOf(ta));
       unsaved.delete(ta);
       note(ta, false);
@@ -76,8 +84,11 @@
   document.addEventListener('input', function (e) {
     var ta = e.target;
     if (ta.tagName !== 'TEXTAREA' || !ta.id || !ta.closest('[data-md-editor]') || ta.closest('[data-md-no-draft]')) return;
-    clearTimeout(timers.get(ta));
-    timers.set(ta, setTimeout(function () { save(ta); }, 300));
+    settle(ta);
+    timers.set(ta, setTimeout(function () { timers.delete(ta); save(ta); }, 300));
+  });
+  window.addEventListener('pagehide', function () {
+    Array.from(timers.keys()).forEach(function (ta) { settle(ta); save(ta); });
   });
 
   document.addEventListener('click', function (e) {
@@ -93,7 +104,7 @@
   // htmx forms: a request from the form itself (not the Preview tab inside it) that succeeded. A form error comes back
   // as a 200 with HX-Retarget, so that keeps the draft.
   document.addEventListener('htmx:after:request', function (e) {
-    var ctx = e.detail && e.detail.ctx, elt = e.target;
+    var ctx = e.detail && e.detail.ctx, elt = ctx && ctx.sourceElement;
     if (!ctx || !ctx.response || ctx.response.status >= 400 || (ctx.hx && ctx.hx.retarget)) return;
     var form = elt.tagName === 'FORM' ? elt : (elt.type === 'submit' && elt.form);
     if (form) clearForm(form);

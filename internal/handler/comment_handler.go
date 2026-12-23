@@ -252,8 +252,9 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 
+	commentURL := "/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(pull.Number) + "/conversation#comment-" + strconv.FormatInt(comment.ID, 10)
 	if formPost {
-		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/"+strconv.Itoa(pull.Number)+"/conversation#comment-"+strconv.FormatInt(comment.ID, 10), http.StatusSeeOther)
+		http.Redirect(w, r, commentURL, http.StatusSeeOther)
 		return
 	}
 	if hxRequest {
@@ -266,7 +267,11 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 			h.renderPullConversation(w, r, repo, pull, comment.ID, view.ConversationCardState{Open: !req.Resolve})
 			return
 		}
-		toast(w, "success", "Comment added")
+		if strings.HasSuffix(r.Header.Get("HX-Target"), "#conv-open-list") {
+			toast(w, "success", "Comment added")
+		} else {
+			toastWithLink(w, "Comment added", "View", commentURL)
+		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Conversation(view.PullConversation{
 			ConversationViewer: conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
 			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
@@ -276,8 +281,6 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, comment)
 }
 
-// resolvableConversation answers 404 unless id is a comment on pull, and 403 unless the user may resolve its
-// conversation. It returns the first comment, which id may be a reply to.
 func (h *Handler) resolvableConversation(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, id, userID int64) (*model.Comment, bool) {
 	first, err := h.Services.Comment.PullConversation(r.Context(), pull.ID, id)
 	if errors.Is(err, service.ErrCommentNotFound) {
@@ -528,9 +531,6 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// commentOnURL answers 404 unless the comment is on the issue or pull request in the URL. Write access to any repository
-// would otherwise reach comments in repositories the caller cannot see, and the OAuth scope gate relies on the path to
-// tell issue comments from pull request comments. The pull request is nil under an issue.
 func (h *Handler) commentOnURL(w http.ResponseWriter, r *http.Request, repo *model.Repository, id, viewerID int64) (*model.Comment, *model.PullRequest, bool) {
 	notFound := func() (*model.Comment, *model.PullRequest, bool) {
 		writeError(w, http.StatusNotFound, "comment not found")

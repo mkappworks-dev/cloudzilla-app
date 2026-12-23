@@ -44,9 +44,6 @@ RETURNING id, state, body, submitted_at, commit_sha, created_at, updated_at`
 
 var ErrEmptyReview = errors.New("review has no summary and no pending comments")
 
-// A Comment over a standing verdict leaves the verdict, so the comments take that row's ID. The pending review is locked
-// first, so a comment being added waits and lands in the next one. A summary is also written as a comment with the
-// verdict submitted, because the next review overwrites the row; it is nil without one.
 func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (published []model.PullLineComment, summary *model.Comment, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

@@ -59,9 +59,11 @@ func TestPullPages_ShowTheStack(t *testing.T) {
 	conversation := f.page(t, "/pulls/2")
 	wantOn(t, "conversation", conversation, section, menu, "2 of 3", "Ready to merge 2 pull requests", "Squash and merge 2", "stays open and is restacked")
 	wantNotOn(t, "conversation", conversation, "Update branch")
+	wantOn(t, "overview", conversation, `hx-get="`+f.path+`/pulls/1"`, `id="repo-sections"`, `data-visit-number="2"`, "hx-history-elt")
+	wantOn(t, "conversation tab", f.page(t, "/pulls/2/conversation"), `href="`+f.path+`/pulls/1/conversation"`)
 	for _, tab := range []string{"commits", "checks", "files"} {
 		html := f.page(t, "/pulls/2/"+tab)
-		wantOn(t, tab, html, menu, `href="`+f.path+`/pulls/1"`, `href="`+f.path+`/pulls/3"`)
+		wantOn(t, tab, html, menu, `href="`+f.path+`/pulls/1/`+tab+`"`, `hx-get="`+f.path+`/pulls/3/`+tab+`"`)
 		wantNotOn(t, tab, html, section)
 	}
 	wantOn(t, "list", f.page(t, "/pulls"), "Stack: #1 ← #2 ← #3", "1/3", "2/3", "3/3")

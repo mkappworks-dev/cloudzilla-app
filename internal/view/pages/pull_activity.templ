@@ -12,7 +12,7 @@ import (
 )
 
 templ pullActivity(data view.PullDetailData) {
-	<section aria-labelledby="activity-heading" class="mt-5">
+	<section id="pull-activity" aria-labelledby="activity-heading" class="mt-5">
 		<h2 id="activity-heading" class="mb-4 text-base font-medium">Activity</h2>
 		<ol id="pr-timeline" class="cz-timeline flex flex-col gap-4" aria-label="Pull request activity">
 			for _, it := range data.Activity {
@@ -30,7 +30,6 @@ templ pullActivity(data view.PullDetailData) {
 	</section>
 }
 
-// Without the script every line shows.
 templ activityFoldScript() {
 	<script>
 		(function () {
@@ -170,7 +169,6 @@ templ activityTime(at time.Time) {
 	<time class="ml-1" datetime={ timefmt.ISO(at) }>{ timefmt.Date(at) }</time>
 }
 
-// A label deleted since then has no color.
 func labelColor(labels []model.Label, name string) string {
 	for _, l := range labels {
 		if l.Name == name {
@@ -180,7 +178,6 @@ func labelColor(labels []model.Label, name string) string {
 	return ""
 }
 
-// stackEventEntry words the events a Stack makes; repoPath is "/owner/repo".
 templ stackEventEntry(ev model.PullEvent, repoPath string) {
 	{{ d := ev.StackDetail() }}
 	@components.TimelineItem() {
@@ -367,7 +364,6 @@ func pullEventVerb(t string) string {
 	}
 }
 
-// Older events store no commit count.
 func mergedCommitsLabel(detail string) string {
 	n, err := strconv.Atoi(detail)
 	if err != nil || n < 1 {

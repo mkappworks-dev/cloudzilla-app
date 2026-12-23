@@ -1,7 +1,5 @@
 package store_test
 
-// Each test gets a fresh database: other packages' tests write audit rows concurrently.
-
 import (
 	"context"
 	"slices"

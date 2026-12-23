@@ -1,20 +1,15 @@
-// Comments on several lines: drag from a line's gutter, or click one line and Shift-click another. A plain click stays
-// with the button's own hx-get. Both ends must be commentable lines on the same side of one hunk, so a range never covers
-// lines the diff doesn't show.
 (function () {
   if (window.czDiffLineRanges) return;
   window.czDiffLineRanges = true;
   var last = null;
   var drag = null;
   var range = null;
-  // Matches maxCommentLines on the server.
   var MAX_LINES = 500;
 
   function buttonIn(target) {
     var cell = target.closest('#diff-root td');
     if (!cell) return null;
     var own = cell.querySelector(':scope > .line-comment-button');
-    // The unified table's second number column has no button of its own.
     return own || (!cell.closest('.diff-split') && cell.classList.contains('select-none')
       && cell.parentElement.querySelector(':scope > td > .line-comment-button')) || null;
   }
@@ -22,7 +17,6 @@
   function line(button) { return +button.dataset.commentLine.split('-')[1]; }
   function onSide(row, s) { return row.querySelector(':scope > td > .line-comment-button[data-comment-line^="' + s + '-"]'); }
 
-  // The rows from one button to a row further up or down, cut short at the edge of the hunk.
   function span(from, toRow) {
     var start = from.closest('tr');
     if (start.parentElement !== toRow.parentElement) return null;
@@ -100,7 +94,6 @@
   document.addEventListener('pointerup', stop);
   document.addEventListener('pointercancel', stop);
 
-  // Captured, so the button's own hx-get doesn't also open a form for the one line.
   document.addEventListener('click', function (e) {
     var button = e.target.closest('#diff-root .line-comment-button');
     if (!button) return;

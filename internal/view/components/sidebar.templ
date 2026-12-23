@@ -34,7 +34,6 @@ func userAssigned(assignees []model.User, username string) bool {
 	return false
 }
 
-// A pull request's sidebar is made of cards, where a group's name is a heading over its value.
 func SidebarHeadingClass(cards bool) string {
 	if cards {
 		return "text-[12px] leading-6 font-medium text-foreground"

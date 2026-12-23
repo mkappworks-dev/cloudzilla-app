@@ -45,23 +45,24 @@ func (s repoSection) tabClass() string {
 }
 
 templ RepoSubnav(data RepoSubnavData) {
-	{{ sections := repoSections(data) }}
-	@repoSectionSheet(data, sections)
-	<nav data-scroll-strip aria-label="Repository sections" class="max-w-[1400px] mx-auto px-6 py-1.5 flex max-sm:hidden max-sm:noscript:flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-		for _, s := range sections {
-			@components.SubnavTab(s.url(data), s.label, s.key == data.Active, data.Counts[s.key], s.tabClass()) {
-				@repoSectionIcon(s.key, "14")
+	<div id="repo-sections" x-data>
+		{{ sections := repoSections(data) }}
+		@repoSectionSheet(data, sections)
+		<nav data-scroll-strip aria-label="Repository sections" class="max-w-[1400px] mx-auto px-6 py-1.5 flex max-sm:hidden max-sm:noscript:flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+			for _, s := range sections {
+				@components.SubnavTab(s.url(data), s.label, s.key == data.Active, data.Counts[s.key], s.tabClass()) {
+					@repoSectionIcon(s.key, "14")
+				}
 			}
-		}
-	</nav>
+		</nav>
+	</div>
 }
 
-// The matchMedia listener is there because a sheet left open past the breakpoint is hidden but still blocks the page.
 templ repoSectionSheet(data RepoSubnavData, sections []repoSection) {
 	<div
 		class="js-only sm:hidden px-4 py-1"
 		x-data="{ open: false }"
-		x-init="matchMedia('(min-width: 40rem)').addEventListener('change', e => e.matches && $refs.sheet.close())"
+		x-on:resize.window="if (matchMedia('(min-width: 40rem)').matches) $refs.sheet.close()"
 	>
 		<button
 			type="button"

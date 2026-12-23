@@ -16,25 +16,20 @@ const (
 	BadgeDone        BadgeVariant = "done"
 	BadgeDestructive BadgeVariant = "destructive"
 	BadgeWarning     BadgeVariant = "warning"
-	// Changed since the viewer last looked, and nothing else.
-	BadgeChanged BadgeVariant = "changed"
-	// New to the viewer, such as unread comments, and nothing else.
-	BadgeNew     BadgeVariant = "new"
-	BadgeNeutral BadgeVariant = "neutral"
-	BadgeOutline BadgeVariant = "outline"
+	BadgeChanged     BadgeVariant = "changed"
+	BadgeNew         BadgeVariant = "new"
+	BadgeNeutral     BadgeVariant = "neutral"
+	BadgeOutline     BadgeVariant = "outline"
 )
 
 const DoneTextClass = "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]"
 
 const (
-	badgeBase = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium "
-	// In rows and beside titles.
-	badgeSize = "h-[22px] px-2 text-xs "
-	// In tabs and comment headers.
+	badgeBase      = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium "
+	badgeSize      = "h-[22px] px-2 text-xs "
 	badgeSizeSmall = "h-[18px] px-1.5 text-[10px] "
 )
 
-// BadgeColorClass is for the few elements that are not badge-shaped or that a script shows and hides.
 func BadgeColorClass(v BadgeVariant) string {
 	switch v {
 	case BadgeSuccess:
@@ -56,7 +51,6 @@ func BadgeColorClass(v BadgeVariant) string {
 	}
 }
 
-// BadgeClass and SmallBadgeClass are for badges that need attributes of their own, such as a link or x-show.
 func BadgeClass(v BadgeVariant) string {
 	return badgeBase + badgeSize + BadgeColorClass(v)
 }
@@ -404,7 +398,7 @@ func PriorityBadge(priority string) templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(priority)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/badge.templ`, Line: 126, Col: 12}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/badge.templ`, Line: 120, Col: 12}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {

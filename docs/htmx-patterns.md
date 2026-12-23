@@ -108,7 +108,7 @@ handler through `templ.Attributes{…}...` instead, as `repo_transfers.templ` do
 ## Toasts
 
 - **From the handler:** call `toast(w, type, message)` before writing the body. It sets `HX-Trigger: {"toast": …}`, and
-  `ToastContainer` shows it.
+  `ToastContainer` shows it. `toastWithLink` adds a link and keeps the toast up for 8 seconds.
 - **`data-toast` on the requesting element:** shown when the request succeeds. `htmx:after:request` fires before the
   swap, so this works even when the response swaps the element out. Don't also send a handler toast for that request, or
   both show. The listener skips a 4xx, a 5xx and any response carrying `HX-Retarget`: `renderFormError`'s form errors
@@ -200,6 +200,14 @@ register a store at once when `window.Alpine` exists.
 
 Load such scripts through `assets.URL(...)` (see `internal/assets`) so their URLs carry a content hash.
 
+### Back and Forward
+
+`#main-content` carries `hx-history-elt`, so after an `hx-push-url` Back and Forward fetch the page and swap only that
+element; swapping `<body>` would run every layout script again. Anything outside it that depends on the page needs an
+out-of-band swap both ways: `pull-switch.js` does this for `#repo-sections`. The palette reads its visit record from
+`data-visit-*` on `#main-content` after each swap. After a swap that replaced the triggering element, htmx's
+`ctx.sourceElement` is the new target, so keep what you need from the trigger on `ctx` beforehand.
+
 ## Keyboard Shortcuts and Drafts
 
 `shortcuts.js` owns the site-wide single-key shortcuts and the `?` dialog that lists them. A user can turn them off
@@ -207,6 +215,16 @@ under Settings (`POST /settings/keyboard`, column `users.keyboard_shortcuts`), t
 then renders `<html data-shortcuts="off">` and the script ignores single keys. `markdown-drafts.js` keeps unsent
 Markdown editor text in `localStorage` under the viewer, the page path and the editor id, restores it on the next visit
 and clears it once the form submits; sign-out drops every draft, so a shared browser never shows one account's draft to
-another.
+another. The key is taken when the page loads; `data-draft-path` on the form replaces the page path, so one draft
+follows the box across a pull request's five tabs.
 
 A list that filters, acts per row and selects many follows [list-pattern](./list-pattern.md).
+
+## Boxes Under a Button
+
+`components.Popdown(id, width)` is a dialog that `popdown.js` opens under the button carrying
+`components.PopdownOpener(id)`, or above it when there is little room below and more above. Below `lg` it is a modal
+bottom sheet. The side is picked on opening and kept while the page scrolls. Escape, a click outside,
+`[data-popdown-close]` and the button close it and keep what was typed. It fires `popdown:open` and `popdown:close`. A
+failed request from inside the box shows its error in `components.PopdownError`, because the sheet's backdrop would
+cover a toast.

@@ -1,7 +1,5 @@
 package service_test
 
-// Each test gets its own database because a sweep is global: it would reap other tests' blobs.
-
 import (
 	"bytes"
 	"context"

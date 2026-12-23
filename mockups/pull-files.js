@@ -1,5 +1,3 @@
-/* The file list of pr_files.html's side panel: the flat list, the tree, and the two filters over them. It runs before the
-   page's own script, which finds the rows by their links. `#files=many` adds files that have no diff in the mock. */
 (function () {
   var hash = new URLSearchParams(location.hash.slice(1));
   var many = hash.get('files') === 'many';
@@ -35,7 +33,6 @@
   function mark(f) {
     var k = KIND[f.kind];
     function on(state) { return f.state === state ? '' : ' hidden'; }
-    // A file changed since it was viewed keeps its own icon; the dot beside the name says the rest.
     return '<span class="view-mark grid h-4 w-3.5 shrink-0 place-items-center"><svg class="vm-file ' + k[1] + (f.state === 'viewed' ? ' hidden' : '') + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + k[0] + '"><rect x="3" y="3" width="18" height="18" rx="4"></rect>' + k[2] + '</svg>' +
       '<svg class="vm-viewed text-muted-foreground' + on('viewed') + '" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg></span>';
   }
@@ -59,7 +56,6 @@
     });
     Object.keys(folders).sort().forEach(function (name) {
       var inside = folders[name], full = name;
-      // A folder that only holds one folder shares its row.
       for (;;) {
         var next = inside.map(function (f) { return f.path.slice((base + full + '/').length).split('/'); });
         if (next.some(function (p) { return p.length < 2 || p[0] !== next[0][0]; })) break;

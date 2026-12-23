@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 17
 
 Spec: [../spec.md](../spec.md).
@@ -22,6 +22,6 @@ tablets and phones it is a bottom sheet.
 
 ## Acceptance criteria
 
-- [ ] The diff can be scrolled while the box is open, and the box stays on screen
-- [ ] The rule messages, `HX-Retarget` errors and the discard confirmation still work inside it
-- [ ] `review_dialog_test.go` passes, with the opener's `aria-expanded` covered
+- [x] The diff can be scrolled while the box is open, and the box stays on screen
+- [x] The rule messages, `HX-Retarget` errors and the discard confirmation still work inside it
+- [x] `review_dialog_test.go` passes, with the opener's `aria-expanded` covered
