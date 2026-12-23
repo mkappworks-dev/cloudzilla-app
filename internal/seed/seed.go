@@ -85,6 +85,8 @@ func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Opt
 		{"stars and watches", s.seedSocial},
 		{"gists", s.seedGists},
 		{"fork", s.seedFork},
+		{"teams", s.seedTeams},
+		{"transfers", s.seedTransfers},
 		{"deleted accounts", s.seedDeletedAccounts},
 		{"audit log", s.seedAuditLog},
 	}

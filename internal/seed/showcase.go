@@ -503,11 +503,16 @@ func (c *showcase) seedStacks() error {
 // branch and breaks ties by name, so this runs after the other branches and sorts before them.
 func (c *showcase) seedUnopenedBranch() error {
 	branch := "chore/" + c.st.area + "-notes"
-	if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, c.r.OwnerName, c.r.Name, "main", branch, "docs/notes/"+c.st.area+".md",
-		[]byte(notePage("Notes on "+c.st.area)), c.owner.author, "docs: collect notes on "+c.st.area); err != nil {
+	title := "docs: collect notes on " + c.st.area
+	update, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, c.r.OwnerName, c.r.Name, "main", branch, "docs/notes/"+c.st.area+".md",
+		[]byte(notePage("Notes on "+c.st.area)), c.owner.author, title)
+	if err != nil {
 		return fmt.Errorf("branch %s: %w", branch, err)
 	}
 	c.report.Commits++
+	c.svcs.Event.RecordPush(c.ctx, c.owner.ID, c.owner.Username, &c.r.ID, c.r.Name, c.r.OwnerName, model.PushSummary{
+		Branch: branch, CommitTotal: 1, Commits: []model.CommitSummary{{SHA: update.New.String()[:7], Message: title}},
+	})
 	return nil
 }
 
