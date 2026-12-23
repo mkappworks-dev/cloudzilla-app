@@ -18,101 +18,7 @@ templ User(data view.UserData) {
 	@layout.Base(data.BasePage, data.User.Username) {
 		<div class="space-y-8">
 
-			<section class="flex flex-wrap items-start gap-5 pb-6 border-b border-border" aria-labelledby="profile-name">
-				@components.Avatar(data.User.Username, components.AvatarSizeLG, data.User.Username)
-				<div class="min-w-40 flex-1">
-					<h1 id="profile-name" class="text-2xl font-semibold tracking-tight">{ data.User.Username }</h1>
-					if data.User.Bio != "" {
-						<p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">{ data.User.Bio }</p>
-					}
-					<p class="mt-2 text-[13px] text-muted-foreground">
-						<a href={ templ.SafeURL("/" + data.User.Username + "?tab=followers") } class="hover:text-foreground">
-							@fragments.FollowCount(fragments.FollowersCountID(data.User.Username), data.Follows.Followers, "follower", "followers", false)
-						</a>
-						<span class="opacity-50" aria-hidden="true">·</span>
-						<a href={ templ.SafeURL("/" + data.User.Username + "?tab=following") } class="hover:text-foreground">
-							@fragments.FollowCount(fragments.FollowingCountID(data.User.Username), data.Follows.Following, "following", "following", false)
-						</a>
-					</p>
-					<dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-						if data.User.Company != "" {
-							<div class="inline-flex items-center gap-1.5">
-								<dt class="sr-only">Company</dt>
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
-								<dd>{ data.User.Company }</dd>
-							</div>
-						}
-						if data.User.Location != "" {
-							<div class="inline-flex items-center gap-1.5">
-								<dt class="sr-only">Location</dt>
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-								<dd>{ data.User.Location }</dd>
-							</div>
-						}
-						if data.IsOwnProfile && data.User.Email != "" {
-							<div class="inline-flex items-center gap-1.5">
-								<dt class="sr-only">Email</dt>
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline></svg>
-								<dd>{ data.User.Email }</dd>
-							</div>
-						}
-						<div class="inline-flex items-center gap-1.5">
-							<dt class="sr-only">Joined</dt>
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-							<dd>Joined <time datetime={ timefmt.ISO(data.User.CreatedAt) }>{ timefmt.MonthYear(data.User.CreatedAt) }</time></dd>
-						</div>
-						if data.User.IsSuperadmin {
-							<div>
-								<dt class="sr-only">Role</dt>
-								<dd>
-									@components.Badge(components.BadgeOutline) {
-										Superadmin
-									}
-								</dd>
-							</div>
-						}
-						if data.User.Suspended() && data.CurrentUser != nil && data.CurrentUser.IsSuperadmin {
-							<div>
-								<dt class="sr-only">Status</dt>
-								<dd>
-									<a href={ templ.SafeURL("/admin/users/" + data.User.Username) }>
-										@components.Badge(components.BadgeDestructive) {
-											Suspended
-										}
-									</a>
-								</dd>
-							</div>
-						}
-					</dl>
-				</div>
-				if data.IsOwnProfile {
-					<div class="shrink-0 flex items-center gap-2">
-						@components.LinkButton("/settings#profile", components.ButtonOutline, components.ButtonSizeSM, nil) {
-							Edit profile
-						}
-						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-							"x-data":     "{ copied: false }",
-							"class":      "js-only",
-							"@click":     "czCopy(window.location.origin + " + components.JSLiteral("/"+data.User.Username) + ").then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 1500) })",
-						}) {
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
-							<span x-text="copied ? 'Copied' : 'Share'">Share</span>
-						}
-					</div>
-				} else {
-					@fragments.FollowButton(data.Follow)
-				}
-			</section>
-
-			<nav data-scroll-strip aria-label="Profile sections" class="flex items-center gap-1 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-				@profileTab(data.Tab == "overview", "/"+data.User.Username, "Overview", 0)
-				@profileTab(data.Tab == "repositories", "/"+data.User.Username+"?tab=repositories", "Repositories", data.ReposTotal)
-				@profileTab(data.Tab == "packages", "/"+data.User.Username+"?tab=packages", "Packages", data.Packages.Total)
-				@profileTab(data.Tab == "stars", "/"+data.User.Username+"?tab=stars", "Stars", data.StarsTotal)
-				@profileTab(data.Tab == "gists", "/"+data.User.Username+"?tab=gists", "Gists", data.GistsTotal)
-				@profileTab(data.Tab == "followers", "/"+data.User.Username+"?tab=followers", "Followers", data.Follows.Followers)
-				@profileTab(data.Tab == "following", "/"+data.User.Username+"?tab=following", "Following", data.Follows.Following)
-			</nav>
+			@profileHeader(data.Header())
 
 			if data.Tab == "overview" {
 				<div class="grid gap-8 lg:grid-cols-[1fr_240px]">
@@ -292,6 +198,102 @@ templ User(data view.UserData) {
 	}
 }
 
+templ profileHeader(data view.ProfileHeader) {
+	<section class="flex flex-wrap items-start gap-5 pb-6 border-b border-border" aria-labelledby="profile-name">
+		@components.Avatar(data.User.Username, components.AvatarSizeLG, data.User.Username)
+		<div class="min-w-40 flex-1">
+			<h1 id="profile-name" class="text-2xl font-semibold tracking-tight">{ data.User.Username }</h1>
+			if data.User.Bio != "" {
+				<p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">{ data.User.Bio }</p>
+			}
+			<p class="mt-2 text-[13px] text-muted-foreground">
+				<a href={ templ.SafeURL("/" + data.User.Username + "?tab=followers") } aria-current?={ data.Active == "followers" } class={ "hover:text-foreground", templ.KV("text-foreground underline underline-offset-4", data.Active == "followers") }>
+					@fragments.FollowCount(fragments.FollowersCountID(data.User.Username), data.Follows.Followers, "follower", "followers", false)
+				</a>
+				<span class="opacity-50" aria-hidden="true">·</span>
+				<a href={ templ.SafeURL("/" + data.User.Username + "?tab=following") } aria-current?={ data.Active == "following" } class={ "hover:text-foreground", templ.KV("text-foreground underline underline-offset-4", data.Active == "following") }>
+					@fragments.FollowCount(fragments.FollowingCountID(data.User.Username), data.Follows.Following, "following", "following", false)
+				</a>
+			</p>
+			<dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
+				if data.User.Company != "" {
+					<div class="inline-flex items-center gap-1.5">
+						<dt class="sr-only">Company</dt>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
+						<dd>{ data.User.Company }</dd>
+					</div>
+				}
+				if data.User.Location != "" {
+					<div class="inline-flex items-center gap-1.5">
+						<dt class="sr-only">Location</dt>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+						<dd>{ data.User.Location }</dd>
+					</div>
+				}
+				if data.IsOwnProfile && data.User.Email != "" {
+					<div class="inline-flex items-center gap-1.5">
+						<dt class="sr-only">Email</dt>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline></svg>
+						<dd>{ data.User.Email }</dd>
+					</div>
+				}
+				<div class="inline-flex items-center gap-1.5">
+					<dt class="sr-only">Joined</dt>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+					<dd>Joined <time datetime={ timefmt.ISO(data.User.CreatedAt) }>{ timefmt.MonthYear(data.User.CreatedAt) }</time></dd>
+				</div>
+				if data.User.IsSuperadmin {
+					<div>
+						<dt class="sr-only">Role</dt>
+						<dd>
+							@components.Badge(components.BadgeOutline) {
+								Superadmin
+							}
+						</dd>
+					</div>
+				}
+				if data.ShowSuspended {
+					<div>
+						<dt class="sr-only">Status</dt>
+						<dd>
+							<a href={ templ.SafeURL("/admin/users/" + data.User.Username) }>
+								@components.Badge(components.BadgeDestructive) {
+									Suspended
+								}
+							</a>
+						</dd>
+					</div>
+				}
+			</dl>
+		</div>
+		if data.IsOwnProfile {
+			<div class="shrink-0 flex items-center gap-2">
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"x-data":     "{ copied: false }",
+					"class":      "js-only",
+					"@click":     "czCopy(window.location.origin + " + components.JSLiteral("/"+data.User.Username) + ").then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 1500) })",
+				}) {
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
+					<span x-text="copied ? 'Copied' : 'Share'">Share</span>
+				}
+			</div>
+		} else {
+			@fragments.FollowButton(data.Follow)
+		}
+	</section>
+
+	<nav data-scroll-strip aria-label="Profile sections" class="flex items-center gap-1 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+		@profileTab(data.Active == "overview", "/"+data.User.Username, "Overview", 0)
+		@profileTab(data.Active == "repositories", "/"+data.User.Username+"?tab=repositories", "Repositories", data.ReposTotal)
+		@profileTab(data.Active == "packages", "/"+data.User.Username+"?tab=packages", "Packages", data.PackagesTotal)
+		@profileTab(data.Active == "stars", "/"+data.User.Username+"?tab=stars", "Stars", data.StarsTotal)
+		@profileTab(data.Active == "gists", "/"+data.User.Username+"?tab=gists", "Gists", data.GistsTotal)
+		if data.IsOwnProfile {
+			@components.SubnavTab("/settings", "Settings", data.Active == "settings", 0, "ml-auto")
+		}
+	</nav>
+}
+
 templ profileTab(active bool, href, label string, count int) {
 	@components.SubnavTab(href, label, active, count, "")
 }
@@ -306,24 +308,14 @@ func totalContributions(counts map[time.Time]int) int {
 
 templ userReposTab(data view.UserData) {
 	<section aria-labelledby="repos-tab-heading">
-		<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-			<div class="min-w-0">
-				<h2 id="repos-tab-heading" class="text-2xl font-semibold tracking-tight">{ data.User.Username }'s repositories</h2>
-				<p class="mt-1 text-[13px] text-muted-foreground">
-					if data.IsOwnProfile {
-						{ strconv.Itoa(data.ReposTotal) } { pluralRepo(data.ReposTotal) } you own.
-					} else {
-						{ strconv.Itoa(data.ReposTotal) } { pluralRepo(data.ReposTotal) } owned by { data.User.Username }.
-					}
-				</p>
-			</div>
-			if data.BasePage.CurrentUser != nil && data.BasePage.CurrentUser.UserID == data.User.ID {
-				<a href="/repos/new" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">
+		@tabHeading("repos-tab-heading", "Repositories") {
+			if data.IsOwnProfile {
+				@components.LinkButton("/repos/new", components.ButtonDefault, components.ButtonSizeSM, nil) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 					New repository
-				</a>
+				}
 			}
-		</div>
+		}
 
 		<form method="GET" action={ templ.SafeURL("/" + data.User.Username) } class="flex items-center gap-2 mb-4 flex-wrap">
 			<input type="hidden" name="tab" value="repositories"/>
@@ -402,12 +394,7 @@ templ userReposTab(data view.UserData) {
 
 templ userStarsTab(data view.UserData) {
 	<section aria-labelledby="stars-tab-heading">
-		<div class="mb-6 min-w-0">
-			<h2 id="stars-tab-heading" class="text-2xl font-semibold tracking-tight">Stars</h2>
-			<p class="mt-1 text-[13px] text-muted-foreground">
-				{ strconv.Itoa(data.StarsTotal) } { pluralRepo(data.StarsTotal) } { data.User.Username } has starred.
-			</p>
-		</div>
+		@tabHeading("stars-tab-heading", "Stars")
 		if len(data.StarredRepos) > 0 {
 			<section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Starred repositories">
 				<ol class="divide-y divide-border">
@@ -449,20 +436,14 @@ templ userStarRow(data view.UserData, repo model.Repository) {
 
 templ userGistsTab(data view.UserData) {
 	<section aria-labelledby="gists-tab-heading">
-		<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-			<div class="min-w-0">
-				<h2 id="gists-tab-heading" class="text-2xl font-semibold tracking-tight">Gists</h2>
-				<p class="mt-1 text-[13px] text-muted-foreground">
-					{ strconv.Itoa(data.GistsTotal) } { pluralGist(data.GistsTotal) } by { data.User.Username }.
-				</p>
-			</div>
+		@tabHeading("gists-tab-heading", "Gists") {
 			if data.IsOwnProfile {
-				<a href="/gists/new" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">
+				@components.LinkButton("/gists/new", components.ButtonDefault, components.ButtonSizeSM, nil) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 					New gist
-				</a>
+				}
 			}
-		</div>
+		}
 		if len(data.GistsTabItems) > 0 {
 			<section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Gist list">
 				<ol class="divide-y divide-border">
@@ -485,10 +466,9 @@ templ userGistsTab(data view.UserData) {
 templ userFollowTab(data view.UserData, title, summary, empty string) {
 	{{ id := data.Tab + "-tab-heading" }}
 	<section aria-labelledby={ id }>
-		<div class="mb-6 min-w-0">
-			<h2 id={ id } class="text-2xl font-semibold tracking-tight">{ title }</h2>
-			<p class="mt-1 text-[13px] text-muted-foreground">{ summary }</p>
-		</div>
+		@tabHeading(id, title) {
+			<p class="text-[13px] text-muted-foreground">{ summary }</p>
+		}
 		if len(data.FollowTabRows) > 0 {
 			<ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label={ title }>
 				for _, row := range data.FollowTabRows {

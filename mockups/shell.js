@@ -285,9 +285,9 @@
     ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html', 0, 'ml-auto'],
   ];
   var ORG_TABS = [
-    ['overview', 'Overview', 'org_profile.html'], ['repositories', 'Repositories', 'org_profile.html'],
-    ['packages', 'Packages', 'owner_packages.html'], ['people', 'People', 'org_profile.html?tab=people'],
-    ['teams', 'Teams', 'org_profile.html?tab=teams'], ['settings', 'Settings', 'org_settings.html', 0, 'ml-auto'],
+    ['overview', 'Overview', 'org_profile.html'], ['repositories', 'Repositories', 'org_profile.html?tab=repositories', 14],
+    ['packages', 'Packages', 'org_profile.html?tab=packages', 2], ['people', 'People', 'org_profile.html?tab=people', 47],
+    ['teams', 'Teams', 'org_profile.html?tab=teams', 3], ['settings', 'Settings', 'org_settings.html', 0, 'ml-auto'],
   ];
   var EXPLORE_TABS = [['repositories', 'Repositories', 'explore.html'], ['gists', 'Gists', 'gists.html']];
 
@@ -318,7 +318,7 @@
     }).join('') + '</nav>';
   } else if (orgTab) {
     subnav = '<nav data-scroll-strip aria-label="Organization" class="' + SUBNAV_CLS + '">' + ORG_TABS.map(function (t) {
-      return tab(t[0], t[1], t[2], t[0] === orgTab, t[4]);
+      return tab(t[0], t[1] + count(t[3], t[1]), t[2], t[0] === orgTab, t[4]);
     }).join('') + '</nav>';
   } else if (exploreTab) {
     subnav = '<nav data-scroll-strip aria-label="Explore" class="' + SUBNAV_CLS + '">' + EXPLORE_TABS.map(function (t) {
@@ -387,7 +387,7 @@
     nav.setAttribute('aria-label', 'Organization');
     nav.setAttribute('data-scroll-strip', '');
     nav.className = 'flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
-    nav.innerHTML = ORG_TABS.map(function (t) { return tab(t[0], t[1], t[2], t[0] === active, t[4]); }).join('');
+    nav.innerHTML = ORG_TABS.map(function (t) { return tab(t[0], t[1] + count(t[3], t[1]), t[2], t[0] === active, t[4]); }).join('');
     el.replaceWith(nav);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountOrgTabs);

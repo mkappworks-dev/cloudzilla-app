@@ -1157,7 +1157,7 @@ With `HX-Request: true`, upload errors come back as a message for the form's err
 | ------ | ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | POST   | `/api/orgs/`                                   | Required | Create organization (`name`, `display_name`, `description`); 422 when `name` is invalid or taken                                                                                                                   |
 | GET    | `/api/orgs/:org`                               | --       | Get organization by name, including `website`, `location`, `contact_email`, `default_repo_visibility`, `default_branch_name`                                                                                       |
-| GET    | `/api/orgs/:org/members`                       | --       | List organization members                                                                                                                                                                                          |
+| GET    | `/api/orgs/:org/members`                       | Required | List organization members; members only                                                                                                                                                                            |
 | POST   | `/api/orgs/:org/members`                       | Required | Add member (`username`, `role`); owner only; adding an owner also needs `password` and, with 2FA, `code`                                                                                                           |
 | DELETE | `/api/orgs/:org/members/:username`             | Required | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                                                                               |
 | POST   | `/api/orgs/:org/members/:username/role`        | Required | Change a member's role (`role` form field: `owner` or `member`); owner only; promoting to `owner` also needs `password` and, with 2FA, `code`; demoting the last owner is rejected                                 |
@@ -1178,13 +1178,10 @@ With `HX-Request: true`, upload errors come back as a message for the form's err
 | POST   | `/api/orgs/:org/rename`                        | Required | Rename the organization (`name`, plus `password` and, with 2FA, `code`); owner only; 409 when the name is taken or a mirror sync is running, 422 when invalid or unchanged; redirects to `/orgs/:newname/settings` |
 | POST   | `/api/orgs/:org/delete`                        | Required | Delete the organization (`confirm_name`, plus `password` and, with 2FA, `code`); owner only; 422 while the org still owns repositories                                                                             |
 
-The three member-changing endpoints answer an HTMX request with the member list. With `view=people` (plus the People
-tab's `q` and `filter_role`) it is the People tab's `#org-people-list`, filtered the same way, with the heading's count
-out of band; otherwise the settings card's `#org-members-list`. `DELETE` takes these as query parameters.
+The three member-changing endpoints answer an HTMX request with the People tab's list (`#org-people-list`), filtered by
+the tab's `q` and `filter_role` when sent, and the tab's count out of band. `DELETE` takes these as query parameters.
 
 Org avatars are uploaded outside `/api/orgs`, whose 1 MB body limit is smaller than an image; see [Avatars](#avatars).
-
-Add, remove, and role-change requests sent with `HX-Request: true` respond with the refreshed members-list fragment.
 
 `POST /api/orgs/:org/repos` applies the org's `default_repo_visibility` when `private` is omitted (`private` for an org
 whose defaults were never changed), and uses the org's `default_branch_name` as the initial branch.

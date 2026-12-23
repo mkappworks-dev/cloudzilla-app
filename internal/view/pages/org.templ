@@ -19,67 +19,12 @@ templ Org(data view.OrgData) {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
 
-			<section class="flex flex-wrap items-start gap-6 pb-6 border-b border-border" aria-labelledby="org-name">
-				@components.Avatar(data.Org.Name, components.AvatarSizeLG, data.Org.Name)
-				<div class="min-w-0 flex-1 basis-56">
-					<p class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
-						<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
-						Organization
-						if data.ViewerRole != nil {
-							@components.Badge(components.BadgeOutline) {
-								{ orgRoleDisplay(*data.ViewerRole) }
-							}
-						}
-					</p>
-					<h1 id="org-name" class="text-2xl font-semibold tracking-tight">
-						if data.Org.DisplayName != "" {
-							{ data.Org.DisplayName }
-						} else {
-							{ data.Org.Name }
-						}
-					</h1>
-					<p class="font-mono text-[13px] text-muted-foreground">{ "@" + data.Org.Name }</p>
-					if data.Org.Description != "" {
-						<p class="mt-3 text-sm text-muted-foreground max-w-2xl">{ data.Org.Description }</p>
-					}
-					<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
-						if data.Org.Location != "" {
-							<span class="inline-flex items-center gap-1.5">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-								{ data.Org.Location }
-							</span>
-						}
-						if data.Org.Website != "" {
-							<a href={ templ.URL(data.Org.Website) } class="inline-flex items-center gap-1.5 text-primary hover:underline" rel="noopener noreferrer">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path></svg>
-								{ displayHost(data.Org.Website) }
-							</a>
-						}
-						if data.Org.ContactEmail != "" {
-							<a href={ templ.SafeURL("mailto:" + data.Org.ContactEmail) } class="inline-flex items-center gap-1.5 hover:text-foreground">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline></svg>
-								{ data.Org.ContactEmail }
-							</a>
-						}
-						<span class="inline-flex items-center gap-1.5">
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-							Founded <time datetime={ timefmt.ISO(data.Org.CreatedAt) }>{ timefmt.MonthYear(data.Org.CreatedAt) }</time>
-						</span>
-					</div>
-				</div>
-				<div class="shrink-0 flex items-center gap-2">
-					if data.CanManage {
-						@components.LinkButton("/repos/new?owner="+url.QueryEscape(data.Org.Name), components.ButtonDefault, components.ButtonSizeSM, nil) {
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
-							New repository
-						}
-					}
-				</div>
-			</section>
+			@orgHeader(data.Org, data.ViewerRole)
 
-			@fragments.OrgSubnav(data.Tabs, true)
+			@fragments.OrgSubnav(data.Tabs)
 
-			<div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
+			{{ showAside := orgOverviewTab(data) && (data.Tabs.IsMember || len(data.TopLangs) > 0) }}
+			<div class={ "grid grid-cols-1 gap-8", templ.KV("lg:grid-cols-[1fr_280px]", showAside) }>
 
 				<div class="space-y-8 min-w-0">
 					if data.ShowAllPeople {
@@ -116,6 +61,14 @@ templ Org(data view.OrgData) {
 						}
 
 						if data.ShowAllRepos {
+							@tabHeading("recent-heading", "Repositories") {
+								if data.CanManage && len(data.Repos) > 0 {
+									@components.LinkButton("/repos/new?owner="+url.QueryEscape(data.Org.Name), components.ButtonDefault, components.ButtonSizeSM, nil) {
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+										New repository
+									}
+								}
+							}
 							<form method="GET" action={ templ.SafeURL("/" + data.Org.Name) } class="mb-4">
 								<input type="hidden" name="tab" value="repositories"/>
 								<label for="repo-search" class="sr-only">Filter repositories</label>
@@ -134,14 +87,12 @@ templ Org(data view.OrgData) {
 						}
 						if len(data.RecentRepos) > 0 {
 							<section aria-labelledby="recent-heading">
-								<div class="flex items-baseline justify-between mb-3">
-									if data.ShowAllRepos {
-										<h2 id="recent-heading" class="text-sm font-semibold tracking-tight">Repositories</h2>
-									} else {
+								if !data.ShowAllRepos {
+									<div class="flex items-baseline justify-between mb-3">
 										<h2 id="recent-heading" class="text-sm font-semibold tracking-tight">Recently updated</h2>
 										<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=repositories") } class="text-[12px] text-primary hover:underline">All repositories →</a>
-									}
-								</div>
+									</div>
+								}
 								<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
 									for _, repo := range data.RecentRepos {
 										<li>
@@ -186,63 +137,113 @@ templ Org(data view.OrgData) {
 					}
 				</div>
 
-				<aside class="space-y-7">
-					if orgOverviewTab(data) {
-						<section id="org-people-heading" aria-labelledby="people-heading">
-							<div class="flex items-baseline justify-between mb-2">
-								<h2 id="people-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground">
-									People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
-								</h2>
-								if data.MemberCount > 12 {
-									<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-xs text-primary hover:underline">View all</a>
-								}
-							</div>
-							if len(data.Members) > 0 {
-								<ul class="flex flex-wrap items-center gap-x-3 gap-y-2">
-									for i, m := range data.Members {
-										if i < 12 {
-											<li class="min-w-0">
-												@components.AccountChip(m.Username)
-											</li>
-										}
-									}
+				if showAside {
+					<aside class="space-y-7">
+						if data.Tabs.IsMember {
+							<section id="org-people-heading" aria-labelledby="people-heading">
+								<div class="flex items-baseline justify-between mb-2">
+									<h2 id="people-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground">
+										People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
+									</h2>
 									if data.MemberCount > 12 {
-										<li class="text-xs text-muted-foreground">+{ strconv.Itoa(data.MemberCount - 12) } more</li>
+										<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-xs text-primary hover:underline">View all</a>
 									}
-								</ul>
-							} else {
-								<p class="text-[12px] text-muted-foreground">No members yet.</p>
-							}
-						</section>
-					}
-					if len(data.TopLangs) > 0 {
-						<section aria-labelledby="org-langs-heading">
-							<h2 id="org-langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
-							@components.LanguagesBar(data.TopLangs)
-						</section>
-					}
-				</aside>
+								</div>
+								if len(data.Members) > 0 {
+									<ul class="flex flex-wrap items-center gap-x-3 gap-y-2">
+										for i, m := range data.Members {
+											if i < 12 {
+												<li class="min-w-0">
+													@components.AccountChip(m.Username)
+												</li>
+											}
+										}
+										if data.MemberCount > 12 {
+											<li class="text-xs text-muted-foreground">+{ strconv.Itoa(data.MemberCount - 12) } more</li>
+										}
+									</ul>
+								} else {
+									<p class="text-[12px] text-muted-foreground">No members yet.</p>
+								}
+							</section>
+						}
+						if len(data.TopLangs) > 0 {
+							<section aria-labelledby="org-langs-heading">
+								<h2 id="org-langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
+								@components.LanguagesBar(data.TopLangs)
+							</section>
+						}
+					</aside>
+				}
 
 			</div>
 		</div>
 	}
 }
 
+templ orgHeader(org model.Organization, role *model.OrgRole) {
+	<section class="flex flex-wrap items-start gap-5 pb-6 border-b border-border" aria-labelledby="org-name">
+		@components.Avatar(org.Name, components.AvatarSizeLG, org.Name)
+		<div class="min-w-0 flex-1 basis-56">
+			<p class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
+				Organization
+				if role != nil {
+					@components.Badge(components.BadgeOutline) {
+						{ orgRoleDisplay(*role) }
+					}
+				}
+			</p>
+			<h1 id="org-name" class="text-2xl font-semibold tracking-tight">
+				if org.DisplayName != "" {
+					{ org.DisplayName }
+				} else {
+					{ org.Name }
+				}
+			</h1>
+			<p class="font-mono text-[13px] text-muted-foreground">{ "@" + org.Name }</p>
+			if org.Description != "" {
+				<p class="mt-3 text-sm text-muted-foreground max-w-2xl">{ org.Description }</p>
+			}
+			<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
+				if org.Location != "" {
+					<span class="inline-flex items-center gap-1.5">
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+						{ org.Location }
+					</span>
+				}
+				if org.Website != "" {
+					<a href={ templ.URL(org.Website) } class="inline-flex items-center gap-1.5 text-primary hover:underline" rel="noopener noreferrer">
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path></svg>
+						{ displayHost(org.Website) }
+					</a>
+				}
+				if org.ContactEmail != "" {
+					<a href={ templ.SafeURL("mailto:" + org.ContactEmail) } class="inline-flex items-center gap-1.5 hover:text-foreground">
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline></svg>
+						{ org.ContactEmail }
+					</a>
+				}
+				<span class="inline-flex items-center gap-1.5">
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+					Founded <time datetime={ timefmt.ISO(org.CreatedAt) }>{ timefmt.MonthYear(org.CreatedAt) }</time>
+				</span>
+			</div>
+		</div>
+	</section>
+}
+
 templ orgPeopleList(data view.OrgData) {
 	<section aria-labelledby="all-people-heading">
-		<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-			<h2 id="all-people-heading" class="text-sm font-semibold tracking-tight">
-				{ "People " }
-				@fragments.OrgPeopleTotal(data.MemberCount, false)
-			</h2>
+		@tabHeading("all-people-heading", "People") {
 			if data.CanManage {
 				@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('invite-member-dialog').showModal()")}) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 					Add member
 				}
 			}
-		</div>
-		<form method="GET" action={ templ.SafeURL("/" + data.Org.Name) } role="search" aria-label="Search members" class="flex flex-wrap items-center gap-2 mb-3">
+		}
+		<form method="GET" action={ templ.SafeURL("/" + data.Org.Name) } role="search" aria-label="Search members" class="flex flex-wrap items-center gap-2 mb-4">
 			<input type="hidden" name="tab" value="people"/>
 			<div class="relative w-full sm:w-auto sm:flex-1 min-w-0">
 				<label for="org-people-q" class="sr-only">Search members</label>
@@ -278,7 +279,6 @@ templ orgPeopleList(data view.OrgData) {
 			Members:    data.People,
 			CanManage:  data.CanManage,
 			ViewerID:   viewerUserID(data.BasePage),
-			People:     true,
 			Query:      data.PeopleQuery,
 			RoleFilter: data.PeopleRole,
 			Total:      data.MemberCount,
@@ -292,34 +292,61 @@ templ orgPeopleList(data view.OrgData) {
 
 templ orgTeamsList(data view.OrgData) {
 	<section aria-labelledby="all-teams-heading">
-		<div class="flex items-baseline justify-between mb-3">
-			<h2 id="all-teams-heading" class="text-sm font-semibold tracking-tight">Teams</h2>
+		@tabHeading("all-teams-heading", "Teams") {
 			if data.CanManage {
-				<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/settings#teams") } class="text-[12px] text-primary hover:underline">Manage teams →</a>
+				@newTeamButton()
 			}
-		</div>
-		if len(data.Teams) > 0 {
-			<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
-				for _, t := range data.Teams {
-					<li>
-						<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/teams/" + t.Slug) } class="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
-							<div class="min-w-0 flex-1">
-								<span class="text-[13.5px] font-medium">{ t.Name }</span>
-								if t.Description != "" {
-									<p class="text-xs text-muted-foreground truncate mt-0.5">{ t.Description }</p>
-								}
-							</div>
-							<span class="font-mono text-xs text-muted-foreground shrink-0">
-								{ strconv.Itoa(t.MemberCount) } { components.Pluralize(t.MemberCount, "member", "members") }
-							</span>
-						</a>
-					</li>
-				}
-			</ul>
-		} else {
-			@components.EmptyStateWithHint("No teams yet.", "A team groups members of "+data.Org.Name+" under one name and gives them a role on chosen repositories.")
+		}
+		@fragments.OrgTeams(view.OrgTeamsFragData{OrgName: data.Org.Name, Teams: data.Teams})
+		if data.CanManage {
+			@orgTeamDialog(data.Org.Name)
 		}
 	</section>
+}
+
+templ newTeamButton() {
+	@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('team-dialog').showModal()")}) {
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+		New team
+	}
+}
+
+templ orgTeamDialog(orgName string) {
+	@components.Dialog("team-dialog") {
+		<form
+			hx-post={ "/api/orgs/" + orgName + "/teams" }
+			hx-target="#org-teams-list"
+			hx-swap="outerHTML"
+			data-toast="Team created"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#team-create-form-error').textContent='';}"
+		>
+			@components.DialogHeader() {
+				@components.DialogTitle("team-dialog") {
+					{ "New team in " + orgName }
+				}
+				@components.DialogDescription() {
+					Add members after you create it.
+				}
+			}
+			@components.DialogBody() {
+				<div class="flex flex-col gap-4">
+					<div id="team-create-form-error" class="empty:hidden"></div>
+					<div>
+						<label for="team-create-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Name</label>
+						@components.Input(templ.Attributes{"id": "team-create-name", "type": "text", "name": "name", "required": true, "maxlength": "64", "autocomplete": "off"})
+					</div>
+					<div>
+						<label for="team-create-description" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Description <span class="font-normal">(optional)</span></label>
+						@components.Textarea(templ.Attributes{"id": "team-create-description", "name": "description", "rows": "3", "maxlength": "500"})
+					</div>
+				</div>
+			}
+			@components.DialogFooter() {
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
+				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create team</button>
+			}
+		</form>
+	}
 }
 
 func orgOverviewTab(data view.OrgData) bool {

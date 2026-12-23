@@ -29,10 +29,11 @@
 
     <section class="flex flex-wrap items-start gap-5 pb-6 border-b border-border" aria-labelledby="profile-name">
       <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="mkappworks">M</span>
-      <div class="min-w-0 flex-1">
+      <div class="min-w-40 flex-1">
         <h1 id="profile-name" class="text-2xl font-semibold tracking-tight">mkappworks</h1>
         <p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.</p>
-        <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <p class="mt-2 text-[13px] text-muted-foreground"><a href="profile.html?tab=followers" data-count-link="followers" class="hover:text-foreground"><span id="followers-count-mkappworks"><span class="font-semibold text-foreground">12</span> followers</span></a> <span class="opacity-50" aria-hidden="true">·</span> <a href="profile.html?tab=following" data-count-link="following" class="hover:text-foreground"><span id="following-count-mkappworks"><span class="font-semibold text-foreground">4</span> following</span></a></p>
+        <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
           <div class="inline-flex items-center gap-1.5">
             <dt class="sr-only">Company</dt>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
@@ -60,7 +61,6 @@
         </dl>
       </div>
       <div class="shrink-0 flex items-center gap-2">
-        <a href="account_settings.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit profile</a>
         <button type="button" id="share-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
           <span>Share</span>
@@ -74,13 +74,12 @@
       <a href="owner_packages.html" aria-current="page" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5"><span data-when="list">4</span><span data-when="manage delete relink" hidden>6</span></span></a>
       <a href="profile.html?tab=stars" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
       <a href="profile.html?tab=gists" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
-      <a href="profile.html?tab=followers" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Followers <span class="font-mono text-xs text-muted-foreground ml-0.5">12</span></a>
-      <a href="profile.html?tab=following" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Following <span class="font-mono text-xs text-muted-foreground ml-0.5">8</span></a>
+      <a href="account_settings.html" id="settings-tab" class="ml-auto shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Settings</a>
     </nav>
 
-    <section class="flex flex-col gap-4" aria-labelledby="owner-packages">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="owner-packages" class="text-2xl font-semibold tracking-tight">Packages</h2>
+    <section aria-labelledby="owner-packages">
+      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 id="owner-packages" class="text-base font-semibold tracking-tight">Packages</h2>
         <div class="flex flex-wrap items-center gap-1.5">
           <div class="relative w-fit"><select data-select-menu name="type" aria-label="Filter by type" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
               <option value="">All types</option>

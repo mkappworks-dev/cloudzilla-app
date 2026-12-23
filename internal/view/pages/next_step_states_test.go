@@ -22,7 +22,7 @@ func requireAll(t *testing.T, name, out string, want ...string) {
 func TestEmptyStates_PointToTheNextStep(t *testing.T) {
 	owner := orgFixture()
 	owner.CanManage = true
-	owner.Tabs = view.OrgSubnavInfo{OrgName: "acme", CanManage: true}
+	owner.Tabs = view.OrgSubnavInfo{OrgName: "acme", IsMember: true, CanManage: true}
 	owner.RecentRepos, owner.PinnedRepos = nil, nil
 	requireAll(t, "owner overview", renderOrg(t, owner),
 		`href="/repos/new?owner=acme"`, `href="/orgs/acme/settings"`)
@@ -44,7 +44,7 @@ func TestEmptyStates_PointToTheNextStep(t *testing.T) {
 		`href="/repos/new?owner=acme"`)
 	requireAll(t, "team members with no candidates",
 		renderToString(t, fragments.TeamMembers(view.TeamMembersFragData{OrgName: "acme", TeamSlug: "core", CanManage: true})),
-		`href="/orgs/acme/settings#members"`)
+		`href="/acme?tab=people"`)
 
 	requireAll(t, "token empty state",
 		renderToString(t, fragments.TokensList(view.TokensListFragData{})),
@@ -55,10 +55,15 @@ func TestEmptyStates_PointToTheNextStep(t *testing.T) {
 		"no limit set", "packages:write", "Publishing guide")
 }
 
-func TestOrgSettings_OneNameForTheDestination(t *testing.T) {
-	out := renderToString(t, pages.OrgSettings(view.OrgSettingsData{Org: model.Organization{Name: "acme"}}))
-	requireAll(t, "org settings", out, "acme settings")
-	if strings.Contains(out, "Manage acme") {
-		t.Error("org settings is still headed Manage")
-	}
+func TestSettings_SitUnderTheOwnerHeader(t *testing.T) {
+	org := renderToString(t, pages.OrgSettings(view.OrgSettingsData{
+		Org:  model.Organization{Name: "acme"},
+		Tabs: view.OrgSubnavInfo{Active: "settings", OrgName: "acme", IsMember: true, CanManage: true},
+	}))
+	requireAll(t, "org settings", org, `id="org-name"`, `href="/acme?tab=repositories"`, `href="/orgs/acme/settings" aria-current="page"`)
+
+	account := renderToString(t, pages.Settings(view.SettingsData{
+		Profile: view.ProfileHeader{User: model.User{Username: "alice"}, IsOwnProfile: true, Active: "settings"},
+	}))
+	requireAll(t, "account settings", account, `id="profile-name"`, `href="/alice?tab=stars"`, `href="/settings" aria-current="page"`)
 }

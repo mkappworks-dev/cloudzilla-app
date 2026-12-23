@@ -393,8 +393,9 @@ Some controls and forms have no behaviour. In particular:
   account dialogs, `&state=link` shows the link (the invite's for neo@example.test, joining acme-corp as Owner), and
   `?dialog=invite&state=orgerror` the error for an unknown organization; the dialogs ask for the password first and show
   a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six stars.
-- **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
-  Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to, and `&empty=1` draws them empty.
+- **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Share and no
+  Settings tab; `?tab=followers` and `?tab=following` draw the two lists the header's counts link to (they have no tab),
+  and `&empty=1` draws them empty.
 - **Mock-only state:** `invite.html?state=invalid` draws the dead invitation with the recovery contact box
   (`contact-box.js`, shared by the pages below and `forgot_password.html`; `&contact=none` draws it with no published
   contact). `reset_password.html`, `verify_email.html` and `signup_complete.html` draw the shared dead-link layout with
@@ -430,16 +431,18 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `account_settings.html?export=requested|ready|failed` shows each row of "Export your data";
   Request export moves the default row to requested. The real page shows the row the user's latest export is in.
 - **Mock-only state:** `org_profile.html?tab=teams` shows the Teams tab, which only members get; the real page falls
-  back to Overview for anyone else. `?tab=people` shows the People tab as an owner sees it, `&viewer=member` as anyone
-  else does (roles as text, no Invite or Remove), and `&q=` and `&role=` filter its eight sample rows in the page; a
-  query matching none draws the empty state. Repositories has no mock of its own and links to `org_profile.html`,
-  Packages to `owner_packages.html`.
-- **Mock-only state:** `org_settings.html?teams=none` shows the Teams empty state, and `org_team.html?viewer=member` the
-  read-only page a member who is not an owner gets (no Settings tab, no Repositories section: grants name private
-  repositories).
+  back to Overview for anyone else. `?tab=people` shows the People tab as an owner sees it, `&viewer=member` as a plain
+  member does (roles as text, no Invite or Remove), and `&q=` and `&role=` filter its eight sample rows in the page; a
+  query matching none draws the empty state. `?viewer=outsider` drops what only members get: People, Teams and Settings.
+  `?tab=repositories` and `?tab=packages` draw those tabs, and `org_settings.html` and `account_settings.html` sit under
+  the same header and tabs.
+- **Mock-only state:** `org_profile.html?tab=teams&teams=none` shows the Teams empty state, and
+  `org_profile.html?tab=teams&team=platform` opens a team inside the tab (`&team=docs` and `&team=design` too).
+  `&viewer=member` on it draws the read-only page a member who is not an owner gets (no Settings tab, no Repositories
+  section: grants name private repositories).
 - **Mock-only state:** `org_profile.html?state=empty` shows the overview of an organization with nothing public (an
-  owner gets New repository), and `org_team.html?repos=none` the Repositories section when no repository is left to add.
-  Removing every token in `account_settings.html` shows the token empty state.
+  owner gets New repository), and `org_profile.html?tab=teams&team=platform&repos=none` the Repositories section when no
+  repository is left to add. Removing every token in `account_settings.html` shows the token empty state.
 - **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes. In `gist_new.html` and
   `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
 - **Mock-only state:** `commits.html#q=author:daisy+since:2026-05-09` filters the sample rows in the browser (any
@@ -479,9 +482,9 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `repo_import.html?id=1&state=warning` shows an import whose LFS fetch failed. `release_new.html`
   and `release_detail.html` switch their Assets card with `?state=`: `queued|uploading|partial` on the new release,
   `empty|uploading|error` on a saved one.
-- **Team grants:** the Repositories section of `org_team.html` changes and removes rows in the page only. The
-  Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists only for an
-  organization repository.
+- **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the
+  page only. The Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists
+  only for an organization repository.
 - **Links to a page with no mock:** `org_profile.html` "Repositories" tab, and any link to a page in the table above.
 - **Auth states:** the sign-in error banner, the email-first signup flow, expired and invalid reset or verify links, and
   the Sign-in page with Forgot password? absent (it is always shown now).

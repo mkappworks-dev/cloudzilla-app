@@ -10,9 +10,8 @@ import (
 )
 
 templ OwnerPackagesTab(data view.OwnerPackagesData) {
-	<section class="flex flex-col gap-4" aria-labelledby="owner-packages">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 id="owner-packages" class="text-2xl font-semibold tracking-tight">Packages</h2>
+	<section aria-labelledby="owner-packages">
+		@tabHeading("owner-packages", "Packages") {
 			<form method="get" action={ templ.SafeURL("/" + data.Owner) } class="flex flex-wrap items-center gap-1.5">
 				<input type="hidden" name="tab" value="packages"/>
 				@components.Select(templ.Attributes{
@@ -39,7 +38,7 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 						}
 				}
 			</form>
-		</div>
+		}
 		<div class="rounded-md border border-border bg-card overflow-hidden">
 			if len(data.Packages) == 0 {
 				<p class="p-8 text-center text-sm text-muted-foreground">

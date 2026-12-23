@@ -25,7 +25,7 @@
         <h1 id="profile-name" class="text-2xl font-semibold tracking-tight">mkappworks</h1>
         <p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.</p>
         <p class="mt-2 text-[13px] text-muted-foreground"><a href="?tab=followers" data-count-link="followers" class="hover:text-foreground"><span id="followers-count-mkappworks"><span class="font-semibold text-foreground">12</span> followers</span></a> <span class="opacity-50" aria-hidden="true">·</span> <a href="?tab=following" data-count-link="following" class="hover:text-foreground"><span id="following-count-mkappworks"><span class="font-semibold text-foreground">4</span> following</span></a></p>
-        <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
           <div class="inline-flex items-center gap-1.5">
             <dt class="sr-only">Company</dt>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
@@ -53,7 +53,6 @@
         </dl>
       </div>
       <div id="own-actions" class="shrink-0 flex items-center gap-2">
-        <a href="account_settings.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit profile</a>
         <button id="share-btn" class="js-only inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
           <span>Share</span>
@@ -68,8 +67,7 @@
       <a href="owner_packages.html" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5">4</span></a>
       <a href="?tab=stars" data-tab="stars" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
       <a href="?tab=gists" data-tab="gists" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
-      <a href="?tab=followers" data-tab="followers" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Followers <span class="font-mono text-xs text-muted-foreground ml-0.5">12</span></a>
-      <a href="?tab=following" data-tab="following" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Following <span class="font-mono text-xs text-muted-foreground ml-0.5">8</span></a>
+      <a href="account_settings.html" id="settings-tab" class="ml-auto shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Settings</a>
     </nav>
 
     <div data-panel="overview" class="grid gap-8 lg:grid-cols-[1fr_240px]">
@@ -253,12 +251,9 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     </div>
 
     <section data-panel="repositories" aria-labelledby="repos-tab-heading" hidden>
-      <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0">
-          <h2 id="repos-tab-heading" class="text-2xl font-semibold tracking-tight">mkappworks's repositories</h2>
-          <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own.</p>
-        </div>
-        <a href="new_repo.html" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-primary text-primary-foreground shrink-0 hover:bg-primary/90">
+      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 id="repos-tab-heading" class="text-base font-semibold tracking-tight">Repositories</h2>
+        <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
           New repository
         </a>
@@ -289,9 +284,8 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     </section>
 
     <section data-panel="stars" aria-labelledby="stars-tab-heading" hidden>
-      <div class="mb-6 min-w-0">
-        <h2 id="stars-tab-heading" class="text-2xl font-semibold tracking-tight">Stars</h2>
-        <p class="mt-1 text-[13px] text-muted-foreground">6 repositories mkappworks has starred.</p>
+      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 id="stars-tab-heading" class="text-base font-semibold tracking-tight">Stars</h2>
       </div>
       <section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Starred repositories">
         <ol class="divide-y divide-border" id="star-list"></ol>
@@ -299,30 +293,27 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     </section>
 
     <section data-panel="followers" aria-labelledby="followers-tab-heading" hidden>
-      <div class="mb-6 min-w-0">
-        <h2 id="followers-tab-heading" class="text-2xl font-semibold tracking-tight">Followers</h2>
-        <p class="mt-1 text-[13px] text-muted-foreground">12 people follow mkappworks.</p>
+      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 id="followers-tab-heading" class="text-base font-semibold tracking-tight">Followers</h2>
+        <p class="text-[13px] text-muted-foreground">12 people follow mkappworks.</p>
       </div>
       <ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label="Followers"><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">T</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">tomas-berg</a> <p class="text-xs text-muted-foreground truncate">Platform engineer · Lisbon</p></div><div id="follow-tomas-berg" class="shrink-0" data-follow><button aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]" type="button">Follow</button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">K</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">kiyo</a></div><div id="follow-kiyo" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">I</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">ines-novak</a> <p class="text-xs text-muted-foreground truncate">Build systems and release tooling</p></div><div id="follow-ines-novak" class="shrink-0" data-follow><button aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]" type="button">Follow</button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">D</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a> <p class="text-xs text-muted-foreground truncate">Dotfiles and Lua · Nairobi</p></div><div id="follow-daisy" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li></ul>
       <div data-follow-empty hidden class="border border-border rounded-md bg-card px-5 py-12 text-center text-[13px] text-muted-foreground">No followers yet.</div>
     </section>
 
     <section data-panel="following" aria-labelledby="following-tab-heading" hidden>
-      <div class="mb-6 min-w-0">
-        <h2 id="following-tab-heading" class="text-2xl font-semibold tracking-tight">Following</h2>
-        <p class="mt-1 text-[13px] text-muted-foreground">mkappworks follows 4 people.</p>
+      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 id="following-tab-heading" class="text-base font-semibold tracking-tight">Following</h2>
+        <p class="text-[13px] text-muted-foreground">mkappworks follows 4 people.</p>
       </div>
       <ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label="Following"><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">K</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">kiyo</a></div><div id="follow-kiyo" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">D</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a> <p class="text-xs text-muted-foreground truncate">Dotfiles and Lua · Nairobi</p></div><div id="follow-daisy" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">R</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">rchen</a> <p class="text-xs text-muted-foreground truncate">Rosa Chen · Taipei</p></div><div id="follow-rchen" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">Y</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">yumi</a> <p class="text-xs text-muted-foreground truncate">Yumi Tanaka</p></div><div id="follow-yumi" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li></ul>
       <div data-follow-empty hidden class="border border-border rounded-md bg-card px-5 py-12 text-center text-[13px] text-muted-foreground">Not following anyone.</div>
     </section>
 
     <section data-panel="gists" aria-labelledby="gists-tab-heading" hidden>
-      <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0">
-          <h2 id="gists-tab-heading" class="text-2xl font-semibold tracking-tight">Gists</h2>
-          <p class="mt-1 text-[13px] text-muted-foreground">3 gists by mkappworks.</p>
-        </div>
-        <a href="gist_new.html" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-primary text-primary-foreground shrink-0 hover:bg-primary/90">
+      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <h2 id="gists-tab-heading" class="text-base font-semibold tracking-tight">Gists</h2>
+        <a href="gist_new.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
           New gist
         </a>
@@ -449,10 +440,16 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   function show(name) {
     tabs.forEach(function (t) {
       var on = t.dataset.tab === name;
+      if (!t.dataset.tab) return;
       t.className = on ? ON : OFF;
       if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+    document.querySelectorAll('[data-count-link]').forEach(function (a) {
+      var on = a.dataset.countLink === name;
+      ['text-foreground', 'underline', 'underline-offset-4'].forEach(function (c) { a.classList.toggle(c, on); });
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
   }
   tabs.forEach(function (t) {
     t.addEventListener('click', function (e) { if (!t.dataset.tab) return; e.preventDefault(); history.replaceState(null, '', t.getAttribute('href')); show(t.dataset.tab); });
@@ -462,7 +459,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     a.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); show(a.dataset.countLink); });
   });
 
-  // Mock only: ?state=other draws someone else's profile, where Follow replaces Edit profile and Share. &empty=1 draws
+  // Mock only: ?state=other draws someone else's profile, where Follow replaces Share and there is no Settings tab. &empty=1 draws
   // the Followers and Following lists with nobody in them.
   var params = new URLSearchParams(location.search);
   var FOLLOWING = document.querySelector('[data-follow] button[aria-pressed="true"]').outerHTML;
@@ -476,6 +473,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   });
   if (params.get('state') === 'other') {
     document.getElementById('own-actions').hidden = true;
+    document.getElementById('settings-tab').hidden = true;
     document.getElementById('follow-mkappworks').hidden = false;
     document.getElementById('readme-edit-wrap').hidden = true;
     document.querySelectorAll('#profile-name ~ dl > div').forEach(function (d) { if (/@/.test(d.textContent)) d.hidden = true; });

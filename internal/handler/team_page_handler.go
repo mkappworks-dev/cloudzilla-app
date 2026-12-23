@@ -116,15 +116,29 @@ func (h *Handler) PageOrgTeam(w http.ResponseWriter, r *http.Request) {
 	}
 	members, names := h.teamMembersData(r, org, team, claims.UserID)
 
-	base := withOrgSubnav(basePage(r, h.Services), org.Name, "teams", true, members.CanManage)
+	orgMembers, err := h.Services.Org.ListMembers(r.Context(), org.ID)
+	if err != nil {
+		slog.Warn("team: failed to list organization members", "org", org.Name, "error", err)
+	}
+	repos, err := h.Services.Org.ListReposVisibleTo(r.Context(), org.ID, &claims.UserID)
+	if err != nil {
+		slog.Warn("team: failed to list repositories", "org", org.Name, "error", err)
+	}
+
+	base := basePage(r, h.Services)
 	base.OwnerContext = org.Name
-	h.render(w, h.withAvatars(r, names...), pages.OrgTeam(view.OrgTeamData{
-		BasePage:  base,
-		Org:       *org,
-		Team:      *team,
-		Teams:     teams,
-		Members:   members,
-		Repos:     h.teamReposData(r, org, team, claims.UserID),
-		CanManage: members.CanManage,
+	h.render(w, withKnownAvatars(h.withAvatars(r, names...), map[string]string{org.Name: org.AvatarKey}), pages.OrgTeam(view.OrgTeamData{
+		BasePage: base,
+		Tabs: view.OrgSubnavInfo{
+			Active: "teams", OrgName: org.Name, IsMember: true, CanManage: members.CanManage,
+			Repos: len(repos), Packages: h.ownerPackageCount(r.Context(), org.Name, &claims.UserID), People: len(orgMembers), Teams: len(teams),
+		},
+		ViewerRole: roleAmong(orgMembers, claims.UserID),
+		Org:        *org,
+		Team:       *team,
+		Teams:      teams,
+		Members:    members,
+		Repos:      h.teamReposData(r, org, team, claims.UserID),
+		CanManage:  members.CanManage,
 	}))
 }

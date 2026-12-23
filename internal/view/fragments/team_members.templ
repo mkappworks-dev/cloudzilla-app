@@ -40,7 +40,7 @@ templ TeamMembers(data view.TeamMembersFragData) {
 			} else {
 				<p class="text-[12px] text-muted-foreground">
 					Every member of the organization is already on this team.
-					<a href={ templ.SafeURL("/orgs/" + data.OrgName + "/settings#members") } class="underline underline-offset-2 hover:text-foreground">Invite someone to the organization</a>
+					<a href={ templ.SafeURL("/" + data.OrgName + "?tab=people") } class="underline underline-offset-2 hover:text-foreground">Invite someone to the organization</a>
 					to add more.
 				</p>
 			}

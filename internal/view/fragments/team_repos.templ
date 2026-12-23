@@ -19,8 +19,8 @@ templ TeamRepos(data view.TeamReposFragData) {
 				class="flex flex-col gap-2"
 			>
 				<div id="team-repo-form-error" class="empty:hidden"></div>
-				<div class="flex items-end gap-2">
-					<div class="flex-1 min-w-0">
+				<div class="flex flex-wrap items-end gap-2">
+					<div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
 						<label for="team-add-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
 						@components.Select(templ.Attributes{
 							"id": "team-add-repo",
@@ -33,13 +33,13 @@ templ TeamRepos(data view.TeamReposFragData) {
 							}
 						}
 					</div>
-					<div>
+					<div class="flex-1 sm:flex-none">
 						<label for="team-add-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
 						@components.Select(templ.Attributes{
 							"id": "team-add-role",
 							"name": "role",
 							"class": "h-9 text-[13px]",
-							"wrapper": "w-fit",
+							"wrapper": "w-full sm:w-fit",
 						}) {
 							<option value="reader">Reader</option>
 							<option value="writer">Writer</option>
@@ -55,11 +55,11 @@ templ TeamRepos(data view.TeamReposFragData) {
 		if len(data.Grants) > 0 {
 			<ul class="divide-y divide-border border border-border bg-card rounded-md">
 				for _, g := range data.Grants {
-					<li class="px-4 py-3 flex items-center gap-3">
-						<div class="min-w-0 flex-1">
+					<li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+						<div class="min-w-0 flex-1 basis-40">
 							<a href={ templ.SafeURL("/" + data.OrgName + "/" + g.RepoName) } class="text-[13.5px] font-medium hover:underline">{ g.RepoName }</a>
 						</div>
-						<form hx-post={ base } hx-trigger="change" hx-target="#team-repos" hx-swap="outerHTML" data-toast="Role changed" class="flex items-center gap-2">
+						<form hx-post={ base } hx-trigger="change" hx-target="#team-repos" hx-swap="outerHTML" data-toast="Role changed" class="ml-auto flex items-center gap-2">
 							<input type="hidden" name="repo" value={ g.RepoName }/>
 							<label for={ "team-role-" + g.RepoName } class="text-[12px] text-muted-foreground">Role<span class="sr-only">{ " on " + g.RepoName }</span></label>
 							@components.Select(templ.Attributes{

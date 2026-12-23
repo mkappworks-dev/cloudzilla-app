@@ -8,12 +8,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-templ OrgPeopleTotal(n int, oob bool) {
-	<span id="org-people-total" class="font-normal text-muted-foreground" if oob { hx-swap-oob="true" }>· { strconv.Itoa(n) }</span>
-}
-
 templ OrgMembers(data view.OrgMembersFragData) {
-	<div id={ data.ListID() } class="flex flex-col gap-2">
+	<div id="org-people-list" class="flex flex-col gap-2">
 		if data.Filtered() {
 			<p class="text-[12.5px] text-muted-foreground" data-org-people-count>
 				{ strconv.Itoa(len(data.Members)) } of { components.Count(data.Total, "member", "members") } ·
@@ -32,7 +28,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 			<div class="border border-border bg-card rounded-md px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
 		}
 	</div>
-	if data.People && data.Swap {
+	if data.Swap {
 		@OrgPeopleTotal(data.Total, true)
 	}
 }
@@ -40,7 +36,6 @@ templ OrgMembers(data view.OrgMembersFragData) {
 templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 	{{ orgName, canManage := data.OrgName, data.CanManage }}
 	{{ isSelf := m.UserID == data.ViewerID }}
-	{{ target := "#" + data.ListID() }}
 	{{ roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role" }}
 	{{ promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10) }}
 	<div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username={ m.Username } data-role={ string(m.Role) }>
@@ -65,7 +60,7 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 					"aria-label": "Role of " + m.Username,
 					"hx-post": roleURL,
 					"hx-trigger": "demote",
-					"hx-target": target,
+					"hx-target": "#org-people-list",
 					"hx-swap": "outerHTML",
 					"hx-include": "this",
 					"hx-vals": data.ListVals(),
@@ -78,12 +73,12 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 					<option value="member" selected?={ m.Role == model.OrgRoleMember }>Member</option>
 				}
 				if m.Role == model.OrgRoleMember {
-					@orgPromoteDialog(promoteID, roleURL, target, data.ListVals(), m)
+					@orgPromoteDialog(promoteID, roleURL, data.ListVals(), m)
 				}
 				<button
 					type="button"
 					hx-delete={ "/api/orgs/" + orgName + "/members/" + m.Username }
-					hx-target={ target }
+					hx-target="#org-people-list"
 					hx-swap="outerHTML"
 					hx-vals={ data.ListVals() }
 					hx-confirm={ m.Username + " will lose access to all repos in " + orgName + ". You can invite them back later." }
@@ -97,11 +92,6 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 				</button>
 			} else {
 				<span class="text-[12px] text-muted-foreground capitalize sm:w-[110px] sm:text-center">{ string(m.Role) }</span>
-				if isSelf && canManage && !data.People {
-					<button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md bg-muted text-muted-foreground shrink-0 cursor-not-allowed">
-						Remove
-					</button>
-				}
 			}
 		</div>
 	</div>
@@ -109,9 +99,9 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 
 // Owners get every repository in the org, so promoting one is confirmed like
 // adding a collaborator.
-templ orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) {
+templ orgPromoteDialog(id, roleURL, vals string, m model.OrgMember) {
 	@components.Dialog(id) {
-		<form hx-post={ roleURL } hx-target={ target } hx-swap="outerHTML" hx-vals={ vals } data-confirm-identity="Make owner">
+		<form hx-post={ roleURL } hx-target="#org-people-list" hx-swap="outerHTML" hx-vals={ vals } data-confirm-identity="Make owner">
 			<input type="hidden" name="role" value="owner"/>
 			@components.DialogHeader() {
 				@components.DialogTitle(id) {
@@ -138,7 +128,7 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 	@components.Dialog("invite-member-dialog") {
 		<form
 			hx-post={ "/api/orgs/" + orgName + "/members" }
-			hx-target={ "#" + list.ListID() }
+			hx-target="#org-people-list"
 			hx-vals={ list.ListVals() }
 			hx-swap="outerHTML"
 			data-toast="Member added"

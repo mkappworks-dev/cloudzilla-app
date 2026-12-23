@@ -14,8 +14,6 @@ import (
 func orgSettingsNavItems(data view.OrgSettingsData) []components.SettingsSidebarItem {
 	items := []components.SettingsSidebarItem{
 		{Label: "General", Href: "#general"},
-		{Label: "Members", Href: "#members", Count: strconv.Itoa(data.MemberCount)},
-		{Label: "Teams", Href: "#teams"},
 		{Label: "Repository defaults", Href: "#repo-defaults"},
 		{Label: "Webhooks", Href: "#webhooks"},
 	}
@@ -37,7 +35,9 @@ templ OrgSettings(data view.OrgSettingsData) {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
 
-			@settingsPageHeader([]settingsCrumb{{Label: "Organizations", Href: "/organizations"}, {Label: data.Org.Name, Href: "/" + data.Org.Name}}, data.Org.Name+" settings", "Members, teams, repository defaults, webhooks, and danger zone.")
+			@orgHeader(data.Org, data.ViewerRole)
+
+			@fragments.OrgSubnav(data.Tabs)
 
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 
@@ -142,117 +142,6 @@ templ OrgSettings(data view.OrgSettingsData) {
 						}
 					</section>
 
-					<section id="members" class="scroll-mt-16 lg:scroll-mt-6">
-						@components.Card(nil) {
-							@components.CardHeader() {
-								<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
-									<div class="min-w-0">
-										<h2 class="text-base font-semibold tracking-tight">Members</h2>
-										<p class="mt-1.5 text-[12px] text-muted-foreground">
-											{ strconv.Itoa(data.MemberCount) }
-											if data.MemberCount == 1 {
-												person.
-											} else {
-												people.
-											}
-											Owners create repositories and manage the org; members reach a repository through a team or a collaborator role on it.
-										</p>
-									</div>
-									<button
-										type="button"
-										onclick="document.getElementById('invite-member-dialog').showModal()"
-										class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shrink-0"
-									>
-										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-										Add member
-									</button>
-								</div>
-							}
-							@components.CardContent() {
-								<div class="flex items-center gap-2 mb-3" data-org-member-filter>
-									<div class="relative flex-1">
-										<label for="org-member-filter-input" class="sr-only">Filter members</label>
-										<input
-											id="org-member-filter-input"
-											type="search"
-											placeholder="Filter by name or @handle…"
-											data-org-member-filter-input
-											class="w-full bg-field border border-input rounded-md pl-8 pr-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"
-										/>
-										<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-									</div>
-									<label for="org-member-filter-role" class="sr-only">Filter by role</label>
-									@components.Select(templ.Attributes{
-										"id": "org-member-filter-role",
-										"data-org-member-filter-role": true,
-										"class": "h-9 text-[13px]",
-										"wrapper": "w-40",
-									}) {
-										<option value="">All roles</option>
-										<option value="owner">Owners</option>
-										<option value="member">Members</option>
-									}
-								</div>
-
-								@fragments.OrgMembers(view.OrgMembersFragData{
-									OrgName:   data.Org.Name,
-									Members:   data.Members,
-									CanManage: true,
-									ViewerID:  viewerUserID(data.BasePage),
-								})
-
-								<script>
-									(function() {
-										function applyFilter(scope) {
-											var root = scope || document;
-											var qEl = root.querySelector('[data-org-member-filter-input]');
-											var rEl = root.querySelector('[data-org-member-filter-role]');
-											if (!qEl || !rEl) return;
-											var q = (qEl.value || '').trim().toLowerCase();
-											var r = rEl.value || '';
-											document.querySelectorAll('[data-org-member-row]').forEach(function(row) {
-												var name = (row.getAttribute('data-username') || '').toLowerCase();
-												var role = row.getAttribute('data-role') || '';
-												var matchName = q === '' || name.indexOf(q) !== -1;
-												var matchRole = r === '' || role === r;
-												row.style.display = (matchName && matchRole) ? '' : 'none';
-											});
-										}
-										document.addEventListener('input', function(e) {
-											if (e.target.matches('[data-org-member-filter-input]')) applyFilter();
-										});
-										document.addEventListener('change', function(e) {
-											if (e.target.matches('[data-org-member-filter-role]')) applyFilter();
-										});
-										document.body.addEventListener('htmx:after:swap', function(e) {
-											var target = e.detail.ctx.target;
-											if (target && target.id === 'org-members-list') applyFilter();
-										});
-									})();
-								</script>
-							}
-						}
-					</section>
-
-					<section id="teams" class="scroll-mt-16 lg:scroll-mt-6">
-						@components.Card(nil) {
-							@components.CardHeader() {
-								<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
-									<div>
-										<h2 class="text-base font-semibold tracking-tight">Teams</h2>
-										<p class="mt-1.5 text-[12px] text-muted-foreground">Name a group of members. Any member of { data.Org.Name } can see teams; only owners change them.</p>
-									</div>
-									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('team-dialog').showModal()")}) {
-										New team
-									}
-								</div>
-							}
-							@components.CardContent() {
-								@fragments.OrgTeams(view.OrgTeamsFragData{OrgName: data.Org.Name, Teams: data.Teams})
-							}
-						}
-					</section>
-
 					<section id="repo-defaults" class="scroll-mt-16 lg:scroll-mt-6">
 						@components.Card(nil) {
 							@components.CardHeader() {
@@ -308,7 +197,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 										<h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
 										<p class="mt-1.5 text-[12px] text-muted-foreground">Receive HTTP POSTs for events in every repository of { data.Org.Name }. Signed with HMAC-SHA256.</p>
 									</div>
-									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('webhook-dialog').showModal()")}) {
+									@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('webhook-dialog').showModal()")}) {
 										Add webhook
 									}
 								</div>
@@ -453,9 +342,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 			</div>
 		</div>
 
-		@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, view.OrgMembersFragData{OrgName: data.Org.Name}, data.Teams)
 		@orgWebhookDialog(data.Org.Name)
-		@orgTeamDialog(data.Org.Name)
 		@orgTransferDialog(data.Org.Name)
 		if data.RepoCount == 0 {
 			@orgDeleteDialog(data.Org.Name, data.MemberCount)
@@ -511,44 +398,6 @@ templ orgWebhookDialog(orgName string) {
 				Add webhook
 			}
 		}
-	}
-}
-
-templ orgTeamDialog(orgName string) {
-	@components.Dialog("team-dialog") {
-		<form
-			hx-post={ "/api/orgs/" + orgName + "/teams" }
-			hx-target="#org-teams-list"
-			hx-swap="outerHTML"
-			data-toast="Team created"
-			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#team-create-form-error').textContent='';}"
-		>
-			@components.DialogHeader() {
-				@components.DialogTitle("team-dialog") {
-					{ "New team in " + orgName }
-				}
-				@components.DialogDescription() {
-					Add members after you create it.
-				}
-			}
-			@components.DialogBody() {
-				<div class="flex flex-col gap-4">
-					<div id="team-create-form-error" class="empty:hidden"></div>
-					<div>
-						<label for="team-create-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Name</label>
-						@components.Input(templ.Attributes{"id": "team-create-name", "type": "text", "name": "name", "required": true, "maxlength": "64", "autocomplete": "off"})
-					</div>
-					<div>
-						<label for="team-create-description" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Description <span class="font-normal">(optional)</span></label>
-						@components.Textarea(templ.Attributes{"id": "team-create-description", "name": "description", "rows": "3", "maxlength": "500"})
-					</div>
-				</div>
-			}
-			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
-				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create team</button>
-			}
-		</form>
 	}
 }
 

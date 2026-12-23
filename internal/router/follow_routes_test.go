@@ -124,7 +124,7 @@ func TestProfilePages_FollowButtonAndCounts(t *testing.T) {
 		`href="` + profile + `?tab=followers"`, `href="` + profile + `?tab=following"`,
 		`id="followers-count-` + e.owner.name + `"><span class="font-semibold text-foreground">2</span> followers`,
 		`id="following-count-` + e.owner.name + `"><span class="font-semibold text-foreground">1</span> following`,
-		"Edit profile",
+		`ml-auto">Settings`,
 	} {
 		if !strings.Contains(own, want) {
 			t.Errorf("own profile lacks %q", want)
@@ -135,8 +135,8 @@ func TestProfilePages_FollowButtonAndCounts(t *testing.T) {
 	if !strings.Contains(following, `hx-delete="`+followURL) || !strings.Contains(following, `aria-pressed="true"`) {
 		t.Error("a follower's view lacks the pressed Following button")
 	}
-	if strings.Contains(following, "Edit profile") {
-		t.Error("another user's profile shows Edit profile")
+	if strings.Contains(following, `ml-auto">Settings`) {
+		t.Error("another user's profile shows a Settings tab")
 	}
 
 	testutil.Exec(t, e.db, `DELETE FROM user_follows WHERE follower_id = $1`, e.viewer.id)

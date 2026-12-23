@@ -179,7 +179,7 @@ func TestOrgBar_TabsAndGating(t *testing.T) {
 		body = rr.Body.String()
 		wantTab, wantList := "Overview", false
 		if v.wantTeams {
-			wantTab, wantList = "Teams", true
+			wantTab, wantList = "Teams1", true
 		}
 		if got := currentTabLabels(body); len(got) != 1 || got[0] != wantTab {
 			t.Errorf("%s: ?tab=teams current tabs %v, want [%s]", v.name, got, wantTab)
@@ -187,13 +187,13 @@ func TestOrgBar_TabsAndGating(t *testing.T) {
 		if got := strings.Contains(body, teamLink); got != wantList {
 			t.Errorf("%s: ?tab=teams lists the team = %t, want %t", v.name, got, wantList)
 		}
-		if got := strings.Contains(body, "Manage teams"); got != v.wantSetting {
-			t.Errorf("%s: Manage teams link = %t, want %t", v.name, got, v.wantSetting)
+		if got := strings.Contains(body, `id="team-dialog"`); got != v.wantSetting {
+			t.Errorf("%s: New team dialog = %t, want %t", v.name, got, v.wantSetting)
 		}
 	}
 
 	for _, c := range []struct{ path, tab string }{
-		{"/orgs/" + org.Name + "/teams/" + team.Slug, "Teams"},
+		{"/orgs/" + org.Name + "/teams/" + team.Slug, "Teams1"},
 		{"/orgs/" + org.Name + "/settings", "Settings"},
 	} {
 		rr := serve(e.h, browserRequest(http.MethodGet, c.path, owner.session, nil))
@@ -213,5 +213,8 @@ func TestOrgBar_TabsAndGating(t *testing.T) {
 	rr := serve(e.h, browserRequest(http.MethodGet, "/orgs/"+org.Name+"/teams/"+team.Slug, member.session, nil))
 	if rr.Code != http.StatusOK || strings.Contains(rr.Body.String(), `/settings" class="shrink-0`) {
 		t.Errorf("member team page: code %d, want 200 without a Settings tab", rr.Code)
+	}
+	if strings.Contains(rr.Body.String(), `<aside`) {
+		t.Error("team page has a side panel")
 	}
 }

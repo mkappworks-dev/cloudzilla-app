@@ -109,7 +109,7 @@ func TestOrgs_GetAndListMembers(t *testing.T) {
 	rr := e.do(t, metaReq{method: "GET", target: e.orgPath("")})
 	wantStatus(t, rr, http.StatusOK)
 	bodyHas(t, rr, e.name)
-	rr = e.do(t, metaReq{method: "GET", target: e.orgPath("/members")})
+	rr = e.do(t, metaReq{method: "GET", target: e.orgPath("/members"), token: e.writer.token})
 	wantStatus(t, rr, http.StatusOK)
 	var members []struct {
 		Username string `json:"username"`
@@ -120,7 +120,7 @@ func TestOrgs_GetAndListMembers(t *testing.T) {
 	}
 
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/orgs/nope_org_zzz"}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/orgs/nope_org_zzz/members"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/orgs/nope_org_zzz/members", token: e.owner.token}), http.StatusNotFound)
 }
 
 func TestOrgs_AddMember(t *testing.T) {

@@ -64,6 +64,21 @@ type UserData struct {
 	GistsTabTotalPages int
 }
 
+func (d UserData) Header() ProfileHeader {
+	return ProfileHeader{
+		User:          d.User,
+		IsOwnProfile:  d.IsOwnProfile,
+		ShowSuspended: d.User.Suspended() && d.CurrentUser != nil && d.CurrentUser.IsSuperadmin,
+		Active:        d.Tab,
+		ReposTotal:    d.ReposTotal,
+		PackagesTotal: d.Packages.Total,
+		StarsTotal:    d.StarsTotal,
+		GistsTotal:    d.GistsTotal,
+		Follows:       d.Follows,
+		Follow:        d.Follow,
+	}
+}
+
 type FollowButtonData struct {
 	Username  string
 	Following bool
@@ -95,7 +110,6 @@ type GistTabItem struct {
 
 type OrgData struct {
 	BasePage
-	// Tabs is drawn in the page, under the organization's header, rather than in the site header.
 	Tabs          OrgSubnavInfo
 	Org           model.Organization
 	Repos         []model.Repository
@@ -133,54 +147,43 @@ type OrgListEntry struct {
 
 type OrgSettingsData struct {
 	BasePage
+	Tabs         OrgSubnavInfo
+	ViewerRole   *model.OrgRole
 	Org          model.Organization
-	Members      []model.OrgMember
 	MemberCount  int
 	RepoCount    int
 	QuotaSummary string
 	PackageUsage string
 	AuditEntries []model.AuditEntry
 	Webhooks     []model.Webhook
-	Teams        []model.Team
 	CI           *CISettings
 	Runners      *RunnersFragData
 	Confirm      components.ConfirmFactors
 }
 
 type OrgMembersFragData struct {
-	OrgName   string
-	Members   []model.OrgMember
-	CanManage bool
-	ViewerID  int64
-	// People renders the People tab's list (#org-people-list) instead of the settings card's #org-members-list.
-	People     bool
+	OrgName    string
+	Members    []model.OrgMember
+	CanManage  bool
+	ViewerID   int64
 	Query      string
 	RoleFilter model.OrgRole
 	Total      int  // members before the filter, for "3 of 47 members"
-	Swap       bool // a response to a member change, which also updates the People heading's count
+	Swap       bool // a response to a member change, which also updates the People tab's count
 }
 
-func (d OrgMembersFragData) Filtered() bool { return d.People && (d.Query != "" || d.RoleFilter != "") }
+func (d OrgMembersFragData) Filtered() bool { return d.Query != "" || d.RoleFilter != "" }
 
 // The filter's role travels as filter_role: the role change already posts role.
 func (d OrgMembersFragData) ListVals() string {
-	if !d.People {
-		return "{}"
-	}
-	b, _ := json.Marshal(map[string]string{"view": "people", "q": d.Query, "filter_role": string(d.RoleFilter)})
+	b, _ := json.Marshal(map[string]string{"q": d.Query, "filter_role": string(d.RoleFilter)})
 	return string(b)
-}
-
-func (d OrgMembersFragData) ListID() string {
-	if d.People {
-		return "org-people-list"
-	}
-	return "org-members-list"
 }
 
 type OrgTeamsFragData struct {
 	OrgName string
 	Teams   []model.Team
+	Swap    bool
 }
 
 type TeamMembersFragData struct {
@@ -200,12 +203,14 @@ type TeamReposFragData struct {
 
 type OrgTeamData struct {
 	BasePage
-	Org       model.Organization
-	Team      model.Team
-	Teams     []model.Team
-	Members   TeamMembersFragData
-	Repos     TeamReposFragData
-	CanManage bool
+	Tabs       OrgSubnavInfo
+	ViewerRole *model.OrgRole
+	Org        model.Organization
+	Team       model.Team
+	Teams      []model.Team
+	Members    TeamMembersFragData
+	Repos      TeamReposFragData
+	CanManage  bool
 }
 
 type NewOrganizationData struct {

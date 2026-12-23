@@ -5,17 +5,35 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-templ OrgSubnav(data view.OrgSubnavInfo, inPage bool) {
-	<nav data-scroll-strip aria-label="Organization" class={ "flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", templ.KV("max-w-[1400px] mx-auto px-6 py-1.5", !inPage) }>
+templ OrgSubnav(data view.OrgSubnavInfo) {
+	<nav data-scroll-strip aria-label="Organization" class="flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		@components.SubnavTab("/"+data.OrgName, "Overview", data.Active == "overview", 0, "")
-		@components.SubnavTab("/"+data.OrgName+"?tab=repositories", "Repositories", data.Active == "repositories", 0, "")
-		@components.SubnavTab("/"+data.OrgName+"?tab=packages", "Packages", data.Active == "packages", 0, "")
-		@components.SubnavTab("/"+data.OrgName+"?tab=people", "People", data.Active == "people", 0, "")
-		if data.ShowTeams {
-			@components.SubnavTab("/"+data.OrgName+"?tab=teams", "Teams", data.Active == "teams", 0, "")
+		@components.SubnavTab("/"+data.OrgName+"?tab=repositories", "Repositories", data.Active == "repositories", data.Repos, "")
+		@components.SubnavTab("/"+data.OrgName+"?tab=packages", "Packages", data.Active == "packages", data.Packages, "")
+		if data.IsMember {
+			@components.SubnavTab("/"+data.OrgName+"?tab=people", "", data.Active == "people", 0, "") {
+				People
+				@OrgPeopleTotal(data.People, false)
+			}
+			@components.SubnavTab("/"+data.OrgName+"?tab=teams", "", data.Active == "teams", 0, "") {
+				Teams
+				@OrgTeamsTotal(data.Teams, false)
+			}
 		}
 		if data.CanManage {
 			@components.SubnavTab("/orgs/"+data.OrgName+"/settings", "Settings", data.Active == "settings", 0, "ml-auto")
 		}
 	</nav>
+}
+
+templ OrgPeopleTotal(n int, oob bool) {
+	<span id="org-people-total" class="contents" if oob { hx-swap-oob="true" }>
+		@components.SubnavTabCount("People", n)
+	</span>
+}
+
+templ OrgTeamsTotal(n int, oob bool) {
+	<span id="org-teams-total" class="contents" if oob { hx-swap-oob="true" }>
+		@components.SubnavTabCount("Teams", n)
+	</span>
 }

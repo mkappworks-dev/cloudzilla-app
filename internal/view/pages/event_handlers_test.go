@@ -187,8 +187,8 @@ func TestEventHandlerAttributes_SurviveSanitization(t *testing.T) {
 			"Mirroring stopped",
 		},
 		{
-			"org settings invite dialog",
-			orgSettings,
+			"org people invite dialog",
+			render(t, pages.Org(view.OrgData{Org: model.Organization{ID: 1, Name: "acme"}, ShowAllPeople: true, CanManage: true})),
 			"document.getElementById('invite-member-dialog').showModal()",
 		},
 		{

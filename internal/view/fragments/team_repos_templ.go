@@ -52,7 +52,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#team-repos\" hx-swap=\"outerHTML\" data-toast=\"Repository added\" class=\"flex flex-col gap-2\"><div id=\"team-repo-form-error\" class=\"empty:hidden\"></div><div class=\"flex items-end gap-2\"><div class=\"flex-1 min-w-0\"><label for=\"team-add-repo\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Repository</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#team-repos\" hx-swap=\"outerHTML\" data-toast=\"Repository added\" class=\"flex flex-col gap-2\"><div id=\"team-repo-form-error\" class=\"empty:hidden\"></div><div class=\"flex flex-wrap items-end gap-2\"><div class=\"min-w-0 basis-full sm:flex-1 sm:basis-0\"><label for=\"team-add-repo\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Repository</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -111,7 +111,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><div><label for=\"team-add-role\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Role</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><div class=\"flex-1 sm:flex-none\"><label for=\"team-add-role\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Role</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -137,7 +137,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 				"id":      "team-add-role",
 				"name":    "role",
 				"class":   "h-9 text-[13px]",
-				"wrapper": "w-fit",
+				"wrapper": "w-full sm:w-fit",
 			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -179,7 +179,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, g := range data.Grants {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<li class=\"px-4 py-3 flex items-center gap-3\"><div class=\"min-w-0 flex-1\"><a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<li class=\"px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2\"><div class=\"min-w-0 flex-1 basis-40\"><a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -218,7 +218,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" hx-trigger=\"change\" hx-target=\"#team-repos\" hx-swap=\"outerHTML\" data-toast=\"Role changed\" class=\"flex items-center gap-2\"><input type=\"hidden\" name=\"repo\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" hx-trigger=\"change\" hx-target=\"#team-repos\" hx-swap=\"outerHTML\" data-toast=\"Role changed\" class=\"ml-auto flex items-center gap-2\"><input type=\"hidden\" name=\"repo\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

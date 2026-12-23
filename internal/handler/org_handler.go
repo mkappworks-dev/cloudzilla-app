@@ -101,10 +101,19 @@ func (h *Handler) GetOrg(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListOrgMembers(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
 	orgName := chi.URLParam(r, "org")
 	org, err := h.Services.Org.Get(r.Context(), orgName)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "org not found")
+		return
+	}
+	if !h.Services.Org.IsMember(r.Context(), org.ID, claims.UserID) {
+		writeError(w, http.StatusForbidden, "only members of the organization can list its members")
 		return
 	}
 	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
@@ -241,18 +250,17 @@ func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) renderOrgMemberList(w http.ResponseWriter, r *http.Request, org *model.Organization, viewerID int64, canManage bool) {
-	data := view.OrgMembersFragData{OrgName: org.Name, CanManage: canManage, ViewerID: viewerID}
+	data := view.OrgMembersFragData{
+		OrgName: org.Name, CanManage: canManage, ViewerID: viewerID, Swap: true,
+		Query: strings.TrimSpace(r.FormValue("q")), RoleFilter: model.OrgRole(r.FormValue("filter_role")),
+	}
+	if !data.RoleFilter.Valid() {
+		data.RoleFilter = ""
+	}
 	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
-	if err == nil && r.FormValue("view") == "people" {
-		data.People, data.Swap = true, true
-		data.Query = strings.TrimSpace(r.FormValue("q"))
-		if data.RoleFilter = model.OrgRole(r.FormValue("filter_role")); !data.RoleFilter.Valid() {
-			data.RoleFilter = ""
-		}
-		data.Total = len(members)
-		if data.Filtered() {
-			members, err = h.Services.Org.SearchMembers(r.Context(), org.ID, data.Query, data.RoleFilter)
-		}
+	data.Total = len(members)
+	if err == nil && data.Filtered() {
+		members, err = h.Services.Org.SearchMembers(r.Context(), org.ID, data.Query, data.RoleFilter)
 	}
 	if err != nil {
 		slog.Error("org members: list", "org", org.Name, "error", err)
