@@ -30,9 +30,7 @@ templ PackageDetail(data view.PackageDetailData) {
 						{ packageTypeLabel(data.Pkg.Type) }
 					}
 					if data.Repo.Private {
-						@components.Badge(components.BadgeWarning) {
-							Private
-						}
+						@components.VisibilityBadge(true)
 					}
 				</div>
 				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
@@ -115,15 +113,7 @@ templ PackageDetail(data view.PackageDetailData) {
 					<section aria-labelledby="pk-vis-heading" class="border-t border-border pt-5">
 						<h2 id="pk-vis-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Visibility</h2>
 						<p>
-							if data.Repo.Private {
-								@components.Badge(components.BadgeWarning) {
-									Private
-								}
-							} else {
-								@components.Badge(components.BadgeOutline) {
-									Public
-								}
-							}
+							@components.VisibilityBadge(data.Repo.Private)
 						</p>
 						<p class="mt-2 text-[12px] text-muted-foreground">Follows the repository. Anyone who can read the code can pull; writers can push and delete.</p>
 					</section>

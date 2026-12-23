@@ -52,7 +52,7 @@ func TestMilestones_EmptyTabsSayWhatToDo(t *testing.T) {
 
 func TestRepoFork_NamesTheSourceAndShowsVisibilityAsABadge(t *testing.T) {
 	out := renderPage(t, pages.RepoFork(view.RepoForkData{SourceOwner: "ada", SourceName: "engine", Private: true, Owners: []view.ForkOwner{{Name: "grace"}}}))
-	for _, want := range []string{`aria-label="Breadcrumb"`, `href="/ada/engine"`, ">Fork<", ">Private<"} {
+	for _, want := range []string{`aria-label="Breadcrumb"`, `href="/ada/engine"`, ">Fork<", "</svg> Private<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("fork page lacks %q", want)
 		}

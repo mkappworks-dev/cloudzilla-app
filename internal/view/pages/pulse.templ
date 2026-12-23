@@ -95,11 +95,11 @@ templ Pulse(data view.PulseData) {
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 					@pulseStatCard(pulseStat{
 						Label: "Issues", Period: period, Opened: data.IssuesOpened, OpenedLabel: "opened", Closed: data.IssuesClosed, ClosedLabel: "closed",
-						Chart: data.IssuesWeekly, ChartMetric: "Issues opened", AccentOpen: "text-success", AccentClosed: "text-destructive",
+						Chart: data.IssuesWeekly, ChartMetric: "Issues opened", AccentOpen: "text-success", AccentClosed: components.DoneTextClass,
 					})
 					@pulseStatCard(pulseStat{
 						Label: "Pull requests", Period: period, Opened: data.PullsOpened, OpenedLabel: "opened", Closed: data.PullsMerged, ClosedLabel: "merged",
-						Chart: data.PullsWeekly, ChartMetric: "Pull requests opened", AccentClosed: "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
+						Chart: data.PullsWeekly, ChartMetric: "Pull requests opened", AccentClosed: components.DoneTextClass,
 					})
 					@pulseStatCard(pulseStat{
 						Label: "Commits", Period: period, Opened: data.RecentCommits, OpenedLabel: components.Pluralize(data.RecentCommits, "commit", "commits"), Closed: -1,

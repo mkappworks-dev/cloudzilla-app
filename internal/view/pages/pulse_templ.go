@@ -363,14 +363,14 @@ func Pulse(data view.PulseData) templ.Component {
 				}
 				templ_7745c5c3_Err = pulseStatCard(pulseStat{
 					Label: "Issues", Period: period, Opened: data.IssuesOpened, OpenedLabel: "opened", Closed: data.IssuesClosed, ClosedLabel: "closed",
-					Chart: data.IssuesWeekly, ChartMetric: "Issues opened", AccentOpen: "text-success", AccentClosed: "text-destructive",
+					Chart: data.IssuesWeekly, ChartMetric: "Issues opened", AccentOpen: "text-success", AccentClosed: components.DoneTextClass,
 				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				templ_7745c5c3_Err = pulseStatCard(pulseStat{
 					Label: "Pull requests", Period: period, Opened: data.PullsOpened, OpenedLabel: "opened", Closed: data.PullsMerged, ClosedLabel: "merged",
-					Chart: data.PullsWeekly, ChartMetric: "Pull requests opened", AccentClosed: "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
+					Chart: data.PullsWeekly, ChartMetric: "Pull requests opened", AccentClosed: components.DoneTextClass,
 				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

@@ -26,32 +26,32 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 						<div class="flex items-center gap-2 flex-wrap">
 							<span class="font-mono text-sm font-medium text-foreground">{ rule.Pattern }</span>
 							if rule.RequirePullRequest {
-								@components.Badge(components.BadgeDestructive) {
+								@components.Badge(components.BadgeOutline) {
 									Pull request required
 								}
 							}
 							if rule.BlockForcePush {
-								@components.Badge(components.BadgeDestructive) {
+								@components.Badge(components.BadgeOutline) {
 									Force push blocked
 								}
 							}
 							if rule.RequireResolvedThreads {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Resolved conversations
 								}
 							}
 							if rule.RequireSignedCommits {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Signed commits
 								}
 							}
 							if rule.RequireCodeOwnerReview {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Code owner approval
 								}
 							}
 							if rule.AllowAdminBypass {
-								@components.Badge(components.BadgeSecondary) {
+								@components.Badge(components.BadgeOutline) {
 									Admins bypass
 								}
 							}

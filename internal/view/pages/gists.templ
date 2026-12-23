@@ -73,15 +73,7 @@ templ Gists(data view.GistsData) {
 												}
 											</p>
 											<span class="shrink-0">
-												if g.Public {
-													@components.Badge(components.BadgeSuccess) {
-														Public
-													}
-												} else {
-													@components.Badge(components.BadgeWarning) {
-														Private
-													}
-												}
+												@components.VisibilityBadge(!g.Public)
 											</span>
 										</div>
 									</div>

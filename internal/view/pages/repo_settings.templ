@@ -61,15 +61,7 @@ templ visibilitySection(owner, repoName string, private bool) {
 		}
 		@components.CardContent() {
 			<div class="flex items-center justify-between gap-3">
-				if private {
-					@components.Badge(components.BadgeWarning) {
-						Private
-					}
-				} else {
-					@components.Badge(components.BadgeSuccess) {
-						Public
-					}
-				}
+				@components.VisibilityBadge(private)
 				@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('visibility-dialog').showModal()")}) {
 					if private {
 						Make public

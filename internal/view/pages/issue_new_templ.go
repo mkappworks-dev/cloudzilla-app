@@ -1670,19 +1670,19 @@ func issueNewPriority() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = issueNewPriorityItem("P0", "P0 · Critical", "bg-destructive").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = issueNewPriorityItem("P0", "P0 · Critical").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = issueNewPriorityItem("P1", "P1 · High", "bg-blue-500").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = issueNewPriorityItem("P1", "P1 · High").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = issueNewPriorityItem("P2", "P2 · Medium", "bg-warning").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = issueNewPriorityItem("P2", "P2 · Medium").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = issueNewPriorityItem("P3", "P3 · Low", "bg-muted-foreground").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = issueNewPriorityItem("P3", "P3 · Low").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1700,19 +1700,19 @@ func issueNewPriority() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = issueNewPriorityBadge("P0", "bg-destructive/10 text-destructive border-destructive/30").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = issueNewPriorityBadge("P0").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = issueNewPriorityBadge("P1", "bg-blue-500/10 text-blue-700 border-blue-500/30").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = issueNewPriorityBadge("P1").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = issueNewPriorityBadge("P2", "bg-warning/10 text-warning border-warning/30").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = issueNewPriorityBadge("P2").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = issueNewPriorityBadge("P3", "bg-muted text-muted-foreground border-border").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = issueNewPriorityBadge("P3").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1724,7 +1724,7 @@ func issueNewPriority() templ.Component {
 	})
 }
 
-func issueNewPriorityItem(value, label, dotClass string) templ.Component {
+func issueNewPriorityItem(value, label string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1779,7 +1779,7 @@ func issueNewPriorityItem(value, label, dotClass string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var79 = []any{"h-2 w-2 rounded-full inline-block shrink-0", dotClass}
+			var templ_7745c5c3_Var79 = []any{"h-2 w-2 rounded-full inline-block shrink-0", components.PriorityDotClass(value)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var79...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1849,7 +1849,7 @@ func issueNewPriorityItem(value, label, dotClass string) templ.Component {
 	})
 }
 
-func issueNewPriorityBadge(value, classes string) templ.Component {
+func issueNewPriorityBadge(value string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1887,7 +1887,7 @@ func issueNewPriorityBadge(value, classes string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var85 = []any{"inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border", classes}
+			var templ_7745c5c3_Var85 = []any{components.BadgeClass(components.PriorityVariant(value))}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var85...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1922,7 +1922,7 @@ func issueNewPriorityBadge(value, classes string) templ.Component {
 		var templ_7745c5c3_Var87 string
 		templ_7745c5c3_Var87, templ_7745c5c3_Err = templ.JoinStringErrs(value)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/issue_new.templ`, Line: 403, Col: 177}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/issue_new.templ`, Line: 403, Col: 146}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var87))
 		if templ_7745c5c3_Err != nil {

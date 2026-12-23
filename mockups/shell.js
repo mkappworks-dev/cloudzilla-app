@@ -156,10 +156,10 @@
         'cloudzilla-docs', 'dotfiles', 'storage-bench', 'go-git-fork', 'ldap-test', 'infra', 'website', 'cz-cli']
         .map(function (r) { return ['repo.html', '<span class="truncate max-w-64">' + r + '</span>', r]; }),
         ownerPage + '?tab=repositories', 'All repositories', true)) +
-      '<span class="hidden sm:inline-flex items-center text-xs px-1.5 py-0.5 border rounded-sm ' +
+      '<span class="hidden sm:inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs ' +
       // Mock only: ?repo=private shows the header of a private repository.
       (new URLSearchParams(location.search).get('repo') === 'private'
-        ? 'gap-1 border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>'
+        ? 'border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>'
         : 'border-foreground/25 text-foreground">Public</span>');
   }
 
@@ -457,7 +457,7 @@
         html += '<a id="' + panel.id + '-' + i + '" role="option" aria-selected="false" data-suggest-item href="' + r.href + '" class="' + SUGGEST_ROW + '">' +
           (r.kind === 'repo' ? BOOK : '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + escHtml(initialsOf(r.title)) + '</span>') +
           '<span class="shrink-0 truncate font-medium max-w-[65%]">' + escHtml(r.title) + '</span>' +
-          (r.priv ? '<span class="shrink-0 text-xs px-1.5 py-0.5 border border-border rounded-sm text-foreground">Private</span>' : '') +
+          (r.priv ? '<span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>' : '') +
           (r.detail ? '<span class="truncate text-muted-foreground">' + escHtml(r.detail) + '</span>' : '') + '</a>';
       });
       html += '<a id="' + panel.id + '-' + rows.length + '" role="option" aria-selected="false" data-suggest-item href="search.html?q=' + encodeURIComponent(q) +

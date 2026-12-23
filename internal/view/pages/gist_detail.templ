@@ -50,14 +50,8 @@ templ GistDetail(data view.GistDetailData) {
 						<span aria-hidden="true">·</span>
 						<span class="font-mono">{ data.Gist.ID }</span>
 						<span aria-hidden="true">·</span>
-						if data.Gist.Public {
-							@components.Badge(components.BadgeSuccess) {
-								Public
-							}
-						} else {
-							@components.Badge(components.BadgeWarning) {
-								Private
-							}
+						@components.VisibilityBadge(!data.Gist.Public)
+						if !data.Gist.Public {
 							<span>Only you can see this gist</span>
 						}
 						if data.ForkedFrom != nil {

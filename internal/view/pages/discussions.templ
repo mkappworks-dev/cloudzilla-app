@@ -117,7 +117,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
 					<a href={ threadURL } class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">@components.Highlight(d.Title, data.Query)</a>
 					if d.IsLocked {
-						@components.Badge(components.BadgeSecondary) {
+						@components.Badge(components.BadgeNeutral) {
 							Locked
 						}
 					}

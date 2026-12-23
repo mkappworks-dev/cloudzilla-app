@@ -81,9 +81,13 @@ templ DependencyGroup(d DependencyGroupData) {
 						</td>
 						<td class={ "px-4 py-2 max-md:p-0", templ.KV("max-md:hidden", !d.TracksDev) }>
 							if d.TracksDev && r.IsDev {
-								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
+								@Badge(BadgeOutline) {
+									dev
+								}
 							} else if d.TracksDev {
-								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
+								@Badge(BadgeOutline) {
+									prod
+								}
 							}
 						</td>
 						<td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all max-md:p-0">
@@ -118,7 +122,9 @@ templ dependencyAdvisoryCell(a DependencyAdvisory) {
 	} else {
 		<details class="group">
 			<summary class="flex flex-wrap items-center gap-2 cursor-pointer list-none">
-				<span class={ "inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium", severityBadgeClass(a.Severity) }>{ strconv.Itoa(len(a.Items)) } · { a.Severity }</span>
+				@Badge(severityBadgeVariant(a.Severity)) {
+					{ strconv.Itoa(len(a.Items)) } · { a.Severity }
+				}
 				if a.Fix != "" {
 					<span class="text-xs text-success">Fix: { a.Fix }</span>
 				}
@@ -154,14 +160,14 @@ templ dependencyAdvisoryCell(a DependencyAdvisory) {
 }
 
 // The severity is also in the badge text, so colour is never the only signal.
-func severityBadgeClass(severity string) string {
+func severityBadgeVariant(severity string) BadgeVariant {
 	switch severity {
 	case "critical", "high":
-		return "bg-destructive/15 text-destructive border-destructive/30"
+		return BadgeDestructive
 	case "moderate":
-		return "bg-warning/15 text-warning border-warning/30"
+		return BadgeWarning
 	default:
-		return "bg-muted text-muted-foreground border-border"
+		return BadgeNeutral
 	}
 }
 

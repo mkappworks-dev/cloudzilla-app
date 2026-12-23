@@ -115,22 +115,25 @@ These mockup classes correspond to components in `internal/view/components/`. Us
 | `badge`, `badge--open`, `badge--closed`, `badge--merged`, `badge--draft`                  | `components.Badge` (variant prop carries the state) |
 | `skip-link` (link element only)                                                           | already in layout; styled in `tailwind/input.css`   |
 
-## Language chip classes (`lbl-*`)
+## Badge colours
 
-The mockup uses `.lbl` (base chip) and `.lbl-blue`, `.lbl-green`, `.lbl-amber`, `.lbl-purple` colour variants for
-language chips on gist rows. These are small inline pills (10px, 1px-7px padding, pill shape). Render them with inline
-Tailwind — no separate component, just a `<span>` with the classes below.
+A badge's colour means the same thing on every page, as on [`mockups/badges.html`](../mockups/badges.html).
+`components.Badge` is 22px, for rows and titles; `components.SmallBadge` is 18px, for tabs and comment headers. A badge
+that needs attributes of its own (a link, `x-show`) puts `components.BadgeClass` or `SmallBadgeClass` on its element.
 
-| Mockup class            | Tailwind replacement                                                                                                                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lbl` (base, no colour) | `inline-flex items-center text-[10px] leading-none px-1.5 py-0.5 rounded-full border border-border bg-accent text-muted-foreground whitespace-nowrap`                                     |
-| `lbl-blue`              | `inline-flex items-center text-[10px] leading-none px-1.5 py-0.5 rounded-full border bg-primary/15 text-primary border-primary/30 whitespace-nowrap`                                      |
-| `lbl-green`             | `inline-flex items-center text-[10px] leading-none px-1.5 py-0.5 rounded-full border bg-success/15 text-success border-success/30 whitespace-nowrap`                                      |
-| `lbl-amber`             | `inline-flex items-center text-[10px] leading-none px-1.5 py-0.5 rounded-full border bg-warning/15 text-warning border-warning/30 whitespace-nowrap`                                      |
-| `lbl-purple`            | `inline-flex items-center text-[10px] leading-none px-1.5 py-0.5 rounded-full border bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)] whitespace-nowrap` |
+| Variant            | Colour               | Meaning                                                                            |
+| ------------------ | -------------------- | ---------------------------------------------------------------------------------- |
+| `BadgeSuccess`     | green                | good, live or in effect: Open, Approved, Verified, Latest, Active                  |
+| `BadgeDone`        | purple               | finished as planned: Merged, Closed · completed                                    |
+| `BadgeDestructive` | red                  | failed or blocking: Changes requested, Revoked, P0, a pull request closed unmerged |
+| `BadgeWarning`     | amber                | worth a look: Pending, Unverified, Pre-release, P1                                 |
+| `BadgeChanged`     | solid blue           | changed since you looked, and nothing else                                         |
+| `BadgeNew`         | solid black or white | new to you, and nothing else                                                       |
+| `BadgeNeutral`     | grey                 | ended, paused or waiting: Draft, Archived, Locked, Outdated, P2                    |
+| `BadgeOutline`     | outline              | a fact, never a state: Public, Private, Owner, a type, a rule, P3                  |
 
-In templ files, pass the correct Tailwind string through a helper (e.g. `gistLanguage(filenames)` returns
-`(label, chipClass string)`). Use `chipClass` as the class attribute on the `<span>`.
+`VisibilityBadge`, `IssueStateBadge` and `PriorityBadge` pick the variant themselves. Icons and words in the purple use
+`components.DoneTextClass`. Repository labels keep the colour their owner picked.
 
 ## Promoted utility classes (no shadcn equivalent)
 

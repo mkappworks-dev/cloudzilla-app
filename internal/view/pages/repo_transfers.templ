@@ -66,15 +66,7 @@ templ repoTransferCard(t view.IncomingRepoTransfer) {
 		@components.CardHeader() {
 			<h2 class="text-base font-semibold tracking-tight flex flex-wrap items-center gap-2">
 				<span class="font-mono break-all">{ t.FullName() }</span>
-				if t.Private {
-					@components.Badge(components.BadgeWarning) {
-						Private
-					}
-				} else {
-					@components.Badge(components.BadgeSecondary) {
-						Public
-					}
-				}
+				@components.VisibilityBadge(t.Private)
 			</h2>
 			@components.CardDescription() {
 				<span class="font-mono">{ "@" + t.RequesterName }</span> wants to transfer this repository to you. It would become <span class="font-mono break-all">{ t.RecipientName + "/" + t.RepoName }</span>.

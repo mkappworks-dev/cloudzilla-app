@@ -31,8 +31,8 @@ func TestDependencyGroup_RendersRows(t *testing.T) {
 		"v1.2.3",
 		"github.com/baz/qux",
 		"v0.9.0",
-		"bg-muted text-muted-foreground",
-		"bg-success/15 text-success",
+		"border-foreground/25 text-foreground\">prod<",
+		"border-foreground/25 text-foreground\">dev<",
 		`href="/acme/widgets/blob/main/go.mod"`,
 	} {
 		if !strings.Contains(out, want) {
@@ -118,7 +118,7 @@ func TestDependencyGroup_AdvisoryVerdicts(t *testing.T) {
 func TestDependencyGroup_SeverityTones(t *testing.T) {
 	for severity, tone := range map[string]string{
 		"critical": "text-destructive", "high": "text-destructive", "moderate": "text-warning",
-		"low": "bg-muted text-muted-foreground", "unknown": "bg-muted text-muted-foreground",
+		"low": "text-foreground/75", "unknown": "text-foreground/75",
 	} {
 		out := renderGroup(t, DependencyGroupData{PackageMgr: "go", ShowAdvisories: true, Rows: []DependencyRow{{Package: "a", Version: "v1.0.0",
 			Advisory: DependencyAdvisory{Checked: true, Severity: severity, Items: []DependencyAdvisoryItem{{ID: "X", Severity: severity}}}}}})

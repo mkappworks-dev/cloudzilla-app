@@ -997,7 +997,7 @@ func milestonePullRow(owner, repoName string, pr model.PullRequest) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var47 = []any{"shrink-0 mt-1", templ.KV("text-success", open), templ.KV("text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]", merged), templ.KV("text-muted-foreground", !open && !merged)}
+			var templ_7745c5c3_Var47 = []any{"shrink-0 mt-1", templ.KV("text-success", open), templ.KV(components.DoneTextClass, merged), templ.KV("text-muted-foreground", !open && !merged)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var47...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

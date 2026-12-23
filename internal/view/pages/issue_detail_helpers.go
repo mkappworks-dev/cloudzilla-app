@@ -73,5 +73,5 @@ func issueEventVariant(ev model.IssueEvent) components.TimelineVariant {
 	case ev.Reason == model.IssueCloseNotPlanned:
 		return components.TimelineDefault
 	}
-	return components.TimelineDestructive
+	return components.TimelineDone
 }

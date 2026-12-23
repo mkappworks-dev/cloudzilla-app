@@ -358,10 +358,10 @@ templ issueNewPriority() {
 	<div class="space-y-2">
 		<input type="hidden" name="priority" form="issue-new-form" :value="priority"/>
 		@issueNewPicker("priority", "Priority", "Set priority", "Set priority", false) {
-			@issueNewPriorityItem("P0", "P0 · Critical", "bg-destructive")
-			@issueNewPriorityItem("P1", "P1 · High", "bg-blue-500")
-			@issueNewPriorityItem("P2", "P2 · Medium", "bg-warning")
-			@issueNewPriorityItem("P3", "P3 · Low", "bg-muted-foreground")
+			@issueNewPriorityItem("P0", "P0 · Critical")
+			@issueNewPriorityItem("P1", "P1 · High")
+			@issueNewPriorityItem("P2", "P2 · Medium")
+			@issueNewPriorityItem("P3", "P3 · Low")
 			<div role="separator" class="my-1 h-px bg-border"></div>
 			<button
 				type="button"
@@ -374,16 +374,16 @@ templ issueNewPriority() {
 			</button>
 		}
 		<div>
-			@issueNewPriorityBadge("P0", "bg-destructive/10 text-destructive border-destructive/30")
-			@issueNewPriorityBadge("P1", "bg-blue-500/10 text-blue-700 border-blue-500/30")
-			@issueNewPriorityBadge("P2", "bg-warning/10 text-warning border-warning/30")
-			@issueNewPriorityBadge("P3", "bg-muted text-muted-foreground border-border")
+			@issueNewPriorityBadge("P0")
+			@issueNewPriorityBadge("P1")
+			@issueNewPriorityBadge("P2")
+			@issueNewPriorityBadge("P3")
 			<span x-show="priority === ''" class="text-xs text-muted-foreground">No priority</span>
 		</div>
 	</div>
 }
 
-templ issueNewPriorityItem(value, label, dotClass string) {
+templ issueNewPriorityItem(value, label string) {
 	<button
 		type="button"
 		role="menuitemradio"
@@ -391,7 +391,7 @@ templ issueNewPriorityItem(value, label, dotClass string) {
 		:aria-checked={ "priority === " + components.JSLiteral(value) + " ? 'true' : 'false'" }
 		class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
 	>
-		<span class={ "h-2 w-2 rounded-full inline-block shrink-0", dotClass }></span>
+		<span class={ "h-2 w-2 rounded-full inline-block shrink-0", components.PriorityDotClass(value) }></span>
 		<span class="flex-1 truncate">{ label }</span>
 		<span x-show={ "priority === " + components.JSLiteral(value) } x-cloak>
 			@issueNewCheckIcon()
@@ -399,8 +399,8 @@ templ issueNewPriorityItem(value, label, dotClass string) {
 	</button>
 }
 
-templ issueNewPriorityBadge(value, classes string) {
-	<span x-show={ "priority === " + components.JSLiteral(value) } x-cloak class={ "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border", classes }>{ value }</span>
+templ issueNewPriorityBadge(value string) {
+	<span x-show={ "priority === " + components.JSLiteral(value) } x-cloak class={ components.BadgeClass(components.PriorityVariant(value)) }>{ value }</span>
 }
 
 templ issueNewMilestone(data view.IssueNewData) {

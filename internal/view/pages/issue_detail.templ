@@ -30,9 +30,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					@components.IssueStateBadge(string(data.Issue.State), data.Issue.CloseReason)
 					@issueLockedBadge(data.Issue.IsLocked, false)
 					if data.Issue.Visibility == "private" {
-						@components.Badge(components.BadgeWarning) {
-							Private
-						}
+						@components.VisibilityBadge(true)
 					}
 					<p class="text-[13px] text-muted-foreground">
 						<a href={ templ.SafeURL("/" + data.Issue.AuthorName) } class="font-medium text-foreground hover:underline">{ data.Issue.AuthorName }</a>
@@ -290,7 +288,7 @@ templ MaintainerFragment(owner, repoName string, number int, pinned, locked bool
 templ issueLockedBadge(locked, oob bool) {
 	<span id="issue-locked-badge" class="empty:hidden" if oob { hx-swap-oob="true" }>
 		if locked {
-			@components.Badge(components.BadgeSecondary) {
+			@components.Badge(components.BadgeNeutral) {
 				Locked
 			}
 		}

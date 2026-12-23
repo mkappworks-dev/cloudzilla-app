@@ -28,11 +28,11 @@ templ DeployKeys(data view.DeployKeysFragData) {
 							<td class="py-3 font-mono text-muted-foreground text-xs">{ dk.Fingerprint }</td>
 							<td class="py-3">
 								if dk.ReadOnly {
-									@components.Badge(components.BadgeWarning) {
+									@components.Badge(components.BadgeOutline) {
 										Read-only
 									}
 								} else {
-									@components.Badge(components.BadgeSuccess) {
+									@components.Badge(components.BadgeOutline) {
 										Read-write
 									}
 								}

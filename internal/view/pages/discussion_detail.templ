@@ -65,7 +65,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">{ data.Category.Name }</span>
 					@discussionHeaderLabels(data.Labels, false)
 					if data.Discussion.IsLocked {
-						@components.Badge(components.BadgeSecondary) {
+						@components.Badge(components.BadgeNeutral) {
 							Locked
 						}
 					}

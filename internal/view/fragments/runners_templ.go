@@ -24,7 +24,7 @@ func runnerStatusVariant(status string) components.BadgeVariant {
 	case "revoked":
 		return components.BadgeDestructive
 	}
-	return components.BadgeDraft
+	return components.BadgeNeutral
 }
 
 func runnerStatusLabel(status string) string {

@@ -82,7 +82,7 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 										<a href={ templ.SafeURL("/" + p.RepoOwner + "/" + p.RepoName) } class="text-[13px] text-muted-foreground hover:text-foreground hover:underline">{ p.RepoName }</a>
 									}
 									if p.RepoPrivate {
-										<span class="ml-1 text-xs px-1.5 py-0.5 bg-warning/15 border border-warning/30 rounded-sm text-warning">Private</span>
+										@components.VisibilityBadge(true)
 									}
 								</td>
 								<td class="p-4 align-middle">

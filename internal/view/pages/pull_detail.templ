@@ -426,15 +426,15 @@ templ reviewStateBadge(state string) {
 			Changes requested
 		}
 	case "requested":
-		@components.Badge(components.BadgeSecondary) {
+		@components.Badge(components.BadgeNeutral) {
 			Awaiting review
 		}
 	case "dismissed":
-		@components.Badge(components.BadgeSecondary) {
+		@components.Badge(components.BadgeNeutral) {
 			Dismissed
 		}
 	default:
-		@components.Badge(components.BadgeSecondary) {
+		@components.Badge(components.BadgeNeutral) {
 			Commented
 		}
 	}
@@ -593,7 +593,7 @@ templ pullEventIcon(t string) {
 func pullEventVariant(t string) components.TimelineVariant {
 	switch t {
 	case model.PullEventMerged:
-		return components.TimelineMerged
+		return components.TimelineDone
 	case model.PullEventClosed:
 		return components.TimelineDestructive
 	case model.PullEventReopened, model.PullEventReadied:

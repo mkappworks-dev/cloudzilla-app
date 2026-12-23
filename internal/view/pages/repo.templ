@@ -40,12 +40,12 @@ templ Repo(data view.RepoData) {
 						<span class="text-muted-foreground" aria-hidden="true">/</span>
 						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="font-semibold hover:underline">{ data.RepoName }</a>
 						if data.IsArchived {
-							@components.Badge(components.BadgeDraft) {
+							@components.Badge(components.BadgeNeutral) {
 								Archived
 							}
 						}
 						if data.Mirror != nil {
-							@components.Badge(components.BadgeDraft) {
+							@components.Badge(components.BadgeOutline) {
 								Mirror
 							}
 						}

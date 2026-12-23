@@ -207,7 +207,7 @@
     return '<section id="file-' + fi + '" class="rounded-md border border-border bg-card" aria-label="' + f.path + '">' +
       '<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">' + (done ? I.check : I.dot) +
       '<span class="font-mono text-[13px] min-w-0 truncate">' + f.path + '</span>' +
-      '<span class="inline-flex items-center h-[20px] px-2 rounded-full border border-border text-[11px] text-muted-foreground">' + f.label + '</span>' +
+      '<span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs border-foreground/25 text-foreground">' + f.label + '</span>' +
       (done ? '<span class="ml-auto text-[12px] text-success">Resolved</span>' : '<span class="ml-auto text-[12px] text-destructive">Needs resolving</span>') + '</header>' + body + '</section>';
   }
 

@@ -210,7 +210,7 @@ templ adminUsersDialogScript() {
 
 templ adminRoleBadge(superadmin bool) {
 	if superadmin {
-		@components.Badge(components.BadgeDefault) {
+		@components.Badge(components.BadgeOutline) {
 			Superadmin
 		}
 	} else {

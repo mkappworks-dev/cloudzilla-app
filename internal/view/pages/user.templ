@@ -552,11 +552,7 @@ templ userGistRow(g view.GistTabItem) {
 						<span class="italic text-muted-foreground">No description</span>
 					}
 				</p>
-				if g.Public {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30 shrink-0">Public</span>
-				} else {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 shrink-0">Private</span>
-				}
+				@components.VisibilityBadge(!g.Public)
 			</div>
 		</div>
 		<div class="pl-[27px] flex items-center justify-between gap-3">
