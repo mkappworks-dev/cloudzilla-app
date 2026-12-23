@@ -39,7 +39,7 @@ func TestMergeBlockers_FirstItemMatchesMergeBoxState(t *testing.T) {
 			continue
 		}
 		if on(9) {
-			d.RuleBlocks = []RuleBlock{{BlockerCodeOwners, "Needs code owner approval: @ada"}}
+			d.RuleBlocks = []RuleBlock{{Kind: BlockerCodeOwners, Label: "Needs code owner approval: @ada"}}
 		}
 		d.ChangesRequested = on(4)
 		if on(5) {
@@ -136,7 +136,7 @@ func TestMergeBlockers_ChangesRequestedNames(t *testing.T) {
 func TestMergeBlockers_RuleBlocksComeLastWithTheirOwnLabel(t *testing.T) {
 	d := MergeabilityBoxData{
 		BaseBranch: "main", Mergeable: true, CanWrite: true, RequiredReviews: 1, ApprovedReviews: 0,
-		RuleBlocks: []RuleBlock{{BlockerResolvedThreads, "2 unresolved conversations"}, {BlockerSignedCommits, "Commit abc1234 is not verified"}},
+		RuleBlocks: []RuleBlock{{Kind: BlockerResolvedThreads, Label: "2 unresolved conversations"}, {Kind: BlockerSignedCommits, Label: "Commit abc1234 is not verified"}},
 	}
 	got := MergeBlockers(d, "/o/r/pulls/1")
 	want := []Blocker{
@@ -161,7 +161,7 @@ func TestMergeBlockers_RuleBlocksComeLastWithTheirOwnLabel(t *testing.T) {
 func TestMergeabilityBox_NotOnTheMergeListDisablesMerge(t *testing.T) {
 	d := MergeabilityBoxData{
 		BaseBranch: "main", Mergeable: true, CanWrite: true, CanFastForward: true,
-		RuleBlocks: []RuleBlock{{BlockerMergeList, "You're not on this branch's merge list"}},
+		RuleBlocks: []RuleBlock{{Kind: BlockerMergeList, Label: "You're not on this branch's merge list"}},
 	}
 	var sb strings.Builder
 	if err := MergeabilityBox(d).Render(context.Background(), &sb); err != nil {

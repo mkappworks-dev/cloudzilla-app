@@ -241,25 +241,35 @@ script, since a fragment never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
-| State             | When                                                   | Footer                          |
-| ----------------- | ------------------------------------------------------ | ------------------------------- |
-| Draft             | the PR is a draft                                      | Ready for review                |
-| Conflicts         | head and base changed the same path                    | Close only                      |
-| Up to date        | head has nothing base lacks                            | Close only                      |
-| Changes requested | a reviewer's standing verdict is `changes_requested`   | Close only                      |
-| Checks failing    | a required check failed or errored with none passing   | disabled Merge, "View checks →" |
-| Review required   | approvals are below the branch protection rule's count | Enable auto-merge               |
-| Waiting on checks | a required check has not reported success yet          | Enable auto-merge               |
-| Ready             | otherwise                                              | Merge split button              |
-| Waiting           | Ready, for a viewer without write access               | none (lock line)                |
+| State             | When                                                   | Footer             |
+| ----------------- | ------------------------------------------------------ | ------------------ |
+| Draft             | the PR is a draft                                      | Ready for review   |
+| Conflicts         | head and base changed the same path                    | Close only         |
+| Up to date        | head has nothing base lacks                            | Close only         |
+| Changes requested | a reviewer's standing verdict is `changes_requested`   | Close only         |
+| Checks failing    | a required check failed or errored with none passing   | disabled Merge     |
+| Review required   | approvals are below the branch protection rule's count | Enable auto-merge  |
+| Waiting on checks | a required check has not reported success yet          | Enable auto-merge  |
+| Ready             | otherwise                                              | Merge split button |
+| Waiting           | Ready, for a viewer without write access               | none (lock line)   |
 
 Auto-merge is offered only in "Review required" and "Waiting on checks": failing required checks need a push or a re-run
-first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
+first. Its button is outlined, since only merging is green. Once armed (`boxStateOf`), a pull request that only has to
+wait gets a neutral "Will merge after 1 more approval" header with the strategy and who turned it on, for every viewer.
+One that needs a person first (conflicts, a restack, requested changes, failing checks) keeps its own header, as does
+one whose armed strategy no longer fits, and says so in the footer. Both offer Disable. With no branch protection rule
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
 **Colours.** Merging is the only green button. Ready for review is the solid black or white one on a clean draft and
 outlined while the draft has something to fix. A merged pull request is purple, an Outdated thread grey, and a file that
 changed since you viewed it blue.
+
+**Phone footer.** Below 640px every footer button is full width, in one column. The auto-merge button hides its strategy
+there, but keeps it in its accessible name.
+
+**Header text.** The line under the title says what is still needed and the rows give the detail. `stillNeeded` lists
+every missing approval, check and branch requirement and the Stack member that blocks, so "It can merge after …" never
+promises too early. The armed header leaves out the merge list, which is about the person viewing.
 
 **Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
 with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch". That box
@@ -270,11 +280,16 @@ as fine print under a success colour.
 notes stay in view. A lone passing row shows as itself. In a [Stack](./stacked-prs.md#merge-box) the rows sit under a
 "Requirements for #N" label.
 
-**Check rows.** Required checks get one row ("4 of 6 required checks passed"). Checks that ran on the head commit
-without being required get their own, linked to the Checks tab and ending "Not required to merge"
-(`MergeabilityBoxData.OtherChecks`), so a box is never silent about CI that ran. With neither, the box says no checks
-are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
-it.
+**Links.** A row links to where it is fixed, when one page fixes it: required checks to Checks, unresolved conversations
+to the first one, an unverified commit to that commit, several to the Commits tab. Missing approvals, code owner
+approval and the merge list stay plain text.
+
+**Check rows.** Required checks get one row ("4 of 6 required checks passed") that names up to five of those holding the
+merge back, failing ones first (`MergeabilityBoxData.HeldChecks`, loaded only for the box itself). One that has no
+status on the head commit says "Not reported yet". Checks that ran on the head commit without being required get their
+own, linked to the Checks tab and ending "Not required to merge" (`MergeabilityBoxData.OtherChecks`), so a box is never
+silent about CI that ran. With neither, the box says no checks are configured. The behind row calls updating the branch
+optional, except with conflicts, where resolving them updates it.
 
 **Status line.** Every PR tab shows one line under "wants to merge" (`components.PullStatus`): the Stack button, the CI
 status, then **Blocked**, so the header is the same height on all of them. When only one of the three is there, it joins
@@ -310,14 +325,15 @@ scroll padding that keeps a linked thread, comment or file below it; anything el
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
 merge.
 
-**Conflicts:** the box lists up to 10 conflicting paths, each linked to its file on the Files tab, then "and N more"
-(`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). Under them,
-"Resolve on your machine" unfolds the commands for merging base into head locally (`git fetch`, `git switch`,
-`git merge`, `git push`) and a Check again button; it starts open for a viewer who has no **Resolve conflicts** button.
-A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its footer puts
-the conflict note before Ready for review. A writer on an open same-repository pull request whose conflicts the page can
-express also sees **Resolve conflicts** (`MergeabilityBoxData.CanResolveConflicts`, from `PullConflicts`, read only for
-writers); otherwise `ResolveNote` says why: the head is in a fork, or the cause `PullConflicts.Unresolvable` names. See
+**Conflicts:** the box lists three conflicting paths, each linked to its file on the Files tab, and folds the rest
+behind "Show N more files" (`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no
+second merge). Under them, "Resolve on your machine" unfolds the commands for merging base into head locally
+(`git fetch`, `git switch`, `git merge`, `git push`) and a Check again button; it starts open for a viewer who has no
+**Resolve conflicts** button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge
+conflicts" header, and its footer puts the conflict note before Ready for review. A writer on an open same-repository
+pull request whose conflicts the page can express also sees **Resolve conflicts**
+(`MergeabilityBoxData.CanResolveConflicts`, from `PullConflicts`, read only for writers); otherwise `ResolveNote` says
+why: the head is in a fork, or the cause `PullConflicts.Unresolvable` names. See
 [Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
