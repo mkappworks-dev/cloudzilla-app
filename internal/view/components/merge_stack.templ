@@ -63,7 +63,9 @@ templ mergeStackRows(s MergeStack) {
 								<a href={ pullPath(s.RepoPath, r.Number) } class="font-mono hover:underline">#{ strconv.Itoa(r.Number) }</a> { r.Title }
 							}
 						</span>
-						if r.Blocker != nil {
+						if r.Blocker != nil && i == len(s.Rows)-1 && strings.HasSuffix(r.Blocker.Href, "#merge-box") {
+							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive">{ r.Blocker.Label }</span>
+						} else if r.Blocker != nil {
 							<a href={ templ.SafeURL(r.Blocker.Href) } class="max-sm:w-full max-sm:pl-[55px] text-xs text-destructive underline underline-offset-2">{ r.Blocker.Label }</a>
 						} else if r.Note != "" {
 							<span class="max-sm:w-full max-sm:pl-[55px] text-xs text-muted-foreground">{ r.Note }</span>
@@ -130,7 +132,20 @@ templ needsRestackRow(d MergeabilityBoxData) {
 				<span class="font-medium">Needs restack</span>
 				· This branch couldn't be replayed onto <span class="font-mono">{ d.RestackOnto }</span>: { d.RestackReason }.
 			</p>
-			@stackSyncCommand("Resolve it on your machine and push:")
+			if d.CanResolveConflicts {
+				<div class="mt-2 mb-3 flex flex-wrap items-center gap-3">
+					@LinkButton(d.ResolveURL, ButtonDefault, ButtonSizeSM, nil) {
+						Resolve conflicts
+					}
+					<p class="min-w-0 text-[12px] text-muted-foreground">Fix them here, one commit at a time. No branch changes until the last one is done.</p>
+				</div>
+				@stackSyncCommand("Or resolve it on your machine and push:")
+			} else {
+				if d.ResolveNote != "" {
+					<p class="mt-1 text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
+				}
+				@stackSyncCommand("Resolve it on your machine and push:")
+			}
 			if d.CanWrite && d.RestackFrom != "" {
 				@restackWithGit(d)
 			}

@@ -44,6 +44,8 @@ func TestScopeAllows(t *testing.T) {
 		{"resolve conflicts with repo:write", "POST", "/api/repos/alice/proj/pulls/3/resolve-conflicts", []string{write}, true},
 		{"restack with pulls:write", "POST", "/api/repos/alice/proj/pulls/3/restack", []string{pulls}, false},
 		{"restack with repo:write", "POST", "/api/repos/alice/proj/pulls/3/restack", []string{write}, true},
+		{"resolve a restack with pulls:write", "POST", "/api/repos/alice/proj/pulls/3/restack/resolve", []string{pulls}, false},
+		{"resolve a restack with repo:write", "POST", "/api/repos/alice/proj/pulls/3/restack/resolve", []string{write}, true},
 		{"submit stack with pulls:write", "POST", "/api/repos/alice/proj/stacks", []string{pulls}, true},
 		{"submit stack with repo:write", "POST", "/api/repos/alice/proj/stacks", []string{write}, true},
 		{"submit stack with repo:read", "POST", "/api/repos/alice/proj/stacks", []string{read}, false},

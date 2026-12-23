@@ -19,6 +19,37 @@ type ResolvePayload struct {
 	HeadBranch     string        `json:"headBranch"`
 	DefaultMessage string        `json:"defaultMessage"`
 	Files          []ResolveFile `json:"files"`
+	// Restack is set when the page replays commits instead of merging the base branch.
+	Restack *ResolveRestack `json:"restack,omitempty"`
+}
+
+type ResolveRestack struct {
+	FromTip string      `json:"fromTip"`
+	Step    ResolveStep `json:"step"`
+	// Parent is the pull request the base branch belongs to, or zero.
+	Parent int `json:"-"`
+	// Approvers approved the head that the restack replaces.
+	Approvers []string `json:"approvers"`
+	// Above is the next pull request up the Stack, or zero.
+	Above int `json:"above"`
+}
+
+// ResolveStep is how far a restack gets with the answers so far.
+type ResolveStep struct {
+	Commits []ResolveCommit `json:"commits"`
+	// Current is the index of the commit Files are for, or -1 when no conflict is left.
+	Current int           `json:"current"`
+	Files   []ResolveFile `json:"files,omitempty"`
+	// Blocked says why commit Current can't be resolved in the browser.
+	Blocked string `json:"blocked,omitempty"`
+}
+
+// ResolveCommit's State is a service.RestackCommitState.
+type ResolveCommit struct {
+	SHA   string   `json:"sha"`
+	Title string   `json:"title"`
+	State string   `json:"state"`
+	Files []string `json:"files,omitempty"`
 }
 
 // AutoChoice is set when no hunk is left to choose: both sides made the same change.

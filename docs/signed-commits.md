@@ -152,6 +152,10 @@ and a repository's initial commit are written by the server. Each of them (`serv
 Contributor stats, "authored by" lines and notifications read the author, so credit is unchanged. Older server-made
 commits, whose committer is the user, are not rewritten or backfilled and stay unsigned.
 
+A restack is the exception: it copies people's commits, so it keeps each author and signs a copy only when the original
+was verified. That holds for a copy whose conflict somebody answered in the browser, which also names them in a
+`Co-authored-by` trailer when they are not the author. See [stacked-prs](./stacked-prs.md).
+
 The key is Ed25519, signed as SSHSIG with namespace `git` (`InstanceSigner`, `internal/service/instance_signer.go`). Its
 private half is sealed with `internal/secretbox` under `security.secret_key` (purpose `instance-signing`). The key is
 generated the first time something needs to sign, not at startup, and a concurrent first use converges on one row. The

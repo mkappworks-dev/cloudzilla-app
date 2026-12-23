@@ -673,7 +673,12 @@ templ stackEventEntry(ev model.PullEvent, repoPath string) {
 						{ " to " }
 						@eventBranch(d.To)
 					case model.PullEventRestacked:
-						{ "Restacked " + commitCount(d.Commits) + " onto " }
+						if d.Resolved > 0 {
+							@eventActor(ev)
+							{ " resolved conflicts in " + commitCount(d.Resolved) + " and restacked " + commitCount(d.Commits) + " onto " }
+						} else {
+							{ "Restacked " + commitCount(d.Commits) + " onto " }
+						}
 						<span class="font-mono text-foreground">{ d.Onto }</span>
 						{ " " }
 						<span class="font-mono text-xs">{ shortSHA(d.From) + " → " + shortSHA(d.To) }</span>

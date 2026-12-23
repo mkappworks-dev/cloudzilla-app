@@ -38,8 +38,12 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	pullURL := fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, number)
-	if pull.State != model.PRStateOpen || pull.CrossRepo || pull.StackPosition > 1 || repo.ContentReadOnly() || !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+	if pull.State != model.PRStateOpen || pull.CrossRepo || pull.StackPosition > 1 && !pull.NeedsRestack || repo.ContentReadOnly() || !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
 		http.Redirect(w, r, pullURL, http.StatusSeeOther)
+		return
+	}
+	if pull.NeedsRestack {
+		h.pageResolveRestack(w, r, repo, pull, claims.UserID)
 		return
 	}
 	conflicts, err := h.Services.Code.PullConflicts(r.Context(), owner, repoName, pull.BaseBranch, pull.HeadRef())
@@ -53,25 +57,28 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+	h.renderResolver(w, r, repo, pull, claims.UserID, view.ResolvePayload{
+		BaseTip:        conflicts.BaseTip.String(),
+		HeadTip:        conflicts.HeadTip.String(),
+		SubmitURL:      fmt.Sprintf("/api/repos/%s/%s/pulls/%d/resolve-conflicts", owner, repoName, number),
+		DefaultMessage: service.DefaultUpdateBranchMessage(pull.BaseBranch, pull.HeadBranch),
+		Files:          resolveFiles(conflicts.Files),
+	})
+}
+
+func (h *Handler) renderResolver(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, userID int64, payload view.ResolvePayload) {
+	pullURL := fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pull.Number)
+	payload.PullURL, payload.BaseBranch, payload.HeadBranch = pullURL, pull.BaseBranch, pull.HeadBranch
+	canManage := h.Services.Repo.CanManage(r.Context(), repo, userID)
 	h.render(w, r, pages.PullResolveConflicts(view.PullResolveData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
-		Owner:    owner,
-		RepoName: repoName,
-		Number:   number,
+		Owner:    repo.OwnerName,
+		RepoName: repo.Name,
+		Number:   pull.Number,
 		Base:     pull.BaseBranch,
 		Head:     pull.HeadBranch,
 		PullURL:  pullURL,
-		Payload: view.ResolvePayload{
-			BaseTip:        conflicts.BaseTip.String(),
-			HeadTip:        conflicts.HeadTip.String(),
-			SubmitURL:      fmt.Sprintf("/api/repos/%s/%s/pulls/%d/resolve-conflicts", owner, repoName, number),
-			PullURL:        pullURL,
-			BaseBranch:     pull.BaseBranch,
-			HeadBranch:     pull.HeadBranch,
-			DefaultMessage: service.DefaultUpdateBranchMessage(pull.BaseBranch, pull.HeadBranch),
-			Files:          resolveFiles(conflicts.Files),
-		},
+		Payload:  payload,
 	}))
 }
 

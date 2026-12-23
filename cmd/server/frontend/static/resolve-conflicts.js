@@ -8,24 +8,184 @@
   document.addEventListener('alpine:init', () => {
     Alpine.data('conflictResolver', () => {
       const data = JSON.parse(document.getElementById('resolver-data').textContent);
-      const files = data.files.map((f) => ({
-        ...f,
-        editing: false,
-        edited: null,
-        picks: (f.chunks || []).filter((c) => c.conflict).map(() => null),
-        choice: f.autoChoice || null,
-      }));
+      const restack = data.restack;
+      const open = (files) =>
+        (files || []).map((f) => ({
+          ...f,
+          editing: false,
+          edited: null,
+          picks: (f.chunks || []).filter((c) => c.conflict).map(() => null),
+          choice: f.autoChoice || null,
+        }));
+      const count = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+      const words = restack
+        ? {
+            head: { name: 'this commit', title: 'This commit', version: 'this commit’s version', lines: 'this commit’s lines' },
+            base: { name: 'base', version: 'the base’s version' },
+          }
+        : {
+            head: { name: 'head', title: 'Head', version: 'the head version', lines: 'the head’s lines' },
+            base: { name: 'base', version: 'the base version' },
+          };
 
       return {
-        files,
+        files: open(data.files),
+        words,
+        // steps are the commits already answered, each with the step it was shown in.
+        step: restack ? restack.step : null,
+        steps: [],
         current: 0,
         message: data.defaultMessage,
-        baseBranch: data.baseBranch,
-        headBranch: data.headBranch,
         busy: false,
+        leaving: false,
         stale: false,
         error: '',
         show,
+
+        init() {
+          if (!restack) return;
+          window.addEventListener('beforeunload', (e) => {
+            if (!this.leaving && !this.stale && this.touched) e.preventDefault();
+          });
+        },
+
+        get touched() {
+          return this.steps.length > 0 || this.files.some((f) => f.edited !== null || f.picks.some((p) => p !== null) || (f.choice !== null && !f.autoChoice));
+        },
+        get commits() {
+          return this.step.commits;
+        },
+        get reviewing() {
+          return this.step.current < 0;
+        },
+        get stepTitle() {
+          const c = this.commits[this.step.current];
+          return c ? 'Commit ' + (this.step.current + 1) + ' of ' + this.commits.length + ' · ' + c.title : '';
+        },
+        get headLabel() {
+          return restack ? (this.commits[this.step.current] || { sha: '' }).sha.slice(0, 7) : data.headBranch;
+        },
+        get baseLabel() {
+          const n = restack ? this.step.current : 0;
+          return data.baseBranch + (n > 1 ? ' + commits 1–' + n : n === 1 ? ' + commit 1' : '');
+        },
+        get settled() {
+          return this.commits.filter((c) => c.files);
+        },
+        get keptCount() {
+          return count(this.commits.filter((c) => c.state !== 'dropped').length, 'commit');
+        },
+        get canContinue() {
+          return !this.busy && !this.stale && (this.reviewing || this.doneCount === this.files.length);
+        },
+        get nextLabel() {
+          if (this.reviewing) return this.busy ? 'Restacking…' : 'Restack branch';
+          return this.busy ? 'Checking…' : 'Continue';
+        },
+        get backLabel() {
+          const last = this.steps[this.steps.length - 1];
+          return last ? 'Back to commit ' + (last.step.current + 1) : '';
+        },
+        get restackReason() {
+          if (this.stale) return 'A branch moved.';
+          if (this.reviewing || this.step.blocked) return '';
+          return this.reason || 'Nothing is saved yet';
+        },
+        commitNote(c) {
+          return {
+            clean: 'Replays cleanly',
+            auto: 'Merged automatically',
+            resolved: 'Resolved',
+            dropped: 'Left out: nothing left to change',
+            current: this.step.blocked ? 'Can’t be resolved here' : 'Resolving now',
+            pending: 'Not checked yet',
+          }[c.state];
+        },
+        settledFiles(c) {
+          const s = this.steps.find((x) => x.sha === c.sha);
+          if (!s) return c.files.map((path) => ({ path, how: 'Merged automatically' }));
+          return s.files.map((f) => ({ path: f.path, how: this.howSettled(f) }));
+        },
+        howSettled(f) {
+          if (f.edited !== null) return 'Edited by hand';
+          if (f.auto) return 'Merged automatically';
+          if (f.kind !== 'text') {
+            if (f.choice === 'delete') return 'Deleted';
+            return f.kind === 'modify-delete' ? 'Kept' : 'Uses ' + words[f.choice].version;
+          }
+          return [
+            ['head', 'this commit'],
+            ['base', 'base'],
+            ['both', 'both'],
+          ]
+            .map(([res, label]) => [f.picks.filter((p) => p === res).length, label])
+            .filter(([n]) => n)
+            .map(([n, label]) => count(n, 'conflict') + ': ' + label)
+            .join(', ');
+        },
+
+        goTo(step, files) {
+          this.step = step;
+          this.files = files;
+          this.current = 0;
+          this.error = '';
+          window.scrollTo(0, 0);
+        },
+        // Later answers depend on this one, so going back drops them.
+        back() {
+          const s = this.steps.pop();
+          this.goTo(s.step, s.files);
+        },
+        async send(steps, apply) {
+          this.busy = true;
+          this.error = '';
+          try {
+            const res = await fetch(data.submitUrl, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+              body: JSON.stringify({
+                base_sha: data.baseTip,
+                from_sha: restack.fromTip,
+                head_sha: data.headTip,
+                commits: steps.map((s) => ({ sha: s.sha, resolutions: this.resolutions(s.files) })),
+                apply,
+              }),
+            });
+            if (res.ok) return await res.json();
+            if (res.status === 409) {
+              this.stale = true;
+            } else {
+              const body = await res.json().catch(() => ({}));
+              this.error = body.error || 'Couldn’t check the answers.';
+            }
+          } catch (err) {
+            this.error = 'Couldn’t reach the server. Try again.';
+          } finally {
+            this.busy = false;
+          }
+          return null;
+        },
+        async next() {
+          if (!this.canContinue) return;
+          const answered = { sha: this.commits[this.step.current].sha, step: this.step, files: this.files };
+          const step = await this.send([...this.steps, answered], false);
+          if (!step) return;
+          this.steps.push(answered);
+          this.goTo(step, open(step.files));
+        },
+        async apply() {
+          if (!this.canContinue) return;
+          if (!(await this.send(this.steps, true))) return;
+          this.leaving = true;
+          this.busy = true;
+          try {
+            sessionStorage.setItem('cz-toast', JSON.stringify({ type: 'success', message: 'Conflicts resolved: restacked ' + data.headBranch + ' onto ' + data.baseBranch + '.' }));
+          } catch (err) {
+            /* storage blocked: the page reloads without the toast */
+          }
+          location.href = data.pullUrl;
+        },
 
         get file() {
           return this.files[this.current];
@@ -114,18 +274,22 @@
         sideOptions(f) {
           if (f.kind === 'modify-delete') {
             return [
-              { value: f.keepSide, title: 'Keep the file, as on the ' + f.keepSide, note: 'Uses the ' + f.keepSide + ' branch’s edited text' },
-              { value: 'delete', title: 'Delete the file', note: 'Removes it from the merge' },
+              {
+                value: f.keepSide,
+                title: 'Keep the file, as ' + (restack && f.keepSide === 'head' ? 'in this commit' : 'on the ' + f.keepSide),
+                note: restack ? 'Uses ' + words[f.keepSide].version : 'Uses the ' + f.keepSide + ' branch’s edited text',
+              },
+              { value: 'delete', title: 'Delete the file', note: restack ? 'Leaves it out of the replayed commit' : 'Removes it from the merge' },
             ];
           }
           return [
-            { value: 'head', title: 'Use the head’s version', note: this.headBranch + (f.headInfo ? ' · ' + f.headInfo : '') },
-            { value: 'base', title: 'Use the base’s version', note: this.baseBranch + (f.baseInfo ? ' · ' + f.baseInfo : '') },
+            { value: 'head', title: restack ? 'Use this commit’s version' : 'Use the head’s version', note: this.headLabel + (f.headInfo ? ' · ' + f.headInfo : '') },
+            { value: 'base', title: 'Use the base’s version', note: this.baseLabel + (f.baseInfo ? ' · ' + f.baseInfo : '') },
           ];
         },
 
-        resolutions() {
-          return this.files.map((f) => {
+        resolutions(files = this.files) {
+          return files.map((f) => {
             if (f.kind === 'text' && !f.autoChoice) return { path: f.path, choice: 'content', content: f.edited !== null ? f.edited : this.assemble(f) };
             return { path: f.path, choice: f.choice };
           });

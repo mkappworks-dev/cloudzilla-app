@@ -54,8 +54,8 @@ head branch.
 **Restack** — replaying a Child's own commits onto the current tip of its base branch, after its Parent changed or
 merged.
 
-**Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for its author to
-Restack it locally.
+**Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for someone to
+resolve the conflict or Restack it locally.
 
 **Close reason** — why an issue was closed: `completed` or `not_planned`. A close that gives no reason, such as a
 closing keyword in a merged pull request, is `completed`. Reopening clears it.

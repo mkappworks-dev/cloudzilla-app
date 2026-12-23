@@ -170,6 +170,6 @@ func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *m
 	}
 	toast(w, "error", msg)
 	box := h.mergeBox(ctx, repo, pull, h.pullStack(ctx, pull), h.headStatuses(ctx, repo.OwnerName, repo.Name, pull),
-		h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
+		userID, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
 	h.render(w, r, components.MergeabilityBox(box))
 }

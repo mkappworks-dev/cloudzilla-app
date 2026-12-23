@@ -18,14 +18,24 @@ import (
 const maxResolveBodyBytes = 64 << 20
 
 type resolveConflictsRequest struct {
-	BaseSHA     string `json:"base_sha"`
-	HeadSHA     string `json:"head_sha"`
-	Message     string `json:"message"`
-	Resolutions []struct {
-		Path    string `json:"path"`
-		Choice  string `json:"choice"`
-		Content string `json:"content"`
-	} `json:"resolutions"`
+	BaseSHA     string              `json:"base_sha"`
+	HeadSHA     string              `json:"head_sha"`
+	Message     string              `json:"message"`
+	Resolutions []resolutionRequest `json:"resolutions"`
+}
+
+type resolutionRequest struct {
+	Path    string `json:"path"`
+	Choice  string `json:"choice"`
+	Content string `json:"content"`
+}
+
+func conflictResolutions(in []resolutionRequest) []service.ConflictResolution {
+	out := make([]service.ConflictResolution, len(in))
+	for i, x := range in {
+		out[i] = service.ConflictResolution{Path: x.Path, Choice: service.Choice(x.Choice), Content: x.Content}
+	}
+	return out
 }
 
 // Commits against the tips the caller saw: if either has moved since, nothing is written.
@@ -78,17 +88,17 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, stackedUpdateMessage)
 		return
 	}
+	if pr.NeedsRestack {
+		writeError(w, http.StatusUnprocessableEntity, needsRestackUpdateMessage)
+		return
+	}
 	author, err := h.Services.User.CommitAuthor(r.Context(), claims.UserID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	resolutions := make([]service.ConflictResolution, len(req.Resolutions))
-	for i, x := range req.Resolutions {
-		resolutions[i] = service.ConflictResolution{Path: x.Path, Choice: service.Choice(x.Choice), Content: x.Content}
-	}
 
-	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, resolutions, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
+	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
 	switch {
 	case service.IsRuleRefusal(err),
 		errors.Is(err, service.ErrResolutionMismatch),

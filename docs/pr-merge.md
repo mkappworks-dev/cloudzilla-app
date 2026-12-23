@@ -408,7 +408,9 @@ merge commit on the head branch, parents head then base, authored by the caller,
 its `head`, `base`, `delete` or `content` choice, and the set of paths must be exactly the conflict set recomputed at
 the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` otherwise). It advances the head branch
 through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the push
-side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`).
+side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`). Neither
+may one marked Needs restack, whose page
+[replays its commits instead](./stacked-prs.md#resolving-a-restack-conflict-in-the-browser).
 
 ## Wrapped diff lines
 

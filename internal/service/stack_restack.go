@@ -63,7 +63,7 @@ func (s *StackService) Restack(ctx context.Context, repo *model.Repository, acto
 	if tip.IsZero() {
 		return &RestackRefusedError{Reason: "its base branch " + pr.BaseBranch + " no longer exists"}
 	}
-	res, err := s.restackOne(ctx, repo, actor, pr, tip, tip, bottom)
+	res, err := s.restackOne(ctx, repo, actor, pr, tip, tip, bottom, nil)
 	if err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (s *StackService) branchTip(ctx context.Context, repo *model.Repository, br
 // what is above it still sits on it. orphaned marks the first member's Parent as gone, so that member is a Bottom.
 func (s *StackService) cascade(ctx context.Context, repo *model.Repository, actor CloseActor, members []model.PullRequest, parent, tip plumbing.Hash, orphaned bool) {
 	for i := range members {
-		res, err := s.restackOne(ctx, repo, actor, &members[i], parent, tip, orphaned && i == 0)
+		res, err := s.restackOne(ctx, repo, actor, &members[i], parent, tip, orphaned && i == 0, nil)
 		if err != nil {
 			var refused *RestackRefusedError
 			if !errors.As(err, &refused) && !errors.Is(err, ErrRefMoved) {
@@ -117,13 +117,16 @@ func (s *StackService) cascade(ctx context.Context, repo *model.Repository, acto
 }
 
 // restackOne replays pr's own commits onto tip and records the outcome. parent is where its Parent's branch was before.
-// Old equals New in the result when pr already sat on tip.
-func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, actor CloseActor, pr *model.PullRequest, parent, tip plumbing.Hash, bottom bool) (Restack, error) {
+// Old equals New in the result when pr already sat on tip. resolver, when there is one, settles conflicts.
+func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, actor CloseActor, pr *model.PullRequest, parent, tip plumbing.Hash, bottom bool, resolver *restackResolver) (Restack, error) {
 	owner, name := repo.OwnerName, repo.Name
 	head := s.branchTip(ctx, repo, pr.HeadBranch)
 	recorded := plumbing.NewHash(pr.StackBaseSHA)
 	if head.IsZero() {
 		return Restack{}, s.refuse(ctx, repo, actor, pr, pr.StackBaseSHA, "its branch no longer exists")
+	}
+	if resolver != nil && head != resolver.pins.Head {
+		return Restack{}, ErrRefMoved
 	}
 	boundary, err := s.code.StackBoundary(ctx, owner, name, pr.StackBaseSHA, parent.String(), head.String())
 	if err != nil {
@@ -150,14 +153,14 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 		return Restack{}, s.refuse(ctx, repo, actor, pr, boundary.String(), reason)
 	}
 
-	res, err := s.code.RestackBranch(ctx, owner, name, pr.HeadBranch, recorded, parent, tip, head)
+	res, err := s.code.restackBranch(ctx, owner, name, pr.HeadBranch, recorded, parent, tip, head, resolver)
 	var conflict *ConflictError
 	switch {
 	case errors.As(err, &conflict):
 		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "conflict in "+conflict.Paths[0])
 	case errors.Is(err, ErrRebaseMergeCommit):
 		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "it contains a merge commit")
-	case errors.Is(err, ErrRefMoved) && bottom:
+	case errors.Is(err, ErrRefMoved) && bottom && resolver == nil:
 		// Its Parent is gone, so nothing would show it as out of date.
 		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "its branch was pushed to meanwhile")
 	case err != nil:
@@ -180,7 +183,7 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 		return res, err
 	}
 	s.record(ctx, repo, pr, actor, model.PullEventRestacked, model.StackEventDetail{
-		From: res.Old.String(), To: res.New.String(), Onto: pr.BaseBranch, Commits: res.Commits, ApprovalsKept: kept,
+		From: res.Old.String(), To: res.New.String(), Onto: pr.BaseBranch, Commits: res.Commits, Resolved: res.Resolved, ApprovalsKept: kept,
 	}, map[string]any{"before": res.Old.String(), "after": res.New.String()})
 	if s.push != nil {
 		s.push.AfterWebCommit(ctx, repo, actor, res.RefUpdate)
@@ -337,4 +340,111 @@ func (s *StackService) IsMemberBase(ctx context.Context, repoID int64, branch st
 // LandedOn records base as the branch a member above the Bottom merged into.
 func (s *StackService) LandedOn(ctx context.Context, pullID int64, base string) error {
 	return s.stacks.SetBase(ctx, pullID, base)
+}
+
+// resolvable checks that userID may have the server restack pr with their answers, and returns the commits to pin.
+// members is its Stack, or nil.
+func (s *StackService) resolvable(ctx context.Context, repo *model.Repository, userID int64, pr *model.PullRequest, members []model.PullRequest) (RestackPins, error) {
+	var none RestackPins
+	if pr.State != model.PRStateOpen || !pr.NeedsRestack || pr.CrossRepo {
+		return none, ErrNoRestackNeeded
+	}
+	for _, m := range members {
+		if m.ID == pr.ID {
+			break
+		}
+		if m.NeedsRestack {
+			return none, &RestackRefusedError{Reason: fmt.Sprintf("resolve #%d first, which also needs a restack", m.Number)}
+		}
+	}
+	tip, head := s.branchTip(ctx, repo, pr.BaseBranch), s.branchTip(ctx, repo, pr.HeadBranch)
+	switch {
+	case tip.IsZero():
+		return none, &RestackRefusedError{Reason: "its base branch " + pr.BaseBranch + " no longer exists"}
+	case head.IsZero():
+		return none, &RestackRefusedError{Reason: "its branch no longer exists"}
+	case pr.HeadBranch == repo.DefaultBranch:
+		return none, &RestackRefusedError{Reason: "its branch is the default branch"}
+	}
+	if err := CheckContentWritable(repo); err != nil {
+		return none, &RestackRefusedError{Reason: "the repository is read-only"}
+	}
+	from, err := s.code.StackBoundary(ctx, repo.OwnerName, repo.Name, pr.StackBaseSHA, tip.String(), head.String())
+	if err != nil {
+		return none, err
+	}
+	reason, err := s.protections.RewriteRefusal(ctx, repo, userID, pr.HeadBranch, from.String(), head.String(), tip.String())
+	if err != nil {
+		return none, err
+	}
+	if reason != "" {
+		return none, &RestackRefusedError{Reason: reason}
+	}
+	return RestackPins{Base: tip, From: from, Head: head}, nil
+}
+
+func (s *StackService) membersOf(ctx context.Context, pr *model.PullRequest) ([]model.PullRequest, error) {
+	if pr.StackID == nil {
+		return nil, nil
+	}
+	st, err := s.stacks.Get(ctx, *pr.StackID)
+	if err != nil {
+		return nil, err
+	}
+	return st.Members, nil
+}
+
+// PreviewResolve replays pr with answers and moves nothing. Without answers it pins the branches as they are now;
+// otherwise ErrRefMoved says one has left its pin.
+func (s *StackService) PreviewResolve(ctx context.Context, repo *model.Repository, userID int64, pr *model.PullRequest, answers *RestackAnswers) (RestackPreview, error) {
+	members, err := s.membersOf(ctx, pr)
+	if err != nil {
+		return RestackPreview{}, err
+	}
+	pins, err := s.resolvable(ctx, repo, userID, pr, members)
+	if err != nil {
+		return RestackPreview{}, err
+	}
+	if answers == nil {
+		answers = &RestackAnswers{Pins: pins}
+	}
+	if answers.Pins != pins {
+		return RestackPreview{}, ErrRefMoved
+	}
+	resolver, err := newRestackResolver(pins, *answers)
+	if err != nil {
+		return RestackPreview{}, err
+	}
+	preview, err := s.code.previewRestack(ctx, repo.OwnerName, repo.Name, resolver)
+	if errors.Is(err, ErrRebaseMergeCommit) {
+		err = &RestackRefusedError{Reason: "it contains a merge commit"}
+	}
+	return preview, err
+}
+
+// ResolveRestack restacks pr with answers to every conflict, then the members above it as Restack does. Nothing moves
+// on an error.
+func (s *StackService) ResolveRestack(ctx context.Context, repo *model.Repository, actor CloseActor, pr *model.PullRequest, answers RestackAnswers) (Restack, error) {
+	members, err := s.membersOf(ctx, pr)
+	if err != nil {
+		return Restack{}, err
+	}
+	pins, err := s.resolvable(ctx, repo, actor.UserID, pr, members)
+	if err != nil {
+		return Restack{}, err
+	}
+	if answers.Pins != pins {
+		return Restack{}, ErrRefMoved
+	}
+	resolver, err := newRestackResolver(pins, answers)
+	if err != nil {
+		return Restack{}, err
+	}
+	i := slices.IndexFunc(members, func(m model.PullRequest) bool { return m.ID == pr.ID })
+	res, err := s.restackOne(ctx, repo, actor, pr, pins.Base, pins.Base, i <= 0, resolver)
+	if err != nil {
+		return res, err
+	}
+	s.cascade(ctx, repo, actor, members[i+1:], res.Old, res.New, false)
+	return res, nil
 }

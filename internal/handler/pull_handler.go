@@ -426,6 +426,10 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, stackedUpdateMessage)
 		return
 	}
+	if pr.NeedsRestack {
+		writeError(w, http.StatusUnprocessableEntity, needsRestackUpdateMessage)
+		return
+	}
 	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pr.HeadBranch)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "the head branch no longer exists")
