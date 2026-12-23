@@ -1,6 +1,7 @@
 package fragments
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -24,7 +25,12 @@ type conversationCardData struct {
 	Tags       templ.Component
 	FilesURL   string
 	State      view.ConversationCardState
+	// NewestNew is the comment a folded card with new ones shows in place of its first.
+	NewestNew commentWords
+	SeenURL   string
 }
+
+type commentWords struct{ Author, Text string }
 
 templ conversationCard(d conversationCardData) {
 	<li
@@ -37,6 +43,9 @@ templ conversationCard(d conversationCardData) {
 		}
 		data-at={ strconv.FormatInt(d.StartedAt.UnixMicro(), 10) }
 		data-resolved?={ d.Resolved }
+		if d.State.New > 0 {
+			{ seenAttrs(d.State.New, d.LastAt, d.SeenURL)... }
+		}
 	>
 		<details open?={ d.State.Open } aria-label={ d.Label } x-data="{ replying: false }" x-on:md-draft-restored="$root.open = true" class="group/thread rounded-lg border border-border bg-card">
 			<summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-2.5 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
@@ -51,6 +60,13 @@ templ conversationCard(d conversationCardData) {
 				<span class="min-w-0 wrap-anywhere text-[13px] font-medium">
 					@d.Title
 				</span>
+				if d.State.New > 0 {
+					<span data-new-tag class="contents">
+						@components.Badge(components.BadgeNew) {
+							{ strconv.Itoa(d.State.New) } new
+						}
+					</span>
+				}
 				if d.Tags != nil {
 					@d.Tags
 				}
@@ -75,11 +91,24 @@ templ conversationCard(d conversationCardData) {
 						<a href={ templ.SafeURL(d.FilesURL) } data-stay class="hidden shrink-0 group-open/thread:inline underline-offset-2 hover:text-foreground hover:underline">View in files</a>
 					}
 				</span>
-				<span class="group-open/thread:hidden basis-full line-clamp-2 wrap-anywhere pl-[42px] pr-[max(0px,100%-90ch)] text-[13px] text-muted-foreground max-sm:pl-0"><span class="mr-1.5 font-medium text-foreground">{ d.Author }</span> { d.Excerpt }</span>
+				if d.State.New > 0 {
+					@cardExcerpt(d.NewestNew, templ.Attributes{"data-newest-new": true})
+				}
+				@cardExcerpt(commentWords{d.Author, d.Excerpt}, templ.Attributes{"data-excerpt": true, "hidden": d.State.New > 0})
 			</summary>
 			{ children... }
 		</details>
 	</li>
+}
+
+templ cardExcerpt(c commentWords, attrs templ.Attributes) {
+	<span { attrs... } class="group-open/thread:hidden basis-full line-clamp-2 wrap-anywhere pl-[42px] pr-[max(0px,100%-90ch)] text-[13px] text-muted-foreground max-sm:pl-0"><span class="mr-1.5 font-medium text-foreground">{ c.Author }</span> { c.Text }</span>
+}
+
+// seenAttrs is what conversation-seen.js needs to record that the viewer saw the conversation. last is its newest comment
+// on the page, so one written since stays new.
+func seenAttrs(n int, last time.Time, url string) templ.Attributes {
+	return templ.Attributes{"data-new": strconv.Itoa(n), "data-seen-url": url + "/seen?at=" + strconv.FormatInt(last.UnixMicro(), 10)}
 }
 
 templ speechIcon(size string) {
@@ -185,6 +214,8 @@ templ Conversation(c view.PullConversation) {
 		ResolvedBy: c.First.ResolvedByName,
 		Tags:       tags,
 		State:      c.ConversationCardState,
+		NewestNew:  newestNewComment(all),
+		SeenURL:    c.APIBase() + "/comments/" + strconv.FormatInt(c.First.ID, 10),
 	}) {
 		<ul aria-label="Comments" class={ conversationComments }>
 			for i, m := range all {
@@ -203,6 +234,15 @@ templ Conversation(c view.PullConversation) {
 			Fields:             hiddenField("parent_id", strconv.FormatInt(c.First.ID, 10)),
 		})
 	}
+}
+
+func newestNewComment(all []view.RenderedComment) commentWords {
+	for _, c := range slices.Backward(all) {
+		if c.New {
+			return commentWords{c.AuthorName, view.OpeningWords(c.Body)}
+		}
+	}
+	return commentWords{}
 }
 
 templ generalTitle(c view.PullConversation) {
@@ -244,12 +284,12 @@ func conversationLabel(c view.PullConversation) string {
 
 templ conversationComment(c view.PullConversation, m view.RenderedComment, first bool, replyID string) {
 	{{ id := strconv.FormatInt(m.ID, 10) }}
-	<li id={ "comment-" + id } data-deleted?={ m.DeletedAt != nil } x-data="{ editing: false }" class={ conversationRow }>
+	<li id={ "comment-" + id } data-deleted?={ m.DeletedAt != nil } data-new-comment?={ m.New } x-data="{ editing: false }" class={ conversationRow }>
 		<span class="mt-0.5 flex shrink-0">
 			@components.Avatar(m.AuthorName, components.AvatarSizeSM, "")
 		</span>
 		<div class="min-w-0 flex-1">
-			@commentByline(m.AuthorName, m.CreatedAt)
+			@commentByline(m.AuthorName, m.CreatedAt, m.New)
 			if m.DeletedAt != nil {
 				<p class="mt-0.5 text-[13px] italic text-muted-foreground">This comment was deleted.</p>
 			} else {
@@ -388,9 +428,12 @@ func deleteCommentAttrs(attrs templ.Attributes) templ.Attributes {
 	return out
 }
 
-templ commentByline(author string, at time.Time) {
+templ commentByline(author string, at time.Time, isNew bool) {
 	<p class="flex flex-wrap items-center gap-x-2 text-xs">
 		<a href={ templ.SafeURL("/" + author) } class="font-semibold text-foreground hover:underline">{ author }</a>
 		<time class="text-muted-foreground" datetime={ timefmt.ISO(at) } title={ timefmt.DateTime(at) }>{ timefmt.Date(at) }</time>
+		if isNew {
+			<span data-new-pill class={ components.BadgeColorClass(components.BadgeNew), "inline-flex h-[18px] items-center rounded-full px-1.5 font-medium transition-opacity duration-500" }>New</span>
+		}
 	</p>
 }

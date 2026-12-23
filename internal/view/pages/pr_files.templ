@@ -27,7 +27,7 @@ templ PullFiles(data view.PullFilesData) {
 			AuthorUsername: data.AuthorUsername,
 			Active:         "files",
 			CanWrite:       data.CanWrite,
-			ConvCount:      data.ConversationCounts.Total,
+			Conversations:  data.ConversationCounts,
 			CommitsCount:   data.CommitsCount,
 			ChecksTotal:    data.ChecksTotal,
 			ChecksPassed:   data.ChecksPassed,
@@ -258,6 +258,7 @@ templ pullFilesBody(data view.PullFilesData) {
 		</div>
 		// Not deferred, so that the linked file is the one painted first.
 		<script src={ assets.URL("/static/pull-files.js") }></script>
+		<script src={ assets.URL("/static/conversation-seen.js") } defer></script>
 		<script src={ assets.URL("/static/diff-threads.js") } defer></script>
 		<script src={ assets.URL("/static/diff-line-ranges.js") } defer></script>
 	}

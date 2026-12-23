@@ -55,7 +55,7 @@ func PullChecks(data view.PullChecksData) templ.Component {
 				AuthorUsername: data.AuthorUsername,
 				Active:         "checks",
 				CanWrite:       data.CanWrite,
-				ConvCount:      data.ConversationCounts.Total,
+				Conversations:  data.ConversationCounts,
 				CommitsCount:   data.CommitsCount,
 				ChecksTotal:    data.ChecksTotal,
 				ChecksPassed:   data.ChecksPassed,

@@ -311,9 +311,11 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	for _, v := range h.lineCommentViews(r, renderBody, owner, repoName, pull.HeadRef(), rawLineComments) {
 		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
 	}
+	reads := h.conversationReads(r.Context(), pull.ID, viewer)
 	rendered := make([]view.RenderedThread, 0, len(threads))
 	for _, t := range threads {
-		rendered = append(rendered, view.RenderedThread{PullReviewThread: t, Comments: commentsByThread[t.ID]})
+		comments := commentsByThread[t.ID]
+		rendered = append(rendered, view.RenderedThread{PullReviewThread: t, Comments: comments, New: view.MarkNewLineComments(comments, reads, t.ID)})
 	}
 	placed := view.PlaceThreads(diff.Files, rendered)
 
@@ -430,13 +432,25 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 		}
 	}
 	if own&convBadge == 0 {
-		n, err := h.Services.Comment.CountConversations(ctx, pull.ID)
+		n, err := h.Services.Comment.CountConversations(ctx, pull.ID, who.ID)
 		if err != nil {
 			logFail("conversation count", err)
 		}
 		c.ConversationCounts = n
 	}
 	return c
+}
+
+func (h *Handler) conversationReads(ctx context.Context, pullID, viewerID int64) model.ConversationReads {
+	if viewerID == 0 {
+		return model.ConversationReads{}
+	}
+	reads, err := h.Services.PullRead.List(ctx, viewerID, pullID)
+	if err != nil {
+		slog.Warn("pull conversation reads failed; nothing shows as new", "pull_id", pullID, "error", err)
+		return model.ConversationReads{}
+	}
+	return reads
 }
 
 type pullViewer struct {

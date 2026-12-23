@@ -31,7 +31,7 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 		AuthorUsername: data.AuthorUsername,
 		Active:         active,
 		CanWrite:       data.CanWrite,
-		ConvCount:      data.ConversationCounts.Total,
+		Conversations:  data.ConversationCounts,
 		CommitsCount:   data.CommitsCount,
 		ChecksTotal:    data.ChecksTotal,
 		ChecksPassed:   data.ChecksPassed,

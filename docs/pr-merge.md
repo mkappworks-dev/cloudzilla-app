@@ -509,6 +509,21 @@ to get itself and not a row of the diff. "Reopened" shows on the card that was j
 The tab's count is the number of conversations, resolved ones included. `CommentStore.CountConversations` counts them in
 one query for the other tabs, and must agree with `view.ConversationList.Counts`.
 
+### New comments
+
+A comment is new to a signed-in user when someone else published it after they last saw its conversation
+(`pull_conversation_reads`, migration 182), or after their first visit to the pull request (`pull_visits`) if they never
+opened it. Without a first visit nothing is new. An author's first visit is the pull request's creation; authors of pull
+requests from before migration 182 got a visit then, so the upgrade marked nothing as new. An edit keeps `created_at`,
+so it isn't new again, and a review's comments take theirs when it is submitted. The rule is written twice and must
+agree: in SQL in `CountConversations`, the one query behind the "N new" tag of the other tabs, and in
+`model.ConversationReads.IsNew`, which marks each card.
+
+Both rows are written by a `POST` from the browser (`…/visit`, `…/comments/{id}/seen`, `…/review_threads/{id}/seen`),
+never by a page load, so without JavaScript nothing is marked. `at` is the newest comment the page showed, so one
+written meanwhile stays new. `static/conversation-seen.js` sends them when a card on Conversation opens, or when a
+conversation on Files changed comes on screen.
+
 ### The sidebar
 
 It opens with "What needs a look" (`needsALook`), which stays in view from `lg` up and stays out of the folded Details

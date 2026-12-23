@@ -1,6 +1,8 @@
 (function () {
   if (window.czConversations) { window.czConversations(); return; }
   var KEY = 'cz-conversation-order';
+  // By id, because the answer to a request replaces its card.
+  var pinned = new Set();
 
   function el(id) { return document.getElementById(id); }
   function details(card) { return card.querySelector(':scope > details'); }
@@ -13,10 +15,13 @@
     });
   }
 
+  function withNew() { return Array.from(document.querySelectorAll('#conversations [data-conv][data-new]')); }
+
   function labelFold() {
     var fold = el('conversation-fold');
     fold.hidden = !openCards().length;
     fold.textContent = anyFolded() ? 'Expand all' : 'Collapse all';
+    el('conversation-new').hidden = !withNew().length;
   }
 
   function sync() {
@@ -24,7 +29,8 @@
     if (!root) return;
     var newest = el('conversation-order').value !== 'oldest';
     var cards = Array.from(root.querySelectorAll('[data-conv]')).sort(function (a, b) {
-      return (a.dataset.kind === 'code') - (b.dataset.kind === 'code')
+      // Reading a card must not move it, so this goes by what was new when the page loaded.
+      return pinned.has(b.id) - pinned.has(a.id) || (a.dataset.kind === 'code') - (b.dataset.kind === 'code')
         || (newest ? b.dataset.at - a.dataset.at : a.dataset.at - b.dataset.at);
     });
     ['open', 'resolved'].forEach(function (group) {
@@ -50,10 +56,16 @@
     var last = Array.from(document.querySelectorAll('[data-conv] li:not([data-deleted]) time')).reduce(function (a, b) {
       return a && Date.parse(a.dateTime) >= Date.parse(b.dateTime) ? a : b;
     }, null);
-    row.querySelector('[data-look-title]').textContent = !cards.length ? 'No comments yet'
-      : !('live' in row.dataset) ? cards.length + (cards.length === 1 ? ' comment' : ' comments and reviews')
+    var fresh = window.czSeen.total(), live = 'live' in row.dataset;
+    var title = !cards.length ? 'No comments yet'
+      : !live ? cards.length + (cards.length === 1 ? ' comment' : ' comments and reviews')
       : open.length ? open.length + ' unresolved' + (code ? ', ' + code + ' on code' : '') : 'All resolved';
-    row.querySelector('[data-look-note]').textContent = cards.length && last ? 'Last comment ' + last.textContent : 'Start a conversation';
+    row.querySelector('[data-look-title]').textContent = fresh ? fresh + (fresh === 1 ? ' new comment' : ' new comments') : title;
+    row.querySelector('[data-look-note]').textContent = fresh && live ? title
+      : cards.length && last ? 'Last comment ' + last.textContent : 'Start a conversation';
+    var icon = row.querySelector('[data-look-icon]').classList;
+    ['bg-primary/80', 'text-primary-foreground'].forEach(function (c) { icon.toggle(c, fresh > 0); });
+    ['bg-muted', 'text-muted-foreground'].forEach(function (c) { icon.toggle(c, !fresh); });
   }
 
   function show(card, comment) {
@@ -75,6 +87,7 @@
 
   function start() {
     if (!el('conversations')) return;
+    pinned = new Set(withNew().map(function (c) { return c.id; }));
     try { if (localStorage.getItem(KEY) === 'oldest') el('conversation-order').value = 'oldest'; } catch (e) {}
     sync();
     follow();
@@ -86,13 +99,29 @@
     sync();
   });
   document.addEventListener('click', function (e) {
+    if (e.target.closest('#conversation-new') || e.target.closest('#look-comments[href^="#"]') && withNew().length) {
+      e.preventDefault();
+      var fresh = withNew();
+      fresh.forEach(function (c) { details(c).open = true; });
+      return fresh[0].querySelector('summary').focus();
+    }
     if (!e.target.closest('#conversation-fold')) return;
     var open = anyFolded();
     openCards().forEach(function (c) { details(c).open = open; });
   });
   document.addEventListener('toggle', function (e) {
-    if (e.target.matches('#conv-open-list > li > details')) labelFold();
+    if (!e.target.matches('#conversations [data-conv] > details')) return;
+    if (e.target.open && 'new' in e.target.parentElement.dataset) window.czSeen.see(e.target.parentElement);
+    labelFold();
   }, true);
+  document.addEventListener('conversation:seen', function (e) {
+    var card = e.detail;
+    if (!card.matches('[data-conv]')) return;
+    card.querySelector('[data-new-tag]').remove();
+    card.querySelector('[data-newest-new]').remove();
+    card.querySelector('[data-excerpt]').hidden = false;
+    look(Array.from(document.querySelectorAll('#conversations [data-conv]')));
+  });
   addEventListener('hashchange', follow);
 
   document.addEventListener('htmx:after:swap', function (e) {

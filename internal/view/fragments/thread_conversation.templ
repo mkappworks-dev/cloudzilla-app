@@ -1,6 +1,7 @@
 package fragments
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,6 +31,8 @@ templ ThreadConversation(t view.ThreadConversation) {
 		Tags:       threadTags(t),
 		FilesURL:   threadFilesURL(t),
 		State:      t.ConversationCardState,
+		NewestNew:  newestNewLineComment(t.Comments),
+		SeenURL:    t.APIBase() + "/review_threads/" + id,
 	}) {
 		if len(t.Snippet) > 0 {
 			<div class="mx-4 overflow-x-auto rounded-md border border-border bg-card py-1.5" tabindex="0" role="region" aria-label={ "Code at " + t.Path + ":" + t.Lines() }>
@@ -71,6 +74,15 @@ templ ThreadConversation(t view.ThreadConversation) {
 	}
 }
 
+func newestNewLineComment(all []view.RenderedLineComment) commentWords {
+	for _, c := range slices.Backward(all) {
+		if c.New {
+			return commentWords{c.AuthorName, lineExcerpt(c)}
+		}
+	}
+	return commentWords{}
+}
+
 templ threadTitle(t view.ThreadConversation) {
 	<span class="text-[12.5px]">
 		@components.PathLine(t.Path, t.Lines())
@@ -102,12 +114,12 @@ func lineExcerpt(c view.RenderedLineComment) string {
 templ threadComment(t view.ThreadConversation, i int) {
 	{{ c := t.Comments[i] }}
 	{{ id := strconv.FormatInt(c.ID, 10) }}
-	<li x-data="{ editing: false }" class={ conversationRow }>
+	<li data-new-comment?={ c.New } x-data="{ editing: false }" class={ conversationRow }>
 		<span class="mt-0.5 flex shrink-0">
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
 		</span>
 		<div class="min-w-0 flex-1">
-			@commentByline(c.AuthorName, c.CreatedAt)
+			@commentByline(c.AuthorName, c.CreatedAt, c.New)
 			if t.Wrote(c.AuthorID) {
 				<form
 					x-show="editing"

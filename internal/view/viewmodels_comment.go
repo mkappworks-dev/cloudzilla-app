@@ -51,6 +51,7 @@ type PullConversation struct {
 type ConversationCardState struct {
 	Open     bool
 	Reopened bool
+	New      int
 }
 
 func (c PullConversation) Resolved() bool { return c.First.ResolvedAt != nil }
@@ -62,18 +63,56 @@ func ConversationDOMID(firstID int64) string {
 }
 
 type ConversationList struct {
-	General []PullConversation
-	Code    []ThreadConversation
+	General    []PullConversation
+	Code       []ThreadConversation
+	FirstVisit bool
+}
+
+// MarkNew marks what the viewer has not seen. A signed-out viewer has nothing new.
+func (l *ConversationList) MarkNew(reads model.ConversationReads) {
+	if reads.ViewerID == 0 {
+		return
+	}
+	l.FirstVisit = reads.Since.IsZero()
+	for i := range l.General {
+		g := &l.General[i]
+		seen := reads.Comments[g.First.ID]
+		mark := func(c *RenderedComment) {
+			if c.New = c.DeletedAt == nil && reads.IsNew(c.AuthorID, c.CreatedAt, seen); c.New {
+				g.New++
+			}
+		}
+		mark(&g.First)
+		for j := range g.Replies {
+			mark(&g.Replies[j])
+		}
+	}
+	for i := range l.Code {
+		t := &l.Code[i]
+		t.New = MarkNewLineComments(t.Comments, reads, t.ID)
+	}
+}
+
+func MarkNewLineComments(comments []RenderedLineComment, reads model.ConversationReads, threadID int64) int {
+	n := 0
+	for i := range comments {
+		c := &comments[i]
+		if c.New = reads.ViewerID != 0 && !c.IsPending() && reads.IsNew(c.AuthorID, c.CreatedAt, reads.Threads[threadID]); c.New {
+			n++
+		}
+	}
+	return n
 }
 
 func (l ConversationList) Counts() model.ConversationCounts {
-	c := model.ConversationCounts{Total: len(l.General) + len(l.Code)}
+	c := model.ConversationCounts{Total: len(l.General) + len(l.Code), FirstVisit: l.FirstVisit}
 	seen := func(at time.Time) {
 		if at.After(c.LastCommentAt) {
 			c.LastCommentAt = at
 		}
 	}
 	for _, g := range l.General {
+		c.New += g.New
 		if !g.Resolved() {
 			c.Unresolved++
 		}
@@ -84,6 +123,7 @@ func (l ConversationList) Counts() model.ConversationCounts {
 		}
 	}
 	for _, t := range l.Code {
+		c.New += t.New
 		if !t.Resolved() {
 			c.Unresolved++
 			c.UnresolvedOnCode++

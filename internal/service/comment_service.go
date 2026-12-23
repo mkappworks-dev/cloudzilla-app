@@ -173,8 +173,8 @@ func (s *CommentService) ListConversationsByPull(ctx context.Context, pullID int
 	return s.comments.ListConversationsByPull(ctx, pullID)
 }
 
-func (s *CommentService) CountConversations(ctx context.Context, pullID int64) (model.ConversationCounts, error) {
-	return s.comments.CountConversations(ctx, pullID)
+func (s *CommentService) CountConversations(ctx context.Context, pullID, viewerID int64) (model.ConversationCounts, error) {
+	return s.comments.CountConversations(ctx, pullID, viewerID)
 }
 
 func (s *CommentService) ListConversation(ctx context.Context, id int64) ([]model.Comment, error) {

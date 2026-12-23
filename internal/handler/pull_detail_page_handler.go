@@ -123,6 +123,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		}
 		conversations.General = view.PullConversations(comments, who)
 		conversations.Code = h.renderThreadConversations(r, repo, pull, threads, lineComments, who)
+		conversations.MarkNew(h.conversationReads(r.Context(), pull.ID, viewer))
 	} else {
 		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body)
 		pullEvents, err = h.Services.PullEvent.ListByPull(r.Context(), pull.ID)

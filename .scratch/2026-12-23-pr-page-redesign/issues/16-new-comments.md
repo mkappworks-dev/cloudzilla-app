@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 11, 13
 
 Spec: [../spec.md](../spec.md).
@@ -29,8 +29,8 @@ and opening a conversation clears it.
 
 ## Acceptance criteria
 
-- [ ] The count is the same on all five tabs and drops as conversations are opened
-- [ ] The count is one query per page
-- [ ] An edit doesn't make a comment new again; a reply on a resolved conversation does count
-- [ ] Another person's pending comments never count
-- [ ] The data export includes the new tables or the docs say why not
+- [x] The count is the same on all five tabs and drops as conversations are opened
+- [x] The count is one query per page
+- [x] An edit doesn't make a comment new again; a reply on a resolved conversation does count
+- [x] Another person's pending comments never count
+- [x] The data export includes the new tables or the docs say why not
