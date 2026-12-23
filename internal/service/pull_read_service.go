@@ -12,7 +12,6 @@ import (
 
 var ErrConversationNotFound = errors.New("conversation not found")
 
-// PullReadService remembers what each user has seen of a pull request's conversations.
 type PullReadService struct {
 	reads *store.PullReadStore
 	pulls *store.PullStore

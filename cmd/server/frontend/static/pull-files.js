@@ -12,8 +12,6 @@
   function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-  // Files
-
   function files() { return all('.diff-file'); }
   function active() { return root().querySelector('.diff-file[data-active]'); }
   function single() { return 'single' in root().dataset; }
@@ -68,7 +66,10 @@
     if (!target) return;
     var section = target.closest('.diff-file');
     if (section) reveal(section);
-    else if (target.closest('#diff-detached')) setActive(files()[0]);
+    else if (target.closest('#diff-detached')) {
+      if (onlySince()) setOnly(false);
+      setActive(files()[0]);
+    }
     else return;
     if (!target.matches('tr[data-thread]')) return target.scrollIntoView();
     stepAt = target.id;
@@ -84,8 +85,6 @@
     files().forEach(function (s) { spy.observe(s); });
   }
 
-  // Viewed marks
-
   function setViewState(section, state) {
     section.dataset.viewState = state;
     section.querySelector('.diff-viewed-box').checked = state === 'viewed';
@@ -100,8 +99,6 @@
     el('diff-viewed-bar').style.width = Math.floor(done * 100 / total) + '%';
     el('diff-viewed-bar').parentNode.setAttribute('aria-valuenow', done);
   }
-
-  // Layout
 
   function press(id, on) {
     el(id).setAttribute('aria-pressed', on);
@@ -193,8 +190,6 @@
     all('#diff-files-tree li[data-folder]').forEach(function (li) { li.hidden = !li.querySelector('li[data-path]:not([hidden])'); });
     el('diff-files-none').textContent = left ? '' : 'No files match.';
   }
-
-  // Conversations
 
   function threads(scope) { return all('tr[data-thread]', scope); }
   function isOpen(tr) { return tr.dataset.thread === 'open'; }

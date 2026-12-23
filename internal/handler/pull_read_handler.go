@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -10,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 // Like MarkFileViewed, these are open to any signed-in reader in any state: they change nothing in the repository.
@@ -59,9 +62,14 @@ func (h *Handler) markPullRead(w http.ResponseWriter, r *http.Request,
 		writeError(w, http.StatusBadRequest, "at must be a time in microseconds")
 		return
 	}
-	if err := mark(r.Context(), owner, repoName, number, claims.UserID, time.UnixMicro(micros)); err != nil {
-		slog.Warn("mark pull read failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+	err = mark(r.Context(), owner, repoName, number, claims.UserID, time.UnixMicro(micros))
+	if errors.Is(err, service.ErrConversationNotFound) || errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	if err != nil {
+		slog.Error("mark pull read failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

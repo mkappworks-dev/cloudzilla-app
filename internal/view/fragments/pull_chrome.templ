@@ -20,6 +20,7 @@ type PullChromeData struct {
 	Active         string
 	CanWrite       bool
 	Conversations  model.ConversationCounts
+	ReadAt         time.Time
 	CommitsCount   int
 	ChecksTotal    int
 	ChecksPassed   int
@@ -160,7 +161,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 			@pullCommentBox(data, pullPath)
 		}
 		if data.Conversations.FirstVisit {
-			<div hidden hx-post={ "/api/repos" + pullPath + "/visit?at=" + strconv.FormatInt(time.Now().UnixMicro(), 10) } hx-trigger="load" hx-swap="none"></div>
+			<div hidden hx-post={ "/api/repos" + pullPath + "/visit?at=" + strconv.FormatInt(data.ReadAt.UnixMicro(), 10) } hx-trigger="load" hx-swap="none"></div>
 		}
 		@children
 	</div>

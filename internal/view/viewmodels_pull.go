@@ -64,6 +64,7 @@ type LinkedIssuesSidebarData struct {
 }
 
 type PullChromeCounts struct {
+	ReadAt             time.Time
 	ConversationCounts model.ConversationCounts
 	CommitsCount       int
 	ChecksTotal        int

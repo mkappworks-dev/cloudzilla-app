@@ -28,6 +28,7 @@ templ PullFiles(data view.PullFilesData) {
 			Active:         "files",
 			CanWrite:       data.CanWrite,
 			Conversations:  data.ConversationCounts,
+			ReadAt:         data.ReadAt,
 			CommitsCount:   data.CommitsCount,
 			ChecksTotal:    data.ChecksTotal,
 			ChecksPassed:   data.ChecksPassed,
@@ -295,7 +296,6 @@ const (
 		"[&_[data-thread-card]]:static [&_[data-thread-card]]:w-full [&_[data-thread-card]]:max-w-none [&_[data-thread-card]]:rounded-none [&_[data-thread-card]]:border-0 [&_[data-thread-card]]:ring-0! [&_[data-thread-place]]:hidden!"
 )
 
-// threadFoldTemplates holds what thread-fold.js clones.
 templ threadFoldTemplates() {
 	<template id="thread-marker">
 		<button type="button" class={ threadMarker }>

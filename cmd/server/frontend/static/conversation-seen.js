@@ -24,18 +24,12 @@
     setTimeout(function () { pill.remove(); }, 500);
   }
 
-  function total() {
-    var tag = document.querySelector('[data-new-total]');
-    return tag ? +tag.dataset.newTotal : 0;
-  }
-
   function see(el) {
     if (!el) return;
-    var left = total() - el.dataset.new;
+    var tag = document.querySelector('[data-new-total]'), left = tag ? tag.dataset.newTotal - el.dataset.new : 0;
     var csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
     fetch(el.dataset.seenUrl, { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': csrf } }).catch(function () {});
     delete el.dataset.new;
-    var tag = document.querySelector('[data-new-total]');
     if (tag && left > 0) {
       tag.dataset.newTotal = left;
       tag.firstElementChild.textContent = left + ' new';
@@ -49,6 +43,6 @@
     document.querySelectorAll('[data-new-comment]').forEach(function (row) { reader.observe(row); });
   }
 
-  window.czSeen = { start: start, see: see, total: total };
+  window.czSeen = { start: start, see: see };
   start();
 })();

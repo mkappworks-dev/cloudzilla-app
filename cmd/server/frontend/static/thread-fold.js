@@ -6,6 +6,9 @@
   var floating = null;
   // The marker whose card was open when it was pressed: the press itself closes the card, ahead of the click.
   var pressed = null;
+  var folding = false;
+  // By id, because an answer replaces the row.
+  var hidden = new Set();
   var sheet = matchMedia('(width < 64rem)');
   // Must clear the sticky tabs.
   var TOP = 66;
@@ -15,9 +18,12 @@
   // Conversations without a line on screen sit in a table of their own, already folded to one row each.
   function rows() { return Array.from(root().querySelectorAll('table:not([data-file-threads]) tr[data-thread]')); }
   function onLine(row) { return !row.closest('[data-file-threads]'); }
-  function foldsAll() { return el('diff-comments-toggle').getAttribute('aria-pressed') === 'true'; }
   function place(row) { return (row.dataset.place.indexOf('-') < 0 ? 'line ' : 'lines ') + row.dataset.place; }
-  function fold(row, folded) { row.hidden = folded; markers(); }
+  function fold(row, folded) {
+    row.hidden = folded;
+    if (folded) hidden.add(row.id); else hidden.delete(row.id);
+    markers();
+  }
   function markerOnScreen(row) {
     return Array.from(root().querySelectorAll('[data-thread-marker="' + row.id + '"]')).find(function (m) { return m.checkVisibility(); });
   }
@@ -96,7 +102,15 @@
       },
     };
     box.addEventListener('toggle', function () {
-      if (floating && floating.box === box && !box.matches(':popover-open')) close(false);
+      if (!floating || floating.box !== box || box.matches(':popover-open')) return;
+      // A modal dialog, such as the one that confirms a delete, closes every popover.
+      var dialog = document.querySelector('dialog:modal');
+      if (!dialog) return close(false);
+      dialog.addEventListener('close', function () {
+        if (!floating || floating.box !== box || !box.isConnected) return;
+        box.showPopover();
+        if (document.activeElement === document.body) box.focus({ preventScroll: true });
+      }, { once: true });
     });
     markers();
     box.showPopover();
@@ -138,18 +152,26 @@
     if (floating) close(false);
     if (!onLine(row)) return;
     // Hidden whitespace changes take their lines' markers with them.
-    if (foldsAll() && markerOnScreen(row)) float(row); else fold(row, false);
+    if (folding && markerOnScreen(row)) float(row); else fold(row, false);
   }
 
   function setAll(folded) {
     if (floating) close(false);
-    rows().forEach(function (row) { row.hidden = folded; });
+    folding = folded;
+    hidden = new Set();
+    rows().forEach(function (row) {
+      row.hidden = folded;
+      if (folded) hidden.add(row.id);
+    });
     markers();
   }
 
   // diff-threads.js has moved the rows, or an answer replaced one.
   function placed() {
     if (!root()) return;
+    rows().forEach(function (row) {
+      if (hidden.has(row.id) && !(floating && floating.row === row)) row.hidden = true;
+    });
     if (!floating) return markers();
     if (floating.row.isConnected) {
       markers();
@@ -201,7 +223,8 @@
     if (floating) floating.stop();
     floating = null;
     if (!root()) return;
-    if (foldsAll()) setAll(true); else markers();
+    // Not read off the button: after a swap of the page, pull-files.js may not have pressed it yet.
+    setAll('folding' in root().dataset);
     delete root().dataset.folding;
     followHash();
   }

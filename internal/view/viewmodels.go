@@ -30,8 +30,7 @@ type RenderedThread struct {
 	model.PullReviewThread
 	Comments []RenderedLineComment
 	Detached bool
-	// New counts the comments the viewer has not seen.
-	New int
+	New      int
 }
 
 // A thread holding only the viewer's pending comments isn't open for anyone else yet, so it isn't counted.

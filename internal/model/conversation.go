@@ -7,8 +7,7 @@ type ConversationCounts struct {
 	Unresolved       int
 	UnresolvedOnCode int
 	LastCommentAt    time.Time
-	// New counts the comments the viewer has not seen.
-	New int
+	New              int
 	// FirstVisit is set until the viewer's browser records that they opened the pull request.
 	FirstVisit bool
 }

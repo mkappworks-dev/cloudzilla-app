@@ -56,7 +56,7 @@
     var last = Array.from(document.querySelectorAll('[data-conv] li:not([data-deleted]) time')).reduce(function (a, b) {
       return a && Date.parse(a.dateTime) >= Date.parse(b.dateTime) ? a : b;
     }, null);
-    var fresh = window.czSeen.total(), live = 'live' in row.dataset;
+    var tag = document.querySelector('[data-new-total]'), fresh = tag ? +tag.dataset.newTotal : 0, live = 'live' in row.dataset;
     var title = !cards.length ? 'No comments yet'
       : !live ? cards.length + (cards.length === 1 ? ' comment' : ' comments and reviews')
       : open.length ? open.length + ' unresolved' + (code ? ', ' + code + ' on code' : '') : 'All resolved';

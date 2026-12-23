@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -18,6 +19,7 @@ import (
 )
 
 func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -75,7 +77,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite}, commitsBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, commitsBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/commits")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
@@ -96,6 +98,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -159,7 +162,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite}, checksBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
@@ -182,6 +185,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
+	readAt := time.Now()
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -278,7 +282,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	for _, f := range diff.Files {
 		paths = append(paths, f.DisplayPath())
 	}
-	who := pullViewer{viewer, canWrite}
+	who := pullViewer{viewer, canWrite, readAt}
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, who, filesBadge)
 	chromeCounts.SinceReview = h.sinceReview(r.Context(), owner, repoName, pull, who, paths)
 	since := map[string]bool{}
@@ -376,7 +380,7 @@ const (
 // Loads only the badges not in own. A tab counts its own badges from the data its body renders, so the header can't
 // contradict the body (or its error banner) and nothing is loaded twice.
 func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, who pullViewer, own pullBadge) view.PullChromeCounts {
-	var c view.PullChromeCounts
+	c := view.PullChromeCounts{ReadAt: who.ReadAt}
 	logFail := func(what string, err error) {
 		slog.Warn("pull chrome counts: "+what+" failed; tab badge may be wrong",
 			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
@@ -456,6 +460,8 @@ func (h *Handler) conversationReads(ctx context.Context, pullID, viewerID int64)
 type pullViewer struct {
 	ID       int64
 	CanWrite bool
+	// ReadAt is from before anything was read, so a comment that lands while the page renders still counts as new.
+	ReadAt time.Time
 }
 
 // sinceReview takes nil paths when the diff couldn't be read.
