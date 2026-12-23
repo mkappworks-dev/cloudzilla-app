@@ -128,7 +128,7 @@ templ pullFilesBody(data view.PullFilesData) {
 		</section>
 		@FilesReviewDialog(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.CanWrite, data.PendingCount)
 		<div id="diff-root" data-view="unified" x-data x-on:hashchange.window="$dispatch('follow-hash')" class="grid lg:grid-cols-[260px_1fr] gap-4 max-sm:gap-3">
-			<aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
+			<aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-16 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
 				<div class="flex items-center justify-between gap-2 px-1">
 					<p class="max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider">Changed files</p>
 					<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground">
@@ -180,8 +180,8 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 				for i, f := range data.Diff.Files {
 					{{ viewState := prFileViewState(data, f) }}
-					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
-						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header scroll-mt-6 px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
+					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden" data-view-state={ viewState }>
+						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
 							<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
 								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 								<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") }><bdi>{ f.DisplayPath() }</bdi></span>

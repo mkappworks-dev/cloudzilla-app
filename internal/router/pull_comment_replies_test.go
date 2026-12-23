@@ -231,7 +231,7 @@ func TestPullCommentReplies_DeletingTheLastCommentRemovesTheConversation(t *test
 }
 
 func tabCount(page, tab string) string {
-	m := regexp.MustCompile(tab + `\s*<span class="font-mono[^>]*>(\d+)</span>`).FindStringSubmatch(page)
+	m := regexp.MustCompile(tab + `\s*<span class="[^"]*font-mono[^>]*>(\d+)</span>`).FindStringSubmatch(page)
 	if m == nil {
 		return ""
 	}

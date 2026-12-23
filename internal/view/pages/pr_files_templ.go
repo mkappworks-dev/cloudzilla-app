@@ -446,7 +446,7 @@ func pullFilesBody(data view.PullFilesData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div id=\"diff-root\" data-view=\"unified\" x-data x-on:hashchange.window=\"$dispatch('follow-hash')\" class=\"grid lg:grid-cols-[260px_1fr] gap-4 max-sm:gap-3\"><aside id=\"diff-files-outline\" class=\"max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto\" aria-label=\"Files in this pull request\"><div class=\"flex items-center justify-between gap-2 px-1\"><p class=\"max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider\">Changed files</p><button type=\"button\" id=\"diff-files-toggle\" aria-expanded=\"false\" aria-controls=\"diff-files-body\" class=\"lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground\"><svg id=\"diff-files-caret\" class=\"-rotate-90 transition-transform\" width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg> Changed files</button><div class=\"inline-flex items-center border border-border bg-card rounded-sm overflow-hidden\" role=\"group\" aria-label=\"File list layout\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div id=\"diff-root\" data-view=\"unified\" x-data x-on:hashchange.window=\"$dispatch('follow-hash')\" class=\"grid lg:grid-cols-[260px_1fr] gap-4 max-sm:gap-3\"><aside id=\"diff-files-outline\" class=\"max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-16 self-start max-h-[80vh] overflow-auto\" aria-label=\"Files in this pull request\"><div class=\"flex items-center justify-between gap-2 px-1\"><p class=\"max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider\">Changed files</p><button type=\"button\" id=\"diff-files-toggle\" aria-expanded=\"false\" aria-controls=\"diff-files-body\" class=\"lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground\"><svg id=\"diff-files-caret\" class=\"-rotate-90 transition-transform\" width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg> Changed files</button><div class=\"inline-flex items-center border border-border bg-card rounded-sm overflow-hidden\" role=\"group\" aria-label=\"File list layout\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -768,14 +768,14 @@ func pullFilesBody(data view.PullFilesData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "\" class=\"diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-6\" data-view-state=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "\" class=\"diff-file border border-border bg-card rounded-md overflow-hidden\" data-view-state=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var36 string
 				templ_7745c5c3_Var36, templ_7745c5c3_Err = templruntime.NewAttributeExpression(viewState).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 183, Col: 160}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pr_files.templ`, Line: 183, Col: 148}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 				if templ_7745c5c3_Err != nil {
@@ -794,7 +794,7 @@ func pullFilesBody(data view.PullFilesData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\" class=\"diff-file-header scroll-mt-6 px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none\"><button type=\"button\" class=\"diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring\" aria-expanded=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\" class=\"diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none\"><button type=\"button\" class=\"diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring\" aria-expanded=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

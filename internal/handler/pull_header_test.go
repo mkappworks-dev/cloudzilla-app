@@ -8,9 +8,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-var blockerStrip = regexp.MustCompile(`(?s)<div[^>]*aria-label="Merge blockers".*?</div>`)
+var pullHeader = regexp.MustCompile(`(?s)<section[^>]*aria-labelledby="pull-title".*?</section>`)
 
-func TestPullTabs_RenderTheSameBlockerStrip(t *testing.T) {
+func TestPullTabs_RenderTheSameHeader(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := newBoxFixture(t, db)
 
@@ -30,16 +30,16 @@ func TestPullTabs_RenderTheSameBlockerStrip(t *testing.T) {
 				if rr.Code != http.StatusOK {
 					t.Fatalf("GET %s: want 200, got %d", tab, rr.Code)
 				}
-				strip := blockerStrip.FindString(rr.Body.String())
-				if strip == "" {
-					t.Fatalf("tab %q renders no blocker strip", tab)
+				header := pullHeader.FindString(rr.Body.String())
+				if header == "" {
+					t.Fatalf("tab %q renders no header", tab)
 				}
 				if want == "" {
-					want = strip
-					assertContains(t, strip, f.reviewer.name+" requested changes")
-					assertContains(t, strip, "#merge-box")
-				} else if strip != want {
-					t.Errorf("tab %q strip differs from the other tabs:\n got %s\nwant %s", tab, strip, want)
+					want = header
+					assertContains(t, header, f.reviewer.name+" requested changes")
+					assertContains(t, header, "#merge-box")
+				} else if header != want {
+					t.Errorf("tab %q header differs from the other tabs:\n got %s\nwant %s", tab, header, want)
 				}
 			}
 		})

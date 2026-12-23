@@ -275,25 +275,35 @@ without being required get their own, linked to the Checks tab and ending "Not r
 are configured. The behind row calls updating the branch optional, except with conflicts, where resolving them updates
 it.
 
-**Blocker strip.** Every PR tab shows a "Blocked" row under the "wants to merge" line, one link per blocker, so the
-header is the same height on all of them. `Handler.loadMergeInputs` reads everything the box depends on (draft,
-`Mergeability`, standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. Overview
-renders the box from it; the Commits, Checks and Files tabs call `loadMergeInputs` through `pullBlockers`.
-`components.MergeBlockers` maps those inputs to the ordered list, so the strip's first item is always the box's state:
+**Status line.** Every PR tab shows one line under "wants to merge" (`components.PullStatus`): the Stack button, the CI
+status, then **Blocked**, so the header is the same height on all of them. When only one of the three is there, it joins
+the line above. Blocked names the only blocker and links to it; with several it reads "Blocked: Conflicts with main +2"
+and opens the list. Both buttons are `<details>`, so they open without JavaScript.
 
-| Order | Blocker           | Label                               | Links to                     |
-| ----- | ----------------- | ----------------------------------- | ---------------------------- |
-| 1     | Draft             | "Draft" (nothing else is listed)    | the merge box (`#merge-box`) |
-| 2     | Conflicts         | "Conflicts with main"               | the merge box                |
-| 3     | Changes requested | "ada requested changes" (all names) | the merge box                |
-| 4     | Failing checks    | "2 failing checks"                  | the Checks tab               |
-| 5     | Review required   | "1 of 2 approvals"                  | the merge box                |
-| 6     | Waiting on checks | "Waiting on 2 checks" (not yet run) | the Checks tab               |
+`Handler.loadMergeInputs` reads everything the merge box depends on (draft, `Mergeability`, standing requests for
+changes, required review and check counts) into a `MergeabilityBoxData`. Overview and Conversation render the header
+from it; the Commits, Checks and Files tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers`
+maps those inputs to a list whose first item is always the box's state. The header then drops Draft, which the badge
+beside it already says, and moves what must be fixed (red) before what only waits (plain):
 
-Nothing renders for a pull request that is up to date, ready, merged or closed, or when `Mergeability` failed and
-nothing else blocks. In that unavailable case the box shows "unavailable" while the strip still lists the non-git
-blockers. The strip is the same for every viewer who can read the pull request. `CodeService.Mergeability` is memoized
-per (repository, base tip, head tip), so the extra tabs pay for the merge check once per push, not once per page load.
+| Blocker           | Label                                                        | Fix or wait | Links to                     |
+| ----------------- | ------------------------------------------------------------ | ----------- | ---------------------------- |
+| Needs restack     | "Needs restack"                                              | fix         | the merge box (`#merge-box`) |
+| Conflicts         | "Conflicts with main"                                        | fix         | the merge box                |
+| Changes requested | "ada requested changes" (two names, then "ada and 2 others") | fix         | the merge box                |
+| Failing checks    | "2 failing checks"                                           | fix         | the Checks tab               |
+| Review required   | "1 of 2 approvals"                                           | wait        | the merge box                |
+| Waiting on checks | "Waiting on 2 checks" (not yet run)                          | wait        | the Checks tab               |
+| A protection rule | its own label, see "Rules beyond reviews and checks"         | wait        | the merge box                |
+| A member below    | "#340 below can't merge"                                     | wait        | the merge box                |
+
+No blocker shows for a pull request that is up to date, ready, merged or closed, or when `Mergeability` failed and
+nothing else blocks. In that unavailable case the box shows "unavailable" while the header still names the non-git
+blockers. They are the same for every viewer who can read the pull request. `CodeService.Mergeability` is memoized per
+(repository, base tip, head tip), so the extra tabs pay for the merge check once per push, not once per page load.
+
+**Tabs.** The tab row sticks to the top of the screen. `html:has([data-pull-tabs])` in `tailwind/input.css` sets the
+scroll padding that keeps a linked thread, comment or file below it; anything else that sticks starts at `top-16`.
 
 **Viewers without write access** see "Ready, waiting for a maintainer" in a neutral header where a writer sees "Ready to
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
@@ -347,8 +357,8 @@ never counts under the flag. A `commented` review over a standing verdict keeps 
 
 **Rules beyond reviews and checks:** a branch protection rule can add four more checks, all in
 `BranchProtectionService.CheckMerge`, which takes the merger (`MergeBy{UserID, Strategy}`; auto-merge merges as the user
-who armed it). Each has its own sentinel error and its own merge-box blocker, shown in the box and in the strip under
-the header (`BranchProtectionService.MergeBlocks` feeds both, so they can't disagree):
+who armed it). Each has its own sentinel error and its own merge-box blocker, shown in the box and in the header
+(`BranchProtectionService.MergeBlocks` feeds both, so they can't disagree):
 
 | Rule                        | Refuses while                                                                                    | Error                  | Blocker                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------ |

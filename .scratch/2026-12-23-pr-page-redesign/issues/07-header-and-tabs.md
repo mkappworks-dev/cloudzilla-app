@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md).
@@ -28,8 +28,8 @@ five fit on a phone.
 
 ## Acceptance criteria
 
-- [ ] The header is the same height on all five tabs of one pull request
-- [ ] At 390px all five tabs are visible without scrolling
-- [ ] Following a thread or comment link leaves its first line below the sticky tabs
-- [ ] The order and the naming of blockers have component tests; `docs/pr-merge.md` (blocker strip) and
+- [x] The header is the same height on all five tabs of one pull request
+- [x] At 390px all five tabs are visible without scrolling
+- [x] Following a thread or comment link leaves its first line below the sticky tabs
+- [x] The order and the naming of blockers have component tests; `docs/pr-merge.md` (blocker strip) and
       `docs/stacked-prs.md` (Pages) are updated

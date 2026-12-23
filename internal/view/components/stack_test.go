@@ -36,15 +36,6 @@ func TestStackSection_ReadsFromTheTopDownToTheBase(t *testing.T) {
 	}
 }
 
-func TestStackStrip_ReadsFromTheBaseUp(t *testing.T) {
-	ctx := context.Background()
-	out := renderString(t, ctx, StackStrip(testChain()))
-	assertOrder(t, out, "main", `href="/o/r/pulls/340"`, `aria-current="page"`, "This pull request", `href="/o/r/pulls/342"`, "· draft")
-	if got := renderString(t, ctx, StackStrip(nil)); got != "" {
-		t.Errorf("without a stack = %q, want nothing", got)
-	}
-}
-
 func TestPRListRow_StackChip(t *testing.T) {
 	row := PRListRowData{OwnerName: "o", RepoName: "r", Number: 341, Title: "t", State: "open"}
 	if out := renderString(t, context.Background(), PRListRow(row)); strings.Contains(out, `data-row-marker="stack"`) {

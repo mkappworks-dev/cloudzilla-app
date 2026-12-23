@@ -33,6 +33,15 @@ type Blocker struct {
 	Href  string
 }
 
+// MustFix is true for a blocker someone has to act on; the others only wait.
+func (b Blocker) MustFix() bool {
+	switch b.Kind {
+	case BlockerConflicts, BlockerFailingChecks, BlockerChangesRequested, BlockerNeedsRestack:
+		return true
+	}
+	return false
+}
+
 // Most urgent first: the first item must be the merge box's first-match state. A draft leads the list and the others
 // follow, since the box shows a draft's conflicts and checks too.
 func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {

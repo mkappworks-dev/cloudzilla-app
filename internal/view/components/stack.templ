@@ -22,6 +22,13 @@ type StackChainMember struct {
 	Draft  bool
 }
 
+func (m StackChainMember) stateWord() string {
+	if m.Draft {
+		return "Draft"
+	}
+	return "Open"
+}
+
 func (c *StackChain) place() string {
 	for i, m := range c.Members {
 		if m.Number == c.Current {
@@ -90,35 +97,6 @@ templ stackMemberIcon(draft bool) {
 	}
 }
 
-// StackStrip is the chain on one line, from the branch it lands on up; nothing without a Stack.
-templ StackStrip(c *StackChain) {
-	if c != nil {
-		<nav aria-label="Stack" class="mt-3 flex flex-wrap items-center gap-1.5 text-[12px]">
-			<span class="mr-1 inline-flex items-center gap-1.5 text-muted-foreground">
-				@StackIcon("13")
-				Stack
-			</span>
-			<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm">{ c.Base }</span>
-			for _, m := range c.Members {
-				<span class="inline-flex min-w-0 max-w-full items-center gap-1.5">
-					<span class="text-muted-foreground" aria-hidden="true">←</span>
-					if m.Number == c.Current {
-						<span aria-current="page" class={ BadgeClass(BadgeOutline) }><span class="font-mono">#{ strconv.Itoa(m.Number) }</span> This pull request</span>
-					} else {
-						<a href={ pullPath(c.RepoPath, m.Number) } { withClass(templ.Attributes{"class": "min-w-0 shrink hover:underline"}, BadgeClass(stackMemberVariant(m)))... }>
-							<span class="font-mono">#{ strconv.Itoa(m.Number) }</span>
-							<span class="truncate max-w-[16rem]">{ m.Title }</span>
-							if m.Draft {
-								<span class="shrink-0">· draft</span>
-							}
-						</a>
-					}
-				</span>
-			}
-		</nav>
-	}
-}
-
 // StackPlace is a list row's place in its Stack; the zero value draws nothing.
 type StackPlace struct {
 	Position int
@@ -142,11 +120,4 @@ templ stackChip(p StackPlace, href templ.SafeURL) {
 			{ fmt.Sprintf("%d/%d", p.Position, len(p.Numbers)) }
 		</a>
 	}
-}
-
-func stackMemberVariant(m StackChainMember) BadgeVariant {
-	if m.Draft {
-		return BadgeNeutral
-	}
-	return BadgeSuccess
 }
