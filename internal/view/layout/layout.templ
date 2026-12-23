@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
@@ -82,10 +83,18 @@ templ Base(base view.BasePage, title string) {
 									<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
 								}
 								@components.DropdownMenuContent(components.DropdownAlignStart) {
+									if hasNoRoleWith(base, workspaceName) {
+										@components.DropdownMenuLink("/"+workspaceName, templ.Attributes{"class": "whitespace-nowrap"}) {
+											@workspaceChip(workspaceName, "")
+											<span class="flex-1 truncate max-w-64">{ workspaceName }</span>
+											<span class="text-xs text-muted-foreground">Viewing</span>
+										}
+										@components.DropdownMenuSeparator()
+									}
 									@components.DropdownMenuLabel() {
 										{ "Account / orgs" }
 									}
-									@components.DropdownMenuLink("/"+base.CurrentUser.Username, templ.Attributes{"class": "whitespace-nowrap"}) {
+									@components.DropdownMenuLink("/", templ.Attributes{"class": "whitespace-nowrap"}) {
 										@workspaceChip(base.CurrentUser.Username, base.AvatarKey)
 										<span class="flex-1 truncate max-w-64">{ base.CurrentUser.Username }</span>
 										<span class="text-xs text-muted-foreground">Personal</span>
@@ -657,6 +666,12 @@ func workspaceContextName(base view.BasePage) string {
 		return base.CurrentUser.Username
 	}
 	return ""
+}
+
+func hasNoRoleWith(base view.BasePage, owner string) bool {
+	return owner != base.CurrentUser.Username && !slices.ContainsFunc(base.UserOrgs, func(e view.OrgEntry) bool {
+		return e.Org.Name == owner
+	})
 }
 
 func firstInitial(name string) string {

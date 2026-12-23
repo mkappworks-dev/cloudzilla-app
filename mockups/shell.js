@@ -10,10 +10,11 @@
  *                                                          user stays mkappworks
  *   data-admin-mode (or ?admin_mode=1 in the URL)          the "Acting as instance admin" banner under the header
  *   <div id="cz-footer"></div>                             optional; renders the layout footer
+ *   ?outsider=ada in the URL                               a page of an owner the signed-in user has no role with
  *   ?nojs=1 in the URL                                     the page as it renders without scripts: .js-only controls
  *                                                          hide and the <noscript> stand-ins show
  *
- * All markup is a fixed build-time template; nothing here takes runtime or user input. */
+ * The markup is a fixed template. The owner can come from the URL, so it is stripped to name characters. */
 (function () {
   // An instance serves no docs of its own, so layout.templ links to the upstream repo; so do the mocks.
   var REPO_URL = 'https://github.com/mkappworks-dev/cloudzilla-app/';
@@ -101,10 +102,12 @@
   var exploreTab = ds.exploreTab || '';
   var orgTab = ds.orgTab || '';
   var me = 'mkappworks';
-  var owner = ds.owner || me;
+  var owner = (new URLSearchParams(location.search).get('outsider') || ds.owner || me).replace(/[^\w-]/g, '');
   var repo = ds.repo || 'cloudzilla';
   var ORGS = { 'acme-corp': 1, 'stitch-labs': 1 };
-  var ownerPage = ORGS[owner] ? 'org_profile.html' : 'profile.html';
+  var MEMBER_ORGS = ['acme-corp', 'stitch-labs', 'northwind', 'globex', 'initech', 'umbrella-labs', 'hooli', 'pied-piper', 'wayne-ent'];
+  var viewing = owner !== me && MEMBER_ORGS.indexOf(owner) < 0;
+  var ownerPage = ORGS[owner] ? 'org_profile.html' : viewing ? 'profile.html?state=other' : 'profile.html';
 
   // Mirrors switcherLimit in layout.templ: past it the list gets a filter field and the rest render hidden.
   var SWITCHER_LIMIT = 8;
@@ -132,10 +135,11 @@
       chip(owner.charAt(0).toUpperCase()) + '<span class="sr-only">Switch account or organization, current: </span><span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
       'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium',
       '', 'start',
+      (viewing ? link(ownerPage, chip(owner.charAt(0).toUpperCase()) + '<span class="flex-1 truncate max-w-64">' + owner +
+        '</span><span class="text-xs text-muted-foreground">Viewing</span>') + DIVIDER : '') +
       label('Account / orgs') +
-      switcher('organizations', 'Find an organization…', [[me, 'Personal', 'profile.html']].concat(
-        ['acme-corp', 'stitch-labs', 'northwind', 'globex', 'initech', 'umbrella-labs', 'hooli', 'pied-piper', 'wayne-ent']
-          .map(function (o, i) { return [o, i === 1 ? 'Owner' : 'Member', 'org_profile.html']; })
+      switcher('organizations', 'Find an organization…', [[me, 'Personal', 'home.html']].concat(
+        MEMBER_ORGS.map(function (o, i) { return [o, i === 1 ? 'Owner' : 'Member', 'org_profile.html']; })
       ).map(function (o) {
         return [o[2], chip(o[0].charAt(0).toUpperCase()) + '<span class="flex-1 truncate max-w-64">' + o[0] + '</span>' +
           '<span class="text-xs text-muted-foreground">' + o[1] + '</span>', o[0]];
@@ -155,7 +159,7 @@
       switcher('repositories', 'Find a repository…', ['cloudzilla', 'benchlabs-site', 'go-service-starter', 'cloudzilla-runner',
         'cloudzilla-docs', 'dotfiles', 'storage-bench', 'go-git-fork', 'ldap-test', 'infra', 'website', 'cz-cli']
         .map(function (r) { return ['repo.html', '<span class="truncate max-w-64">' + r + '</span>', r]; }),
-        ownerPage + '?tab=repositories', 'All repositories', true)) +
+        ownerPage + (viewing ? '&' : '?') + 'tab=repositories', 'All repositories', true)) +
       '<span class="hidden sm:inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs ' +
       // Mock only: ?repo=private shows the header of a private repository.
       (new URLSearchParams(location.search).get('repo') === 'private'

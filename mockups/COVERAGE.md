@@ -333,6 +333,8 @@ Some controls and forms have no behaviour. In particular:
   submission without feedback.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
 - **Mock-only state:** `?repo=private` on any repository page shows the header of a private repository.
+- **Mock-only state:** `repo.html?outsider=ada` shows the header on a repository whose owner the viewer has no role
+  with; the account menu then starts with a row for that owner. Only the header and the title name them.
 - **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
   HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
   account with no repositories.
