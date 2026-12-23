@@ -11,7 +11,7 @@
     { path: 'internal/store/token_store.go', kind: 'M', add: 6, del: 0 },
   ];
   files.forEach(function (f) { f.since = f.path in since; });
-  files.forEach(function (f, i) { f.conflict = f.conflict && !czCompare.old; f.id = sections[i].id; f.state = sections[i].dataset.viewState; });
+  files.forEach(function (f, i) { f.conflict = f.conflict && !czCompare.old && 'conflicts' in document.documentElement.dataset; f.id = sections[i].id; f.state = sections[i].dataset.viewState; });
   if (many) {
     var NAMES = ['access', 'branch', 'comment', 'commit', 'issue', 'label', 'org', 'package', 'project', 'pull', 'release', 'review', 'secret', 'team', 'user', 'webhook'];
     [['internal/handler', '_handler.go'], ['internal/model', '.go'], ['internal/service', '_service.go'], ['internal/service', '_service_test.go'], ['internal/store', '_store.go'], ['internal/view/pages', '_list.templ'], ['internal/view/fragments', '_row.templ'], ['cmd/server/frontend/static', '.js']].forEach(function (d, i) {

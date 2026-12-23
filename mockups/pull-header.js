@@ -58,11 +58,12 @@
   };
   var mount = document.querySelector('[data-pull-header]');
   if (!mount || mount.dataset.pullHeader === 'live') return;
-  var saved = mount.dataset.pullHeader !== 'fixed' && JSON.parse(sessionStorage.getItem(KEY));
-  draw(saved || {
-    members: mount.dataset.pullHeader === 'fixed'
-      ? [{ n: 340, title: 'Scopes table and model', word: 'Open', href: 'pr.html#pull=340' }, { n: 349, title: 'fix: retry webhook deliveries with backoff', word: 'Open', here: true }, { n: 350, title: 'Scope badges in token list', word: 'Draft', href: '#' }]
-      : [{ n: 340, title: 'Scopes table and model', word: 'Open', href: 'pr.html#pull=340' }, { n: 341, title: 'Add OAuth scopes to access tokens', word: 'Open', here: true }, { n: 342, title: 'Scope badges in token list', word: 'Draft', href: 'pr.html#pull=342' }],
-    blockers: [{ text: 'Conflicts with main', stop: true, href: 'pr.html#merge=conflicts' }, { text: 'ada-silva requested changes', stop: true, href: 'pr.html#merge=changes' }, { text: '1 of 2 approvals', href: 'pr.html#merge=needs' }],
-  });
+  var saved = JSON.parse(sessionStorage.getItem(KEY));
+  var many = /[#&]blocked=many/.test(location.hash);
+  var shown = saved && !many ? saved : {
+    members: [{ n: 340, title: 'Scopes table and model', word: 'Open', href: 'pr.html#pull=340' }, { n: 341, title: 'Add OAuth scopes to access tokens', word: 'Open', here: true }, { n: 342, title: 'Scope badges in token list', word: 'Draft', href: 'pr.html#pull=342' }],
+    blockers: many ? [{ text: 'Conflicts with main', stop: true, href: 'pr.html#merge=conflicts' }, { text: 'ada-silva requested changes', stop: true, href: 'pr.html#merge=changes' }, { text: '1 of 2 approvals', href: 'pr.html#merge=needs' }] : [],
+  };
+  draw(shown);
+  document.documentElement.toggleAttribute('data-conflicts', shown.blockers.some(function (b) { return b.text === 'Conflicts with main'; }));
 })();
