@@ -161,6 +161,33 @@ func (s *CommentStore) ListConversationsByPull(ctx context.Context, pullID int64
 	return s.list(ctx, `WHERE c.pull_id = $1 ORDER BY c.created_at ASC, c.id`, pullID)
 }
 
+// CountConversations leaves out threads that hold only pending comments, whoever wrote them.
+func (s *CommentStore) CountConversations(ctx context.Context, pullID int64) (model.ConversationCounts, error) {
+	var c model.ConversationCounts
+	var last sql.NullTime
+	err := s.db.QueryRowContext(ctx, `
+		WITH general AS (
+			SELECT COUNT(*) FILTER (WHERE parent_id IS NULL) AS total,
+				COUNT(*) FILTER (WHERE parent_id IS NULL AND resolved_at IS NULL) AS unresolved,
+				MAX(created_at) FILTER (WHERE deleted_at IS NULL) AS last
+			FROM comments WHERE pull_id = $1
+		), code AS (
+			SELECT COUNT(DISTINCT t.id) AS total,
+				COUNT(DISTINCT t.id) FILTER (WHERE t.resolved_at IS NULL) AS unresolved,
+				MAX(c.created_at) AS last
+			FROM pull_review_threads t
+			JOIN pull_line_comments c ON c.thread_id = t.id AND c.pending_review_id IS NULL
+			WHERE t.pull_id = $1
+		)
+		SELECT general.total + code.total, general.unresolved + code.unresolved, code.unresolved, GREATEST(general.last, code.last)
+		FROM general, code`, pullID).Scan(&c.Total, &c.Unresolved, &c.UnresolvedOnCode, &last)
+	if err != nil {
+		return c, fmt.Errorf("count conversations: %w", err)
+	}
+	c.LastCommentAt = last.Time
+	return c, nil
+}
+
 func (s *CommentStore) ListConversation(ctx context.Context, id int64) ([]model.Comment, error) {
 	return s.list(ctx, `JOIN (SELECT COALESCE(parent_id, id) AS id FROM comments WHERE id = $1) first
 		ON first.id IN (c.id, c.parent_id) ORDER BY c.created_at ASC, c.id`, id)

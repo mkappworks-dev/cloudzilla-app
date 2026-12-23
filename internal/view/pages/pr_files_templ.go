@@ -61,7 +61,7 @@ func PullFiles(data view.PullFilesData) templ.Component {
 				AuthorUsername: data.AuthorUsername,
 				Active:         "files",
 				CanWrite:       data.CanWrite,
-				ConvCount:      data.ConvCount,
+				ConvCount:      data.ConversationCounts.Total,
 				CommitsCount:   data.CommitsCount,
 				ChecksTotal:    data.ChecksTotal,
 				ChecksPassed:   data.ChecksPassed,

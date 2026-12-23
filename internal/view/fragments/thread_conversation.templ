@@ -1,0 +1,209 @@
+package fragments
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+// onConversationTab has a thread endpoint answer with the card of the Conversation tab, not the row of the Files tab.
+const onConversationTab = "?view=conversation"
+
+templ ThreadConversation(t view.ThreadConversation) {
+	{{ id := strconv.FormatInt(t.ID, 10) }}
+	{{ first := t.Comments[0] }}
+	@conversationCard(conversationCardData{
+		ID:         view.ThreadDOMID(t.ID),
+		Label:      "Conversation on " + t.Path + ":" + t.Lines(),
+		Title:      threadTitle(t),
+		Code:       true,
+		StartedAt:  first.CreatedAt,
+		LastAt:     t.Comments[len(t.Comments)-1].CreatedAt,
+		Replies:    len(t.Comments) - 1,
+		Author:     first.AuthorName,
+		Excerpt:    lineExcerpt(first),
+		Resolved:   t.Resolved(),
+		ResolvedBy: t.ResolvedByName,
+		Tags:       threadTags(t),
+		FilesURL:   threadFilesURL(t),
+		State:      t.ConversationCardState,
+	}) {
+		if len(t.Snippet) > 0 {
+			<div class="mx-4 overflow-x-auto rounded-md border border-border bg-card py-1.5" tabindex="0" role="region" aria-label={ "Code at " + t.Path + ":" + t.Lines() }>
+				<table class="w-full border-collapse font-mono text-xs">
+					<tbody>
+						for _, l := range t.Snippet {
+							{{ commented := l.Num >= t.FirstLine() }}
+							<tr class={ templ.KV("bg-blue-500/10", commented) } data-commented?={ commented }>
+								<td class={ "w-12 min-w-12 select-none py-0.5 pr-3 text-right", templ.KV("text-foreground shadow-[inset_3px_0_var(--color-blue-500)]", commented), templ.KV("text-muted-foreground", !commented) }>{ strconv.Itoa(l.Num) }</td>
+								<td class="whitespace-pre py-0.5 pr-4">
+									if l.HTML != "" {
+										@templ.Raw(string(l.HTML))
+									} else {
+										{ l.Text }
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+		<ul aria-label="Comments" class={ conversationComments }>
+			for i := range t.Comments {
+				@threadComment(t, i)
+			}
+		</ul>
+		@conversationFooter(conversationFooterData{
+			ConversationViewer: t.ConversationViewer,
+			CardID:             view.ThreadDOMID(t.ID),
+			ReplyID:            lineReplyID(t.ID),
+			CanReply:           t.MayReply(),
+			CanResolve:         t.MayResolve(),
+			Resolved:           t.Resolved(),
+			ResolveURL:         t.APIBase() + "/review_threads/" + id + "/" + resolveVerb(t.Resolved()) + onConversationTab,
+			Post:               templ.Attributes{"hx-post": t.APIBase() + "/line_comments" + onConversationTab},
+			Fields:             hiddenField("thread_id", id),
+		})
+	}
+}
+
+templ threadTitle(t view.ThreadConversation) {
+	<span class="text-[12.5px]">
+		@components.PathLine(t.Path, t.Lines())
+	</span>
+}
+
+templ threadTags(t view.ThreadConversation) {
+	if t.Comments[0].IsSuggestion {
+		<span class="group-open/thread:hidden shrink-0 inline-flex items-center h-[22px] px-2 rounded-full border border-border text-xs text-muted-foreground">Suggested change</span>
+	}
+	if t.OutdatedAt != nil {
+		@components.Badge(components.BadgeNeutral) {
+			Outdated
+		}
+	}
+}
+
+func threadFilesURL(t view.ThreadConversation) string {
+	return "/" + t.Owner + "/" + t.RepoName + "/pulls/" + strconv.Itoa(t.PullNumber) + "/files#" + view.ThreadDOMID(t.ID)
+}
+
+func lineExcerpt(c view.RenderedLineComment) string {
+	if words := view.OpeningWords(service.WithoutSuggestion(c.Body)); words != "" || !c.IsSuggestion {
+		return words
+	}
+	return "Suggested change"
+}
+
+templ threadComment(t view.ThreadConversation, i int) {
+	{{ c := t.Comments[i] }}
+	{{ id := strconv.FormatInt(c.ID, 10) }}
+	<li x-data="{ editing: false }" class={ conversationRow }>
+		<span class="mt-0.5 flex shrink-0">
+			@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
+		</span>
+		<div class="min-w-0 flex-1">
+			@commentByline(c.AuthorName, c.CreatedAt)
+			if t.Wrote(c.AuthorID) {
+				<form
+					x-show="editing"
+					x-cloak
+					hx-patch={ t.APIBase() + "/line_comments/" + id + onConversationTab }
+					hx-target={ "#" + view.ThreadDOMID(t.ID) }
+					hx-swap="outerHTML"
+					x-on:md-draft-restored="editing = true"
+					class="mt-2"
+				>
+					@editCommentBox("lc-edit-"+id, t.Username, c.Body)
+				</form>
+			}
+			<div x-show="!editing">
+				if c.BodyHTML != "" {
+					<div class={ conversationProse }>
+						@templ.Raw(c.BodyHTML)
+					</div>
+				}
+				if c.IsSuggestion {
+					@threadSuggestion(t, c)
+				}
+			</div>
+		</div>
+		@commentActions(threadCardActions(t, i))
+	</li>
+}
+
+templ threadSuggestion(t view.ThreadConversation, c view.RenderedLineComment) {
+	<div class="mt-2 overflow-hidden rounded-md border border-border bg-card">
+		<p class="flex flex-wrap items-center gap-2 px-3 pt-2 text-xs text-muted-foreground">
+			Suggested change
+			if c.AppliedAt != nil {
+				@suggestionApplied()
+			}
+		</p>
+		<table class="my-1.5 w-full border-collapse font-mono text-xs">
+			<tbody>
+				if c.HasOriginal {
+					for i, l := range strings.Split(c.Original, "\n") {
+						@suggestionLine("del", c.FirstLine()+i, l)
+					}
+				}
+				for i, l := range strings.Split(c.SuggestionBody, "\n") {
+					@suggestionLine("add", c.FirstLine()+i, l)
+				}
+			</tbody>
+		</table>
+		if c.AppliedAt != nil {
+			<p class="px-3 pb-2.5 text-xs text-muted-foreground">
+				<span class="text-foreground">{ c.AppliedBy }</span> applied this in
+				<a href={ templ.SafeURL("/" + t.Owner + "/" + t.RepoName + "/commit/" + c.AppliedSHA) } class="font-mono text-foreground hover:underline">{ shortSHA(c.AppliedSHA) }</a>
+				· { timefmt.Date(*c.AppliedAt) }
+			</p>
+		} else if t.CanWrite && t.PullOpen && c.DiffSide == "right" && t.OutdatedAt == nil {
+			<p class="js-only px-3 pb-2.5">
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type":                 "button",
+					"hx-post":              t.APIBase() + "/line_comments/" + strconv.FormatInt(c.ID, 10) + "/apply",
+					"hx-swap":              "none",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestion applied'}));location.reload();}"),
+				}) {
+					Apply suggestion
+				}
+			</p>
+		}
+	</div>
+}
+
+templ suggestionLine(kind string, n int, text string) {
+	<tr class={ "bg-diff-" + kind }>
+		<td class="w-10 select-none py-0.5 pr-2 text-right text-muted-foreground">{ strconv.Itoa(n) }</td>
+		<td class={ "diff-code whitespace-pre-wrap wrap-anywhere py-0.5 pr-4", templ.KV("text-destructive", kind == "del"), templ.KV("text-success", kind == "add") }>
+			@components.DiffCode(kind, text, "")
+		</td>
+	</tr>
+}
+
+func threadCardActions(t view.ThreadConversation, i int) commentActionsData {
+	c := t.Comments[i]
+	id := strconv.FormatInt(c.ID, 10)
+	a := commentActionsData{Link: "#" + view.ThreadDOMID(t.ID)}
+	if t.MayReply() {
+		a.ReplyID, a.Quote = lineReplyID(t.ID), service.WithoutSuggestion(c.Body)
+	}
+	if t.Wrote(c.AuthorID) {
+		a.EditID = "lc-edit-" + id
+	}
+	if t.CanDelete(c.AuthorID) {
+		a.Delete = templ.Attributes{
+			"hx-delete":  t.APIBase() + "/line_comments/" + id + onConversationTab,
+			"hx-target":  "#" + view.ThreadDOMID(t.ID),
+			"hx-swap":    "outerHTML",
+			"hx-confirm": view.DeleteCommentNote(c.AuthorName, t.Path+":"+t.Lines(), i == 0, len(t.Comments)-1),
+		}
+	}
+	return a
+}

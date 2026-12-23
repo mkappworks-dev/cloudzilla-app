@@ -73,45 +73,58 @@ func TestCountUnresolved_SkipsResolvedAndPendingOnlyThreads(t *testing.T) {
 	}
 }
 
-func TestUnresolvedThreads(t *testing.T) {
-	r1, pending := int64(1), int64(9)
+func TestThreadConversations(t *testing.T) {
+	pending := int64(9)
 	now := time.Now()
 	threads := []model.PullReviewThread{
 		{ID: 10, Path: "a.go", Line: 3, StartedByID: 7},
 		{ID: 11, Path: "b.go", Line: 4, StartedByID: 7, ResolvedAt: &now},
 		{ID: 12, Path: "c.go", Line: 5, StartedByID: 8},
-		{ID: 13, Path: "d.go", Line: 6, StartedByID: 8, OutdatedAt: &now},
+		{ID: 13, Path: "d.go", Line: 6, StartedByID: 8},
 	}
 	comments := []model.PullLineComment{
-		{ThreadID: 10, AuthorName: "ada", Body: "first", ReviewID: &r1},
-		{ThreadID: 10, AuthorName: "bo", Body: "reply"},
-		{ThreadID: 10, AuthorName: "cy", Body: "pending reply", PendingReviewID: &pending},
-		{ThreadID: 11, AuthorName: "ada", Body: "resolved"},
-		{ThreadID: 12, AuthorName: "cy", Body: "only pending", PendingReviewID: &pending},
-		{ThreadID: 13, AuthorName: "dee", Body: "outdated"},
+		{ThreadID: 10, Body: "first"},
+		{ThreadID: 10, Body: "pending reply", PendingReviewID: &pending},
+		{ThreadID: 10, Body: "reply"},
+		{ThreadID: 11, Body: "resolved"},
+		{ThreadID: 12, Body: "only pending", PendingReviewID: &pending},
+		{ThreadID: 13, Body: "another"},
+	}
+	list := func(who ThreadResolvers) []ThreadConversation {
+		return ThreadConversations(threads, comments, plainViews, ConversationViewer{ThreadResolvers: who})
 	}
 
-	got := UnresolvedThreads(threads, comments, plainViews, ThreadResolvers{ViewerID: 7, PullAuthorID: 99})
-	if len(got) != 2 || got[0].ID != 10 || got[1].ID != 13 {
-		t.Fatalf("got %+v, want threads 10 and 13: resolved and pending-only threads are not listed", got)
+	got := list(ThreadResolvers{ViewerID: 7, PullAuthorID: 99})
+	if len(got) != 3 || got[0].ID != 10 || got[1].ID != 11 || got[2].ID != 13 {
+		t.Fatalf("got %+v, want threads 10, 11 and 13: one with only pending comments is not listed", got)
 	}
-	if a := got[0]; a.Author != "ada" || a.Replies != 1 || a.Excerpt != "first" || a.Path != "a.go" || a.Lines != "3" || !a.CanResolve {
-		t.Errorf("thread 10 = %+v; its starter may resolve it and pending replies don't count", a)
+	if cs := got[0].Comments; len(cs) != 2 || cs[0].Body != "first" || cs[1].Body != "reply" {
+		t.Errorf("thread 10 = %+v, want its two published comments", cs)
 	}
-	if b := got[1]; !b.Outdated || b.CanResolve {
-		t.Errorf("thread 13 = %+v; outdated, and the viewer is neither its starter, the author nor a writer", b)
+	if c := (ConversationList{Code: got}).Counts(); c.Total != 3 || c.Unresolved != 2 || c.UnresolvedOnCode != 2 {
+		t.Errorf("counts = %+v", c)
 	}
-
-	for name, r := range map[string]ThreadResolvers{
-		"pull author": {ViewerID: 99, PullAuthorID: 99},
-		"writer":      {ViewerID: 5, PullAuthorID: 99, CanWrite: true},
+	for name, tc := range map[string]struct {
+		who  ThreadResolvers
+		want [2]bool
+	}{
+		"its starter":     {ThreadResolvers{ViewerID: 7, PullAuthorID: 99}, [2]bool{true, false}},
+		"the pull author": {ThreadResolvers{ViewerID: 99, PullAuthorID: 99}, [2]bool{true, true}},
+		"a writer":        {ThreadResolvers{ViewerID: 5, PullAuthorID: 99, CanWrite: true}, [2]bool{true, true}},
+		"signed out":      {ThreadResolvers{}, [2]bool{}},
 	} {
-		if got := UnresolvedThreads(threads, comments, plainViews, r); !got[1].CanResolve {
-			t.Errorf("%s can't resolve thread 13", name)
+		if l := list(tc.who); l[0].MayResolve() != tc.want[0] || l[2].MayResolve() != tc.want[1] {
+			t.Errorf("%s may resolve 10, 13 = %v, %v; want %v", name, l[0].MayResolve(), l[2].MayResolve(), tc.want)
 		}
 	}
-	if got := UnresolvedThreads(threads, comments, plainViews, ThreadResolvers{}); got[0].CanResolve || got[1].CanResolve {
-		t.Error("an anonymous viewer can resolve a thread")
+}
+
+func TestOpeningWords(t *testing.T) {
+	if got := OpeningWords("## Plan\n\nRun `make` **now**"); got != "Plan Run make now" {
+		t.Errorf("got %q", got)
+	}
+	if got := []rune(OpeningWords(strings.Repeat("é", 500))); len(got) != openingRunes+1 || got[openingRunes] != '…' {
+		t.Errorf("%d runes, want %d and an ellipsis", len(got), openingRunes)
 	}
 }
 

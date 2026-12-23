@@ -233,10 +233,10 @@ fire as for any web commit. Only the default branch is synced.
 ## The PR page's merge box
 
 The PR page is two tabs. **Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then one row that
-counts the comments and reviews and holds View conversation and Review changes, then the merge box. **Conversation**
-(`/pulls/{n}/conversation`) holds the unresolved conversations, then Activity: the comment box and the timeline, newest
-first, with a filter and an order menu that run in the browser. Links to a comment point at Conversation; Overview
-forwards an old `#comment-N` link with a script, since a fragment never reaches the server. `pagePull` serves both.
+counts the conversations and holds View conversation and Review changes, then the merge box. **Conversation**
+(`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab), the comment box and Activity. Links to a
+comment point at Conversation; Overview forwards an old `#comment-N` link with a script, since a fragment never reaches
+the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
@@ -475,16 +475,6 @@ thread renders as one line naming the resolver, with Show to expand it.
 The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
 merging.
 
-The Conversation tab of an open pull request starts with "Unresolved conversations" (`#unresolved-threads`): every open
-thread holding a published comment the viewer can see, oldest first, as a card with its `path:line`, an Outdated pill
-where it applies, the commented line under up to three lines of context, and every comment, with Applied on a suggestion
-already committed. Up to three cards start open; with more, all start folded to an excerpt of the first comment. **View
-in files** links to `#thread-<id>` on the Files tab, a signed-in viewer can reply, and one who may resolve the thread
-(starter, author, writer) gets **Resolve**; both post the thread endpoints and reload. `CodeService.ThreadSnippets`
-reads the code from the thread's `anchor_blob`, so an Outdated thread shows the line it was written about.
-`view.UnresolvedThreads` builds the list from the same threads and comments as each review's thread list, so both follow
-the Files tab's visibility. Merged and closed pull requests don't show the section.
-
 Opening `#thread-<id>` on the Files tab expands the thread and shows its path and line at the top of the card, because
 the scroll can carry the file header off screen. Paths wrap between segments (`components.PathLine`) and are never cut.
 
@@ -502,6 +492,22 @@ file no longer in the diff renders above the first file. All can still be replie
 suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is not the head's
 current blob for the path; reloading the Files tab re-anchors it.
 
+### The Conversation tab
+
+It lists every conversation, in any pull request state, under Unresolved or Resolved: general comments and review
+summaries first, then review threads. A thread that holds only pending comments is left out, for its author too, and so
+are pending replies. Each is a `<details>` (`fragments.Conversation`, `fragments.ThreadConversation`) that starts
+folded, so the page reads without JavaScript. `static/conversations.js` opens the card a `#comment-<id>` or
+`#thread-<id>` link names, sorts both groups, and after every swap files the card under its group and updates the
+counts. A comment on code shows the commented line under up to three lines of context: `CodeService.ThreadSnippets`
+reads it from the thread's `anchor_blob`, so an Outdated thread shows the line it was written about.
+
+Every action answers with the card. The thread endpoints also serve the Files tab, so a card adds `?view=conversation`
+to get itself and not a row of the diff. "Reopened" shows on the card that was just unresolved and is not stored.
+
+The tab's count is the number of conversations, resolved ones included. `CommentStore.CountConversations` counts them in
+one query for the other tabs, and must agree with `view.ConversationList.Counts`.
+
 ### Comments and their replies
 
 A comment that isn't on code is a `comments` row, and a reply is a row whose `parent_id` names the first comment.
@@ -514,8 +520,7 @@ Deleting a comment that has replies keeps its row with an empty `body` and `dele
 reactions, so the page can show "This comment was deleted." above them. Deleting any other comment removes the row, and
 deleting the last reply under a deleted comment removes both. A deleted comment answers `404` to an edit or a second
 delete, but its conversation still takes replies. Only `CommentStore.ListConversationsByPull` and `ListConversation`
-return deleted rows; the list counts, `sort:comments`, the Conversation count, the participants and the export skip
-them.
+return deleted rows; the list counts, `sort:comments`, the participants and the export skip them.
 
 ### Resolving a general comment
 
@@ -537,10 +542,9 @@ need exactly that: the verdict that stands. A summary has to outlive it, because
 without a summary adds no comment.
 
 The Conversation tab reads summaries from `comments` only. A comment is the summary a review stands on while its
-`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Such a review is shown and counted through its
-summary, any other as a line with the verdict, so none counts twice. Being comments, summaries also count in the pull
-request list and `sort:comments`. The export writes a standing summary with the review and an overwritten one with the
-comments.
+`created_at` equals the review's `submitted_at` (`Comment.SummaryOf`). Activity has a line for every standing review,
+with or without one. Being comments, summaries also count in the pull request list and `sort:comments`. The export
+writes a standing summary with the review and an overwritten one with the comments.
 
 A summary takes replies and its author can edit it, which also updates `pull_reviews.body` when it is the standing one.
 Deleting it answers `422`. Submitting sends the review's notification and webhook and no comment ones. Mentions count

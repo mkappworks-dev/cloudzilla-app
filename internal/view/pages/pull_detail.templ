@@ -34,7 +34,7 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 		AuthorUsername: data.AuthorUsername,
 		Active:         active,
 		CanWrite:       data.CanWrite,
-		ConvCount:      data.ConvCount,
+		ConvCount:      data.ConversationCounts.Total,
 		CommitsCount:   data.CommitsCount,
 		ChecksTotal:    data.ChecksTotal,
 		ChecksPassed:   data.ChecksPassed,
@@ -54,7 +54,7 @@ templ pullDetailBody(data view.PullDetailData) {
 	{{ conversationURL := pullConversationURL(data) }}
 	// Comments used to be on this page, and a fragment never reaches the server, so an old link is forwarded here.
 	<script data-conversation={ conversationURL }>
-		if (/^#comment-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);
+		if (/^#(comment|thread)-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);
 	</script>
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
@@ -232,13 +232,13 @@ templ reviewSummary(data view.PullDetailData, conversationURL string) {
 	<section aria-label="Reviews and comments" class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-md border border-border bg-card px-4 py-3 text-[13px]">
 		<div class="min-w-0 flex-1 basis-64">
 			<p>
-				if data.ConvCount == 0 {
-					<span class="text-muted-foreground">No comments or reviews yet</span>
+				if n := data.ConversationCounts; n.Total == 0 {
+					<span class="text-muted-foreground">No conversations yet</span>
 				} else {
-					<span class="font-medium">{ components.Count(data.ConvCount, "comment or review", "comments and reviews") }</span>
-				}
-				if data.Pull.State == model.PRStateOpen && data.Mergeability.UnresolvedThreads > 0 {
-					<span class="text-warning">{ " · " + strconv.Itoa(data.Mergeability.UnresolvedThreads) + " unresolved" }</span>
+					<span class="font-medium">{ components.Count(n.Total, "conversation", "conversations") }</span>
+					if n.Unresolved > 0 {
+						<span class="text-warning">{ " · " + strconv.Itoa(n.Unresolved) + " unresolved" }</span>
+					}
 				}
 				if name, at := lastComment(data); name != "" {
 					<span class="max-sm:block text-muted-foreground"><span class="max-sm:hidden">{ " · " }</span>last from { name }, <time datetime={ timefmt.ISO(at) }>{ timefmt.Date(at) }</time></span>
@@ -335,11 +335,10 @@ func reviewerRequested(reviews []model.PullReview, username string) bool {
 	return false
 }
 
-// reviewTimelineEntry is a review without a summary; one with a summary is a conversation.
 templ reviewTimelineEntry(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
 	@components.TimelineItem() {
 		@fragments.ReviewTimelineIcon(rev.State)
-		<div class="flex-1 min-w-0" data-activity-comment?={ len(threads) > 0 }>
+		<div class="flex-1 min-w-0">
 			<p class="text-sm flex items-center gap-1.5 flex-wrap">
 				<a href={ templ.SafeURL("/" + rev.AuthorName) } class="font-medium text-foreground hover:text-primary">{ rev.AuthorName }</a>
 				@fragments.ReviewStateBadge(rev.State)
@@ -610,32 +609,19 @@ func pullEventVerb(t string) string {
 	}
 }
 
-// One field besides When is set, except that a conversation started by the summary of a review that still stands carries
-// that review.
+// One field besides When is set.
 type prTimelineEvent struct {
-	When         time.Time
-	Conversation *view.PullConversation
-	Review       *model.PullReview
-	Event        *model.PullEvent
+	When   time.Time
+	Review *model.PullReview
+	Event  *model.PullEvent
 }
 
-func prTimelineEvents(conversations []view.PullConversation, reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
-	events := make([]prTimelineEvent, 0, len(conversations)+len(reviews)+len(pullEvents))
-	summarized := map[int64]bool{}
-	for i := range conversations {
-		c := &conversations[i]
-		ev := prTimelineEvent{When: c.First.CreatedAt, Conversation: c}
-		if r := slices.IndexFunc(reviews, c.First.SummaryOf); r >= 0 {
-			ev.Review = &reviews[r]
-			summarized[ev.Review.ID] = true
-		}
-		events = append(events, ev)
-	}
+func prTimelineEvents(reviews []model.PullReview, pullEvents []model.PullEvent) []prTimelineEvent {
+	events := make([]prTimelineEvent, 0, len(reviews)+len(pullEvents))
 	for i := range reviews {
-		if reviews[i].State == model.PRReviewRequested || summarized[reviews[i].ID] {
-			continue
+		if reviews[i].State != model.PRReviewRequested {
+			events = append(events, prTimelineEvent{When: reviews[i].Date(), Review: &reviews[i]})
 		}
-		events = append(events, prTimelineEvent{When: reviews[i].Date(), Review: &reviews[i]})
 	}
 	for i := range pullEvents {
 		events = append(events, prTimelineEvent{When: pullEvents[i].CreatedAt, Event: &pullEvents[i]})

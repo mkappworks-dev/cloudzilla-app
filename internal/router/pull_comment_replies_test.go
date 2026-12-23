@@ -79,7 +79,7 @@ func TestPullCommentReplies_HTMXReturnsTheConversation(t *testing.T) {
 	rr := e.do(t, metaReq{method: "POST", target: e.path("/pulls/%d/comments", n), token: e.writer.token, htmx: true,
 		form: url.Values{"body": {"a **reply**"}, "parent_id": {fmt.Sprint(first)}}})
 	wantStatus(t, rr, http.StatusOK)
-	bodyHas(t, rr, fmt.Sprintf(`<article id="conversation-%d"`, first))
+	bodyHas(t, rr, fmt.Sprintf(`<li id="conversation-%d"`, first))
 	bodyHas(t, rr, "the first comment")
 	bodyHas(t, rr, "<strong>reply</strong>")
 	if !strings.Contains(rr.Header().Get("HX-Trigger"), "Reply posted") {
@@ -90,7 +90,7 @@ func TestPullCommentReplies_HTMXReturnsTheConversation(t *testing.T) {
 	rr = e.do(t, metaReq{method: "PATCH", target: e.path("/pulls/%d/comments/%d", n, mine), token: e.writer.token, htmx: true,
 		form: url.Values{"body": {"an _edited_ reply"}}})
 	wantStatus(t, rr, http.StatusOK)
-	bodyHas(t, rr, fmt.Sprintf(`<article id="conversation-%d"`, first))
+	bodyHas(t, rr, fmt.Sprintf(`<li id="conversation-%d"`, first))
 	bodyHas(t, rr, "<em>edited</em>")
 
 	rr = e.do(t, metaReq{method: "POST", target: e.path("/pulls/%d/comments", n), token: e.writer.token,
@@ -207,7 +207,7 @@ func TestPullCommentReplies_DeletingTheLastCommentRemovesTheConversation(t *test
 	}
 	gone := func(rr *httptest.ResponseRecorder, first int64) {
 		t.Helper()
-		if got := rr.Header().Get("HX-Retarget"); got != fmt.Sprintf("#conversation-%d-item", first) || rr.Header().Get("HX-Reswap") != "delete" {
+		if got := rr.Header().Get("HX-Retarget"); got != fmt.Sprintf("#conversation-%d", first) || rr.Header().Get("HX-Reswap") != "delete" {
 			t.Errorf("retarget = %q, reswap = %q", got, rr.Header().Get("HX-Reswap"))
 		}
 		if e.commentExists(t, first) {

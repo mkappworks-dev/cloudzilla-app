@@ -144,7 +144,11 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: !resolve, newSlot: threadID == 0, pendingChanged: comment.IsPending()})
+		message := "Reply posted"
+		if resolve {
+			message = movedToResolved
+		}
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{message: message, expanded: !resolve, newSlot: threadID == 0, pendingChanged: comment.IsPending()})
 		return
 	}
 	writeJSON(w, http.StatusCreated, comment)
@@ -249,6 +253,9 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 
 	if r.Header.Get("HX-Request") == "true" {
 		if threadDeleted {
+			if onConversationTab(r) {
+				toast(w, "success", commentDeleted)
+			}
 			if existing.IsPending() {
 				// htmx skips the row's own swap when the body holds only partials.
 				w.Header().Set("HX-Reswap", "delete")
@@ -258,7 +265,7 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		h.renderThread(w, r, repo, owner, repoName, number, existing.ThreadID, claims.UserID, threadRenderOpts{expanded: true, pendingChanged: existing.IsPending()})
+		h.renderThread(w, r, repo, owner, repoName, number, existing.ThreadID, claims.UserID, threadRenderOpts{message: commentDeleted, expanded: true, pendingChanged: existing.IsPending()})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -327,7 +334,7 @@ func (h *Handler) UpdateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true})
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{message: "Comment saved", expanded: true})
 		return
 	}
 	writeJSON(w, http.StatusOK, comment)
@@ -557,7 +564,15 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const commentDeleted = "Comment deleted"
+
+// onConversationTab reports whether the answer goes to a card of the Conversation tab rather than a row of the diff.
+func onConversationTab(r *http.Request) bool { return r.URL.Query().Get("view") == "conversation" }
+
 type threadRenderOpts struct {
+	// message and reopened show on the Conversation tab only.
+	message  string
+	reopened bool
 	expanded bool
 	newSlot  bool
 	// pendingChanged re-renders the review button and dialog, since both show the pending count.
@@ -581,6 +596,19 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 		if c.ThreadID == threadID {
 			inThread = append(inThread, c)
 		}
+	}
+	if onConversationTab(r) {
+		toast(w, "success", opts.message)
+		who := conversationViewer(r, repo, pr, h.Services.Repo.CanWrite(r.Context(), repo, userID))
+		cards := h.renderThreadConversations(r, repo, pr, []model.PullReviewThread{*thread}, inThread, who)
+		// Only the viewer's own pending comments may be left, which the tab doesn't list.
+		if len(cards) == 0 {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		cards[0].ConversationCardState = view.ConversationCardState{Open: opts.expanded, Reopened: opts.reopened}
+		h.render(w, h.withAvatars(r, lineCommentAuthors(inThread)...), fragments.ThreadConversation(cards[0]))
+		return
 	}
 	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
 		PullReviewThread: *thread,
@@ -673,7 +701,11 @@ func (h *Handler) setThreadResolved(w http.ResponseWriter, r *http.Request, reso
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderThread(w, r, repo, owner, repoName, number, id, claims.UserID, threadRenderOpts{expanded: !resolved})
+		message := movedToUnresolved
+		if resolved {
+			message = movedToResolved
+		}
+		h.renderThread(w, r, repo, owner, repoName, number, id, claims.UserID, threadRenderOpts{message: message, expanded: !resolved, reopened: !resolved})
 		return
 	}
 	updated, err := h.Services.PullLineComment.GetThread(r.Context(), id, claims.UserID)

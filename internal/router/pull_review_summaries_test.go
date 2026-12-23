@@ -37,15 +37,13 @@ func (e metaEnv) summaryID(t *testing.T, body string) int64 {
 
 func conversationHTML(t *testing.T, page string, id int64) string {
 	t.Helper()
-	start := strings.Index(page, fmt.Sprintf(`<li id="conversation-%d-item"`, id))
+	start := strings.Index(page, fmt.Sprintf(`<li id="conversation-%d"`, id))
 	if start < 0 {
 		t.Fatalf("the page has no conversation %d", id)
 	}
 	rest := page[start+1:]
-	if next := strings.Index(rest, `<li id="conversation-`); next >= 0 {
-		rest = rest[:next]
-	}
-	return rest
+	card, _, _ := strings.Cut(rest, "</details>")
+	return card
 }
 
 func TestReviewSummaries_ApprovingAfterRequestingChangesKeepsBoth(t *testing.T) {
@@ -60,20 +58,20 @@ func TestReviewSummaries_ApprovingAfterRequestingChangesKeepsBoth(t *testing.T) 
 	page := e.pagesBody(t, fmt.Sprintf("/pulls/%d/conversation", n), e.owner.token)
 	older, newer := conversationHTML(t, page, first), conversationHTML(t, page, second)
 	for what, ok := range map[string]bool{
-		"the first keeps its verdict":  strings.Contains(older, "Changes requested") && !strings.Contains(older, "Approved"),
-		"the first renders Markdown":   strings.Contains(older, "<strong>rename</strong>"),
-		"the first keeps its replies":  strings.Contains(older, "renamed"),
-		"the second has its verdict":   strings.Contains(newer, "Approved"),
-		"each summary is shown once":   strings.Count(page, ">Review summary<") == 2,
-		"no separate line repeats one": strings.Count(page, "good now") == 2,
+		"the first keeps its verdict": strings.Contains(older, "Changes requested") && !strings.Contains(older, "Approved"),
+		"the first renders Markdown":  strings.Contains(older, "<strong>rename</strong>"),
+		"the first keeps its replies": strings.Contains(older, "renamed"),
+		"the second has its verdict":  strings.Contains(newer, "Approved"),
+		"each summary is shown once":  strings.Count(page, ">Review summary<") == 2,
+		"its body is there once":      strings.Count(page, "<p>good now</p>") == 1,
 	} {
 		if !ok {
 			t.Errorf("not so: %s", what)
 		}
 	}
 	for _, tab := range []string{"/conversation", "/commits"} {
-		if got := tabCount(e.pagesBody(t, fmt.Sprintf("/pulls/%d%s", n, tab), e.owner.token), "Conversation"); got != "3" {
-			t.Errorf("%s: Conversation count = %q, want 3: two summaries and a reply", tab, got)
+		if got := tabCount(e.pagesBody(t, fmt.Sprintf("/pulls/%d%s", n, tab), e.owner.token), "Conversation"); got != "2" {
+			t.Errorf("%s: Conversation count = %q, want 2: a reply is not a conversation", tab, got)
 		}
 	}
 
@@ -95,8 +93,8 @@ func TestReviewSummaries_AReviewWithoutOneAddsNoComment(t *testing.T) {
 		t.Errorf("%d comments, want none", got)
 	}
 	page := e.pagesBody(t, fmt.Sprintf("/pulls/%d/conversation", n), e.owner.token)
-	if tabCount(page, "Conversation") != "1" || strings.Contains(page, ">Review summary<") {
-		t.Errorf("count = %q; want the verdict counted once, as a line", tabCount(page, "Conversation"))
+	if tabCount(page, "Conversation") != "0" || strings.Contains(page, ">Review summary<") {
+		t.Errorf("count = %q; want none: a verdict alone is no conversation", tabCount(page, "Conversation"))
 	}
 }
 
@@ -185,8 +183,11 @@ func TestReviewSummaries_ADismissedOneSaysWhoAndWhy(t *testing.T) {
 		form: url.Values{"reason": {"out of date"}}}), http.StatusNoContent)
 	page := e.pagesBody(t, fmt.Sprintf("/pulls/%d/conversation", n), e.owner.token)
 	got := conversationHTML(t, page, e.summaryID(t, "no"))
-	if !strings.Contains(got, "Changes requested") || !strings.Contains(got, "Dismissed by") || !strings.Contains(got, "out of date") {
-		t.Errorf("want the verdict with its dismissal in %.600s", got)
+	if !strings.Contains(got, "Changes requested") {
+		t.Errorf("want the verdict as it was given in %.600s", got)
+	}
+	if !strings.Contains(page, "Dismissed by") || !strings.Contains(page, "out of date") {
+		t.Error("the page doesn't say who dismissed it and why")
 	}
 	if got := tabCount(page, "Conversation"); got != "1" {
 		t.Errorf("Conversation count = %q, want 1", got)

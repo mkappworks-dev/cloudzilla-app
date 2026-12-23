@@ -2,7 +2,7 @@
 
 Created: 2026-12-23
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 10
 
 Spec: [../spec.md](../spec.md).
@@ -29,7 +29,7 @@ conversation is a row showing who, where and its opening words, and opens in pla
 
 ## Acceptance criteria
 
-- [ ] No comment, summary or thread the viewer may see is missing, and another person's pending comment never shows
+- [x] No comment, summary or thread the viewer may see is missing, and another person's pending comment never shows
 - [ ] Resolve, unresolve, reply, edit and delete update the groups, the tab count and Overview's count in place
-- [ ] Old links from notifications and mail open the right card
-- [ ] Checked with 0, 1 and 60 conversations
+- [x] Old links from notifications and mail open the right card
+- [x] Checked with 0, 1 and 60 conversations

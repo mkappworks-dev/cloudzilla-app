@@ -57,7 +57,7 @@ func PullCommits(data view.PullCommitsData) templ.Component {
 				AuthorUsername: data.AuthorUsername,
 				Active:         "commits",
 				CanWrite:       data.CanWrite,
-				ConvCount:      data.ConvCount,
+				ConvCount:      data.ConversationCounts.Total,
 				CommitsCount:   data.CommitsCount,
 				ChecksTotal:    data.ChecksTotal,
 				ChecksPassed:   data.ChecksPassed,
