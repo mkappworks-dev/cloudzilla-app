@@ -131,12 +131,12 @@ the feature get no rows.
 
 ## Sidebar control
 
-The issue, PR and discussion sidebars show a Notifications section to logged-in viewers (`fragments.ThreadSubscription`,
-built from `view.ThreadSubscriptionData`). It shows `ThreadSubscriptionService.Status`: a Subscribe or Unsubscribe
-button, a "Muted" pill and a reason line. The button calls `PUT .../{issues|pulls|discussions}/{number}/subscription`
-(`setThreadSubscription`), which calls `Set` and swaps the section in place. Subscribe writes `subscribed/manual`;
-Unsubscribe writes `muted`, even for a user who only watches the repo. The control never touches the repo watch, which
-is only changed from the repo page's Watch control.
+The issue, PR and discussion sidebars show a Notifications section, on a PR just its button, to logged-in viewers
+(`fragments.ThreadSubscription`, built from `view.ThreadSubscriptionData`). It shows `ThreadSubscriptionService.Status`:
+a Subscribe or Unsubscribe button, a "Muted" pill and a reason line. The button calls
+`PUT .../{issues|pulls|discussions}/{number}/subscription` (`setThreadSubscription`), which calls `Set` and swaps the
+section in place. Subscribe writes `subscribed/manual`; Unsubscribe writes `muted`, even for a user who only watches the
+repo. The control never touches the repo watch, which is only changed from the repo page's Watch control.
 
 ## Thread kind
 

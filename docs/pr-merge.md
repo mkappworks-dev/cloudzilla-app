@@ -232,11 +232,10 @@ fire as for any web commit. Only the default branch is synced.
 
 ## The PR page's merge box
 
-The PR page is two tabs. **Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then one row that
-counts the conversations and holds View conversation and Review changes, then the merge box, then [Activity](#activity).
-**Conversation** (`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab), and the comment box.
-Links to a comment point at Conversation; Overview forwards an old `#comment-N` link with a script, since a fragment
-never reaches the server. `pagePull` serves both.
+**Overview** (`/pulls/{n}`) runs the description, folded past a fixed height, then the merge box, then
+[Activity](#activity). **Conversation** (`/pulls/{n}/conversation`) holds the [conversations](#the-conversation-tab) and
+the comment box. Both have the [sidebar](#the-sidebar). Links to a comment point at Conversation; Overview forwards an
+old `#comment-N` link with a script, since a fragment never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
@@ -508,6 +507,19 @@ to get itself and not a row of the diff. "Reopened" shows on the card that was j
 The tab's count is the number of conversations, resolved ones included. `CommentStore.CountConversations` counts them in
 one query for the other tabs, and must agree with `view.ConversationList.Counts`.
 
+### The sidebar
+
+It opens with "What needs a look" (`needsALook`), which stays in view from `lg` up and stays out of the folded Details
+below it: what is unresolved, then for a writer who isn't the author whether their review is up to date, compared by
+`pull_reviews.commit_sha` with the head, then pending comments and Review changes or Finish review. A reader gets the
+first row only and an author adds only the pending one. `conversations.js` rewrites the first row after an answer, so
+its wording must match `lookComments`.
+
+The Stack, Reviewers (changes requested, waiting, approved, then the rest), the metadata groups and the buttons follow
+as cards; Conversation keeps only the people and Unsubscribe. The label, assignee, milestone and subscription fragments
+are shared with issues and discussions, which have no cards, so they pick their classes by kind. `sidebar-folds.js`
+folds long lists and the far ends of a Stack, and folds again after a swap; without JavaScript every row shows.
+
 ### Activity
 
 Overview ends with one line per thing that happened, newest first, "opened this pull request" last. `view.PullActivity`
@@ -721,7 +733,7 @@ When `is_draft = true`:
   explains
 - The "Close pull request" button stays in the merge box, the one place that closes a PR
 
-An open, non-draft PR gets "Convert to draft" at the bottom of the sidebar, for writers.
+An open, non-draft PR gets "Convert to draft" at the bottom of the Overview sidebar, for writers.
 
 ### API
 

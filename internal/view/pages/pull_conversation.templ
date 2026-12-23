@@ -1,11 +1,9 @@
 package pages
 
 import (
-	"net/url"
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
@@ -21,12 +19,7 @@ templ PullConversation(data view.PullDetailData) {
 templ pullConversationBody(data view.PullDetailData) {
 	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:gap-x-8">
-		@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1"}, conversationMetaSummary(data), nil) {
-			<aside class="grid gap-x-6 gap-y-3 lg:block lg:space-y-6" aria-label="Pull request people" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
-				@reviewersSection(data)
-				@participantsAndSubscription(data)
-			</aside>
-		}
+		@pullSidebar(data, true)
 		<div class="min-w-0 flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
 			@pullConversations(data)
 			if data.BasePage.CurrentUser != nil {
@@ -50,11 +43,12 @@ templ pullConversationBody(data view.PullDetailData) {
 			}
 		</div>
 	</div>
+	@pullReviewDialog(data)
 }
 
 templ pullConversations(data view.PullDetailData) {
 	{{ open, resolved := data.Conversations.Group(false), data.Conversations.Group(true) }}
-	<div class="flex flex-col gap-6" id="conversations">
+	<div class="flex scroll-mt-16 flex-col gap-6" id="conversations">
 		<div class="-mb-2 flex flex-wrap items-center justify-between gap-2">
 			<h2 class="text-base font-medium">Conversations</h2>
 			<div class="js-only flex items-center gap-2">
@@ -91,145 +85,4 @@ templ conversationGroup(id, name, countClass string, list view.ConversationList)
 			}
 		</ul>
 	</section>
-}
-
-templ reviewersSection(data view.PullDetailData) {
-	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
-	<section aria-labelledby="reviewers-heading">
-		<div class="flex items-center justify-between mb-2">
-			<h3 id="reviewers-heading" class="text-[12px] font-medium text-muted-foreground">Reviewers</h3>
-			if data.CanWrite && (len(data.Collaborators) > 0 || len(data.RequestableTeams) > 0) {
-				<div class="relative" x-on:click.outside="open === 'reviewers' && (open = null)">
-					<button
-						type="button"
-						x-on:click="open = (open === 'reviewers' ? null : 'reviewers')"
-						:aria-expanded="open === 'reviewers' ? 'true' : 'false'"
-						aria-haspopup="menu"
-						aria-label="Request a reviewer"
-						class="text-muted-foreground hover:text-foreground"
-					>
-						@sidebarPlusIcon()
-					</button>
-					<div
-						x-show="open === 'reviewers'"
-						x-cloak
-						x-transition.opacity.duration.100ms
-						role="menu"
-						aria-label="Request review from"
-						class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto"
-					>
-						<div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
-						for _, c := range data.Collaborators {
-							{{ requested := reviewerRequested(data.Reviews, c) }}
-							<button
-								type="button"
-								if requested {
-									hx-delete={ apiBase + "/reviewers?username=" + url.QueryEscape(c) }
-									hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review request withdrawn'}));location.reload();}"
-								} else {
-									hx-post={ apiBase + "/reviewers" }
-									hx-vals={ components.JSLiteral(map[string]string{"username": c}) }
-									hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review requested'}));location.reload();}"
-								}
-								hx-swap="none"
-								role="menuitemcheckbox"
-								aria-checked={ strconv.FormatBool(requested) }
-								class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
-							>
-								@components.Avatar(c, components.AvatarSizeSM, c)
-								<span class="flex-1 truncate">{ c }</span>
-								if requested {
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-								}
-							</button>
-						}
-						for _, g := range data.RequestableTeams {
-							{{ requested := teamRequested(data.TeamRequests, g.TeamSlug) }}
-							<button
-								type="button"
-								if requested {
-									hx-delete={ apiBase + "/reviewers?team=" + url.QueryEscape(g.TeamSlug) }
-									hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review request withdrawn'}));location.reload();}"
-								} else {
-									hx-post={ apiBase + "/reviewers" }
-									hx-vals={ components.JSLiteral(map[string]string{"team": g.TeamSlug}) }
-									hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review requested'}));location.reload();}"
-								}
-								hx-swap="none"
-								role="menuitemcheckbox"
-								aria-checked={ strconv.FormatBool(requested) }
-								class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
-							>
-								@components.TeamIcon()
-								<span class="flex-1 truncate">{ data.Owner }/{ g.TeamSlug }</span>
-								if requested {
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-								}
-							</button>
-						}
-						<div role="separator" class="my-1 h-px bg-border"></div>
-						<a
-							href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#collaborators") }
-							role="menuitem"
-							class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
-						>
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="11" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
-							Invite a collaborator
-						</a>
-					</div>
-				</div>
-			}
-		</div>
-		{{ reviewers := reviewersList(data.Reviews) }}
-		if len(reviewers) > 0 || len(data.TeamRequests) > 0 {
-			<ul class="space-y-1.5">
-				for _, tr := range data.TeamRequests {
-					<li class="flex items-center gap-2 text-[13px]">
-						@components.TeamIcon()
-						<a href={ templ.SafeURL("/orgs/" + data.Owner + "/teams/" + tr.Slug) } class="hover:underline truncate">{ data.Owner }/{ tr.Slug }</a>
-						<span class="ml-auto">
-							if tr.Reviewed {
-								@components.Badge(components.BadgeSuccess) {
-									Reviewed
-								}
-							} else {
-								@fragments.ReviewStateBadge(model.PRReviewRequested)
-							}
-						</span>
-					</li>
-				}
-				for _, rev := range reviewers {
-					<li class="flex items-center gap-2 text-[13px]">
-						@components.Avatar(rev.AuthorName, components.AvatarSizeSM, rev.AuthorName)
-						<a href={ templ.SafeURL("/" + rev.AuthorName) } class="hover:underline truncate">{ rev.AuthorName }</a>
-						<span class="ml-auto">
-							@fragments.ReviewStateBadge(rev.State)
-						</span>
-					</li>
-				}
-			</ul>
-		} else {
-			<p class="text-xs text-muted-foreground">No reviewers assigned.</p>
-		}
-	</section>
-}
-
-templ participantsAndSubscription(data view.PullDetailData) {
-	if len(data.Participants) > 0 {
-		<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
-			<h3 class="text-[12px] font-medium text-muted-foreground mb-2">{ strconv.Itoa(len(data.Participants)) } { participantsNoun(len(data.Participants)) }</h3>
-			<ul class="flex flex-wrap gap-x-3 gap-y-2">
-				for _, p := range data.Participants {
-					<li class="min-w-0">
-						@components.AccountChip(p)
-					</li>
-				}
-			</ul>
-		</section>
-	}
-	if data.CurrentUser != nil {
-		<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
-			@fragments.ThreadSubscription(data.ThreadSubscription)
-		</section>
-	}
 }

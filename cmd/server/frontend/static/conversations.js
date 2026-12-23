@@ -40,7 +40,23 @@
       n.textContent = cards.length;
       n.hidden = !cards.length;
     });
+    look(cards);
     labelFold();
+  }
+
+  // Must match lookComments in pull_sidebar.templ.
+  function look(cards) {
+    var row = el('look-comments');
+    if (!row) return;
+    var open = cards.filter(function (c) { return !('resolved' in c.dataset); });
+    var code = open.filter(function (c) { return c.dataset.kind === 'code'; }).length;
+    var last = Array.from(document.querySelectorAll('[data-conv] li time')).reduce(function (a, b) {
+      return a && Date.parse(a.dateTime) >= Date.parse(b.dateTime) ? a : b;
+    }, null);
+    row.querySelector('[data-look-title]').textContent = !cards.length ? 'No comments yet'
+      : !('live' in row.dataset) ? cards.length + (cards.length === 1 ? ' comment' : ' comments and reviews')
+      : open.length ? open.length + ' unresolved' + (code ? ', ' + code + ' on code' : '') : 'All resolved';
+    row.querySelector('[data-look-note]').textContent = cards.length && last ? 'Last comment ' + last.textContent : 'Start a conversation';
   }
 
   function show(card) {

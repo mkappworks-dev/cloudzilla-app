@@ -30,6 +30,6 @@ conversation is a row showing who, where and its opening words, and opens in pla
 ## Acceptance criteria
 
 - [x] No comment, summary or thread the viewer may see is missing, and another person's pending comment never shows
-- [ ] Resolve, unresolve, reply, edit and delete update the groups, the tab count and Overview's count in place
+- [x] Resolve, unresolve, reply, edit and delete update the groups, the tab count and Overview's count in place
 - [x] Old links from notifications and mail open the right card
 - [x] Checked with 0, 1 and 60 conversations

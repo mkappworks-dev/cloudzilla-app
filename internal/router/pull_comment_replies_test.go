@@ -188,7 +188,7 @@ func TestPullCommentReplies_DeleteTheFirstKeepsItsReplies(t *testing.T) {
 	if !strings.Contains(page, "This comment was deleted.") || !strings.Contains(page, "the reply") {
 		t.Error("the page does not show the reply under the deleted comment")
 	}
-	if !strings.Contains(e.pagesBody(t, fmt.Sprintf("/pulls/%d", n), e.writer.token), "2 participants") {
+	if !strings.Contains(page, "2 participants") {
 		t.Error("want the pull request's author and the replier as participants, without the deleted comment's author")
 	}
 

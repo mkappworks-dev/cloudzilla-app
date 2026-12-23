@@ -27,12 +27,24 @@ func assertOrder(t *testing.T, out string, want ...string) {
 func TestStackSection_ReadsFromTheTopDownToTheBase(t *testing.T) {
 	ctx := context.Background()
 	out := renderString(t, ctx, StackSection(testChain()))
-	assertOrder(t, out, "Stack · 2 of 3", `aria-label="Draft"`, `href="/o/r/pulls/342"`, `aria-current="page"`, "Add scopes", `href="/o/r/pulls/340"`, "main")
+	assertOrder(t, out, "Stack", "2 of 3", `href="/o/r/pulls/342"`, `aria-label="Draft"`, `aria-current="page"`, "Add scopes", `href="/o/r/pulls/340"`, "main")
 	if strings.Contains(out, `href="/o/r/pulls/341"`) {
 		t.Error("the page's own pull request links to itself")
 	}
 	if got := renderString(t, ctx, StackSection(nil)); got != "" {
 		t.Errorf("without a stack = %q, want nothing", got)
+	}
+}
+
+func TestStackSection_MarksTheMembersPastTheNeighbours(t *testing.T) {
+	c := &StackChain{RepoPath: "/o/r", Base: "main", Current: 4}
+	for n := 1; n <= 9; n++ {
+		c.Members = append(c.Members, StackChainMember{Number: n, Title: "t"})
+	}
+	out := renderString(t, context.Background(), StackSection(c))
+	assertOrder(t, out, `data-stack-more="above" hidden`, `/pulls/9"`, "#6<", "#5<", "#4<", "#3<", "#2<", "#1<", `data-stack-more="below" hidden`, "main")
+	if above, below := strings.Count(out, `data-stack-far="above"`), strings.Count(out, `data-stack-far="below"`); above != 4 || below != 2 {
+		t.Errorf("%d above and %d below can fold, want 4 and 2", above, below)
 	}
 }
 

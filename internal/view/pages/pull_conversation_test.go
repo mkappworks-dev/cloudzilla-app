@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -164,31 +163,6 @@ func TestPullConversation_WithNone(t *testing.T) {
 	for _, want := range []string{`<p id="conv-none" class=`, `<section id="conv-open" hidden`, `<section id="conv-resolved" hidden`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("lacks %q", want)
-		}
-	}
-}
-
-func TestPullDetail_SummarizesTheConversationAboveTheMergeBox(t *testing.T) {
-	data := conversationData()
-	data.CurrentUser = &middleware.Claims{UserID: 7, Username: "ada"}
-	data.CanWrite = true
-	data.Pull.AuthorID = 9
-	data.ConversationCounts = model.ConversationCounts{Total: 2, Unresolved: 1}
-	data.Comments = []view.RenderedComment{{Comment: model.Comment{ID: 1, AuthorName: "bo", CreatedAt: time.Now()}, BodyHTML: "a comment body"}}
-
-	html := renderToString(t, pages.PullDetail(data))
-	summary, box := strings.Index(html, `aria-label="Reviews and comments"`), strings.Index(html, `id="merge-box"`)
-	if summary < 0 || box < summary {
-		t.Fatalf("summary at %d, merge box at %d", summary, box)
-	}
-	for _, want := range []string{"2 conversations", "1 unresolved", "last from bo", `href="/acme/widgets/pulls/3/conversation"`, "Review changes"} {
-		if !strings.Contains(html[summary:box], want) {
-			t.Errorf("the summary lacks %q", want)
-		}
-	}
-	for _, not := range []string{`id="pr-comment-form"`, "a comment body"} {
-		if strings.Contains(html, not) {
-			t.Errorf("Overview still renders %q", not)
 		}
 	}
 }

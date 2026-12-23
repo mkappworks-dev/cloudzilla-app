@@ -31,9 +31,9 @@ templ liStateIcon(state string) {
 // See LabelSidebar for the Alpine open-scope contract.
 templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
 	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/linked-issues/" }}
-	<div id="pull-linked-issues" class="space-y-2">
+	<div id="pull-linked-issues" class={ components.SidebarGroupClass(true) }>
 		<div class="flex items-center justify-between">
-			<h3 class="text-[12px] font-medium text-muted-foreground">Linked issues</h3>
+			<h3 class={ components.SidebarHeadingClass(true) }>Linked issues</h3>
 			if data.CanWrite && len(data.AllIssues) > 0 {
 				<div class="relative" x-on:click.outside="open === 'linked-issues' && (open = null)">
 					<button
@@ -42,7 +42,7 @@ templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
 						:aria-expanded="open === 'linked-issues' ? 'true' : 'false'"
 						aria-haspopup="menu"
 						aria-label="Link an issue" title="Link an issue"
-						class={ components.IconControlClass, "h-6 w-6" }
+						class="text-muted-foreground hover:text-foreground"
 					>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
 					</button>
@@ -91,7 +91,7 @@ templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
 			}
 		</div>
 		if len(data.Linked) > 0 {
-			<ul class="space-y-1.5 text-[13px]">
+			<ul data-fold="3" class="text-[13px] leading-6">
 				for _, li := range data.Linked {
 					<li class="flex items-center gap-2">
 						@liStateIcon(li.State)

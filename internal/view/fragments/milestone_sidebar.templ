@@ -30,9 +30,9 @@ templ milestoneFlagIcon() {
 // provided by an ancestor x-data scope, so the menu survives HTMX re-renders.
 templ MilestoneSidebar(data view.MilestoneSidebarFragData) {
 	{{ postURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/" + milestoneKindPath(data.IsPull) + "/" + strconv.Itoa(data.ItemNumber) + "/milestone" }}
-	<div id="issue-milestone" class="space-y-2">
+	<div id="issue-milestone" class={ components.SidebarGroupClass(data.IsPull) }>
 		<div class="flex items-center justify-between">
-			<h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
+			<h3 class={ components.SidebarHeadingClass(data.IsPull) }>Milestone</h3>
 			if data.CanWrite && len(data.AllMilestones) > 0 {
 				<div class="relative" x-on:click.outside="open === 'milestone' && (open = null)">
 					<button
@@ -97,7 +97,22 @@ templ MilestoneSidebar(data view.MilestoneSidebarFragData) {
 				</div>
 			}
 		</div>
-		if data.Current != nil {
+		if data.Current != nil && data.IsPull {
+			{{ total := data.Current.OpenCount + data.Current.ClosedCount }}
+			<div class="text-[13px] leading-6">
+				<div class="flex items-baseline gap-2">
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones") } class="min-w-0 truncate text-foreground hover:underline">{ data.Current.Title }</a>
+					if total > 0 {
+						<span class="ml-auto shrink-0 text-xs text-muted-foreground">{ strconv.Itoa(data.Current.ClosedCount) }/{ strconv.Itoa(total) } closed</span>
+					}
+				</div>
+				if total > 0 {
+					<div class="mt-1 h-1 w-full rounded-full bg-muted">
+						<div class="h-1 rounded-full bg-success" style={ "width: " + strconv.Itoa(components.Percent(data.Current.ClosedCount, total)) + "%" }></div>
+					</div>
+				}
+			</div>
+		} else if data.Current != nil {
 			<div class="text-sm">
 				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones") } class="font-medium text-foreground hover:underline">{ data.Current.Title }</a>
 				if data.Current.OpenCount+data.Current.ClosedCount > 0 {

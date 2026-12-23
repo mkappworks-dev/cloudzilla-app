@@ -3,8 +3,6 @@ package pages
 import (
 	"fmt"
 	"strconv"
-	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -123,63 +121,9 @@ templ pullDetailBody(data view.PullDetailData) {
 
 		</div>
 
-		@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1 lg:row-span-2"}, pullMetaSummary(data), nil) {
-			@components.StackSection(data.Stack)
-			<aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
-				@reviewersSection(data)
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@components.AssigneeSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Assignees, data.Collaborators, data.CanWrite)
-				</section>
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@components.LabelSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Labels, data.AllLabels, data.CanWrite)
-				</section>
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
-						Owner:         data.Owner,
-						RepoName:      data.RepoName,
-						ItemNumber:    data.Pull.Number,
-						IsPull:        true,
-						Current:       data.Milestone,
-						AllMilestones: data.AllMilestones,
-						CanWrite:      data.CanWrite,
-					})
-				</section>
-
-				<section class="border-t border-border pt-3 lg:pt-5">
-					@fragments.LinkedIssuesSidebar(view.LinkedIssuesSidebarData{
-						Owner:      data.Owner,
-						RepoName:   data.RepoName,
-						PullNumber: data.Pull.Number,
-						Linked:     data.LinkedIssues,
-						AllIssues:  data.LinkableIssues,
-						CanWrite:   data.CanWrite,
-					})
-				</section>
-				@participantsAndSubscription(data)
-				if data.CanWrite && data.Pull.State == model.PRStateOpen && !data.Pull.IsDraft {
-					<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
-						<button
-							type="button"
-							hx-patch={ apiBase }
-							hx-vals={ `{"is_draft":"true"}` }
-							hx-swap="none"
-							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Converted to draft'}));location.reload();}"
-							class="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground"
-						>
-							<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
-							Convert to draft
-						</button>
-						<p class="mt-1 text-xs text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
-					</section>
-				}
-			</aside>
-		}
+		@pullSidebar(data, false)
 
 		<div class="min-w-0 flex flex-col gap-3 lg:col-start-1 lg:row-start-2">
-			@reviewSummary(data, conversationURL)
 			if data.Pull.State == model.PRStateOpen {
 				@components.MergeabilityBox(data.Mergeability)
 			} else {
@@ -197,9 +141,7 @@ templ pullDetailBody(data view.PullDetailData) {
 		</div>
 
 	</div>
-	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
-		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull, data.PendingCount))
-	}
+	@pullReviewDialog(data)
 	@components.Dialog("close-pull-dialog") {
 		@components.DialogHeader() {
 			@components.DialogTitle("close-pull-dialog") {
@@ -225,63 +167,6 @@ templ pullDetailBody(data view.PullDetailData) {
 			</button>
 		}
 	}
-}
-
-templ reviewSummary(data view.PullDetailData, conversationURL string) {
-	<section aria-label="Reviews and comments" class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-md border border-border bg-card px-4 py-3 text-[13px]">
-		<div class="min-w-0 flex-1 basis-64">
-			<p>
-				if n := data.ConversationCounts; n.Total == 0 {
-					<span class="text-muted-foreground">No conversations yet</span>
-				} else {
-					<span class="font-medium">{ components.Count(n.Total, "conversation", "conversations") }</span>
-					if n.Unresolved > 0 {
-						<span class="text-warning">{ " · " + strconv.Itoa(n.Unresolved) + " unresolved" }</span>
-					}
-				}
-				if name, at := lastComment(data); name != "" {
-					<span class="max-sm:block text-muted-foreground"><span class="max-sm:hidden">{ " · " }</span>last from { name }, <time datetime={ timefmt.ISO(at) }>{ timefmt.Date(at) }</time></span>
-				}
-			</p>
-			if note := reviewNote(data); note != "" {
-				<p class="mt-0.5 text-muted-foreground">{ note }</p>
-			}
-		</div>
-		<div class="flex flex-wrap items-center gap-2 *:whitespace-nowrap max-sm:w-full max-sm:*:flex-1">
-			<a href={ templ.SafeURL(conversationURL) } class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View conversation</a>
-			if canSubmitReview(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
-				@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-					{ components.ReviewButtonLabel(data.PendingCount) }
-					@components.ReviewCount(data.PendingCount)
-				}
-			}
-		</div>
-	</section>
-}
-
-func reviewNote(data view.PullDetailData) string {
-	if data.PendingCount > 0 {
-		return "You have a pending review that only you can see. Finish it to publish your comments."
-	}
-	if !canReviewPull(data.BasePage, data.CanWrite, data.Pull) {
-		return ""
-	}
-	author := isPullAuthor(data.BasePage, data.Pull)
-	var waiting []string
-	for _, r := range data.Reviews {
-		if r.State != model.PRReviewRequested {
-			continue
-		}
-		if !author && r.AuthorID == data.CurrentUser.UserID {
-			return "Your review was requested on this pull request."
-		}
-		waiting = append(waiting, "@"+r.AuthorName)
-	}
-	if !author || len(waiting) == 0 {
-		return ""
-	}
-	return "Waiting on " + strings.Join(waiting, ", ") + " to review."
 }
 
 func isPullAuthor(base view.BasePage, pull model.PullRequest) bool {
@@ -312,52 +197,6 @@ func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullReq
 	}
 }
 
-templ sidebarPlusIcon() {
-	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
-}
-
-func teamRequested(reqs []model.PullTeamReview, slug string) bool {
-	for _, r := range reqs {
-		if r.Slug == slug {
-			return true
-		}
-	}
-	return false
-}
-
-func reviewerRequested(reviews []model.PullReview, username string) bool {
-	for _, rv := range reviews {
-		if rv.AuthorName == username && rv.State == model.PRReviewRequested {
-			return true
-		}
-	}
-	return false
-}
-
-func reviewersList(reviews []model.PullReview) []model.PullReview {
-	idx := map[string]int{}
-	out := make([]model.PullReview, 0, len(reviews))
-	for _, r := range reviews {
-		if i, ok := idx[r.AuthorName]; ok {
-			out[i] = r
-			continue
-		}
-		idx[r.AuthorName] = len(out)
-		out = append(out, r)
-	}
-	return out
-}
-
-func submittedReviews(reviews []model.PullReview) []model.PullReview {
-	out := make([]model.PullReview, 0, len(reviews))
-	for _, r := range reviews {
-		if r.State != model.PRReviewRequested {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
 func prAuthor(data view.PullDetailData) string {
 	if data.AuthorUsername != "" {
 		return data.AuthorUsername
@@ -365,29 +204,8 @@ func prAuthor(data view.PullDetailData) string {
 	return data.Pull.AuthorName
 }
 
-func participantsNoun(n int) string {
-	if n == 1 {
-		return "participant"
-	}
-	return "participants"
-}
-
 func pullConversationURL(data view.PullDetailData) string {
 	return fmt.Sprintf("/%s/%s/pulls/%d/conversation", data.Owner, data.RepoName, data.Pull.Number)
-}
-
-func lastComment(data view.PullDetailData) (name string, at time.Time) {
-	for _, c := range data.Comments {
-		if c.DeletedAt == nil && c.CreatedAt.After(at) {
-			name, at = c.AuthorName, c.CreatedAt
-		}
-	}
-	for _, r := range submittedReviews(data.Reviews) {
-		if t := r.Date(); t.After(at) {
-			name, at = r.AuthorName, t
-		}
-	}
-	return name, at
 }
 
 templ descriptionFoldScript() {
