@@ -513,18 +513,27 @@ func (s *CodeService) SquashMergePullRequest(ctx context.Context, owner, repoNam
 }
 
 // Line is 1-based.
+// SuggestionEdit replaces StartLine to Line, or Line alone when StartLine is 0.
 type SuggestionEdit struct {
 	Path        string
+	StartLine   int
 	Line        int
 	Replacement string
+}
+
+func (e SuggestionEdit) firstLine() int {
+	if e.StartLine > 0 {
+		return e.StartLine
+	}
+	return e.Line
 }
 
 var ErrSuggestionLFS = errors.New("a Git LFS file can't be edited in the browser")
 
 var ErrSuggestionConflict = errors.New("suggestions conflict")
 
-func (s *CodeService) ApplySuggestion(ctx context.Context, owner, repoName, branch, filePath string, targetLine int, replacement string, author GitAuthor, check RefCheck) (RefUpdate, error) {
-	return s.ApplySuggestions(ctx, owner, repoName, branch, []SuggestionEdit{{Path: filePath, Line: targetLine, Replacement: replacement}}, author, check)
+func (s *CodeService) ApplySuggestion(ctx context.Context, owner, repoName, branch string, edit SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	return s.ApplySuggestions(ctx, owner, repoName, branch, []SuggestionEdit{edit}, author, check)
 }
 
 // Edits to a file are applied from the bottom up, so a replacement that changes the line count doesn't shift the lines
@@ -562,7 +571,7 @@ func (s *CodeService) ApplySuggestions(ctx context.Context, owner, repoName, bra
 		fileEdits := byPath[filePath]
 		sort.SliceStable(fileEdits, func(i, j int) bool { return fileEdits[i].Line > fileEdits[j].Line })
 		for i := 1; i < len(fileEdits); i++ {
-			if fileEdits[i].Line == fileEdits[i-1].Line {
+			if fileEdits[i].Line >= fileEdits[i-1].firstLine() {
 				return RefUpdate{}, fmt.Errorf("%w: %s line %d has more than one suggestion", ErrSuggestionConflict, filePath, fileEdits[i].Line)
 			}
 		}
@@ -579,12 +588,12 @@ func (s *CodeService) ApplySuggestions(ctx context.Context, owner, repoName, bra
 		}
 		lines := strings.Split(content, "\n")
 		for _, e := range fileEdits {
-			if e.Line < 1 || e.Line > len(lines) {
+			if e.firstLine() < 1 || e.Line > len(lines) {
 				return RefUpdate{}, fmt.Errorf("line %d out of range (file has %d lines)", e.Line, len(lines))
 			}
 			replacementLines := strings.Split(e.Replacement, "\n")
-			updated := make([]string, 0, len(lines)+len(replacementLines)-1)
-			updated = append(updated, lines[:e.Line-1]...)
+			updated := make([]string, 0, len(lines)+len(replacementLines))
+			updated = append(updated, lines[:e.firstLine()-1]...)
 			updated = append(updated, replacementLines...)
 			updated = append(updated, lines[e.Line:]...)
 			lines = updated

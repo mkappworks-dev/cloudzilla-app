@@ -239,8 +239,13 @@ func TestGetLineCommentForm_PostsTheSideItWasAskedFor(t *testing.T) {
 			t.Errorf("%q: want 200 with %s, got %d %s", query, want, rr.Code, rr.Body.String())
 		}
 	}
-	if rr := form("&side=middle"); rr.Code != http.StatusBadRequest {
-		t.Errorf("side=middle: want 400, got %d", rr.Code)
+	for _, query := range []string{"&side=middle", "&start_line=5", "&start_line=-1"} {
+		if rr := form(query); rr.Code != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %d", query, rr.Code)
+		}
+	}
+	if rr := form("&start_line=2"); !strings.Contains(rr.Body.String(), `name="start_line" value="2"`) || !strings.Contains(rr.Body.String(), "Commenting on lines 2 to 4") {
+		t.Errorf("a range form = %d %s", rr.Code, rr.Body.String())
 	}
 }
 

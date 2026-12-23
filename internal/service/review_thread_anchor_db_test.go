@@ -62,7 +62,7 @@ func (f anchorFixture) reload() model.PullReviewThread {
 
 func (f anchorFixture) start(path, side string, line int) {
 	f.t.Helper()
-	if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, path, side, line, "note"); err != nil {
+	if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, path, side, 0, line, "note"); err != nil {
 		f.t.Fatal(err)
 	}
 }
@@ -205,5 +205,22 @@ func TestThreadSnippets_AnOutdatedThreadKeepsTheCodeItWasWrittenAbout(t *testing
 	}
 	if text != "2345" || len(got) != 2 || len(got[998]) != 1 {
 		t.Errorf("snippets = %+v, want lines 2 to 5 as written, line 1 for the unanchored thread and nothing for the unreadable blob", got)
+	}
+}
+
+func TestReanchor_ARangeKeepsItsLengthWhenItMoves(t *testing.T) {
+	f := newAnchorFixture(t, testutil.OpenTestDB(t))
+	f.commit("feature", "f.txt", "one\ntwo\nthree\nfour\n")
+	if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, "f.txt", "right", 2, 3, "note"); err != nil {
+		t.Fatal(err)
+	}
+	f.commit("feature", "f.txt", "new\none\ntwo\nthree\nfour\n")
+	thread := f.reload()
+	if thread.StartLine != 3 || thread.Line != 4 || thread.OutdatedAt != nil {
+		t.Errorf("thread = lines %d-%d, outdated %v; want 3-4, current", thread.StartLine, thread.Line, thread.OutdatedAt)
+	}
+	got := f.code.ThreadSnippets(context.Background(), f.owner, f.repo, f.pr, []model.PullReviewThread{thread})[thread.ID]
+	if len(got) != 2 || got[0].Num != 3 || got[1].Text != "three" {
+		t.Errorf("snippet = %+v, want lines 3 and 4 alone", got)
 	}
 }

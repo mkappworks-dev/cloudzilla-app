@@ -96,6 +96,7 @@ type ExportLineComment struct {
 	Pull       int       `json:"pull_request"`
 	Path       string    `json:"path"`
 	Side       string    `json:"side"`
+	StartLine  int       `json:"start_line,omitempty"`
 	Line       int       `json:"line"`
 	Body       string    `json:"body"`
 	CreatedAt  time.Time `json:"created_at"`
@@ -246,7 +247,7 @@ func (s *ExportStore) EachReview(ctx context.Context, userID int64, fn func(Expo
 
 func (s *ExportStore) EachLineComment(ctx context.Context, userID int64, fn func(ExportLineComment) error) error {
 	return eachRow(ctx, s.db,
-		`SELECT r.owner_name || '/' || r.name, p.number, t.path, t.diff_side, t.line, c.body, c.created_at
+		`SELECT r.owner_name || '/' || r.name, p.number, t.path, t.diff_side, t.start_line, t.line, c.body, c.created_at
 		   FROM pull_line_comments c
 		   JOIN pull_review_threads t ON t.id = c.thread_id
 		   JOIN pull_requests p ON p.id = c.pull_id
@@ -254,7 +255,7 @@ func (s *ExportStore) EachLineComment(ctx context.Context, userID int64, fn func
 		  WHERE c.author_id = $1 AND r.deleted_at IS NULL ORDER BY c.id`, []any{userID},
 		func(r *sql.Rows) (ExportLineComment, error) {
 			var v ExportLineComment
-			return v, r.Scan(&v.Repository, &v.Pull, &v.Path, &v.Side, &v.Line, &v.Body, &v.CreatedAt)
+			return v, r.Scan(&v.Repository, &v.Pull, &v.Path, &v.Side, &v.StartLine, &v.Line, &v.Body, &v.CreatedAt)
 		}, fn)
 }
 

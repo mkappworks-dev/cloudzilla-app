@@ -1050,6 +1050,7 @@ Suggested change
   })();
 </script>
 <script src="/assets/diff-threads.js" defer></script>
+<script src="/assets/diff-line-ranges.js" defer></script>
 <script>
   (function () {
     var btn = document.getElementById('edit-pr-btn');
@@ -1351,16 +1352,29 @@ Suggested change
       tr.querySelector('[data-count]').textContent = tr.querySelectorAll('[data-menu]').length;
       if (held) window.setPending(window.pendingCount + 1);
     });
-    document.querySelectorAll('[data-comment]').forEach(function (b) {
-      b.addEventListener('click', function () {
+    var buttons = document.querySelectorAll('[data-comment]');
+    window.htmx = { ajax: function (method, url) {
+      var q = new URL(url, location.href).searchParams;
+      openForm(buttons[q.get('button')], q.get('start_line'));
+    } };
+    function linesNote(attrs, text) {
+      return '<p class="text-xs text-muted-foreground font-sans' + attrs + '>' + text + '</p>';
+    }
+    function openForm(b, start) {
         var tr = b.closest('tr');
-        var keys = (tr.dataset.lines || '').split(' ');
-        var line = /deleted/.test(b.getAttribute('aria-label')) ? keys[0] : keys[keys.length - 1];
-        if (tr.closest('.diff-file').querySelector('[data-cform][data-line="' + line + '"]')) return;
+        var line = b.dataset.commentLine;
+        var open = tr.closest('.diff-file').querySelector('[data-cform][data-line="' + line + '"]');
+        if (open && !start && open.querySelector('form')) return;
+        if (open) open.remove();
         var row = document.createElement('tr');
-        row.setAttribute('data-cform', '');
+        var lines = start && start + ' to ' + line.split('-')[1];
+        row.setAttribute('data-cform', b.closest('.diff-file').id);
         row.dataset.line = line;
         row.innerHTML = FORM;
+        if (start) {
+          row.querySelector('form').insertAdjacentHTML('afterbegin', '<input type="hidden" name="start_line" value="' + start + '">' +
+            linesNote('"', 'Commenting on lines ' + lines));
+        }
         tr.after(row);
         document.dispatchEvent(new Event('htmx:after:swap'));
         if (window.renderMock) window.renderMock();
@@ -1380,13 +1394,20 @@ Suggested change
           var first = commentRow(true, held);
           first.querySelector('[data-body]').textContent = text;
           row.querySelector('[data-card]').prepend(first);
+          if (start) first.insertAdjacentHTML('beforebegin', linesNote(' px-3 py-1.5 border-b border-border" data-thread-lines', 'Comment on lines ' + lines));
           if (held) {
             row.dataset.pendingThread = '';
             window.setPending(window.pendingCount + 1);
           }
           updateCounts();
         });
-      });
+    }
+    buttons.forEach(function (b, i) {
+      var keys = (b.closest('tr').dataset.lines || '').split(' ');
+      b.dataset.commentLine = /deleted/.test(b.getAttribute('aria-label')) ? keys[0] : keys[keys.length - 1];
+      b.setAttribute('hx-get', '?button=' + i);
+      b.setAttribute('hx-target', '[data-cform="' + b.closest('.diff-file').id + '"][data-line="' + b.dataset.commentLine + '"]');
+      b.addEventListener('click', function () { openForm(b); });
     });
   })();
 </script>

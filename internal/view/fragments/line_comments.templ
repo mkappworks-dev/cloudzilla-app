@@ -33,7 +33,7 @@ templ LineThread(data view.ThreadFragData) {
 					}
 					if t.Detached {
 						<span class="text-xs text-muted-foreground min-w-0 max-sm:basis-full">
-							@components.PathLine(t.Path, t.Line)
+							@components.PathLine(t.Path, view.LinesLabel(t.StartLine, t.Line))
 						</span>
 					}
 					<span class="text-muted-foreground">
@@ -56,8 +56,11 @@ templ LineThread(data view.ThreadFragData) {
 					class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground"
 					data-thread-place
 				>
-					@components.PathLine(t.Path, t.Line)
+					@components.PathLine(t.Path, view.LinesLabel(t.StartLine, t.Line))
 				</p>
+				if t.StartLine > 0 && !t.Detached {
+					<p class="px-3 py-1.5 border-b border-border text-xs text-muted-foreground" x-show="!linked" data-thread-lines>Comment on lines { strconv.Itoa(t.StartLine) } to { strconv.Itoa(t.Line) }</p>
+				}
 				if t.Resolved() {
 					<p class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success" data-thread-state="resolved">
 						<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
@@ -200,7 +203,7 @@ templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
 					"hx-delete":             threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10),
 					"hx-target":             "#" + view.ThreadDOMID(t.ID),
 					"hx-swap":               "outerHTML",
-					"hx-confirm":            c.AuthorName + "'s comment on " + t.Path + ":" + strconv.Itoa(t.Line) + " is removed for everyone. Its replies stay.",
+					"hx-confirm":            c.AuthorName + "'s comment on " + t.Path + ":" + view.LinesLabel(t.StartLine, t.Line) + " is removed for everyone. Its replies stay.",
 					"data-confirm-title":    "Delete this comment?",
 					"data-confirm-label":    "Delete comment",
 					"data-confirm-danger":   "true",
@@ -253,6 +256,10 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 		class="p-2 space-y-2"
 	>
 		<input type="hidden" name="path" value={ data.Path }/>
+		if data.StartLine > 0 && data.StartLine < data.Line {
+			<input type="hidden" name="start_line" value={ strconv.Itoa(data.StartLine) }/>
+			<p class="text-xs text-muted-foreground font-sans">Commenting on lines { strconv.Itoa(data.StartLine) } to { strconv.Itoa(data.Line) }</p>
+		}
 		<input type="hidden" name="line" value={ strconv.Itoa(data.Line) }/>
 		<input type="hidden" name="diff_side" value={ key.Side }/>
 		<input type="hidden" name="pending" value="false"/>
@@ -302,15 +309,24 @@ templ suggestionApplied() {
 	<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
 }
 
+func suggestionLines(c view.RenderedLineComment) string {
+	if c.StartLine > 0 {
+		return "lines " + view.LinesLabel(c.StartLine, c.Line)
+	}
+	return "line " + strconv.Itoa(c.Line)
+}
+
 templ suggestionDiff(c view.RenderedLineComment) {
 	<div class="overflow-x-auto">
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
 				if c.HasOriginal {
-					<tr class="bg-diff-del"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">@components.DiffCode("del", c.Original, "")</td></tr>
+					for i, l := range strings.Split(c.Original, "\n") {
+						<tr class="bg-diff-del"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.FirstLine() + i) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">@components.DiffCode("del", l, "")</td></tr>
+					}
 				}
-				for _, l := range strings.Split(c.SuggestionBody, "\n") {
-					<tr class="bg-diff-add"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">@components.DiffCode("add", l, "")</td></tr>
+				for i, l := range strings.Split(c.SuggestionBody, "\n") {
+					<tr class="bg-diff-add"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.FirstLine() + i) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">@components.DiffCode("add", l, "")</td></tr>
 				}
 			</tbody>
 		</table>
@@ -328,7 +344,7 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 			if c.AppliedAt == nil && canApplySuggestion(data, c) {
 				<span x-cloak x-show="$store.suggestionBatch.has(id)" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
 			}
-			<span class="ml-auto font-mono">line { strconv.Itoa(c.Line) }</span>
+			<span class="ml-auto font-mono">{ suggestionLines(c) }</span>
 		</div>
 		@suggestionDiff(c)
 		if c.AppliedAt != nil {

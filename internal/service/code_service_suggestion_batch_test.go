@@ -49,3 +49,21 @@ func TestApplySuggestions_TwoEditsOnOneLineChangeNothing(t *testing.T) {
 		t.Errorf("feature moved to %s, want it left at %s", got, before)
 	}
 }
+
+func TestApplySuggestions_ARangeIsReplacedWholeAndMayNotOverlap(t *testing.T) {
+	r := newTipTestRepo(t)
+	apply := func(edits ...SuggestionEdit) error {
+		_, err := r.svc.ApplySuggestions(context.Background(), r.owner, r.name, "feature", edits, tipTestAuthor, nil)
+		return err
+	}
+	overlapping := []SuggestionEdit{{Path: "f.txt", StartLine: 1, Line: 2, Replacement: "x"}, {Path: "f.txt", Line: 1, Replacement: "y"}}
+	if err := apply(overlapping...); !errors.Is(err, ErrSuggestionConflict) {
+		t.Fatalf("overlapping edits: want ErrSuggestionConflict, got %v", err)
+	}
+	if err := apply(SuggestionEdit{Path: "f.txt", StartLine: 1, Line: 2, Replacement: "both"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := r.svc.GetRawBlob(context.Background(), r.owner, r.name, "feature", "f.txt"); err != nil || string(got) != "both\n" {
+		t.Errorf("f.txt = %q (%v), want the two lines replaced by one", got, err)
+	}
+}

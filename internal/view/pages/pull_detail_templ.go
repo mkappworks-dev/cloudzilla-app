@@ -1175,7 +1175,7 @@ func reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pullN
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.PathLine(t.Path, t.Line).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.PathLine(t.Path, t.Lines).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

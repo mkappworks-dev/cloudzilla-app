@@ -229,6 +229,13 @@ func (k LineCommentKey) DiffLine() string {
 	return k.Side + "-" + strconv.Itoa(k.Line)
 }
 
+func LinesLabel(startLine, line int) string {
+	if startLine > 0 && startLine < line {
+		return strconv.Itoa(startLine) + "-" + strconv.Itoa(line)
+	}
+	return strconv.Itoa(line)
+}
+
 func ThreadKeyOf(t model.PullReviewThread) LineCommentKey {
 	return LineCommentKey{Side: t.DiffSide, Path: t.Path, Line: t.Line}
 }
@@ -319,6 +326,7 @@ type LineCommentFormFragData struct {
 	RepoName     string
 	PullNumber   int
 	Path         string
+	StartLine    int
 	Line         int
 	Side         string
 	CanReview    bool
@@ -358,7 +366,7 @@ const BranchListingMessage = "The branches couldn't be loaded."
 type ReviewThreadItem struct {
 	ID       int64
 	Path     string
-	Line     int
+	Lines    string
 	Excerpt  string
 	Replies  int
 	Resolved bool
@@ -384,7 +392,7 @@ func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.Pu
 			continue
 		}
 		item := ReviewThreadItem{
-			ID: t.ID, Path: t.Path, Line: t.Line, Excerpt: reviewExcerpt(cs[0].Body),
+			ID: t.ID, Path: t.Path, Lines: LinesLabel(t.StartLine, t.Line), Excerpt: reviewExcerpt(cs[0].Body),
 			Replies: len(cs) - 1, Resolved: t.Resolved(), Outdated: t.OutdatedAt != nil,
 		}
 		seen := map[int64]bool{}
@@ -400,6 +408,7 @@ func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.Pu
 
 type UnresolvedThreadItem struct {
 	ReviewThreadItem
+	FirstLine  int
 	Author     string
 	CanResolve bool
 	Comments   []RenderedLineComment
@@ -434,9 +443,10 @@ func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLi
 		}
 		out = append(out, UnresolvedThreadItem{
 			ReviewThreadItem: ReviewThreadItem{
-				ID: t.ID, Path: t.Path, Line: t.Line, Excerpt: reviewExcerpt(cs[0].Body),
+				ID: t.ID, Path: t.Path, Lines: LinesLabel(t.StartLine, t.Line), Excerpt: reviewExcerpt(cs[0].Body),
 				Replies: len(cs) - 1, Outdated: t.OutdatedAt != nil,
 			},
+			FirstLine:  t.FirstLine(),
 			Author:     cs[0].AuthorName,
 			CanResolve: who.canResolve(t),
 		})

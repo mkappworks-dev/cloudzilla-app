@@ -188,7 +188,7 @@ func TestPullMerges_RefuseConflictingEdits(t *testing.T) {
 func TestApplySuggestion_KeepsSubmodules(t *testing.T) {
 	r := newTipTestRepo(t)
 	r.commitEntry(t, "feature", "deps/feature-lib", filemode.Submodule, featureLib)
-	if _, err := r.svc.ApplySuggestion(context.Background(), r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor, nil); err != nil {
+	if _, err := r.svc.ApplySuggestion(context.Background(), r.owner, r.name, "feature", SuggestionEdit{Path: "f.txt", Line: 1, Replacement: "uno"}, tipTestAuthor, nil); err != nil {
 		t.Fatalf("ApplySuggestion: %v", err)
 	}
 	r.expectEntries(t, "feature", map[string]mergeFile{

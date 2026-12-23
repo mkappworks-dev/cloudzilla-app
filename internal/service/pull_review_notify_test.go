@@ -83,7 +83,7 @@ func (e notifyEnv) count(t *testing.T, userID int64, typ model.NotificationType)
 
 func (e notifyEnv) comment(t *testing.T, userID int64, name string, threadID int64, line int, body string) *model.PullLineComment {
 	t.Helper()
-	c, err := e.comments.Create(e.ctx, e.owner, e.repo, 1, userID, name, threadID, "a.go", "right", line, body)
+	c, err := e.comments.Create(e.ctx, e.owner, e.repo, 1, userID, name, threadID, "a.go", "right", 0, line, body)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestLineComment_PublishedCommentAutoSubscribesItsAuthor(t *testing.T) {
 func TestPendingReview_PendingCommentsNotifyNoOneAndSubmitSendsOnePrReview(t *testing.T) {
 	e := newNotifyEnv(t)
 	for _, line := range []int{3, 4} {
-		if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", line, "held"); err != nil {
+		if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 0, line, "held"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -224,7 +224,7 @@ func TestSubmitReview_WebhookReachesSubscribedHooksOnlyWithTheComments(t *testin
 	if _, err := e.webhooks.Create(e.ctx, e.repoID, otherURL, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	pending, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 7, "use a lock")
+	pending, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 0, 7, "use a lock")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestSubmitReview_WebhookReportsCommentedOverAStandingApprove(t *testing.T) 
 	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "", ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 3, "after approval"); err != nil {
+	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 0, 3, "after approval"); err != nil {
 		t.Fatal(err)
 	}
 

@@ -169,7 +169,11 @@ func (a *app) printPull(host string, repo cli.Repo, p cli.Pull, reviews []cli.Re
 	if len(comments) > 0 {
 		_, _ = fmt.Fprintln(w, "\nLine comments")
 		for _, c := range comments {
-			_, _ = fmt.Fprintf(w, "  %s:%d  %s\n    %s\n", c.Path, c.Line, c.AuthorName, indent(strings.TrimSpace(c.Body), "    "))
+			lines := strconv.Itoa(c.Line)
+			if c.StartLine > 0 {
+				lines = strconv.Itoa(c.StartLine) + "-" + lines
+			}
+			_, _ = fmt.Fprintf(w, "  %s:%s  %s\n    %s\n", c.Path, lines, c.AuthorName, indent(strings.TrimSpace(c.Body), "    "))
 		}
 	}
 	return nil

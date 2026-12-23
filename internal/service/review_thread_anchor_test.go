@@ -27,10 +27,30 @@ func TestReanchorLine(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := ReanchorLine(tt.line, tt.anchored, tt.cur)
+			got, ok := ReanchorLines(tt.line, tt.line, tt.anchored, tt.cur)
 			if got != tt.want || ok != tt.ok {
-				t.Errorf("ReanchorLine(%d) = %d, %v; want %d, %v", tt.line, got, ok, tt.want, tt.ok)
+				t.Errorf("ReanchorLines(%d) = %d, %v; want %d, %v", tt.line, got, ok, tt.want, tt.ok)
 			}
 		})
+	}
+}
+
+func TestReanchorLines_ARangeMovesWholeOrNotAtAll(t *testing.T) {
+	const anchored = "a\nb\nc\nd\ne\n"
+	for name, tt := range map[string]struct {
+		cur  string
+		want int
+		ok   bool
+	}{
+		"unchanged":             {anchored, 4, true},
+		"lines added above":     {"x\ny\na\nb\nc\nd\ne\n", 6, true},
+		"first line changed":    {"a\nB\nc\nd\ne\n", 0, false},
+		"middle line changed":   {"a\nb\nC\nd\ne\n", 0, false},
+		"last line removed":     {"a\nb\nc\ne\n", 0, false},
+		"line added in between": {"a\nb\nx\nc\nd\ne\n", 0, false},
+	} {
+		if got, ok := ReanchorLines(2, 4, anchored, tt.cur); got != tt.want || ok != tt.ok {
+			t.Errorf("%s: ReanchorLines(2, 4) = %d, %v; want %d, %v", name, got, ok, tt.want, tt.ok)
+		}
 	}
 }

@@ -35,12 +35,12 @@ func TestPullConversation_ListsUnresolvedThreadsAboveActivity(t *testing.T) {
 	data := conversationData()
 	data.UnresolvedThreads = []view.UnresolvedThreadItem{
 		{
-			ReviewThreadItem: view.ReviewThreadItem{ID: 41, Path: "auth.go", Line: 88, Excerpt: "Legacy tokens keep full access", Replies: 1},
+			ReviewThreadItem: view.ReviewThreadItem{ID: 41, Path: "auth.go", Lines: "88", Excerpt: "Legacy tokens keep full access", Replies: 1},
 			Author:           "ada", CanResolve: true,
 			Comments: []view.RenderedLineComment{{BodyHTML: "<p>The whole comment</p>"}, {BodyHTML: "<p>And its reply</p>"}},
 			Snippet:  []service.SnippetLine{{Num: 87, Text: "if a < b {"}, {Num: 88, Text: "return all"}},
 		},
-		{ReviewThreadItem: view.ReviewThreadItem{ID: 42, Path: "docs/api.md", Line: 7, Excerpt: "Old scope names", Outdated: true}, Author: "bo"},
+		{ReviewThreadItem: view.ReviewThreadItem{ID: 42, Path: "docs/api.md", Lines: "7", Excerpt: "Old scope names", Outdated: true}, Author: "bo"},
 	}
 
 	section := unresolvedSection(t, data)

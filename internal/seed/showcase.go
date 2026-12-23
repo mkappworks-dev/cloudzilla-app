@@ -376,13 +376,13 @@ func (c *showcase) review(pr *model.PullRequest, author *person, reviewers []mod
 			fmt.Sprintf("It is skipped, as described in #%d. I will add a sentence.", c.issues["bug"].Number), false},
 		{noteLimitLine, "This limit is too low for us.\n\n```suggestion\nThe default limit is 500.\n```", "", false},
 	} {
-		started, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, first.ID, first.Username, 0, file, "right", n.line, n.body)
+		started, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, first.ID, first.Username, 0, file, "right", 0, n.line, n.body)
 		if err != nil {
 			return err
 		}
 		c.report.Comments++
 		if n.reply != "" {
-			if _, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, author.ID, author.Username, started.ThreadID, file, "right", n.line, n.reply); err != nil {
+			if _, err := c.svcs.PullLineComment.Create(c.ctx, r.OwnerName, r.Name, pr.Number, author.ID, author.Username, started.ThreadID, file, "right", 0, n.line, n.reply); err != nil {
 				return err
 			}
 			c.report.Comments++

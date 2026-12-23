@@ -926,7 +926,7 @@
   })();
 
   document.addEventListener('submit', function (e) {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || e.target.method === 'dialog') return;
     e.preventDefault();
     toast(e.target.dataset.toast || 'Submitted. The mock stays on this page.');
   });

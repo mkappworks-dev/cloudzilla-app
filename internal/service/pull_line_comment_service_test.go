@@ -46,7 +46,7 @@ func newThreadFixture(t *testing.T, db *sql.DB) threadFixture {
 
 func (f threadFixture) comment(t *testing.T, threadID int64, line int, body string) (commentID, thread int64) {
 	t.Helper()
-	c, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, threadID, "a.go", "right", line, body)
+	c, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, threadID, "a.go", "right", 0, line, body)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestPullLineComment_ARepliesThreadMustBelongToThePullRequest(t *testing.T) 
 	other := newThreadFixture(t, db)
 	_, foreign := other.comment(t, 0, 1, "elsewhere")
 
-	_, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, foreign, "", "", 0, "reply")
+	_, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, foreign, "", "", 0, 0, "reply")
 	if err == nil {
 		t.Fatal("a reply to another pull request's thread must be refused")
 	}
@@ -93,7 +93,7 @@ func TestPullLineComment_RefusesAClosedOrMergedPullRequest(t *testing.T) {
 	for _, state := range []string{"closed", "merged"} {
 		f := newThreadFixture(t, db)
 		testutil.Exec(t, db, `UPDATE pull_requests SET state = $2 WHERE id = $1`, f.pullID, state)
-		_, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, "a.go", "right", 1, "late")
+		_, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, "a.go", "right", 0, 1, "late")
 		if !errors.Is(err, service.ErrPullNotOpen) {
 			t.Errorf("%s: err = %v, want ErrPullNotOpen", state, err)
 		}
@@ -148,5 +148,20 @@ func TestPullLineComment_ResolveRecordsWhoAndUnresolveClears(t *testing.T) {
 	}
 	if got, _ := f.svc.GetThread(ctx, thread, f.ownerID); got.Resolved() || got.ResolvedByName != "" || got.ResolvedByID != nil {
 		t.Errorf("unresolved thread = %+v, want no resolver", got)
+	}
+}
+
+func TestPullLineComment_CreateChecksTheRange(t *testing.T) {
+	f := newThreadFixture(t, testutil.OpenTestDB(t))
+	for _, tc := range []struct{ start, line, want int }{{0, 5, 0}, {5, 5, 0}, {3, 5, 3}, {1, 500, 1}, {0, 900, 0}} {
+		c, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, "a.go", "right", tc.start, tc.line, "note")
+		if err != nil || c.StartLine != tc.want || c.Line != tc.line {
+			t.Errorf("Create(%d, %d) = %+v, %v; want start %d", tc.start, tc.line, c, err, tc.want)
+		}
+	}
+	for _, tc := range []struct{ start, line int }{{-1, 5}, {6, 5}, {1, 501}} {
+		if _, err := f.svc.Create(context.Background(), f.owner, f.repo, 1, f.ownerID, f.owner, 0, "a.go", "right", tc.start, tc.line, "note"); !errors.Is(err, service.ErrLineCommentPosition) {
+			t.Errorf("Create(%d, %d) = %v, want ErrLineCommentPosition", tc.start, tc.line, err)
+		}
 	}
 }

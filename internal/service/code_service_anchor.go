@@ -76,9 +76,13 @@ type SnippetLine struct {
 	HTML template.HTML
 }
 
-const snippetContextLines = 3
+const (
+	snippetContextLines = 3
+	maxSnippetLines     = 12
+)
 
-// ThreadSnippets returns, by thread ID, each thread's line and the lines above it. They come from the version of the file
+// ThreadSnippets returns, by thread ID, each thread's lines, the last ones of a long range, or a single
+// line with the ones above it. They come from the version of the file
 // the thread is anchored to, so an Outdated thread still shows the code it was written about. A thread whose file can't
 // be read is left out.
 func (s *CodeService) ThreadSnippets(ctx context.Context, owner, repoName string, pr *model.PullRequest, threads []model.PullReviewThread) map[int64][]SnippetLine {
@@ -109,7 +113,11 @@ func (s *CodeService) ThreadSnippets(ctx context.Context, owner, repoName string
 		if t.Line < 1 || t.Line > len(f.lines) {
 			continue
 		}
-		for n := max(1, t.Line-snippetContextLines); n <= t.Line; n++ {
+		first := max(t.StartLine, t.Line-maxSnippetLines+1)
+		if t.StartLine == 0 {
+			first = max(1, t.Line-snippetContextLines)
+		}
+		for n := first; n <= t.Line; n++ {
 			l := SnippetLine{Num: n, Text: f.lines[n-1]}
 			if n <= len(f.html) {
 				l.HTML = f.html[n-1]

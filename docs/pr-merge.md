@@ -439,6 +439,11 @@ makes a second thread, so the Files tab groups comments by thread id and lists s
 order. Each thread's row carries the anchor `#thread-<id>`; opening the page at that anchor scrolls to the thread,
 highlights it and expands it if resolved.
 
+A thread can cover several lines: `line` is the last one and `start_line` the first, with `0` for a single line. In the
+Files tab, `static/diff-line-ranges.js` picks a range by dragging from a line's gutter or Shift-clicking a second line;
+both ends must be on the same side of one hunk. The API checks only that `start_line` isn't after `line` and that the
+range is at most 500 lines.
+
 The server renders each thread and comment slot once, in the unified table. `static/diff-threads.js` moves those rows to
 the split table and back when the layout changes, matching a row's `data-line` to the diff row whose `data-lines` names
 it, so ids stay unique and a draft survives the switch.
@@ -471,14 +476,15 @@ A thread follows its line across pushes. `anchor_blob` is the blob its line numb
 right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the
 Files tab loads an open pull request, for any viewer, `PullLineCommentService.Reanchor` compares each thread's
 `anchor_blob` with the diff's current blob for its path. A changed blob re-anchors the line through a line diff
-(`ReanchorLine`) and writes `line` and `anchor_blob`, or sets `outdated_at` when the line was changed or removed; a
-thread on a path no longer in the diff is outdated, and a migrated thread with an empty anchor takes the current blob
-without moving. Each write is conditional on the `anchor_blob` it read, so a slower request cannot undo a newer one.
-Outdated stays set even if a later push restores the line, and merged and closed pull requests are left alone. An
-Outdated thread, and one whose line is in no hunk, renders collapsed above its file's first hunk (with an "Outdated"
-pill for the former); one on a file no longer in the diff renders above the first file. All can still be replied to and
-resolved. Applying a suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is
-not the head's current blob for the path; reloading the Files tab re-anchors it.
+(`ReanchorLines`) and writes `line` and `anchor_blob`, or sets `outdated_at` when the line was changed or removed. A
+range moves whole: a change to any of its lines, or a line added between them, makes it Outdated. A thread on a path no
+longer in the diff is outdated, and a migrated thread with an empty anchor takes the current blob without moving. Each
+write is conditional on the `anchor_blob` it read, so a slower request cannot undo a newer one. Outdated stays set even
+if a later push restores the line, and merged and closed pull requests are left alone. An Outdated thread, and one whose
+line is in no hunk, renders collapsed above its file's first hunk (with an "Outdated" pill for the former); one on a
+file no longer in the diff renders above the first file. All can still be replied to and resolved. Applying a
+suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is not the head's
+current blob for the path; reloading the Files tab re-anchors it.
 
 ### Pending review
 
@@ -535,13 +541,14 @@ clicked direction so the button keeps that direction's `data-focus-key` and `foc
 
 ## Suggestions
 
-A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a
-right-side suggestion of an open PR. Applying commits to the head branch through `CodeService.ApplySuggestions` and
-records `applied_at`, `applied_sha` and `applied_by` on the comment (migration 119), so a second apply gets `409`.
+A `suggestion` fence in a line comment renders as a diff of the line, or the whole range, it replaces. Writers see Apply
+suggestion on a right-side suggestion of an open PR. Applying commits to the head branch through
+`CodeService.ApplySuggestions` and records `applied_at`, `applied_sha` and `applied_by` on the comment (migration 119),
+so a second apply gets `409`.
 
 "Add to batch" is client-side state. "Commit suggestions" posts the ids to `POST …/pulls/{n}/suggestions/apply`, which
 applies them in one commit, bottom-up per file so a replacement that changes the line count doesn't shift the next one.
-Two suggestions on one line fail the whole batch with `422`, and nothing changes.
+Two suggestions whose lines overlap fail the whole batch with `422`, and nothing changes.
 
 ## `#N` in Descriptions and Comments
 

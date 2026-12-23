@@ -10,10 +10,11 @@ import (
 	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
-// line is 1-based. It reports false when the line was changed or removed, or never existed.
-func ReanchorLine(line int, anchored, current string) (int, bool) {
+// ReanchorLines returns where the last of the lines first to line went. It reports false when any of them was changed or
+// removed, or never existed, or when a line was added between them.
+func ReanchorLines(first, line int, anchored, current string) (int, bool) {
 	oldLines, newLines := splitLines(anchored), splitLines(current)
-	if line < 1 || line > len(oldLines) {
+	if first < 1 || line > len(oldLines) {
 		return 0, false
 	}
 	dmp := diffmatchpatch.New()
@@ -24,6 +25,9 @@ func ReanchorLine(line int, anchored, current string) (int, bool) {
 		switch d.Type {
 		case diffmatchpatch.DiffEqual:
 			if line <= oldAt+n {
+				if first <= oldAt {
+					return 0, false
+				}
 				return newAt + line - oldAt, true
 			}
 			oldAt += n
@@ -145,5 +149,5 @@ func (s *PullLineCommentService) followLine(ctx context.Context, owner, repoName
 	if err != nil {
 		return 0, false
 	}
-	return ReanchorLine(t.Line, anchored, current)
+	return ReanchorLines(t.FirstLine(), t.Line, anchored, current)
 }

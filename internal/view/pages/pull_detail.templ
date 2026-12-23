@@ -381,7 +381,7 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 					<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
 						<span class="flex items-center gap-2 min-w-0">
 							<span class="min-w-0 flex-1 text-[12px] text-foreground">
-								@components.PathLine(t.Path, t.Line)
+								@components.PathLine(t.Path, t.Lines)
 							</span>
 							if t.Resolved {
 								<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span>

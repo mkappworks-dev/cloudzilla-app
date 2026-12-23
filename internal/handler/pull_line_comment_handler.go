@@ -63,7 +63,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var path, diffSide, body string
-	var line int
+	var startLine, line int
 	var threadID int64
 	var pending bool
 
@@ -76,6 +76,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 		path = r.FormValue("path")
 		diffSide = r.FormValue("diff_side")
 		line, _ = strconv.Atoi(r.FormValue("line"))
+		startLine, _ = strconv.Atoi(r.FormValue("start_line"))
 		if line <= 0 && threadID == 0 {
 			writeError(w, http.StatusBadRequest, "invalid line number")
 			return
@@ -84,12 +85,13 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 		pending = r.FormValue("pending") == "true"
 	} else {
 		var req struct {
-			ThreadID int64  `json:"thread_id"`
-			Path     string `json:"path"`
-			DiffSide string `json:"diff_side"`
-			Line     int    `json:"line"`
-			Body     string `json:"body"`
-			Pending  bool   `json:"pending"`
+			ThreadID  int64  `json:"thread_id"`
+			Path      string `json:"path"`
+			DiffSide  string `json:"diff_side"`
+			StartLine int    `json:"start_line"`
+			Line      int    `json:"line"`
+			Body      string `json:"body"`
+			Pending   bool   `json:"pending"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
@@ -98,7 +100,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 		threadID = req.ThreadID
 		path = req.Path
 		diffSide = req.DiffSide
-		line = req.Line
+		startLine, line = req.StartLine, req.Line
 		body = req.Body
 		pending = req.Pending
 	}
@@ -107,7 +109,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	if pending {
 		create = h.Services.PullLineComment.CreatePending
 	}
-	comment, err := create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, line, body)
+	comment, err := create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, startLine, line, body)
 	switch {
 	case errors.Is(err, service.ErrThreadNotFound):
 		writeError(w, http.StatusNotFound, "thread not found")
@@ -150,6 +152,11 @@ func (h *Handler) GetLineCommentForm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid line number")
 		return
 	}
+	startLine, _ := strconv.Atoi(r.URL.Query().Get("start_line"))
+	if !service.ValidCommentRange(startLine, line) {
+		writeError(w, http.StatusBadRequest, "invalid start line")
+		return
+	}
 
 	side := r.URL.Query().Get("side")
 	if side == "" {
@@ -166,6 +173,7 @@ func (h *Handler) GetLineCommentForm(w http.ResponseWriter, r *http.Request) {
 		RepoName:   repoName,
 		PullNumber: number,
 		Path:       path,
+		StartLine:  startLine,
 		Line:       line,
 	}
 	if pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number); err == nil {
@@ -369,8 +377,8 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	upd, err := h.Services.Code.ApplySuggestion(
-		r.Context(), owner, repoName, pr.HeadBranch, comment.Path,
-		comment.Line, comment.SuggestionBody,
+		r.Context(), owner, repoName, pr.HeadBranch,
+		service.SuggestionEdit{Path: comment.Path, StartLine: comment.StartLine, Line: comment.Line, Replacement: comment.SuggestionBody},
 		author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID),
 	)
 	if err != nil {
@@ -488,7 +496,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		comments = append(comments, c)
-		edits = append(edits, service.SuggestionEdit{Path: c.Path, Line: c.Line, Replacement: c.SuggestionBody})
+		edits = append(edits, service.SuggestionEdit{Path: c.Path, StartLine: c.StartLine, Line: c.Line, Replacement: c.SuggestionBody})
 	}
 	if pr.CrossRepo {
 		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
@@ -673,7 +681,7 @@ func (h *Handler) lineCommentViews(r *http.Request, renderBody func(string) stri
 				files[c.Path] = lines
 			}
 			if c.Line >= 1 && c.Line <= len(lines) {
-				v.Original, v.HasOriginal = lines[c.Line-1], true
+				v.Original, v.HasOriginal = strings.Join(lines[c.FirstLine()-1:c.Line], "\n"), true
 			}
 		}
 		views = append(views, v)

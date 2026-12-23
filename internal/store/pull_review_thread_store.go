@@ -16,11 +16,11 @@ func NewPullReviewThreadStore(db *sql.DB) *PullReviewThreadStore {
 	return &PullReviewThreadStore{db: db}
 }
 
-const reviewThreadColumns = `id, pull_id, repo_id, path, diff_side, line, anchor_blob, started_by_id, started_by_name,
+const reviewThreadColumns = `id, pull_id, repo_id, path, diff_side, start_line, line, anchor_blob, started_by_id, started_by_name,
 	outdated_at, resolved_by_id, resolved_by_name, resolved_at, created_at`
 
 func scanReviewThread(row rowScanner, t *model.PullReviewThread) error {
-	return row.Scan(&t.ID, &t.PullID, &t.RepoID, &t.Path, &t.DiffSide, &t.Line, &t.AnchorBlob, &t.StartedByID, &t.StartedByName,
+	return row.Scan(&t.ID, &t.PullID, &t.RepoID, &t.Path, &t.DiffSide, &t.StartLine, &t.Line, &t.AnchorBlob, &t.StartedByID, &t.StartedByName,
 		&t.OutdatedAt, &t.ResolvedByID, &t.ResolvedByName, &t.ResolvedAt, &t.CreatedAt)
 }
 
@@ -158,10 +158,11 @@ func (s *PullReviewThreadStore) Unresolve(ctx context.Context, id int64) error {
 }
 
 // Moves the thread only while its anchor is still fromBlob, so a slower writer that read an older blob cannot undo a newer
-// one.
+// one. A range keeps its length.
 func (s *PullReviewThreadStore) Reanchor(ctx context.Context, id int64, fromBlob, toBlob string, line int) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE pull_review_threads SET line=$4, anchor_blob=$3 WHERE id=$1 AND anchor_blob=$2 AND outdated_at IS NULL`,
+		`UPDATE pull_review_threads SET line=$4,
+		   start_line = CASE WHEN start_line = 0 THEN 0 ELSE start_line + $4 - line END, anchor_blob=$3 WHERE id=$1 AND anchor_blob=$2 AND outdated_at IS NULL`,
 		id, fromBlob, toBlob, line)
 	if err != nil {
 		return false, fmt.Errorf("pull review thread reanchor: %w", err)
