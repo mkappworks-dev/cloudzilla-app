@@ -19,59 +19,10 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div class="space-y-8">
 
-    <section class="flex flex-wrap items-start gap-5 pb-6 border-b border-border" aria-labelledby="profile-name">
-      <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="mkappworks">M</span>
-      <div class="min-w-40 flex-1">
-        <h1 id="profile-name" class="text-2xl font-semibold tracking-tight">mkappworks</h1>
-        <p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.</p>
-        <p class="mt-2 text-[13px] text-muted-foreground"><a href="?tab=followers" data-count-link="followers" class="hover:text-foreground"><span id="followers-count-mkappworks"><span class="font-semibold text-foreground">12</span> followers</span></a> <span class="opacity-50" aria-hidden="true">·</span> <a href="?tab=following" data-count-link="following" class="hover:text-foreground"><span id="following-count-mkappworks"><span class="font-semibold text-foreground">4</span> following</span></a></p>
-        <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
-          <div class="inline-flex items-center gap-1.5">
-            <dt class="sr-only">Company</dt>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
-            <dd>Benchlabs</dd>
-          </div>
-          <div class="inline-flex items-center gap-1.5">
-            <dt class="sr-only">Location</dt>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            <dd>Colombo, Sri Lanka</dd>
-          </div>
-          <div class="inline-flex items-center gap-1.5">
-            <dt class="sr-only">Email</dt>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline></svg>
-            <dd>info.mkappworks@gmail.com</dd>
-          </div>
-          <div class="inline-flex items-center gap-1.5">
-            <dt class="sr-only">Joined</dt>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            <dd>Joined <time datetime="2025-08-01T00:00:00Z">Aug 2025</time></dd>
-          </div>
-          <div>
-            <dt class="sr-only">Role</dt>
-            <dd><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Superadmin</span></dd>
-          </div>
-        </dl>
-      </div>
-      <div id="own-actions" class="shrink-0 flex items-center gap-2">
-        <button id="share-btn" class="js-only inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
-          <span>Share</span>
-        </button>
-      </div>
-      <div id="follow-mkappworks" class="shrink-0" data-follow hidden><button aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]" type="button">Follow</button></div>
-    </section>
+    <script>document.write(czOwnerHead('user', new URLSearchParams(location.search).get('tab') || 'overview'));</script>
 
-    <nav data-scroll-strip aria-label="Profile sections" class="flex items-center gap-1 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="profile-tabs">
-      <a href="profile.html" data-tab="overview" aria-current="page" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Overview</a>
-      <a href="?tab=repositories" data-tab="repositories" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-xs text-muted-foreground ml-0.5">14</span></a>
-      <a href="owner_packages.html" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5">4</span></a>
-      <a href="?tab=stars" data-tab="stars" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
-      <a href="?tab=gists" data-tab="gists" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
-      <a href="account_settings.html" id="settings-tab" class="ml-auto shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Settings</a>
-    </nav>
-
-    <div data-panel="overview" class="grid gap-8 lg:grid-cols-[1fr_240px]">
-      <div class="min-w-0 space-y-8">
+    <div data-panel="overview" class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-4">
+      <div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 space-y-8">
 
         <article class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="profile-readme-heading">
           <header class="px-5 py-3 border-b border-border flex items-center gap-2">
@@ -119,7 +70,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
             <a href="repo.html" class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
               <div class="flex items-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                <span class="text-sm font-medium truncate">mkappworks/cloudzilla</span>
+                <span class="text-sm font-medium truncate">cloudzilla</span>
               </div>
               <p class="text-xs text-muted-foreground mt-2 line-clamp-2">Self-hosted Git forge with HTMX</p>
               <div class="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
@@ -130,7 +81,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
             <a href="repo.html" class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
               <div class="flex items-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                <span class="text-sm font-medium truncate">mkappworks/ingest-pipeline</span>
+                <span class="text-sm font-medium truncate">ingest-pipeline</span>
               </div>
               <p class="text-xs text-muted-foreground mt-2 line-clamp-2">Event ingestion: Kafka → ClickHouse with replay</p>
               <div class="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
@@ -141,7 +92,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
             <a href="repo.html" class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
               <div class="flex items-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-                <span class="text-sm font-medium truncate">mkappworks/benchlabs-site</span>
+                <span class="text-sm font-medium truncate">benchlabs-site</span>
               </div>
               <p class="text-xs text-muted-foreground mt-2 line-clamp-2">Marketing site, Astro + Tailwind</p>
               <div class="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
@@ -187,51 +138,65 @@ I build developer tooling and self-hosted infrastructure.</textarea>
           <h2 id="activity-heading" class="text-sm font-semibold tracking-tight mb-3">Recent activity</h2>
           <ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
             <li class="px-4 py-3 flex items-start gap-3 hover:bg-accent">
-              <span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">M</span></span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>
               <div class="min-w-0 flex-1">
-                <p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">mkappworks</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg></span><span class="text-muted-foreground"> merged pull request</span><span class="text-muted-foreground"> </span><a href="pr.html" class="font-mono hover:underline text-primary">#338</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p>
+                <p class="text-[13px]"><span class="text-muted-foreground">Merged pull request</span><span class="text-muted-foreground"> </span><a href="pr.html" class="font-medium hover:underline text-foreground">#338</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="text-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p>
                 <p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">Cache avatar lookups per request</p>
-                <p class="mt-1 text-xs text-muted-foreground"><time>12 minutes ago</time></p>
               </div>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>
+              <span class="shrink-0 text-xs leading-5 text-muted-foreground"><time>12 minutes ago</time></span>
             </li>
             <li class="px-4 py-3 flex items-start gap-3 hover:bg-accent">
-              <span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">M</span></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg>
               <div class="min-w-0 flex-1">
-                <p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">mkappworks</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg></span><span class="text-muted-foreground"> pushed </span><span class="font-mono">3 commits</span><span class="text-muted-foreground"> to </span><span class="font-mono text-muted-foreground">main</span><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>ingest-<wbr>pipeline</a></p>
+                <p class="text-[13px]"><span class="text-muted-foreground">Pushed </span><span>3 commits</span><span class="text-muted-foreground"> to </span><span class="font-mono text-muted-foreground">main</span><span class="text-muted-foreground"> in </span><a href="repo.html" class="text-foreground hover:underline">mkappworks/<wbr>ingest-<wbr>pipeline</a></p>
                 <ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
                   <li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">a3f9c21</span>Add replay window to consumer</li>
                   <li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">7be10d4</span>Backoff on ClickHouse insert errors</li>
                   <li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">c04e8aa</span>Bump kafka client</li>
                 </ul>
-                <p class="mt-1 text-xs text-muted-foreground"><time>3 hours ago</time></p>
               </div>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg>
+              <span class="shrink-0 text-xs leading-5 text-muted-foreground"><time>3 hours ago</time></span>
             </li>
             <li class="px-4 py-3 flex items-start gap-3 hover:bg-accent">
-              <span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">M</span></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
               <div class="min-w-0 flex-1">
-                <p class="text-[13px]"><a href="profile.html" class="font-medium hover:underline">mkappworks</a><span class="mx-1 inline-flex align-middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg></span><span class="text-muted-foreground"> commented on</span><span class="text-muted-foreground"> </span><a href="issue_detail.html" class="font-mono hover:underline text-primary">#312</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p>
+                <p class="text-[13px]"><span class="text-muted-foreground">Commented on</span><span class="text-muted-foreground"> </span><a href="issue_detail.html" class="font-medium hover:underline text-foreground">#312</a><span class="text-muted-foreground"> in </span><a href="repo.html" class="text-foreground hover:underline">mkappworks/<wbr>cloudzilla</a></p>
                 <blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">“Reproduced on main, bisecting now.”</blockquote>
-                <p class="mt-1 text-xs text-muted-foreground"><time>yesterday</time></p>
               </div>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-1 text-muted-foreground" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
+              <span class="shrink-0 text-xs leading-5 text-muted-foreground"><time>yesterday</time></span>
             </li>
           </ul>
         </section>
       </div>
 
-      <aside class="max-lg:order-first flex flex-col gap-6 md:max-lg:grid md:max-lg:grid-cols-2 text-[12.5px]">
-        <section aria-labelledby="orgs-heading">
-          <h2 id="orgs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Organizations</h2>
-          <ul class="flex flex-wrap gap-x-3 gap-y-2">
-            <li class="min-w-0"><a href="org_profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">A</span><span class="truncate">acme-corp</span></a></li>
-            <li class="min-w-0"><a href="org_profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">S</span><span class="truncate">stitch-labs</span></a></li>
-            <li class="min-w-0"><a href="org_profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">O</span><span class="truncate">openforge</span></a></li>
+      <section id="about" aria-labelledby="about-heading" class="max-lg:order-first lg:col-start-2 rounded-md border border-border bg-card px-3 pt-2 pb-3">
+        <h2 id="about-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1.5">About</h2>
+        <dl class="flex flex-col gap-2 text-[13px] text-muted-foreground max-lg:flex-row max-lg:flex-wrap max-lg:gap-x-5">
+          <div class="flex min-w-0 items-start gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="mt-[3px] shrink-0" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg><dt class="sr-only">Followers and following</dt><dd class="flex gap-3"><a href="profile.html?tab=followers" data-count-link="followers" class="hover:underline"><span id="followers-count-mkappworks"><span class="font-medium text-foreground">12</span> followers</span></a><a href="profile.html?tab=following" data-count-link="following" class="hover:underline"><span id="following-count-mkappworks"><span class="font-medium text-foreground">4</span> following</span></a></dd></div>
+          <div class="flex min-w-0 items-start gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="mt-[3px] shrink-0" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg><dt class="sr-only">Company</dt><dd class="min-w-0 wrap-anywhere">Benchlabs</dd></div>
+          <div class="flex min-w-0 items-start gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="mt-[3px] shrink-0" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><dt class="sr-only">Location</dt><dd class="min-w-0 wrap-anywhere">Colombo, Sri Lanka</dd></div>
+          <div class="flex min-w-0 items-start gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="mt-[3px] shrink-0" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"></path><polyline points="22 6 12 13 2 6"></polyline></svg><dt class="sr-only">Email</dt><dd class="min-w-0 wrap-anywhere">info.mkappworks@gmail.com</dd></div>
+          <div class="flex min-w-0 items-start gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="mt-[3px] shrink-0" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><dt class="sr-only">Joined</dt><dd class="min-w-0 wrap-anywhere">Joined <time datetime="2025-08-01T00:00:00Z">Aug 2025</time></dd></div>
+        </dl>
+      </section>
+
+      <aside class="min-w-0 self-start divide-y divide-border rounded-md border border-border bg-card lg:col-start-2">
+        <section aria-labelledby="orgs-heading" class="px-3 pt-2 pb-3">
+          <h2 id="orgs-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1.5">Organizations <span data-fold-count class="ml-1 font-mono font-normal text-muted-foreground"></span></h2>
+          <ul id="profile-orgs" data-fold="5" class="flex flex-col gap-1.5">
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">A</span><a href="org_profile.html" class="hover:underline truncate">acme-corp</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">S</span><a href="org_profile.html" class="hover:underline truncate">stitch-labs</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">O</span><a href="org_profile.html" class="hover:underline truncate">openforge</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">N</span><a href="org_profile.html" class="hover:underline truncate">northwind</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">G</span><a href="org_profile.html" class="hover:underline truncate">globex</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">I</span><a href="org_profile.html" class="hover:underline truncate">initech</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">U</span><a href="org_profile.html" class="hover:underline truncate">umbrella-labs</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">H</span><a href="org_profile.html" class="hover:underline truncate">hooli</a></li>
+            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-sm bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">P</span><a href="org_profile.html" class="hover:underline truncate">pied-piper</a></li>
           </ul>
         </section>
-        <section aria-labelledby="langs-heading">
-          <h2 id="langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
+        <section aria-labelledby="langs-heading" class="px-3 pt-2 pb-3">
+          <h2 id="langs-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1.5">Top languages</h2>
           <div aria-label="Language composition" role="img">
             <div class="flex h-2 rounded-full overflow-hidden border border-border">
               <div title="Go — 58%" style="width: 58%; background-color: #00ADD8;"></div>
@@ -251,13 +216,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     </div>
 
     <section data-panel="repositories" aria-labelledby="repos-tab-heading" hidden>
-      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <h2 id="repos-tab-heading" class="text-base font-semibold tracking-tight">Repositories</h2>
-        <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
-          New repository
-        </a>
-      </div>
+      <h2 id="repos-tab-heading" class="sr-only">Repositories</h2>
       <form onsubmit="return false" class="flex items-center gap-2 mb-4 flex-wrap">
         <div class="relative flex-1 min-w-[240px]">
           <label for="repo-search" class="sr-only">Filter repositories</label>
@@ -270,6 +229,10 @@ I build developer tooling and self-hosted infrastructure.</textarea>
         <div class="relative w-fit"><select data-select-menu name="status" id="repo-status" aria-label="Filter by visibility" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px]">
           <option value="">All visibility</option><option value="public">Public</option><option value="private">Private</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-3 text-[13px]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+          New repository
+        </a>
       </form>
       <div class="flex flex-wrap gap-1.5 mb-4" role="group" aria-label="Filter by language" id="lang-chips"></div>
       <section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Repository list">
@@ -284,9 +247,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     </section>
 
     <section data-panel="stars" aria-labelledby="stars-tab-heading" hidden>
-      <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <h2 id="stars-tab-heading" class="text-base font-semibold tracking-tight">Stars</h2>
-      </div>
+      <h2 id="stars-tab-heading" class="sr-only">Stars</h2>
       <section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Starred repositories">
         <ol class="divide-y divide-border" id="star-list"></ol>
       </section>
@@ -294,8 +255,9 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
     <section data-panel="followers" aria-labelledby="followers-tab-heading" hidden>
       <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <h2 id="followers-tab-heading" class="text-base font-semibold tracking-tight">Followers</h2>
-        <p class="text-[13px] text-muted-foreground">12 people follow mkappworks.</p>
+        <h2 id="followers-tab-heading" class="sr-only">Followers</h2>
+        <nav aria-label="Followers and following" class="flex gap-4 text-base font-semibold tracking-tight"><a href="profile.html?tab=followers" data-count-link="followers" class="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground">Followers</a><a href="profile.html?tab=following" data-count-link="following" class="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground">Following</a></nav>
+        <p id="followers-summary" class="text-[13px] text-muted-foreground">12 people follow mkappworks.</p>
       </div>
       <ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label="Followers"><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">T</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">tomas-berg</a> <p class="text-xs text-muted-foreground truncate">Platform engineer · Lisbon</p></div><div id="follow-tomas-berg" class="shrink-0" data-follow><button aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]" type="button">Follow</button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">K</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">kiyo</a></div><div id="follow-kiyo" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">I</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">ines-novak</a> <p class="text-xs text-muted-foreground truncate">Build systems and release tooling</p></div><div id="follow-ines-novak" class="shrink-0" data-follow><button aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]" type="button">Follow</button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">D</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a> <p class="text-xs text-muted-foreground truncate">Dotfiles and Lua · Nairobi</p></div><div id="follow-daisy" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li></ul>
       <div data-follow-empty hidden class="border border-border rounded-md bg-card px-5 py-12 text-center text-[13px] text-muted-foreground">No followers yet.</div>
@@ -303,8 +265,9 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
     <section data-panel="following" aria-labelledby="following-tab-heading" hidden>
       <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <h2 id="following-tab-heading" class="text-base font-semibold tracking-tight">Following</h2>
-        <p class="text-[13px] text-muted-foreground">mkappworks follows 4 people.</p>
+        <h2 id="following-tab-heading" class="sr-only">Following</h2>
+        <nav aria-label="Followers and following" class="flex gap-4 text-base font-semibold tracking-tight"><a href="profile.html?tab=followers" data-count-link="followers" class="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground">Followers</a><a href="profile.html?tab=following" data-count-link="following" class="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground">Following</a></nav>
+        <p id="following-summary" class="text-[13px] text-muted-foreground">mkappworks follows 4 people.</p>
       </div>
       <ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label="Following"><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">K</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">kiyo</a></div><div id="follow-kiyo" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">D</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a> <p class="text-xs text-muted-foreground truncate">Dotfiles and Lua · Nairobi</p></div><div id="follow-daisy" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">R</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">rchen</a> <p class="text-xs text-muted-foreground truncate">Rosa Chen · Taipei</p></div><div id="follow-rchen" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">Y</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">yumi</a> <p class="text-xs text-muted-foreground truncate">Yumi Tanaka</p></div><div id="follow-yumi" class="shrink-0" data-follow><button aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] group" type="button"><span class="group-hover:sr-only group-focus-visible:sr-only">Following</span> <span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span></button></div></li></ul>
       <div data-follow-empty hidden class="border border-border rounded-md bg-card px-5 py-12 text-center text-[13px] text-muted-foreground">Not following anyone.</div>
@@ -312,7 +275,8 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
     <section data-panel="gists" aria-labelledby="gists-tab-heading" hidden>
       <div class="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <h2 id="gists-tab-heading" class="text-base font-semibold tracking-tight">Gists</h2>
+        <h2 id="gists-tab-heading" class="sr-only">Gists</h2>
+        <p class="text-[13px] text-muted-foreground">Snippets and notes kept outside a repository.</p>
         <a href="gist_new.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
           New gist
@@ -327,6 +291,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 </main>
 
 <div id="cz-footer"></div>
+<script src="/assets/sidebar-folds.js"></script>
 
 <script>
 (function () {
@@ -433,26 +398,21 @@ I build developer tooling and self-hosted infrastructure.</textarea>
       (g.lang ? '<span class="opacity-50 mx-0.5" aria-hidden="true">·</span><span>' + g.lang + '</span>' : '') + '</div><div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0"><span class="inline-flex items-center gap-1">' + FILE_SVG + g.files + '</span></div></div></a></li>';
   }).join('');
 
-  var tabs = document.querySelectorAll('#profile-tabs a');
+  var tabs = document.querySelectorAll('nav[aria-label="Profile sections"] a');
   var panels = document.querySelectorAll('[data-panel]');
-  var ON = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5';
-  var OFF = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5';
   function show(name) {
     tabs.forEach(function (t) {
       var on = t.dataset.tab === name;
-      if (!t.dataset.tab) return;
-      t.className = on ? ON : OFF;
       if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
     document.querySelectorAll('[data-count-link]').forEach(function (a) {
       var on = a.dataset.countLink === name;
-      ['text-foreground', 'underline', 'underline-offset-4'].forEach(function (c) { a.classList.toggle(c, on); });
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   }
   tabs.forEach(function (t) {
-    t.addEventListener('click', function (e) { if (!t.dataset.tab) return; e.preventDefault(); history.replaceState(null, '', t.getAttribute('href')); show(t.dataset.tab); });
+    t.addEventListener('click', function (e) { if (!document.querySelector('[data-panel="' + t.dataset.tab + '"]')) return; e.preventDefault(); history.replaceState(null, '', t.getAttribute('href')); show(t.dataset.tab); });
   });
   show(new URLSearchParams(location.search).get('tab') || 'overview');
   document.querySelectorAll('[data-count-link]').forEach(function (a) {
@@ -473,17 +433,17 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   });
   if (params.get('state') === 'other') {
     document.getElementById('own-actions').hidden = true;
-    document.getElementById('settings-tab').hidden = true;
+    document.querySelector('[data-tab="settings"]').remove();
     document.getElementById('follow-mkappworks').hidden = false;
     document.getElementById('readme-edit-wrap').hidden = true;
-    document.querySelectorAll('#profile-name ~ dl > div').forEach(function (d) { if (/@/.test(d.textContent)) d.hidden = true; });
+    document.querySelectorAll('#about dl > div').forEach(function (d) { if (/@/.test(d.textContent)) d.hidden = true; });
   }
   if (params.get('empty') === '1') {
     document.querySelectorAll('[data-follow-empty]').forEach(function (d) { d.hidden = false; d.previousElementSibling.remove(); });
     document.querySelector('#followers-count-mkappworks > span').textContent = '0';
     document.querySelector('#following-count-mkappworks > span').textContent = '0';
-    document.querySelector('#followers-tab-heading + p').textContent = '0 people follow mkappworks.';
-    document.querySelector('#following-tab-heading + p').textContent = 'mkappworks follows 0 people.';
+    document.querySelector('#followers-summary').textContent = '0 people follow mkappworks.';
+    document.querySelector('#following-summary').textContent = 'mkappworks follows 0 people.';
   }
 
   document.getElementById('share-btn').addEventListener('click', function () {

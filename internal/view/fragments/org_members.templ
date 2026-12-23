@@ -39,7 +39,7 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 	{{ roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role" }}
 	{{ promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10) }}
 	<div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username={ m.Username } data-role={ string(m.Role) }>
-		@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
+		@components.Avatar(m.Username, components.AvatarSizeMD, m.Username)
 		<div class="min-w-0 flex-1 basis-40">
 			<div class="flex items-center gap-2">
 				<a href={ templ.SafeURL("/" + m.Username) } class="min-w-0 text-[13.5px] font-medium hover:underline truncate">{ m.Username }</a>

@@ -8,12 +8,17 @@ type AvatarControlData struct {
 	UploadURL string
 	RemoveURL string
 	ErrorSlot string
+	Org       bool
 }
 
 // Its own form, so it must sit outside the profile form: forms can't nest.
 templ AvatarControl(d AvatarControlData) {
 	<div class="flex items-start gap-4" data-avatar-control>
-		@components.AvatarImage(d.Name, components.AvatarURL(d.AvatarKey), components.AvatarSizeXL, d.Name)
+		if d.Org {
+			@components.OrgAvatarImage(d.Name, components.AvatarURL(d.AvatarKey), components.AvatarSizeXL, d.Name)
+		} else {
+			@components.AvatarImage(d.Name, components.AvatarURL(d.AvatarKey), components.AvatarSizeXL, d.Name)
+		}
 		<div class="flex flex-col gap-2 min-w-0">
 			<div class="flex flex-wrap items-center gap-2">
 				<form

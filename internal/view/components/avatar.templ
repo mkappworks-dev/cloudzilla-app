@@ -16,6 +16,7 @@ const (
 	AvatarSizeMD      AvatarSize = "md"
 	AvatarSizeLG      AvatarSize = "lg"
 	AvatarSizeXL      AvatarSize = "xl"
+	AvatarSizeHeader  AvatarSize = "header"
 )
 
 func avatarSizeClass(s AvatarSize) string {
@@ -30,6 +31,8 @@ func avatarSizeClass(s AvatarSize) string {
 		return "h-10 w-10 text-sm"
 	case AvatarSizeXL:
 		return "h-16 w-16 text-base"
+	case AvatarSizeHeader:
+		return "h-12 w-12 sm:h-14 sm:w-14 text-lg"
 	default:
 		return "h-7 w-7 text-xs"
 	}
@@ -47,8 +50,24 @@ func avatarSizePx(s AvatarSize) string {
 		return "40"
 	case AvatarSizeXL:
 		return "64"
+	case AvatarSizeHeader:
+		return "56"
 	default:
 		return "28"
+	}
+}
+
+const personShape = "rounded-full"
+
+// People are round and organizations square, everywhere.
+func orgShape(s AvatarSize) string {
+	switch s {
+	case AvatarSizeXS, AvatarSizeSM:
+		return "rounded-sm"
+	case AvatarSizeHeader, AvatarSizeXL:
+		return "rounded-[8px]"
+	default:
+		return "rounded-lg"
 	}
 }
 
@@ -75,10 +94,22 @@ templ Avatar(name string, size AvatarSize, alt string) {
 	@AvatarImage(name, AvatarURL(avatarKeyFor(ctx, name)), size, alt)
 }
 
-// The layout hides an img[data-avatar] that fails to load, so a missing object falls back to the initials beneath it.
 templ AvatarImage(name, url string, size AvatarSize, alt string) {
+	@shapedAvatar(name, url, size, personShape, alt)
+}
+
+templ OrgAvatar(name string, size AvatarSize, alt string) {
+	@OrgAvatarImage(name, AvatarURL(avatarKeyFor(ctx, name)), size, alt)
+}
+
+templ OrgAvatarImage(name, url string, size AvatarSize, alt string) {
+	@shapedAvatar(name, url, size, orgShape(size), alt)
+}
+
+// The layout hides an img[data-avatar] that fails to load, so a missing object falls back to the initials beneath it.
+templ shapedAvatar(name, url string, size AvatarSize, shape, alt string) {
 	if url != "" {
-		<span class={ "relative inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground", avatarSizeClass(size) } { avatarLabel(alt)... }>
+		<span class={ "relative inline-grid place-items-center shrink-0 overflow-hidden bg-muted border border-border font-medium text-muted-foreground", shape, avatarSizeClass(size) } { avatarLabel(alt)... }>
 			<span aria-hidden="true">{ initials(name) }</span>
 			<img
 				data-avatar
@@ -92,7 +123,7 @@ templ AvatarImage(name, url string, size AvatarSize, alt string) {
 			/>
 		</span>
 	} else {
-		@Initials(name, size, alt)
+		@shapedInitials(name, size, shape, alt)
 	}
 }
 
@@ -106,18 +137,14 @@ func avatarLabel(alt string) templ.Attributes {
 // Initials never shows an image: it is for names that aren't accounts, such
 // as git commit authors, which could match an unrelated username.
 templ Initials(name string, size AvatarSize, alt string) {
-	if alt == "" {
-		<span
-			class={ "inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground", avatarSizeClass(size) }
-			aria-hidden="true"
-		>{ initials(name) }</span>
-	} else {
-		<span
-			class={ "inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground", avatarSizeClass(size) }
-			role="img"
-			aria-label={ alt }
-		>{ initials(name) }</span>
-	}
+	@shapedInitials(name, size, personShape, alt)
+}
+
+templ shapedInitials(name string, size AvatarSize, shape, alt string) {
+	<span
+		class={ "inline-grid place-items-center shrink-0 bg-muted border border-border font-medium text-muted-foreground", shape, avatarSizeClass(size) }
+		{ avatarLabel(alt)... }
+	>{ initials(name) }</span>
 }
 
 const avatarStackShown = 2

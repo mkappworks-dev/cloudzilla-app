@@ -222,5 +222,5 @@ func TestOrgPeople_InviteFromPeopleTab(t *testing.T) {
 	bodyHas(t, rr, `id="org-people-list"`)
 	bodyHas(t, rr, `href="/`+e.outsider.name+`"`)
 	bodyHas(t, rr, "1 of 3 members")
-	bodyHas(t, rr, `<span id="org-people-total" class="contents" hx-swap-oob="true"><span class="font-mono text-xs text-muted-foreground ml-0.5" aria-label="3 People">3</span></span>`)
+	bodyHas(t, rr, `<span id="org-people-total" class="contents" hx-swap-oob="true"><span class="text-xs font-normal tabular-nums text-muted-foreground" aria-label="3 People">3</span></span>`)
 }

@@ -162,7 +162,7 @@
 
   function personRow(p, q, href) {
     return '<li class="flex items-center gap-4 px-4 py-3.5">' +
-      '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="' + esc(p.name) + '">' + esc(initials(p.name)) + '</span>' +
+      '<span class="inline-grid place-items-center ' + (/^org_/.test(href) ? 'rounded-lg' : 'rounded-full') + ' bg-muted border border-border font-medium text-muted-foreground h-10 w-10 text-sm" role="img" aria-label="' + esc(p.name) + '">' + esc(initials(p.name)) + '</span>' +
       '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><a href="' + href + '" class="text-sm font-medium hover:underline">' + hl(p.name, q) + '</a></div>' +
       '<p class="text-xs text-muted-foreground mt-0.5 truncate">' + esc(p.sub) + '</p></div></li>';
   }

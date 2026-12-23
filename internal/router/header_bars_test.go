@@ -165,7 +165,7 @@ func TestOrgBar_TabsAndGating(t *testing.T) {
 		if got := strings.Contains(body, `href="/`+org.Name+`?tab=teams"`); got != v.wantTeams {
 			t.Errorf("%s: Teams tab = %t, want %t", v.name, got, v.wantTeams)
 		}
-		if got := strings.Contains(body, `href="/orgs/`+org.Name+`/settings" class="shrink-0`); got != v.wantSetting {
+		if got := strings.Contains(body, `href="/orgs/`+org.Name+`/settings"`); got != v.wantSetting {
 			t.Errorf("%s: Settings tab = %t, want %t", v.name, got, v.wantSetting)
 		}
 		if got := currentTabLabels(body); len(got) != 1 || got[0] != "Overview" {

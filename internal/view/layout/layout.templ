@@ -76,7 +76,7 @@ templ Base(base view.BasePage, title string) {
 								@components.DropdownMenuTrigger(templ.Attributes{
 									"class": "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium",
 								}) {
-									@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName))
+									@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName), workspaceIsOrg(base, workspaceName))
 									// An aria-label would not contain the chip's initial, which axe counts as visible text.
 									<span class="sr-only">Switch account or organization, current: </span>
 									<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">{ workspaceName }</span>
@@ -85,7 +85,7 @@ templ Base(base view.BasePage, title string) {
 								@components.DropdownMenuContent(components.DropdownAlignStart) {
 									if hasNoRoleWith(base, workspaceName) {
 										@components.DropdownMenuLink("/"+workspaceName, templ.Attributes{"class": "whitespace-nowrap"}) {
-											@workspaceChip(workspaceName, "")
+											@workspaceChip(workspaceName, "", workspaceIsOrg(base, workspaceName))
 											<span class="flex-1 truncate max-w-64">{ workspaceName }</span>
 											<span class="text-xs text-muted-foreground">Viewing</span>
 										}
@@ -95,7 +95,7 @@ templ Base(base view.BasePage, title string) {
 										{ "Account / orgs" }
 									}
 									@components.DropdownMenuLink("/", templ.Attributes{"class": "whitespace-nowrap"}) {
-										@workspaceChip(base.CurrentUser.Username, base.AvatarKey)
+										@workspaceChip(base.CurrentUser.Username, base.AvatarKey, false)
 										<span class="flex-1 truncate max-w-64">{ base.CurrentUser.Username }</span>
 										<span class="text-xs text-muted-foreground">Personal</span>
 									}
@@ -104,7 +104,7 @@ templ Base(base view.BasePage, title string) {
 									}
 									for i, entry := range capRender(base.UserOrgs) {
 										@components.DropdownMenuLink("/"+entry.Org.Name, switcherItemAttrs(entry.Org.Name, i)) {
-											@workspaceChip(entry.Org.Name, entry.Org.AvatarKey)
+											@workspaceChip(entry.Org.Name, entry.Org.AvatarKey, true)
 											<span class="flex-1 truncate max-w-64">{ entry.Org.Name }</span>
 											<span class="text-xs text-muted-foreground">{ orgRoleLabel(entry.Role) }</span>
 										}
@@ -788,13 +788,17 @@ templ createIcon(name string) {
 	</svg>
 }
 
-templ workspaceChip(name, avatarKey string) {
-	<span class="relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden rounded-sm bg-accent border border-border text-[10px] font-medium" aria-hidden="true">
+templ workspaceChip(name, avatarKey string, org bool) {
+	<span class={ "relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden bg-accent border border-border text-[10px] font-medium", templ.KV("rounded-sm", org), templ.KV("rounded-full", !org) } aria-hidden="true">
 		{ firstInitial(name) }
 		if avatarKey != "" {
 			<img data-avatar src={ components.AvatarURL(avatarKey) } alt="" width="20" height="20" decoding="async" class="absolute inset-0 h-full w-full object-cover"/>
 		}
 	</span>
+}
+
+func workspaceIsOrg(base view.BasePage, name string) bool {
+	return base.OwnerIsOrg || slices.ContainsFunc(base.UserOrgs, func(e view.OrgEntry) bool { return e.Org.Name == name })
 }
 
 func workspaceAvatarKey(base view.BasePage, name string) string {

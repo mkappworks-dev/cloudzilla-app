@@ -74,7 +74,6 @@ func (d UserData) Header() ProfileHeader {
 		PackagesTotal: d.Packages.Total,
 		StarsTotal:    d.StarsTotal,
 		GistsTotal:    d.GistsTotal,
-		Follows:       d.Follows,
 		Follow:        d.Follow,
 	}
 }
@@ -91,14 +90,14 @@ type FollowRow struct {
 	IsSelf bool
 }
 
-// Only a profile header shows the counts, so each goes out only when the request came from that user's profile.
+// Profile and ProfileTab name the page the button was pressed on, which decides the one count to refresh.
 type FollowSwapData struct {
 	Button            FollowButtonData
 	FolloweeFollowers int
 	Follower          string
 	FollowerFollowing int
-	OnFolloweeProfile bool
-	OnFollowerProfile bool
+	Profile           string
+	ProfileTab        string
 }
 
 type GistTabItem struct {
@@ -121,6 +120,7 @@ type OrgData struct {
 	RecentRepos   []components.PinnedRepoData
 	ShowAllRepos  bool // ?tab=repositories: RecentRepos holds every visible repo
 	RepoQuery     string
+	RepoStatus    string
 	ShowAllPeople bool
 	People        []model.OrgMember
 	PeopleQuery   string

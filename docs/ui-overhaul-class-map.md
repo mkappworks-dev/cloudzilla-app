@@ -111,7 +111,7 @@ These mockup classes correspond to components in `internal/view/components/`. Us
 | Mockup classes                                                                            | Replace with component                              |
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | `dropdown-wrap`, `dropdown-panel`, `dropdown-item`, `dropdown-divider`, `dropdown-header` | `components.DropdownMenu*`                          |
-| `avatar`                                                                                  | `components.Avatar`                                 |
+| `avatar`                                                                                  | `components.Avatar`, `components.OrgAvatar`         |
 | `badge`, `badge--open`, `badge--closed`, `badge--merged`, `badge--draft`                  | `components.Badge` (variant prop carries the state) |
 | `skip-link` (link element only)                                                           | already in layout; styled in `tailwind/input.css`   |
 

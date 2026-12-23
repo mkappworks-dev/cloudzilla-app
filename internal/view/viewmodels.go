@@ -75,6 +75,7 @@ type BasePage struct {
 	RepoSwitcher      []RepoRef
 	RepoSwitcherTotal int
 	OwnerContext      string
+	OwnerIsOrg        bool
 	CIEnabled         bool
 	// SetupPending hides site-wide links: until setup completes, every route but /setup redirects back to it.
 	SetupPending bool
@@ -171,7 +172,6 @@ type ProfileHeader struct {
 	PackagesTotal int
 	StarsTotal    int
 	GistsTotal    int
-	Follows       model.FollowCounts
 	Follow        FollowButtonData
 }
 

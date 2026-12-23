@@ -38,7 +38,7 @@ templ Organizations(data view.OrgListData) {
 
 templ orgListRow(e view.OrgListEntry, viewerUsername string) {
 	<li class="flex items-center gap-4 px-4 py-3.5">
-		@components.Avatar(e.Org.Name, components.AvatarSizeLG, e.Org.Name)
+		@components.OrgAvatar(e.Org.Name, components.AvatarSizeLG, e.Org.Name)
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<a href={ templ.SafeURL("/" + e.Org.Name) } class="text-sm font-medium hover:underline">

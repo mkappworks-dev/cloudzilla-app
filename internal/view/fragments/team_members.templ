@@ -49,7 +49,7 @@ templ TeamMembers(data view.TeamMembersFragData) {
 			<ul class="divide-y divide-border border border-border bg-card rounded-md">
 				for _, m := range data.Members {
 					<li class="px-4 py-3 flex items-center gap-3">
-						@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
+						@components.Avatar(m.Username, components.AvatarSizeMD, m.Username)
 						<div class="min-w-0 flex-1">
 							<a href={ templ.SafeURL("/" + m.Username) } class="text-[13.5px] font-medium hover:underline">{ m.Username }</a>
 							<p class="text-xs text-muted-foreground font-mono">{ "@" + m.Username }</p>

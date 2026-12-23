@@ -350,7 +350,7 @@ func Search(data view.SearchData) templ.Component {
 							}
 							ctx = templ.InitializeContext(ctx)
 							for _, o := range data.Results.Orgs {
-								templ_7745c5c3_Err = components.PersonListRow(components.PersonListRowData{Name: o.Name, Subtitle: orgSubtitle(o), Query: data.Query}).Render(ctx, templ_7745c5c3_Buffer)
+								templ_7745c5c3_Err = components.PersonListRow(components.PersonListRowData{Name: o.Name, Subtitle: orgSubtitle(o), Query: data.Query, Org: true}).Render(ctx, templ_7745c5c3_Buffer)
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
 								}

@@ -131,7 +131,7 @@ func orgListRow(e view.OrgListEntry, viewerUsername string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Avatar(e.Org.Name, components.AvatarSizeLG, e.Org.Name).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.OrgAvatar(e.Org.Name, components.AvatarSizeLG, e.Org.Name).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

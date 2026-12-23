@@ -47,25 +47,25 @@ func (h *Handler) setFollow(w http.ResponseWriter, r *http.Request, apply func(c
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	profile := profileInCurrentURL(r)
+	profile, tab := profileInCurrentURL(r)
 	h.render(w, r, fragments.FollowSwap(view.FollowSwapData{
 		Button:            view.FollowButtonData{Username: res.Followee, Following: res.Following, LoggedIn: true},
 		FolloweeFollowers: res.FolloweeFollowers,
 		Follower:          claims.Username,
 		FollowerFollowing: res.FollowerFollowing,
-		OnFolloweeProfile: strings.EqualFold(profile, res.Followee),
-		OnFollowerProfile: strings.EqualFold(profile, claims.Username),
+		Profile:           profile,
+		ProfileTab:        tab,
 	}))
 }
 
-func profileInCurrentURL(r *http.Request) string {
+func profileInCurrentURL(r *http.Request) (name, tab string) {
 	u, err := url.Parse(r.Header.Get("HX-Current-URL"))
 	if err != nil {
-		return ""
+		return "", ""
 	}
-	name := strings.TrimPrefix(u.Path, "/")
+	name = strings.TrimPrefix(u.Path, "/")
 	if name == "" || strings.Contains(name, "/") {
-		return ""
+		return "", ""
 	}
-	return name
+	return name, profileTab(u.Query())
 }

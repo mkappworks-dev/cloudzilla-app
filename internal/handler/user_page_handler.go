@@ -83,12 +83,7 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 
 	isOwn := viewerID != nil && *viewerID == user.ID
 
-	tab := r.URL.Query().Get("tab")
-	switch tab {
-	case "repositories", "stars", "gists", "packages", "followers", "following":
-	default:
-		tab = "overview"
-	}
+	tab := profileTab(r.URL.Query())
 
 	page := 1
 	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p > 0 {
@@ -114,7 +109,9 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, rp := range pinnedRepos {
 			pinnedIDs[rp.ID] = true
-			pinned = append(pinned, repoCard(rp, h.Services.Language.PrimaryLanguage(r.Context(), &rp), stars[rp.ID]))
+			card := repoCard(rp, h.Services.Language.PrimaryLanguage(r.Context(), &rp), stars[rp.ID])
+			card.ShowOwner = rp.OwnerName != user.Username
+			pinned = append(pinned, card)
 		}
 	}
 
@@ -143,6 +140,10 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	header := h.profileHeader(r.Context(), user, viewerID)
+	follows, err := h.Services.Follow.Counts(r.Context(), user.ID)
+	if err != nil {
+		slog.Warn("user profile: failed to count follows", "username", username, "error", err)
+	}
 
 	data := view.UserData{
 		BasePage:                 basePage(r, h.Services),
@@ -164,7 +165,7 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		ReposTotal:               len(repos),
 		StarsTotal:               header.StarsTotal,
 		GistsTotal:               header.GistsTotal,
-		Follows:                  header.Follows,
+		Follows:                  follows,
 		Follow:                   header.Follow,
 	}
 	data.OwnerContext = user.Username
@@ -201,6 +202,14 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 	h.render(w, withKnownAvatars(r, keys), pages.User(data))
 }
 
+func profileTab(q url.Values) string {
+	switch tab := q.Get("tab"); tab {
+	case "repositories", "stars", "gists", "packages", "followers", "following":
+		return tab
+	}
+	return "overview"
+}
+
 // profileHeader leaves Active and ReposTotal to the page.
 func (h *Handler) profileHeader(ctx context.Context, user *model.User, viewerID *int64) view.ProfileHeader {
 	header := view.ProfileHeader{
@@ -220,9 +229,6 @@ func (h *Handler) profileHeader(ctx context.Context, user *model.User, viewerID 
 	}
 	if err != nil {
 		slog.Warn("user profile: failed to count gists", "username", user.Username, "error", err)
-	}
-	if header.Follows, err = h.Services.Follow.Counts(ctx, user.ID); err != nil {
-		slog.Warn("user profile: failed to count follows", "username", user.Username, "error", err)
 	}
 	if viewerID != nil && !header.IsOwnProfile {
 		if header.Follow.Following, err = h.Services.Follow.IsFollowing(ctx, *viewerID, user.ID); err != nil {
@@ -539,10 +545,11 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	var pinned, recent []components.PinnedRepoData
 	featuredLimit, recentLimit := 4, 4
 	listed := repos
-	repoQuery := ""
+	var repoQuery, repoStatus string
 	if showAllRepos {
 		repoQuery = strings.TrimSpace(r.URL.Query().Get("q"))
-		listed = filterReposByQuery(repos, repoQuery)
+		repoStatus = r.URL.Query().Get("status")
+		listed = filterRepos(repos, repoQuery, repoStatus)
 		featuredLimit, recentLimit = 0, len(listed)
 	}
 	highlights, err := h.Services.Org.RepoHighlights(r.Context(), listed, featuredLimit, recentLimit)
@@ -596,7 +603,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		active = "teams"
 	}
 	base := basePage(r, h.Services)
-	base.OwnerContext = org.Name
+	base.OwnerContext, base.OwnerIsOrg = org.Name, true
 	r = withKnownAvatars(h.withAvatars(r, memberNames(members)...), map[string]string{org.Name: org.AvatarKey})
 	h.render(w, r, pages.Org(view.OrgData{
 		BasePage: base,
@@ -614,6 +621,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		RecentRepos:   recent,
 		ShowAllRepos:  showAllRepos,
 		RepoQuery:     repoQuery,
+		RepoStatus:    repoStatus,
 		ShowAllPeople: showAllPeople,
 		People:        people,
 		PeopleQuery:   peopleQuery,
@@ -637,13 +645,13 @@ func roleAmong(members []model.OrgMember, userID int64) *model.OrgRole {
 	return nil
 }
 
-func filterReposByQuery(repos []model.Repository, q string) []model.Repository {
-	if q == "" {
-		return repos
-	}
+func filterRepos(repos []model.Repository, q, status string) []model.Repository {
 	lq := strings.ToLower(q)
 	out := make([]model.Repository, 0, len(repos))
 	for _, repo := range repos {
+		if status == "public" && repo.Private || status == "private" && !repo.Private {
+			continue
+		}
 		if strings.Contains(strings.ToLower(repo.Name), lq) || strings.Contains(strings.ToLower(repo.Description), lq) {
 			out = append(out, repo)
 		}
@@ -659,6 +667,8 @@ func repoCard(repo model.Repository, lang string, stars int) components.PinnedRe
 		Language:      lang,
 		LanguageColor: components.LangColor(lang),
 		Stars:         stars,
+		Private:       repo.Private,
+		UpdatedAt:     repo.UpdatedAt,
 	}
 }
 
@@ -780,7 +790,7 @@ func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := basePage(r, h.Services)
-	base.OwnerContext = org.Name
+	base.OwnerContext, base.OwnerIsOrg = org.Name, true
 	r = withKnownAvatars(r, map[string]string{org.Name: org.AvatarKey})
 	h.render(w, r, pages.OrgSettings(view.OrgSettingsData{
 		BasePage: base,

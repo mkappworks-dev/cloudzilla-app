@@ -12,6 +12,7 @@ import (
 templ OwnerPackagesTab(data view.OwnerPackagesData) {
 	<section aria-labelledby="owner-packages">
 		@tabHeading("owner-packages", "Packages") {
+			<p class="text-[13px] text-muted-foreground">{ "Container images and files published under " + data.Owner + "." }</p>
 			<form method="get" action={ templ.SafeURL("/" + data.Owner) } class="flex flex-wrap items-center gap-1.5">
 				<input type="hidden" name="tab" value="packages"/>
 				@components.Select(templ.Attributes{
@@ -52,12 +53,12 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 				<table class="w-full caption-bottom text-sm">
 					<thead class="[&_tr]:border-b [&_tr]:border-border">
 						<tr class="border-b border-border">
-							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Repository</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
-							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Updated</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Package</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground hidden md:table-cell">Repository</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Latest</th>
+							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground hidden sm:table-cell">Updated</th>
 							if data.CanManage {
-								<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
+								<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground"><span class="sr-only">Actions</span></th>
 							}
 						</tr>
 					</thead>

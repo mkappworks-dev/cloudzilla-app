@@ -6,34 +6,34 @@ import (
 )
 
 templ OrgSubnav(data view.OrgSubnavInfo) {
-	<nav data-scroll-strip aria-label="Organization" class="flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-		@components.SubnavTab("/"+data.OrgName, "Overview", data.Active == "overview", 0, "")
-		@components.SubnavTab("/"+data.OrgName+"?tab=repositories", "Repositories", data.Active == "repositories", data.Repos, "")
-		@components.SubnavTab("/"+data.OrgName+"?tab=packages", "Packages", data.Active == "packages", data.Packages, "")
+	@components.OwnerTabs("Organization") {
+		@components.OwnerTab("/"+data.OrgName, "Overview", data.Active == "overview", 0, "")
+		@components.OwnerTab("/"+data.OrgName+"?tab=repositories", "Repositories", data.Active == "repositories", data.Repos, "")
+		@components.OwnerTab("/"+data.OrgName+"?tab=packages", "Packages", data.Active == "packages", data.Packages, "")
 		if data.IsMember {
-			@components.SubnavTab("/"+data.OrgName+"?tab=people", "", data.Active == "people", 0, "") {
+			@components.OwnerTab("/"+data.OrgName+"?tab=people", "", data.Active == "people", 0, "") {
 				People
 				@OrgPeopleTotal(data.People, false)
 			}
-			@components.SubnavTab("/"+data.OrgName+"?tab=teams", "", data.Active == "teams", 0, "") {
+			@components.OwnerTab("/"+data.OrgName+"?tab=teams", "", data.Active == "teams", 0, "") {
 				Teams
 				@OrgTeamsTotal(data.Teams, false)
 			}
 		}
 		if data.CanManage {
-			@components.SubnavTab("/orgs/"+data.OrgName+"/settings", "Settings", data.Active == "settings", 0, "ml-auto")
+			@components.OwnerTab("/orgs/"+data.OrgName+"/settings", "Settings", data.Active == "settings", 0, "ml-auto")
 		}
-	</nav>
+	}
 }
 
 templ OrgPeopleTotal(n int, oob bool) {
 	<span id="org-people-total" class="contents" if oob { hx-swap-oob="true" }>
-		@components.SubnavTabCount("People", n)
+		@components.OwnerTabCount("People", n)
 	</span>
 }
 
 templ OrgTeamsTotal(n int, oob bool) {
 	<span id="org-teams-total" class="contents" if oob { hx-swap-oob="true" }>
-		@components.SubnavTabCount("Teams", n)
+		@components.OwnerTabCount("Teams", n)
 	</span>
 }

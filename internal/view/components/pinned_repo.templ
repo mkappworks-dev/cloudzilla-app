@@ -1,6 +1,9 @@
 package components
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 type PinnedRepoData struct {
 	OwnerName     string
@@ -9,13 +12,24 @@ type PinnedRepoData struct {
 	Language      string
 	LanguageColor string
 	Stars         int
+	Private       bool
+	UpdatedAt     time.Time
+	// A profile can pin a repository of another owner, which its bare name would not say.
+	ShowOwner bool
+}
+
+func (d PinnedRepoData) label() string {
+	if d.ShowOwner {
+		return d.OwnerName + "/" + d.Name
+	}
+	return d.Name
 }
 
 templ PinnedRepo(d PinnedRepoData) {
 	<a href={ templ.SafeURL("/" + d.OwnerName + "/" + d.Name) } class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
 		<div class="flex items-center gap-2">
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
-			<span class="text-sm font-medium truncate">{ d.OwnerName + "/" + d.Name }</span>
+			<span class="text-sm font-medium truncate">{ d.label() }</span>
 		</div>
 		if d.Description != "" {
 			<p class="text-xs text-muted-foreground mt-2 line-clamp-2">{ d.Description }</p>

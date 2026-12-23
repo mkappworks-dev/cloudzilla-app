@@ -2,6 +2,7 @@ package fragments
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -39,20 +40,34 @@ templ FollowButton(data view.FollowButtonData) {
 	</div>
 }
 
-func FollowersCountID(username string) string { return "followers-count-" + username }
+templ FollowersCount(username string, n int, oob bool) {
+	<span id={ "followers-count-" + username } if oob { hx-swap-oob="true" }><span class="font-medium text-foreground">{ strconv.Itoa(n) }</span> { components.Pluralize(n, "follower", "followers") }</span>
+}
 
-func FollowingCountID(username string) string { return "following-count-" + username }
+templ FollowersSummary(username string, n int, oob bool) {
+	<p id="followers-summary" class="text-[13px] text-muted-foreground" if oob { hx-swap-oob="true" }>
+		if n == 1 {
+			{ "1 person follows " + username + "." }
+		} else {
+			{ components.Count(n, "person", "people") + " follow " + username + "." }
+		}
+	</p>
+}
 
-templ FollowCount(id string, n int, one, many string, oob bool) {
-	<span id={ id } if oob { hx-swap-oob="true" }><span class="font-semibold text-foreground">{ strconv.Itoa(n) }</span> { components.Pluralize(n, one, many) }</span>
+templ FollowingSummary(username string, n int, oob bool) {
+	<p id="following-summary" class="text-[13px] text-muted-foreground" if oob { hx-swap-oob="true" }>
+		{ username + " follows " + components.Count(n, "person", "people") + "." }
+	</p>
 }
 
 templ FollowSwap(data view.FollowSwapData) {
 	@FollowButton(data.Button)
-	if data.OnFolloweeProfile {
-		@FollowCount(FollowersCountID(data.Button.Username), data.FolloweeFollowers, "follower", "followers", true)
-	}
-	if data.OnFollowerProfile {
-		@FollowCount(FollowingCountID(data.Follower), data.FollowerFollowing, "following", "following", true)
+	switch {
+		case data.ProfileTab == "overview" && strings.EqualFold(data.Profile, data.Button.Username):
+			@FollowersCount(data.Button.Username, data.FolloweeFollowers, true)
+		case data.ProfileTab == "followers" && strings.EqualFold(data.Profile, data.Button.Username):
+			@FollowersSummary(data.Button.Username, data.FolloweeFollowers, true)
+		case data.ProfileTab == "following" && strings.EqualFold(data.Profile, data.Follower):
+			@FollowingSummary(data.Follower, data.FollowerFollowing, true)
 	}
 }

@@ -35,9 +35,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
 
-			@orgHeader(data.Org, data.ViewerRole)
-
-			@fragments.OrgSubnav(data.Tabs)
+			@orgHeader(data.Org, data.ViewerRole, data.Tabs)
 
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 
@@ -62,6 +60,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 										UploadURL: "/orgs/" + data.Org.Name + "/settings/avatar",
 										RemoveURL: "/orgs/" + data.Org.Name + "/settings/avatar/delete",
 										ErrorSlot: "org-avatar-form-error",
+										Org:       true,
 									})
 								</div>
 

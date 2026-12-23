@@ -35,7 +35,11 @@ templ PackageDetail(data view.PackageDetailData) {
 				</div>
 				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
 					<span class="inline-flex items-center gap-1.5">
-						@components.Avatar(data.Pkg.OwnerName, components.AvatarSizeXS, data.Pkg.OwnerName)
+						if data.Repo.OrgID != 0 && !data.Mismatch {
+							@components.OrgAvatar(data.Pkg.OwnerName, components.AvatarSizeXS, data.Pkg.OwnerName)
+						} else {
+							@components.Avatar(data.Pkg.OwnerName, components.AvatarSizeXS, data.Pkg.OwnerName)
+						}
 						{ data.Pkg.OwnerName }
 					</span>
 					if data.Pkg.LatestVersion != "" {

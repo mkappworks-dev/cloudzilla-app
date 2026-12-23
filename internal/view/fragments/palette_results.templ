@@ -79,7 +79,11 @@ templ PaletteResults(res *service.PaletteResults, repoScoped bool) {
 		@paletteHeading("People")
 		for _, p := range res.People {
 			<a role="option" href={ templ.SafeURL("/" + p.Name) } data-kind={ palettePersonKind(p) } data-title={ p.Name } class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:shadow-[inset_3px_0_0_var(--color-primary)]">
-				@components.Avatar(p.Name, components.AvatarSizeXS, "")
+				if p.Org {
+					@components.OrgAvatar(p.Name, components.AvatarSizeXS, "")
+				} else {
+					@components.Avatar(p.Name, components.AvatarSizeXS, "")
+				}
 				<span data-slot="title" class="truncate">{ p.Name }</span>
 				<span data-slot="hint" class="ml-auto shrink-0 text-xs text-muted-foreground">{ palettePersonHint(p) }</span>
 			</a>

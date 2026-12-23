@@ -23,6 +23,7 @@ extension: `/pr`, `/blob`, `/settings`.
 - `shell.js` also loads the app's `static/select-enhance.js` (served by `server.js` at `/assets/select-enhance.js`), so
   a `<select data-select-menu>` opens the same listbox as `components.Select` in the app. It loads `scroll-strip.js`,
   `meta-sep.js`, `copy.js` and `popover-fit.js` the same way.
+- `profile.html` loads the app's `static/sidebar-folds.js`, which cuts a `data-fold` list and adds "Show N more".
 - `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
 - `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
 - `pull-comment.js` draws their "Add comment" button and the box it opens. Load it after `markdown-editor.js`.

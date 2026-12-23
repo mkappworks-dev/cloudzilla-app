@@ -34,7 +34,7 @@ templ Settings(data view.SettingsData) {
 		if data.Confirm.Any() {
 			@components.ConfirmIdentityDialog(data.Confirm)
 		}
-		<div class="space-y-8 mb-8">
+		<div class="mb-8">
 			@profileHeader(data.Profile)
 		</div>
 		if data.ProfileError != "" {

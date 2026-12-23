@@ -435,7 +435,8 @@ Some controls and forms have no behaviour. In particular:
   member does (roles as text, no Invite or Remove), and `&q=` and `&role=` filter its eight sample rows in the page; a
   query matching none draws the empty state. `?viewer=outsider` drops what only members get: People, Teams and Settings.
   `?tab=repositories` and `?tab=packages` draw those tabs, and `org_settings.html` and `account_settings.html` sit under
-  the same header and tabs.
+  the same header and tabs. `czOwnerHead()` in `shell.js` draws that header for all five pages; location, email,
+  followers and the other facts are in the side panel on Overview only.
 - **Mock-only state:** `org_profile.html?tab=teams&teams=none` shows the Teams empty state, and
   `org_profile.html?tab=teams&team=platform` opens a team inside the tab (`&team=docs` and `&team=design` too), whose
   side panel shows one section at a time. `&viewer=member` on it draws the read-only page a member who is not an owner

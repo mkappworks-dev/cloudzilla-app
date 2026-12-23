@@ -79,7 +79,6 @@ func TestFollowRoutes_HTMXSwapsButtonAndCounts(t *testing.T) {
 		return rr.Body.String()
 	}
 	followersOOB := `id="followers-count-` + e.owner.name + `" hx-swap-oob="true"`
-	followingOOB := `id="following-count-` + e.viewer.name + `" hx-swap-oob="true"`
 
 	body := from(http.MethodPost, "/"+e.owner.name)
 	for _, want := range []string{
@@ -90,12 +89,19 @@ func TestFollowRoutes_HTMXSwapsButtonAndCounts(t *testing.T) {
 			t.Errorf("follow from the followee's profile lacks %q: %s", want, body)
 		}
 	}
-	if strings.Contains(body, followingOOB) {
-		t.Error("follow from the followee's profile updates the follower's count, which isn't on that page")
+
+	// Only the Overview shows the follower count; the tab shows it as a sentence.
+	body = from(http.MethodPost, "/"+e.owner.name+"?tab=followers")
+	if !strings.Contains(body, "1 person follows "+e.owner.name+".") || strings.Contains(body, followersOOB) {
+		t.Errorf("follow from the followee's Followers tab: want its summary, not the Overview count: %s", body)
+	}
+	body = from(http.MethodPost, "/"+e.owner.name+"?tab=stars")
+	if strings.Contains(body, "hx-swap-oob") {
+		t.Errorf("follow from the followee's Stars tab updates a count that isn't there: %s", body)
 	}
 
 	body = from(http.MethodDelete, "/"+e.viewer.name+"?tab=following")
-	for _, want := range []string{`aria-pressed="false"`, `hx-post="` + target + `"`, followingOOB, `>0</span> following</span>`} {
+	for _, want := range []string{`aria-pressed="false"`, `hx-post="` + target + `"`, `id="following-summary"`, `hx-swap-oob="true"`, e.viewer.name + " follows 0 people."} {
 		if !strings.Contains(body, want) {
 			t.Errorf("unfollow from the follower's own profile lacks %q: %s", want, body)
 		}
@@ -122,8 +128,8 @@ func TestProfilePages_FollowButtonAndCounts(t *testing.T) {
 	}
 	for _, want := range []string{
 		`href="` + profile + `?tab=followers"`, `href="` + profile + `?tab=following"`,
-		`id="followers-count-` + e.owner.name + `"><span class="font-semibold text-foreground">2</span> followers`,
-		`id="following-count-` + e.owner.name + `"><span class="font-semibold text-foreground">1</span> following`,
+		`id="followers-count-` + e.owner.name + `"><span class="font-medium text-foreground">2</span> followers`,
+		`<span class="font-medium text-foreground">1</span> following`,
 		`ml-auto">Settings`,
 	} {
 		if !strings.Contains(own, want) {

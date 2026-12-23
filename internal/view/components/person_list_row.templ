@@ -5,11 +5,16 @@ type PersonListRowData struct {
 	Subtitle string
 	Badge    string
 	Query    string
+	Org      bool
 }
 
 templ PersonListRow(d PersonListRowData) {
 	<li class="flex items-center gap-4 px-4 py-3.5">
-		@Avatar(d.Name, AvatarSizeLG, d.Name)
+		if d.Org {
+			@OrgAvatar(d.Name, AvatarSizeLG, d.Name)
+		} else {
+			@Avatar(d.Name, AvatarSizeLG, d.Name)
+		}
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<a href={ templ.SafeURL("/" + d.Name) } class="text-sm font-medium hover:underline">@Highlight(d.Name, d.Query)</a>

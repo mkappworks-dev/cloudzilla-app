@@ -83,6 +83,32 @@ func TestOrg_UnsafeWebsiteNotLinked(t *testing.T) {
 	}
 }
 
+func TestOrg_RepoRowsLeaveOutTheOwner(t *testing.T) {
+	data := orgFixture()
+	data.RecentRepos[0].Private = true
+	data.PinnedRepos = []components.PinnedRepoData{{OwnerName: "acme", Name: "lander"}}
+	out := renderOrg(t, data)
+	if strings.Contains(out, ">acme/") {
+		t.Error("a repository repeats the organization in its name")
+	}
+	for _, want := range []string{`href="/acme/rocket"`, `href="/acme/lander"`, ">rocket<", ">lander<", "Private", "All 1 repository"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("overview lacks %s", want)
+		}
+	}
+}
+
+func TestOrg_VisibilityFilterWithNoMatches(t *testing.T) {
+	data := orgFixture()
+	data.ShowAllRepos, data.RepoStatus, data.RecentRepos = true, "private", nil
+	out := renderOrg(t, data)
+	for _, want := range []string{`<option value="private" selected`, "No repositories match."} {
+		if !strings.Contains(out, want) {
+			t.Errorf("filtered repositories tab lacks %s", want)
+		}
+	}
+}
+
 func orgWithMembers(n int) view.OrgData {
 	data := orgFixture()
 	data.Members = make([]model.OrgMember, n)
@@ -103,8 +129,11 @@ func TestOrg_ViewAllPeopleLinksToPeopleTab(t *testing.T) {
 	if strings.Contains(out, "/orgs/acme/people") {
 		t.Error("people sidebar still links to the nonexistent /orgs/acme/people")
 	}
-	if strings.Contains(out, "user13") {
-		t.Error("overview sidebar should cap avatars at 12")
+	if !strings.Contains(out, "user05") || strings.Contains(out, "user06") {
+		t.Error("overview sidebar should list the first 5 people")
+	}
+	if strings.Contains(renderOrg(t, orgWithMembers(5)), "View all") {
+		t.Error("View all shows when every member is already listed")
 	}
 }
 
@@ -183,7 +212,7 @@ func TestOrg_OutsiderSeesNoPeople(t *testing.T) {
 	data := orgWithMembers(3)
 	data.Tabs.IsMember = false
 	out := renderOrg(t, data)
-	for _, hidden := range []string{"user01", "tab=people", "tab=teams", "<aside", "lg:grid-cols-[1fr_280px]"} {
+	for _, hidden := range []string{"user01", "tab=people", "tab=teams", "<aside"} {
 		if strings.Contains(out, hidden) {
 			t.Errorf("outsider's overview shows %q", hidden)
 		}

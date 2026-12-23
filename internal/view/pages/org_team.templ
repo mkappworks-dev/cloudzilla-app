@@ -20,9 +20,7 @@ templ OrgTeam(data view.OrgTeamData) {
 	@layout.Base(data.BasePage, data.Team.Name+" — "+data.Org.Name) {
 		<div class="space-y-8">
 
-			@orgHeader(data.Org, data.ViewerRole)
-
-			@fragments.OrgSubnav(data.Tabs)
+			@orgHeader(data.Org, data.ViewerRole, data.Tabs)
 
 			<section aria-labelledby="team-heading">
 				<div class="mb-4">

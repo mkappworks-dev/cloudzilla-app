@@ -66,9 +66,10 @@
   var PANEL = 'hidden absolute top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover ' +
     'text-popover-foreground shadow-md p-1 text-sm';
 
-  function chip(letter) {
-    return '<span class="relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden rounded-sm ' +
-      'bg-accent border border-border text-xs font-medium" aria-hidden="true">' + letter + '</span>';
+  // Shape tells the two kinds of owner apart: people are round, organizations square.
+  function chip(name) {
+    return '<span class="relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden ' + (ORGS[name] || MEMBER_ORGS.indexOf(name) >= 0 ? 'rounded-sm ' : 'rounded-full ') +
+      'bg-accent border border-border text-xs font-medium" aria-hidden="true">' + name.charAt(0).toUpperCase() + '</span>';
   }
   function label(text) {
     return '<div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">' + text + '</div>';
@@ -132,16 +133,16 @@
   var workspaceBlock = '';
   if (!anon) {
     workspaceBlock = '<div class="' + (repoTab ? 'hidden sm:contents' : 'contents') + '">' + SEP + menu(
-      chip(owner.charAt(0).toUpperCase()) + '<span class="sr-only">Switch account or organization, current: </span><span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
+      chip(owner) + '<span class="sr-only">Switch account or organization, current: </span><span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
       'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium',
       '', 'start',
-      (viewing ? link(ownerPage, chip(owner.charAt(0).toUpperCase()) + '<span class="flex-1 truncate max-w-64">' + owner +
+      (viewing ? link(ownerPage, chip(owner) + '<span class="flex-1 truncate max-w-64">' + owner +
         '</span><span class="text-xs text-muted-foreground">Viewing</span>') + DIVIDER : '') +
       label('Account / orgs') +
       switcher('organizations', 'Find an organization…', [[me, 'Personal', 'home.html']].concat(
         MEMBER_ORGS.map(function (o, i) { return [o, i === 1 ? 'Owner' : 'Member', 'org_profile.html']; })
       ).map(function (o) {
-        return [o[2], chip(o[0].charAt(0).toUpperCase()) + '<span class="flex-1 truncate max-w-64">' + o[0] + '</span>' +
+        return [o[2], chip(o[0]) + '<span class="flex-1 truncate max-w-64">' + o[0] + '</span>' +
           '<span class="text-xs text-muted-foreground">' + o[1] + '</span>', o[0]];
       }), 'organizations.html', 'Your organizations', false).replace(DIVIDER,
         DIVIDER + link('new_organization.html', svg('plus', 13, ' class="text-muted-foreground"').replace('stroke-width="1.75"', 'stroke-width="2"') + 'New organization'))
@@ -377,21 +378,38 @@
     if (m) m.replaceWith(parse(footer));
   }
   // Most pages load this script above their footer mount, which doesn't exist yet.
-  // <div id="cz-org-tabs" data-org-tab="overview"> draws the organization tabs in the page, under its header, as the
-  // organization profile has them; data-org-tab on #cz-header draws them under the site header instead.
-  function mountOrgTabs() {
-    var el = document.getElementById('cz-org-tabs');
-    if (!el) return;
-    var active = el.getAttribute('data-org-tab');
-    var nav = document.createElement('nav');
-    nav.setAttribute('aria-label', 'Organization');
-    nav.setAttribute('data-scroll-strip', '');
-    nav.className = 'flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
-    nav.innerHTML = ORG_TABS.map(function (t) { return tab(t[0], t[1] + count(t[3], t[1]), t[2], t[0] === active, t[4]); }).join('');
-    el.replaceWith(nav);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountOrgTabs);
-  else mountOrgTabs();
+  // The header and tabs an organization or a profile keeps on every one of its tabs, Settings included. Pages write it
+  // inline, since their scripts reach into it: document.write(czOwnerHead('org', 'teams')). counts replaces a tab's count.
+  var PROFILE_TABS = [
+    ['overview', 'Overview', 'profile.html'], ['repositories', 'Repositories', 'profile.html?tab=repositories', 14],
+    ['packages', 'Packages', 'owner_packages.html', 4], ['stars', 'Stars', 'profile.html?tab=stars', 6],
+    ['gists', 'Gists', 'profile.html?tab=gists', 3], ['settings', 'Settings', 'account_settings.html', 0],
+  ];
+  var OWNER_TAB_CLS = 'relative shrink-0 inline-flex items-center gap-1.5 h-11 whitespace-nowrap rounded-sm text-muted-foreground hover:text-foreground ' +
+    'focus-visible:-outline-offset-2 aria-[current=page]:font-medium aria-[current=page]:text-foreground ' +
+    'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:after:bg-border-strong aria-[current=page]:after:bg-foreground';
+  var BADGE = '<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">';
+  var OWNER_BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors h-8 px-3 text-[13px] ';
+  window.czOwnerHead = function (kind, active, counts) {
+    var org = kind === 'org';
+    var name = org
+      ? '<h1 id="org-name" class="text-2xl font-semibold tracking-tight">Acme Corporation</h1><span class="text-sm text-muted-foreground">@acme-corp</span><span id="org-role" class="inline-flex self-center">' + BADGE + 'Owner</span></span>'
+      : '<h1 id="profile-name" class="text-2xl font-semibold tracking-tight">mkappworks</h1><span class="inline-flex self-center">' + BADGE + 'Superadmin</span></span>';
+    var actions = org ? '' :
+      '<div id="own-actions" class="shrink-0"><button type="button" id="share-btn" class="' + OWNER_BTN + 'border border-input bg-card hover:bg-accent hover:text-accent-foreground">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg><span>Share</span></button></div>' +
+      '<div id="follow-mkappworks" class="shrink-0" data-follow hidden><button type="button" aria-pressed="false" class="' + OWNER_BTN + 'bg-primary text-primary-foreground hover:bg-primary/90">Follow</button></div>';
+    return '<div class="pt-2"><section class="flex items-start gap-4" aria-labelledby="' + (org ? 'org' : 'profile') + '-name">' +
+      '<span class="inline-grid place-items-center shrink-0 ' + (org ? 'rounded-[8px]' : 'rounded-full') + ' bg-muted border border-border font-medium text-muted-foreground h-12 w-12 sm:h-14 sm:w-14 text-lg" role="img" aria-label="' + (org ? 'acme-corp' : 'mkappworks') + '">' + (org ? 'A' : 'M') + '</span>' +
+      '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">' + name + '</div>' +
+      '<p class="mt-1 text-sm text-muted-foreground max-w-2xl">' + (org ? 'Building developer tooling for teams that ship daily. Open source first.' : 'Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.') + '</p></div>' + actions + '</section>' +
+      '<nav data-scroll-strip aria-label="' + (org ? 'Organization' : 'Profile sections') + '" class="mt-4 flex items-center gap-6 text-sm border-b border-border overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">' +
+      (org ? ORG_TABS : PROFILE_TABS).map(function (t) {
+        var n = (counts || {})[t[0]] || t[3];
+        return '<a href="' + t[2] + '" data-tab="' + t[0] + '"' + (t[0] === active ? ' aria-current="page"' : '') + ' class="' + OWNER_TAB_CLS + (t[0] === 'settings' ? ' ml-auto' : '') + '">' + t[1] +
+          (n ? '<span class="text-xs font-normal tabular-nums text-muted-foreground">' + n + '</span>' : '') + '</a>';
+      }).join('') + '</nav></div>';
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountFooter);
   else mountFooter();
 
@@ -458,7 +476,7 @@
           html += '<div role="presentation" class="px-3 pt-1.5 pb-0.5 text-xs uppercase tracking-wide text-muted-foreground">' + SUGGEST_LABEL[r.kind] + '</div>';
         }
         html += '<a id="' + panel.id + '-' + i + '" role="option" aria-selected="false" data-suggest-item href="' + r.href + '" class="' + SUGGEST_ROW + '">' +
-          (r.kind === 'repo' ? BOOK : '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + escHtml(initialsOf(r.title)) + '</span>') +
+          (r.kind === 'repo' ? BOOK : '<span class="inline-grid place-items-center ' + (r.kind === 'org' ? 'rounded-sm' : 'rounded-full') + ' bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + escHtml(initialsOf(r.title)) + '</span>') +
           '<span class="shrink-0 truncate font-medium max-w-[65%]">' + escHtml(r.title) + '</span>' +
           (r.priv ? '<span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>' : '') +
           (r.detail ? '<span class="truncate text-muted-foreground">' + escHtml(r.detail) + '</span>' : '') + '</a>';

@@ -274,15 +274,15 @@ Each key is scoped to a single repository.
 
 ## Users
 
-| Method | Path                                  | Auth     | Description                                                                                                                                                                       |
-| ------ | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/user`                           | Required | The caller's `{id, username}`; 401 without valid credentials; open to tokens with any read scope                                                                                  |
-| GET    | `/api/users/:username`                | --       | Get a user's public profile                                                                                                                                                       |
-| GET    | `/api/users/:username/repos`          | --       | List user's repositories                                                                                                                                                          |
-| POST   | `/api/users/:id/pinned-repos/:repoID` | Required | Pin a repo to the profile; idempotent; 422 past 6 pins; 404 if the repo is not readable by the caller                                                                             |
-| DELETE | `/api/users/:id/pinned-repos/:repoID` | Required | Unpin a repo from the profile; no-op if it is not pinned                                                                                                                          |
-| POST   | `/api/users/:username/follow`         | Required | Follow the user; idempotent; 204, or the Follow button for HTMX, plus the header count of whichever user's profile `HX-Current-URL` is; 404 for an unknown user, 422 for yourself |
-| DELETE | `/api/users/:username/follow`         | Required | Unfollow the user; no-op if not followed; same errors                                                                                                                             |
+| Method | Path                                  | Auth     | Description                                                                                                                                                                                           |
+| ------ | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/user`                           | Required | The caller's `{id, username}`; 401 without valid credentials; open to tokens with any read scope                                                                                                      |
+| GET    | `/api/users/:username`                | --       | Get a user's public profile                                                                                                                                                                           |
+| GET    | `/api/users/:username/repos`          | --       | List user's repositories                                                                                                                                                                              |
+| POST   | `/api/users/:id/pinned-repos/:repoID` | Required | Pin a repo to the profile; idempotent; 422 past 6 pins; 404 if the repo is not readable by the caller                                                                                                 |
+| DELETE | `/api/users/:id/pinned-repos/:repoID` | Required | Unpin a repo from the profile; no-op if it is not pinned                                                                                                                                              |
+| POST   | `/api/users/:username/follow`         | Required | Follow the user; idempotent; 204, or the Follow button for HTMX, plus the follower count or follow summary that the profile page in `HX-Current-URL` shows; 404 for an unknown user, 422 for yourself |
+| DELETE | `/api/users/:username/follow`         | Required | Unfollow the user; no-op if not followed; same errors                                                                                                                                                 |
 
 `:id` is a numeric user ID and must be the caller's own (403 otherwise). Both pin endpoints return `{"ok": true}`. The
 follow endpoints are closed to access tokens.

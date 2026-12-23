@@ -126,7 +126,7 @@ func (h *Handler) PageOrgTeam(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := basePage(r, h.Services)
-	base.OwnerContext = org.Name
+	base.OwnerContext, base.OwnerIsOrg = org.Name, true
 	h.render(w, withKnownAvatars(h.withAvatars(r, names...), map[string]string{org.Name: org.AvatarKey}), pages.OrgTeam(view.OrgTeamData{
 		BasePage: base,
 		Tabs: view.OrgSubnavInfo{
