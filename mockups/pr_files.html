@@ -105,11 +105,6 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       </a>
     </nav>
     </div>
-        <button type="button" data-review-open class="max-sm:hidden inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring h-9 px-3 text-[13px]">
-          <span><span data-review-label>Review</span><span data-review-rest class="sm:max-lg:sr-only"> changes</span></span>
-          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-        </button>
     </div>
     <div data-av="unavailable" hidden class="bg-card border border-border rounded-lg p-8 text-center">
       <p class="text-muted-foreground">Diff unavailable after merge. This pull request merged before its changes were recorded, and its branches no longer show them.</p>
@@ -212,11 +207,6 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <button type="button" id="diff-comments-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"><svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>Fold comments<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
           </div>
         </div>
-        <button type="button" data-review-open class="sm:hidden inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring h-8 px-3 text-[13px]">
-          <span><span data-review-label>Review</span><span data-review-rest class="sm:max-lg:sr-only"> changes</span></span>
-          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-        </button>
       </div>
     </section>
         <p id="compare-strip" hidden class="rounded-md border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground"><span id="compare-strip-text"></span> <a href="#" data-compare="" class="whitespace-nowrap font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">Show all changes</a></p>
@@ -1025,6 +1015,7 @@ Suggested change
 <script src="markdown-editor.js"></script>
 <script src="popdown.js"></script>
 <script src="pull-comment.js"></script>
+<script src="pull-review.js"></script>
 <script>
   czPopdown(document.getElementById('review-dialog'), '[data-review-open]', {
     open: function () { document.getElementById('review-body').focus({ preventScroll: true }); },
@@ -1795,18 +1786,12 @@ Suggested change
     }
     window.pendingCount = 0;
     function syncReview() {
-      var viewer = params().viewer, on = viewer !== 'readonly' && params().merged !== 'unavailable' && (viewer !== 'author' || window.pendingCount > 0);
-      document.querySelectorAll('[data-review-open]').forEach(function (b) { b.hidden = !on; });
-      var comment = document.querySelector('[data-comment-open]');
-      ['bg-primary', 'text-primary-foreground', 'hover:bg-primary/90'].forEach(function (c) { comment.classList.toggle(c, !on); });
-      ['border', 'border-input', 'bg-card', 'hover:bg-accent'].forEach(function (c) { comment.classList.toggle(c, on); });
+      var p = params();
+      czPullReview.set(p.viewer !== 'readonly' && p.merged !== 'unavailable' && (p.viewer !== 'author' || window.pendingCount > 0), window.pendingCount || 0);
     }
     window.setPending = function (n) {
       window.pendingCount = n;
       syncReview();
-      document.querySelectorAll('[data-review-label]').forEach(function (el) { el.textContent = n > 0 ? 'Finish' : 'Review'; });
-      document.querySelectorAll('[data-review-rest]').forEach(function (el) { el.textContent = n > 0 ? ' review' : ' changes'; });
-      document.querySelectorAll('[data-review-count]').forEach(function (el) { el.textContent = n; show(el, n > 0); });
       document.querySelectorAll('[data-start-label]').forEach(function (el) { el.textContent = n > 0 ? 'Add review comment' : 'Start a review'; });
       dialog.querySelector('[data-review-title]').textContent = n > 0 ? 'Finish your review' : 'Review changes';
       show(dialog.querySelector('[data-desc=none]'), n === 0);
