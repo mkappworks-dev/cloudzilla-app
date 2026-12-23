@@ -539,14 +539,35 @@ folds long lists and the far ends of a Stack, and folds again after a swap; with
 ### Changed since your review
 
 `pull_reviews.reviewed_sha` (migration 181) is the head of the user's last submitted review. It is not `commit_sha`,
-which stays with a standing verdict when its author comments later. `CodeService.ChangedSince` compares each file of the
-diff in the two trees by object id, so a push that puts the reviewed content back, or a restack that keeps it, changes
-nothing, and a base branch merged into the head counts when it changed a file of the diff. The paths come from the diff
-the tab already reads (`DiffStats.Paths`, or the files on Files changed).
+which stays with a standing verdict when its author comments later. `reviewed_base_sha` (migration 183) is where the
+pull request's diff started at that commit. A Stack rewrites the base branch, so it can't be worked out later; a restack
+moves both. A review from before the migration falls back to the merge base of the reviewed commit and the base branch.
+
+`CodeService.ChangedSince` compares each file of the diff in the two trees by object id and mode, so a push that puts
+the reviewed content back, or a restack that keeps it, changes nothing, and a base branch merged into the head counts
+when it changed a file of the diff. A file that was in the reviewed diff and has left it counts too (`Dropped`), unless
+its changes landed on the base. The paths come from the diff the tab already reads (`DiffStats.Files`, or the files on
+Files changed).
 
 The result (`view.SinceReview`) gives the "N changed" tag on Files changed, the sidebar row and the filter in the side
-panel, which `?show=changed` opens with. A review with no commit recorded, or whose commit a force push and a clean-up
-removed, says "The branch changed since your review" with no count and no filter.
+panel. A review with no commit recorded, or whose commit a force push and a clean-up removed, says "The branch changed
+since your review" with no count and no filter.
+
+The filter's views are links the server renders: `/files?show=changed` is "Only new changes" and `?show=files` is "Whole
+files". Both show the whole diff to someone with nothing to compare. "Only new changes" is `CodeService.DiffSince`: the
+base's changes are merged into the file as reviewed with `textmerge`, and the result is compared with the head, so the
+base's lines are left out. Each `FileDiff.Since` says what the file's note must explain:
+
+| `Since.Base` | Meaning                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `hidden`     | The base also changed the file; its changes are left out                                     |
+| `only`       | Only the base changed the file                                                               |
+| `mixed`      | Both changed the same lines, or the file can't be merged by line, so it shows its whole diff |
+
+The right side is always the head's blob, so comments on added and unchanged lines, expanders and Viewed marks work as
+on the whole diff. The left side may exist in no commit, so a removed line takes no comment, except in a `mixed` file,
+and a dropped file takes none at all. Conversations on lines out of view become a count with a link to the whole file
+(`view.ThreadsInSince`). A link to a file that isn't listed leaves the "Whole files" view for the whole diff.
 
 ### Activity
 

@@ -23,11 +23,17 @@ type PullReview struct {
 	SubmittedAt *time.Time    `db:"submitted_at" json:"submitted_at,omitempty"`
 	// The head commit the verdict was given on; empty for reviews from before it was recorded.
 	CommitSHA       string     `db:"commit_sha" json:"commit_sha,omitempty"`
+	ReviewedBaseSHA string     `db:"reviewed_base_sha" json:"-"`
 	DismissedBy     string     `db:"dismissed_by_name" json:"dismissed_by,omitempty"`
 	DismissedReason string     `db:"dismissed_reason"  json:"dismissed_reason,omitempty"`
 	DismissedAt     *time.Time `db:"dismissed_at"      json:"dismissed_at,omitempty"`
 	CreatedAt       time.Time  `db:"created_at"   json:"created_at"`
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
+}
+
+type ReviewedCommit struct {
+	SHA     string
+	BaseSHA string
 }
 
 func (r PullReview) Date() time.Time {

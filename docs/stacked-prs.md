@@ -148,10 +148,11 @@ has a Stack section at the top of the sidebar, and the lists a "2/3" chip (`stac
 `internal/view/components/`). All of it is absent outside a Stack.
 
 A link to another member, in the header's list, the Stack section or the merge box, keeps the current tab and replaces
-`#main-content` and `#repo-sections` in place (`switchTo` in `stack.templ`, `static/pull-switch.js`). The page goes to
-the top with focus on the title. An error, a redirect or a page without the pull request tabs is loaded normally, and so
-are the links to a blocker, which carry a fragment. The links swap with `settle:0`, because settling puts the server's
-attributes back over the ones the page's scripts have just set.
+`#main-content` and `#repo-sections` in place (`SwitchTo` in `stack.templ`, `static/pull-switch.js`). The page goes to
+the top with focus on the title, except for a link with `data-pull-view`, which keeps the diff in view and focuses the
+element it names. An error, a redirect or a page without the pull request tabs is loaded normally, and so are the links
+to a blocker, which carry a fragment. The links swap with `settle:0`, because settling puts the server's attributes back
+over the ones the page's scripts have just set.
 
 ## `cz stack`
 

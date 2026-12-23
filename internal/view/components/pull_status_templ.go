@@ -209,7 +209,7 @@ func stackMenu(c *StackChain) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "a", switchTo(c.memberPath(m.Number)))
+						templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "a", SwitchTo(c.memberPath(m.Number)))
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

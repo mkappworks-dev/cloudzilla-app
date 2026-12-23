@@ -58,10 +58,12 @@ type FileDiff struct {
 	Added    int
 	Deleted  int
 	Hunks    []DiffHunk
-	// NewLines counts the new side's lines; only pull request diffs set it, for expanding past the last hunk.
+	// NewLines counts the new side's lines, for expanding past the last hunk; commit diffs leave it 0.
 	NewLines int
 	OldBlob  plumbing.Hash
 	NewBlob  plumbing.Hash
+	Since    *FileSince
+	oldText  string
 }
 
 func (f FileDiff) DisplayPath() string {

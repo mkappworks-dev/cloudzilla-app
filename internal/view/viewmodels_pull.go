@@ -84,16 +84,51 @@ type PullChromeCounts struct {
 }
 
 type SinceReview struct {
+	Reviewed   model.ReviewedCommit
 	ReviewedAt time.Time
 	Known      bool
-	Paths      []string
+	Changes    []service.ReviewChange
+}
+
+func (s SinceReview) Dropped() int {
+	n := 0
+	for _, c := range s.Changes {
+		if c.Dropped {
+			n++
+		}
+	}
+	return n
+}
+
+type FilesShown string
+
+const (
+	AllFiles     FilesShown = ""
+	NewChanges   FilesShown = "changed"
+	ChangedFiles FilesShown = "files"
+)
+
+func (s *SinceReview) Show(asked string) FilesShown {
+	if s == nil || len(s.Changes) == 0 {
+		return AllFiles
+	}
+	switch FilesShown(asked) {
+	case NewChanges:
+		return NewChanges
+	case ChangedFiles:
+		if s.Dropped() == len(s.Changes) {
+			return NewChanges
+		}
+		return ChangedFiles
+	}
+	return AllFiles
 }
 
 func (c PullChromeCounts) ChangedFiles() int {
 	if c.SinceReview == nil {
 		return 0
 	}
-	return len(c.SinceReview.Paths)
+	return len(c.SinceReview.Changes)
 }
 
 type PullDetailData struct {
@@ -179,6 +214,8 @@ type PullFilesData struct {
 	AuthorUsername  string
 	Tree            []components.DiffFileTreeItem
 	Diff            *service.PRDiffResult
+	Show            FilesShown
+	HiddenThreads   map[string]int
 	CanWrite        bool
 	LineThreads     map[LineCommentKey][]RenderedThread
 	FileThreads     map[string][]RenderedThread
@@ -260,6 +297,34 @@ type PlacedThreads struct {
 	OnLine   map[LineCommentKey][]RenderedThread
 	OnFile   map[string][]RenderedThread
 	Detached []RenderedThread
+}
+
+func ThreadsInSince(files []service.FileDiff, threads []model.PullReviewThread) (shown []model.PullReviewThread, hidden map[string]int) {
+	whole, lines := map[string]bool{}, map[LineCommentKey]bool{}
+	listed := map[string]bool{}
+	for _, f := range files {
+		path := f.DisplayPath()
+		listed[path] = true
+		whole[path] = f.ShowsPullLines()
+		for _, h := range f.Hunks {
+			for _, l := range h.Lines {
+				if l.Type != "del" {
+					lines[LineCommentKey{Side: "right", Path: path, Line: l.NewNum}] = true
+				}
+			}
+		}
+	}
+	hidden = map[string]int{}
+	for _, t := range threads {
+		switch {
+		case !listed[t.Path]:
+		case whole[t.Path] || t.OutdatedAt != nil || lines[ThreadKeyOf(t)]:
+			shown = append(shown, t)
+		default:
+			hidden[t.Path]++
+		}
+	}
+	return shown, hidden
 }
 
 func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThreads {

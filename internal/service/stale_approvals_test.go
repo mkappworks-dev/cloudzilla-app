@@ -112,13 +112,14 @@ func TestSubmitReview_RecordsTheCommitTheReviewerSaw(t *testing.T) {
 		t.Errorf("CommitSHA = %q, want the %q the reviewer saw, not the head %q", r.CommitSHA, seen, head)
 	}
 
-	lastReviewed := func(want string) {
+	lastReviewed := func(sha, base string) {
 		t.Helper()
-		if sha, _, reviewed, err := svcs.PullReview.LastReviewed(ctx, prID, reviewerID); err != nil || !reviewed || sha != want {
-			t.Errorf("LastReviewed = %q, %v, %v; want %q", sha, reviewed, err, want)
+		want := model.ReviewedCommit{SHA: sha, BaseSHA: base}
+		if got, _, reviewed, err := svcs.PullReview.LastReviewed(ctx, prID, reviewerID); err != nil || !reviewed || got != want {
+			t.Errorf("LastReviewed = %+v, %v, %v; want %+v", got, reviewed, err, want)
 		}
 	}
-	lastReviewed(seen)
+	lastReviewed(seen, "")
 	r, err = svcs.PullReview.SubmitReview(ctx, ownerName, repoName, 1, reviewerID, "rev", "commented", "one more thing", head)
 	if err != nil {
 		t.Fatalf("comment: %v", err)
@@ -126,13 +127,13 @@ func TestSubmitReview_RecordsTheCommitTheReviewerSaw(t *testing.T) {
 	if r.CommitSHA != seen {
 		t.Errorf("a comment moved the approval to %q, want %q", r.CommitSHA, seen)
 	}
-	lastReviewed(head)
+	lastReviewed(head, "")
 
-	moved := strings.Repeat("f", 40)
-	if err := store.NewPullReviewStore(db).MoveCommit(ctx, prID, head, moved); err != nil {
+	moved, movedBase := strings.Repeat("f", 40), strings.Repeat("a", 40)
+	if err := store.NewPullReviewStore(db).MoveCommit(ctx, prID, head, moved, movedBase); err != nil {
 		t.Fatal(err)
 	}
-	lastReviewed(moved)
+	lastReviewed(moved, movedBase)
 	if _, _, reviewed, err := svcs.PullReview.LastReviewed(ctx, prID, ownerID); err != nil || reviewed {
 		t.Errorf("without a review: LastReviewed reviewed = %v, %v", reviewed, err)
 	}
