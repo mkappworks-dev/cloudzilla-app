@@ -42,16 +42,20 @@ func (s *RepoService) CanRead(ctx context.Context, repo *model.Repository, userI
 }
 
 func (s *RepoService) CanWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
+	return s.writesOrdinarily(ctx, repo, userID) || adminmode.Override(ctx, userID)
+}
+
+// Doesn't record an admin-mode use, for a page that only shows what the viewer could do.
+func (s *RepoService) WouldWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
+	return s.writesOrdinarily(ctx, repo, userID) || adminmode.Active(ctx, userID)
+}
+
+func (s *RepoService) writesOrdinarily(ctx context.Context, repo *model.Repository, userID int64) bool {
 	if s.ownsOrdinarily(ctx, repo, userID) {
 		return true
 	}
-
 	role, err := s.repos.EffectiveRole(ctx, repo.ID, userID)
-	if err == nil && (role == string(model.RoleWriter) || role == string(model.RoleAdmin)) {
-		return true
-	}
-
-	return adminmode.Override(ctx, userID)
+	return err == nil && (role == string(model.RoleWriter) || role == string(model.RoleAdmin))
 }
 
 // Does not grant transfer, delete or the admin role: use IsOwner for those.

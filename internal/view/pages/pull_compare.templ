@@ -70,6 +70,7 @@ func pullCompareInit(data *view.PullCompareData) string {
 templ PullCompareFragment(data *view.PullCompareData) {
 	@pullCompareSummary(data, false)
 	@pullCompareChanges(data, true)
+	@pullCompareStack(data, true)
 	@pullCompareFieldErrorSlot(data, "base_branch", true)
 	@pullCompareFieldErrorSlot(data, "head_branch", true)
 }
@@ -89,8 +90,33 @@ templ pullCompareFieldErrorSlot(data *view.PullCompareData, id string, oob bool)
 	</p>
 }
 
-templ pullCompareSummary(data *view.PullCompareData, oob bool) {
-	<div id="compare-summary" class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status" x-init={ pullCompareInit(data) } if oob { hx-swap-oob="true" }>
+// Inside the form's Alpine scope, whose stack is the Details line's part on a narrow screen. Drawn empty without a Stack, so
+// a swap can fill or clear it.
+templ pullCompareStack(data *view.PullCompareData, oob bool) {
+	<div id="compare-stack" x-init={ "stack = " + components.JSLiteral(pullCompareStackSummary(data)) } if oob { hx-swap-oob="true" }>
+		if data != nil {
+			@components.StackSection(data.Stack)
+		}
+	</div>
+}
+
+func pullCompareStackSummary(data *view.PullCompareData) string {
+	if data == nil {
+		return ""
+	}
+	return data.Stack.Summary()
+}
+
+func pullCompareStatsClass(comparePage bool) string {
+	if comparePage {
+		return "space-y-1.5"
+	}
+	return "flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+}
+
+// The New pull request page leaves out the line naming both branches: its pickers, right above, already do.
+templ pullCompareSummary(data *view.PullCompareData, comparePage bool) {
+	<div id="compare-summary" class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status" x-init={ pullCompareInit(data) }>
 		if data.ListFailed {
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-destructive">
 				{ view.BranchListingMessage }
@@ -113,35 +139,47 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 		} else if c.TotalCommits == 0 {
 			<p><span class="font-mono text-foreground">{ data.Base }</span> already has everything on this branch. Pick a different head branch.</p>
 		} else {
-			<p>
-				Comparing <span class="font-mono text-foreground wrap-anywhere">{ data.HeadLabel }</span> → <span class="font-mono text-foreground wrap-anywhere">{ data.BaseLabel }</span>.
-			</p>
-			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
-				if c.Mergeability.HasConflicts {
-					@components.Badge(components.BadgeDestructive) {
-						Has conflicts
+			if comparePage {
+				<p>
+					Comparing <span class="font-mono text-foreground wrap-anywhere">{ data.HeadLabel }</span> → <span class="font-mono text-foreground wrap-anywhere">{ data.BaseLabel }</span>.
+				</p>
+			}
+			<div class={ pullCompareStatsClass(comparePage) }>
+				<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+					if c.Mergeability.HasConflicts {
+						@components.Badge(components.BadgeDestructive) {
+							Has conflicts
+						}
+						<span>These branches can't be merged automatically. You can still open the pull request.</span>
+					} else {
+						@components.Badge(components.BadgeSuccess) {
+							Able to merge
+						}
 					}
-					<span>These branches can't be merged automatically. You can still open the pull request.</span>
-				} else {
-					@components.Badge(components.BadgeSuccess) {
-						Able to merge
+				</p>
+				<p>
+					<a href="#compare-changes" class="hover:underline">
+						<strong class="text-foreground">{ components.Count(c.TotalCommits, "commit", "commits") }</strong>,
+						<strong class="text-foreground">{ components.Count(len(c.Diff.Files), "changed file", "changed files") }</strong>
+					</a>
+					if c.Diff.TotalAdded > 0 {
+						<span class="font-mono text-success">+{ strconv.Itoa(c.Diff.TotalAdded) }</span>
 					}
-				}
-			</p>
-			<p>
-				<a href="#compare-changes" class="hover:underline">
-					<strong class="text-foreground">{ components.Count(c.TotalCommits, "commit", "commits") }</strong>,
-					<strong class="text-foreground">{ components.Count(len(c.Diff.Files), "changed file", "changed files") }</strong>
-				</a>
-				if c.Diff.TotalAdded > 0 {
-					<span class="font-mono text-success">+{ strconv.Itoa(c.Diff.TotalAdded) }</span>
-				}
-				if c.Diff.TotalDeleted > 0 {
-					<span class="font-mono text-destructive">−{ strconv.Itoa(c.Diff.TotalDeleted) }</span>
-				}
-			</p>
+					if c.Diff.TotalDeleted > 0 {
+						<span class="font-mono text-destructive">−{ strconv.Itoa(c.Diff.TotalDeleted) }</span>
+					}
+				</p>
+			</div>
+		}
+		if data.Stack != nil {
+			<p class="sr-only">{ pullCompareStackStatus(data.Stack) }</p>
 		}
 	</div>
+}
+
+func pullCompareStackStatus(c *components.StackChain) string {
+	below := c.Members[len(c.Members)-2]
+	return "Will stack on #" + strconv.Itoa(below.Number) + " " + below.Title + "."
 }
 
 func missingWhere(data *view.PullCompareData) string {

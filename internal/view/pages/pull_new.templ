@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -25,7 +26,12 @@ templ PullNew(data view.PullNewData) {
 					Compare
 				</p>
 				<h1 id="new-title" class="text-2xl font-semibold tracking-tight">Open a pull request</h1>
-				<p class="mt-1 text-[13px] text-muted-foreground">{ pullNewIntro(data) }</p>
+				<p class="mt-1 text-[13px] text-muted-foreground">
+					{ pullNewIntro(data) }
+					if pullNewCanCompare(data) {
+						<a href={ templ.SafeURL(pullNewCompareURL(data, data.Head)) } class="underline hover:text-foreground">compare without opening a pull request</a>.
+					}
+				</p>
 			</section>
 
 			if pullNewErrorShown(data) {
@@ -50,14 +56,14 @@ templ PullNew(data view.PullNewData) {
 					method="POST"
 					action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/new") }
 					class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8"
-					x-data={ "{ reason: " + components.JSLiteral(pullCompareReason(data.Preview)) + " }" }
+					x-data={ "{ reason: " + components.JSLiteral(pullCompareReason(data.Preview)) + ", stack: " + components.JSLiteral(pullCompareStackSummary(data.Preview)) + " }" }
 				>
 @components.CSRFField()
 
 					<div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 space-y-5 lg:col-start-1 lg:row-start-1">
 
-						<fieldset class="min-w-0 rounded-md border border-border bg-card p-4">
-							<legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
+						<fieldset class="min-w-0 border-b border-border pb-5">
+							<legend class="sr-only">Compare</legend>
 							<div class="flex flex-col gap-3 xl:flex-row xl:items-start">
 								<div class="flex-1 min-w-0 flex flex-col gap-3">
 									if len(data.HeadRepoChoices) > 0 {
@@ -78,9 +84,6 @@ templ PullNew(data view.PullNewData) {
 									@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, data.Head, data)
 								</div>
 							</div>
-							<p class="mt-3 text-[12px] text-muted-foreground">
-								<a href={ templ.SafeURL(pullNewCompareURL(data, data.Head)) } class="underline hover:text-foreground">Compare without opening a pull request</a>, or against forks you can only read.
-							</p>
 							if data.Preview != nil {
 								@pullCompareSummary(data.Preview, false)
 							} else {
@@ -107,6 +110,7 @@ templ PullNew(data view.PullNewData) {
 						"x-data":                    pullNewSidebarState(data, reviewersInit),
 						"x-on:keydown.escape.window": "open = null",
 					}, pullNewMetaSummary(data), templ.Attributes{"x-text": "summary()"}) {
+						@pullCompareStack(data.Preview, false)
 						<aside
 							class="grid grid-cols-1 content-start gap-4 text-[13px]"
 							aria-label="Pull request metadata"
@@ -155,6 +159,7 @@ templ PullNew(data view.PullNewData) {
 				if data.Preview != nil {
 					@pullCompareChanges(data.Preview, false)
 				}
+				<script src={ assets.URL("/static/sidebar-folds.js") }></script>
 			}
 		</div>
 	}
@@ -167,15 +172,19 @@ func pullNewSidebarState(data view.PullNewData, reviewersInit string) string {
 	}
 	return "{ open: null, reviewers: " + reviewersInit + ", labels: [], toggle(a, v) { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) }" +
 		", labelNames: " + components.JSLiteral(labelNames) +
-		", summary() { const n = " + components.MetaNamesJS + ", s = " + components.MetaSummaryJS + "; return s([[n(this.reviewers), 'No reviewers'], [n(this.labels.map(id => this.labelNames[id] || id)), 'No labels']]) } }"
+		", summary() { const n = " + components.MetaNamesJS + ", s = " + components.MetaSummaryJS + "; return s([...(this.stack ? [[this.stack, '']] : []), [n(this.reviewers), 'No reviewers'], [n(this.labels.map(id => this.labelNames[id] || id)), 'No labels']]) } }"
 }
 
 // The summary line before Alpine takes it over: the reviewers preselected from the files changed.
 func pullNewMetaSummary(data view.PullNewData) string {
-	return components.MetaSummary(
-		components.MetaGroup{Value: components.MetaNames(selectedReviewerList(data.Reviewer.All)), Empty: "No reviewers"},
-		components.MetaGroup{Empty: "No labels"},
-	)
+	groups := []components.MetaGroup{
+		{Value: components.MetaNames(selectedReviewerList(data.Reviewer.All)), Empty: "No reviewers"},
+		{Empty: "No labels"},
+	}
+	if stack := pullCompareStackSummary(data.Preview); stack != "" {
+		groups = slices.Insert(groups, 0, components.MetaGroup{Value: stack})
+	}
+	return components.MetaSummary(groups...)
 }
 
 // False when the summary under the pickers already says what a rejected submit reports, so the message isn't stacked twice.
@@ -211,7 +220,11 @@ func pullNewIntro(data view.PullNewData) string {
 	case data.Preview != nil && data.Preview.ListFailed:
 		return "Retry loading the branches, then choose the two to compare."
 	}
-	return "Choose a base and head branch — Cloudzilla will compare and let you create the request."
+	return "Choose a base and head branch, or"
+}
+
+func pullNewCanCompare(data view.PullNewData) bool {
+	return len(data.Branches) > 0 && (data.Preview == nil || !data.Preview.ListFailed)
 }
 
 templ pullNewHeadRepoSelect(data view.PullNewData) {

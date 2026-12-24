@@ -468,6 +468,22 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	return pr, nil
 }
 
+// StackBelow is what a pull request opened by authorID from head to base would stack on, Bottom first; empty when it
+// would join no Stack. headRepo is "owner/name", empty for repo itself. It asks what create asks, so it can't name a Stack that Join then declines unless
+// something changes in between.
+func (s *PullService) StackBelow(ctx context.Context, repo *model.Repository, authorID int64, headRepo, head, base string) ([]model.PullRequest, error) {
+	if s.stacks == nil || repo.IsMirror || !s.repoSvc.WouldWrite(ctx, repo, authorID) {
+		return nil, nil
+	}
+	return s.stacks.joinChain(ctx, repo, &model.PullRequest{
+		RepoID:     repo.ID,
+		State:      model.PRStateOpen,
+		HeadBranch: head,
+		BaseBranch: base,
+		CrossRepo:  headRepo != "",
+	})
+}
+
 // Returns nil when the head is the base.
 func (s *PullService) resolveHeadRepo(ctx context.Context, base *model.Repository, headRepo string, authorID int64, targets []string) (*model.Repository, error) {
 	if headRepo == "" {

@@ -64,7 +64,7 @@ func TestPageNewPull_PicksNoHeadWhenNothingIsAhead(t *testing.T) {
 	page := requestAPI(api, http.MethodGet, r.path+"/pulls/new", r.owner.token).Body.String()
 
 	assertContains(t, page, `Choose a branch</option>`)
-	assertContains(t, page, "{ reason: &#34;Choose a head branch&#34; }")
+	assertContains(t, page, "{ reason: &#34;Choose a head branch&#34;")
 	if strings.Contains(page, `<option value="feature" selected>`) {
 		t.Error("a branch with nothing to merge is preselected")
 	}
@@ -80,8 +80,8 @@ func TestPageNewPull_CrossForkNamesBothRepositories(t *testing.T) {
 
 	base := strings.TrimPrefix(f.path, "/")
 	assertContains(t, page, "Base repository")
-	assertContains(t, page, ">"+f.forkRepo+":fix-x</span>")
-	assertContains(t, page, ">"+base+":main</span>")
+	assertContains(t, page, ">"+base+"</span>")
+	assertContains(t, page, `<option value="`+f.forkRepo+`" selected>`)
 }
 
 func TestPageNewPull_FailedListingIsNotAnEmptyRepository(t *testing.T) {

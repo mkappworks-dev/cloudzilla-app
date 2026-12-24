@@ -30,6 +30,13 @@ from `PullService.Create`). It stays out, without an error, when:
 - its base is the default branch or a protected one. Otherwise a feature opened on `main` would stack on an open `main`
   → `production` pull request, and merging the feature would merge that too.
 
+It also stays out when more than one open pull request has that head branch.
+
+The New pull request page draws the Stack in its sidebar, with the new pull request on top, as soon as the pickers
+describe one that would join. `PullService.StackBelow` asks what `Create` asks: write access, then
+`StackService.joinChain`, which decides for `Join` too, so put a new rule there. If the lookup fails, the page logs it
+and leaves the card out. The Compare page never shows it, because it opens nothing.
+
 `POST …/stacks` links existing pull requests, or adds to a Stack at the top
 ([api-reference](./api-reference.md#stacks)). Nothing in the web UI does, and a reopened pull request doesn't rejoin.
 Joining keeps a Needs restack mark.
