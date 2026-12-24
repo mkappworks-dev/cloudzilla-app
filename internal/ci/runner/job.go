@@ -350,7 +350,11 @@ func (e *Executor) stepRun(spec *runnerapi.JobSpec, st runnerapi.StepSpec, conta
 	if err != nil {
 		return nil, err
 	}
-	wd, err := workdir(st.WorkingDirectory)
+	dir, err := workflow.Interpolate(st.WorkingDirectory, e.exprContext(spec, st, "success"))
+	if err != nil {
+		return nil, fmt.Errorf("working-directory: %w", err)
+	}
+	wd, err := workdir(dir)
 	if err != nil {
 		return nil, err
 	}

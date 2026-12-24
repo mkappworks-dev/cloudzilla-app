@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"cmp"
 	"fmt"
 	"path"
 	"regexp"
@@ -110,7 +111,7 @@ type Artifact struct{ Name, Path string }
 var rejectedKeys = map[string]bool{
 	"uses": true, "services": true,
 	"pull_request_target": true, "permissions": true, "outputs": true, "environment": true,
-	"defaults": true, "workflow_call": true,
+	"workflow_call": true,
 }
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
@@ -320,11 +321,13 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 	root = deref(root)
 	w := &Workflow{Env: map[string]string{}}
 	var jobsNode *yaml.Node
+	var def runDefaults
 	seen := d.mapping(root, "workflow", map[string]func(k, v *yaml.Node){
 		"name":        func(_, v *yaml.Node) { w.Name = d.str(v, "name") },
 		"on":          func(_, v *yaml.Node) { w.On = d.triggers(v) },
 		"env":         func(_, v *yaml.Node) { w.Env = d.envMap(v) },
 		"concurrency": func(_, v *yaml.Node) { w.Concurrency = d.concurrency(v) },
+		"defaults":    func(_, v *yaml.Node) { def = d.defaults(v) },
 		"jobs":        func(_, v *yaml.Node) { jobsNode = v },
 	})
 	if root.Kind != yaml.MappingNode {
@@ -336,7 +339,7 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 	if seen["jobs"] == nil {
 		d.errAt(root, `"jobs" is required`)
 	} else {
-		w.Jobs = d.jobs(jobsNode)
+		w.Jobs = d.jobs(jobsNode, def)
 	}
 	if w.Name == "" {
 		w.Name = path.Base(d.file)
@@ -494,7 +497,41 @@ type rawJob struct {
 	matrix  *matrixSpec
 }
 
-func (d *decoder) jobs(n *yaml.Node) []*Job {
+type runDefaults struct{ shell, workingDirectory string }
+
+func (d *decoder) defaults(n *yaml.Node) runDefaults {
+	var def runDefaults
+	d.mapping(n, "defaults", map[string]func(k, v *yaml.Node){
+		"run": func(_, v *yaml.Node) {
+			d.mapping(v, "defaults.run", map[string]func(k, v *yaml.Node){
+				"shell":             func(_, v *yaml.Node) { def.shell = d.shell(v) },
+				"working-directory": func(_, v *yaml.Node) { def.workingDirectory = d.str(v, "working-directory") },
+			})
+		},
+	})
+	return def
+}
+
+func (def runDefaults) over(outer runDefaults) runDefaults {
+	return runDefaults{shell: cmp.Or(def.shell, outer.shell), workingDirectory: cmp.Or(def.workingDirectory, outer.workingDirectory)}
+}
+
+func (def runDefaults) fill(steps []Step) {
+	for i := range steps {
+		steps[i].Shell = cmp.Or(steps[i].Shell, def.shell)
+		steps[i].WorkingDirectory = cmp.Or(steps[i].WorkingDirectory, def.workingDirectory)
+	}
+}
+
+func (d *decoder) shell(n *yaml.Node) string {
+	sh := d.str(n, "shell")
+	if sh != "sh" && sh != "bash" {
+		d.errAt(n, `shell must be "sh" or "bash"`)
+	}
+	return sh
+}
+
+func (d *decoder) jobs(n *yaml.Node, def runDefaults) []*Job {
 	n = deref(n)
 	if n.Kind != yaml.MappingNode || len(n.Content) == 0 {
 		d.errAt(n, "jobs must be a mapping with at least one job")
@@ -512,7 +549,7 @@ func (d *decoder) jobs(n *yaml.Node) []*Job {
 			d.errAt(k, "duplicate job id %q", k.Value)
 			continue
 		}
-		r := d.job(k, deref(n.Content[i+1]))
+		r := d.job(k, deref(n.Content[i+1]), def)
 		byID[k.Value] = r
 		raws = append(raws, r)
 	}
@@ -520,12 +557,13 @@ func (d *decoder) jobs(n *yaml.Node) []*Job {
 	return d.expand(n, raws)
 }
 
-func (d *decoder) job(key, n *yaml.Node) *rawJob {
+func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	r := &rawJob{id: key.Value, key: key}
 	j := &r.job
 	j.ID, j.FailFast, j.TimeoutMinutes = key.Value, true, defaultTimeoutMinutes
 	before := len(d.errs)
 	var stepsAt *yaml.Node
+	var def runDefaults
 	seen := d.mapping(n, "job "+strconv.Quote(key.Value), map[string]func(k, v *yaml.Node){
 		"name":            func(_, v *yaml.Node) { j.Name = d.str(v, "name") },
 		"runs-on":         func(_, v *yaml.Node) { j.RunsOn = d.strList(v, "runs-on") },
@@ -535,10 +573,12 @@ func (d *decoder) job(key, n *yaml.Node) *rawJob {
 		"container":       func(_, v *yaml.Node) { j.Container = d.str(v, "container") },
 		"timeout-minutes": func(_, v *yaml.Node) { j.TimeoutMinutes = d.minutes(v) },
 		"strategy":        func(_, v *yaml.Node) { r.matrix = d.strategy(v, j) },
+		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
 		"steps":           func(_, v *yaml.Node) { stepsAt = v; j.Steps = d.steps(v) },
 		"artifacts":       func(_, v *yaml.Node) { j.Artifacts = d.artifacts(v) },
 	})
 	j.Needs = r.needs
+	def.over(wfDefaults).fill(j.Steps)
 	if len(d.errs) > before || n.Kind != yaml.MappingNode {
 		return r
 	}
@@ -571,12 +611,7 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 			"if":                func(_, v *yaml.Node) { s.If = d.cond(v) },
 			"timeout-minutes":   func(_, v *yaml.Node) { s.TimeoutMinutes = d.minutes(v) },
 			"working-directory": func(_, v *yaml.Node) { s.WorkingDirectory = d.str(v, "working-directory") },
-			"shell": func(_, v *yaml.Node) {
-				s.Shell = d.str(v, "shell")
-				if s.Shell != "sh" && s.Shell != "bash" {
-					d.errAt(v, `shell must be "sh" or "bash"`)
-				}
-			},
+			"shell":             func(_, v *yaml.Node) { s.Shell = d.shell(v) },
 		})
 		if len(d.errs) == before && seen["run"] == nil {
 			d.errAt(c, `step requires "run"`)

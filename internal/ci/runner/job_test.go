@@ -996,3 +996,19 @@ func TestExecute_BooleanInputIsABooleanInIfAndAStringInAStep(t *testing.T) {
 		t.Errorf("step script = %q", scripts.String())
 	}
 }
+
+func TestExecute_WorkingDirectoryIsResolvedBeforeItIsChecked(t *testing.T) {
+	calls := stubDocker(t)
+	api := &fakeAPI{}
+	spec := jobSpec(runnerapi.StepSpec{Run: "x", WorkingDirectory: "${{ matrix.dir }}/cmd"}, runnerapi.StepSpec{Run: "y", WorkingDirectory: "${{ matrix.out }}"})
+	spec.Matrix = map[string]string{"dir": "api", "out": "../.."}
+	newExecutor(api).Execute(context.Background(), spec)
+
+	ex := execs(calls())
+	if len(ex) != 1 || !ex[0].has("--workdir=/workspace/src/api/cmd") {
+		t.Errorf("execs = %q", ex)
+	}
+	if api.result != "failure" || api.message != `step 2 (step): working-directory "../.." must stay inside the workspace` {
+		t.Errorf("result = %q %q", api.result, api.message)
+	}
+}

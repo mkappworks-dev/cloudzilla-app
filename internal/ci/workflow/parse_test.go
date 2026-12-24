@@ -184,7 +184,9 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"job permissions", "on: push\njobs:\n  a:\n    permissions: {}\n    runs-on: x\n    steps:\n" + step, 4, `key "permissions" is not supported`},
 		{"outputs", "on: push\njobs:\n  a:\n    runs-on: x\n    outputs: {a: b}\n    steps:\n" + step, 5, `key "outputs" is not supported`},
 		{"environment", "on: push\njobs:\n  a:\n    runs-on: x\n    environment: prod\n    steps:\n" + step, 5, `key "environment" is not supported`},
-		{"defaults", "defaults:\n  run: {shell: bash}\n" + minimal, 1, `key "defaults" is not supported`},
+		{"unknown key in defaults", "defaults:\n  shell: bash\n" + minimal, 2, `unknown key "shell"`},
+		{"unknown key in defaults.run", "on: push\njobs:\n  a:\n    runs-on: x\n    defaults:\n      run:\n        env: {}\n    steps:\n" + step, 7, `unknown key "env"`},
+		{"unknown default shell", "defaults:\n  run:\n    shell: pwsh\n" + minimal, 3, `shell must be "sh" or "bash"`},
 		{"workflow_call", "on: workflow_call\njobs: {}\n", 1, `key "workflow_call" is not supported`},
 		{"unknown top-level", "colour: red\n" + minimal, 1, `unknown key "colour"`},
 		{"unknown job key", "on: push\njobs:\n  a:\n    runs-on: x\n    retries: 3\n    steps:\n" + step, 5, `unknown key "retries"`},
@@ -299,6 +301,45 @@ func TestLongNamesCannotMultiplyInErrorsOrJobs(t *testing.T) {
 		}
 		if len(errs) == 0 || size > 200_000 || !strings.HasPrefix(errs[0].Message, tc.want) {
 			t.Errorf("%s: %d errors of %d bytes, want few that start with %q", name, len(errs), size, tc.want)
+		}
+	}
+}
+
+func TestDefaults_StepBeatsJobBeatsWorkflowKeyByKey(t *testing.T) {
+	w := mustParse(t, `
+on: push
+jobs:
+  inherits:
+    runs-on: x
+    steps:
+      - run: a
+      - run: b
+        shell: sh
+      - run: c
+        working-directory: step
+  overrides:
+    runs-on: x
+    steps:
+      - run: a
+      - run: b
+        shell: bash
+        working-directory: step
+    defaults:
+      run: {working-directory: job}
+defaults:
+  run:
+    shell: bash
+    working-directory: wf
+`)
+	want := [][][2]string{
+		{{"bash", "wf"}, {"sh", "wf"}, {"bash", "step"}},
+		{{"bash", "job"}, {"bash", "step"}},
+	}
+	for i, j := range w.Jobs {
+		for k, st := range j.Steps {
+			if got := [2]string{st.Shell, st.WorkingDirectory}; got != want[i][k] {
+				t.Errorf("job %s step %d = %v, want %v", j.ID, k, got, want[i][k])
+			}
 		}
 	}
 }

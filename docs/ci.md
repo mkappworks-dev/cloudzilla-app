@@ -73,15 +73,36 @@ is cancelled as "no runner".
 
 | Level                                | Keys                                                                                                                                                                                              |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `jobs`                                                                                                                        |
+| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `jobs`                                                                                                    |
 | `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `steps`, `artifacts`                                                                          |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `steps`, `artifacts`                                                      |
+| `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
 | `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
 | Step                                 | `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                      |
 | `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                               |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
 defaults to 60 and may not pass 360.
+
+`defaults.run` sets the `shell` and `working-directory` of Steps that don't name their own. The Step wins, then its Job,
+then the Workflow, one key at a time:
+
+```yaml
+defaults:
+  run:
+    shell: bash
+jobs:
+  api:
+    runs-on: linux
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - run: go test ./...
+```
+
+`working-directory` is relative to the checkout and takes expressions, such as `${{ matrix.dir }}`. One that resolves to
+a path outside the workspace fails the Step.
 
 `branches` and `tags` take glob patterns: `*` matches within one path segment, `**` crosses `/`, `?` and `+` apply to
 the previous character, and a leading `!` removes earlier matches. A list needs one pattern without `!`. A list of
@@ -243,7 +264,7 @@ Logs and artifacts have their own limits, listed under [Logs and artifacts](#log
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
 `uses` (actions and reusable workflows), `services`, `pull_request_target`, `permissions`, `outputs`, `environment`,
-`defaults`, `workflow_call`.
+`workflow_call`.
 
 `actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
 `name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
@@ -311,9 +332,9 @@ The Job's container gets exactly these flags and nothing a workflow says can cha
 `docker exec` inherits the user, limits, network and volume and is given only `--workdir` and `--env`. No host path is
 mounted and the Docker socket is never passed in. The image, `env` names, `working-directory` and `shell` are validated
 before anything starts (an image beginning with `-` or containing spaces, a working directory outside the workspace, or
-a shell other than `sh` or `bash` fails the Step). Step `if`, `env`, `run` and `${{ }}` are evaluated on the runner. A
-Step's `timeout-minutes` kills the processes it started (the Job continues, so `if: always()` Steps still run); the Job
-timeout removes the container.
+a shell other than `sh` or `bash` fails the Step). Step `if`, `env`, `run`, `working-directory` and `${{ }}` are
+evaluated on the runner. A Step's `timeout-minutes` kills the processes it started (the Job continues, so `if: always()`
+Steps still run); the Job timeout removes the container.
 
 ### Operating a runner
 

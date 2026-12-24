@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: stream 01 merged
 
 Spec: [../spec.md](../spec.md) (`defaults`)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (`defaults`)
 
 ## Acceptance criteria
 
-- [ ] Step beats Job beats Workflow, key by key
-- [ ] An unknown key under `defaults` or `run`, and an unknown shell, fail with the line
-- [ ] `working-directory: ${{ matrix.dir }}` works, and a value that resolves outside the workspace fails the Step
-- [ ] Docs updated
+- [x] Step beats Job beats Workflow, key by key
+- [x] An unknown key under `defaults` or `run`, and an unknown shell, fail with the line
+- [x] `working-directory: ${{ matrix.dir }}` works, and a value that resolves outside the workspace fails the Step
+- [x] Docs updated
