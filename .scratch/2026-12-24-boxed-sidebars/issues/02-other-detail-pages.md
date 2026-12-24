@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md). Mocks: `release_detail.html`, `package_detail.html`, `security_secret_alert.html`, `actions_run.html`, `commit.html`, `pr_conflicts.html`, `home.html`.
@@ -13,8 +13,8 @@ Use the shared cards on `release_detail.templ`, `package_detail.templ`, `securit
 
 ## Acceptance criteria
 
-- [ ] Release, package and secret alert use the 280px column and `gap-8`
-- [ ] The run page boxes its job list, and it still refreshes while a run is going
-- [ ] Resolve conflicts boxes Commits and Conflicting files
-- [ ] Publish, pre-release and delete keep their dialogs and permissions
-- [ ] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll
+- [x] Release, package and secret alert use the 280px column and `gap-8`
+- [x] The run page boxes its job list, and it still refreshes while a run is going
+- [x] Resolve conflicts boxes Commits and Conflicting files
+- [x] Publish, pre-release and delete keep their dialogs and permissions
+- [x] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll

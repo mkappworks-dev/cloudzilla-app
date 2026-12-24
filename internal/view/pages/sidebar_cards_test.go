@@ -38,8 +38,22 @@ func TestSidebars_ButtonsByViewer(t *testing.T) {
 			Milestone: model.Milestone{Number: 3, Title: "v1", State: "open"}, Tab: "issues", State: "open",
 		})
 	}
+	release := func(write bool) templ.Component {
+		return pages.ReleaseDetail(view.ReleaseDetailData{
+			BasePage: viewerPage("daisy"), Owner: "acme", RepoName: "widgets", CanWrite: write,
+			Release: model.Release{ID: 7, TagName: "v1", IsDraft: true}, AuthorName: "daisy",
+		})
+	}
+	pkg := func(del bool) templ.Component {
+		return pages.PackageDetail(view.PackageDetailData{
+			BasePage: viewerPage("daisy"), CanWrite: del, CanDelete: del,
+			Repo: model.Repository{OwnerName: "acme", Name: "widgets"},
+		})
+	}
 	subscribe, manage := `id="thread-subscription"`, `id="maintainer-section"`
 	closeMS, deleteMS := "<span>Close milestone</span>", "<span>Delete milestone</span>"
+	publish, prerelease := "rel-publish-dialog", "rel-demote-dialog"
+	deleteRel, deletePkg := "rel-delete-dialog", "pkg-delete-dialog"
 	cases := []struct {
 		name          string
 		page          templ.Component
@@ -53,6 +67,10 @@ func TestSidebars_ButtonsByViewer(t *testing.T) {
 		{"discussion/signed out", discussion("", false), nil, []string{subscribe}},
 		{"milestone/writer", milestone("daisy", true), []string{closeMS, deleteMS}, nil},
 		{"milestone/reader", milestone("daisy", false), nil, []string{closeMS, deleteMS}},
+		{"release/writer", release(true), []string{publish, prerelease, deleteRel}, nil},
+		{"release/reader", release(false), nil, []string{publish, prerelease, deleteRel}},
+		{"package/may delete", pkg(true), []string{deletePkg}, nil},
+		{"package/reader", pkg(false), nil, []string{deletePkg}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

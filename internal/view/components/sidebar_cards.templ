@@ -24,3 +24,17 @@ templ SidebarSection(headingID, title string) {
 		{ children... }
 	</section>
 }
+
+templ SidebarPerson(name string) {
+	if name == ghostUsername {
+		<span class="flex min-w-0 items-center gap-2 text-[13px]">
+			@Avatar(name, AvatarSizeSM, "")
+			<span class="truncate">{ name }</span>
+		</span>
+	} else {
+		<a href={ templ.SafeURL("/" + name) } class="flex min-w-0 max-w-fit items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			@Avatar(name, AvatarSizeSM, "")
+			<span class="truncate">{ name }</span>
+		</a>
+	}
+}
