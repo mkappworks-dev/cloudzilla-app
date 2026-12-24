@@ -24,7 +24,7 @@ templ PRListRow(d PRListRowData) {
 			<div class="flex items-start gap-3 mb-1.5">
 				@PRStateIcon(d.State)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-					<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) } class={ rowTitleLink }>@Highlight(d.Title, d.Query)</a>
+					<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) } class={ RowTitleLink }>@Highlight(d.Title, d.Query)</a>
 					@PRStateBadge(d.State)
 				</div>
 			</div>

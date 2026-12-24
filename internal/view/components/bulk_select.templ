@@ -122,23 +122,16 @@ const bulkMenuItem = "flex w-full cursor-pointer items-center gap-2 rounded-md p
 
 // Enter in a menu's filter box is swallowed: it would otherwise press the first button, Close.
 // Place it first inside the <form> that carries x-data="czBulkSelect(rows)" and the list.
-// The children are the column headings, laid out by columns; with no columns they are left out.
+// The children are the column headings, laid out by columns.
 templ BulkSelectHead(d BulkSelectData, columns string) {
 	<input type="hidden" name="return" value={ d.ReturnURL }/>
-	if columns != "" {
-		<div x-show="n === 0" class="flex items-center pl-4 min-h-[45px] border-b border-border text-[12px] text-muted-foreground">
-			<input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label={ "Select all " + d.Noun + " on this page" } @change="all($el.checked)"/>
-			<span class="px-3 lg:hidden">Select to triage { d.Noun } in bulk</span>
-			<div class={ "max-lg:hidden min-w-0 flex-1 px-4", columns } aria-hidden="true">
-				{ children... }
-			</div>
+	<div x-show="n === 0" class="flex items-center pl-4 min-h-[45px] border-b border-border text-[12px] text-muted-foreground">
+		<input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label={ "Select all " + d.Noun + " on this page" } @change="all($el.checked)"/>
+		<span class="px-3 lg:hidden">Select to triage { d.Noun } in bulk</span>
+		<div class={ "max-lg:hidden min-w-0 flex-1 px-4", columns } aria-hidden="true">
+			{ children... }
 		</div>
-	} else {
-		<div x-show="n === 0" class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[12px] text-muted-foreground">
-			<input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label={ "Select all " + d.Noun + " on this page" } @change="all($el.checked)"/>
-			<span>Select to triage { d.Noun } in bulk</span>
-		</div>
-	}
+	</div>
 	<div x-show="n > 0" x-cloak class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 min-h-[45px] border-b border-border bg-muted/40 text-[13px]" role="group" aria-label={ "Bulk actions for selected " + d.Noun }>
 		<input
 			type="checkbox"

@@ -58,13 +58,6 @@ func TestCopyBlock(t *testing.T) {
 	assertHas(t, out, `<pre id="cmds"`, "git fetch origin\ngit push", `aria-label="Copy commands"`)
 }
 
-func TestIssueListRowHidesStateBadge(t *testing.T) {
-	issue := IssueListRowData{Number: 1, Title: "t", Author: "a", State: "open"}
-	assertHas(t, render(t, IssueListRow(issue)), "Open")
-	issue.HideState = true
-	assertLacks(t, render(t, IssueListRow(issue)), "Open")
-}
-
 func TestRequiredNote(t *testing.T) {
 	assertHas(t, render(t, RequiredNote()), `aria-hidden="true">*</span> Required`)
 }

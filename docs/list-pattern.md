@@ -89,12 +89,18 @@ narrow that tab.
   (`PullReviewThreadStore.CountUnresolvedByPullIDs`, one query per page). It never blocks a merge by itself.
 - **The date** follows the tab: Opened, Merged or Closed. `/pulls` shows Updated when sorted by it.
 
+## Issue rows
+
+`components.IssueTableRow` does the same for a repository's issues and `/issues`. The milestone comes from the list the
+page already loads, matched by `MilestoneID`, with its due date on open issues only, amber when it is near. A closed row
+in a repository says Completed or Not planned under the title. Search keeps the stacked `IssueListRow`.
+
 ## Select many
 
 A checkbox per row swaps the list header for a selection bar that carries the same actions.
 
-- With nothing ticked, a pull request list's bar holds select-all and the column headings; below `lg`, select-all and
-  "Select to triage". A viewer who can't write gets the headings alone (`PullTableHead` with no bulk data).
+- With nothing ticked, the bar holds select-all and the column headings; below `lg`, select-all and "Select to triage".
+  A viewer who can't write gets the headings alone (`PullTableHead` or `IssueTableHead` with no bulk data).
 - Select-all covers the page; where the list pages, "Select all N" sends `all=1` and the server resolves the whole
   filtered set from the same `q`, never from ids the browser holds.
 - A bar action that toggles (Save and Unsave) reads the whole selection: the second state shows only when every selected

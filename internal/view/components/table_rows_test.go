@@ -63,3 +63,26 @@ func TestPullTableHead_HeadingsWithAndWithoutTheBulkBar(t *testing.T) {
 	writer := render(t, PullTableHead("Merged", &BulkSelectData{Noun: "pull requests"}))
 	assertHas(t, writer, "Status", "Reviewers", ">Merged<", `aria-label="Select all pull requests on this page"`, "Select to triage pull requests in bulk")
 }
+
+func TestIssueTableRow_SaysEveryFact(t *testing.T) {
+	due := time.Now().Add(-72 * time.Hour)
+	d := IssueTableRowData{
+		Repo: "alice/app", Number: 7, Title: "Crash on load", Author: "bob", State: "open", Private: true, Query: "crash",
+		Labels: []LabelChipData{{Name: "bug", Color: "#d73a4a"}}, Priority: "P1", Milestone: "v1", MilestoneDue: &due,
+		Comments: 1, AtVerb: "Opened", At: time.Now().Add(-48 * time.Hour),
+	}
+	out := render(t, IssueTableRow(d))
+	assertHas(t, out, `href="/alice/app/issues/7"`, `>Crash</mark>`, "#7", "bob", "bug", `aria-label="Private"`, "Priority ", "P1",
+		"Milestone ", `title="v1, overdue"`, `1 <span class="sr-only">comment</span>`, `<span class="sr-only">Opened </span>`, "2 days ago")
+	assertLacks(t, out, "alice/app #7", "opened by", "Completed", `name="ids"`)
+
+	d.ShowRepo = true
+	assertHas(t, render(t, IssueTableRow(d)), "alice/app #7", "opened by bob")
+
+	assertLacks(t, render(t, IssueTableRow(IssueTableRowData{Repo: "o/r", State: "open"})), "Priority", "Milestone", "comment")
+}
+
+func TestIssueTableRow_ClosedSaysWhy(t *testing.T) {
+	assertHas(t, render(t, IssueTableRow(IssueTableRowData{Repo: "o/r", State: "closed", CloseReason: "not_planned"})), "<span>Not planned</span>")
+	assertHas(t, render(t, IssueTableRow(IssueTableRowData{Repo: "o/r", State: "closed"})), "<span>Completed</span>")
+}

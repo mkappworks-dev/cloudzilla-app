@@ -15,71 +15,37 @@ type IssueListRowData struct {
 	Author      string
 	State       string
 	CloseReason string
-	HideState   bool
 	Private     bool
 	At          time.Time
 	AtVerb      string
-	Labels      []LabelChipData
-	Priority    string
-	Comments    int
 	Query       string
-	LiAttrs     templ.Attributes
-	SelectID    int64
-	Bulk        BulkRowState
 }
 
+// IssueListRow is Search's row, which mixes repositories and kinds; every other list uses IssueTableRow.
 templ IssueListRow(d IssueListRowData) {
-	<li { d.LiAttrs... } class={ templ.KV(SelectableRowHover+" flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
-		if d.SelectID != 0 {
-			@BulkRowCheckbox(d.SelectID, "Select issue #"+strconv.Itoa(d.Number)+" "+d.Title, d.Bulk)
-		}
-		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", templ.KV(rowHoverLink, d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
+	<li>
+		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", rowHoverLink }>
 			<div class="flex items-start gap-3 mb-1.5">
 				@issueStateIcon(d.State, d.CloseReason)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-					if d.Repo != "" {
-						<span class="font-mono text-[12px] text-muted-foreground">{ d.Repo }</span>
-						<span class="opacity-50" aria-hidden="true">·</span>
-					}
+					<span class="font-mono text-[12px] text-muted-foreground">{ d.Repo }</span>
+					<span class="opacity-50" aria-hidden="true">·</span>
 					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">
 						if d.Private {
 							<span class="inline-flex align-[-2px] mr-1.5 text-muted-foreground" title="Private" role="img" aria-label="Private"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>
 						}
 						@Highlight(d.Title, d.Query)
 					</p>
-					if !d.HideState {
-						@IssueStateBadge(d.State, d.CloseReason)
-					}
+					@IssueStateBadge(d.State, d.CloseReason)
 				</div>
 			</div>
-			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
-				<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
-					<span class="font-mono">#{ strconv.Itoa(d.Number) }</span>
-					<span class="opacity-50" aria-hidden="true">·</span>
-					<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">{ initials(d.Author) }</span>
-					<span>{ d.Author }</span>
-					if !d.At.IsZero() {
-						<span class="opacity-50" aria-hidden="true">·</span>
-						<time datetime={ timefmt.ISO(d.At) }>{ d.AtVerb } { timefmt.Relative(d.At) }</time>
-					}
-					if len(d.Labels) > 0 {
-						<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-						for _, l := range d.Labels {
-							@LabelChip(l.Name, l.Color)
-						}
-					}
-				</div>
-				<div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0">
-					if d.Priority != "" {
-						@PriorityBadge(d.Priority)
-					}
-					if d.Comments > 0 {
-						<span class="inline-flex items-center gap-1" title={ Count(d.Comments, "comment", "comments") }>
-							<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
-							{ strconv.Itoa(d.Comments) }
-						</span>
-					}
-				</div>
+			<div class="flex items-center gap-1.5 pl-[27px] text-[12px] text-muted-foreground min-w-0 flex-wrap">
+				<span class="font-mono">#{ strconv.Itoa(d.Number) }</span>
+				<span class="opacity-50" aria-hidden="true">·</span>
+				<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">{ initials(d.Author) }</span>
+				<span>{ d.Author }</span>
+				<span class="opacity-50" aria-hidden="true">·</span>
+				<time datetime={ timefmt.ISO(d.At) }>{ d.AtVerb } { timefmt.Relative(d.At) }</time>
 			</div>
 		</a>
 	</li>

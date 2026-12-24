@@ -9,7 +9,7 @@ func TestBulkSelectHead_MenusAndHeaderCheckbox(t *testing.T) {
 		Milestones: []BulkOption{{Value: "3", Label: "v1"}},
 		People:     []string{"alice"},
 	}
-	out := render(t, BulkSelectHead(d, ""))
+	out := render(t, BulkSelectHead(d, issueColumns))
 	assertHas(t, out,
 		`value="close"`, `aria-label="Label"`, `aria-label="Assignee"`, `aria-label="Milestone"`,
 		`role="menuitemcheckbox"`, `name="action"`, `value="add_label"`, `value="assign"`, `value="milestone"`,
@@ -19,7 +19,7 @@ func TestBulkSelectHead_MenusAndHeaderCheckbox(t *testing.T) {
 	assertLacks(t, out, `list="bulk-people"`)
 
 	d.Labels, d.People, d.Milestones = nil, nil, nil
-	assertLacks(t, render(t, BulkSelectHead(d, "")), `aria-label="Label"`, `aria-label="Assignee"`, `aria-label="Milestone"`)
+	assertLacks(t, render(t, BulkSelectHead(d, issueColumns)), `aria-label="Label"`, `aria-label="Assignee"`, `aria-label="Milestone"`)
 }
 
 func TestBulkRowCheckbox_CarriesRowState(t *testing.T) {

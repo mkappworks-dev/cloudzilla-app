@@ -18,6 +18,8 @@ type IssuesData struct {
 	IssueLabels    map[int64][]model.Label
 	IssueAssignees map[int64][]model.User
 	CommentCounts  map[int64]int
+	Milestones     map[int64]model.Milestone // by ID
+	Query          string                    // the free text, marked in titles
 
 	StateFilter  string
 	OpenTabURL   string

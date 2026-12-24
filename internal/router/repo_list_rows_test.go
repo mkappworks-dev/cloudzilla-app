@@ -16,7 +16,12 @@ func listRow(t *testing.T, body, title string) string {
 		t.Fatalf("no row %q", title)
 	}
 	start := strings.LastIndex(body[:i], "<li")
-	return body[start : i+strings.Index(body[i:], "</li>")]
+	// A row's list of people has <li>s of its own, without a class.
+	end := i + strings.Index(body[i:], "</ol>")
+	if next := strings.Index(body[i:], "<li class="); next >= 0 {
+		end = min(end, i+next)
+	}
+	return body[start:end]
 }
 
 func TestRepoPulls_RowsShowOneStatusAndTheTabsDate(t *testing.T) {
@@ -85,6 +90,64 @@ func TestRepoPulls_RowsShowOneStatusAndTheTabsDate(t *testing.T) {
 		t.Error("a writer can select rows")
 	}
 	if body := get(reader.session, ""); strings.Contains(body, `name="ids"`) || strings.Contains(body, "Select all") || !strings.Contains(body, "<span>Reviewers</span>") {
+		t.Error("a reader sees the headings and no checkboxes")
+	}
+}
+
+func TestRepoIssues_RowsShowMilestonesAndCloseDates(t *testing.T) {
+	e := newTransferEnv(t)
+	owner, reader := e.account(t), e.account(t)
+	repo, err := e.svc.Repo.Create(t.Context(), owner.id, owner.name, "cols_"+testutil.UniqueSuffix(t), "", false, service.RepoInitOptions{AddREADME: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var milestone int64
+	if err := e.db.QueryRow(`INSERT INTO milestones (repo_id, number, title, due_date) VALUES ($1, 1, 'Beta', '2020-05-05') RETURNING id`, repo.ID).Scan(&milestone); err != nil {
+		t.Fatal(err)
+	}
+	add := func(number int, title, state, visibility, reason string) {
+		t.Helper()
+		testutil.Exec(t, e.db, `INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility, close_reason, milestone_id, created_at, closed_at)
+			VALUES ($1, $2, $3, $4, '', $5, $6, NULLIF($7, ''), $8, '2020-01-01', CASE WHEN $5 = 'closed' THEN '2022-03-03'::timestamptz END)`,
+			repo.ID, number, owner.id, title, state, visibility, reason, milestone)
+	}
+	add(1, "late", "open", "public", "")
+	add(2, "hush", "open", "private", "")
+	add(3, "shipped", "closed", "public", "completed")
+
+	get := func(session, query string) string {
+		t.Helper()
+		rr := serve(e.h, browserRequest(http.MethodGet, "/"+owner.name+"/"+repo.Name+"/issues"+query, session, nil))
+		if rr.Code != http.StatusOK {
+			t.Fatalf("GET issues%s = %d", query, rr.Code)
+		}
+		return rr.Body.String()
+	}
+
+	open := get(owner.session, "")
+	for _, want := range []string{"Beta", "overdue", "Jan 1, 2020"} {
+		if !strings.Contains(listRow(t, open, "late"), want) {
+			t.Errorf("an open row lacks %q", want)
+		}
+	}
+	if !strings.Contains(listRow(t, open, "hush"), `aria-label="Private"`) || !strings.Contains(open, `name="ids"`) {
+		t.Error("a writer sees the private issue's lock and can select rows")
+	}
+
+	closed := get(owner.session, "?q=is:closed")
+	row := listRow(t, closed, "shipped")
+	if !strings.Contains(closed, ">Closed</span>") || !strings.Contains(row, "Mar 3, 2022") || !strings.Contains(row, "Completed") || !strings.Contains(row, "Beta") {
+		t.Errorf("a closed row shows its close date, reason and milestone: %s", row)
+	}
+	if strings.Contains(row, "overdue") {
+		t.Error("a closed row shows no due date")
+	}
+
+	body := get(reader.session, "")
+	if strings.Contains(body, ">hush<") {
+		t.Error("a reader sees someone else's private issue")
+	}
+	if strings.Contains(body, `name="ids"`) || strings.Contains(body, "Select all") || !strings.Contains(body, "<span>Milestone</span>") {
 		t.Error("a reader sees the headings and no checkboxes")
 	}
 }

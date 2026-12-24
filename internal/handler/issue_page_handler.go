@@ -92,8 +92,14 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	issueIDs := make([]int64, len(issues))
+	authors := make([]string, len(issues))
 	for i, iss := range issues {
 		issueIDs[i] = iss.ID
+		authors[i] = iss.AuthorName
+	}
+	milestones := make(map[int64]model.Milestone, len(allMilestones))
+	for _, m := range allMilestones {
+		milestones[m.ID] = m
 	}
 	issueLabels, err := h.Services.Label.BatchForIssues(r.Context(), issues)
 	if err != nil {
@@ -136,7 +142,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		filter.Placeholder = closedIssuePlaceholder
 	}
 
-	h.render(w, r, pages.Issues(view.IssuesData{
+	h.render(w, h.withAvatars(r, authors...), pages.Issues(view.IssuesData{
 		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
 		Repo:           *repo,
 		Issues:         issues,
@@ -146,6 +152,8 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		IssueLabels:    issueLabels,
 		IssueAssignees: issueAssignees,
 		CommentCounts:  commentCounts,
+		Milestones:     milestones,
+		Query:          q.Text,
 		StateFilter:    state,
 		OpenTabURL:     listURL(base, q.Without(listquery.KeyIs, "").Without(listquery.KeyClose, ""), 1),
 		ClosedTabURL:   listURL(base, q.With(listquery.KeyIs, "closed"), 1),

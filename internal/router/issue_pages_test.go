@@ -79,7 +79,7 @@ func TestIssuePages_ListFiltersStateSearchLabelAndMilestone(t *testing.T) {
 	if body := e.pagesBody(t, "/issues?state=bogus", ""); !has(body, alpha) || has(body, gamma) {
 		t.Error("an unknown state falls back to open")
 	}
-	if body := e.pagesBody(t, "/issues?q=SLOW", ""); has(body, alpha) || !has(body, beta) {
+	if body := e.pagesBody(t, "/issues?q=SLOW", ""); has(body, alpha) || !strings.Contains(body, fmt.Sprintf(`/issues/%d"`, beta.number)) {
 		t.Error("search is a case-insensitive title match")
 	}
 	if body := e.pagesBody(t, "/issues?label=bug", ""); !has(body, alpha) || has(body, beta) {
@@ -329,8 +329,8 @@ func TestIssuePages_CloseReasonShowsAndFilters(t *testing.T) {
 	e.pagesSQL(t, `UPDATE issues SET close_reason = 'not_planned', closed_at = NOW() WHERE id = $1`, dropped.id)
 
 	closed := e.pagesBody(t, "/issues?q=is:closed", "")
-	if !strings.Contains(closed, `aria-label="Closed as not planned"`) || !strings.Contains(closed, "closed as not planned") {
-		t.Error("a not planned row has no slash icon or verb")
+	if !strings.Contains(closed, `aria-label="Closed as not planned"`) || !strings.Contains(closed, "<span>Not planned</span>") {
+		t.Error("a not planned row has no slash icon or reason")
 	}
 	if strings.Count(closed, `aria-label="Closed as not planned"`) != 1 {
 		t.Error("only the not planned row gets the not planned icon")
@@ -367,7 +367,7 @@ func TestIssuePages_CloseReasonShowsAndFilters(t *testing.T) {
 	if body := e.pagesBody(t, "/issues/11", ""); strings.Contains(body, "Closed · not planned") || !strings.Contains(body, "Closed · completed") {
 		t.Error("a completed issue does not say completed")
 	}
-	if !strings.Contains(closed, `aria-label="Closed as completed"`) || !strings.Contains(closed, "closed as completed") {
-		t.Error("a completed row has no labelled icon or verb")
+	if !strings.Contains(closed, `aria-label="Closed as completed"`) || !strings.Contains(closed, "<span>Completed</span>") {
+		t.Error("a completed row has no labelled icon or reason")
 	}
 }

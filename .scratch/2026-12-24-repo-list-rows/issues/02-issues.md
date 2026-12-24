@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md). Mocks: `issues.html`, `issues_closed.html`, `issues_filtered.html`.
@@ -15,10 +15,10 @@ The milestone column is 230px here, so the due date fits beside the name.
 
 ## Acceptance criteria
 
-- [ ] Priority, milestone and due date show in columns, with a due date that is near in amber
-- [ ] A closed issue shows its close date and reason ("Completed" or "Not planned"), and no due date
-- [ ] A private issue keeps its lock, and stays hidden from those who cannot see it
-- [ ] Pinned issues do not change
-- [ ] Bulk select and shortcuts work as before, and a reader sees headings and no checkboxes
-- [ ] `/issues` and Search look the same as before
-- [ ] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll
+- [x] Priority, milestone and due date show in columns, with a due date that is near in amber
+- [x] A closed issue shows its close date and reason ("Completed" or "Not planned"), and no due date
+- [x] A private issue keeps its lock, and stays hidden from those who cannot see it
+- [x] Pinned issues do not change
+- [x] Bulk select and shortcuts work as before, and a reader sees headings and no checkboxes
+- [x] `/issues` and Search look the same as before
+- [x] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll
