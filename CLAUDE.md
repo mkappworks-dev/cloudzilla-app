@@ -111,6 +111,7 @@ Read the matching doc before working in an area:
   [COVERAGE](./mockups/COVERAGE.md)
 - [testing](./docs/testing.md) — what CI runs, `make test-integration`
 - [dev-loop](./docs/dev-loop.md) — the `dev` build tag, disk-served assets, hot reload
+- [roadmap](./docs/roadmap/README.md) — releases from v0.11.0 and their streams; read before picking what to build
 
 ## Formatting
 

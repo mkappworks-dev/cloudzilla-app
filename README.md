@@ -120,15 +120,16 @@ The first visit redirects to `/setup`. For a populated instance instead, run `ma
 
 ### Developing Cloudzilla
 
-| Document                                         | Description                                                |
-| ------------------------------------------------ | ---------------------------------------------------------- |
-| [CONTRIBUTING.md](./CONTRIBUTING.md)             | Development setup, make targets, commits and pull requests |
-| [CLAUDE.md](./CLAUDE.md)                         | Conventions, layering, adding a feature                    |
-| [docs/architecture.md](./docs/architecture.md)   | Request flow, layers and project structure                 |
-| [docs/dev-loop.md](./docs/dev-loop.md)           | `make dev` hot reload, disk-served assets                  |
-| [docs/testing.md](./docs/testing.md)             | What CI runs, integration tests                            |
-| [docs/htmx-patterns.md](./docs/htmx-patterns.md) | Fragments, params, inheritance, errors, hx-on, toasts      |
-| [mockups/README.md](./mockups/README.md)         | Standing HTML mocks of the shipped pages                   |
+| Document                                           | Description                                                |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)               | Development setup, make targets, commits and pull requests |
+| [CLAUDE.md](./CLAUDE.md)                           | Conventions, layering, adding a feature                    |
+| [docs/architecture.md](./docs/architecture.md)     | Request flow, layers and project structure                 |
+| [docs/dev-loop.md](./docs/dev-loop.md)             | `make dev` hot reload, disk-served assets                  |
+| [docs/testing.md](./docs/testing.md)               | What CI runs, integration tests                            |
+| [docs/htmx-patterns.md](./docs/htmx-patterns.md)   | Fragments, params, inheritance, errors, hx-on, toasts      |
+| [mockups/README.md](./mockups/README.md)           | Standing HTML mocks of the shipped pages                   |
+| [docs/roadmap/README.md](./docs/roadmap/README.md) | What ships in each release from v0.11.0, by stream         |
 
 Each subsystem (git transport, code browser, merges, organizations, notifications, wikis, renames) has its own page in
 [docs/](./docs/), listed in [CLAUDE.md](./CLAUDE.md#subsystem-docs).
