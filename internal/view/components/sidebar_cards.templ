@@ -1,0 +1,26 @@
+package components
+
+// Every sidebar is built from these cards. mockups/sidebars.html holds the rules.
+const (
+	SidebarColumnClass = "grid grid-cols-1 content-start gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start"
+
+	SidebarCardClass        = "rounded-md border border-border bg-card"
+	SidebarGroupedCardClass = "divide-y divide-border " + SidebarCardClass
+	SidebarButtonCardClass  = "flex flex-col gap-3 p-3 " + SidebarCardClass
+
+	SidebarCardTitleClass = "border-b border-border px-3 py-2 text-[12px] font-medium text-foreground"
+	SidebarSectionClass   = "px-3 pt-2 pb-3"
+	SidebarHeadingClass   = "text-[12px] leading-6 font-medium text-foreground"
+	SidebarGroupClass     = "flex flex-col gap-1.5"
+
+	SidebarButtonClass       = sidebarButtonBase + " border-input hover:bg-accent"
+	SidebarDangerButtonClass = sidebarButtonBase + " border-destructive/40 text-destructive hover:bg-destructive/10 hover:border-destructive"
+	sidebarButtonBase        = "inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border bg-card px-3 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+)
+
+templ SidebarSection(headingID, title string) {
+	<section aria-labelledby={ headingID } class={ SidebarSectionClass }>
+		<h2 id={ headingID } class={ SidebarHeadingClass, "mb-1" }>{ title }</h2>
+		{ children... }
+	</section>
+}

@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	sideBoxClass     = "min-w-0 self-start divide-y divide-border rounded-md border border-border bg-card lg:col-start-2"
-	sideSectionClass = "px-3 pt-2 pb-3"
-	sideTitleClass   = "text-[12px] leading-6 font-medium text-foreground mb-1.5"
+	sideBoxClass     = "min-w-0 self-start lg:col-start-2 " + components.SidebarGroupedCardClass
+	sideTitleClass   = components.SidebarHeadingClass + " mb-1.5"
 	sideShown        = 5
 )
 
@@ -132,7 +131,7 @@ templ sideAccount(name string) {
 }
 
 templ sideLanguages(langs []components.LangBarItem) {
-	<section aria-labelledby="langs-heading" class={ sideSectionClass }>
+	<section aria-labelledby="langs-heading" class={ components.SidebarSectionClass }>
 		<h2 id="langs-heading" class={ sideTitleClass }>Top languages</h2>
 		@components.LanguagesBar(langs)
 	</section>

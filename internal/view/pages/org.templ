@@ -86,7 +86,7 @@ templ orgOverview(data view.OrgData) {
 templ orgSide(data view.OrgData, showPeople bool) {
 	<aside class={ sideBoxClass }>
 		if showPeople {
-			<section id="org-people-heading" aria-labelledby="people-heading" class={ sideSectionClass }>
+			<section id="org-people-heading" aria-labelledby="people-heading" class={ components.SidebarSectionClass }>
 				<h2 id="people-heading" class={ sideTitleClass }>People <span class="ml-1 font-mono font-normal text-muted-foreground">{ strconv.Itoa(data.MemberCount) }</span></h2>
 				<ul class="flex flex-col gap-1.5">
 					for _, m := range data.Members[:min(sideShown, len(data.Members))] {

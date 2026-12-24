@@ -181,7 +181,7 @@ templ User(data view.UserData) {
 templ profileSide(data view.UserData) {
 	<aside class={ sideBoxClass }>
 		if len(data.Orgs) > 0 {
-			<section aria-labelledby="orgs-heading" class={ sideSectionClass }>
+			<section aria-labelledby="orgs-heading" class={ components.SidebarSectionClass }>
 				<h2 id="orgs-heading" class={ sideTitleClass }>Organizations <span data-fold-count class="ml-1 font-mono font-normal text-muted-foreground"></span></h2>
 				<ul id="profile-orgs" data-fold={ strconv.Itoa(sideShown) } class="flex flex-col gap-1.5">
 					for _, m := range data.Orgs {

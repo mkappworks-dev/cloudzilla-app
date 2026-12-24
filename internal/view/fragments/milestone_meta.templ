@@ -137,9 +137,9 @@ templ MilestoneBodyCard(data view.MilestoneBodyCardData) {
 
 templ MilestoneDueSection(owner, repoName string, number int, due *time.Time, canWrite, editing bool) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/due" }}
-	<section id="milestone-due-section" aria-labelledby="ms-due-heading">
-		<div class="flex items-center justify-between mb-2">
-			<h2 id="ms-due-heading" class="text-[12px] font-medium text-muted-foreground">Due date</h2>
+	<section id="milestone-due-section" aria-labelledby="ms-due-heading" class={ components.SidebarSectionClass }>
+		<div class="flex items-center justify-between mb-1">
+			<h2 id="ms-due-heading" class={ components.SidebarHeadingClass }>Due date</h2>
 			if canWrite && !editing {
 				<button
 					type="button"

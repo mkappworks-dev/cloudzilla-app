@@ -34,20 +34,6 @@ func userAssigned(assignees []model.User, username string) bool {
 	return false
 }
 
-func SidebarHeadingClass(cards bool) string {
-	if cards {
-		return "text-[12px] leading-6 font-medium text-foreground"
-	}
-	return "text-[12px] font-medium text-muted-foreground"
-}
-
-func SidebarGroupClass(cards bool) string {
-	if cards {
-		return "flex flex-col gap-1.5"
-	}
-	return "space-y-2"
-}
-
 templ sidebarEditIcon() {
 	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 }
@@ -70,9 +56,9 @@ templ LabelSidebar(owner, repoName string, itemNumber int, kind string, labels [
 	if validKind(kind) {
 		{{ divID := idPrefix(kind) + "-labels" }}
 		{{ base := "/api/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/labels/" }}
-		<div id={ divID } class={ SidebarGroupClass(kind == "pulls") }>
+		<div id={ divID } class={ SidebarGroupClass }>
 			<div class="flex items-center justify-between">
-				<h3 class={ SidebarHeadingClass(kind == "pulls") }>Labels</h3>
+				<h3 class={ SidebarHeadingClass }>Labels</h3>
 				if canWrite && len(allLabels) > 0 {
 					<div class="relative" x-on:click.outside="open === 'labels' && (open = null)">
 						<button
@@ -147,9 +133,9 @@ templ AssigneeSidebar(owner, repoName string, itemNumber int, kind string, assig
 	if validKind(kind) {
 		{{ divID := idPrefix(kind) + "-assignees" }}
 		{{ base := "/api/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/assignees" }}
-		<div id={ divID } class={ SidebarGroupClass(kind == "pulls") }>
+		<div id={ divID } class={ SidebarGroupClass }>
 			<div class="flex items-center justify-between">
-				<h3 class={ SidebarHeadingClass(kind == "pulls") }>Assignees</h3>
+				<h3 class={ SidebarHeadingClass }>Assignees</h3>
 				if canWrite && len(collaborators) > 0 {
 					<div class="relative" x-on:click.outside="open === 'assignees' && (open = null)">
 						<button
@@ -207,14 +193,14 @@ templ AssigneeSidebar(owner, repoName string, itemNumber int, kind string, assig
 					</div>
 				}
 			</div>
-			<div class="flex flex-col gap-1" data-fold="3">
+			<div class="flex flex-wrap gap-x-3 gap-y-1.5" data-fold="3">
 				if len(assignees) == 0 {
 					<span class="text-xs text-muted-foreground">No assignees</span>
 				} else {
 					for _, a := range assignees {
-						<div class="flex items-center gap-2 text-[13px]">
+						<div class="flex min-w-0 items-center gap-2 text-[13px]">
 							@Avatar(a.Username, AvatarSizeSM, a.Username)
-							<a href={ templ.SafeURL("/" + a.Username) } class={ "hover:underline truncate", templ.KV("font-medium", kind != "pulls") }>{ a.Username }</a>
+							<a href={ templ.SafeURL("/" + a.Username) } class="hover:underline truncate">{ a.Username }</a>
 						</div>
 					}
 				}

@@ -64,9 +64,9 @@ templ prStateIcon(state string) {
 // The Alpine "open" variable must be supplied by an ancestor x-data scope (see LabelSidebar).
 templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 	{{ postURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/priority" }}
-	<div id="issue-priority" class="space-y-2">
+	<div id="issue-priority" class={ components.SidebarGroupClass }>
 		<div class="flex items-center justify-between">
-			<h3 class="text-[12px] font-medium text-muted-foreground">Priority</h3>
+			<h3 class={ components.SidebarHeadingClass }>Priority</h3>
 			if data.CanWrite {
 				<div class="relative" x-on:click.outside="open === 'priority' && (open = null)">
 					<button
@@ -125,7 +125,9 @@ templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 			}
 		</div>
 		if data.Priority != nil {
-			@components.PriorityBadge(*data.Priority)
+			<div class="flex">
+				@components.PriorityBadge(*data.Priority)
+			</div>
 		} else {
 			<span class="text-xs text-muted-foreground">No priority</span>
 		}
@@ -134,9 +136,9 @@ templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 
 templ IssueLinkedPullsSidebar(data view.IssueLinkedPullsSidebarData) {
 	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/linked-pulls/" }}
-	<div id="issue-linked-pulls" class="space-y-2">
+	<div id="issue-linked-pulls" class={ components.SidebarGroupClass }>
 		<div class="flex items-center justify-between">
-			<h3 class="text-[12px] font-medium text-muted-foreground">Linked pull requests</h3>
+			<h3 class={ components.SidebarHeadingClass }>Linked pull requests</h3>
 			if data.CanWrite && len(data.AllPulls) > 0 {
 				<div class="relative" x-on:click.outside="open === 'linked-pulls' && (open = null)">
 					<button
@@ -145,7 +147,7 @@ templ IssueLinkedPullsSidebar(data view.IssueLinkedPullsSidebarData) {
 						:aria-expanded="open === 'linked-pulls' ? 'true' : 'false'"
 						aria-haspopup="menu"
 						aria-label="Link a pull request" title="Link a pull request"
-						class={ components.IconControlClass, "h-6 w-6" }
+						class="text-muted-foreground hover:text-foreground"
 					>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
 					</button>

@@ -3,6 +3,7 @@ package pages
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -60,60 +61,57 @@ templ IssueDetail(data view.IssueDetailData) {
 				</div>
 
 				@components.MetaDisclosure(templ.Attributes{"class": "lg:col-start-2 lg:row-start-1 lg:row-span-2"}, issueMetaSummary(data), nil) {
-					<aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]" aria-label="Issue metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
-
-						<section>
-							@components.AssigneeSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Assignees, data.Collaborators, data.CanWrite)
-						</section>
-
-						<section class="border-t border-border pt-3 lg:pt-6">
-							@components.LabelSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Labels, data.AllLabels, data.CanWrite)
-						</section>
-
-						<section class="border-t border-border pt-3 lg:pt-6">
-							@fragments.IssuePrioritySidebar(view.IssuePrioritySidebarData{
-								Owner:       data.Owner,
-								RepoName:    data.RepoName,
-								IssueNumber: data.Issue.Number,
-								Priority:    data.Issue.Priority,
-								CanWrite:    data.CanWrite,
-							})
-						</section>
-
-						<section class="border-t border-border pt-3 lg:pt-6">
-							@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
-								Owner:         data.Owner,
-								RepoName:      data.RepoName,
-								ItemNumber:    data.Issue.Number,
-								IsPull:        false,
-								Current:       data.Milestone,
-								AllMilestones: data.AllMilestones,
-								CanWrite:      data.CanWrite,
-							})
-						</section>
-
-						<section class="border-t border-border pt-3 lg:pt-6">
-							@fragments.IssueLinkedPullsSidebar(view.IssueLinkedPullsSidebarData{
-								Owner:       data.Owner,
-								RepoName:    data.RepoName,
-								IssueNumber: data.Issue.Number,
-								Linked:      linkedPullsView(data.Owner, data.RepoName, data.LinkedPRs),
-								AllPulls:    linkedPullsView(data.Owner, data.RepoName, data.RepoPulls),
-								CanWrite:    data.CanWrite,
-							})
-						</section>
-
-						if data.CurrentUser != nil {
-							<section class="border-t border-border pt-3 lg:pt-6 max-lg:order-2">
-								@fragments.ThreadSubscription(data.ThreadSubscription)
+					<aside class={ components.SidebarColumnClass } aria-label="Issue metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
+						<div class={ components.SidebarGroupedCardClass }>
+							<section class={ components.SidebarSectionClass }>
+								@components.AssigneeSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Assignees, data.Collaborators, data.CanWrite)
 							</section>
+							<section class={ components.SidebarSectionClass }>
+								@components.LabelSidebar(data.Owner, data.RepoName, data.Issue.Number, "issues", data.Labels, data.AllLabels, data.CanWrite)
+							</section>
+							<section class={ components.SidebarSectionClass }>
+								@fragments.IssuePrioritySidebar(view.IssuePrioritySidebarData{
+									Owner:       data.Owner,
+									RepoName:    data.RepoName,
+									IssueNumber: data.Issue.Number,
+									Priority:    data.Issue.Priority,
+									CanWrite:    data.CanWrite,
+								})
+							</section>
+							<section class={ components.SidebarSectionClass }>
+								@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
+									Owner:         data.Owner,
+									RepoName:      data.RepoName,
+									ItemNumber:    data.Issue.Number,
+									IsPull:        false,
+									Current:       data.Milestone,
+									AllMilestones: data.AllMilestones,
+									CanWrite:      data.CanWrite,
+								})
+							</section>
+							<section class={ components.SidebarSectionClass }>
+								@fragments.IssueLinkedPullsSidebar(view.IssueLinkedPullsSidebarData{
+									Owner:       data.Owner,
+									RepoName:    data.RepoName,
+									IssueNumber: data.Issue.Number,
+									Linked:      linkedPullsView(data.Owner, data.RepoName, data.LinkedPRs),
+									AllPulls:    linkedPullsView(data.Owner, data.RepoName, data.RepoPulls),
+									CanWrite:    data.CanWrite,
+								})
+							</section>
+						</div>
+						if data.CurrentUser != nil {
+							<div class={ components.SidebarButtonCardClass }>
+								<section aria-label="Notifications">
+									@fragments.ThreadSubscription(data.ThreadSubscription)
+								</section>
+								if data.CanManage {
+									@MaintainerSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.IsPinned, data.Issue.IsLocked)
+								}
+							</div>
 						}
-
-						if data.CanManage {
-							@MaintainerSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.IsPinned, data.Issue.IsLocked)
-						}
-
 					</aside>
+					<script src={ assets.URL("/static/sidebar-folds.js") }></script>
 				}
 
 				<article class="space-y-5 min-w-0 lg:col-start-1 lg:row-start-2">
@@ -255,9 +253,8 @@ templ issueEditingBar(open bool) {
 templ MaintainerSection(owner, repoName string, number int, pinned, locked bool) {
 	{{ pinURL := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/pin" }}
 	{{ lockURL := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/lock" }}
-	<section id="maintainer-section" class="border-t border-border pt-3 lg:pt-6 max-lg:order-2">
-		<h3 class="text-[12px] font-medium text-muted-foreground mb-2">Maintainer</h3>
-		<div class="space-y-1.5">
+	<section id="maintainer-section" aria-label="Maintainer">
+		<div class={ components.SidebarGroupClass }>
 			if pinned {
 				@maintainerToggle(pinURL, "unpin", "Unpin issue") {
 					@pinIcon()
@@ -302,7 +299,7 @@ templ maintainerToggle(endpoint, action, label string) {
 		hx-vals={ `{"action":"` + action + `"}` }
 		hx-target="#maintainer-section"
 		hx-swap="outerHTML"
-		class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-input bg-card text-[13px] text-foreground hover:bg-accent"
+		class={ components.SidebarButtonClass }
 	>
 		{ children... }
 		{ label }
