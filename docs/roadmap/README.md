@@ -1,9 +1,10 @@
 # Roadmap, v0.11.0 onwards
 
 Written 2026-12-24 at `bf5fce23` (v0.10.0). This page fixes the order and grouping of the work after v0.10.0; 1.0 waits
-on a trigger, under [1.0](#10). Each stream has one page under [streams/](./streams/), written so that a thread can take
-it with no other context. A stream's first step is its own spec in `.scratch/`. This page is never the design. Delete
-`docs/roadmap/` when the last stream is `done` or dropped.
+on a trigger, under [1.0](#10). Regrouped and renumbered 2026-12-25, after streams 01 and 02 merged. Each stream has one
+page under [streams/](./streams/), written so that a thread can take it with no other context. A stream's first step is
+its own spec in `.scratch/`. This page is never the design. Delete `docs/roadmap/` when the last stream is `done` or
+dropped.
 
 ## Problem Statement
 
@@ -38,9 +39,10 @@ an agreed order, parallel threads would pick overlapping work and collide on the
 - **Same-subsystem pairs.** These streams edit the same core files, so run them one after the other, or agree who goes
   first:
   - 01 and 02: `internal/ci/workflow/workflow.go`, `workflow_run_create.go`, `docs/ci.md`.
-  - 02, 08 and 09: the runner and the job spec.
-  - 12 and every stream that adds a read path (10, 11, 13): 12 changes what "can read" means for a ref.
-  - 03 and every stream that adds a JSON route: after 03, new routes go under `/api/v1`.
+  - 03 and 04: the runner and the job spec. 04 goes first, while 03's security questions are settled.
+  - 13 and every stream that adds a read path (14, 31, 32, 33): 13 changes what "can read" means for a ref.
+  - 05 and every stream that adds a JSON route: 05 also moves the routes v0.11.0 added, and after it new routes go under
+    `/api/v1`.
 - **UI.** A page change updates its standing mock in `mockups/` in the same PR. Check light and dark at 1440, 820
   and 390.
 
@@ -102,65 +104,68 @@ code for the feature, which is strong evidence but not proof. Effort: S ≤ 1 da
 
 ## Releases and streams
 
-The stream number is its rank. `pull_request_target` is in no stream: it hands fork pull requests the repository's
-secrets, so it needs its own security review before anyone decides to build it.
+Streams are numbered in release order. `pull_request_target` is in no stream: it hands fork pull requests the
+repository's secrets, so it needs its own security review before anyone decides to build it.
 
-| Release         | Theme                      | Stream                                         | Branch                          | Features                                                                     | Blocked by |
-| --------------- | -------------------------- | ---------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- | ---------- |
-| v0.11.0         | CI compatibility           | [01](./streams/01-ci-triggers.md)              | `feat/ci-triggers`              | `schedule`, `workflow_dispatch` inputs, `paths` filters                      | —          |
-|                 |                            | [02](./streams/02-ci-job-model.md)             | `feat/ci-job-model`             | `services`, `outputs`, `defaults`, `permissions`, cache                      | —          |
-| v0.12.0         | API and migration          | [03](./streams/03-api-versioning.md)           | `tech/api-versioning`           | `/api/v1`, compatibility and deprecation ADR                                 | —          |
-|                 |                            | [04](./streams/04-import-metadata.md)          | `feat/import-metadata`          | Import issues, PRs, wikis, releases from GitHub and GitLab                   | —          |
-| v0.13.0         | Trust and identity         | [05](./streams/05-passkeys.md)                 | `feat/passkeys`                 | WebAuthn passkeys                                                            | —          |
-|                 |                            | [06](./streams/06-username-rename.md)          | `feat/username-rename`          | Username rename with redirects                                               | —          |
-|                 |                            | [07](./streams/07-repo-rules.md)               | `feat/repo-rules`               | Tag protection, push rules                                                   | —          |
-| v0.14.0         | CI ecosystem               | [08](./streams/08-ci-uses.md)                  | `feat/ci-uses`                  | `uses:` actions and reusable workflows                                       | —          |
-|                 |                            | [09](./streams/09-ci-environments.md)          | `feat/ci-environments`          | Environments: protection, approvals, deploy history                          | 02         |
-| v0.15.0         | AI and MCP                 | [10](./streams/10-mcp-server.md)               | `feat/mcp-server`               | MCP server: repos, issues, PRs, CI for agents (experimental)                 | 03         |
-|                 |                            | [11](./streams/11-ai-assist.md)                | `feat/ai-assist`                | PR summaries, review suggestions, issue triage                               | 10         |
-| v0.16.0         | Private branches and PRs   | [12](./streams/12-private-refs.md)             | `feat/private-refs`             | Invite-only branches, Stacks and PRs in any repository                       | —          |
-| v0.17.0         | Code navigation            | [13](./streams/13-code-navigation.md)          | `feat/code-navigation`          | Go to definition, find references, in code and PR diffs                      | 12         |
-| v0.18.0         | Rendering and integrations | [14](./streams/14-rich-rendering.md)           | `feat/rich-rendering`           | Jupyter, CSV/TSV, KaTeX                                                      | —          |
-|                 |                            | [15](./streams/15-image-diffs.md)              | `feat/image-diffs`              | Side-by-side and swipe image diffs                                           | —          |
-|                 |                            | [16](./streams/16-chat-webhooks-feeds.md)      | `feat/chat-webhooks-feeds`      | Slack, Discord, Mattermost formats; RSS/Atom feeds                           | —          |
-| v0.19.0         | Code and merging           | [17](./streams/17-commit-actions.md)           | `feat/commit-actions`           | Cherry-pick and revert                                                       | —          |
-|                 |                            | [18](./streams/18-git-metadata.md)             | `feat/git-metadata`             | Git notes, `.gitattributes` / linguist                                       | —          |
-|                 |                            | [19](./streams/19-merge-queue.md)              | `feat/merge-queue`              | Merge queue                                                                  | 01         |
-|                 |                            | [20](./streams/20-diff-context.md)             | `feat/diff-context`             | Expand context; PR diff controls on commit and compare diffs                 | —          |
-|                 |                            | [21](./streams/21-fork-maintainer-push.md)     | `feat/fork-maintainer-push`     | Maintainers push to fork PR branches                                         | —          |
-| v0.20.0         | Issues and planning        | [22](./streams/22-issue-hierarchy.md)          | `feat/issue-hierarchy`          | Sub-issues, dependencies                                                     | —          |
-|                 |                            | [23](./streams/23-issue-planning-fields.md)    | `feat/issue-planning-fields`    | Time tracking, weights, types                                                | —          |
-| v0.21.0         | Admin and enterprise       | [24](./streams/24-sso-provisioning.md)         | `feat/sso-provisioning`         | SCIM, SAML group mapping                                                     | —          |
-|                 |                            | [25](./streams/25-admin-repos-orgs.md)         | `feat/admin-repos-orgs`         | Admin repo and org pages, audit log API                                      | —          |
-| v0.22.0         | Supply chain               | [26](./streams/26-code-scanning.md)            | `feat/code-scanning`            | SARIF upload and alerts                                                      | 02         |
-|                 |                            | [27](./streams/27-dependency-updates.md)       | `feat/dependency-updates`       | Dependency update PRs                                                        | 01         |
-| v0.23.0         | LFS, packages and CLI      | [28](./streams/28-lfs-transfers.md)            | `feat/lfs-transfers`            | Locking, SSH transfer, presigned transfers                                   | —          |
-|                 |                            | [29](./streams/29-registry-npm-pypi.md)        | `feat/registry-npm-pypi`        | npm, PyPI, retention policies                                                | —          |
-|                 |                            | [30](./streams/30-registry-jvm-rust-dotnet.md) | `feat/registry-jvm-rust-dotnet` | Maven, Cargo, NuGet, Helm                                                    | 29         |
-|                 |                            | [31](./streams/31-cz-parity.md)                | `feat/cz-parity`                | `cz` runs, dispatch, releases, `pr checkout`                                 | 01, 03     |
-| Later           | Large builds               | [32](./streams/32-pages.md)                    | `feat/pages`                    | Pages hosting                                                                | —          |
-|                 |                            | [33](./streams/33-reply-by-email.md)           | `feat/reply-by-email`           | Reply by email                                                               | —          |
-|                 |                            | [34](./streams/34-web-ide.md)                  | `feat/web-ide`                  | Web IDE                                                                      | —          |
-|                 |                            | [35](./streams/35-i18n.md)                     | `feat/i18n`                     | Translated UI                                                                | —          |
-|                 |                            | [36](./streams/36-federation.md)               | `feat/federation`               | ForgeFed federation                                                          | —          |
-| 1.0 (triggered) | Stabilise                  | [37](./streams/37-v1-stabilise.md)             | `tech/v1-stabilise`             | Upgrade tests, security pass, login step-up, API freeze, `Release-As: 1.0.0` | —          |
+| Release         | Theme                                | Stream                                         | Branch                          | Features                                                                     | Blocked by |
+| --------------- | ------------------------------------ | ---------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- | ---------- |
+| v0.11.0         | CI                                   | [01](./streams/01-ci-triggers.md)              | `feat/ci-triggers`              | `schedule`, `workflow_dispatch` inputs, `paths` filters                      | —          |
+|                 |                                      | [02](./streams/02-ci-job-model.md)             | `feat/ci-job-model`             | `services`, `outputs`, `defaults`, `permissions`, cache                      | —          |
+|                 |                                      | [03](./streams/03-ci-uses.md)                  | `feat/ci-uses`                  | `uses:` actions and reusable workflows                                       | —          |
+|                 |                                      | [04](./streams/04-ci-environments.md)          | `feat/ci-environments`          | Environments: protection, approvals, deploy history                          | 02         |
+| v0.12.0         | API, migration and CLI               | [05](./streams/05-api-versioning.md)           | `tech/api-versioning`           | `/api/v1`, compatibility and deprecation ADR                                 | —          |
+|                 |                                      | [06](./streams/06-import-metadata.md)          | `feat/import-metadata`          | Import issues, PRs, wikis, releases from GitHub and GitLab                   | —          |
+|                 |                                      | [07](./streams/07-cz-parity.md)                | `feat/cz-parity`                | `cz` runs, dispatch, releases, `pr checkout`                                 | 01, 05     |
+| v0.13.0         | Identity, trust and admin            | [08](./streams/08-passkeys.md)                 | `feat/passkeys`                 | WebAuthn passkeys                                                            | —          |
+|                 |                                      | [09](./streams/09-username-rename.md)          | `feat/username-rename`          | Username rename with redirects                                               | —          |
+|                 |                                      | [10](./streams/10-repo-rules.md)               | `feat/repo-rules`               | Tag protection, push rules                                                   | —          |
+|                 |                                      | [11](./streams/11-sso-provisioning.md)         | `feat/sso-provisioning`         | SCIM, SAML group mapping                                                     | —          |
+|                 |                                      | [12](./streams/12-admin-repos-orgs.md)         | `feat/admin-repos-orgs`         | Admin repo and org pages, audit log API                                      | —          |
+| v0.14.0         | Private work and code navigation     | [13](./streams/13-private-refs.md)             | `feat/private-refs`             | Invite-only branches, Stacks and PRs in any repository                       | —          |
+|                 |                                      | [14](./streams/14-code-navigation.md)          | `feat/code-navigation`          | Go to definition, find references, in code and PR diffs                      | 13         |
+| v0.15.0         | Code and merging                     | [15](./streams/15-commit-actions.md)           | `feat/commit-actions`           | Cherry-pick and revert                                                       | —          |
+|                 |                                      | [16](./streams/16-git-metadata.md)             | `feat/git-metadata`             | Git notes, `.gitattributes` / linguist                                       | —          |
+|                 |                                      | [17](./streams/17-merge-queue.md)              | `feat/merge-queue`              | Merge queue                                                                  | 01         |
+|                 |                                      | [18](./streams/18-diff-context.md)             | `feat/diff-context`             | Expand context; PR diff controls on commit and compare diffs                 | —          |
+|                 |                                      | [19](./streams/19-fork-maintainer-push.md)     | `feat/fork-maintainer-push`     | Maintainers push to fork PR branches                                         | —          |
+| v0.16.0         | Planning, rendering and integrations | [20](./streams/20-issue-hierarchy.md)          | `feat/issue-hierarchy`          | Sub-issues, dependencies                                                     | —          |
+|                 |                                      | [21](./streams/21-issue-planning-fields.md)    | `feat/issue-planning-fields`    | Time tracking, weights, types                                                | —          |
+|                 |                                      | [22](./streams/22-rich-rendering.md)           | `feat/rich-rendering`           | Jupyter, CSV/TSV, KaTeX                                                      | —          |
+|                 |                                      | [23](./streams/23-image-diffs.md)              | `feat/image-diffs`              | Side-by-side and swipe image diffs                                           | —          |
+|                 |                                      | [24](./streams/24-chat-webhooks-feeds.md)      | `feat/chat-webhooks-feeds`      | Slack, Discord, Mattermost formats; RSS/Atom feeds                           | —          |
+| v0.17.0         | Supply chain                         | [25](./streams/25-code-scanning.md)            | `feat/code-scanning`            | SARIF upload and alerts                                                      | 02         |
+|                 |                                      | [26](./streams/26-dependency-updates.md)       | `feat/dependency-updates`       | Dependency update PRs                                                        | 01         |
+| v0.18.0         | Packages and LFS                     | [27](./streams/27-lfs-transfers.md)            | `feat/lfs-transfers`            | Locking, SSH transfer, presigned transfers                                   | —          |
+|                 |                                      | [28](./streams/28-registry-npm-pypi.md)        | `feat/registry-npm-pypi`        | npm, PyPI, retention policies                                                | —          |
+|                 |                                      | [29](./streams/29-registry-jvm-rust-dotnet.md) | `feat/registry-jvm-rust-dotnet` | Maven, Cargo, NuGet, Helm                                                    | 28         |
+| v0.19.0         | Pages and web IDE                    | [30](./streams/30-pages.md)                    | `feat/pages`                    | Pages hosting                                                                | —          |
+|                 |                                      | [31](./streams/31-web-ide.md)                  | `feat/web-ide`                  | Web IDE                                                                      | 14         |
+| v0.20.0         | AI and MCP                           | [32](./streams/32-mcp-server.md)               | `feat/mcp-server`               | MCP server: repos, issues, PRs, CI for agents (experimental)                 | 05, 13     |
+|                 |                                      | [33](./streams/33-ai-assist.md)                | `feat/ai-assist`                | PR summaries, review suggestions, issue triage                               | 32         |
+| Later           | Large builds                         | [34](./streams/34-reply-by-email.md)           | `feat/reply-by-email`           | Reply by email                                                               | —          |
+|                 |                                      | [35](./streams/35-i18n.md)                     | `feat/i18n`                     | Translated UI                                                                | —          |
+|                 |                                      | [36](./streams/36-federation.md)               | `feat/federation`               | ForgeFed federation                                                          | —          |
+| 1.0 (triggered) | Stabilise                            | [37](./streams/37-v1-stabilise.md)             | `tech/v1-stabilise`             | Upgrade tests, security pass, login step-up, API freeze, `Release-As: 1.0.0` | —          |
 
 ## Order
 
-- **CI first (v0.11.0).** It only adds keys the parser used to reject, so no Workflow that parses today changes
-  behaviour. `permissions` sets the job token's scope model, so it is designed with `uses:` (08) in mind.
-- **API versioning early (v0.12.0).** Moving to `/api/v1` is cheap while no outside client exists, and MCP (10) builds
-  on it. Import sits beside it: it makes trying Cloudzilla cheap for a project on GitHub or GitLab.
-- **Trust and identity (v0.13.0)** before anyone runs an instance with real accounts.
-- **CI ecosystem (v0.14.0)** after the job model it builds on; `uses:` changes the security model, so it ships on its
-  own.
-- **AI and MCP at v0.15.0**, a round number for a significant addition, and the soonest slot after API versioning. MCP
-  before AI assist: the assistant reaches the forge through the same scoped tools an outside agent gets. Both are
-  labelled experimental.
-- **Private branches (v0.16.0) after AI and MCP**, so it covers their read paths too. That is cheap only if its read
-  check lives in the service layer MCP already calls.
-- **Code navigation (v0.17.0)** after private branches, so it respects ref-level read rules from its first version.
-- The merge queue and dependency update PRs run through CI triggers, so they follow v0.11.0.
+- **CI first (v0.11.0).** All the CI work ships together: when Runs start, what a Job gets, `uses:` and environments. It
+  only adds keys the parser used to reject, so no Workflow that parses today changes behaviour.
+- **API versioning early (v0.12.0).** Moving to `/api/v1` is cheap while no outside client exists, and `cz` parity (07)
+  builds on it. Import sits beside it: it makes trying Cloudzilla cheap for a project on GitHub or GitLab.
+- **Identity, trust and admin (v0.13.0)** before anyone runs an instance with real accounts.
+- **Private branches, then code navigation (v0.14.0).** Navigation respects ref-level read rules from its first version,
+  and so does every read path added later.
+- **Code and merging (v0.15.0)** once push rules (10) and private branches exist, since the merge queue and pushes to
+  fork branches must respect both.
+- **Planning, rendering and integrations (v0.16.0)** are independent of the releases around them. 20 and 21 both change
+  the issue pages, so agree who goes first; the rest run in parallel.
+- **Supply chain (v0.17.0)** runs on the CI triggers and token from v0.11.0.
+- **Pages and web IDE (v0.19.0)** after CI artifacts and code navigation, which they build on.
+- **AI and MCP at v0.20.0**, a round number for a significant addition, on a complete forge: the tools cover private
+  branches, the merge queue, planning and packages from their first version. MCP before AI assist: the assistant reaches
+  the forge through the same scoped tools an outside agent gets. Both are labelled experimental. MCP needs only 05 and
+  13, so it can move forward if wanted sooner.
 - Every L stream starts with a grilling pass and a spec before code.
 
 ## 1.0
@@ -172,7 +177,7 @@ secrets, so it needs its own security review before anyone decides to build it.
 - funding or new teammates, for whom stabilising is good onboarding work;
 - a planned public launch.
 
-Until then releases stay on 0.x, and a breaking change is allowed when the API versioning ADR (stream 03) says how it is
+Until then releases stay on 0.x, and a breaking change is allowed when the API versioning ADR (stream 05) says how it is
 announced. Decide i18n's go/no-go before 1.0: every release adds strings to translate.
 
 ## Out of Scope
