@@ -40,7 +40,7 @@ templ WikiHistory(data view.WikiHistoryData) {
 				<h1 id="hist-title" class="text-2xl font-semibold tracking-tight">History: { data.Slug }</h1>
 				<p class="mt-1 text-[13px] text-muted-foreground">{ components.Count(data.Total, "revision", "revisions") }, newest first. A rename keeps the history of the page's earlier name.</p>
 			</section>
-			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+			<div class="grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-8">
 				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0">
 					<div class="rounded-md border border-border bg-card overflow-hidden">
@@ -116,7 +116,7 @@ templ WikiRevision(data view.WikiRevisionData) {
 					}
 				</div>
 			</section>
-			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+			<div class="grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-8">
 				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0 space-y-4">
 					if data.Number < data.Total {

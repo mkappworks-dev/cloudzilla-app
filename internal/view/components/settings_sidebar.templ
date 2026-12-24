@@ -63,12 +63,12 @@ templ SettingsSidebar(d SettingsSidebarData) {
 				</div>
 			</details>
 		</nav>
-		<nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 text-[13px] whitespace-nowrap">
+		<nav aria-label="Settings sections" class={ "max-lg:hidden sticky top-4 flex flex-col gap-0.5 p-1.5 text-[13px] whitespace-nowrap", SidebarCardClass }>
 			for _, it := range plain {
 				@settingsSidebarLink(it, it.Href == active.Href)
 			}
 			if len(danger) > 0 {
-				<p class="font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p>
+				<p class="-mx-1.5 mt-1 border-t border-border px-4 pt-2 pb-1 text-[12px] font-medium text-destructive">Danger zone</p>
 				for _, it := range danger {
 					@settingsSidebarLink(it, it.Href == active.Href)
 				}

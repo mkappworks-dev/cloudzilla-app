@@ -220,7 +220,7 @@ func WikiHistory(data view.WikiHistoryData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, ", newest first. A rename keeps the history of the page's earlier name.</p></section><div class=\"grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, ", newest first. A rename keeps the history of the page's earlier name.</p></section><div class=\"grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-8\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -669,7 +669,7 @@ func WikiRevision(data view.WikiRevisionData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "</div></section><div class=\"grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "</div></section><div class=\"grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-8\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

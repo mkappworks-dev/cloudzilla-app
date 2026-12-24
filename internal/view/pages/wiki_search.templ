@@ -54,7 +54,7 @@ templ WikiSearch(data view.WikiSearchData) {
 				<h1 id="search-title" class="text-2xl font-semibold tracking-tight">Search the wiki</h1>
 				<p class="mt-1 text-[13px] text-muted-foreground" role="status">{ wikiSearchStatus(data) }</p>
 			</section>
-			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+			<div class="grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-8">
 				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, NoSearch: true, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0 space-y-4">
 					<form role="search" action={ templ.SafeURL(wikiSearchURL(data.Owner, data.RepoName)) } method="get" class="flex items-center gap-2">

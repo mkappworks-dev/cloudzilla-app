@@ -510,15 +510,16 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 
 templ NotificationsInbox(data view.NotificationsData) {
 	{{ nq := notifQueryOf(data) }}
-	<div id="notifications-view" class="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[210px_1fr]" x-data={ "czNotifInbox(" + strconv.Itoa(len(data.Groups)) + ")" } @keydown.window="key($event)">
-		<aside class="sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent" aria-label="Notification filters">
+	<div id="notifications-view" class="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[224px_1fr]" x-data={ "czNotifInbox(" + strconv.Itoa(len(data.Groups)) + ")" } @keydown.window="key($event)">
+		<aside class="sticky top-0 z-20 bg-background py-2 md:static md:z-auto md:self-start md:p-1.5 md:rounded-md md:border md:border-border md:bg-card" aria-label="Notification filters">
 			<nav data-scroll-strip class="flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 				@notifNavLink("Inbox", "inbox", nq, data.InboxCount, data.All.Inbox, data.InboxCount != data.UnreadCount)
 				@notifNavLink("Unread", "unread", nq, data.UnreadCount, data.All.Unread, true)
 				@notifNavLink("Read", "read", nq, data.ReadCount, data.All.Read, true)
 				@notifNavLink("Saved", "saved", nq, data.SavedCount, data.All.Saved, true)
 			</nav>
-			<a href="/settings#notifications" class="mt-3 hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent">
+			<div class="hidden md:block -mx-1.5 my-1.5 border-t border-border"></div>
+			<a href="/settings#notifications" class="hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent">
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
 				<span>Notification settings</span>
 			</a>
