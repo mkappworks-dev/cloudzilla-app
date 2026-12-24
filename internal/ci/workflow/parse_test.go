@@ -171,7 +171,6 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 	}{
 		{"step uses", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - uses: actions/checkout@v4\n", 6, `key "uses" is not supported`},
 		{"job uses (reusable workflow)", "on: push\njobs:\n  a:\n    uses: ./.cloudzilla/workflows/x.yml\n", 4, `key "uses" is not supported`},
-		{"services", "on: push\njobs:\n  a:\n    runs-on: x\n    services:\n      db: {image: pg}\n    steps:\n" + step, 5, `key "services" is not supported`},
 		{"push paths and paths-ignore", "on:\n  push:\n    paths: ['a']\n    paths-ignore: ['b']\njobs: {}\n", 4, "push takes paths or paths-ignore, not both"},
 		{"pull_request paths and paths-ignore", "on:\n  pull_request:\n    paths-ignore: ['b']\n    paths: ['a']\njobs: {}\n", 4, "pull_request takes paths or paths-ignore, not both"},
 		{"only negative paths", "on:\n  push:\n    paths: ['!a']\njobs: {}\n", 3, "paths needs at least one pattern"},

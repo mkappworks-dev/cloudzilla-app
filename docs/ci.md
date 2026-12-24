@@ -75,8 +75,9 @@ is cancelled as "no runner".
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                     |
 | `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `steps`, `artifacts`                                       |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `steps`, `artifacts`                           |
 | `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
+| `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                  |
 | `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
 | Step                                 | `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                      |
 | `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                               |
@@ -307,6 +308,48 @@ supported. A fork pull request's Run never gets more than `read`, whatever its W
 The set is worked out when the Run is created, kept with the Job, and worked out again for a re-run. The Job's log opens
 with it, under **Set up job**. The runner masks the token in the log, and the server masks anything of its shape again.
 
+## Services
+
+`services` starts containers next to the Job, such as a database for its tests:
+
+```yaml
+jobs:
+  test:
+    runs-on: linux
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 20
+    steps:
+      - run: go test ./...
+        env:
+          DATABASE_URL: postgres://postgres:${{ secrets.TEST_DB_PASSWORD }}@postgres:5432/postgres
+```
+
+- **Address.** Steps reach a service at its name and the port it listens on: `postgres:5432`. Ports are not mapped to
+  `localhost` as on GitHub, so `ports` fails the parse. A name is letters, digits, `-` and `_`, up to 63 characters, and
+  a Job may have 5 services.
+- **Readiness.** Services start before the checkout. The first Step waits until each service with a health check, from
+  `options` or from its image, is healthy, for at most 5 minutes. One without a health check counts as ready as soon as
+  it runs, so give a database one.
+- **`options`** takes `--health-cmd`, `--health-interval`, `--health-timeout`, `--health-retries` and
+  `--health-start-period`. Any other flag fails the parse.
+- **Expressions** work in `env` and `credentials`, not in `image` or `options`. A value in `env` cannot hold a line
+  break. `image` must pass the runner's `allowed_images`, like a Job's `container`.
+- **Private images.** `credentials` logs in for that one pull and leaves nothing in the runner host's Docker config. The
+  image is removed after the Job, unless the host already had it. A fork Run gets no secrets, so its credentials are
+  empty and the Job fails with a message that says so.
+- **Output.** A service that stops or stays unhealthy fails the Job, with its last 50 lines in the Job's log. When a
+  Step fails, the log gets the last 100 lines of every service, under **Job output**. Secrets are masked in both.
+- **Limits.** A service is held to the Job container's limits: uid 1000, no capabilities, no host mounts. The official
+  `postgres`, `redis`, `mysql` and `rabbitmq` images start that way. One that insists on root, such as `mongo:8`, needs
+  a runner started with `--service-user=image` ([Services on the runner](#services-on-the-runner)).
+
+`volumes` and `command` are not supported.
+
 ## Limits
 
 50 Jobs per Run after matrix expansion and 200 Steps per Run; a matrix over the Job limit fails with the count. A matrix
@@ -319,7 +362,7 @@ Logs and artifacts have their own limits, listed under [Logs and artifacts](#log
 
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
-`uses` (actions and reusable workflows), `services`, `pull_request_target`, `outputs`, `environment`, `workflow_call`.
+`uses` (actions and reusable workflows), `pull_request_target`, `outputs`, `environment`, `workflow_call`.
 
 `actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
 `name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
@@ -391,6 +434,21 @@ a shell other than `sh` or `bash` fails the Step). Step `if`, `env`, `run`, `wor
 evaluated on the runner. A Step's `timeout-minutes` kills the processes it started (the Job continues, so `if: always()`
 Steps still run); the Job timeout removes the container.
 
+### Services on the runner
+
+Each service is a container named `cz-job-<id>-<name>` on the Job's own network, where its name is an alias. Nothing is
+published on the host. It gets the flags above without the volume, and `docker run` reads its `env` from a `0600` file.
+
+| Flag of `cz-runner run` | Default | Meaning                                                                                                                                                                    |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--service-user`        | `job`   | `job` runs services as `--user`; `image` as the image's own user, with the capabilities `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID` and nothing else loosened |
+| `--service-cpus`        | `1`     | CPU limit of each service, on top of the Job's                                                                                                                             |
+| `--service-memory`      | `1g`    | Memory limit of each service, on top of the Job's                                                                                                                          |
+
+So a Job with 5 services can use 7 CPUs and 9 GiB with the defaults. Services, their anonymous volumes and the images
+pulled with `credentials` go when the Job ends, however it ends. The sweep described under
+[Operator hardening](#operator-hardening) removes what a killed runner left.
+
 ### Operating a runner
 
 - **Several runners.** A runner takes one Job at a time; start more processes, with the same or different labels, for
@@ -399,7 +457,8 @@ Steps still run); the Job timeout removes the container.
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
   can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
-  Job that uses `permissions` or the token: the Job stays `queued` and its page says that it needs a newer `cz-runner`.
+  Job that uses `services`, `permissions` or the token: the Job stays `queued` and its page says that it needs a newer
+  `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -644,6 +703,8 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | Jobs stay `queued`                                 | No online runner holds every label in `runs-on`; the Run page names the missing label. Register one, or fix the label                                                                           |
 | "This job needs a newer cz-runner"                 | Every online runner with the labels is too old for the keys the Job uses. Upgrade one ([Upgrading](#operating-a-runner))                                                                        |
 | `403` from the API with the Workflow token         | Its `permissions` do not name what the call needs; the Job's log opens with the ones it has, and the answer names the missing one                                                               |
+| `service "…" is unhealthy` or `exited with code`   | The service's last lines are in the Job's log. If it wants root or cannot write its own files, start the runner with `--service-user=image`                                                     |
+| "Connection refused" from a service                | Use its name and not `localhost`, and give it a health check so that Steps wait for it                                                                                                          |
 | "No runner" after a day                            | The Job was queued 24 hours with no matching runner and was cancelled; re-run it once a runner exists                                                                                           |
 | Job failed as "runner lost"                        | No heartbeat for 60 s: the runner stopped, lost its network or was revoked. Start it and re-run the failed Jobs                                                                                 |
 | `image "…" is not in this runner's allowed_images` | The Workflow's `container:` is outside the runner's `allowed_images`; add it to the runner config or use an allowed image                                                                       |
@@ -656,5 +717,5 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 
 ## Known limitations
 
-- **One Job container per Job.** Steps share it, so a tool one Step installs is there in the next, but a Job cannot
-  start service containers (`services` is rejected).
+- **One Job container per Job.** Steps share it, so a tool one Step installs is there in the next, but a Job cannot run
+  two Steps in different images. [Services](#services) are the exception: containers beside it, not for Steps.

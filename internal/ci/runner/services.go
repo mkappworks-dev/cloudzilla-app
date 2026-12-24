@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,11 +15,13 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 const (
 	serviceHealthWait = 5 * time.Minute
 	serviceErrorLines = 50
+	serviceStepLines  = 100
 	// Applies to a tail of any number of lines, since one line has no limit of its own.
 	serviceLogBytes = 64 << 10
 )
@@ -82,6 +85,42 @@ func (e *Executor) startService(ctx context.Context, d docker, jobID int64, netw
 	args = append(args, e.Limits.serviceHardening(network)...)
 	args = append(args, healthFlags(s.Health)...)
 	return d.run(ctx, nil, append(args, "--", s.Image)...)
+}
+
+// resolveServices fills in the expressions, which only the runner can.
+func resolveServices(services []runnerapi.ServiceSpec, ctx workflow.Context) ([]runnerapi.ServiceSpec, error) {
+	out := slices.Clone(services)
+	for i, s := range services {
+		env := make(map[string]string, len(s.Env))
+		for k, v := range s.Env {
+			var err error
+			if env[k], err = workflow.Interpolate(v, ctx); err != nil {
+				return nil, fmt.Errorf("service %q: env %s: %w", s.Name, k, err)
+			}
+		}
+		out[i].Env = env
+		if s.Credentials == nil {
+			continue
+		}
+		user, err := workflow.Interpolate(s.Credentials.Username, ctx)
+		if err != nil {
+			return nil, fmt.Errorf("service %q: username: %w", s.Name, err)
+		}
+		password, err := workflow.Interpolate(s.Credentials.Password, ctx)
+		if err != nil {
+			return nil, fmt.Errorf("service %q: password: %w", s.Name, err)
+		}
+		out[i].Credentials = &runnerapi.ServiceCredentials{Username: user, Password: password}
+	}
+	return out, nil
+}
+
+func writeServiceLog(w io.Writer, service string, lines int, log string) {
+	if log == "" {
+		_, _ = fmt.Fprintf(w, "Service %q wrote no output\n", service)
+		return
+	}
+	_, _ = fmt.Fprintf(w, "Last %d lines of service %q:\n%s\n", lines, service, strings.TrimRight(log, "\n"))
 }
 
 func healthFlags(h *runnerapi.ServiceHealth) []string {

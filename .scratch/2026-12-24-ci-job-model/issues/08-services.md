@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 07
 
 Spec: [../spec.md](../spec.md) (`services`)
@@ -23,8 +23,8 @@ Spec: [../spec.md](../spec.md) (`services`)
 
 ## Acceptance criteria
 
-- [ ] Parser tests for each key, each health flag, `--privileged`, `ports` and a bad name
-- [ ] Stub-docker test of a whole Job with two services: order, network aliases, cleanup
-- [ ] Empty credentials fail the Job and mention fork Runs
-- [ ] Service output is masked
-- [ ] Docs updated
+- [x] Parser tests for each key, each health flag, `--privileged`, `ports` and a bad name
+- [x] Stub-docker test of a whole Job with two services: order, network aliases, cleanup
+- [x] Empty credentials fail the Job and mention fork Runs
+- [x] Service output is masked
+- [x] Docs updated

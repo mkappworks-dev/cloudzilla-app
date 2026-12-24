@@ -412,3 +412,102 @@ func TestLimits_ServiceFlags(t *testing.T) {
 		}
 	}
 }
+
+func servicesSpec(steps ...runnerapi.StepSpec) *runnerapi.JobSpec {
+	spec := jobSpec(steps...)
+	spec.Secrets = map[string]string{"PG": "hunter2", "OUT": "cz-job-7"}
+	spec.Services = []runnerapi.ServiceSpec{
+		{Name: "postgres", Image: "postgres:18", Env: map[string]string{"POSTGRES_PASSWORD": "${{ secrets.PG }}"}, Health: &runnerapi.ServiceHealth{Cmd: "pg_isready"}},
+		{Name: "redis", Image: "redis:8"},
+	}
+	return spec
+}
+
+func TestExecute_AJobWithServices(t *testing.T) {
+	calls := stubDocker(t)
+	stubWrite(t, "list-ps", "cz-job-7\ncz-job-7-postgres\ncz-job-7-redis\n")
+	e := serviceExecutor(t)
+	e.Execute(context.Background(), servicesSpec(runnerapi.StepSpec{Run: "true"}))
+	api := e.API.(*fakeAPI)
+	if api.result != "success" {
+		t.Fatalf("result = %q %q", api.result, api.message)
+	}
+	var got []string
+	for _, c := range calls() {
+		for _, a := range c {
+			if strings.Contains(a, "hunter2") {
+				t.Errorf("a secret is in docker's arguments: %q", c)
+			}
+		}
+		switch {
+		case c[0] == "run":
+			got = append(got, "run "+c[3]+" "+c[len(c)-1])
+		case c[0] == "network", c[0] == "volume":
+			got = append(got, c[0]+" "+c[1])
+		case c[0] == "exec" && c.has("-i"):
+		default:
+			got = append(got, c[0])
+		}
+	}
+	want := []string{"network create", "volume create", "run --network-alias=postgres postgres:18", "run --network-alias=redis redis:8",
+		"create", "cp", "start", "inspect", "inspect", "exec", "ps", "rm", "rm", "rm", "volume rm", "network rm"}
+	if !slices.Equal(got, want) {
+		t.Errorf("order =\n%q\nwant\n%q", got, want)
+	}
+	if env := stubRead(t, "env-cz-job-7-postgres"); env != "POSTGRES_PASSWORD=hunter2\n" {
+		t.Errorf("env = %q", env)
+	}
+	if log := api.postedText(-1); log != "" {
+		t.Errorf("a passing job shows its services' output: %q", log)
+	}
+}
+
+func TestExecute_ServiceOutputIsMaskedWhenAStepFails(t *testing.T) {
+	stubDocker(t)
+	e := serviceExecutor(t)
+	e.Execute(context.Background(), servicesSpec(runnerapi.StepSpec{Run: "STUBFAIL"}))
+	want := "Last 100 lines of service \"postgres\":\nlog of ***-postgres\nand its stderr\nLast 100 lines of service \"redis\":\nlog of ***-redis\nand its stderr\n"
+	if got := e.API.(*fakeAPI).postedText(-1); got != want {
+		t.Errorf("log = %q", got)
+	}
+}
+
+func TestExecute_AnUnhealthyServiceFailsTheJobBeforeAnyStep(t *testing.T) {
+	calls := stubDocker(t)
+	stubWrite(t, "state-cz-job-7-redis", "exited 1 none\n")
+	e := serviceExecutor(t)
+	e.Execute(context.Background(), servicesSpec(runnerapi.StepSpec{Run: "true"}))
+	api := e.API.(*fakeAPI)
+	if api.result != "failure" || api.message != `service "redis" exited with code 1` {
+		t.Errorf("result = %q %q", api.result, api.message)
+	}
+	if got := api.postedText(-1); got != "Last 50 lines of service \"redis\":\nlog of ***-redis\nand its stderr\n" {
+		t.Errorf("log = %q", got)
+	}
+	if ex := execs(calls()); len(ex) != 0 {
+		t.Errorf("a step ran: %q", ex)
+	}
+}
+
+func TestExecute_EmptyServiceCredentialsMentionForkRuns(t *testing.T) {
+	stubDocker(t)
+	e := serviceExecutor(t)
+	spec := servicesSpec(runnerapi.StepSpec{Run: "true"})
+	spec.Secrets = nil
+	spec.Services[1].Credentials = &runnerapi.ServiceCredentials{Username: "u", Password: "${{ secrets.REG }}"}
+	e.Execute(context.Background(), spec)
+	if api := e.API.(*fakeAPI); api.result != "failure" || api.message != `service "redis": credentials are empty (a fork pull request's Run gets no secrets)` {
+		t.Errorf("result = %q %q", api.result, api.message)
+	}
+}
+
+func TestExecute_TheFailureMessageIsMasked(t *testing.T) {
+	stubDocker(t)
+	e := serviceExecutor(t)
+	spec := servicesSpec(runnerapi.StepSpec{Run: "true"})
+	spec.Services[0].Name = "hunter2 "
+	e.Execute(context.Background(), spec)
+	if api := e.API.(*fakeAPI); api.result != "failure" || strings.Contains(api.message, "hunter2") {
+		t.Errorf("result = %q %q", api.result, api.message)
+	}
+}

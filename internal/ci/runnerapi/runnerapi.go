@@ -66,6 +66,7 @@ type JobSpec struct {
 	Inputs         map[string]any    `json:"inputs,omitempty"`
 	Steps          []StepSpec        `json:"steps"`
 	Artifacts      []ArtifactSpec    `json:"artifacts"`
+	Services       []ServiceSpec     `json:"services,omitempty"`
 	Secrets        map[string]string `json:"secrets,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
 	Token string `json:"token"`

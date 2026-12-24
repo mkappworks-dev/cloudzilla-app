@@ -82,7 +82,12 @@ func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 		e.heartbeat(jobCtx, spec.JobID, func() { stopped.Store(true); cancel() })
 	}()
 
-	result, msg := e.run(jobCtx, spec)
+	masker := e.Masker
+	if len(spec.Secrets) > 0 || spec.WorkflowToken != "" {
+		masker = logmask.Combine(e.Masker, logmask.New(append(slices.Collect(maps.Values(spec.Secrets)), spec.WorkflowToken)))
+	}
+	result, msg := e.run(jobCtx, spec, masker)
+	msg = masker.Mask(msg)
 	cancel()
 	<-hbDone
 
@@ -131,7 +136,7 @@ func (e *Executor) heartbeat(ctx context.Context, jobID int64, stop func()) {
 	}
 }
 
-func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, string) {
+func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *logmask.Masker) (string, string) {
 	if err := e.Limits.Validate(); err != nil {
 		return "failure", err.Error()
 	}
@@ -152,25 +157,37 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 		}
 	}()
 
+	// The log outlives ctx: output of a cancelled or timed-out Job is still worth posting while its token lives.
+	logs := newLogStream(context.WithoutCancel(ctx), e.API, spec.JobID, spec.Token, masker, e.FlushEvery)
+	defer logs.Close()
+	jobLog := e.stepOut(logs.Writer(jobOutput))
+	if spec.WorkflowToken != "" {
+		_, _ = fmt.Fprintf(jobLog, "Workflow token permissions: %s\n", spec.Permissions)
+	}
+
 	if err := d.run(ctx, nil, append([]string{"network", "create"}, e.labels(spec.JobID, network)...)...); err != nil {
 		return "failure", "could not create the job network: " + err.Error()
 	}
 	if err := d.run(ctx, nil, append([]string{"volume", "create"}, e.labels(spec.JobID, volume)...)...); err != nil {
 		return "failure", "could not create the workspace volume: " + err.Error()
 	}
+	services, err := resolveServices(spec.Services, e.exprContext(spec, runnerapi.StepSpec{}, "success"))
+	if err != nil {
+		return "failure", err.Error()
+	}
+	// Before the checkout, so that they get ready while it runs.
+	if err := e.startServices(ctx, d, spec.JobID, network, services); err != nil {
+		return "failure", err.Error()
+	}
 	if err := e.populate(ctx, d, spec, image, network, volume, name); err != nil {
 		return "failure", "checkout failed: " + err.Error()
 	}
-
-	// The log outlives ctx: output of a cancelled or timed-out Job is still worth posting while its token lives.
-	masker := e.Masker
-	if len(spec.Secrets) > 0 || spec.WorkflowToken != "" {
-		masker = logmask.Combine(e.Masker, logmask.New(append(slices.Collect(maps.Values(spec.Secrets)), spec.WorkflowToken)))
-	}
-	logs := newLogStream(context.WithoutCancel(ctx), e.API, spec.JobID, spec.Token, masker, e.FlushEvery)
-	defer logs.Close()
-	if spec.WorkflowToken != "" {
-		_, _ = fmt.Fprintf(logs.Writer(jobOutput), "Workflow token permissions: %s\n", spec.Permissions)
+	if err := e.awaitServices(ctx, d, spec.JobID, services); err != nil {
+		var se *ServiceError
+		if errors.As(err, &se) {
+			writeServiceLog(jobLog, se.Service, serviceErrorLines, se.Logs)
+		}
+		return "failure", err.Error()
 	}
 
 	failed := ""
@@ -202,6 +219,11 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 	}
 	if ctx.Err() != nil {
 		return "cancelled", ctx.Err().Error()
+	}
+	if failed != "" {
+		for _, s := range services {
+			writeServiceLog(jobLog, s.Name, serviceStepLines, d.tail(ctx, serviceContainer(spec.JobID, s.Name), serviceStepLines))
+		}
 	}
 	// Artifacts are collected whether or not the Job passed: a failing test run's report is the one wanted most.
 	// They go up before Finish because the per-job token dies with the Job.

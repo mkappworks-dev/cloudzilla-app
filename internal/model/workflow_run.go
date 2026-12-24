@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+)
 
 // A Run is never skipped, a Step is never waiting.
 type CIStatus string
@@ -79,7 +83,8 @@ type WorkflowJob struct {
 	Container     string            `db:"container"`
 	Env           map[string]string `db:"env"`
 	Artifacts     []WorkflowArtifactSpec
-	Permissions   map[string]string `db:"permissions"`
+	Services      []runnerapi.ServiceSpec `db:"services"`
+	Permissions   map[string]string       `db:"permissions"`
 	// The runnerapi.Protocol a runner needs to run it.
 	RunnerProtocol int        `db:"runner_protocol"`
 	TimeoutMins    int        `db:"timeout_minutes"`

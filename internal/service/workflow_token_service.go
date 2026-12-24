@@ -88,7 +88,7 @@ func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]st
 // runnerProtocol is the lowest runnerapi.Protocol that runs the Job as written. A stored secret called GITHUB_TOKEN is
 // one that every runner knows.
 func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.WorkflowRun, j *workflow.Job) (int, error) {
-	if j.Permissions != nil || j.ReadsToken {
+	if j.Permissions != nil || j.ReadsToken || len(j.Services) > 0 {
 		return 1, nil
 	}
 	if !j.ReadsTokenSecret {

@@ -344,21 +344,22 @@ func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 
 const jobColumns = `id, run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on, container, env,
 	artifacts, timeout_minutes, status, message, runner_id, lease_until, heartbeat_at, created_at, queued_at, started_at,
-	finished_at, fail_fast, permissions, runner_protocol`
+	finished_at, fail_fast, permissions, runner_protocol, services`
 
 func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 	var j model.WorkflowJob
-	var matrix, needs, runsOn, env, artifacts, permissions []byte
+	var matrix, needs, runsOn, env, artifacts, permissions, services []byte
 	err := sc.Scan(&j.ID, &j.RunID, &j.Attempt, &j.JobKey, &j.Name, &j.StatusContext, &matrix, &needs, &j.IfExpr, &runsOn,
 		&j.Container, &env, &artifacts, &j.TimeoutMins, &j.Status, &j.Message, &j.RunnerID, &j.LeaseUntil,
-		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol)
+		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services)
 	if err != nil {
 		return nil, err
 	}
 	for _, f := range []struct {
 		raw []byte
 		to  any
-	}{{matrix, &j.Matrix}, {needs, &j.Needs}, {runsOn, &j.RunsOn}, {env, &j.Env}, {artifacts, &j.Artifacts}, {permissions, &j.Permissions}} {
+	}{{matrix, &j.Matrix}, {needs, &j.Needs}, {runsOn, &j.RunsOn}, {env, &j.Env}, {artifacts, &j.Artifacts}, {permissions, &j.Permissions},
+		{services, &j.Services}} {
 		if err := json.Unmarshal(f.raw, f.to); err != nil {
 			return nil, fmt.Errorf("decode workflow job json: %w", err)
 		}
@@ -369,7 +370,7 @@ func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	enc := map[string][]byte{}
 	for k, v := range map[string]any{"matrix": nonNilMap(j.Matrix), "needs": nonNilSlice(j.Needs), "runs_on": nonNilSlice(j.RunsOn),
-		"env": nonNilMap(j.Env), "artifacts": nonNilArtifacts(j.Artifacts), "permissions": nonNilMap(j.Permissions)} {
+		"env": nonNilMap(j.Env), "artifacts": nonNilSlice(j.Artifacts), "services": nonNilSlice(j.Services), "permissions": nonNilMap(j.Permissions)} {
 		b, err := json.Marshal(v)
 		if err != nil {
 			return fmt.Errorf("encode workflow job %s: %w", k, err)
@@ -378,12 +379,12 @@ func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	}
 	err := q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_jobs (run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on,
-		     container, env, artifacts, timeout_minutes, status, message, fail_fast, permissions, runner_protocol)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+		     container, env, artifacts, timeout_minutes, status, message, fail_fast, permissions, runner_protocol, services)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 		 RETURNING id, created_at`,
 		j.RunID, j.Attempt, j.JobKey, j.Name, j.StatusContext, enc["matrix"], enc["needs"], j.IfExpr, enc["runs_on"],
 		j.Container, enc["env"], enc["artifacts"], j.TimeoutMins, j.Status, j.Message, j.FailFast, enc["permissions"],
-		j.RunnerProtocol,
+		j.RunnerProtocol, enc["services"],
 	).Scan(&j.ID, &j.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow job: %w", err)
@@ -398,18 +399,11 @@ func nonNilMap(m map[string]string) map[string]string {
 	return m
 }
 
-func nonNilSlice(s []string) []string {
+func nonNilSlice[T any](s []T) []T {
 	if s == nil {
-		return []string{}
+		return []T{}
 	}
 	return s
-}
-
-func nonNilArtifacts(a []model.WorkflowArtifactSpec) []model.WorkflowArtifactSpec {
-	if a == nil {
-		return []model.WorkflowArtifactSpec{}
-	}
-	return a
 }
 
 func (q workflowQ) InsertStep(ctx context.Context, s *model.WorkflowStep) error {

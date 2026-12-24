@@ -12,6 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 )
 
@@ -99,6 +100,7 @@ type Job struct {
 	Matrix         map[string]string
 	Steps          []Step
 	Artifacts      []Artifact
+	Services       []runnerapi.ServiceSpec
 	// Nil when neither the Job nor the Workflow has a permissions key.
 	Permissions jobgrant.Permissions
 	// ReadsToken and ReadsTokenSecret are whether github.token and secrets.GITHUB_TOKEN appear in it.
@@ -118,7 +120,7 @@ type Step struct {
 type Artifact struct{ Name, Path string }
 
 var rejectedKeys = map[string]bool{
-	"uses": true, "services": true,
+	"uses": true, "volumes": true,
 	"pull_request_target": true, "outputs": true, "environment": true,
 	"workflow_call": true,
 }
@@ -622,6 +624,7 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 		"needs":           func(_, v *yaml.Node) { r.needsAt = v; r.needs = d.strList(v, "needs") },
 		"if":              func(_, v *yaml.Node) { j.If = d.cond(v) },
 		"env":             func(_, v *yaml.Node) { j.Env = d.envMap(v) },
+		"services":        func(_, v *yaml.Node) { j.Services = d.services(v) },
 		"container":       func(_, v *yaml.Node) { j.Container = d.str(v, "container") },
 		"timeout-minutes": func(_, v *yaml.Node) { j.TimeoutMinutes = d.minutes(v) },
 		"strategy":        func(_, v *yaml.Node) { r.matrix = d.strategy(v, j) },
