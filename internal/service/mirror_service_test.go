@@ -48,6 +48,7 @@ func newMirrorEnvOn(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int
 	root := t.TempDir()
 	cfg := &config.Config{
 		Git:      config.GitConfig{ReposRoot: root},
+		CI:       config.DefaultCI(),
 		Webhook:  config.WebhookConfig{AllowLocalNetworks: true},
 		Security: config.SecurityConfig{SecretKey: strings.Repeat("k", 32)},
 		Mirror: config.MirrorConfig{Enabled: true, AllowLocalNetworks: allowLocal, MinInterval: time.Minute,

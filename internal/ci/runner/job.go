@@ -264,7 +264,7 @@ func (e *Executor) exprContext(spec *runnerapi.JobSpec, st runnerapi.StepSpec, s
 	if secrets == nil {
 		secrets = map[string]string{}
 	}
-	return workflow.Context{GitHub: spec.GitHub, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, Status: status}
+	return workflow.Context{GitHub: spec.GitHub, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, Inputs: spec.Inputs, Status: status}
 }
 
 // The per-job token is not part of it, so workflow code never sees it.

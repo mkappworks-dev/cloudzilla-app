@@ -964,14 +964,14 @@ a Run is.
 
 | Method | Path                                                                | Auth     | Description                                                                                                                                                                                                                 |
 | ------ | ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/actions/runs`                              | CanRead  | Runs, newest first: `?workflow=<path>` `?branch=` `?status=` `?event=push\|pull_request\|manual` `?page=` `?per_page=` (at most 100)                                                                                        |
+| GET    | `/api/repos/:owner/:repo/actions/runs`                              | CanRead  | Runs, newest first: `?workflow=<path>` `?branch=` `?status=` `?event=push\|pull_request\|schedule\|manual` `?page=` `?per_page=` (at most 100)                                                                              |
 | GET    | `/api/repos/:owner/:repo/actions/runs/:number`                      | CanRead  | One Run with its Jobs                                                                                                                                                                                                       |
 | GET    | `/api/repos/:owner/:repo/actions/runs/:number/jobs/:id/logs`        | CanRead  | A window of a Job's log: `?offset=` `?limit=`; poll with `next_offset` until `complete`. `times[i]` is when the server received the chunk holding `lines[i]` (RFC 3339; absent once the chunks have expired)                |
 | GET    | `/api/repos/:owner/:repo/actions/runs/:number/jobs/:id/logs/search` | CanRead  | Lines of the whole log that hold `?q=` (1–200 bytes, plain text, case-folded unless `?case=1`): `{matches: [{line, snippet}], total, capped}`, `line` 1-based as in `#L<n>`; `?limit=` up to 1000, `capped` when more match |
 | GET    | `/api/repos/:owner/:repo/actions/runs/:number/artifacts`            | CanRead  | Artifacts with `download_url`                                                                                                                                                                                               |
 | POST   | `/api/repos/:owner/:repo/actions/runs/:number/cancel`               | CanWrite | Cancel a queued, waiting or running Run                                                                                                                                                                                     |
 | POST   | `/api/repos/:owner/:repo/actions/runs/:number/rerun`                | CanWrite | Re-run a finished Run; body `{"failed_only": true}` re-runs only what failed. The Run's `attempt` goes up                                                                                                                   |
-| POST   | `/api/repos/:owner/:repo/actions/dispatch`                          | CanWrite | Start a Workflow: `{"workflow": "ci.yml", "ref": "main"}`; `201` with the new Run                                                                                                                                           |
+| POST   | `/api/repos/:owner/:repo/actions/dispatch`                          | CanWrite | Start a Workflow: `{"workflow": "ci.yml", "ref": "main", "inputs": {"version": "1.2"}}`; `201` with the new Run                                                                                                             |
 
 A Run is
 `{id, number, workflow_path, workflow_name, event, ref, sha, status, attempt, error, html_url, created_at, started_at, finished_at}`,
@@ -979,7 +979,13 @@ plus `jobs: [{id, name, context, status, message, started_at, finished_at}]` whe
 `waiting`, `queued`, `running`, `success`, `failure` or `cancelled` (a Job may also be `skipped`). A refused control is
 `403` for a reader, `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished
 one, CI off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow
-without `workflow_dispatch`). Approving a fork Run is a page action, not an API.
+without `workflow_dispatch`).
+
+`inputs` is optional and maps each [declared input](./ci.md#inputs) to a string, a boolean or a number; one left out or
+`null` takes its default. Values the Workflow refuses start no Run and answer `422` with a message per input:
+`{"error": "version is required; count must be a number", "inputs": {"version": "version is required", "count": "count must be a number"}}`.
+
+Approving a fork Run is a page action, not an API.
 
 A `workflow_run` [webhook](./webhooks.md#workflow_run) tells an integrator when a Run completes.
 

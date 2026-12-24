@@ -239,8 +239,9 @@ include `workflow_run`, which is off for every existing hook and for new ones th
 }
 ```
 
-`conclusion` is `success`, `failure` or `cancelled`. `event` is `push`, `pull_request` or `workflow_dispatch`;
-`head_branch` is the branch or tag name. Signing, retries and the private network guard are the same as for every event.
+`conclusion` is `success`, `failure` or `cancelled`. `event` is `push`, `pull_request`, `schedule` or
+`workflow_dispatch`; `head_branch` is the branch or tag name. Signing, retries and the private network guard are the
+same as for every event.
 
 ## pull_request_review
 

@@ -29,14 +29,16 @@ const noRunnerTimeout = 24 * time.Hour
 const jobLease = 60 * time.Second
 
 type WorkflowRunService struct {
-	runs    *store.WorkflowRunStore
-	repos   *store.RepoStore
-	users   *store.UserStore
-	pulls   *store.PullStore
-	repoSvc *RepoService
-	code    *CodeService
-	cfg     config.CIConfig
-	baseURL string
+	runs      *store.WorkflowRunStore
+	schedules *store.WorkflowScheduleStore
+	repos     *store.RepoStore
+	users     *store.UserStore
+	pulls     *store.PullStore
+	repoSvc   *RepoService
+	code      *CodeService
+	cfg       config.CIConfig
+	baseURL   string
+	now       func() time.Time
 	// Called after the commit.
 	onCompleted func(model.WorkflowRun)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
@@ -63,7 +65,7 @@ func (s *WorkflowRunService) WithPushDone(fn func()) *WorkflowRunService {
 
 func NewWorkflowRunService(runs *store.WorkflowRunStore, repos *store.RepoStore, users *store.UserStore, pulls *store.PullStore,
 	repoSvc *RepoService, code *CodeService, cfg config.CIConfig, baseURL string) *WorkflowRunService {
-	return &WorkflowRunService{runs: runs, repos: repos, users: users, pulls: pulls, repoSvc: repoSvc, code: code, cfg: cfg, baseURL: baseURL}
+	return &WorkflowRunService{runs: runs, repos: repos, users: users, pulls: pulls, repoSvc: repoSvc, code: code, cfg: cfg, baseURL: baseURL, now: time.Now}
 }
 
 func (s *WorkflowRunService) GetRun(ctx context.Context, repoID int64, number int) (*model.WorkflowRun, error) {

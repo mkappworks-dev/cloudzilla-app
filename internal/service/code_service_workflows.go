@@ -1,16 +1,20 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 const (
@@ -23,6 +27,28 @@ type WorkflowFile struct {
 	Path    string
 	Content []byte
 	Err     string
+}
+
+func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base *model.Repository, branch string, source *model.Repository, sha string) (bool, error) {
+	repo, err := s.openRepo(ctx, base.OwnerName, base.Name)
+	if err != nil {
+		return false, err
+	}
+	tip, err := branchHeadCommit(repo, branch)
+	if err != nil {
+		return false, err
+	}
+	want, err := s.WorkflowFilesAt(ctx, base.OwnerName, base.Name, tip.Hash.String())
+	if err != nil {
+		return false, err
+	}
+	have, err := s.WorkflowFilesAt(ctx, source.OwnerName, source.Name, sha)
+	if err != nil {
+		return false, err
+	}
+	return slices.EqualFunc(want, have, func(a, b WorkflowFile) bool {
+		return a.Path == b.Path && a.Err == b.Err && bytes.Equal(a.Content, b.Content)
+	}), nil
 }
 
 func (s *CodeService) WorkflowFilesAt(ctx context.Context, owner, repoName, sha string) ([]WorkflowFile, error) {

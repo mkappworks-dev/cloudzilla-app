@@ -4,13 +4,18 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
 // The ?err= code, not free text, travels in the URL so a crafted link cannot put words on the page.
@@ -129,7 +134,35 @@ func (h *Handler) DispatchWorkflow(w http.ResponseWriter, r *http.Request) {
 		actionsRedirect(w, r, base, "bad_dispatch")
 		return
 	}
-	run, err := h.Services.WorkflowRun.Dispatch(r.Context(), repo, userID, service.WorkflowDir+"/"+file, ref)
+	form := &dispatchForm{file: file, ref: ref, fields: view.DispatchFields{For: dispatchFieldsFor(file, ref)}}
+	given := map[string]string{}
+	for key, values := range r.PostForm {
+		if name, ok := strings.CutPrefix(key, "inputs."); ok {
+			given[name] = values[len(values)-1]
+		}
+	}
+	workflowPath := service.WorkflowDir + "/" + file
+	declared, inputsErr := h.Services.WorkflowRun.DispatchInputs(r.Context(), repo, workflowPath, ref)
+	if r.PostForm.Get("inputs_for") != form.fields.For {
+		if len(declared) > 0 {
+			form.fields.Notice = "Check the inputs of " + file + " at " + ref + ", then run it."
+			form.fields.Fields = dispatchFields(declared, given, nil)
+			h.pageActions(w, r, false, form)
+			return
+		}
+		given = nil
+	}
+	if inputsErr != nil {
+		given = nil
+	}
+	run, err := h.Services.WorkflowRun.Dispatch(r.Context(), repo, userID, workflowPath, ref, given)
+	var invalid *service.DispatchInputsError
+	if errors.As(err, &invalid) {
+		form.fields.Fields = dispatchFields(declared, given, invalid.Inputs)
+		form.fields.Notice = undeclaredInputs(declared, invalid.Inputs)
+		h.pageActions(w, r, false, form)
+		return
+	}
 	if err != nil {
 		code := controlCode(err)
 		if code == "failed" && !errors.Is(err, service.ErrWorkflowForbidden) {
@@ -139,4 +172,60 @@ func (h *Handler) DispatchWorkflow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actionsRedirect(w, r, base+"/runs/"+strconv.Itoa(run.Number), "")
+}
+
+type dispatchForm struct {
+	file, ref string
+	fields    view.DispatchFields
+}
+
+func dispatchFieldsFor(file, ref string) string { return file + "@" + ref }
+
+// A nil given is a fresh form, which shows the defaults.
+func dispatchFields(declared []workflow.Input, given map[string]string, errs []workflow.InputError) []view.DispatchField {
+	out := make([]view.DispatchField, 0, len(declared))
+	for _, in := range declared {
+		f := view.DispatchField{Name: in.Name, Description: in.Description, Type: in.Type, Required: in.Required, Options: in.Options}
+		if v, ok := given[in.Name]; ok {
+			f.Value = v
+		} else {
+			f.Value = in.DefaultText()
+		}
+		for _, e := range errs {
+			if e.Name == in.Name {
+				f.Error = e.Message
+			}
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func undeclaredInputs(declared []workflow.Input, errs []workflow.InputError) string {
+	var out []string
+	for _, e := range errs {
+		if !slices.ContainsFunc(declared, func(in workflow.Input) bool { return in.Name == e.Name }) {
+			out = append(out, e.Message)
+		}
+	}
+	return strings.Join(out, "; ")
+}
+
+func (h *Handler) DispatchWorkflowFields(w http.ResponseWriter, r *http.Request) {
+	repo, _, ok := h.writableRepo(w, r)
+	if !ok {
+		return
+	}
+	file, ref := r.URL.Query().Get("workflow"), r.URL.Query().Get("ref")
+	d := view.DispatchFields{For: dispatchFieldsFor(file, ref)}
+	declared, err := h.Services.WorkflowRun.DispatchInputs(r.Context(), repo, service.WorkflowDir+"/"+file, ref)
+	switch {
+	case err == nil:
+		d.Fields = dispatchFields(declared, nil, nil)
+	case errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch):
+		d.Notice = actionsErrors["no_workflow"]
+	default:
+		d.Notice = actionsErrors["bad_ref"]
+	}
+	h.render(w, r, fragments.DispatchFields(d))
 }

@@ -687,13 +687,13 @@ func TestWorkflowRun_DispatchNeedsWriteAndTrigger(t *testing.T) {
 	manual := "on: workflow_dispatch\njobs:\n  a:\n    runs-on: linux\n    steps:\n      - run: x\n"
 	e.commit(e.repo, "main", map[string]string{ciPath: manual, ".cloudzilla/workflows/push.yml": "on: push\njobs:\n  a:\n    runs-on: linux\n    steps:\n      - run: x\n"})
 
-	if _, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.user().id, ciPath, "main"); !errors.Is(err, service.ErrWorkflowForbidden) {
+	if _, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.user().id, ciPath, "main", nil); !errors.Is(err, service.ErrWorkflowForbidden) {
 		t.Errorf("a reader dispatched: %v", err)
 	}
-	if _, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, ".cloudzilla/workflows/push.yml", "main"); !errors.Is(err, service.ErrWorkflowNotFound) {
+	if _, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, ".cloudzilla/workflows/push.yml", "main", nil); !errors.Is(err, service.ErrWorkflowNotFound) {
 		t.Errorf("dispatch of a workflow without the trigger: %v", err)
 	}
-	run, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, ciPath, "main")
+	run, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, ciPath, "main", nil)
 	if err != nil {
 		t.Fatalf("dispatch: %v", err)
 	}

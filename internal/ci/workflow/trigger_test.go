@@ -1,6 +1,10 @@
 package workflow
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+)
 
 func triggersFor(t *testing.T, on string) Triggers {
 	t.Helper()
@@ -70,5 +74,76 @@ func TestPullRequestAndDispatchMatching(t *testing.T) {
 	d := triggersFor(t, "on:\n  workflow_dispatch:\n")
 	if !d.Matches(Event{Name: "workflow_dispatch", Ref: "refs/heads/any"}) {
 		t.Error("dispatch matches")
+	}
+}
+
+func TestPathFilters(t *testing.T) {
+	tests := []struct {
+		name, filter string
+		changed      []string
+		truncated    bool
+		want         bool
+	}{
+		{"one file matches", "paths: ['api/**']", []string{"docs/a.md", "api/x/y.go"}, false, true},
+		{"no file matches", "paths: ['api/**']", []string{"docs/a.md"}, false, false},
+		{"negated file does not count", "paths: ['api/**', '!api/docs/**']", []string{"api/docs/a.md"}, false, false},
+		{"another file beside a negated one", "paths: ['api/**', '!api/docs/**']", []string{"api/docs/a.md", "api/a.go"}, false, true},
+		{"star stops at a slash", "paths: ['*.go']", []string{"api/a.go"}, false, false},
+		{"leading double star covers the root", "paths: ['**/*.md']", []string{"README.md"}, false, true},
+		{"leading double star covers a subdirectory", "paths: ['**/*.md']", []string{"a/b/c.md"}, false, true},
+		{"inner double star covers no directory", "paths: ['a/**/b.go']", []string{"a/b.go"}, false, true},
+		{"double star keeps the directory boundary", "paths: ['**/b.go']", []string{"xb.go"}, false, false},
+		{"non-ASCII pattern", "paths: ['docs/é*.md']", []string{"docs/été.md"}, false, true},
+		{"newline in a file name", "paths: ['api/**']", []string{"api/a\nb.go"}, false, true},
+		{"every file ignored", "paths-ignore: ['docs/**', '*.md']", []string{"docs/a", "README.md"}, false, false},
+		{"one file not ignored", "paths-ignore: ['docs/**']", []string{"docs/a", "main.go"}, false, true},
+		{"negated ignore", "paths-ignore: ['docs/**', '!docs/api.md']", []string{"docs/api.md"}, false, true},
+		{"nothing known to have changed", "paths: ['api/**']", nil, false, true},
+		{"truncated", "paths: ['api/**']", []string{"docs/a.md"}, true, true},
+	}
+	events := map[string]Event{
+		"push":         {Name: "push", Ref: "refs/heads/main"},
+		"pull_request": {Name: "pull_request", Action: "opened"},
+	}
+	for _, tt := range tests {
+		for name, ev := range events {
+			t.Run(name+" "+tt.name, func(t *testing.T) {
+				ev.ChangedPaths, ev.PathsTruncated = tt.changed, tt.truncated
+				tr := triggersFor(t, "on:\n  "+name+":\n    "+tt.filter+"\n")
+				if got := tr.Matches(ev); got != tt.want {
+					t.Errorf("got %v, want %v", got, tt.want)
+				}
+				if !tr.HasPathFilter(ev) {
+					t.Error("HasPathFilter is false")
+				}
+			})
+		}
+	}
+}
+
+func TestPathFiltersCombineWithRefFilters(t *testing.T) {
+	tr := triggersFor(t, "on:\n  push:\n    branches: [main]\n    tags: ['v*']\n    paths: ['api/**']\n")
+	docs := []string{"docs/a.md"}
+	if tr.Matches(Event{Name: "push", Ref: "refs/heads/main", ChangedPaths: docs}) {
+		t.Error("a matching branch with no matching path runs")
+	}
+	if tr.Matches(Event{Name: "push", Ref: "refs/heads/dev", ChangedPaths: []string{"api/a.go"}}) {
+		t.Error("a matching path on another branch runs")
+	}
+	if !tr.Matches(Event{Name: "push", Ref: "refs/tags/v1", ChangedPaths: docs}) {
+		t.Error("a tag must ignore path filters")
+	}
+}
+
+func TestPathFilterTooExpensiveToMatchRuns(t *testing.T) {
+	f := PathFilter{Paths: []string{strings.Repeat("**a", 100_000)}}
+	if !f.matchesPaths(Event{ChangedPaths: slices.Repeat([]string{strings.Repeat("a/", 500) + "b"}, 3000)}) {
+		t.Error("the filter was applied")
+	}
+}
+
+func TestRepeatedEventInAListStillParses(t *testing.T) {
+	if tr := triggersFor(t, "on: [push, push]\n"); !tr.Matches(Event{Name: "push", Ref: "refs/heads/main"}) {
+		t.Error("push does not match")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -909,5 +910,32 @@ func TestLoop_SweepsAtStartAndOnTheInterval(t *testing.T) {
 	}
 	if n < 3 {
 		t.Errorf("container listings = %d, want the start-up sweep and at least two ticks", n)
+	}
+}
+
+func TestExecute_BooleanInputIsABooleanInIfAndAStringInAStep(t *testing.T) {
+	stubDocker(t)
+	api := &fakeAPI{}
+	spec := jobSpec(runnerapi.StepSpec{Run: "publish", If: "inputs.publish"}, runnerapi.StepSpec{Run: "echo publish=${{ inputs.publish }} n=${{ inputs.n }}"})
+	// Through JSON, as the runner receives it.
+	if err := json.Unmarshal([]byte(`{"inputs": {"publish": false, "n": 3}}`), spec); err != nil {
+		t.Fatal(err)
+	}
+
+	newExecutor(api).Execute(context.Background(), spec)
+
+	if api.result != "success" || !slices.Contains(api.steps, "0:skipped") || !slices.Contains(api.steps, "1:success") {
+		t.Fatalf("result = %q %q, steps = %v; want step 0 skipped and step 1 run", api.result, api.message, api.steps)
+	}
+	files, err := filepath.Glob(filepath.Join(os.Getenv("STUB_DIR"), "files", "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var scripts strings.Builder
+	for _, f := range files {
+		scripts.WriteString(stubFile(t, filepath.Base(f)))
+	}
+	if !strings.Contains(scripts.String(), "echo publish=false n=3") {
+		t.Errorf("step script = %q", scripts.String())
 	}
 }

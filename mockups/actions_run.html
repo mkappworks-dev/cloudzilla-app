@@ -23,6 +23,7 @@
       <button type="button" data-mock-state="running" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Running (live)</button>
       <button type="button" data-mock-state="failed" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Failed step</button>
       <button type="button" data-mock-state="success" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Succeeded</button>
+      <button type="button" data-mock-state="manual" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Manual run with inputs</button>
       <button type="button" data-mock-state="cancelled" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Cancelled</button>
       <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
       <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork PR: approval</button>
@@ -53,7 +54,7 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
             Cancel run
           </button>
-          <div class="inline-flex" data-when="failed success cancelled yaml-error runner-lost no-log truncated">
+          <div class="inline-flex" data-when="failed success cancelled yaml-error runner-lost no-log truncated manual">
             <button type="button" data-rerun="all" data-f="rerun-main" class="inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path></svg>
               <span data-f="rerun-label">Re-run all jobs</span>
@@ -95,6 +96,27 @@
             <dt class="text-[12px] leading-6 font-medium text-foreground mb-1">Attempt</dt>
             <dd data-f="attempt">1</dd>
           </div>
+          <div data-when="manual" class="px-3 pt-2 pb-3">
+            <dt class="text-[12px] leading-6 font-medium text-foreground mb-1">Inputs</dt>
+            <dd class="flex flex-col gap-1.5">
+              <div>
+                <span class="block font-mono text-[12px] text-muted-foreground break-all">dry_run</span>
+                <span class="block max-h-40 overflow-y-auto font-mono whitespace-pre-wrap break-all">false</span>
+              </div>
+              <div>
+                <span class="block font-mono text-[12px] text-muted-foreground break-all">notes</span>
+                <span class="text-muted-foreground">No value</span>
+              </div>
+              <div>
+                <span class="block font-mono text-[12px] text-muted-foreground break-all">target</span>
+                <span class="block max-h-40 overflow-y-auto font-mono whitespace-pre-wrap break-all">production</span>
+              </div>
+              <div>
+                <span class="block font-mono text-[12px] text-muted-foreground break-all">version</span>
+                <span class="block max-h-40 overflow-y-auto font-mono whitespace-pre-wrap break-all">v0.4.2</span>
+              </div>
+            </dd>
+          </div>
           <div class="px-3 pt-2 pb-3">
             <dt class="text-[12px] leading-6 font-medium text-foreground mb-1">Reported as</dt>
             <dd>Commit status <span class="font-mono break-all" data-f="context">ci/test</span> on <a href="#" class="font-mono hover:underline" data-f="sha2">0cfa3e4</a></dd>
@@ -125,7 +147,7 @@
           <div class="text-sm [&_p]:leading-relaxed opacity-90"><p>Running jobs were stopped and their logs so far are kept. Jobs that hadn't started are skipped.</p></div>
         </div>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
+        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated manual" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
           <header class="px-4 py-3 border-b border-border bg-muted/30 flex items-center gap-2">
             <h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
           </header>
@@ -134,9 +156,9 @@
           </div>
         </section>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title"></section>
+        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated manual" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title"></section>
 
-        <section data-when="failed success no-log truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
+        <section data-when="failed success no-log truncated manual" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
           <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
             <h2 id="artifacts-heading" class="text-[13px] font-medium">Artifacts</h2>
             <span class="text-[12px] text-muted-foreground">expire 30 days after the run</span>
@@ -234,6 +256,7 @@
     running: { crumb: '#146', title: 'feat(ci): cache Go modules between runs', trigger: 'Push by malith', branch: 'main', sha: '7d1e0a2', timing: 'running for <span data-elapsed class="font-mono">1m 12s</span>', run: 'running', label: 'Running' },
     failed: { crumb: '#145', title: 'fix: retry webhook deliveries with backoff', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#349</a> by daisy', branch: 'daisy/webhook-retry', sha: '0cfa3e4', timing: '3m 02s · finished 3 hours ago', run: 'failure', label: 'Failed' },
     success: { crumb: '#144', title: 'Add OAuth scopes to access tokens', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#341</a> by daisy', branch: 'daisy/oauth-scopes', sha: '9c8e2a4', timing: '2m 14s · finished 5 hours ago', run: 'success', label: 'Succeeded' },
+    manual: { wf: 'Release', crumb: '#13', title: 'chore: release v0.4.2', trigger: 'Manual run by malith', branch: 'main', sha: '51d07be', timing: '2m 14s · finished 10 minutes ago', run: 'success', label: 'Succeeded' },
     cancelled: { crumb: '#143', title: 'wip: try the arm64 runner image', trigger: 'Push by daisy', branch: 'daisy/arm64', sha: 'b7f20d1', timing: '48s · cancelled 2 days ago', run: 'cancelled', label: 'Cancelled' },
     waiting: { wf: 'CI', crumb: '#148', title: 'docs: fix a typo in the runner guide', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#355</a> by sam <span class="font-mono">(fork sam/cloudzilla)</span>', branch: 'sam:fix-typo', sha: '3fa91c2', timing: 'waiting for approval since 12 minutes ago', run: 'waiting', label: 'Waiting for approval', runner: 'Not assigned' },
     'no-runner': { wf: 'GPU tests', crumb: '#149', title: 'feat(ml): batch the embedding job', trigger: 'Push by malith', branch: 'main', sha: 'c20a77d', timing: 'started 2 hours ago', run: 'running', label: 'Running', runner: 'docker · runner-01 (lint, vet, migrations)' },
@@ -251,6 +274,7 @@
     running: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['running', '54s'], integration: ['running', '40s'], build: ['queued'] },
     failed: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '2m 41s'], integration: ['success', '1m 10s'], build: ['skipped'] },
     success: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '1m 22s'], integration: ['success', '1m 04s'], build: ['success', '34s'] },
+    manual: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '1m 22s'], integration: ['success', '1m 04s'], build: ['success', '34s'] },
     cancelled: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['cancelled', '18s'], 'integration-with-a-rather-long-job-name-for-truncation': ['cancelled', '16s'], build: ['skipped'] },
     waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], integration: ['waiting'], build: ['waiting'] },
     'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], integration: ['success', '1m 10s'], build: ['queued'] },
@@ -439,7 +463,7 @@
   }
 
   function renderArtifacts() {
-    var list = state === 'success'
+    var list = (state === 'success' || state === 'manual')
       ? [['cloudzilla-linux-amd64.tar.gz', '18.4 MB', '9f2c41ab'], ['cloudzilla-darwin-arm64.tar.gz', '17.9 MB', '51be07d3'], ['coverage.out', '412 KB', 'c3a8e290']]
       : state === 'truncated' ? [['soak-report.json', '2.1 MB', '7d04f6e1']] : [['coverage.out', '398 KB', 'a1b7d052']];
     var expiry = state === 'failed' ? 'Dec 10, 2026' : 'Dec 13, 2026';
@@ -568,7 +592,7 @@
       job = s === 'queued' || s === 'waiting' ? 'lint' : 'test';
       renderGraph(); renderContext(); renderJob();
     }
-    if (s === 'failed' || s === 'success' || s === 'no-log' || s === 'truncated') renderArtifacts();
+    if (s === 'failed' || s === 'success' || s === 'manual' || s === 'no-log' || s === 'truncated') renderArtifacts();
     if (s === 'running') startLive();
   }
 

@@ -245,7 +245,7 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		JobID: job.ID, RunID: run.ID, RunNumber: run.Number, Name: job.Name,
 		Repository: repo.OwnerName + "/" + repo.Name, CloneURL: s.baseURL + "/" + src.OwnerName + "/" + src.Name + ".git",
 		SHA: run.SHA, Ref: run.Ref, RunsOn: job.RunsOn, Container: job.Container, TimeoutMinutes: job.TimeoutMins,
-		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Token: token,
+		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Token: token,
 	}
 	if s.secrets != nil && !run.NoSecrets {
 		if spec.Secrets, err = s.secrets.Values(ctx, run.RepoID); err != nil {

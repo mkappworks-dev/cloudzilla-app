@@ -6,10 +6,14 @@ import (
 	"path"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-type DispatchWorkflow struct{ Path, Name string }
+type DispatchWorkflow struct {
+	Path, Name string
+	Inputs     []workflow.Input
+}
 
 // page is 1-based; the bool reports whether another follows.
 func (s *WorkflowRunService) ListRunsPage(ctx context.Context, repoID int64, f model.RunFilter, page, size int) ([]model.WorkflowRun, bool, error) {
@@ -59,9 +63,35 @@ func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *mo
 		if name == "" {
 			name = strings.TrimSuffix(path.Base(f.Path), path.Ext(f.Path))
 		}
-		out = append(out, DispatchWorkflow{Path: f.Path, Name: name})
+		out = append(out, DispatchWorkflow{Path: f.Path, Name: name, Inputs: wf.On.DispatchInputs})
 	}
 	return out
+}
+
+// A file that does not parse has no inputs and no error: dispatching it creates the Run that shows what is wrong.
+func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Repository, workflowPath, ref string) ([]workflow.Input, error) {
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, ref)
+	if err != nil {
+		return nil, err
+	}
+	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		if f.Path != workflowPath {
+			continue
+		}
+		wf, perr := s.parseWorkflow(f.Path, f.Content, f.Err)
+		switch {
+		case perr != "":
+			return nil, nil
+		case !wf.On.Dispatch:
+			return nil, ErrWorkflowNoDispatch
+		}
+		return wf.On.DispatchInputs, nil
+	}
+	return nil, ErrWorkflowNotFound
 }
 
 func (s *WorkflowRunService) HasWorkflowFiles(ctx context.Context, repo *model.Repository) bool {

@@ -1,9 +1,15 @@
 package workflow
 
 import (
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+)
+
+const (
+	maxMatrixAxes  = 20
+	maxMatrixPairs = 1000
 )
 
 type pair struct{ k, v string }
@@ -54,6 +60,18 @@ func (d *decoder) matrix(n *yaml.Node) *matrixSpec {
 				m.values[k.Value] = append(m.values[k.Value], d.matrixScalar(c))
 			}
 		}
+	}
+	if len(m.axes) > maxMatrixAxes {
+		d.errAt(n, "matrix is over the limit of %d axes", maxMatrixAxes)
+		return nil
+	}
+	pairs := 0
+	for _, e := range slices.Concat(m.include, m.exclude) {
+		pairs += len(e) + 1
+	}
+	if pairs > maxMatrixPairs {
+		d.errAt(n, "matrix is over the limit of %d include and exclude entries and their keys", maxMatrixPairs)
+		return nil
 	}
 	return m
 }
@@ -106,7 +124,8 @@ func subset(entry, vals []pair) bool {
 	return true
 }
 
-func (m *matrixSpec) combos(maxCombos int) ([]combo, bool) {
+// Past maxJobs the result is only good for reporting that.
+func (m *matrixSpec) combos(maxCombos, maxJobs int) ([]combo, bool) {
 	total := 1
 	for _, a := range m.axes {
 		total *= len(m.values[a])
@@ -139,6 +158,9 @@ func (m *matrixSpec) combos(maxCombos int) ([]combo, bool) {
 	}
 	out = kept
 	base := len(out)
+	if base > maxJobs {
+		return out, true
+	}
 	for _, inc := range m.include {
 		matched := false
 		for i := 0; i < base && len(m.axes) > 0; i++ {
@@ -203,7 +225,7 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 			steps += len(r.job.Steps)
 			continue
 		}
-		cs, ok := r.matrix.combos(d.lim.MaxJobs*20 + 1000)
+		cs, ok := r.matrix.combos(d.lim.MaxJobs*20+1000, d.lim.MaxJobs)
 		if !ok {
 			d.errAt(r.key, "job limit exceeded: matrix of job %q is far over the limit of %d jobs per run", r.id, d.lim.MaxJobs)
 			return nil
@@ -211,6 +233,10 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 		if len(cs) == 0 {
 			d.errAt(r.key, "job %q: matrix has no combinations left after exclude", r.id)
 			continue
+		}
+		if total := len(out) + len(cs); total > d.lim.MaxJobs {
+			d.errAt(r.key, "job limit exceeded: %d jobs after matrix expansion (job %q), the limit is %d per run", total, r.id, d.lim.MaxJobs)
+			return nil
 		}
 		for _, c := range cs {
 			j := r.job
@@ -228,10 +254,6 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 			}
 			out = append(out, jobPtr(j))
 			steps += len(j.Steps)
-		}
-		if len(out) > d.lim.MaxJobs {
-			d.errAt(r.key, "job limit exceeded: %d jobs after matrix expansion (job %q), the limit is %d per run", len(out), r.id, d.lim.MaxJobs)
-			return nil
 		}
 	}
 	if len(out) > d.lim.MaxJobs {

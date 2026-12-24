@@ -31,6 +31,7 @@ type Stores struct {
 	ReleaseAsset       *ReleaseAssetStore
 	CommitStatus       *CommitStatusStore
 	WorkflowRun        *WorkflowRunStore
+	WorkflowSchedule   *WorkflowScheduleStore
 	CIRunner           *CIRunnerStore
 	CISecret           *CISecretStore
 	Package            *PackageStore
@@ -115,6 +116,7 @@ func New(database *sql.DB) *Stores {
 		ReleaseAsset:       NewReleaseAssetStore(database),
 		CommitStatus:       NewCommitStatusStore(database),
 		WorkflowRun:        NewWorkflowRunStore(database),
+		WorkflowSchedule:   NewWorkflowScheduleStore(database),
 		CIRunner:           NewCIRunnerStore(database),
 		CISecret:           NewCISecretStore(database),
 		Package:            NewPackageStore(database),

@@ -70,7 +70,7 @@ func (s *seeder) seedActions() error {
 	plan = append(plan, planned{"main", model.CIStatusCancelled}, planned{"main", model.CIStatusSuccess})
 
 	for _, p := range plan {
-		run, err := s.svcs.WorkflowRun.Dispatch(s.ctx, r.Repository, admin.ID, ciWorkflowPath, p.ref)
+		run, err := s.svcs.WorkflowRun.Dispatch(s.ctx, r.Repository, admin.ID, ciWorkflowPath, p.ref, nil)
 		if err != nil {
 			return fmt.Errorf("dispatch on %s: %w", p.ref, err)
 		}

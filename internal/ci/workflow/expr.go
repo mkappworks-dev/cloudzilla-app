@@ -11,6 +11,8 @@ type Context struct {
 	GitHub map[string]string
 	Env    map[string]string
 	Matrix map[string]string
+	// Values are strings, bools, float64s or nil; empty unless workflow_dispatch started the Run.
+	Inputs map[string]any
 	// Nil on the server, where secrets.* cannot be expanded; the runner sets it, empty for a fork Run.
 	Secrets map[string]string
 	// Job id to result: success, failure, cancelled or skipped.
@@ -281,10 +283,13 @@ func validateRef(path []string) error {
 	root := path[0]
 	switch root {
 	case "github":
+		if len(path) > 2 && path[1] == "event" && path[2] == "inputs" {
+			return fmt.Errorf("unknown context %q: use inputs.<name>", strings.Join(path, "."))
+		}
 		if len(path) != 2 || !githubProps[path[1]] {
 			return fmt.Errorf("unknown context %q", strings.Join(path, "."))
 		}
-	case "env", "secrets", "matrix":
+	case "env", "secrets", "matrix", "inputs":
 		if len(path) != 2 {
 			return fmt.Errorf("unknown context %q", strings.Join(path, "."))
 		}
@@ -362,6 +367,8 @@ func evalRef(path []string, ctx Context) (any, error) {
 		return ctx.Env[path[1]], nil
 	case "matrix":
 		return ctx.Matrix[path[1]], nil
+	case "inputs":
+		return ctx.Inputs[path[1]], nil
 	case "needs":
 		return ctx.Needs[path[1]], nil
 	}
