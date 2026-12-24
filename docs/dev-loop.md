@@ -54,11 +54,17 @@ layout by `@devReload()` — defined as `templ.NopComponent` without the tag. Bo
 map, which answers exact paths ahead of every middleware, which is why neither `middleware/setup.go` nor CSRF needs a
 dev-only exception.
 
-The page refreshes when the stream **reconnects reporting a different instance id**. That is what makes the timing exact
+The page refreshes when the stream **connects reporting a different version** from the one stamped into the `reload.js`
+it loaded. A version is the server's instance id plus a count of asset reloads. That is what makes the timing exact
 rather than best-effort: the reconnect is only possible once the new server is listening, so a refresh cannot arrive
-early, and reconnecting to the same instance does nothing, so a refresh cannot loop. Asset edits are pushed as an
-explicit `reload` event by an fsnotify watcher on `cmd/server/frontend`, debounced 100ms because one Tailwind build
+early, and the refreshed page is stamped with the current version, so a refresh cannot loop. Asset edits are pushed as
+an explicit `reload` event by an fsnotify watcher on `cmd/server/frontend`, debounced 100ms because one Tailwind build
 emits several events.
+
+Only a visible page holds a stream. Browsers allow six HTTP/1.1 connections per origin across all tabs, so with a stream
+in every open tab the seventh could not load. A hidden tab closes its stream and does not refresh; when shown it
+reconnects, and the version tells it whether it missed an edit or a restart. Seven windows visible at once would still
+hit the limit.
 
 `Hub.Close` runs on SIGINT. Without it the stream is a long-lived in-flight request that `http.Server.Shutdown` waits
 for, which cost 2.45s of every restart until an open tab's stream was closed; the restart window is 0.48s with it.

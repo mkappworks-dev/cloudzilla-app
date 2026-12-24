@@ -101,7 +101,8 @@ Two dev-only pieces make that work, both behind the `dev` build tag and absent f
 - `internal/devreload` serves an event stream at `/_dev/reload` and injects a small client into the layout. The page
   refreshes when the stream **reconnects and reports a different server instance** — so a refresh cannot arrive before
   the new server is listening, and cannot loop, since reconnecting to the same instance does nothing. Asset edits are
-  pushed down the same stream by a watcher on `cmd/server/frontend`.
+  pushed down the same stream by a watcher on `cmd/server/frontend`. A hidden tab holds no stream and catches up when
+  you return to it.
 
 **A compile error leaves the last good server running** and prints the error with its file and line. Fix it and the next
 build restarts the server. (That is `stop_on_error = false` in `.air.toml`; with air's default the site goes down on a
