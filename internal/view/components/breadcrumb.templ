@@ -37,3 +37,21 @@ templ breadcrumbCrumb(c BreadcrumbCrumb) {
 		<span class="px-2 h-7 inline-flex items-center text-muted-foreground">{ c.Label }</span>
 	}
 }
+
+type PathCrumb struct{ Name, URL string }
+
+// Draws a code page's path as its h1. sm:mx-1 widens the toolbar's 8px gap to 12px without moving the branch picker.
+templ CodePath(crumbs []PathCrumb) {
+	<h1 class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm font-normal max-sm:order-first max-sm:basis-full sm:mx-1">
+		for i, c := range crumbs {
+			if i > 0 {
+				<span class="text-muted-foreground" aria-hidden="true">/</span>
+			}
+			if i == len(crumbs)-1 {
+				<span aria-current="page" class="font-semibold wrap-anywhere">{ c.Name }</span>
+			} else {
+				<a href={ templ.SafeURL(c.URL) } class="text-muted-foreground wrap-anywhere hover:text-foreground hover:underline">{ c.Name }</a>
+			}
+		}
+	</h1>
+}

@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -124,5 +125,30 @@ func TestRepo_HeaderAndActions(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestCodePages_ShareOnePath(t *testing.T) {
+	crumbs := []service.BreadcrumbPart{{Name: "acme", URL: "/acme"}, {Name: "widgets", URL: "/acme/widgets"}, {Name: "cmd", URL: "/acme/widgets/tree/main/cmd"}}
+	h1 := func(page templ.Component) string {
+		out := render(t, page)
+		from, to := strings.Index(out, "<h1"), strings.Index(out, "</h1>")
+		if from < 0 || to < 0 {
+			t.Fatal("no h1")
+		}
+		return out[from:to]
+	}
+	base := viewerPage("daisy")
+	tree := h1(pages.Tree(view.TreeData{BasePage: base, Owner: "acme", RepoName: "widgets", Ref: "main", Path: "cmd", Breadcrumbs: crumbs}))
+	blob := h1(pages.Blob(view.BlobData{BasePage: base, Owner: "acme", RepoName: "widgets", Ref: "main", Path: "cmd", Breadcrumbs: crumbs}))
+	blame := h1(pages.Blame(view.BlameData{BasePage: base, Owner: "acme", RepoName: "widgets", Ref: "main", Path: "cmd", Breadcrumbs: crumbs}))
+	if tree != blob || tree != blame {
+		t.Errorf("paths differ:\ntree  %s\nblob  %s\nblame %s", tree, blob, blame)
+	}
+	if strings.Contains(tree, `href="/acme"`) || !strings.Contains(tree, `href="/acme/widgets"`) {
+		t.Errorf("path should start at the repository: %s", tree)
+	}
+	if !strings.Contains(tree, `<span aria-current="page"`) {
+		t.Errorf("last part should be the current item: %s", tree)
 	}
 }
