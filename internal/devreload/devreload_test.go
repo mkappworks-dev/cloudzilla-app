@@ -2,10 +2,12 @@ package devreload_test
 
 import (
 	"bufio"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -92,20 +94,56 @@ func serve(t *testing.T, hub *devreload.Hub) *httptest.Server {
 	return srv
 }
 
-func TestEvents_HelloCarriesTheInstanceID(t *testing.T) {
+func scriptVersion(t *testing.T, srv *httptest.Server) string {
+	t.Helper()
+	resp, err := http.Get(srv.URL + "/_dev/reload.js")
+	if err != nil {
+		t.Fatalf("GET script: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read script: %v", err)
+	}
+	m := regexp.MustCompile(`var loaded = "([^"]+)";`).FindSubmatch(body)
+	if m == nil {
+		t.Fatalf("script carries no version:\n%s", body)
+	}
+	return string(m[1])
+}
+
+func helloVersion(t *testing.T, srv *httptest.Server) string {
+	t.Helper()
+	return subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 2*time.Second)
+}
+
+func TestEvents_HelloMatchesTheScriptUntilSomethingChanges(t *testing.T) {
 	srv := serve(t, devreload.New("instance-abc"))
-	s := subscribe(t, srv.URL+"/_dev/reload")
-	if got := s.await(t, "hello", 2*time.Second); got != "instance-abc" {
-		t.Errorf("hello data = %q, want %q", got, "instance-abc")
+	loaded := scriptVersion(t, srv)
+	for range 2 {
+		if got := helloVersion(t, srv); got != loaded {
+			t.Errorf("hello = %q, want the script's %q", got, loaded)
+		}
 	}
 }
 
-func TestEvents_SameServerReportsTheSameIDOnReconnect(t *testing.T) {
-	srv := serve(t, devreload.New("instance-abc"))
-	first := subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 2*time.Second)
-	second := subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 2*time.Second)
-	if first != second {
-		t.Errorf("ids %q then %q, want them equal", first, second)
+func TestEvents_HelloReportsAReloadMissedWithoutAStream(t *testing.T) {
+	hub := devreload.New("instance-abc")
+	srv := serve(t, hub)
+	loaded := scriptVersion(t, srv)
+
+	hub.Reload()
+
+	s := subscribe(t, srv.URL+"/_dev/reload")
+	missed := s.await(t, "hello", 2*time.Second)
+	if missed == loaded {
+		t.Errorf("hello = %q after a reload, want it changed", missed)
+	}
+	if extra := s.quiet(t, "reload", 200*time.Millisecond); extra != 0 {
+		t.Errorf("got %d reload events for a change hello already reported", extra)
+	}
+	if reloaded := scriptVersion(t, srv); reloaded != missed {
+		t.Errorf("reloaded script = %q, want hello's %q so the page settles", reloaded, missed)
 	}
 }
 

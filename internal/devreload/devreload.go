@@ -27,8 +27,9 @@ type Hub struct {
 	closeOnce  sync.Once
 	debounce   time.Duration
 
-	mu   sync.Mutex
-	subs map[chan struct{}]struct{}
+	mu      sync.Mutex
+	subs    map[chan struct{}]struct{}
+	reloads int
 }
 
 func New(instanceID string) *Hub {
@@ -46,8 +47,6 @@ func (h *Hub) Close() {
 	h.closeOnce.Do(func() { close(h.closed) })
 }
 
-// The hello event carries this server's instance id: the client reloads when the id it sees differs from the last one,
-// so a restart refreshes the page exactly once and a refresh cannot arrive before the server that served it.
 func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -60,7 +59,7 @@ func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	head.Set("Cache-Control", "no-store")
 	head.Set("Connection", "keep-alive")
 
-	ch := h.subscribe()
+	ch, version := h.subscribe()
 	defer h.unsubscribe(ch)
 
 	send := func(format string, args ...any) bool {
@@ -72,7 +71,7 @@ func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !send("retry: %d\n\nevent: hello\ndata: %s\n\n",
-		retryAfter.Milliseconds(), h.instanceID) {
+		retryAfter.Milliseconds(), version) {
 		return
 	}
 
@@ -100,6 +99,7 @@ func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 func (h *Hub) Reload() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.reloads++
 	for ch := range h.subs {
 		// Each subscriber holds one slot, so a tab that has stopped reading neither blocks this loop nor queues a
 		// refresh per event.
@@ -169,12 +169,16 @@ func (h *Hub) Watch(stop <-chan struct{}, dir string) error {
 	}
 }
 
-func (h *Hub) subscribe() chan struct{} {
+func (h *Hub) subscribe() (chan struct{}, string) {
 	ch := make(chan struct{}, 1)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.subs[ch] = struct{}{}
-	return ch
+	return ch, h.versionLocked()
+}
+
+func (h *Hub) versionLocked() string {
+	return fmt.Sprintf("%s.%d", h.instanceID, h.reloads)
 }
 
 func (h *Hub) unsubscribe(ch chan struct{}) {
@@ -184,29 +188,36 @@ func (h *Hub) unsubscribe(ch chan struct{}) {
 }
 
 func (h *Hub) Script(w http.ResponseWriter, _ *http.Request) {
+	h.mu.Lock()
+	version := h.versionLocked()
+	h.mu.Unlock()
 	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write([]byte(clientJS))
+	_, _ = fmt.Fprintf(w, clientJS, version)
 }
 
 const clientJS = `(function () {
-	var KEY = 'cz-dev-instance';
-	var source = new EventSource('/_dev/reload');
-	source.addEventListener('hello', function (event) {
-		var previous = null;
-		try {
-			previous = sessionStorage.getItem(KEY);
-			sessionStorage.setItem(KEY, event.data);
-		} catch (e) {
-			return;
-		}
-		if (previous && previous !== event.data) {
+	var loaded = %q;
+	var source = null;
+	function disconnect() {
+		if (source) source.close();
+		source = null;
+	}
+	function sync() {
+		if (document.hidden) return disconnect();
+		if (source) return;
+		source = new EventSource('/_dev/reload');
+		source.addEventListener('hello', function (event) {
+			if (event.data !== loaded) location.reload();
+		});
+		source.addEventListener('reload', function () {
 			location.reload();
-		}
-	});
-	source.addEventListener('reload', function () {
-		location.reload();
-	});
+		});
+	}
+	document.addEventListener('visibilitychange', sync);
+	window.addEventListener('pagehide', disconnect);
+	window.addEventListener('pageshow', sync);
+	sync();
 })();
 `
 
