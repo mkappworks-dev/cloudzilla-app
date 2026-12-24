@@ -390,3 +390,11 @@ func TestActionsRun_SucceededJobHasNoJumpButKeepsExpandAndCollapse(t *testing.T)
 	mustNotContain(t, page, "Jump to failure", "data-failure-line")
 	mustContain(t, page, "Expand all", "Collapse all")
 }
+
+func TestActionsList_FinishedRunShowsWhenItStarted(t *testing.T) {
+	e := newActionsEnv(t)
+	testutil.Exec(t, e.db, `UPDATE workflow_runs SET status = 'success', created_at = '2020-01-01', started_at = '2020-02-02', finished_at = '2020-03-03' WHERE repo_id = $1`, e.r.id)
+	page := e.get(t, e.base(), e.reader.token, http.StatusOK)
+	mustContain(t, page, `<span class="sr-only">Started </span>`, "Feb 2, 2020")
+	mustNotContain(t, page, "Mar 3, 2020")
+}

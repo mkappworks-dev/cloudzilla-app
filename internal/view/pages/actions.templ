@@ -13,7 +13,8 @@ import (
 
 const (
 	actionsBtnPrimary = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
-	actionsBranchPill = "font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs"
+	actionsBranchPill = "relative z-10 min-w-0 truncate font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs"
+	actionsColumns    = "lg:grid lg:grid-cols-[minmax(0,1fr)_190px_80px_130px] lg:items-center lg:gap-x-4"
 )
 
 func selectedIf(on bool) templ.Attributes {
@@ -140,6 +141,12 @@ templ actionsRuns(data view.ActionsData) {
 	}
 	if len(data.Rows) > 0 {
 		<section class="rounded-md border border-border bg-card overflow-hidden" aria-label="Workflow runs">
+			@components.ColumnHead(actionsColumns, nil) {
+				<span>Run</span>
+				<span>Branch</span>
+				<span class="text-right">Duration</span>
+				<span class="text-right">Started</span>
+			}
 			<ol class="divide-y divide-border">
 				for _, row := range data.Rows {
 					@actionsRunRow(row)
@@ -190,65 +197,70 @@ func filterSummary(d view.ActionsData) string {
 }
 
 templ actionsRunRow(row view.RunRow) {
-	<li class="relative px-4 py-3 flex items-start gap-3 hover:bg-accent">
-		<span class="mt-[3px]">
-			@components.RunStatusIcon(row.Status)
-		</span>
-		<div class="min-w-0 flex-1">
-			<div class="flex flex-wrap items-center gap-2">
-				<a href={ templ.SafeURL(row.URL) } class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">{ row.Title }</a>
-				@components.RunStatusWord(row.Status)
-				if row.Badge != "" {
-					if row.BadgeWarning {
-						@components.Badge(components.BadgeWarning) {
-							{ row.Badge }
-						}
-					} else {
-						@components.Badge(components.BadgeDestructive) {
-							{ row.Badge }
+	@components.ColumnRow(actionsColumns, 0, "", components.BulkRowState{}) {
+		<div class="flex min-w-0 items-start gap-3">
+			<span class="mt-[3px]">
+				@components.RunStatusIcon(row.Status)
+			</span>
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ templ.SafeURL(row.URL) } class={ components.RowTitleLink }>{ row.Title }</a>
+					@components.RunStatusWord(row.Status)
+					if row.Badge != "" {
+						if row.BadgeWarning {
+							@components.Badge(components.BadgeWarning) {
+								{ row.Badge }
+							}
+						} else {
+							@components.Badge(components.BadgeDestructive) {
+								{ row.Badge }
+							}
 						}
 					}
-				}
-				if row.Note != "" {
-					<span class="text-[12px] text-warning">{ row.Note }</span>
-				}
+					if row.Note != "" {
+						<span class="text-[12px] text-warning">{ row.Note }</span>
+					}
+				</div>
+				<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">
+					<span class="font-medium text-foreground">{ row.WorkflowName }</span>
+					<span class="font-mono">#{ strconv.Itoa(row.Number) }</span>
+					<span class="opacity-50" aria-hidden="true">·</span>
+					if row.PullNumber > 0 {
+						<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
+					} else {
+						<span>{ row.Trigger }</span>
+					}
+					<span class="opacity-50" aria-hidden="true">·</span>
+					<a href={ templ.SafeURL(row.SHAURL) } class="relative z-10 hover:text-foreground hover:underline font-mono">{ row.SHA }</a>
+				</p>
 			</div>
-			<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">
-				<span class="font-medium text-foreground">{ row.WorkflowName }</span>
-				<span class="font-mono">#{ strconv.Itoa(row.Number) }</span>
-				<span aria-hidden="true">·</span>
-				if row.PullNumber > 0 {
-					<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
-				} else {
-					<span>{ row.Trigger }</span>
-				}
-				<span aria-hidden="true">·</span>
-				<span class={ actionsBranchPill }>{ row.Ref }</span>
-				<a href={ templ.SafeURL(row.SHAURL) } class="relative z-10 hover:text-foreground hover:underline font-mono">{ row.SHA }</a>
-				<span aria-hidden="true" class="sm:hidden">·</span>
-				if row.Duration != "—" {
-					<span class="sm:hidden font-mono">{ row.Duration }</span>
-					<span aria-hidden="true" class="sm:hidden">·</span>
-				}
-				<span class="sm:hidden">{ row.When }</span>
-			</p>
+			if row.CanApprove {
+				<form method="post" action={ templ.SafeURL(row.URL + "/approve") } class="relative z-10 shrink-0 self-center">
+					@components.CSRFField()
+					<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve</button>
+				</form>
+			}
 		</div>
-		if row.CanApprove {
-			<form method="post" action={ templ.SafeURL(row.URL + "/approve") } class="relative z-10 shrink-0 self-center">
-				@components.CSRFField()
-				<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve</button>
-			</form>
-		}
-		<div class="hidden sm:flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-muted-foreground">
-			<span class="inline-flex items-center gap-1 font-mono">
-				if row.Duration != "—" {
-					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
-				}
-				{ row.Duration }
+		@components.RowFacts() {
+			<span class="flex min-w-0">
+				<a href={ templ.SafeURL(row.URL) } tabindex="-1" class={ actionsBranchPill } title={ row.Ref }><span class="sr-only">Branch </span>{ row.Ref }</a>
 			</span>
-			<span>{ row.When }</span>
-		</div>
-	</li>
+			if row.Duration == "—" {
+				<span class="max-lg:hidden text-right text-[12px] text-muted-foreground" aria-hidden="true">–</span>
+			} else {
+				<span class="inline-flex items-center gap-1 font-mono text-[12px] text-muted-foreground lg:justify-end">
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
+					<span class="sr-only">Duration </span>
+					{ row.Duration }
+				</span>
+			}
+			if row.Started.IsZero() {
+				<span class="text-[12px] text-muted-foreground lg:text-right">{ row.When }</span>
+			} else {
+				@components.RowDate(templ.SafeURL(row.URL), "sr-only", "Started", row.Started)
+			}
+		}
+	}
 }
 
 templ actionsEmpty(data view.ActionsData) {

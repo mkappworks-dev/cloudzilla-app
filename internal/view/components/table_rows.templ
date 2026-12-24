@@ -9,16 +9,62 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-const rowTitleLink = "text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+const RowTitleLink = "text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
 
 const (
 	repoColumns  = "lg:grid lg:grid-cols-[minmax(0,1fr)_110px_80px_70px_110px] lg:items-center lg:gap-x-4"
 	starColumns  = "lg:grid lg:grid-cols-[minmax(0,1fr)_110px_70px_110px_32px] lg:items-center lg:gap-x-4"
 	pullColumns  = "lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4"
 	issueColumns = "lg:grid lg:grid-cols-[minmax(0,1fr)_70px_170px_50px_100px] lg:items-center lg:gap-x-4"
+	repoIssueColumns = "lg:grid lg:grid-cols-[minmax(0,1fr)_70px_230px_50px_100px] lg:items-center lg:gap-x-4"
 )
 
 const columnHeadClass = "max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground"
+
+// Without bulk it is a plain heading row, for a list that isn't selectable or a viewer who can't write.
+templ ColumnHead(columns string, bulk *BulkSelectData) {
+	if bulk == nil {
+		<div class={ columnHeadClass, columns } aria-hidden="true">
+			{ children... }
+		</div>
+	} else {
+		@BulkSelectHead(*bulk, columns) {
+			{ children... }
+		}
+	}
+}
+
+// The title link covers the content but not the checkbox, so a tick near its edge never opens the row.
+templ ColumnRow(columns string, selectID int64, selectLabel string, bulk BulkRowState) {
+	if selectID == 0 {
+		<li class={ "group px-4 py-3", SelectableRowHover, columns }>
+			{ children... }
+		</li>
+	} else {
+		<li class={ "flex has-[:checked]:bg-ring/10", SelectableRowHover }>
+			@BulkRowCheckbox(selectID, selectLabel, bulk)
+			<div class={ "group relative min-w-0 flex-1 px-4 py-3", columns }>
+				{ children... }
+			</div>
+		</li>
+	}
+}
+
+// One grid cell per child from lg, and one wrapping line under the title below it.
+templ RowFacts() {
+	<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+		{ children... }
+	</div>
+}
+
+templ RowNumberAndAuthor(number int, author string) {
+	<span class="font-mono">#{ strconv.Itoa(number) }</span>
+	<span class="opacity-50" aria-hidden="true">·</span>
+	<span class="inline-flex items-center gap-1.5">
+		@Avatar(author, AvatarSize2XS, "")
+		{ author }
+	</span>
+}
 
 templ RepoTableHead() {
 	<div class={ columnHeadClass, repoColumns } aria-hidden="true">
@@ -67,7 +113,7 @@ templ StarTableRow(repo model.Repository, stars int, action templ.Component) {
 templ repoTableName(repo model.Repository, topics []string) {
 	<div class="min-w-0">
 		<div class="flex flex-wrap items-center gap-2">
-			<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class={ rowTitleLink }><span class="font-normal text-muted-foreground">{ repo.OwnerName }/</span>{ repo.Name }</a>
+			<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class={ RowTitleLink }><span class="font-normal text-muted-foreground">{ repo.OwnerName }/</span>{ repo.Name }</a>
 			if repo.Private {
 				@VisibilityBadge(true)
 			}
@@ -120,6 +166,33 @@ templ repoTableStars(stars int) {
 	</span>
 }
 
+type PullTableRowData struct {
+	OwnerName, RepoName string
+	// ShowRepo is off in a repository's own list, which shows the author's avatar instead.
+	ShowRepo     bool
+	Number       int
+	Title        string
+	Author       string
+	State        string
+	CIStatus     string
+	CIPassing    int
+	CITotal      int
+	CommentCount int
+	Conflicts    bool
+	Unresolved   int
+	ReviewState  string
+	LabelChips   []LabelChipData
+	Reviewers    []string
+	AtVerb       string
+	At           time.Time
+	HeadBranch   string
+	BaseBranch   string
+	Query        string
+	Stack        StackPlace
+	SelectID     int64
+	Bulk         BulkRowState
+}
+
 type PullRowStatus struct {
 	Label   string
 	Variant BadgeVariant
@@ -127,7 +200,7 @@ type PullRowStatus struct {
 
 // PullRowStatusOf names the first thing that stops the merge. It never says a pull request can merge: that depends on each
 // repository's branch rules, which a list across repositories doesn't load.
-func PullRowStatusOf(d PRListRowData) PullRowStatus {
+func PullRowStatusOf(d PullTableRowData) PullRowStatus {
 	switch {
 	case d.State == "draft":
 		return PullRowStatus{"Draft", BadgeNeutral}
@@ -150,35 +223,39 @@ func PullRowStatusOf(d PRListRowData) PullRowStatus {
 	}
 }
 
-templ AccountPullHead(when string) {
-	<div class={ columnHeadClass, pullColumns } aria-hidden="true">
+templ PullTableHead(when string, bulk *BulkSelectData) {
+	@ColumnHead(pullColumns, bulk) {
 		<span>Pull request</span>
 		<span>Status</span>
 		<span>Checks</span>
 		<span>Reviewers</span>
-		@commentIcon("ml-auto")
+		@CommentIcon("ml-auto")
 		<span class="text-right">{ when }</span>
-	</div>
+	}
 }
 
-templ AccountPullRow(d PRListRowData) {
+templ PullTableRow(d PullTableRowData) {
 	{{ href := templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) }}
 	{{ status := PullRowStatusOf(d) }}
-	<li class={ "group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent", pullColumns }>
+	@ColumnRow(pullColumns, d.SelectID, fmt.Sprintf("Select pull request #%d %s", d.Number, d.Title), d.Bulk) {
 		<div class="flex min-w-0 items-start gap-3">
 			@PRStateIcon(d.State)
 			<div class="min-w-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<a href={ href } class={ rowTitleLink }>{ d.Title }</a>
+					<a href={ href } class={ RowTitleLink }>@Highlight(d.Title, d.Query)</a>
 					@stackChip(d.Stack, href)
 					for _, l := range d.LabelChips {
 						@LabelChip(l.Name, l.Color)
 					}
 				</div>
 				<div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
-					<span class="font-mono">{ fmt.Sprintf("%s/%s #%d", d.OwnerName, d.RepoName, d.Number) }</span>
-					<span class="opacity-50" aria-hidden="true">·</span>
-					<span>{ d.Author }</span>
+					if d.ShowRepo {
+						<span class="font-mono">{ fmt.Sprintf("%s/%s #%d", d.OwnerName, d.RepoName, d.Number) }</span>
+						<span class="opacity-50" aria-hidden="true">·</span>
+						<span>{ d.Author }</span>
+					} else {
+						@RowNumberAndAuthor(d.Number, d.Author)
+					}
 					if d.HeadBranch != "" && d.BaseBranch != "" {
 						<span class="opacity-50" aria-hidden="true">·</span>
 						<a href={ href } tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title={ d.HeadBranch + " into " + d.BaseBranch }>
@@ -194,7 +271,7 @@ templ AccountPullRow(d PRListRowData) {
 				</div>
 			</div>
 		</div>
-		<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+		@RowFacts() {
 			<span>
 				@Badge(status.Variant) {
 					{ status.Label }
@@ -207,13 +284,13 @@ templ AccountPullRow(d PRListRowData) {
 			</span>
 			<span class="empty:max-lg:hidden min-w-0">
 				if len(d.Reviewers) > 0 {
-					@AvatarStack(d.Reviewers, "Reviewer", "Reviewers", false)
+					@AvatarStack(d.Reviewers, "Reviewer", "Reviewers")
 				}
 			</span>
-			@rowComments(d.CommentCount)
-			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:sr-only">{ d.AtVerb + " " }</span><time datetime={ timefmt.ISO(d.At) }>{ timefmt.Relative(d.At) }</time></span>
-		</div>
-	</li>
+			@RowCount(d.CommentCount, "comment", "comments")
+			@RowDate(href, "lg:sr-only", d.AtVerb, d.At)
+		}
+	}
 }
 
 templ pullChecksCount(state string, passing, total int) {
@@ -234,24 +311,35 @@ templ pullChecksCount(state string, passing, total int) {
 	</span>
 }
 
-templ commentIcon(class string) {
+func prCITitle(passing, total int) string {
+	return fmt.Sprintf("%d of %s passed", passing, Count(total, "check", "checks"))
+}
+
+templ CommentIcon(class string) {
 	<svg class={ class } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
 }
 
-templ rowComments(n int) {
+// Above the title's link so its tooltip shows the exact time, and a link itself so a click still opens the row.
+templ RowDate(href templ.SafeURL, verbClass, verb string, at time.Time) {
+	<span class="text-[12px] text-muted-foreground lg:text-right"><a href={ href } tabindex="-1" class="relative z-10"><span class={ verbClass }>{ verb + " " }</span><time datetime={ timefmt.ISO(at) }>{ timefmt.Relative(at) }</time></a></span>
+}
+
+templ RowCount(n int, singular, plural string) {
 	if n > 0 {
 		<span class="inline-flex items-center gap-1 font-mono text-[12px] text-muted-foreground lg:justify-end">
-			@commentIcon("lg:hidden")
+			@CommentIcon("lg:hidden")
 			{ strconv.Itoa(n) }
-			<span class="sr-only">{ Pluralize(n, "comment", "comments") }</span>
+			<span class="sr-only">{ Pluralize(n, singular, plural) }</span>
 		</span>
 	} else {
 		<span class="max-lg:hidden text-right text-[12px] text-muted-foreground" aria-hidden="true">–</span>
 	}
 }
 
-type AccountIssueRowData struct {
-	Repo         string
+type IssueTableRowData struct {
+	Repo string // "owner/name"
+	// ShowRepo is off in a repository's own list, which shows the author's avatar and the close reason instead.
+	ShowRepo     bool
 	Number       int
 	Title        string
 	Author       string
@@ -263,26 +351,38 @@ type AccountIssueRowData struct {
 	Milestone    string
 	MilestoneDue *time.Time
 	Comments     int
-	UpdatedAt    time.Time
+	AtVerb       string
+	At           time.Time
+	Query        string
+	SelectID     int64
+	Bulk         BulkRowState
 }
 
-templ AccountIssueHead() {
-	<div class={ columnHeadClass, issueColumns } aria-hidden="true">
+func issueTableColumns(showRepo bool) string {
+	if showRepo {
+		return issueColumns
+	}
+	return repoIssueColumns
+}
+
+templ IssueTableHead(showRepo bool, when string, bulk *BulkSelectData) {
+	@ColumnHead(issueTableColumns(showRepo), bulk) {
 		<span>Issue</span>
 		<span>Priority</span>
 		<span>Milestone</span>
-		@commentIcon("ml-auto")
-		<span class="text-right">Updated</span>
-	</div>
+		@CommentIcon("ml-auto")
+		<span class="text-right">{ when }</span>
+	}
 }
 
-templ AccountIssueRow(d AccountIssueRowData) {
-	<li class={ "group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent", issueColumns }>
+templ IssueTableRow(d IssueTableRowData) {
+	{{ href := templ.SafeURL(fmt.Sprintf("/%s/issues/%d", d.Repo, d.Number)) }}
+	@ColumnRow(issueTableColumns(d.ShowRepo), d.SelectID, fmt.Sprintf("Select issue #%d %s", d.Number, d.Title), d.Bulk) {
 		<div class="flex min-w-0 items-start gap-3">
 			@issueStateIcon(d.State, d.CloseReason)
 			<div class="min-w-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<a href={ templ.SafeURL(fmt.Sprintf("/%s/issues/%d", d.Repo, d.Number)) } class={ rowTitleLink }>{ d.Title }</a>
+					<a href={ href } class={ RowTitleLink }>@Highlight(d.Title, d.Query)</a>
 					if d.Private {
 						<span class="text-muted-foreground" title="Private" role="img" aria-label="Private">
 							@lockIcon("11")
@@ -292,32 +392,58 @@ templ AccountIssueRow(d AccountIssueRowData) {
 						@LabelChip(l.Name, l.Color)
 					}
 				</div>
-				<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
-					<span class="font-mono">{ fmt.Sprintf("%s #%d", d.Repo, d.Number) }</span>
-					<span class="opacity-50" aria-hidden="true">·</span>
-					<span>opened by { d.Author }</span>
+				<div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+					if d.ShowRepo {
+						<span class="font-mono">{ fmt.Sprintf("%s #%d", d.Repo, d.Number) }</span>
+						<span class="opacity-50" aria-hidden="true">·</span>
+						<span>opened by { d.Author }</span>
+					} else {
+						@RowNumberAndAuthor(d.Number, d.Author)
+						if d.State == "closed" {
+							<span class="opacity-50" aria-hidden="true">·</span>
+							<span>{ closeReasonLabel(d.CloseReason) }</span>
+						}
+					}
 				</div>
 			</div>
 		</div>
-		<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+		@RowFacts() {
 			<span class="empty:max-lg:hidden">
 				if d.Priority != "" {
+					<span class="sr-only">Priority </span>
 					@PriorityBadge(d.Priority)
 				}
 			</span>
 			<span class="empty:max-lg:hidden min-w-0 truncate text-[12px] text-muted-foreground">
 				if d.Milestone != "" {
-					<span class="text-foreground">{ d.Milestone }</span>
-					if d.MilestoneDue != nil {
-						<span aria-hidden="true"> · </span>
-						<span class={ templ.KV("text-warning font-medium", timefmt.DueSoon(*d.MilestoneDue)) }>{ timefmt.Due(*d.MilestoneDue) }</span>
-					}
+					<a href={ href } tabindex="-1" class="relative z-10" title={ milestoneTitle(d.Milestone, d.MilestoneDue) }>
+						<span class="sr-only">Milestone </span>
+						<span class="text-foreground">{ d.Milestone }</span>
+						if d.MilestoneDue != nil {
+							<span aria-hidden="true"> · </span>
+							<span class={ templ.KV("text-warning font-medium", timefmt.DueSoon(*d.MilestoneDue)) }>{ timefmt.Due(*d.MilestoneDue) }</span>
+						}
+					</a>
 				}
 			</span>
-			@rowComments(d.Comments)
-			<time class="text-[12px] text-muted-foreground lg:text-right" datetime={ timefmt.ISO(d.UpdatedAt) }>{ timefmt.Relative(d.UpdatedAt) }</time>
-		</div>
-	</li>
+			@RowCount(d.Comments, "comment", "comments")
+			@RowDate(href, "sr-only", d.AtVerb, d.At)
+		}
+	}
+}
+
+func closeReasonLabel(reason string) string {
+	if reason == model.IssueCloseNotPlanned {
+		return "Not planned"
+	}
+	return "Completed"
+}
+
+func milestoneTitle(name string, due *time.Time) string {
+	if due == nil {
+		return name
+	}
+	return name + ", " + timefmt.Due(*due)
 }
 
 templ lockIcon(size string) {

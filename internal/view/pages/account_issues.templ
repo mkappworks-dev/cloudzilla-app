@@ -21,11 +21,12 @@ templ AccountIssues(data view.AccountIssuesData) {
 			if len(data.Issues) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="myissue-list">
 					<h2 id="myissue-list" class="sr-only">Your issues</h2>
-					@components.AccountIssueHead()
+					@components.IssueTableHead(true, "Updated", nil)
 					<ol data-shortcut-list class="divide-y divide-border">
 						for _, is := range data.Issues {
-							@components.AccountIssueRow(components.AccountIssueRowData{
+							@components.IssueTableRow(components.IssueTableRowData{
 								Repo:         is.RepoFullName,
+								ShowRepo:     true,
 								Number:       is.Number,
 								Title:        is.Title,
 								Author:       is.AuthorName,
@@ -37,7 +38,8 @@ templ AccountIssues(data view.AccountIssuesData) {
 								Milestone:    is.Milestone,
 								MilestoneDue: is.MilestoneDue,
 								Comments:     data.IssueComments[is.ID],
-								UpdatedAt:    is.UpdatedAt,
+								AtVerb:       "Updated",
+								At:           is.UpdatedAt,
 							})
 						}
 					</ol>

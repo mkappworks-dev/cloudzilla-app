@@ -26,7 +26,7 @@ func rowFor(t *testing.T, html, title string) string {
 
 func TestAccountPulls_MarksDrafts(t *testing.T) {
 	html := renderPage(t, pages.AccountPulls(view.AccountPullsData{
-		Rows: []components.PRListRowData{
+		Rows: []components.PullTableRowData{
 			{OwnerName: "a", RepoName: "r", ShowRepo: true, Number: 1, Title: "ready", State: "open"},
 			{OwnerName: "a", RepoName: "r", ShowRepo: true, Number: 2, Title: "wip", State: "draft"},
 		},

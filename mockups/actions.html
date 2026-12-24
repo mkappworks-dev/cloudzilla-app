@@ -130,6 +130,7 @@
     </div>
 
     <section data-when="runs waiting no-runner yaml-error dispatch" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Workflow runs">
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_190px_80px_130px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Run</span><span>Branch</span><span class="text-right">Duration</span><span class="text-right" data-when-head>Started</span></div>
       <ol id="run-rows" class="divide-y divide-border"></ol>
     </section>
 
@@ -143,8 +144,8 @@
   http://localhost:8080/api/repos/mkappworks/cloudzilla/statuses/&lt;sha&gt;</pre><button type="button" data-copy-source="status-command" class="js-only h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy the command" title="Copy the command"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div>
     </section>
 
-    <section data-when="statuses" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit statuses">
-      <ol id="status-rows" class="divide-y divide-border"></ol>
+    <section data-when="statuses">
+      <ol id="status-rows" class="flex flex-col gap-4" aria-label="Commits with statuses"></ol>
     </section>
 
     <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination" data-when="runs waiting no-runner statuses yaml-error dispatch">
@@ -190,7 +191,7 @@ jobs:
 <script src="actions_status_icons.js"></script>
 <script>
   (function () {
-    var BRANCH = 'font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs';
+    var BRANCH = 'min-w-0 truncate font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs';
     var CLOCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>';
     var STOP = 'relative z-10 hover:text-foreground hover:underline';
     var PILL = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ';
@@ -225,31 +226,33 @@ jobs:
         ? '<button type="button" data-needs="writer" class="relative z-10 shrink-0 self-center inline-flex items-center justify-center rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve</button>' : '';
       var badge = r.badge ? '<span class="' + BADGE[r.badge[0]] + '">' + r.badge[1] + '</span>' : '';
       var note = r.note ? '<span class="text-[12px] text-warning">' + r.note + '</span>' : '';
-      var dur = r.dur === '—' ? '<span class="font-mono">—</span>' : '<span class="inline-flex items-center gap-1 font-mono">' + CLOCK + r.dur + '</span>';
-      return '<li class="relative px-4 py-3 flex items-start gap-3 hover:bg-accent">' +
-        '<span class="mt-[3px]" data-status="' + r.status + '"></span>' +
+      return '<li class="relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent lg:grid lg:grid-cols-[minmax(0,1fr)_190px_80px_130px] lg:items-center lg:gap-x-4">' +
+        '<div class="flex min-w-0 items-start gap-3"><span class="mt-[3px]" data-status="' + r.status + '"></span>' +
         '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2">' +
-        '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
+        '<a href="' + r.href + '" class="text-[13.5px] font-medium leading-snug hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">' + sub +
-        '<span aria-hidden="true">·</span><span>' + r.by + '</span><span aria-hidden="true">·</span>' +
-        '<span class="' + BRANCH + '">' + r.branch + '</span><a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a>' +
-        '<span aria-hidden="true" class="sm:hidden">·</span>' +
-        (r.dur === '—' ? '' : '<span class="sm:hidden font-mono">' + r.dur + '</span><span aria-hidden="true" class="sm:hidden">·</span>') +
-        '<span class="sm:hidden">' + r.when + '</span></p></div>' +
-        approve +
-        '<div class="hidden sm:flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-muted-foreground">' + dur + '<span>' + r.when + '</span></div></li>';
+        '<span class="opacity-50" aria-hidden="true">·</span><span>' + r.by + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
+        '<a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a></p></div>' + approve + '</div>' +
+        '<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents"><span class="flex min-w-0"><span class="' + BRANCH + '" title="' + r.branch + '">' + r.branch + '</span></span>' +
+        (r.dur === '—' ? '<span class="max-lg:hidden text-[12px] text-muted-foreground font-mono text-right" aria-hidden="true">–</span>' : '<span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end">' + CLOCK + r.dur + '</span>') +
+        '<span class="text-[12px] text-muted-foreground lg:text-right">' + r.when + '</span></div></li>';
     }
     function statusRow(x) {
-      return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="mt-[3px]" data-status="' + x[0] + '"></span>' +
-        '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono flex flex-wrap items-baseline gap-2">' + x[1] + window.czStatusWord(x[0]) + '</p>' +
-        '<p class="mt-0.5 text-[12px] text-muted-foreground">' + x[2] + ' · <span class="' + BRANCH + '">main</span> <span class="font-mono">' + x[3] + '</span></p></div>' +
+      return '<li class="px-4 py-2.5 flex items-center gap-3"><span data-status="' + x[0] + '"></span>' +
+        '<div class="min-w-0 flex-1"><p class="text-[13px] font-medium font-mono flex flex-wrap items-baseline gap-2">' + x[1] + window.czStatusWord(x[0]) + '</p>' +
+        '<p class="text-[12px] text-muted-foreground mt-0.5">' + x[2] + '</p></div>' +
         '<a href="#" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">Details</a></li>';
     }
+    function commitCard(c) {
+      return '<li class="rounded-md border border-border bg-card overflow-hidden"><div class="px-4 py-3 flex items-center gap-3 border-b border-border bg-muted/30"><span data-status="' + c.status + '"></span>' +
+        '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium truncate">' + c.title + '</p>' +
+        '<p class="text-[12px] text-muted-foreground mt-0.5">' + c.passed + ' of ' + c.rows.length + ' passed · <a href="commit.html" class="font-mono hover:text-foreground hover:underline">' + c.sha + '</a> · <time>' + c.when + '</time></p></div></div>' +
+        '<ol class="divide-y divide-border" aria-label="Statuses on ' + c.sha + '">' + c.rows.map(statusRow).join('') + '</ol></li>';
+    }
     document.getElementById('status-rows').innerHTML = [
-      ['success', 'security/govulncheck', 'No known vulnerabilities', '7d1e0a2'],
-      ['failure', 'buildkite/linux-arm64', 'Build 2210 failed', '0cfa3e4'],
-      ['running', 'buildkite/linux-amd64', 'Build 2211 running', '7d1e0a2']
-    ].map(statusRow).join('');
+      { status: 'running', title: 'feat(ci): cache Go modules between runs', sha: '7d1e0a2', when: '2 minutes ago', passed: 1, rows: [['success', 'security/govulncheck', 'No known vulnerabilities'], ['running', 'buildkite/linux-amd64', 'Build 2211 running']] },
+      { status: 'failure', title: 'fix: retry webhook deliveries with backoff', sha: '0cfa3e4', when: '3 hours ago', passed: 0, rows: [['failure', 'buildkite/linux-arm64', 'Build 2210 failed']] }
+    ].map(commitCard).join('');
     window.czFillStatusIcons();
 
     var wrap = document.querySelector('[data-dispatch]');

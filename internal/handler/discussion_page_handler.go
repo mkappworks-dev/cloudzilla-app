@@ -153,6 +153,9 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 	for _, parts := range participantsByDisc {
 		avatarNames = append(avatarNames, parts...)
 	}
+	for _, d := range discussions {
+		avatarNames = append(avatarNames, d.AuthorName)
+	}
 	h.render(w, h.withAvatars(r, avatarNames...), pages.Discussions(view.DiscussionsData{
 		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "discussions", canManage),
 		Repo:             *repo,

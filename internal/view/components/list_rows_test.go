@@ -41,17 +41,15 @@ func TestIssueListRow(t *testing.T) {
 	d := IssueListRowData{
 		Href: "/alice/app/issues/4", Repo: "alice/app", Number: 4, Title: "Crash <on> load",
 		Author: "bob", State: "open", Private: true, At: time.Now().Add(-48 * time.Hour), AtVerb: "closed",
-		Labels: []LabelChipData{{Name: "bug", Color: "#ff0000"}}, Priority: "P0", Comments: 3,
-		LiAttrs: templ.Attributes{"data-name": "alice/app Crash"},
 	}
 	assertHas(t, render(t, IssueListRow(d)),
 		`href="/alice/app/issues/4"`, "alice/app", "#4", ">bob<", "closed 2 days ago", `<time datetime="`, `aria-label="Private"`,
-		"bug", "P0", `title="3 comments"`, "Crash &lt;on&gt; load", `data-name="alice/app Crash"`, "Open")
+		"Crash &lt;on&gt; load", "Open")
 
-	d.Repo, d.Private, d.At, d.Labels, d.Priority, d.Comments, d.State = "", false, time.Time{}, nil, "", 0, "closed"
+	d.Private, d.State = false, "closed"
 	out := render(t, IssueListRow(d))
 	assertHas(t, out, "Closed")
-	assertLacks(t, out, "<time", `aria-label="Private"`, "P0", "comments")
+	assertLacks(t, out, `aria-label="Private"`)
 }
 
 func TestRepoListRow(t *testing.T) {
@@ -77,8 +75,8 @@ func TestPersonListRow(t *testing.T) {
 
 func TestSelectableRows_FillCoversTheCheckbox(t *testing.T) {
 	for name, out := range map[string]string{
-		"issue": render(t, IssueListRow(IssueListRowData{Number: 1, Title: "t", State: "open", SelectID: 7})),
-		"pull":  render(t, PRListRow(PRListRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", SelectID: 7})),
+		"issue": render(t, IssueTableRow(IssueTableRowData{Repo: "o/r", Number: 1, Title: "t", State: "open", SelectID: 7})),
+		"pull":  render(t, PullTableRow(PullTableRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", SelectID: 7})),
 	} {
 		li := out[:strings.Index(out, ">")]
 		a := out[strings.Index(out, "<a "):]

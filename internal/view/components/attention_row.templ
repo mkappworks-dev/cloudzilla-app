@@ -19,7 +19,7 @@ templ AttentionRow(item service.AttentionItem, attrs templ.Attributes) {
 		<div class="flex min-w-0 items-start gap-3">
 			@OpenItemIcon(item.IsPull)
 			<div class="min-w-0">
-				<a href={ templ.SafeURL(item.URL) } class={ rowTitleLink }>{ item.Title }</a>
+				<a href={ templ.SafeURL(item.URL) } class={ RowTitleLink }>{ item.Title }</a>
 				<p class="mt-0.5 text-[12px] text-muted-foreground">
 					<span class="font-mono">{ item.RepoName + " #" + strconv.Itoa(item.Number) }</span>
 					if item.Actor != "" {

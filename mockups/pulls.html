@@ -186,9 +186,10 @@
     <section id="pull-list-card" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="pull-list">
       <h2 id="pull-list" class="sr-only">Pull requests</h2>
       <form method="post" action="#" data-bulk-select>
-      <div data-bulk-idle class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[12px] text-muted-foreground">
+      <div data-bulk-idle class="flex items-center pl-4 min-h-[45px] border-b border-border text-[12px] text-muted-foreground">
         <input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all pull requests on this page" data-bulk-all/>
-        <span>Select to triage pull requests in bulk</span>
+        <span class="px-3 lg:hidden">Select to triage pull requests in bulk</span>
+        <div class="max-lg:hidden min-w-0 flex-1 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Pull request</span><span>Status</span><span>Checks</span><span>Reviewers</span><span class="text-right"><svg class="ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg></span><span class="text-right" data-when-head>Opened</span></div>
       </div>
       <div data-bulk-bar hidden class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 min-h-[45px] border-b border-border bg-muted/40 text-[13px]" role="group" aria-label="Bulk actions for selected pull requests">
         <input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all pull requests on this page" data-bulk-all/>
@@ -232,225 +233,161 @@
           </div>
         </div>
       </div>
-      <ul data-shortcut-list>
-        <li data-state="open" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+      <ul data-shortcut-list class="divide-y divide-border [&>li:not(:has(~li:not([hidden])))]:border-b-0">
+        <li data-state="open" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="1" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 1"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Add OAuth scopes to access tokens</a>
-                <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex items-center gap-1 h-[18px] px-1.5 rounded-sm border border-border text-[11px] font-medium text-muted-foreground" title="Stack: #340 ← #341 ← #342" data-row-marker="stack"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M12 2l10 5-10 5L2 7z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg> 2/3</a>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Add OAuth scopes to access tokens</a>
+                  <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex items-center gap-1 h-[18px] px-1.5 rounded-sm border border-border text-[11px] font-medium text-muted-foreground" title="Stack: #340 ← #341 ← #342" data-row-marker="stack">Stack 2/3</a>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">auth</span>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#341</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">D</span>daisy</span><span class="opacity-50" aria-hidden="true">·</span><a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="feat/oauth-scopes into feat/scopes-table"><span class="truncate">feat/oauth-scopes</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>feat/scopes-table</span></a><span class="opacity-50" aria-hidden="true">·</span><span>2 unresolved</span></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#341</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">D</span>
-                <span>daisy</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>2 hours ago</span>
-              <span class="opacity-50" aria-hidden="true">·</span>
-              <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="feat/oauth-scopes into feat/scopes-table"><span class="truncate">feat/oauth-scopes</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>feat/scopes-table</span></a>
-              <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">auth</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                <span data-avatar-stack="Reviewer" data-names="yuki,ada"></span>
-                <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Approved</span></span>
-                <span class="text-success inline-flex items-center gap-1" title="6 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Checks passing</span><span class="font-mono text-xs">6/6</span></span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="2 unresolved threads"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg> 2 unresolved</span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="6 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 6</span>
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-success/15 text-success border-success/30">Approved</span></span>
+              <span class="text-success inline-flex items-center gap-1 text-[12px] font-mono" title="6 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>6/6</span>
+              <span class="empty:max-lg:hidden min-w-0"><span data-avatar-stack="Reviewer" data-noun="hidden" data-names="yuki,ada"></span></span>
+              <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>6<span class="sr-only"> comments</span></span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">2 hours ago</time>
             </div>
           </div>
         </li>
-        <li data-state="open" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+        <li data-state="open" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="2" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 2"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">feat: search-as-you-type for global code search</a>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">feat: search-as-you-type for global code search</a>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#a855f738;--label-border:#a855f78c;--label-fg:#6d37a1;--label-dark-fg:#c691fa">search</span>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#338</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">A</span>aki</span><span class="opacity-50" aria-hidden="true">·</span><a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="perf/avatar-cache into main"><span class="truncate">perf/avatar-cache</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a><span class="opacity-50" aria-hidden="true">·</span><span>1 unresolved</span></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#338</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">A</span>
-                <span>aki</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>3 days ago</span>
-              <span class="opacity-50" aria-hidden="true">·</span>
-              <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="perf/avatar-cache into main"><span class="truncate">perf/avatar-cache</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a>
-              <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#a855f738;--label-border:#a855f78c;--label-fg:#6d37a1;--label-dark-fg:#c691fa">search</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                <span data-avatar-stack="Reviewer" data-names="nora"></span>
-                <span class="text-destructive inline-flex items-center gap-1" title="Conflicts with the base branch" aria-label="Conflicts with the base branch"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg><span class="text-xs">Conflicts</span></span>
-                <span class="text-warning inline-flex items-center gap-1" title="Review required" aria-label="Review required"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-xs">Review required</span></span>
-                <span class="text-warning inline-flex items-center gap-1" title="3 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-xs">Checks pending</span><span class="font-mono text-xs">3/6</span></span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="1 unresolved thread"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg> 1 unresolved</span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="3 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 3</span>
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-destructive/15 text-destructive border-destructive/30">Conflicts</span></span>
+              <span class="text-warning inline-flex items-center gap-1 text-[12px] font-mono" title="3 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>3/6</span>
+              <span class="empty:max-lg:hidden min-w-0"><span data-avatar-stack="Reviewer" data-noun="hidden" data-names="nora"></span></span>
+              <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>3<span class="sr-only"> comments</span></span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">3 days ago</time>
             </div>
           </div>
         </li>
-        <li data-state="open" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+        <li data-state="open" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="3" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 3"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Fix flaky webhook delivery retry test</a>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Fix flaky webhook delivery retry test</a>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#9b2c2c;--label-dark-fg:#f58585">bug</span>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#335</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>malith</span><span class="opacity-50" aria-hidden="true">·</span><a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="feat/audit-filters into main"><span class="truncate">feat/audit-filters</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#335</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>
-                <span>malith</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>5 days ago</span>
-              <span class="opacity-50" aria-hidden="true">·</span>
-              <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="feat/audit-filters into main"><span class="truncate">feat/audit-filters</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a>
-              <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#9b2c2c;--label-dark-fg:#f58585">bug</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                
-                <span class="text-destructive inline-flex items-center gap-1" title="Changes requested" aria-label="Review changes requested"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-xs">Changes requested</span></span>
-                <span class="text-destructive inline-flex items-center gap-1" title="4 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-xs">Checks failing</span><span class="font-mono text-xs">4/6</span></span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="1 comment"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 1</span>
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-destructive/15 text-destructive border-destructive/30">Changes requested</span></span>
+              <span class="text-destructive inline-flex items-center gap-1 text-[12px] font-mono" title="4 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>4/6</span>
+              <span class="empty:max-lg:hidden min-w-0"></span>
+              <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>1<span class="sr-only"> comment</span></span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">5 days ago</time>
             </div>
           </div>
         </li>
-        <li data-state="draft" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+        <li data-state="draft" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="4" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 4"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">WIP: dependency graph data model</a>
-                <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Draft</span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">WIP: dependency graph data model</a>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b38;--label-border:#f59e0b8c;--label-fg:#7b4f06;--label-dark-fg:#f6a317">schema</span>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#327</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>malith</span><span class="opacity-50" aria-hidden="true">·</span><a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="fix/rate-limit into main"><span class="truncate">fix/rate-limit</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#327</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>
-                <span>malith</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>Dec 4, 2026</span>
-              <span class="opacity-50" aria-hidden="true">·</span>
-              <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="fix/rate-limit into main"><span class="truncate">fix/rate-limit</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a>
-              <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b38;--label-border:#f59e0b8c;--label-fg:#7b4f06;--label-dark-fg:#f6a317">schema</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                
-                <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Approved</span></span>
-                <span class="text-warning inline-flex items-center gap-1" title="0 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-xs">Checks pending</span><span class="font-mono text-xs">0/6</span></span>
-                
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-foreground/8 text-foreground/75 border-foreground/15">Draft</span></span>
+              <span class="text-warning inline-flex items-center gap-1 text-[12px] font-mono" title="0 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>0/6</span>
+              <span class="empty:max-lg:hidden min-w-0"></span>
+              <span class="max-lg:hidden text-right text-[12px] text-muted-foreground font-mono" aria-hidden="true">–</span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">Dec 4, 2026</time>
             </div>
           </div>
         </li>
-        <li data-state="merged" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+        <li data-state="merged" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="5" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 5"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">feat: pull mirrors with lease-based scheduler</a>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">feat: pull mirrors with lease-based scheduler</a>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">backend</span>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#318</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">D</span>daisy</span></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#318</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">D</span>
-                <span>daisy</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>merged yesterday</span>
-              <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#11632f;--label-dark-fg:#38cb6e">feature</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">backend</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                <span data-avatar-stack="Reviewer" data-names="yuki,mkappworks"></span>
-                <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Approved</span></span>
-                <span class="text-success inline-flex items-center gap-1" title="6 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Checks passing</span><span class="font-mono text-xs">6/6</span></span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="8 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 8</span>
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span></span>
+              <span class="text-success inline-flex items-center gap-1 text-[12px] font-mono" title="6 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>6/6</span>
+              <span class="empty:max-lg:hidden min-w-0"><span data-avatar-stack="Reviewer" data-noun="hidden" data-names="yuki,mkappworks"></span></span>
+              <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>8<span class="sr-only"> comments</span></span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">yesterday</time>
             </div>
           </div>
         </li>
-        <li data-state="merged" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+        <li data-state="merged" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="6" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 6"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">tech: format docs with Prettier</a>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">tech: format docs with Prettier</a>
+                  <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">tech</span>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#312</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>malith</span><span class="opacity-50" aria-hidden="true">·</span><a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="chore/drop-flag into main"><span class="truncate">chore/drop-flag</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#312</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>
-                <span>malith</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>merged 6 days ago</span>
-              <span class="opacity-50" aria-hidden="true">·</span>
-              <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="chore/drop-flag into main"><span class="truncate">chore/drop-flag</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a>
-              <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#2655a0;--label-dark-fg:#76a8f9">tech</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                
-                <span class="text-warning inline-flex items-center gap-1" title="Review required" aria-label="Review required"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-xs">Review required</span></span>
-                <span class="text-success inline-flex items-center gap-1" title="6 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Checks passing</span><span class="font-mono text-xs">6/6</span></span>
-                
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span></span>
+              <span class="text-success inline-flex items-center gap-1 text-[12px] font-mono" title="6 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>6/6</span>
+              <span class="empty:max-lg:hidden min-w-0"></span>
+              <span class="max-lg:hidden text-right text-[12px] text-muted-foreground font-mono" aria-hidden="true">–</span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">6 days ago</time>
             </div>
           </div>
         </li>
-        <li data-state="closed" class="relative hover:bg-accent has-[a:focus-visible]:bg-accent flex has-[:checked]:bg-ring/10 border-b border-border last:border-0">
+        <li data-state="closed" class="relative flex hover:bg-accent has-[a:focus-visible]:bg-accent has-[:checked]:bg-ring/10">
           <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="7" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 7"/></span>
-          <div class="min-w-0 flex-1 group relative px-4 py-3">
-            <div class="flex items-start gap-3 mb-1.5">
+          <div class="group relative min-w-0 flex-1 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4">
+            <div class="flex min-w-0 items-start gap-3">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-destructive" aria-hidden="true"><path d="M3.25 1A2.25 2.25 0 014 5.372v5.256a2.251 2.251 0 11-1.5 0V5.372A2.251 2.251 0 013.25 1zm9.5 14a2.25 2.25 0 110-4.5 2.25 2.25 0 010 4.5zM2.5 3.25a.75.75 0 101.5 0 .75.75 0 00-1.5 0zM3.25 12a.75.75 0 100 1.5.75.75 0 000-1.5zm9.5 0a.75.75 0 100 1.5.75.75 0 000-1.5zm1.28-9.53a.75.75 0 010 1.06l-1.97 1.97 1.97 1.97a.75.75 0 11-1.06 1.06l-1.97-1.97-1.97 1.97a.75.75 0 01-1.06-1.06l1.97-1.97-1.97-1.97a.75.75 0 011.06-1.06l1.97 1.97 1.97-1.97a.75.75 0 011.06 0z"></path></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Experiment: switch to pgx</a>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="pr.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Experiment: switch to pgx</a>
+                </div>
+                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#301</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">A</span>aki</span><span class="opacity-50" aria-hidden="true">·</span><a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="fix/ci-cache into main"><span class="truncate">fix/ci-cache</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline pl-[27px]">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 flex-wrap">
-                <span class="font-mono">#301</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">A</span>
-                <span>aki</span>
-                <span class="opacity-50" aria-hidden="true">·</span>
-                <span>closed Nov 30, 2026</span>
-              <span class="opacity-50" aria-hidden="true">·</span>
-              <a href="pr.html" tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="fix/ci-cache into main"><span class="truncate">fix/ci-cache</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></a>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0 has-[details[open]]:items-baseline">
-                <span data-avatar-stack="Reviewer" data-names="mkappworks"></span>
-                <span class="text-destructive inline-flex items-center gap-1" title="Changes requested" aria-label="Review changes requested"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-xs">Changes requested</span></span>
-                <span class="text-destructive inline-flex items-center gap-1" title="2 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-xs">Checks failing</span><span class="font-mono text-xs">2/6</span></span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="4 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 4</span>
-              </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-destructive/15 text-destructive border-destructive/30">Closed</span></span>
+              <span class="text-destructive inline-flex items-center gap-1 text-[12px] font-mono" title="2 of 6 checks passed" data-row-marker="checks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>2/6</span>
+              <span class="empty:max-lg:hidden min-w-0"><span data-avatar-stack="Reviewer" data-noun="hidden" data-names="mkappworks"></span></span>
+              <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>4<span class="sr-only"> comments</span></span>
+              <time class="text-[12px] text-muted-foreground lg:text-right">Nov 30, 2026</time>
             </div>
           </div>
         </li>
@@ -568,7 +505,9 @@
     var off = "px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5".split(' ');
     // A draft is an open pull request: the Open tab lists it with its Draft badge.
     function tabOf(state) { return state === 'draft' ? 'open' : state; }
+    var whenHead = document.querySelector('[data-when-head]');
     function show(state) {
+      whenHead.textContent = { merged: 'Merged', closed: 'Closed' }[state] || 'Opened';
       tabs.forEach(function (t) {
         var active = t.dataset.tab === state;
         (active ? off : on).forEach(function (c) { t.classList.remove(c); });

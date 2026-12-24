@@ -10,6 +10,7 @@ import (
 type AvatarSize string
 
 const (
+	AvatarSize2XS     AvatarSize = "2xs"
 	AvatarSizeXS      AvatarSize = "xs"
 	AvatarSizeSM      AvatarSize = "sm"
 	AvatarSizeDefault AvatarSize = "default"
@@ -21,6 +22,8 @@ const (
 
 func avatarSizeClass(s AvatarSize) string {
 	switch s {
+	case AvatarSize2XS:
+		return "h-4 w-4 text-[8px]"
 	case AvatarSizeXS:
 		return "h-5 w-5 text-[10px]"
 	case AvatarSizeSM:
@@ -40,6 +43,8 @@ func avatarSizeClass(s AvatarSize) string {
 
 func avatarSizePx(s AvatarSize) string {
 	switch s {
+	case AvatarSize2XS:
+		return "16"
 	case AvatarSizeXS:
 		return "20"
 	case AvatarSizeSM:
@@ -62,7 +67,7 @@ const personShape = "rounded-full"
 // People are round and organizations square, everywhere.
 func orgShape(s AvatarSize) string {
 	switch s {
-	case AvatarSizeXS, AvatarSizeSM:
+	case AvatarSize2XS, AvatarSizeXS, AvatarSizeSM:
 		return "rounded-sm"
 	case AvatarSizeHeader, AvatarSizeXL:
 		return "rounded-[8px]"
@@ -151,11 +156,11 @@ const avatarStackShown = 2
 
 // More than one person shows initials that open a list of names, because initials repeat and touch has no hover. The
 // list opens in the flow: rows and columns clip a popover.
-templ AvatarStack(people []string, noun, nounPlural string, showNoun bool) {
+templ AvatarStack(people []string, noun, nounPlural string) {
 	{{ names := uniqueNames(people) }}
 	if len(names) == 1 {
 		<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-			<span class={ templ.KV("sr-only", !showNoun) }>{ noun }</span>
+			<span class="sr-only">{ noun }</span>
 			@Avatar(names[0], AvatarSizeSM, "")
 			<span class="truncate">{ names[0] }</span>
 		</span>
@@ -164,7 +169,7 @@ templ AvatarStack(people []string, noun, nounPlural string, showNoun bool) {
 			<summary
 				class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
 			>
-				<span class={ templ.KV("sr-only", !showNoun) }>{ nounPlural }<span class="sr-only">{ ": " + strings.Join(names, ", ") }</span></span>
+				<span class="sr-only">{ nounPlural + ": " + strings.Join(names, ", ") }</span>
 				<span class="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
 					for i, name := range names {
 						if i < avatarStackShown {

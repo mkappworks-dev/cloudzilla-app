@@ -55,11 +55,10 @@ templ Pulls(data view.PullsData) {
 					if data.Bulk != nil {
 						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Rows)) + ")" } data-bulk-select>
 							@components.CSRFField()
-							@components.BulkSelectHead(*data.Bulk)
-							@pullRows(data.Rows)
+							@pullRows(data)
 						</form>
 					} else {
-						@pullRows(data.Rows)
+						@pullRows(data)
 					}
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
@@ -126,10 +125,22 @@ func pullsInOtherStates(data view.PullsData) []pullStateLink {
 	return links
 }
 
-templ pullRows(rows []components.PRListRowData) {
-	<ul data-shortcut-list>
-		for _, row := range rows {
-			@components.PRListRow(row)
+templ pullRows(data view.PullsData) {
+	@components.PullTableHead(pullsWhen(data.StateFilter), data.Bulk)
+	<ul data-shortcut-list class="divide-y divide-border">
+		for _, row := range data.Rows {
+			@components.PullTableRow(row)
 		}
 	</ul>
+}
+
+func pullsWhen(state string) string {
+	switch state {
+	case "merged":
+		return "Merged"
+	case "closed":
+		return "Closed"
+	default:
+		return "Opened"
+	}
 }

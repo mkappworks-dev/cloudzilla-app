@@ -367,9 +367,12 @@ Some controls and forms have no behaviour. In particular:
   now) and the 10-mirror cap line have no mock.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
-- **List row markers.** `pulls.html` draws "Conflicts" on #338 and "N unresolved" on #341 and #338; `my_pulls.html`
-  draws "2 unresolved" on #341 and Conflicts with "1 unresolved" on #319 (Review requests tab). `search.html` uses the
-  same row. The status cluster wraps under the meta line at 390px.
+- **List rows.** `pulls.html`, `issues.html`, `discussions.html`, `actions.html`, `milestones.html` and `project.html`
+  line their facts up in columns from `lg`, as the account tabs do, and fold them under the title below it. A pull
+  request row has one status, the first thing that stops the merge: "Conflicts" on #338, though its review is also
+  missing. "N unresolved" sits in the meta line (#341 and #338 in `pulls.html`; #341 and #319 in `my_pulls.html`).
+  `search.html` keeps the stacked rows. A viewer who can't write sees the headings without the checkbox, as
+  `issues_filtered.html` draws them.
 - **Mock-only state:** `organizations.html?state=empty` draws the page for someone in no organization. `?repos=few`
   draws an organization with no repositories (an owner gets New repository) and one with a single repository.
 - **Mock-only state:** `pulls.html?empty=open` empties the Open tab of a repository whose pull requests are in other

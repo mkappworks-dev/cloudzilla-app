@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -16,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
@@ -98,7 +96,8 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		ids[i] = sr.ID
 	}
 	places := h.stackPlaces(r.Context(), ids)
-	rows := make([]components.PRListRowData, 0, len(serviceRows))
+	rows := make([]components.PullTableRowData, 0, len(serviceRows))
+	var avatarNames []string
 	for _, sr := range serviceRows {
 		rowState := string(sr.State)
 		if sr.IsDraft && sr.State == model.PRStateOpen {
@@ -117,14 +116,13 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		row := components.PRListRowData{
+		row := components.PullTableRowData{
 			OwnerName:    owner,
 			RepoName:     repoName,
 			Number:       sr.Number,
 			Title:        sr.Title,
 			Author:       sr.AuthorName,
 			State:        rowState,
-			HideState:    rowState == stateFilter || stateFilter == "ready" && rowState == "open",
 			CIStatus:     sr.CIStatus,
 			CIPassing:    sr.CIPassing,
 			CITotal:      sr.CITotal,
@@ -136,9 +134,12 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			BaseBranch:   sr.BaseBranch,
 			LabelChips:   labelChips,
 			Reviewers:    reviewers,
-			OpenedAt:     pullFormatRelative(sr.CreatedAt),
+			Query:        q.Text,
 			Stack:        places[sr.ID],
 		}
+		row.AtVerb, row.At = pullRowTime(sr.PullRequest)
+		avatarNames = append(avatarNames, sr.AuthorName)
+		avatarNames = append(avatarNames, reviewers...)
 		if canTriage {
 			row.SelectID = sr.ID
 			for _, l := range sr.LabelChips {
@@ -175,7 +176,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	}
 	filter.Menus = slices.Insert(filter.Menus, len(filter.Menus)-1, pullStatusMenu(q))
 
-	h.render(w, r, pages.Pulls(view.PullsData{
+	h.render(w, h.withAvatars(r, avatarNames...), pages.Pulls(view.PullsData{
 		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
 		Repo:        *repo,
 		Owner:       owner,
@@ -218,30 +219,14 @@ func collaboratorUsernames(perms []model.Permission) []string {
 	return out
 }
 
-func pullFormatRelative(t time.Time) string {
-	d := time.Since(t)
+// A list tab holds one state, so its rows all show the date its heading names.
+func pullRowTime(pr model.PullRequest) (verb string, at time.Time) {
 	switch {
-	case d < time.Minute:
-		return "just now"
-	case d < time.Hour:
-		m := int(d / time.Minute)
-		if m == 1 {
-			return "1 minute ago"
-		}
-		return strconv.Itoa(m) + " minutes ago"
-	case d < 24*time.Hour:
-		h := int(d / time.Hour)
-		if h == 1 {
-			return "1 hour ago"
-		}
-		return strconv.Itoa(h) + " hours ago"
-	case d < 7*24*time.Hour:
-		days := int(d / (24 * time.Hour))
-		if days == 1 {
-			return "1 day ago"
-		}
-		return strconv.Itoa(days) + " days ago"
+	case pr.State == model.PRStateMerged && pr.MergedAt != nil:
+		return "merged", *pr.MergedAt
+	case pr.State == model.PRStateClosed && pr.ClosedAt != nil:
+		return "closed", *pr.ClosedAt
 	default:
-		return timefmt.Date(t)
+		return "opened", pr.CreatedAt
 	}
 }

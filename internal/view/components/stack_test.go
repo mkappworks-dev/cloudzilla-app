@@ -48,13 +48,13 @@ func TestStackSection_MarksTheMembersPastTheNeighbours(t *testing.T) {
 	}
 }
 
-func TestPRListRow_StackChip(t *testing.T) {
-	row := PRListRowData{OwnerName: "o", RepoName: "r", Number: 341, Title: "t", State: "open"}
-	if out := renderString(t, context.Background(), PRListRow(row)); strings.Contains(out, `data-row-marker="stack"`) {
+func TestPullTableRow_StackChip(t *testing.T) {
+	row := PullTableRowData{OwnerName: "o", RepoName: "r", Number: 341, Title: "t", State: "open"}
+	if out := renderString(t, context.Background(), PullTableRow(row)); strings.Contains(out, `data-row-marker="stack"`) {
 		t.Error("an unstacked row has the chip")
 	}
 	row.Stack = StackPlace{Position: 2, Numbers: []int{340, 341, 342}}
-	out := renderString(t, context.Background(), PRListRow(row))
+	out := renderString(t, context.Background(), PullTableRow(row))
 	assertOrder(t, out, `title="Stack: #340 ← #341 ← #342"`, "2/3")
 }
 

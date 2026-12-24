@@ -20,6 +20,6 @@
       names.map(function (n) { return '<li>' + czAccountChip(n) + '</li>'; }).join('') + '</ul></details>';
   };
   document.querySelectorAll('[data-avatar-stack]').forEach(function (el) {
-    el.outerHTML = czAvatarStack(el.dataset.names.split(','), el.dataset.avatarStack, true);
+    el.outerHTML = czAvatarStack(el.dataset.names.split(','), el.dataset.avatarStack, el.dataset.noun !== 'hidden');
   });
 })();

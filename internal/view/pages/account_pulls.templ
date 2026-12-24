@@ -25,10 +25,10 @@ templ AccountPulls(data view.AccountPullsData) {
 					} else {
 						<h2 id="mypr-list" class="sr-only">Your pull requests</h2>
 					}
-					@components.AccountPullHead(accountPullWhen(data.Rows))
+					@components.PullTableHead(accountPullWhen(data.Rows), nil)
 					<ul data-shortcut-list class="divide-y divide-border">
 						for _, row := range data.Rows {
-							@components.AccountPullRow(row)
+							@components.PullTableRow(row)
 						}
 					</ul>
 				</section>
@@ -46,7 +46,7 @@ templ AccountPulls(data view.AccountPullsData) {
 	}
 }
 
-func accountPullWhen(rows []components.PRListRowData) string {
+func accountPullWhen(rows []components.PullTableRowData) string {
 	if rows[0].AtVerb == "updated" {
 		return "Updated"
 	}

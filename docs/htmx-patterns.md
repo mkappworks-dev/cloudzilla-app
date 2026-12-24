@@ -136,10 +136,10 @@ confirmation: the "Copied" pill would cover the text beside it.
 ## Bulk Selection on Lists
 
 The repo issue and pull request lists tick rows for bulk actions, for a viewer with write access (`CanWrite`, the same
-check the single-item routes make). `BulkSelectHead` draws the select-all box and, once rows are ticked, the action bar;
-`BulkRowCheckbox` is the per-row box, set on a row by `SelectID`. The `<form data-bulk-select>` carries
-`x-data="czBulkSelect(rows)"`, and `BulkSelectScript` defines that component once, outside the swapped region. `x` ticks
-the focused row (`shortcuts.js`).
+check the single-item routes make). `BulkSelectHead` draws the select-all box beside the column headings and, once rows
+are ticked, the action bar; `BulkRowCheckbox` is the per-row box, set on a row by `SelectID`. The
+`<form data-bulk-select>` carries `x-data="czBulkSelect(rows)"`, and `BulkSelectScript` defines that component once,
+outside the swapped region. `x` ticks the focused row (`shortcuts.js`).
 
 Close and Reopen are buttons; Label, Assignee and Milestone are menus. Label and Assignee are tri-state: an item checked
 for all or some of the selection removes, otherwise adds. Each control `hx-post`s the form to

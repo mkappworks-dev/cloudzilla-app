@@ -68,75 +68,46 @@
     </nav>
     <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="disc-list">
       <h2 id="disc-list" class="sr-only">Discussion threads</h2>
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_130px_90px_100px_50px_100px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Discussion</span><span>Category</span><span>Participants</span><span>Status</span><span class="text-right"><svg class="ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg></span><span class="text-right" data-when-head>Opened</span></div>
       <ol class="divide-y divide-border">
-        <li>
-          <div class="group relative px-4 py-3 hover:bg-accent">
-            <div class="flex items-start gap-3 mb-1.5">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true" focusable="false"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+        <li class="group relative hover:bg-accent has-[a:focus-visible]:bg-accent px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_130px_90px_100px_50px_100px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true" focusable="false"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
                 <a href="discussion_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">RFC: Should we add OpenTelemetry tracing to the git transport layer?</a>
+                <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#c084fc38;--label-border:#c084fc8c;--label-fg:#6a498b;--label-dark-fg:#cd9dfd">rfc</span>
+                <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#6ea8fe38;--label-border:#6ea8fe8c;--label-fg:#3d5c8c;--label-dark-fg:#84b5fe">observability</span>
               </div>
-            </div>
-            <div class="pl-[28px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline">
-              <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">
-                <span class="font-mono">#42</span>
-                <span aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">M</span>
-                <span>malith</span>
-                <span aria-hidden="true">·</span>
-                <a href="discussion_detail.html" tabindex="-1" class="relative z-10">answered <time>yesterday</time></a>
-                <span aria-hidden="true">·</span>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">Q&amp;A</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#c084fc38;--label-border:#c084fc8c;--label-fg:#6a498b;--label-dark-fg:#cd9dfd">rfc</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#6ea8fe38;--label-border:#6ea8fe8c;--label-fg:#3d5c8c;--label-dark-fg:#84b5fe">observability</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] min-w-0 has-[details[open]]:items-baseline">
-                <span data-avatar-stack="Participant" data-names="malith,daisy,yumi"></span>
-              <span class="inline-flex items-center gap-1 text-xs text-success font-medium" title="Answered">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
-                Answered
-              </span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="3 replies">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-                  3
-                </span>
-              </div>
+              <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#42</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">M</span>malith</span></div>
             </div>
           </div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+            <span class="min-w-0 truncate text-[12px] text-muted-foreground">Q&amp;A</span>
+            <span class="min-w-0"><span data-avatar-stack="Participant" data-noun="hidden" data-names="malith,daisy,yumi"></span></span>
+            <span class="empty:max-lg:hidden"><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-success/15 text-success border-success/30">Answered</span></span>
+            <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>3<span class="sr-only"> replies</span></span>
+            <time class="text-[12px] text-muted-foreground lg:text-right">yesterday</time>
+          </div>
         </li>
-        <li>
-          <div class="group relative px-4 py-3 hover:bg-accent">
-            <div class="flex items-start gap-3 mb-1.5">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true" focusable="false"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg>
-              <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+        <li class="group relative hover:bg-accent has-[a:focus-visible]:bg-accent px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_130px_90px_100px_50px_100px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true" focusable="false"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
                 <a href="discussion_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">How do I configure deploy keys for read-only access?</a>
+                <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4ade8038;--label-border:#4ade808c;--label-fg:#21643a;--label-dark-fg:#4ade80">auth</span>
+                <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#6ea8fe38;--label-border:#6ea8fe8c;--label-fg:#3d5c8c;--label-dark-fg:#84b5fe">ssh</span>
               </div>
+              <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#39</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">P</span>priya</span></div>
             </div>
-            <div class="pl-[28px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline">
-              <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">
-                <span class="font-mono">#39</span>
-                <span aria-hidden="true">·</span>
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">P</span>
-                <span>priya</span>
-                <span aria-hidden="true">·</span>
-                <a href="discussion_detail.html" tabindex="-1" class="relative z-10">answered <time>3 days ago</time></a>
-                <span aria-hidden="true">·</span>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">Q&amp;A</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4ade8038;--label-border:#4ade808c;--label-fg:#21643a;--label-dark-fg:#4ade80">auth</span>
-              <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#6ea8fe38;--label-border:#6ea8fe8c;--label-fg:#3d5c8c;--label-dark-fg:#84b5fe">ssh</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] min-w-0 has-[details[open]]:items-baseline">
-                <span data-avatar-stack="Participant" data-names="jonas,ada,priya,alan"></span>
-              <span class="inline-flex items-center gap-1 text-xs text-success font-medium" title="Answered">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
-                Answered
-              </span>
-                <span class="text-muted-foreground inline-flex items-center gap-1" title="12 replies">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-                  12
-                </span>
-              </div>
-            </div>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+            <span class="min-w-0 truncate text-[12px] text-muted-foreground">Q&amp;A</span>
+            <span class="min-w-0"><span data-avatar-stack="Participant" data-noun="hidden" data-names="jonas,ada,priya,alan"></span></span>
+            <span class="empty:max-lg:hidden"><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-success/15 text-success border-success/30">Answered</span></span>
+            <span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono lg:justify-end"><svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>12<span class="sr-only"> replies</span></span>
+            <time class="text-[12px] text-muted-foreground lg:text-right">3 days ago</time>
           </div>
         </li>
       </ol>

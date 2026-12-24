@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -83,11 +82,10 @@ templ Issues(data view.IssuesData) {
 					if data.Bulk != nil {
 						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Issues)) + ")" } data-bulk-select>
 							@components.CSRFField()
-							@components.BulkSelectHead(*data.Bulk)
-							@issueRows(data, true)
+							@issueRows(data)
 						</form>
 					} else {
-						@issueRows(data, false)
+						@issueRows(data)
 					}
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
@@ -107,40 +105,53 @@ templ Issues(data view.IssuesData) {
 	}
 }
 
-templ issueRows(data view.IssuesData, selectable bool) {
+templ issueRows(data view.IssuesData) {
+	@components.IssueTableHead(false, issuesWhen(data.StateFilter), data.Bulk)
 	<ol data-shortcut-list class="divide-y divide-border">
 		for _, issue := range data.Issues {
-			@components.IssueListRow(components.IssueListRowData{
-				Href:     "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
-				Number:   issue.Number,
-				Title:    issue.Title,
-				Author:   issue.AuthorName,
-				State:    string(issue.State),
-				CloseReason: issue.CloseReason,
-				HideState: string(issue.State) == data.StateFilter,
-				Private:  issue.Visibility == "private",
-				At:       issueStamp(issue).At,
-				AtVerb:   issueStamp(issue).Verb,
-				Labels:   issueLabelChips(data.IssueLabels[issue.ID]),
-				Priority: issuePriority(issue.Priority),
-				Comments: data.CommentCounts[issue.ID],
-				SelectID: selectID(selectable, issue.ID),
-				Bulk:     bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
-			})
+			@components.IssueTableRow(issueTableRow(data, issue))
 		}
 	</ol>
 }
 
-type issueStampData struct {
-	At   time.Time
-	Verb string
+func issuesWhen(state string) string {
+	if state == "closed" {
+		return "Closed"
+	}
+	return "Opened"
 }
 
-func issueStamp(issue model.Issue) issueStampData {
-	if issue.State == model.IssueStateClosed && issue.ClosedAt != nil {
-		return issueStampData{*issue.ClosedAt, closedVerb(issue.CloseReason)}
+func issueTableRow(data view.IssuesData, issue model.Issue) components.IssueTableRowData {
+	selectable := data.Bulk != nil
+	row := components.IssueTableRowData{
+		Repo:        data.Owner + "/" + data.RepoName,
+		Number:      issue.Number,
+		Title:       issue.Title,
+		Author:      issue.AuthorName,
+		State:       string(issue.State),
+		CloseReason: issue.CloseReason,
+		Private:     issue.Visibility == "private",
+		Labels:      issueLabelChips(data.IssueLabels[issue.ID]),
+		Priority:    issuePriority(issue.Priority),
+		Comments:    data.CommentCounts[issue.ID],
+		AtVerb:      issuesWhen(data.StateFilter),
+		At:          issue.CreatedAt,
+		Query:       data.Query,
+		SelectID:    selectID(selectable, issue.ID),
+		Bulk:        bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
 	}
-	return issueStampData{issue.CreatedAt, "opened"}
+	closed := issue.State == model.IssueStateClosed
+	if closed && issue.ClosedAt != nil {
+		row.At = *issue.ClosedAt
+	}
+	if issue.MilestoneID != nil {
+		m := data.Milestones[*issue.MilestoneID]
+		row.Milestone = m.Title
+		if !closed {
+			row.MilestoneDue = m.DueDate
+		}
+	}
+	return row
 }
 
 func closedVerb(closeReason string) string {
