@@ -4,8 +4,8 @@ Created: 2026-12-25
 Category: enhancement
 Status: ready-for-agent
 
-Stream 03 of v0.11.0 in the [roadmap](../../docs/roadmap/README.md) (`docs/roadmap/streams/03-ci-uses.md` once
-`tech/roadmap-regroup` has merged). Docs to read first: [ci](../../docs/ci.md),
+Stream 03 of v0.11.0 in the [roadmap](../../docs/roadmap/README.md)
+([stream 03](../../docs/roadmap/streams/03-ci-uses.md)). Docs to read first: [ci](../../docs/ci.md),
 [ADR 0014](../../docs/adr/0014-actions-are-resolved-by-the-server-and-the-job-is-the-boundary.md),
 [ADR 0013](../../docs/adr/0013-the-workflow-token-acts-as-a-bot-with-a-closed-permission-table.md),
 [ADR 0003](../../docs/adr/0003-workflow-code-runs-only-on-runners-in-containers.md),
