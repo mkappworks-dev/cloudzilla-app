@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,11 +12,17 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func TestWorkflowToken_MergeKeepsWorkflowFiles(t *testing.T) {
 	e := newCIPushEnv(t)
+	t.Cleanup(func() {
+		if err := concurrency.Wait(context.Background()); err != nil {
+			t.Error(err)
+		}
+	})
 	const ci = ".cloudzilla/workflows/ci.yml"
 	c := testutil.NewPushClient(t, e.r.git)
 	main := c.Commit(e.r.mainTip, map[string]string{ci: pushedWorkflow}, "add ci")
