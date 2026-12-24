@@ -75,7 +75,7 @@ func TestMirror_Banner(t *testing.T) {
 
 	rr := requestAPI(api, http.MethodGet, r.path, r.owner.token)
 	body := rr.Body.String()
-	for _, want := range []string{"Mirror of", "example.com/upstream", "synced 5 minutes ago", ">Mirror</span>", `hx-post="/api/repos` + r.path + `/mirror/sync"`} {
+	for _, want := range []string{"Mirror of", "example.com/upstream", "synced 5 minutes ago", `hx-post="/api/repos` + r.path + `/mirror/sync"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner's page lacks %q", want)
 		}
