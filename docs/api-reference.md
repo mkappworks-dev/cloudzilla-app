@@ -3,7 +3,9 @@
 All JSON endpoints are under `/api/`. Authentication uses a JWT in an httpOnly cookie (`cz_token`) or an
 `Authorization: Bearer <token>` header. Personal access tokens (`czp_...`) and OAuth-app tokens are also accepted in the
 `Authorization` header; both are limited to the routes their scopes admit (see
-[Token Scopes](./access-control.md#token-scopes)).
+[Token Scopes](./access-control.md#token-scopes)). A running CI Job's
+[Workflow token](./access-control.md#workflow-token) (`czw_...`) is accepted the same way, limited to its own repository
+and to the routes its `permissions` admit.
 
 ## Rate limits
 

@@ -90,6 +90,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			OAuth:      services.OAuthApp,
 			Registry:   services.Registry,
 			LFS:        services.LFS,
+			Workflow:   services.CIRunner,
 			OnLimited:  h.RateLimited,
 		}))
 	}
@@ -102,10 +103,11 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 
 	sessions := middleware.WithSessionStates(services.User)
 	adminMode := middleware.WithAdminMode(handler.AdminModeCookie(cfg.Auth.CookieName), services.AdminMode)
-	authMW := middleware.Auth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, h.Unauthorized, sessions, adminMode)
-	optAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, adminMode)
+	workflowTokens := middleware.WithWorkflowTokens(services.CIRunner)
+	authMW := middleware.Auth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, h.Unauthorized, sessions, workflowTokens, adminMode)
+	optAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, workflowTokens, adminMode)
 	// Git transport never honours admin mode: it is for the web UI only.
-	gitAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions)
+	gitAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, workflowTokens)
 	apiBodyLimit := middleware.MaxBodySize(1 << 20)
 	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
 	r.Use(middleware.RepoAlias(services.Repo, optAuthMW))
@@ -266,6 +268,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/settings/ci", h.UpdateRepoCI)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secrets", h.SaveCISecret)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secrets/{name}/delete", h.DeleteCISecret)
+	r.With(authMW).Post("/{owner}/{repo}/settings/caches/delete", h.DeleteCICaches)
+	r.With(authMW).Post("/{owner}/{repo}/settings/caches/{id}/delete", h.DeleteCICache)
 	r.With(authMW).Post("/{owner}/{repo}/settings/runners/tokens", h.CreateRepoRunnerToken)
 	r.With(authMW).Post("/{owner}/{repo}/settings/runners/{id}/revoke", h.RevokeRepoRunner)
 	r.With(authMW).Post("/{owner}/{repo}/settings/general", h.UpdateRepoGeneral)
@@ -851,6 +855,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.Post("/jobs/{id}/log", h.RunnerPostLog)
 			r.With(middleware.MaxBodySize(cfg.CI.MaxArtifactBytes+handler.ReleaseAssetBodyOverhead)).
 				Post("/jobs/{id}/artifacts", h.RunnerUploadArtifact)
+			r.With(apiBodyLimit).Post("/jobs/{id}/cache/restore", h.RunnerRestoreCache)
+			r.With(middleware.MaxBodySize(cfg.CI.MaxCacheBytes+handler.ReleaseAssetBodyOverhead)).
+				Post("/jobs/{id}/cache", h.RunnerSaveCache)
 		})
 	}
 

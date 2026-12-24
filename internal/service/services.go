@@ -37,6 +37,7 @@ type Services struct {
 	CommitStatus       *CommitStatusService
 	WorkflowRun        *WorkflowRunService
 	CIRunner           *CIRunnerService
+	CICache            *CICacheService
 	CISecret           *CISecretService
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
@@ -114,6 +115,7 @@ func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.ReleaseAsset.WithBackend(b)
 	s.Package.WithBackend(b)
 	s.WorkflowLog.WithBackend(b)
+	s.CICache.WithBackend(b)
 	s.Export.WithBackend(b)
 	s.Registry.WithBackend(b)
 	s.RegistryGC.WithBackend(b)
@@ -179,11 +181,12 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
 	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)
-	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc)
+	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
+	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
-	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule)
+	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc)
 	repoSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	mirrorSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	pullSvc.WithRuns(workflowRunSvc)
@@ -271,6 +274,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		WorkflowRun:        workflowRunSvc,
 		WorkflowLog:        workflowLogSvc,
 		CIRunner:           NewCIRunnerService(stores.CIRunner, workflowRunSvc, stores.Repo, cfg.Server.BaseURL).WithSecrets(ciSecretSvc),
+		CICache:            ciCacheSvc,
 		CISecret:           ciSecretSvc,
 		Milestone:          milestoneSvc,
 		StateEffects:       stateEffects,

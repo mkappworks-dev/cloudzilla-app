@@ -23,7 +23,7 @@ Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 | Mock                                          | Real page                                                                         |
 | --------------------------------------------- | --------------------------------------------------------------------------------- |
 | `actions.html`, `actions_run.html`            | `actions.templ`, `actions_run.templ`                                              |
-| `repo_settings_ci.html`                       | `ci_settings.templ`                                                               |
+| `repo_settings_ci.html`                       | `ci_settings.templ`, `ci_caches.templ`                                            |
 | `admin_runners.html`                          | `admin_runners.templ`                                                             |
 | `pr.html`                                     | `pull_detail.templ`                                                               |
 | `project.html`, `project_board.html`          | `projects.templ`, `project_detail.templ`                                          |
@@ -528,6 +528,8 @@ Some controls and forms have no behaviour. In particular:
   loaded window.
 - **Repository runners.** `settings.html` carries the Runners section; `repo_settings_ci.html` draws it inside the full
   CI/CD page, as the real settings page now does, with the enable toggle and secrets above it.
+- **Caches card.** `repo_settings_ci.html` lists five caches. The real page lists the 50 most recently used and adds
+  "Showing the 50 most recently used of 123" past that. Caching off still lists caches saved before it was turned off.
 - **Organization CI/CD.** `org_settings.html` carries the secrets and runners cards of an owner's page with no mock
   state for CI off or no secret key; the real page hides the section while `ci.enabled` is off and
   `repo_settings_ci.html` lists inherited organization secrets always, where the real page lists them only when the

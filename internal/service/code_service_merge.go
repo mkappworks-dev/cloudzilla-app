@@ -216,7 +216,10 @@ func resolveHead(repo *gogit.Repository, head string, want plumbing.Hash) (*obje
 	return headCommit, nil
 }
 
-func moveBase(repo *gogit.Repository, base string, old, new plumbing.Hash) (plumbing.Hash, error) {
+func moveBase(ctx context.Context, repo *gogit.Repository, base string, old, new plumbing.Hash) (plumbing.Hash, error) {
+	if err := checkWorkflowFileMerge(ctx, repo, old, new); err != nil {
+		return plumbing.ZeroHash, err
+	}
 	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), old, new); err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -240,7 +243,7 @@ func (s *CodeService) mergeInto(ctx context.Context, owner, repoName, base, head
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	return moveBase(repo, base, baseCommit.Hash, h)
+	return moveBase(ctx, repo, base, baseCommit.Hash, h)
 }
 
 // MergePullRequest fast-forwards base to head, at headHash, and returns the commit base now points at.

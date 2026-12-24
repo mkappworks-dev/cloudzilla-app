@@ -116,6 +116,7 @@ func runCmd() *cobra.Command {
 			client := &runner.Client{Server: cfg.Server, Token: cfg.Token, HTTP: &http.Client{Timeout: (runnerapi.MaxClaimWaitSeconds + 30) * time.Second}}
 			p := &runner.Poller{Client: client, Labels: cfg.Labels, Once: once, Exec: &runner.Executor{
 				Config: cfg, Limits: lim, API: client, Docker: dockerBin, Checkout: runner.GitCheckout,
+				PrivateImages: path + ".private-images", Credentials: path + ".credentials",
 			}}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
@@ -128,6 +129,9 @@ func runCmd() *cobra.Command {
 	f.StringVar(&lim.Memory, "memory", lim.Memory, "memory limit per container (also the swap limit)")
 	f.IntVar(&lim.PIDs, "pids-limit", lim.PIDs, "process limit per container")
 	f.StringVar(&lim.User, "user", lim.User, "uid:gid containers run as; never root")
+	f.StringVar(&lim.ServiceUser, "service-user", lim.ServiceUser, "user services run as: job (the --user uid) or image (the image's own, with the capabilities it needs to start)")
+	f.StringVar(&lim.ServiceCPUs, "service-cpus", lim.ServiceCPUs, "CPU limit per service, on top of the Job's own")
+	f.StringVar(&lim.ServiceMemory, "service-memory", lim.ServiceMemory, "memory limit per service (also the swap limit), on top of the Job's own")
 	f.StringVar(&dockerBin, "docker", "docker", "docker CLI to run")
 	f.BoolVar(&once, "once", false, "exit after one Job")
 	return cmd

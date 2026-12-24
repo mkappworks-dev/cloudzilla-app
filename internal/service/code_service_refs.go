@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -193,6 +194,10 @@ func (s *CodeService) DeleteBranchAt(ctx context.Context, owner, repoName, name 
 }
 
 func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, fromRef string) error {
+	return s.CreateTagAs(ctx, owner, repoName, name, fromRef, 0)
+}
+
+func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fromRef string, userID int64) error {
 	if err := gitref.ValidateName(name); err != nil {
 		return err
 	}
@@ -208,6 +213,9 @@ func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, from
 		return fmt.Errorf("from ref not found: %w", err)
 	}
 	ref := plumbing.NewHashReference(plumbing.NewTagReferenceName(name), commit.Hash)
+	if err := checkWorkflowFiles(ctx, repo, userID, &packp.Command{Name: ref.Name(), New: ref.Hash()}); err != nil {
+		return err
+	}
 	return repo.Storer.SetReference(ref)
 }
 

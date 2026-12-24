@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -38,11 +39,11 @@ func (s *RepoService) CanRead(ctx context.Context, repo *model.Repository, userI
 		return true
 	}
 
-	return adminmode.Override(ctx, *userID)
+	return jobgrant.CanRead(ctx, repo.ID, *userID) || adminmode.Override(ctx, *userID)
 }
 
 func (s *RepoService) CanWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
-	return s.writesOrdinarily(ctx, repo, userID) || adminmode.Override(ctx, userID)
+	return s.writesOrdinarily(ctx, repo, userID) || jobgrant.CanWrite(ctx, repo.ID, userID) || adminmode.Override(ctx, userID)
 }
 
 // Doesn't record an admin-mode use, for a page that only shows what the viewer could do.
@@ -58,7 +59,8 @@ func (s *RepoService) writesOrdinarily(ctx context.Context, repo *model.Reposito
 	return err == nil && (role == string(model.RoleWriter) || role == string(model.RoleAdmin))
 }
 
-// Does not grant transfer, delete or the admin role: use IsOwner for those.
+// Does not grant transfer, delete or the admin role: use IsOwner for those. Neither asks jobgrant: a Workflow token never
+// administers a repository.
 func (s *RepoService) CanManage(ctx context.Context, repo *model.Repository, userID int64) bool {
 	if s.ownsOrdinarily(ctx, repo, userID) {
 		return true

@@ -469,7 +469,7 @@ func (s *CodeService) MergeStack(ctx context.Context, owner, repoName, base stri
 		}
 		out[i] = StackMerged{Base: bases[i], Head: m.Head, Result: result}
 	}
-	if _, err := moveBase(repo, base, baseTip, tip.Hash); err != nil {
+	if _, err := moveBase(ctx, repo, base, baseTip, tip.Hash); err != nil {
 		return nil, err
 	}
 	return out, nil

@@ -36,6 +36,7 @@ type APIRateLimitConfig struct {
 	PAT        PATValidator
 	OAuth      OAuthTokenResolver
 	Registry   RegistryVerifier
+	Workflow   WorkflowTokenVerifier
 
 	// OnLimited writes the 429 and its body; the rate-limit headers are already set.
 	OnLimited http.HandlerFunc
@@ -108,6 +109,14 @@ func (l *apiRateLimiter) subject(r *http.Request, resource string) (*http.Reques
 	if resource == ResourceRegistry {
 		subject, signedIn := l.registrySubject(r, ipKey)
 		return r, subject, signedIn
+	}
+	if raw := WorkflowToken(r); raw != "" {
+		g, err := verifyWorkflowToken(r, l.cfg.Workflow, raw)
+		r = withCredential(r, resolvedCredential{raw: raw, kind: credentialWorkflow, grant: g, err: err})
+		if g == nil {
+			return r, ipKey, false
+		}
+		return r, "workflow-job:" + strconv.FormatInt(g.JobID, 10), true
 	}
 	raw := extractToken(r, l.cfg.CookieName)
 	if resource == ResourceLFS && l.cfg.LFS != nil {

@@ -35,12 +35,36 @@ case "$1" in
     else echo "Could not find the file $2" >&2; exit 1; fi ;;
   ps) cat "$STUB_DIR/list-ps" 2>/dev/null ;;
   network|volume) [ "$2" = ls ] && cat "$STUB_DIR/list-$1" 2>/dev/null ;;
+  run)
+    for a in "$@"; do
+      case "$a" in
+        --name=*) name=${a#--name=} ;;
+        --env-file=*) f=${a#--env-file=} ;;
+      esac
+    done
+    cat "$f" > "$STUB_DIR/env-$name"; ls -l "$f" | cut -c1-10 > "$STUB_DIR/env-mode"
+    case "$*" in *STUBFAIL*) echo "boom" >&2; exit 125 ;; esac ;;
+  --config=*)
+    dir=${1#--config=}; cat "$dir/config.json" > "$STUB_DIR/pull-config"; ls -l "$dir" > "$STUB_DIR/pull-dir"
+    printf '%s' "$DOCKER_AUTH_CONFIG" > "$STUB_DIR/pull-env"; cat "$STUB_DIR/private-images" > "$STUB_DIR/recorded-at-pull" 2>/dev/null
+    case "$*" in *STUBFAIL*) echo "denied" >&2; exit 1 ;; esac
+    if [ -e "$STUB_DIR/pulled" ]; then cat "$STUB_DIR/pulled"; else echo sha256:pulled; fi > "$STUB_DIR/has-image" ;;
+  image)
+    if [ -e "$STUB_DIR/image-error" ]; then echo "daemon is busy" >&2; exit 1; fi
+    if [ "$2" = inspect ]; then cat "$STUB_DIR/has-image" 2>/dev/null || { echo "Error response from daemon: No such image: x" >&2; exit 1; }; fi ;;
+  inspect)
+    for a in "$@"; do last=$a; done
+    n=$(cat "$STUB_DIR/polls" 2>/dev/null || echo 0); echo $((n+1)) > "$STUB_DIR/polls"
+    if [ "$n" -lt "$(cat "$STUB_DIR/slow" 2>/dev/null || echo 0)" ]; then echo "running 0 starting"; else cat "$STUB_DIR/state-$last" 2>/dev/null || echo "running 0 none"; fi ;;
+  logs) for a in "$@"; do last=$a; done; echo "log of $last"; echo "and its stderr" >&2 ;;
   rm) for a in "$@"; do last=$a; done; : > "$STUB_DIR/removed-$last" ;;
   exec)
     name=""; prev=""
     for a in "$@"; do [ "$prev" = "--" ] && name=$a; prev=$a; done
     case "$*" in *"kill -9 -1"*) : > "$STUB_DIR/removed-$name"; exit 0 ;; esac
     case " $* " in *" -i "*) mkdir -p "$STUB_DIR/files"; for a in "$@"; do last=$a; done; cat > "$STUB_DIR/files/$(basename "$last")"; exit 0 ;; esac
+    for a in "$@"; do last=$a; done
+    case "$last" in */.cz-step/*.out) cat "$STUB_DIR/files/$(basename "$last")" 2>/dev/null; exit 0 ;; esac
     content=""
     for a in "$@"; do case "$a" in */.cz-step/*) [ -e "$STUB_DIR/files/$(basename "$a")" ] && content="$content $(cat "$STUB_DIR/files/$(basename "$a")")" ;; esac; done
     set -- "$@" "$content"
@@ -93,7 +117,43 @@ type fakeAPI struct {
 	result    string
 	message   string
 	finished  bool
+	outputs   map[string]string
 	heartbeat func() (bool, error)
+
+	cacheKey     string
+	cacheArchive []byte
+	cacheVersion string
+	cacheErr     error
+}
+
+func (f *fakeAPI) RestoreCache(_ context.Context, _ int64, _ string, req runnerapi.CacheRestoreRequest, w io.Writer) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.cacheErr != nil {
+		return "", f.cacheErr
+	}
+	if f.cacheKey == "" || req.Version != f.cacheVersion || !slices.ContainsFunc(append([]string{req.Key}, req.RestoreKeys...), func(k string) bool { return strings.HasPrefix(f.cacheKey, k) }) {
+		return "", nil
+	}
+	_, err := w.Write(f.cacheArchive)
+	return f.cacheKey, err
+}
+
+func (f *fakeAPI) SaveCache(_ context.Context, _ int64, _, key, version string, size int64, r io.Reader) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.cacheErr != nil {
+		return false, f.cacheErr
+	}
+	if f.cacheKey == key {
+		return false, nil
+	}
+	b, err := io.ReadAll(r)
+	if err == nil && int64(len(b)) != size {
+		err = errors.New("the size does not match the body")
+	}
+	f.cacheKey, f.cacheArchive, f.cacheVersion = key, b, version
+	return err == nil, err
 }
 
 func (f *fakeAPI) Heartbeat(context.Context, int64) (bool, error) {
@@ -110,10 +170,10 @@ func (f *fakeAPI) SetStep(_ context.Context, _ int64, pos int, status string) er
 	return nil
 }
 
-func (f *fakeAPI) Finish(_ context.Context, _ int64, result, message string) error {
+func (f *fakeAPI) Finish(_ context.Context, _ int64, req runnerapi.FinishRequest) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.finished, f.result, f.message = true, result, message
+	f.finished, f.result, f.message, f.outputs = true, req.Result, req.Message, req.Outputs
 	return nil
 }
 
@@ -182,8 +242,8 @@ func jobSpec(steps ...runnerapi.StepSpec) *runnerapi.JobSpec {
 }
 
 var wantHardening = []string{
-	"--privileged=false", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000", "--cpus=2", "--memory=4g",
-	"--memory-swap=4g", "--pids-limit=512", "--network=cz-job-7", "--volume=cz-job-7:/workspace",
+	"--privileged=false", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--cpus=2", "--memory=4g",
+	"--memory-swap=4g", "--pids-limit=512", "--network=cz-job-7", "--user=1000:1000", "--volume=cz-job-7:/workspace",
 }
 
 var wantLabels = []string{"--label=cz.runner=" + testOwner, "--label=cz.job=7"}
@@ -246,7 +306,7 @@ func TestExecute_EveryContainerCarriesTheHardeningFlags(t *testing.T) {
 	for _, c := range cs {
 		for _, a := range c {
 			if a == "--privileged" || strings.HasPrefix(a, "--cap-add") || strings.HasPrefix(a, "--device") || strings.HasPrefix(a, "--pid=") || strings.HasPrefix(a, "--pid ") ||
-				strings.HasPrefix(a, "--ipc") || strings.HasPrefix(a, "--userns") || strings.Contains(a, "docker.sock") || a == "-v" ||
+				strings.HasPrefix(a, "--ipc") || strings.HasPrefix(a, "--userns") || strings.Contains(a, "docker.sock") || (a == "-v" && c[0] != "rm") ||
 				(strings.HasPrefix(a, "--volume=") && !strings.HasPrefix(a, "--volume=cz-job-7:")) {
 				t.Errorf("%s has a loosening argument %q", c[0], a)
 			}
@@ -405,7 +465,7 @@ func TestExecute_RemovesWhatItMadeEvenWhenAStepFails(t *testing.T) {
 			tail = append(tail, strings.Join(c, " "))
 		}
 	}
-	want := []string{"rm -f cz-job-7", "volume rm -f cz-job-7", "network rm cz-job-7"}
+	want := []string{"rm -f -v cz-job-7", "volume rm -f cz-job-7", "network rm cz-job-7"}
 	if !slices.Equal(tail, want) {
 		t.Errorf("cleanup = %q, want %q", tail, want)
 	}
@@ -865,7 +925,7 @@ func TestSweep_RemovesLabelledLeftoversButNotTheHeldJob(t *testing.T) {
 	e.Sweep(context.Background())
 	want := []call{
 		{"ps", "-a", "--filter=label=cz.runner=42", "--format={{.Names}}"},
-		{"rm", "-f", "cz-job-3"},
+		{"rm", "-f", "-v", "cz-job-3"},
 		{"volume", "ls", "--filter=label=cz.runner=42", "--format={{.Name}}"},
 		{"volume", "rm", "-f", "cz-job-3"},
 		{"network", "ls", "--filter=label=cz.runner=42", "--format={{.Name}}"},
@@ -937,5 +997,21 @@ func TestExecute_BooleanInputIsABooleanInIfAndAStringInAStep(t *testing.T) {
 	}
 	if !strings.Contains(scripts.String(), "echo publish=false n=3") {
 		t.Errorf("step script = %q", scripts.String())
+	}
+}
+
+func TestExecute_WorkingDirectoryIsResolvedBeforeItIsChecked(t *testing.T) {
+	calls := stubDocker(t)
+	api := &fakeAPI{}
+	spec := jobSpec(runnerapi.StepSpec{Run: "x", WorkingDirectory: "${{ matrix.dir }}/cmd"}, runnerapi.StepSpec{Run: "y", WorkingDirectory: "${{ matrix.out }}"})
+	spec.Matrix = map[string]string{"dir": "api", "out": "../.."}
+	newExecutor(api).Execute(context.Background(), spec)
+
+	ex := execs(calls())
+	if len(ex) != 1 || !ex[0].has("--workdir=/workspace/src/api/cmd") {
+		t.Errorf("execs = %q", ex)
+	}
+	if api.result != "failure" || api.message != `step 2 (step): working-directory "../.." must stay inside the workspace` {
+		t.Errorf("result = %q %q", api.result, api.message)
 	}
 }

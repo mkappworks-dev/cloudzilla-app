@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,9 +11,9 @@ import (
 	"os"
 	"os/exec"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -24,8 +25,9 @@ import (
 type API interface {
 	Heartbeat(ctx context.Context, jobID int64) (bool, error)
 	SetStep(ctx context.Context, jobID int64, position int, status string) error
-	Finish(ctx context.Context, jobID int64, result, message string) error
+	Finish(ctx context.Context, jobID int64, req runnerapi.FinishRequest) error
 	logSink
+	cacheAPI
 	UploadArtifact(ctx context.Context, jobID int64, token, name string, size int64, r io.Reader) error
 }
 
@@ -39,23 +41,35 @@ type Executor struct {
 	Masker     *logmask.Masker
 	FlushEvery time.Duration
 	// What a timeout-minutes of 1 lasts; tests shorten it.
-	Minute         time.Duration
-	HeartbeatEvery time.Duration
+	Minute                  time.Duration
+	HeartbeatEvery          time.Duration
+	HealthWait, HealthEvery time.Duration
+	PrivateImages           string
+	Credentials             string
+	imagesMu                sync.Mutex
 
 	// The id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
 	held atomic.Int64
 }
 
+const jobOutput = -1
+
 // idleSeconds keeps the Job's container alive until the runner removes it; busybox's sleep has no "infinity".
 const idleSeconds = "2147483647"
-
-var envKeyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 func (e *Executor) minutes(n int) time.Duration {
 	if e.Minute == 0 {
 		return time.Duration(n) * time.Minute
 	}
 	return time.Duration(n) * e.Minute
+}
+
+type jobState struct {
+	*runnerapi.JobSpec
+	masker      *logmask.Masker
+	steps       map[string]map[string]string
+	outputBytes int
+	caches      []cacheEntry
 }
 
 // A Job the server cancelled mid-run is torn down without a result, since the server already ended it.
@@ -72,7 +86,12 @@ func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 		e.heartbeat(jobCtx, spec.JobID, func() { stopped.Store(true); cancel() })
 	}()
 
-	result, msg := e.run(jobCtx, spec)
+	masker := e.Masker
+	if len(spec.Secrets) > 0 || spec.WorkflowToken != "" {
+		masker = logmask.Combine(e.Masker, logmask.New(append(slices.Collect(maps.Values(spec.Secrets)), spec.WorkflowToken)))
+	}
+	result, msg, outputs := e.run(jobCtx, spec, masker)
+	msg = masker.Mask(msg)
 	cancel()
 	<-hbDone
 
@@ -83,12 +102,12 @@ func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 	switch {
 	case errors.Is(context.Cause(jobCtx), context.DeadlineExceeded) && result != "success":
 		result, msg = "failure", fmt.Sprintf("job timed out after %d minutes", spec.TimeoutMinutes)
-	case ctx.Err() != nil:
+	case ctx.Err() != nil && result != "success":
 		result, msg = "cancelled", "runner stopped"
 	}
 	fin, done := context.WithTimeout(context.Background(), 15*time.Second)
 	defer done()
-	if err := e.API.Finish(fin, spec.JobID, result, msg); err != nil {
+	if err := e.API.Finish(fin, spec.JobID, runnerapi.FinishRequest{Result: result, Message: msg, Outputs: outputs}); err != nil {
 		slog.Error("report job result failed", "job", spec.JobID, "error", err)
 	}
 }
@@ -121,15 +140,16 @@ func (e *Executor) heartbeat(ctx context.Context, jobID int64, stop func()) {
 	}
 }
 
-func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, string) {
+func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *logmask.Masker) (result, message string, outputs map[string]string) {
 	if err := e.Limits.Validate(); err != nil {
-		return "failure", err.Error()
+		return "failure", err.Error(), nil
 	}
 	image, err := e.Config.ResolveImage(spec.Container, spec.RunsOn)
 	if err != nil {
-		return "failure", err.Error()
+		return "failure", err.Error(), nil
 	}
 	d := docker{bin: e.Docker}
+	job := &jobState{JobSpec: spec, masker: masker, steps: map[string]map[string]string{}}
 	name := fmt.Sprintf("cz-job-%d", spec.JobID)
 	network, volume := name, name
 
@@ -137,35 +157,66 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 		// A cancelled or timed-out Job still has to be cleaned up, so this does not use ctx.
 		cctx, done := context.WithTimeout(context.Background(), time.Minute)
 		defer done()
-		_ = d.run(cctx, nil, "rm", "-f", name)
-		_ = d.run(cctx, nil, "volume", "rm", "-f", volume)
-		_ = d.run(cctx, nil, "network", "rm", network)
+		if err := e.removeJob(cctx, d, spec.JobID); err != nil {
+			slog.Warn("job cleanup is incomplete; the sweep will retry", "job", spec.JobID, "error", err)
+		}
 	}()
 
-	if err := d.run(ctx, nil, append([]string{"network", "create"}, e.labels(spec.JobID, network)...)...); err != nil {
-		return "failure", "could not create the job network: " + err.Error()
-	}
-	if err := d.run(ctx, nil, append([]string{"volume", "create"}, e.labels(spec.JobID, volume)...)...); err != nil {
-		return "failure", "could not create the workspace volume: " + err.Error()
-	}
-	if err := e.populate(ctx, d, spec, image, network, volume, name); err != nil {
-		return "failure", "checkout failed: " + err.Error()
-	}
-
 	// The log outlives ctx: output of a cancelled or timed-out Job is still worth posting while its token lives.
-	masker := e.Masker
-	if len(spec.Secrets) > 0 {
-		masker = logmask.Combine(e.Masker, logmask.New(slices.Collect(maps.Values(spec.Secrets))))
-	}
 	logs := newLogStream(context.WithoutCancel(ctx), e.API, spec.JobID, spec.Token, masker, e.FlushEvery)
 	defer logs.Close()
+	jobLog := e.stepOut(logs.Writer(jobOutput))
+	if spec.WorkflowToken != "" {
+		_, _ = fmt.Fprintf(jobLog, "Workflow token permissions: %s\n", spec.Permissions)
+	}
+
+	if err := d.run(ctx, nil, append([]string{"network", "create"}, e.labels(spec.JobID, network)...)...); err != nil {
+		return "failure", "could not create the job network: " + err.Error(), nil
+	}
+	if err := d.run(ctx, nil, append([]string{"volume", "create"}, e.labels(spec.JobID, volume)...)...); err != nil {
+		return "failure", "could not create the workspace volume: " + err.Error(), nil
+	}
+	env, err := workflow.ResolveEnv(spec.Env, e.exprContext(job, runnerapi.StepSpec{}, "success"))
+	if err != nil {
+		return "failure", err.Error(), nil
+	}
+	resolved := *spec
+	resolved.Env = env
+	job.JobSpec = &resolved
+	services, err := resolveServices(spec.Services, e.exprContext(job, runnerapi.StepSpec{}, "success"))
+	if err != nil {
+		return "failure", err.Error(), nil
+	}
+	if err := e.startServices(ctx, d, spec.JobID, network, services); err != nil {
+		return "failure", err.Error(), nil
+	}
+	if err := e.populate(ctx, d, job, image, network, volume, name, jobLog); err != nil {
+		return "failure", "checkout failed: " + err.Error(), nil
+	}
+	for i := range job.caches {
+		save, note := e.restoreCache(ctx, d, spec, name, job.caches[i])
+		job.caches[i].save = save
+		_, _ = fmt.Fprintln(jobLog, note)
+	}
+	if err := e.awaitServices(ctx, d, spec.JobID, services); err != nil {
+		var se *ServiceError
+		if errors.As(err, &se) {
+			writeServiceLog(jobLog, se.Service, serviceErrorLines, se.Logs)
+		}
+		return "failure", err.Error(), nil
+	}
 
 	failed := ""
 	for _, st := range spec.Steps {
 		if ctx.Err() != nil {
 			break
 		}
-		skip, err := e.skipStep(spec, st, failed != "")
+		env, envErr := workflow.ResolveEnv(st.Env, e.exprContext(job, runnerapi.StepSpec{}, "success"))
+		st.Env = env
+		skip, err := e.skipStep(job, st, failed != "", envErr)
+		if err == nil && !skip {
+			err = envErr
+		}
 		if err != nil {
 			e.setStep(ctx, spec, st.Position, "failure")
 			if failed == "" {
@@ -178,7 +229,13 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 			continue
 		}
 		e.setStep(ctx, spec, st.Position, "running")
-		if err := e.runStep(ctx, d, spec, st, name, e.stepOut(logs.Writer(st.Position))); err != nil {
+		err = e.runStep(ctx, d, job, st, name, e.stepOut(logs.Writer(st.Position)))
+		if st.ID != "" && ctx.Err() == nil {
+			if outErr := job.keepOutputs(ctx, d, name, st); err == nil {
+				err = outErr
+			}
+		}
+		if err != nil {
 			e.setStep(ctx, spec, st.Position, "failure")
 			if failed == "" {
 				failed = fmt.Sprintf("step %d (%s): %v", st.Position+1, st.Name, err)
@@ -188,17 +245,35 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 		e.setStep(ctx, spec, st.Position, "success")
 	}
 	if ctx.Err() != nil {
-		return "cancelled", ctx.Err().Error()
+		return "cancelled", ctx.Err().Error(), nil
+	}
+	if failed != "" {
+		for _, s := range services {
+			writeServiceLog(jobLog, s.Name, serviceStepLines, d.tail(ctx, serviceContainer(spec.JobID, s.Name), serviceStepLines))
+		}
+	}
+	status := "success"
+	if failed != "" {
+		status = "failure"
+	}
+	if outputs, err = e.jobOutputs(job, status, jobLog); err != nil {
+		_, _ = fmt.Fprintf(jobLog, "The job passes on no outputs: %v\n", err)
+		failed = cmp.Or(failed, err.Error())
 	}
 	// Artifacts are collected whether or not the Job passed: a failing test run's report is the one wanted most.
 	// They go up before Finish because the per-job token dies with the Job.
-	if err := e.uploadArtifacts(ctx, d, spec, name); err != nil && failed == "" {
+	if err := e.uploadArtifacts(ctx, d, job, name); err != nil && failed == "" {
 		failed = err.Error()
 	}
 	if failed != "" {
-		return "failure", failed
+		return "failure", failed, outputs
 	}
-	return "success", ""
+	for _, c := range job.caches {
+		if c.save {
+			_, _ = fmt.Fprintln(jobLog, e.saveCache(ctx, d, spec, name, c))
+		}
+	}
+	return "success", "", outputs
 }
 
 func (e *Executor) stepOut(w io.Writer) io.Writer {
@@ -215,15 +290,16 @@ func (e *Executor) setStep(ctx context.Context, spec *runnerapi.JobSpec, pos int
 }
 
 // The container idles so each Step can `docker exec` into it and see what earlier Steps left behind.
-func (e *Executor) populate(ctx context.Context, d docker, spec *runnerapi.JobSpec, image, network, volume, name string) error {
+func (e *Executor) populate(ctx context.Context, d docker, spec *jobState, image, network, volume, name string, log io.Writer) error {
 	dir, err := os.MkdirTemp("", "cz-runner-checkout-")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	if err := e.Checkout(ctx, spec, dir); err != nil {
+	if err := e.Checkout(ctx, spec.JobSpec, dir); err != nil {
 		return err
 	}
+	e.resolveCaches(ctx, spec, dir, log)
 	create := append(append([]string{"create", "--name", name}, e.labels(spec.JobID)...), e.Limits.hardening(network, volume)...)
 	if err := d.run(ctx, nil, append(create, "--entrypoint=sleep", "--", image, idleSeconds)...); err != nil {
 		return err
@@ -237,7 +313,7 @@ func (e *Executor) populate(ctx context.Context, d docker, spec *runnerapi.JobSp
 	return d.run(ctx, nil, "start", name)
 }
 
-func (e *Executor) skipStep(spec *runnerapi.JobSpec, st runnerapi.StepSpec, failedBefore bool) (bool, error) {
+func (e *Executor) skipStep(job *jobState, st runnerapi.StepSpec, failedBefore bool, envErr error) (bool, error) {
 	cond := st.If
 	if cond == "" {
 		cond = "success()"
@@ -246,48 +322,75 @@ func (e *Executor) skipStep(spec *runnerapi.JobSpec, st runnerapi.StepSpec, fail
 	if err != nil {
 		return false, err
 	}
+	if envErr != nil && expr.ReadsEnv() {
+		return false, envErr
+	}
 	status := "success"
 	if failedBefore {
 		status = "failure"
 	}
-	ok, err := expr.Bool(e.exprContext(spec, st, status))
+	ok, err := expr.Bool(e.exprContext(job, st, status))
 	return !ok, err
 }
 
-func (e *Executor) exprContext(spec *runnerapi.JobSpec, st runnerapi.StepSpec, status string) workflow.Context {
+func (e *Executor) exprContext(spec *jobState, st runnerapi.StepSpec, status string) workflow.Context {
 	env := maps.Clone(spec.Env)
 	if env == nil {
 		env = map[string]string{}
 	}
 	maps.Copy(env, st.Env)
-	secrets := spec.Secrets
+	github, secrets := maps.Clone(spec.GitHub), maps.Clone(spec.Secrets)
+	if github == nil {
+		github = map[string]string{}
+	}
 	if secrets == nil {
 		secrets = map[string]string{}
 	}
-	return workflow.Context{GitHub: spec.GitHub, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, Inputs: spec.Inputs, Status: status}
+	github["token"] = spec.WorkflowToken
+	if _, stored := secrets[workflow.TokenSecret]; !stored {
+		secrets[workflow.TokenSecret] = spec.WorkflowToken
+	}
+	return workflow.Context{GitHub: github, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, NeedsOutputs: spec.NeedsOutputs, Steps: spec.steps,
+		Inputs: spec.Inputs, Status: status}
 }
 
-// The per-job token is not part of it, so workflow code never sees it.
-func (e *Executor) stepEnv(spec *runnerapi.JobSpec, st runnerapi.StepSpec) (map[string]string, error) {
-	ctx := e.exprContext(spec, st, "success")
+var errHoldsSecret = errors.New("the value holds a secret")
+
+func (e *Executor) publicContext(job *jobState, st runnerapi.StepSpec) workflow.Context {
+	ctx := e.exprContext(job, st, "success")
+	ctx.Secrets = nil
+	ctx.Check = func(v string) error {
+		if job.masker.Mask(v) != v {
+			return errHoldsSecret
+		}
+		return nil
+	}
+	return ctx
+}
+
+// Neither token is part of it: the per-job one is the runner's, and a Step gets the Workflow token by naming it. The
+// values in spec and st are resolved already; resolving them again would run an expression that came from an output.
+func (e *Executor) stepEnv(spec *jobState, st runnerapi.StepSpec) (map[string]string, error) {
 	env := map[string]string{
 		"CI": "true", "CLOUDZILLA_ACTIONS": "true", "GITHUB_WORKSPACE": checkoutDir, "HOME": homeDir,
 		"GITHUB_SHA": spec.SHA, "GITHUB_REF": spec.Ref, "GITHUB_REPOSITORY": spec.Repository,
 		"GITHUB_REF_NAME": spec.GitHub["ref_name"], "GITHUB_EVENT_NAME": spec.GitHub["event_name"],
 		"GITHUB_ACTOR": spec.GitHub["actor"], "GITHUB_RUN_NUMBER": spec.GitHub["run_number"],
+		"GITHUB_SERVER_URL": spec.GitHub["server_url"],
 	}
+	size := 0
 	for _, layer := range []map[string]string{spec.Env, st.Env} {
 		for k, v := range layer {
-			if !envKeyRe.MatchString(k) {
+			if !workflow.ValidEnvName(k) {
 				return nil, fmt.Errorf("invalid environment variable name %q", k)
 			}
-			out, err := workflow.Interpolate(v, ctx)
-			if err != nil {
-				return nil, fmt.Errorf("env %s: %w", k, err)
+			if size += len(v); size > workflow.MaxEnvBytes {
+				return nil, workflow.ErrEnvTooLarge
 			}
-			env[k] = out
+			env[k] = v
 		}
 	}
+	env["GITHUB_OUTPUT"] = outputPath(st.Position)
 	return env, nil
 }
 
@@ -323,7 +426,7 @@ func workdir(rel string) (string, error) {
 
 // A Step's env file and script travel over stdin and the volume rather than argv, which any local user of the runner
 // host can read from ps while the Step runs.
-const stepDir = homeDir + "/.cz-step"
+const stepDir = homeDir + "/" + workflow.StepDir
 
 // exec inherits the container's user, limits, network and volume, so args takes no flag that could loosen them.
 type stepRun struct {
@@ -332,9 +435,9 @@ type stepRun struct {
 	args                   []string
 }
 
-const stepWrapper = `env=$1; scr=$2; shift 2; . "$env"; rm -f "$env"; "$@" "$scr"; rc=$?; rm -f "$scr"; exit $rc`
+const stepWrapper = `env=$1; scr=$2; shift 2; . "$env"; rm -f "$env"; : > "$GITHUB_OUTPUT"; "$@" "$scr"; rc=$?; rm -f "$scr"; exit $rc`
 
-func (e *Executor) stepRun(spec *runnerapi.JobSpec, st runnerapi.StepSpec, container string) (*stepRun, error) {
+func (e *Executor) stepRun(spec *jobState, st runnerapi.StepSpec, container string) (*stepRun, error) {
 	script, err := workflow.Interpolate(st.Run, e.exprContext(spec, st, "success"))
 	if err != nil {
 		return nil, err
@@ -343,7 +446,11 @@ func (e *Executor) stepRun(spec *runnerapi.JobSpec, st runnerapi.StepSpec, conta
 	if err != nil {
 		return nil, err
 	}
-	wd, err := workdir(st.WorkingDirectory)
+	dir, err := workflow.Interpolate(st.WorkingDirectory, e.publicContext(spec, st))
+	if err != nil {
+		return nil, fmt.Errorf("working-directory: %w", err)
+	}
+	wd, err := workdir(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -363,7 +470,7 @@ func (d docker) put(ctx context.Context, container, path, body string) error {
 	return d.run(ctx, strings.NewReader(body), "exec", "-i", "--", container, "sh", "-c", `umask 077; mkdir -p "${1%/*}" && cat > "$1"`, "sh", path)
 }
 
-func (e *Executor) runStep(ctx context.Context, d docker, spec *runnerapi.JobSpec, st runnerapi.StepSpec, container string, out io.Writer) error {
+func (e *Executor) runStep(ctx context.Context, d docker, spec *jobState, st runnerapi.StepSpec, container string, out io.Writer) error {
 	run, err := e.stepRun(spec, st, container)
 	if err != nil {
 		return err

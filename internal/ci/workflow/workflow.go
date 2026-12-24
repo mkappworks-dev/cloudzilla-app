@@ -1,7 +1,9 @@
 package workflow
 
 import (
+	"cmp"
 	"fmt"
+	"math"
 	"path"
 	"regexp"
 	"slices"
@@ -10,6 +12,9 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 )
 
 type Limits struct {
@@ -24,6 +29,7 @@ const defaultTimeoutMinutes = 60
 
 const (
 	maxListBytes     = 64 << 10
+	maxPathBytes     = 4 << 10
 	maxExpandedBytes = 4 << 20
 	maxYAMLDepth     = 100
 	// Messages quote the file, so without these one long name in many errors outgrows it by far.
@@ -47,6 +53,7 @@ type Workflow struct {
 	On          Triggers
 	Env         map[string]string
 	Concurrency *Concurrency
+	Permissions jobgrant.Permissions
 	// Jobs are concrete: a matrix job appears once per combination, in declaration order.
 	Jobs []*Job
 }
@@ -81,21 +88,27 @@ type Concurrency struct {
 
 type Job struct {
 	// ID is the key under jobs; Name is the display name, with matrix values appended.
-	ID             string
-	Name           string
-	RunsOn         []string
-	Needs          []string
-	If             *Expr
-	Env            map[string]string
-	Container      string
-	TimeoutMinutes int
-	FailFast       bool
-	Matrix         map[string]string
-	Steps          []Step
-	Artifacts      []Artifact
+	ID                                                              string
+	Name                                                            string
+	RunsOn                                                          []string
+	Needs                                                           []string
+	If                                                              *Expr
+	Env                                                             map[string]string
+	Container                                                       string
+	TimeoutMinutes                                                  int
+	FailFast                                                        bool
+	Matrix                                                          map[string]string
+	Steps                                                           []Step
+	Artifacts                                                       []Artifact
+	Services                                                        []runnerapi.ServiceSpec
+	Caches                                                          []runnerapi.CacheSpec
+	Permissions                                                     jobgrant.Permissions
+	ReadsToken, ReadsTokenSecret, ReadsServerURL, ReadsNeedsOutputs bool
+	Outputs                                                         map[string]string
 }
 
 type Step struct {
+	ID               string
 	Name             string
 	Run              string
 	Env              map[string]string
@@ -108,9 +121,9 @@ type Step struct {
 type Artifact struct{ Name, Path string }
 
 var rejectedKeys = map[string]bool{
-	"uses": true, "services": true,
-	"pull_request_target": true, "permissions": true, "outputs": true, "environment": true,
-	"defaults": true, "workflow_call": true,
+	"uses": true, "volumes": true,
+	"pull_request_target": true, "environment": true,
+	"workflow_call": true,
 }
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
@@ -120,7 +133,7 @@ func Parse(file string, data []byte) (*Workflow, []Error) {
 }
 
 func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) {
-	d := &decoder{file: file, lim: lim}
+	d := &decoder{file: file, lim: lim, stepsRun: noSteps}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		line := 1
@@ -167,9 +180,55 @@ func fitsExpanded(n *yaml.Node, budget *int, depth int) bool {
 }
 
 type decoder struct {
-	file string
-	lim  Limits
-	errs []Error
+	file     string
+	lim      Limits
+	errs     []Error
+	refs     []ref
+	stepsRun int
+	canHash  bool
+}
+
+const (
+	noSteps  = -1
+	allSteps = math.MaxInt
+)
+
+type ref struct {
+	at       *yaml.Node
+	path     []string
+	stepsRun int
+}
+
+func (d *decoder) note(n *yaml.Node, e *Expr) {
+	if e.hashesFiles && !d.canHash {
+		d.errAt(n, "hashFiles() can only be used in a cache's key and restore-keys")
+	} else if e.hashesFiles {
+		d.hashPatterns(n, e)
+	}
+	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
+}
+
+func (d *decoder) refuseRefs(first int, match func(path []string) bool, format string) {
+	for _, r := range d.refs[first:] {
+		if match(r.path) {
+			d.errAt(r.at, format, strings.Join(r.path, "."))
+		}
+	}
+}
+
+func readsSecret(path []string) bool {
+	return path[0] == "secrets" || path[0] == "github" && path[1] == "token"
+}
+
+func (d *decoder) asWritten(what string, decode func()) {
+	first := len(d.refs)
+	decode()
+	d.refuseRefs(first, readsOutput, what+" can't use %s")
+	d.refs = append(d.refs[:first], slices.DeleteFunc(d.refs[first:], func(r ref) bool { return readsOutput(r.path) })...)
+}
+
+func hasRef(refs []ref, path ...string) bool {
+	return slices.ContainsFunc(refs, func(r ref) bool { return slices.Equal(r.path, path) })
 }
 
 func (d *decoder) errAt(n *yaml.Node, format string, a ...any) {
@@ -232,10 +291,20 @@ func (d *decoder) str(n *yaml.Node, what string) string {
 	if isNull(n) {
 		return ""
 	}
-	if _, err := splitTemplate(n.Value); err != nil {
+	d.template(n, what, n.Value)
+	return n.Value
+}
+
+func (d *decoder) template(n *yaml.Node, what, s string) {
+	segs, err := splitTemplate(s)
+	if err != nil {
 		d.errAt(n, "%s: %v", what, err)
 	}
-	return n.Value
+	for _, sg := range segs {
+		if sg.expr != nil {
+			d.note(n, sg.expr)
+		}
+	}
 }
 
 func (d *decoder) strList(n *yaml.Node, what string) []string {
@@ -290,7 +359,9 @@ func (d *decoder) cond(n *yaml.Node) *Expr {
 	e, err := ParseExpr(n.Value)
 	if err != nil {
 		d.errAt(n, "if: %v", err)
+		return nil
 	}
+	d.note(n, e)
 	return e
 }
 
@@ -320,11 +391,14 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 	root = deref(root)
 	w := &Workflow{Env: map[string]string{}}
 	var jobsNode *yaml.Node
+	var def runDefaults
 	seen := d.mapping(root, "workflow", map[string]func(k, v *yaml.Node){
 		"name":        func(_, v *yaml.Node) { w.Name = d.str(v, "name") },
 		"on":          func(_, v *yaml.Node) { w.On = d.triggers(v) },
 		"env":         func(_, v *yaml.Node) { w.Env = d.envMap(v) },
 		"concurrency": func(_, v *yaml.Node) { w.Concurrency = d.concurrency(v) },
+		"defaults":    func(_, v *yaml.Node) { def = d.defaults(v) },
+		"permissions": func(_, v *yaml.Node) { w.Permissions = d.permissions(v) },
 		"jobs":        func(_, v *yaml.Node) { jobsNode = v },
 	})
 	if root.Kind != yaml.MappingNode {
@@ -336,7 +410,17 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 	if seen["jobs"] == nil {
 		d.errAt(root, `"jobs" is required`)
 	} else {
-		w.Jobs = d.jobs(jobsNode)
+		inherited := d.refs
+		d.workflowRefs(inherited)
+		w.Jobs = d.jobs(jobsNode, def)
+		for _, j := range w.Jobs {
+			j.ReadsToken = j.ReadsToken || hasRef(inherited, "github", "token")
+			j.ReadsTokenSecret = j.ReadsTokenSecret || hasRef(inherited, "secrets", TokenSecret)
+			j.ReadsServerURL = j.ReadsServerURL || hasRef(inherited, "github", "server_url")
+			if j.Permissions == nil {
+				j.Permissions = w.Permissions
+			}
+		}
 	}
 	if w.Name == "" {
 		w.Name = path.Base(d.file)
@@ -426,18 +510,22 @@ func (d *decoder) push(v *yaml.Node) *PushTrigger {
 func (d *decoder) pathPatterns(n *yaml.Node, what string) []string {
 	ps := d.patterns(n, what)
 	for _, p := range ps {
-		glob := strings.TrimPrefix(p, "!")
-		_, err := compileGlob(glob, true)
-		switch {
-		case err != nil:
-			d.errAt(n, "%s: %q is not a valid pattern", what, p)
-		case strings.ContainsAny(glob, `[]\`):
-			d.errAt(n, `%s: %q uses [, ] or \, which are not supported (use * instead)`, what, p)
-		case slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return seg == "" || seg == "." || seg == ".." }):
-			d.errAt(n, "%s: %q never matches: write it from the repository root, with no leading or trailing / (use dir/** for a directory)", what, p)
-		}
+		d.pathPattern(n, what, p)
 	}
 	return ps
+}
+
+func (d *decoder) pathPattern(n *yaml.Node, what, p string) {
+	glob := strings.TrimPrefix(p, "!")
+	_, err := compileGlob(glob, true)
+	switch {
+	case err != nil:
+		d.errAt(n, "%s: %q is not a valid pattern", what, p)
+	case strings.ContainsAny(glob, `[]\`):
+		d.errAt(n, `%s: %q uses [, ] or \, which are not supported (use * instead)`, what, p)
+	case slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return seg == "" || seg == "." || seg == ".." }):
+		d.errAt(n, "%s: %q never matches: write it from the repository root, with no leading or trailing / (use dir/** for a directory)", what, p)
+	}
 }
 
 func (d *decoder) onePathFilter(seen map[string]*yaml.Node, event string) {
@@ -492,9 +580,55 @@ type rawJob struct {
 	needs   []string
 	job     Job
 	matrix  *matrixSpec
+	refs    []ref
 }
 
-func (d *decoder) jobs(n *yaml.Node) []*Job {
+type runDefaults struct{ shell, workingDirectory string }
+
+func (d *decoder) defaults(n *yaml.Node) runDefaults {
+	var def runDefaults
+	d.mapping(n, "defaults", map[string]func(k, v *yaml.Node){
+		"run": func(_, v *yaml.Node) {
+			d.mapping(v, "defaults.run", map[string]func(k, v *yaml.Node){
+				"shell":             func(_, v *yaml.Node) { def.shell = d.shell(v) },
+				"working-directory": func(_, v *yaml.Node) { def.workingDirectory = d.workingDirectory(v) },
+			})
+		},
+	})
+	return def
+}
+
+func (def runDefaults) over(outer runDefaults) runDefaults {
+	return runDefaults{shell: cmp.Or(def.shell, outer.shell), workingDirectory: cmp.Or(def.workingDirectory, outer.workingDirectory)}
+}
+
+func (def runDefaults) fill(steps []Step) {
+	for i := range steps {
+		steps[i].Shell = cmp.Or(steps[i].Shell, def.shell)
+		steps[i].WorkingDirectory = cmp.Or(steps[i].WorkingDirectory, def.workingDirectory)
+	}
+}
+
+func (d *decoder) workingDirectory(n *yaml.Node) string {
+	first := len(d.refs)
+	dir := d.str(n, "working-directory")
+	d.refuseRefs(first, readsSecret, "working-directory can't use %s: it is shown in the log")
+	if len(dir) > maxPathBytes {
+		d.errAt(n, "working-directory is over the limit of %d bytes", maxPathBytes)
+		return ""
+	}
+	return dir
+}
+
+func (d *decoder) shell(n *yaml.Node) string {
+	sh := d.str(n, "shell")
+	if sh != "sh" && sh != "bash" {
+		d.errAt(n, `shell must be "sh" or "bash"`)
+	}
+	return sh
+}
+
+func (d *decoder) jobs(n *yaml.Node, def runDefaults) []*Job {
 	n = deref(n)
 	if n.Kind != yaml.MappingNode || len(n.Content) == 0 {
 		d.errAt(n, "jobs must be a mapping with at least one job")
@@ -512,7 +646,7 @@ func (d *decoder) jobs(n *yaml.Node) []*Job {
 			d.errAt(k, "duplicate job id %q", k.Value)
 			continue
 		}
-		r := d.job(k, deref(n.Content[i+1]))
+		r := d.job(k, deref(n.Content[i+1]), def)
 		byID[k.Value] = r
 		raws = append(raws, r)
 	}
@@ -520,25 +654,38 @@ func (d *decoder) jobs(n *yaml.Node) []*Job {
 	return d.expand(n, raws)
 }
 
-func (d *decoder) job(key, n *yaml.Node) *rawJob {
+func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	r := &rawJob{id: key.Value, key: key}
 	j := &r.job
+	d.refs = nil
 	j.ID, j.FailFast, j.TimeoutMinutes = key.Value, true, defaultTimeoutMinutes
 	before := len(d.errs)
 	var stepsAt *yaml.Node
+	var def runDefaults
 	seen := d.mapping(n, "job "+strconv.Quote(key.Value), map[string]func(k, v *yaml.Node){
-		"name":            func(_, v *yaml.Node) { j.Name = d.str(v, "name") },
-		"runs-on":         func(_, v *yaml.Node) { j.RunsOn = d.strList(v, "runs-on") },
+		"name":            func(_, v *yaml.Node) { d.asWritten("name", func() { j.Name = d.str(v, "name") }) },
+		"runs-on":         func(_, v *yaml.Node) { d.asWritten("runs-on", func() { j.RunsOn = d.strList(v, "runs-on") }) },
 		"needs":           func(_, v *yaml.Node) { r.needsAt = v; r.needs = d.strList(v, "needs") },
 		"if":              func(_, v *yaml.Node) { j.If = d.cond(v) },
 		"env":             func(_, v *yaml.Node) { j.Env = d.envMap(v) },
-		"container":       func(_, v *yaml.Node) { j.Container = d.str(v, "container") },
+		"services":        func(_, v *yaml.Node) { j.Services = d.services(v) },
+		"cache":           func(_, v *yaml.Node) { j.Caches = d.caches(v) },
+		"container":       func(_, v *yaml.Node) { d.asWritten("container", func() { j.Container = d.str(v, "container") }) },
 		"timeout-minutes": func(_, v *yaml.Node) { j.TimeoutMinutes = d.minutes(v) },
 		"strategy":        func(_, v *yaml.Node) { r.matrix = d.strategy(v, j) },
+		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
+		"permissions":     func(_, v *yaml.Node) { j.Permissions = d.permissions(v) },
 		"steps":           func(_, v *yaml.Node) { stepsAt = v; j.Steps = d.steps(v) },
-		"artifacts":       func(_, v *yaml.Node) { j.Artifacts = d.artifacts(v) },
+		"outputs":         func(_, v *yaml.Node) { d.afterSteps(func() { j.Outputs = d.outputs(v) }) },
+		"artifacts":       func(_, v *yaml.Node) { d.afterSteps(func() { j.Artifacts = d.artifacts(v) }) },
 	})
+	r.refs = d.refs
+	d.stepRefs(r.refs, j.Steps)
+	j.ReadsNeedsOutputs = slices.ContainsFunc(r.refs, func(r ref) bool { return readsNeedsOutput(r.path) })
 	j.Needs = r.needs
+	def.over(wfDefaults).fill(j.Steps)
+	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)
+	j.ReadsServerURL = hasRef(d.refs, "github", "server_url")
 	if len(d.errs) > before || n.Kind != yaml.MappingNode {
 		return r
 	}
@@ -560,23 +707,22 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 		return nil
 	}
 	var out []Step
-	for _, c := range n.Content {
+	defer func() { d.stepsRun = noSteps }()
+	ids := map[string]bool{}
+	for i, c := range n.Content {
 		c = deref(c)
+		d.stepsRun = i
 		var s Step
 		before := len(d.errs)
 		seen := d.mapping(c, "step", map[string]func(k, v *yaml.Node){
+			"id":                func(_, v *yaml.Node) { s.ID = d.stepID(v, ids) },
 			"name":              func(_, v *yaml.Node) { s.Name = d.str(v, "name") },
 			"run":               func(_, v *yaml.Node) { s.Run = d.str(v, "run") },
 			"env":               func(_, v *yaml.Node) { s.Env = d.envMap(v) },
 			"if":                func(_, v *yaml.Node) { s.If = d.cond(v) },
 			"timeout-minutes":   func(_, v *yaml.Node) { s.TimeoutMinutes = d.minutes(v) },
-			"working-directory": func(_, v *yaml.Node) { s.WorkingDirectory = d.str(v, "working-directory") },
-			"shell": func(_, v *yaml.Node) {
-				s.Shell = d.str(v, "shell")
-				if s.Shell != "sh" && s.Shell != "bash" {
-					d.errAt(v, `shell must be "sh" or "bash"`)
-				}
-			},
+			"working-directory": func(_, v *yaml.Node) { s.WorkingDirectory = d.workingDirectory(v) },
+			"shell":             func(_, v *yaml.Node) { s.Shell = d.shell(v) },
 		})
 		if len(d.errs) == before && seen["run"] == nil {
 			d.errAt(c, `step requires "run"`)
@@ -598,7 +744,7 @@ func (d *decoder) artifacts(n *yaml.Node) []Artifact {
 		var a Artifact
 		seen := d.mapping(c, "artifact", map[string]func(k, v *yaml.Node){
 			"name": func(_, v *yaml.Node) { a.Name = d.str(v, "artifact name") },
-			"path": func(_, v *yaml.Node) { a.Path = d.str(v, "artifact path") },
+			"path": func(_, v *yaml.Node) { d.asWritten("artifact path", func() { a.Path = d.str(v, "artifact path") }) },
 		})
 		for _, req := range []string{"name", "path"} {
 			if seen[req] == nil && c.Kind == yaml.MappingNode {
@@ -617,6 +763,7 @@ func (d *decoder) graph(raws []*rawJob, byID map[string]*rawJob) {
 				d.errAt(deref(r.needsAt), "job %q: needs unknown job %q", r.id, dep)
 			}
 		}
+		d.needsRefs(r, byID)
 	}
 	const (
 		visiting = 1

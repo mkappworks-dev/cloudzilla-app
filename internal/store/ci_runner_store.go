@@ -16,12 +16,12 @@ type CIRunnerStore struct{ db *sql.DB }
 
 func NewCIRunnerStore(db *sql.DB) *CIRunnerStore { return &CIRunnerStore{db: db} }
 
-const runnerColumns = `id, scope, repo_id, org_id, name, labels, version, last_contact_at, revoked_at, created_by, created_at`
+const runnerColumns = `id, scope, repo_id, org_id, name, labels, version, protocol, last_contact_at, revoked_at, created_by, created_at`
 
 func scanRunner(sc interface{ Scan(...any) error }) (*model.CIRunner, error) {
 	var r model.CIRunner
 	var labels []byte
-	if err := sc.Scan(&r.ID, &r.Scope, &r.RepoID, &r.OrgID, &r.Name, &labels, &r.Version, &r.LastContactAt, &r.RevokedAt,
+	if err := sc.Scan(&r.ID, &r.Scope, &r.RepoID, &r.OrgID, &r.Name, &labels, &r.Version, &r.Protocol, &r.LastContactAt, &r.RevokedAt,
 		&r.CreatedBy, &r.CreatedAt); err != nil {
 		return nil, err
 	}
@@ -133,6 +133,13 @@ func (s *CIRunnerStore) Revoke(ctx context.Context, id int64) error {
 func (s *CIRunnerStore) TouchRunner(ctx context.Context, id int64, at time.Time) error {
 	if _, err := s.db.ExecContext(ctx, `UPDATE ci_runners SET last_contact_at = $2 WHERE id = $1`, id, at); err != nil {
 		return fmt.Errorf("touch runner: %w", err)
+	}
+	return nil
+}
+
+func (s *CIRunnerStore) SetRunnerProtocol(ctx context.Context, id int64, protocol int) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE ci_runners SET protocol = $2 WHERE id = $1`, id, protocol); err != nil {
+		return fmt.Errorf("set runner protocol: %w", err)
 	}
 	return nil
 }

@@ -227,6 +227,10 @@ func (h *Handler) DispatchWorkflowRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "workflow (a file name under "+service.WorkflowDir+") and ref are required")
 		return
 	}
+	if err := h.Services.WorkflowRun.CheckDispatchRef(r.Context(), repo, claims.UserID, in.Ref); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
 	inputs, ok := dispatchInputStrings(in.Inputs)
 	if !ok {
 		writeError(w, http.StatusBadRequest, "inputs must map each name to a string, a boolean or a number")

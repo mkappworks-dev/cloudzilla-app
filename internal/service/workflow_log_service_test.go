@@ -256,6 +256,20 @@ func TestWorkflowLog_AMultiLineSecretSplitAcrossChunksIsMasked(t *testing.T) {
 	}
 }
 
+func TestWorkflowLog_ServerMasksAWorkflowTokenByItsShape(t *testing.T) {
+	e := newLogEnv(t, nil)
+	token := "czw_" + strings.Repeat("0123456789abcdef", 4)
+	e.append(0, 0, "token is "+token+"\n")
+	fork := *e.tok
+	fork.NoSecrets = true
+	if _, err := e.svcs.WorkflowLog.AppendLog(testCtx, &fork, 0, 1, []byte("again "+token+"\n")); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.full(); got != "token is ***\nagain ***\n" {
+		t.Errorf("log = %q", got)
+	}
+}
+
 type countingSecrets struct {
 	mu sync.Mutex
 	n  int

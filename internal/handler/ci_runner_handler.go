@@ -86,7 +86,7 @@ func (h *Handler) RunnerClaim(w http.ResponseWriter, r *http.Request) {
 	poll := claimPollEvery
 	deadline := time.Now().Add(time.Duration(min(max(wait, 0), runnerapi.MaxClaimWaitSeconds)) * time.Second)
 	for {
-		spec, err := h.Services.CIRunner.Claim(r.Context(), runner, req.Labels)
+		spec, err := h.Services.CIRunner.Claim(r.Context(), runner, req)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
@@ -181,6 +181,8 @@ func (h *Handler) RunnerStep(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const maxFinishBytes = 8 * runnerapi.MaxOutputBytes
+
 func (h *Handler) RunnerFinish(w http.ResponseWriter, r *http.Request) {
 	runner, ok := h.runnerAuth(w, r)
 	if !ok {
@@ -190,6 +192,7 @@ func (h *Handler) RunnerFinish(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFinishBytes)
 	var req runnerapi.FinishRequest
 	if !decodeRunnerBody(w, r, &req) {
 		return
@@ -200,7 +203,7 @@ func (h *Handler) RunnerFinish(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "result must be success, failure or cancelled")
 		return
 	}
-	if err := h.Services.CIRunner.Finish(r.Context(), runner, id, model.CIStatus(req.Result), req.Message); err != nil {
+	if err := h.Services.CIRunner.Finish(r.Context(), runner, id, req); err != nil {
 		h.runnerJobError(w, err)
 		return
 	}

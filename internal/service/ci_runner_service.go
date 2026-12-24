@@ -13,7 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/logmask"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -186,11 +188,17 @@ func (s *CIRunnerService) Revoke(ctx context.Context, runnerID int64) error {
 }
 
 // Claim returns nil when there is no Job to run.
-func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, offered []string) (*runnerapi.JobSpec, error) {
+func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req runnerapi.ClaimRequest) (*runnerapi.JobSpec, error) {
+	if req.Protocol = min(max(req.Protocol, 0), runnerapi.Protocol); req.Protocol != runner.Protocol {
+		if err := s.runners.SetRunnerProtocol(ctx, runner.ID, req.Protocol); err != nil {
+			return nil, err
+		}
+		runner.Protocol = req.Protocol
+	}
 	labels := runner.Labels
-	if len(offered) > 0 {
+	if len(req.Labels) > 0 {
 		labels = nil
-		for _, l := range offered {
+		for _, l := range req.Labels {
 			if slices.Contains(runner.Labels, l) {
 				labels = append(labels, l)
 			}
@@ -203,9 +211,19 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, off
 	if err != nil {
 		return nil, err
 	}
+	hashes := JobTokenHashes{Job: hash}
+	var workflowToken string
+	if req.Protocol >= 1 {
+		if workflowToken, hashes.Workflow, err = newSecret(jobgrant.TokenPrefix); err != nil {
+			return nil, err
+		}
+	}
 	var spec *runnerapi.JobSpec
-	job, err := s.runs.ClaimJobFor(ctx, labels, &runner.ID, runner.RepoID, runner.OrgID, hash, func(job *model.WorkflowJob) (err error) {
-		spec, err = s.jobSpec(ctx, job, raw)
+	claim := model.JobClaim{Labels: labels, Protocol: req.Protocol, RunnerID: &runner.ID, RepoID: runner.RepoID, OrgID: runner.OrgID}
+	job, err := s.runs.ClaimJobFor(ctx, claim, hashes, func(job *model.WorkflowJob) (err error) {
+		if spec, err = s.jobSpec(ctx, job, raw); err == nil && workflowToken != "" {
+			spec.WorkflowToken, spec.Permissions = workflowToken, jobPermissions(job)
+		}
 		return err
 	})
 	if err != nil || job == nil {
@@ -237,6 +255,10 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 			needs[n] = res
 		}
 	}
+	outputs, err := needsOutputs(ctx, s.runs.runs, job.Needs, siblings)
+	if err != nil {
+		return nil, err
+	}
 	src := repo
 	if head := s.forkHeadRepo(ctx, run); head != nil {
 		src = head
@@ -246,6 +268,7 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		Repository: repo.OwnerName + "/" + repo.Name, CloneURL: s.baseURL + "/" + src.OwnerName + "/" + src.Name + ".git",
 		SHA: run.SHA, Ref: run.Ref, RunsOn: job.RunsOn, Container: job.Container, TimeoutMinutes: job.TimeoutMins,
 		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Token: token,
+		Services: job.Services, NeedsOutputs: outputs, Outputs: job.Outputs, Caches: job.Caches,
 	}
 	if s.secrets != nil && !run.NoSecrets {
 		if spec.Secrets, err = s.secrets.Values(ctx, run.RepoID); err != nil {
@@ -253,7 +276,7 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		}
 	}
 	for _, st := range steps {
-		spec.Steps = append(spec.Steps, runnerapi.StepSpec{Position: st.Position, Name: st.Name, Run: st.Run, Shell: st.Shell,
+		spec.Steps = append(spec.Steps, runnerapi.StepSpec{ID: st.StepID, Position: st.Position, Name: st.Name, Run: st.Run, Shell: st.Shell,
 			WorkingDirectory: st.WorkingDir, Env: st.Env, If: st.IfExpr, TimeoutMinutes: st.TimeoutMin})
 	}
 	for _, a := range job.Artifacts {
@@ -292,11 +315,54 @@ func (s *CIRunnerService) SetStep(ctx context.Context, runner *model.CIRunner, j
 	return s.runs.SetStepStatus(ctx, jobID, position, status)
 }
 
-func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jobID int64, result model.CIStatus, message string) error {
-	if _, err := s.held(ctx, runner, jobID); err != nil {
+func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jobID int64, req runnerapi.FinishRequest) error {
+	job, err := s.held(ctx, runner, jobID)
+	if err != nil {
 		return err
 	}
-	return s.runs.FinishJob(ctx, jobID, result, message)
+	mask, err := s.finishMask(ctx, job)
+	if err != nil {
+		return err
+	}
+	result, message := model.CIStatus(req.Result), mask(req.Message)
+	outputs, tooLarge := keptOutputs(job, req.Outputs, mask)
+	switch {
+	case result == model.CIStatusCancelled:
+		outputs = nil
+	case tooLarge && result == model.CIStatusSuccess:
+		result, message = model.CIStatusFailure, "the job's outputs are larger than 1 MiB"
+	}
+	return s.runs.finishJob(ctx, jobID, result, message, outputs)
+}
+
+func (s *CIRunnerService) finishMask(ctx context.Context, job *model.WorkflowJob) (func(string) string, error) {
+	run, err := s.runs.GetRunByID(ctx, job.RunID)
+	if err != nil {
+		return nil, err
+	}
+	var secrets []string
+	if s.secrets != nil && !run.NoSecrets {
+		if secrets, err = s.secrets.SecretValues(ctx, run.RepoID); err != nil {
+			return nil, err
+		}
+	}
+	m := logmask.New(secrets)
+	return func(v string) string { return workflowTokenShape.ReplaceAllLiteralString(m.Mask(v), logmask.Redacted) }, nil
+}
+
+func keptOutputs(job *model.WorkflowJob, sent map[string]string, mask func(string) string) (kept map[string]string, tooLarge bool) {
+	kept = map[string]string{}
+	size := 0
+	for name, v := range sent {
+		if _, declared := job.Outputs[name]; !declared || v == "" || strings.ContainsRune(v, 0) || mask(v) != v {
+			continue
+		}
+		if size += len(name) + len(v); size > runnerapi.MaxOutputBytes {
+			return nil, true
+		}
+		kept[name] = v
+	}
+	return kept, false
 }
 
 // forkHeadRepo is the head repository of a fork pull request's Run, whose commit lives there rather than in the Run's

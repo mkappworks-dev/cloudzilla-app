@@ -3,7 +3,6 @@ package runner
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +10,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 // Holds the runner token, so the file is 0600.
@@ -75,13 +76,7 @@ func (c *Config) Save(path string) error {
 
 func (c *Config) ResolveImage(container string, runsOn []string) (string, error) {
 	if container != "" {
-		if err := validImage(container); err != nil {
-			return "", fmt.Errorf("image %q: %w", container, err)
-		}
-		if !c.imageAllowed(container) {
-			return "", fmt.Errorf("image %q is not in this runner's allowed_images", container)
-		}
-		return container, nil
+		return container, c.checkImage(container)
 	}
 	for _, l := range runsOn {
 		if img := c.Images[l]; img != "" {
@@ -89,6 +84,16 @@ func (c *Config) ResolveImage(container string, runsOn []string) (string, error)
 		}
 	}
 	return "", fmt.Errorf("this runner has no image for labels %s and the job names no container", strings.Join(runsOn, ", "))
+}
+
+func (c *Config) checkImage(img string) error {
+	if !workflow.ValidImage(img) {
+		return fmt.Errorf("image %q: not a valid image reference", img)
+	}
+	if !c.imageAllowed(img) {
+		return fmt.Errorf("image %q is not in this runner's allowed_images", img)
+	}
+	return nil
 }
 
 func (c *Config) imageAllowed(img string) bool {
@@ -106,19 +111,4 @@ func (c *Config) imageAllowed(img string) bool {
 		}
 	}
 	return false
-}
-
-// validImage keeps a workflow's image from being read by docker as a flag or from carrying shell-ish junk.
-func validImage(img string) error {
-	if img == "" || img[0] == '-' || len(img) > 255 {
-		return errors.New("not a valid image reference")
-	}
-	for _, r := range img {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', strings.ContainsRune("._-/:@", r):
-		default:
-			return errors.New("not a valid image reference")
-		}
-	}
-	return nil
 }

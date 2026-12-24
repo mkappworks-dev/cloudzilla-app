@@ -12,9 +12,9 @@ would make every user relearn it.
 
 Workflows are YAML under `.cloudzilla/workflows/` in a documented subset of the GitHub-Actions syntax: shell steps,
 `needs`, `if`, `matrix`, `env`, `timeout-minutes`, `concurrency` and a small expression language. A key outside the
-subset, `uses:` and `services` included, fails the parse with its file and line rather than being ignored. The one
-deliberate extension is a job-level `artifacts:` list, because `actions/upload-artifact` is a `uses:` step. The docs
-list every difference.
+subset, `uses:` included, fails the parse with its file and line rather than being ignored. There are two deliberate
+extensions, both job-level lists that stand in for a `uses:` step: `artifacts:` for `actions/upload-artifact`, and
+`cache:` for `actions/cache`, with that action's names (`key`, `path`, `restore-keys`). The docs list every difference.
 
 ## Considered options
 

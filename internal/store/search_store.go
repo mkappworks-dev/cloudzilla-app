@@ -88,7 +88,7 @@ WHERE p.search_vector @@ ` + searchTSQuery("$1") + `
   AND r.deleted_at IS NULL`
 	searchUsersFrom = `
 FROM users
-WHERE lower(username) LIKE lower($1) || '%' AND ` + notGhost
+WHERE lower(username) LIKE lower($1) || '%' AND ` + notBuiltIn
 	searchOrgsFrom = `
 FROM organizations o
 WHERE lower(o.name) LIKE $1 OR lower(o.display_name) LIKE $1`
@@ -250,7 +250,7 @@ func (s *SearchStore) SuggestUsers(ctx context.Context, query string, limit int)
 	const q = `
 SELECT id, username, email, bio, avatar_url, avatar_key, created_at, updated_at
 FROM users
-WHERE lower(username) LIKE $1 AND ` + notGhost + `
+WHERE lower(username) LIKE $1 AND ` + notBuiltIn + `
 ORDER BY username
 LIMIT $2`
 	rows, err := s.db.QueryContext(ctx, q, likePrefix(query), limit)

@@ -46,6 +46,8 @@ type authOptions struct {
 	sessions    SessionStates
 	adminModes  AdminModes
 	adminCookie string
+
+	workflowTokens WorkflowTokenVerifier
 }
 
 type AuthOption func(*authOptions)
@@ -116,7 +118,7 @@ func Auth(secret, cookieName string, patValidator PATValidator, oauthResolver OA
 	o := applyAuthOptions(opts)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if alreadyAuthenticated(w, r, next) {
+			if alreadyAuthenticated(w, r, next) || o.serveWorkflowToken(w, r, next) {
 				return
 			}
 			tokenStr := extractToken(r, cookieName)
@@ -147,7 +149,7 @@ func OptionalAuth(secret, cookieName string, patValidator PATValidator, oauthRes
 	o := applyAuthOptions(opts)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if alreadyAuthenticated(w, r, next) {
+			if alreadyAuthenticated(w, r, next) || o.serveWorkflowToken(w, r, next) {
 				return
 			}
 			tokenStr := extractToken(r, cookieName)

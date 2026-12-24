@@ -33,6 +33,7 @@ type Stores struct {
 	WorkflowRun        *WorkflowRunStore
 	WorkflowSchedule   *WorkflowScheduleStore
 	CIRunner           *CIRunnerStore
+	CICache            *CICacheStore
 	CISecret           *CISecretStore
 	Package            *PackageStore
 	Registry           *RegistryStore
@@ -118,6 +119,7 @@ func New(database *sql.DB) *Stores {
 		WorkflowRun:        NewWorkflowRunStore(database),
 		WorkflowSchedule:   NewWorkflowScheduleStore(database),
 		CIRunner:           NewCIRunnerStore(database),
+		CICache:            NewCICacheStore(database),
 		CISecret:           NewCISecretStore(database),
 		Package:            NewPackageStore(database),
 		Registry:           NewRegistryStore(database),

@@ -223,6 +223,7 @@ type JobDetail struct {
 	Placeholder       string
 	PlaceholderDetail string
 	NoRunner          string
+	OldRunner         string
 	NoLogNote         string
 	SettingsURL       string
 	Steps             []StepView

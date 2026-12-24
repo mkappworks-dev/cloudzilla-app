@@ -43,7 +43,7 @@ type SidebarPersonItem struct{ Name, Href, Tooltip string }
 
 func SidebarAccount(name string) SidebarPersonItem {
 	p := SidebarPersonItem{Name: name, Href: "/" + name, Tooltip: name}
-	if name == ghostUsername {
+	if !hasProfile(name) {
 		p.Href = ""
 	}
 	return p

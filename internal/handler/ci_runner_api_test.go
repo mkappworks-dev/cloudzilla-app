@@ -431,7 +431,7 @@ func TestRunnerClient_SpeaksTheProtocolTheServerServes(t *testing.T) {
 	if err := c.SetStep(ctx, spec.JobID, 0, "running"); err != nil {
 		t.Fatalf("step: %v", err)
 	}
-	if err := c.Finish(ctx, spec.JobID, "success", ""); err != nil {
+	if err := c.Finish(ctx, spec.JobID, runnerapi.FinishRequest{Result: "success"}); err != nil {
 		t.Fatalf("finish: %v", err)
 	}
 

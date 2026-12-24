@@ -68,7 +68,8 @@ func newCIEnv(t *testing.T, tune func(*config.CIConfig)) *ciEnv {
 	if tune != nil {
 		tune(&ci)
 	}
-	cfg := &config.Config{Server: config.ServerConfig{BaseURL: "http://cz.test"}, Git: config.GitConfig{ReposRoot: root}, CI: ci}
+	cfg := &config.Config{Server: config.ServerConfig{BaseURL: "http://cz.test"}, Git: config.GitConfig{ReposRoot: root}, CI: ci,
+		Security: config.SecurityConfig{SecretKey: "0123456789abcdef0123456789abcdef-key"}}
 	e := &ciEnv{t: t, db: db, svcs: service.New(store.New(db), cfg), root: root}
 	e.repo, e.owner = e.newRepo()
 	return e
@@ -825,13 +826,13 @@ func TestWorkflowRun_ClaimWhosePrepareFailsLeavesTheJobQueued(t *testing.T) {
 	svc := e.svcs.WorkflowRun
 
 	boom := errors.New("spec failed")
-	if j, err := svc.ClaimJobFor(testCtx, []string{"linux"}, nil, nil, nil, "hash", func(*model.WorkflowJob) error { return boom }); !errors.Is(err, boom) || j != nil {
+	if j, err := svc.ClaimJobFor(testCtx, model.JobClaim{Labels: []string{"linux"}}, service.JobTokenHashes{Job: "hash"}, func(*model.WorkflowJob) error { return boom }); !errors.Is(err, boom) || j != nil {
 		t.Fatalf("claim = %+v (%v), want the prepare error", j, err)
 	}
 	if got := e.jobs(e.onlyRun()); got["a"] != model.CIStatusQueued {
 		t.Errorf("job after the failed claim = %q, want queued", got["a"])
 	}
-	if j, err := svc.ClaimJobFor(testCtx, []string{"linux"}, nil, nil, nil, "hash", nil); err != nil || j == nil {
+	if j, err := svc.ClaimJobFor(testCtx, model.JobClaim{Labels: []string{"linux"}}, service.JobTokenHashes{Job: "hash"}, nil); err != nil || j == nil {
 		t.Errorf("the job could not be claimed again: %+v (%v)", j, err)
 	}
 }

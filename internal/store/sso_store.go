@@ -165,7 +165,7 @@ func (s *SSOStore) ProvisionSSOUser(ctx context.Context, username, email, ssoPro
 func (s *SSOStore) ListAccounts(ctx context.Context, provider string) ([]model.SSOAccount, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, username, sso_id, is_superadmin, suspended_at IS NOT NULL
-		 FROM users WHERE sso_provider = $1 AND sso_id IS NOT NULL AND `+notGhost+` ORDER BY id`, provider)
+		 FROM users WHERE sso_provider = $1 AND sso_id IS NOT NULL AND `+notBuiltIn+` ORDER BY id`, provider)
 	if err != nil {
 		return nil, fmt.Errorf("sso list accounts: %w", err)
 	}

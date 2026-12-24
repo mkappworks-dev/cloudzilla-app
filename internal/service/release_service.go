@@ -78,7 +78,7 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		if target == "" {
 			target = repo.DefaultBranch
 		}
-		if err := s.code.CreateTag(ctx, owner, repoName, tagName, target); err != nil {
+		if err := s.code.CreateTagAs(ctx, owner, repoName, tagName, target, authorID); err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)
 		}
 		if s.pushes != nil {

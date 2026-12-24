@@ -59,7 +59,7 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 		query string
 		want  int
 	}{
-		{`SELECT count(*) FROM users WHERE username <> 'ghost'`, rep.Users},
+		{`SELECT count(*) FROM users WHERE username NOT IN ('ghost', 'cloudzilla-actions')`, rep.Users},
 		{`SELECT count(*) FROM organizations`, rep.Orgs},
 		{`SELECT count(*) FROM repositories`, rep.Repos},
 		{`SELECT count(*) FROM issues`, rep.Issues},
@@ -88,7 +88,7 @@ func TestRun_SeedsAFreshInstance(t *testing.T) {
 		t.Errorf("%d merged events have no commit count", n)
 	}
 
-	if n := count(t, db, `SELECT count(*) FROM users u WHERE u.username <> 'ghost' AND NOT EXISTS (SELECT 1 FROM saved_replies s WHERE s.user_id = u.id)`); n != 0 {
+	if n := count(t, db, `SELECT count(*) FROM users u WHERE u.username NOT IN ('ghost', 'cloudzilla-actions') AND NOT EXISTS (SELECT 1 FROM saved_replies s WHERE s.user_id = u.id)`); n != 0 {
 		t.Errorf("%d people have no saved replies", n)
 	}
 
@@ -288,7 +288,7 @@ func TestRun_RefusesANonEmptyReposRoot(t *testing.T) {
 	if !errors.Is(err, seed.ErrNotFresh) {
 		t.Fatalf("err = %v, want ErrNotFresh", err)
 	}
-	if n := count(t, db, `SELECT count(*) FROM users WHERE username <> 'ghost'`); n != 0 {
+	if n := count(t, db, `SELECT count(*) FROM users WHERE username NOT IN ('ghost', 'cloudzilla-actions')`); n != 0 {
 		t.Errorf("refused Run created %d users", n)
 	}
 }

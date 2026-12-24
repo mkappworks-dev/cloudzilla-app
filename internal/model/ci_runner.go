@@ -16,6 +16,7 @@ type CIRunner struct {
 	Name          string     `db:"name"`
 	Labels        []string   `db:"labels"`
 	Version       string     `db:"version"`
+	Protocol      int        `db:"protocol"`
 	LastContactAt *time.Time `db:"last_contact_at"`
 	RevokedAt     *time.Time `db:"revoked_at"`
 	CreatedBy     *int64     `db:"created_by"`

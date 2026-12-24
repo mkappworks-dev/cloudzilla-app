@@ -659,6 +659,10 @@ templ RepoSettings(data view.RepoSettingsData) {
 						<div id="secrets" class="scroll-mt-16 lg:scroll-mt-6"></div>
 						@fragments.CISecretsCard(*data.CI)
 						@ciSecretDialog(data.CI.Base)
+						if data.CICaches != nil {
+							<div id="caches" class="scroll-mt-16 lg:scroll-mt-6"></div>
+							@fragments.CICachesCard(*data.CICaches)
+						}
 						if data.Runners != nil {
 							<div id="runners" class="scroll-mt-16 lg:scroll-mt-6"></div>
 							@fragments.RunnersCard(*data.Runners)

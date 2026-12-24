@@ -91,12 +91,12 @@ func TestOrganizationsNameLowerIndex_ServesTheOwnerNameGuard(t *testing.T) {
 
 const ghostUserMigration = "migrations/089_ghost_user.sql"
 
-func TestGhostUserMigration_SeedsTheOnlyUserAndItCannotSignIn(t *testing.T) {
+func TestGhostUserMigration_SeedsAUserThatCannotSignIn(t *testing.T) {
 	db := testutil.OpenFreshTestDB(t)
 
 	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&n); err != nil || n != 1 {
-		t.Fatalf("users on a fresh install = %d, %v; want just the ghost", n, err)
+	if err := db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("users on a fresh install = %d, %v; want just the ghost and the actions bot", n, err)
 	}
 	var username, passwordHash, oauthProvider string
 	var ssoProvider *string
@@ -127,6 +127,7 @@ func TestGhostUserMigration_TakesAFreeNameWhenGhostIsHeld(t *testing.T) {
 		t.Fatalf("read migration: %v", err)
 	}
 	testutil.Exec(t, db, `DROP TRIGGER users_keep_ghost ON users`)
+	testutil.Exec(t, db, `DROP TRIGGER users_keep_actions_bot ON users`)
 	testutil.Exec(t, db, `DROP INDEX pull_reviews_pull_id_author_id_key`)
 	testutil.Exec(t, db, `ALTER TABLE pull_reviews ADD CONSTRAINT pull_reviews_pull_id_author_id_key UNIQUE (pull_id, author_id)`)
 	testutil.Exec(t, db, `DELETE FROM users`)

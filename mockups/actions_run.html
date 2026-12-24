@@ -28,6 +28,7 @@
       <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
       <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork PR: approval</button>
       <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
+      <button type="button" data-mock-state="old-runner" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runner too old</button>
       <button type="button" data-mock-state="runner-lost" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runner lost</button>
       <button type="button" data-mock-state="no-log" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No log stored</button>
       <button type="button" data-mock-state="truncated" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Log truncated</button>
@@ -50,7 +51,7 @@
           <span data-f="badge"></span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-when="queued running waiting no-runner" data-cancel-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
+          <button type="button" data-when="queued running waiting no-runner old-runner" data-cancel-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
             Cancel run
           </button>
@@ -147,7 +148,7 @@
           <div class="text-sm [&_p]:leading-relaxed opacity-90"><p>Running jobs were stopped and their logs so far are kept. Jobs that hadn't started are skipped.</p></div>
         </div>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated manual" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
+        <section data-when="queued running failed success cancelled waiting no-runner old-runner runner-lost no-log truncated manual" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
           <header class="px-4 py-3 border-b border-border bg-muted/30 flex items-center gap-2">
             <h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
           </header>
@@ -156,7 +157,7 @@
           </div>
         </section>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated manual" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title"></section>
+        <section data-when="queued running failed success cancelled waiting no-runner old-runner runner-lost no-log truncated manual" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title"></section>
 
         <section data-when="failed success no-log truncated manual" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
           <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
@@ -260,6 +261,7 @@
     cancelled: { crumb: '#143', title: 'wip: try the arm64 runner image', trigger: 'Push by daisy', branch: 'daisy/arm64', sha: 'b7f20d1', timing: '48s · cancelled 2 days ago', run: 'cancelled', label: 'Cancelled' },
     waiting: { wf: 'CI', crumb: '#148', title: 'docs: fix a typo in the runner guide', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#355</a> by sam <span class="font-mono">(fork sam/cloudzilla)</span>', branch: 'sam:fix-typo', sha: '3fa91c2', timing: 'waiting for approval since 12 minutes ago', run: 'waiting', label: 'Waiting for approval', runner: 'Not assigned' },
     'no-runner': { wf: 'GPU tests', crumb: '#149', title: 'feat(ml): batch the embedding job', trigger: 'Push by malith', branch: 'main', sha: 'c20a77d', timing: 'started 2 hours ago', run: 'running', label: 'Running', runner: 'docker · runner-01 (lint, vet, migrations)' },
+    'old-runner': { wf: 'CI', crumb: '#150', title: 'feat(store): test against Postgres', trigger: 'Push by malith', branch: 'main', sha: 'c20a77d', timing: 'started 2 hours ago', run: 'running', label: 'Running', runner: 'docker · runner-01 (lint, vet, migrations)' },
     'runner-lost': { wf: 'CI', crumb: '#150', title: 'perf: stream large diffs', trigger: 'Push by daisy', branch: 'daisy/diff-stream', sha: '6a0d4be', timing: '5m 12s · finished 20 minutes ago', run: 'failure', label: 'Failed', runner: 'docker · runner-02 (lost)' },
     truncated: { wf: 'CI', crumb: '#151', title: 'test: soak the webhook dispatcher', trigger: 'Push by malith', branch: 'main', sha: '1e9b3f0', timing: '9m 40s · finished 1 hour ago', run: 'success', label: 'Succeeded', runner: 'docker · runner-01' },
     'no-log': { crumb: '#153', title: 'chore: bump the runner image', trigger: 'Push by daisy', branch: 'main', sha: '2d4c9be', timing: '1m 00s · finished 3 minutes ago', run: 'failure', label: 'Failed' },
@@ -278,6 +280,7 @@
     cancelled: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['cancelled', '18s'], 'integration-with-a-rather-long-job-name-for-truncation': ['cancelled', '16s'], build: ['skipped'] },
     waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], integration: ['waiting'], build: ['waiting'] },
     'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], integration: ['success', '1m 10s'], build: ['queued'] },
+    'old-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], integration: ['success', '1m 10s'], build: ['queued'] },
     'runner-lost': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '5m 12s'], integration: ['success', '1m 10s'], build: ['skipped'] },
     'no-log': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '1m 00s'], integration: ['success', '1m 10s'], build: ['skipped'] },
     truncated: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '9m 02s'], integration: ['success', '1m 04s'], build: ['success', '34s'] },
@@ -296,7 +299,7 @@
     return [
       ['10:02:11.204', C.dim('Runner runner-01 (docker), Cloudzilla runner v0.5.0')],
       ['10:02:11.207', C.txt('Workspace /var/lib/cloudzilla/runner/work/cloudzilla/145')],
-      ['10:02:11.211', C.txt('Secrets: DEPLOY_TOKEN=***  REGISTRY_PASSWORD=***')],
+      ['10:02:11.211', C.txt('Workflow token permissions: contents: read, packages: read')],
       ['10:02:11.340', C.txt('Checking out ' + sha + ' (daisy/webhook-retry)')],
       ['10:02:11.912', C.ok('Checked out 412 files in 0.57s')],
     ];
@@ -394,7 +397,8 @@
     var s = JOBS[state][job], r = RUNS[state];
     var sec = document.querySelector('[data-f=job]');
     var noRunner = state === 'no-runner' && s[0] === 'queued' && job === 'test';
-    var sub = s[0] === 'waiting' ? 'Waiting for approval of the run' : noRunner ? 'No runner with label <span class="font-mono">gpu</span>' : s[0] === 'queued' ? 'Waiting for a runner' : s[0] === 'running' ? 'Running for <span data-job-elapsed class="font-mono">' + s[1] + '</span> on runner-01' :
+    var oldRunner = state === 'old-runner' && s[0] === 'queued' && job === 'test';
+    var sub = s[0] === 'waiting' ? 'Waiting for approval of the run' : noRunner ? 'No runner with label <span class="font-mono">gpu</span>' : oldRunner ? 'Needs a newer cz-runner' : s[0] === 'queued' ? 'Waiting for a runner' : s[0] === 'running' ? 'Running for <span data-job-elapsed class="font-mono">' + s[1] + '</span> on runner-01' :
       s[0] === 'skipped' ? 'Skipped: a job it needs didn\'t succeed' : (ICON[s[0]][1] + ' after ' + s[1] + ' on ' + (state === 'runner-lost' ? 'runner-02 · runner lost: no heartbeat for 60 s' : 'runner-01'));
     var header = '<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">' +
       '<div class="flex min-w-0 flex-1 basis-56 items-start gap-3"><span class="mt-0.5 flex shrink-0">' + icon(s[0], 16) + '</span>' +
@@ -433,6 +437,9 @@
     } else if (noRunner) {
       body = '<div class="p-6"><div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]"><p class="font-semibold text-warning">No runner with label gpu</p>' +
         '<p class="text-muted-foreground mt-1">This job asks for <span class="font-mono text-foreground">runs-on: gpu</span> and no online runner has that label, so it stays queued. Register one in <a href="repo_settings_ci.html#runners" class="text-foreground underline underline-offset-2">Settings → CI/CD</a>.</p></div></div>';
+    } else if (oldRunner) {
+      body = '<div class="p-6"><div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]"><p class="font-semibold text-warning">This job needs a newer cz-runner</p>' +
+        '<p class="text-muted-foreground mt-1">It uses keys that the online runners for <span class="font-mono text-foreground">runs-on: linux</span> are too old to know, so it stays queued. It starts once one of them is upgraded and restarted. See them in <a href="repo_settings_ci.html#runners" class="text-foreground underline underline-offset-2">Settings → CI/CD</a>.</p></div></div>';
     } else if (s[0] === 'queued' && (state === 'queued' || state === 'waiting')) {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">Waiting for a runner.</p><p class="text-sm text-muted-foreground mt-2">2 runs are ahead of this one. The page updates when it starts.</p></div>';
     } else if (s[0] === 'queued' || s[0] === 'skipped') {
@@ -458,7 +465,7 @@
     }
     sec.toggleAttribute('data-ts', showTs);
     sec.innerHTML = header.replace('%%DL%%', hasLog ? download : '') + body;
-    sec.querySelector('#log-search').value = query;
+    if (hasLog) sec.querySelector('#log-search').value = query;
     applySearch();
   }
 

@@ -18,17 +18,20 @@ func (e *Executor) labels(jobID int64, rest ...string) []string {
 	return append([]string{fmt.Sprintf("--label=%s=%s", labelRunner, e.Config.Owner()), fmt.Sprintf("--label=%s=%d", labelJob, jobID)}, rest...)
 }
 
+func (e *Executor) ownFilter() string {
+	return "--filter=label=" + labelRunner + "=" + e.Config.Owner()
+}
+
 // Sweep removes what a kill -9 or a crash left. Two runners sharing one config on one host would sweep each other's
 // Jobs, so don't.
 func (e *Executor) Sweep(ctx context.Context) {
 	d := docker{bin: e.Docker}
-	filter := "--filter=label=" + labelRunner + "=" + e.Config.Owner()
-	held := fmt.Sprintf("%s%d", jobPrefix, e.held.Load())
+	filter := e.ownFilter()
 	for _, k := range []struct {
 		list   []string
 		remove []string
 	}{
-		{[]string{"ps", "-a", filter, "--format={{.Names}}"}, []string{"rm", "-f"}},
+		{[]string{"ps", "-a", filter, "--format={{.Names}}"}, []string{"rm", "-f", "-v"}},
 		{[]string{"volume", "ls", filter, "--format={{.Name}}"}, []string{"volume", "rm", "-f"}},
 		{[]string{"network", "ls", filter, "--format={{.Name}}"}, []string{"network", "rm"}},
 	} {
@@ -39,7 +42,7 @@ func (e *Executor) Sweep(ctx context.Context) {
 		}
 		for name := range strings.FieldsSeq(out) {
 			// The prefix check keeps a stray label on something else from being removed, or read as a flag.
-			if !strings.HasPrefix(name, jobPrefix) || name == held {
+			if !strings.HasPrefix(name, jobPrefix) || e.holds(name) {
 				continue
 			}
 			if err := d.run(ctx, nil, append(k.remove[:len(k.remove):len(k.remove)], name)...); err != nil {
@@ -49,6 +52,14 @@ func (e *Executor) Sweep(ctx context.Context) {
 			slog.Info("removed a leftover job resource", "name", name, "kind", k.remove[0])
 		}
 	}
+	if err := e.removePrivateImages(ctx, d, func(job int64) bool { return job != e.held.Load() }); err != nil {
+		slog.Warn("sweep: remove private images failed", "error", err)
+	}
+}
+
+func (e *Executor) holds(name string) bool {
+	job := fmt.Sprintf("%s%d", jobPrefix, e.held.Load())
+	return name == job || strings.HasPrefix(name, job+"-")
 }
 
 func (e *Executor) SweepEvery(ctx context.Context, every time.Duration) {

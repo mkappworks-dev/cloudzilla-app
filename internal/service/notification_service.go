@@ -37,7 +37,9 @@ func (s *NotificationService) create(ctx context.Context, repo *model.Repository
 	if !s.canSeeSubject(ctx, repo, n.UserID, n.SubjectKind, n.SubjectID) {
 		return false
 	}
-	if err := s.notifs.Create(ctx, n); err != nil {
+	if err := s.notifs.Create(ctx, n); errors.Is(err, store.ErrNoInbox) {
+		return false
+	} else if err != nil {
 		slog.Error("failed to create notification", "type", n.Type, "user_id", n.UserID, "repo_id", n.RepoID, "error", err)
 		return false
 	}

@@ -73,15 +73,38 @@ is cancelled as "no runner".
 
 | Level                                | Keys                                                                                                                                                                                              |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `jobs`                                                                                                                        |
+| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                     |
 | `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `steps`, `artifacts`                                                                          |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`       |
+| `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
+| `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                  |
 | `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
-| Step                                 | `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                      |
+| Step                                 | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                |
 | `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                               |
+| `cache` (a Cloudzilla extension)     | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                  |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
 defaults to 60 and may not pass 360.
+
+`defaults.run` sets the `shell` and `working-directory` of Steps that don't name their own. The Step wins, then its Job,
+then the Workflow, one key at a time:
+
+```yaml
+defaults:
+  run:
+    shell: bash
+jobs:
+  api:
+    runs-on: linux
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - run: go test ./...
+```
+
+`working-directory` is relative to the checkout and takes expressions, such as `${{ matrix.dir }}`. One that resolves to
+a path outside the workspace fails the Step.
 
 `branches` and `tags` take glob patterns: `*` matches within one path segment, `**` crosses `/`, `?` and `+` apply to
 the previous character, and a leading `!` removes earlier matches. A list needs one pattern without `!`. A list of
@@ -213,12 +236,20 @@ steps:
 
 `${{ }}` is accepted in string values and `if:` takes an expression with or without it.
 
-- Contexts: `github` (`sha`, `ref`, `ref_name`, `event_name`, `actor`, `repository`, `run_number`), `env`, `secrets`,
-  `matrix`, `needs.<id>.result`, `inputs`.
-- Functions: `success()`, `failure()`, `always()`, `cancelled()`, `contains`, `startsWith`, `endsWith`, `format`.
+- Contexts: `github` (`sha`, `ref`, `ref_name`, `event_name`, `actor`, `repository`, `run_number`, `server_url`,
+  `token`), `env`, `secrets`, `matrix`, `needs.<id>.result`, `needs.<id>.outputs.<name>`, `steps.<id>.outputs.<name>`,
+  `inputs`.
+- Functions: `success()`, `failure()`, `always()`, `cancelled()`, `contains`, `startsWith`, `endsWith`, `format`, and
+  `hashFiles` in a [cache](#dependency-cache).
 - Operators: `==`, `!=`, `&&`, `||`, `!` and parentheses. String comparison ignores case.
 - An `if:` with no status function is treated as `success() && (…)`; with no `if:`, as `success()`.
-- `secrets.*` is checked at parse time and left in the string for the runner; the server never resolves it.
+- `secrets.*` and `github.token` are checked at parse time and left in the string for the runner; the server never
+  resolves them, so a Job's `if:` cannot read them. In `working-directory`, which is not masked, they fail the parse.
+- `env.<name>` gives the resolved value. The Workflow's and the Job's `env` are one mapping, where the Job's value wins,
+  and a Step's is a second one. A value reads those of its own mapping that don't read `env` themselves, and a Step's
+  value reads the whole first mapping too. A Job's `if:` runs on the server and sees `env` as the file has it, with any
+  `${{ }}` in it unresolved.
+- One expression or string may resolve to at most 4 MiB, and so may all the `env` of a Step.
 
 An unknown context, function or operator fails the parse.
 
@@ -230,20 +261,218 @@ Other Jobs of the Run are left alone, and a Job that needs the matrix sees a fai
 `fail-fast: false` every combination runs to its end. A failed-only re-run runs the Jobs fail-fast skipped as well as
 the failed one.
 
+## The Workflow token
+
+A Step can call the Cloudzilla API, push a tag or upload a package without a personal access token. Each Job gets a
+**Workflow token** (`czw_…`), minted when a runner claims the Job and dead the moment the Job leaves `running`. A Step
+reads it as `${{ github.token }}`, or as `${{ secrets.GITHUB_TOKEN }}` unless a stored secret has that name. It is in no
+Step's environment until the workflow puts it there:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  comment:
+    runs-on: linux
+    steps:
+      - run: |
+          curl -fsS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"body":"Preview is up"}' \
+            "$GITHUB_SERVER_URL/api/repos/$GITHUB_REPOSITORY/pulls/12/comments"
+        env:
+          TOKEN: ${{ github.token }}
+```
+
+Git over HTTP takes it as the Basic password with any username. `GITHUB_SERVER_URL` and `github.server_url` hold the
+Instance's address.
+
+**Who it acts as.** The built-in user `cloudzilla-actions`, never the person who started the Run, so it has no
+administrator's bypass and branch protection applies to it in full. It reaches the Job's own repository only. What it
+may never do, whatever its permissions, is in [access control](./access-control.md#workflow-token): approve a pull
+request, change or merge a change to files under `.cloudzilla/workflows/`, turn on auto-merge, or use a route that no
+permission names.
+
+**No loops.** A push, tag or pull request made with it starts no Runs. `workflow_dispatch` does.
+
+### `permissions`
+
+The key goes on the Workflow or on a Job, whose own key replaces the Workflow's. It is a mapping of names to `read`,
+`write` or `none`, or one of `read-all`, `write-all` and `{}`. `write` includes `read`, and once the key is there every
+name left out is `none`. **Without the key the token has `contents: read` and `packages: read`.**
+
+| Name            | `read`                                            | `write` adds                                       |
+| --------------- | ------------------------------------------------- | -------------------------------------------------- |
+| `contents`      | git fetch, commits, branches, tags, releases, LFS | git push, branches, tags, releases and assets, LFS |
+| `issues`        | issues, comments, labels, milestones              | the same, for writing                              |
+| `pull-requests` | pull requests, comments, reviews, stacks          | opening, editing, commenting, requesting reviewers |
+| `statuses`      | commit statuses                                   | posting one                                        |
+| `actions`       | Runs, logs and artifact lists                     | dispatch, cancel, re-run other than a fork's Run   |
+| `packages`      | downloading generic files                         | uploading and deleting them, not container images  |
+
+Merging, updating a branch and anything else that moves a branch through a pull request needs `contents: write` and
+`pull-requests: write`. GitHub's other names (`checks`, `id-token`, `deployments` and so on) fail the parse as not
+supported. A fork pull request's Run never gets more than `read`, whatever its Workflow says.
+
+The set is worked out when the Run is created, kept with the Job, and worked out again for a re-run. The Job's log opens
+with it, under **Set up job**. The runner masks the token in the log, and the server masks anything of its shape again.
+
+## Services
+
+`services` starts containers next to the Job, such as a database for its tests:
+
+```yaml
+jobs:
+  test:
+    runs-on: linux
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 20
+    steps:
+      - run: go test ./...
+        env:
+          DATABASE_URL: postgres://postgres:${{ secrets.TEST_DB_PASSWORD }}@postgres:5432/postgres
+```
+
+- **Address.** Steps reach a service at its name and the port it listens on: `postgres:5432`. Ports are not mapped to
+  `localhost` as on GitHub, so `ports` fails the parse. A name is letters, digits, `-` and `_`, up to 63 characters, and
+  a Job may have 5 services.
+- **Readiness.** Services start before the checkout. The first Step waits until each service with a health check, from
+  `options` or from its image, is healthy, for at most 5 minutes. One without a health check counts as ready as soon as
+  it runs, so give a database one.
+- **`options`** takes `--health-cmd`, `--health-interval`, `--health-timeout`, `--health-retries` and
+  `--health-start-period`. Any other flag fails the parse.
+- **Expressions** work in `env` and `credentials`, not in `image` or `options`. A value in `env` cannot hold a line
+  break. `image` must pass the runner's `allowed_images`, like a Job's `container`.
+- **Private images.** `credentials` logs in for that one pull and leaves nothing in the runner host's Docker config. The
+  image is removed after the Job, unless the host already had it. A fork Run gets no secrets, so its credentials are
+  empty and the Job fails with a message that says so.
+- **Output.** A service that stops or stays unhealthy fails the Job, with its last 50 lines in the Job's log. When a
+  Step fails, the log gets the last 100 lines of every service, under **Job output**. Secrets are masked in both.
+- **Limits.** A service is held to the Job container's limits: uid 1000, no capabilities, no host mounts. The official
+  `postgres`, `redis`, `mysql` and `rabbitmq` images start that way. One that insists on root, such as `mongo:8`, needs
+  a runner started with `--service-user=image` ([Services on the runner](#services-on-the-runner)).
+
+`volumes` and `command` are not supported.
+
+## Dependency cache
+
+`cache` keeps directories between Runs, such as downloaded dependencies:
+
+```yaml
+jobs:
+  test:
+    runs-on: linux
+    cache:
+      - key: go-${{ hashFiles('go.sum') }}
+        path: ~/go/pkg/mod
+        restore-keys: go-
+    steps:
+      - run: go test ./...
+```
+
+`cache:` is a Cloudzilla extension: on GitHub this is the `actions/cache` action, whose names it borrows. A Job may have
+5 entries. `path` and `restore-keys` take a string, a string of several lines or a list.
+
+- **`key`** names the cache. `hashFiles('pattern', …)` is the hash of the files in the checkout that match, so the key
+  changes when they do. It takes the patterns of [path filters](#path-filters) and works only in `key` and
+  `restore-keys`, with at most 100 patterns in a call. With no match it is empty, and the log says so. A key is one line
+  of at most 512 bytes.
+- **`path`** is relative to the checkout, or below the Job's home with `~/`. It may not leave them, and patterns are
+  refused. The tool has to keep its files there: the official `golang` images don't use the home, so set
+  `GOMODCACHE: /workspace/home/go/pkg/mod` in `env`.
+- **Restore** runs after the checkout and before the first Step. The exact key wins. Otherwise each of `restore-keys`,
+  at most 10, matches the start of a key, newest first.
+- **Save** runs after the Steps, only if the Job passed and the exact key was not restored. A saved cache never changes,
+  so a key needs something that changes with its content.
+- **A cache problem never fails a Job.** Every hit, miss, save and error is a line in the Job's log. The image needs
+  `tar`.
+
+A cache from an arm64 runner is a miss on an amd64 one, and so is one saved with other paths.
+
+**Who sees which cache:**
+
+| Run                                 | Saves to           | Restores from                                  |
+| ----------------------------------- | ------------------ | ---------------------------------------------- |
+| Push or dispatch on a branch or tag | that ref           | that ref, then the default branch              |
+| Schedule                            | the default branch | the default branch                             |
+| Pull request of the same repository | the pull request   | the pull request, its base, the default branch |
+| Fork pull request, approved or not  | nothing            | nothing                                        |
+
+So a branch cannot put files into a build of the default branch. A cache is not a place for secrets: **every Job of a
+branch or pull request in the repository can read the default branch's caches.** Never list a directory that a login
+writes to, such as `~/.docker`. `secrets.*` and `github.token` fail the parse in a cache, because its key is shown in
+the settings, and a cache whose key or path gets a secret from `env` or an output is skipped. With a secret as short as
+a common word, any `env` or output value that contains the word counts.
+
+One cache may be 1 GiB compressed (`ci.max_cache_bytes`) and a repository's caches 5 GiB together
+(`ci.max_cache_bytes_per_repo`), past which the least recently used go first. One that nobody restores for 7 days is
+deleted (`ci.cache_retention`). Settings, CI/CD lists the caches and deletes them.
+
+## Outputs
+
+A Job passes values to the Jobs that need it through `outputs`:
+
+```yaml
+jobs:
+  build:
+    runs-on: linux
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+  release:
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: linux
+    steps:
+      - run: ./release.sh "$VERSION"
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+```
+
+- **Writing.** Each Step has its own file at `$GITHUB_OUTPUT`. It takes `name=value` lines, and `name<<EOF`, the lines
+  of the value and `EOF` for a value with line breaks. The Step needs an `id` for its outputs to be read. A file that
+  does not follow the form fails the Step.
+- **Reading.** Later Steps of the Job, its `outputs` and its artifact names read `steps.<id>.outputs.<name>`. A Job that
+  lists the other in `needs` reads `needs.<id>.outputs.<name>` in its `if`, `env`, Steps, `outputs`, `services`, `cache`
+  and artifact names. Its `name`, `runs-on`, `container` and artifact paths take no output. A Step that comes later or
+  does not exist, a Job missing from `needs` and an output nobody declared fail the parse with the line, where GitHub
+  gives an empty string.
+- **When.** `outputs` are worked out after the last Step, also when the Job failed. A cancelled or lost Job has none. A
+  re-run of failed Jobs reads the outputs of the attempt that passed.
+- **Matrix.** The Jobs of a matrix share one set. The last to finish wins, and an empty value never replaces a set one.
+- **Secrets.** An output that holds a secret or the Workflow token is left out, with a line in the Job's log. The server
+  checks again before it stores the outputs.
+- **Size.** 1 MiB for all the outputs of a Job's Steps, and for the Job's own. More fails the Job. A Job whose `needs`
+  have more than 8 MiB between them fails as well, and so does one whose `if` is still waiting once the `if`s that ran
+  with it have compared 64 MiB of text. Linux refuses to start a program with one variable over 128 KiB, so keep outputs
+  small.
+
+An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
+it becomes part of the script, so pass it through `env:`, as with [inputs](#inputs).
+
 ## Limits
 
 50 Jobs per Run after matrix expansion and 200 Steps per Run; a matrix over the Job limit fails with the count. A matrix
 may have up to 20 axes, and 1,000 `include` and `exclude` entries and their keys together, and a Workflow file up to 4
 MiB with its YAML aliases expanded.
 
-Logs and artifacts have their own limits, listed under [Logs and artifacts](#logs-and-artifacts).
+A Job may have 5 [caches](#dependency-cache) and 1 MiB of [outputs](#outputs). Logs and artifacts have their own limits,
+listed under [Logs and artifacts](#logs-and-artifacts).
 
 ## Not supported
 
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
-`uses` (actions and reusable workflows), `services`, `pull_request_target`, `permissions`, `outputs`, `environment`,
-`defaults`, `workflow_call`.
+`uses` (actions and reusable workflows), `pull_request_target`, `environment`, `workflow_call`.
+
+`GITHUB_ENV`, `GITHUB_PATH` and `GITHUB_STEP_SUMMARY` are not set, so a Step cannot change the environment of the next
+one: pass an [output](#outputs). `steps.<id>.outcome` and `fromJSON` fail the parse.
 
 `actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
 `name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
@@ -311,9 +540,26 @@ The Job's container gets exactly these flags and nothing a workflow says can cha
 `docker exec` inherits the user, limits, network and volume and is given only `--workdir` and `--env`. No host path is
 mounted and the Docker socket is never passed in. The image, `env` names, `working-directory` and `shell` are validated
 before anything starts (an image beginning with `-` or containing spaces, a working directory outside the workspace, or
-a shell other than `sh` or `bash` fails the Step). Step `if`, `env`, `run` and `${{ }}` are evaluated on the runner. A
-Step's `timeout-minutes` kills the processes it started (the Job continues, so `if: always()` Steps still run); the Job
-timeout removes the container.
+a shell other than `sh` or `bash` fails the Step). Step `if`, `env`, `run`, `working-directory` and `${{ }}` are
+evaluated on the runner. A Step's `timeout-minutes` kills the processes it started (the Job continues, so `if: always()`
+Steps still run); the Job timeout removes the container.
+
+### Services on the runner
+
+Each service is a container named `cz-job-<id>-<name>` on the Job's own network, where its name is an alias. Nothing is
+published on the host. It gets the flags above without the volume, and `docker run` reads its `env` from a `0600` file.
+That file and the login for a private image are in `<config file>.credentials/` while docker reads them. The runner
+clears the directory when it starts, and needs to be able to write beside its config file.
+
+| Flag of `cz-runner run` | Default | Meaning                                                                                                                                                                    |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--service-user`        | `job`   | `job` runs services as `--user`; `image` as the image's own user, with the capabilities `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID` and nothing else loosened |
+| `--service-cpus`        | `1`     | CPU limit of each service, on top of the Job's                                                                                                                             |
+| `--service-memory`      | `1g`    | Memory limit of each service, on top of the Job's                                                                                                                          |
+
+So a Job with 5 services can use 7 CPUs and 9 GiB with the defaults. Services, their anonymous volumes and the images
+pulled with `credentials` go when the Job ends, however it ends. The sweep described under
+[Operator hardening](#operator-hardening) removes what a killed runner left.
 
 ### Operating a runner
 
@@ -322,7 +568,9 @@ timeout removes the container.
 - **Revoking.** Revoke a runner from the same page that registered it; its next request is refused and any Job it holds
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
-  can be re-run.
+  can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
+  Job that uses `services`, `cache`, `outputs`, a Step `id`, `permissions`, `github.server_url`, an expression in
+  `working-directory` or the token: the Job stays `queued` and its page says that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -333,15 +581,17 @@ timeout removes the container.
 
 All calls are `POST`, JSON, with `Authorization: Bearer <token>`. Types are in `internal/ci/runnerapi`.
 
-| Endpoint                                 | Token        | Effect                                                                         |
-| ---------------------------------------- | ------------ | ------------------------------------------------------------------------------ |
-| `/api/runner/register`                   | registration | One-time: returns the runner token                                             |
-| `/api/runner/claim?wait=<s>`             | runner       | Long poll (at most 30 s). `200` with a `JobSpec` and a per-job token, or `204` |
-| `/api/runner/jobs/{id}/heartbeat`        | runner       | Renews the 60 s lease; `continue: false` means stop (cancelled)                |
-| `/api/runner/jobs/{id}/steps/{position}` | runner       | `running`, `success`, `failure` or `skipped`                                   |
-| `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`; `409` once the Job has ended              |
-| `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                |
-| `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                            |
+| Endpoint                                 | Token        | Effect                                                                             |
+| ---------------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
+| `/api/runner/register`                   | registration | One-time: returns the runner token                                                 |
+| `/api/runner/claim?wait=<s>`             | runner       | Long poll (at most 30 s). `200` with a `JobSpec` and a per-job token, or `204`     |
+| `/api/runner/jobs/{id}/heartbeat`        | runner       | Renews the 60 s lease; `continue: false` means stop (cancelled)                    |
+| `/api/runner/jobs/{id}/steps/{position}` | runner       | `running`, `success`, `failure` or `skipped`                                       |
+| `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`, and the outputs; `409` once the Job has ended |
+| `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                    |
+| `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                                |
+| `/api/runner/jobs/{id}/cache/restore`    | per-job      | `200` with the archive and its key in `X-Cache-Key`, or `204` on a miss            |
+| `/api/runner/jobs/{id}/cache`            | per-job      | Archive body; `?key=<key>&version=<hash>`. `saved: false` if the key exists        |
 
 A runner may touch only a Job it holds (`403` otherwise). A Job with no heartbeat for 60 s fails as "runner lost" and
 its Run fails; the sweep runs every 15 s. The runner sends a heartbeat every 10 s.
@@ -350,9 +600,9 @@ The per-job token (`czj_…`) is minted at claim and stored hashed on the Job. I
 repository, valid for `git-upload-pack` over HTTP Basic and nothing else (a push is `403`, another repository `404`, any
 user API `401`), and stops working the moment the Job leaves `running`. The runner never passes it into a Step.
 
-The log and artifact endpoints take this token for their own Job only (`403` for another Job, `401` once the Job has
-left `running`), so the runner posts the artifacts before it reports the Job finished. They are not JSON: the log body
-is text and the artifact body is a zip.
+The log, artifact and cache endpoints take this token for their own Job only (`403` for another Job, `401` once the Job
+has left `running`), so the runner posts the artifacts before it reports the Job finished. They are not JSON: the log
+body is text, the artifact body is a zip and a cache is a gzipped tar.
 
 ## Security model
 
@@ -402,28 +652,38 @@ steps:
 
 ### Publishing a generic package from a Job
 
-The `czj_` job token only fetches. To publish a file, create a personal access token with `packages:write`, store it as
-a secret, and send it with `curl`:
+Give the Job `packages: write` and send its [Workflow token](#the-workflow-token) with `curl`:
 
 ```yaml
-steps:
-  - run:
-      curl -fsS -u "ci:$PACKAGES_TOKEN" -T app.tar.gz "$BASE/api/repos/ada/app/packages/generic/app/$VERSION/app.tar.gz"
-    env:
-      PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+jobs:
+  publish:
+    runs-on: linux
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - run: |
+          curl -fsS -u "ci:$TOKEN" -T app.tar.gz \
+            "$GITHUB_SERVER_URL/api/repos/$GITHUB_REPOSITORY/packages/generic/app/$VERSION/app.tar.gz"
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
 ```
 
-A writer can read a secret (see above), so use a token of a user who may only write the repositories it has to. See
-[api-reference](./api-reference.md#packages) and [package-registry](./package-registry.md). A Job container has no
-Docker daemon, so `docker push` from a Job is not possible; use `crane` or `skopeo` with the same secret.
+See [api-reference](./api-reference.md#packages) and [package-registry](./package-registry.md).
+
+The token does not reach the container registry. For images, create a personal access token with `packages:write` and
+store it as a secret. A writer can read a secret (see above), so use a token of a user who may only write the
+repositories it has to. A Job container has no Docker daemon, so `docker push` is not possible; use `crane` or `skopeo`.
 
 ### Fork pull requests
 
 A pull request whose head repository differs from its base creates a `waiting` Run: its Workflow file is stored but
 nothing runs. A writer approves it from the Run page or the pull request Checks tab (**Approve**), after reading the
 Workflow file in the pull request, because approving runs that code on your runners. Every new push to the pull request
-makes a new Run that waits again, so approving version 1 never covers version 2. An approved fork Run gets no secrets
-and a read-only per-job token. A reader never sees **Approve**.
+makes a new Run that waits again, so approving version 1 never covers version 2. An approved fork Run gets no secrets,
+and its [Workflow token](#the-workflow-token) only reads the base repository, for as long as the pull request's author
+can read it too. A reader never sees **Approve**.
 
 A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork): its Run belongs to
 the base repository, but the commit lives in the head repository, so the Job's clone URL and its per-job token point at
@@ -434,7 +694,7 @@ waiting Run.
 ### The per-job token
 
 Each claimed Job gets a token that is read-only, bound to one repository and one Job, valid for a git clone over HTTP
-and for posting that Job's logs and artifacts, and dead the moment the Job leaves `running`. It is not passed into
+and for that Job's logs, artifacts and caches, and dead the moment the Job leaves `running`. It is not passed into
 Steps. Details are under [Runner protocol](#runner-protocol).
 
 A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s, so an idle runner is cheap and a new Job starts
@@ -555,6 +815,11 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | A push made no Run                                 | The file is not under `.cloudzilla/workflows/` with a `.yml` or `.yaml` extension, its `on` does not match the ref, CI is off for the repository or the Instance, or the repository is archived |
 | A Run failed at once with no Jobs                  | The Workflow does not parse: the Run page shows the file, line and key. A key under [Not supported](#not-supported) is the usual cause                                                          |
 | Jobs stay `queued`                                 | No online runner holds every label in `runs-on`; the Run page names the missing label. Register one, or fix the label                                                                           |
+| "This job needs a newer cz-runner"                 | Every online runner with the labels is too old for the keys the Job uses. Upgrade one ([Upgrading](#operating-a-runner))                                                                        |
+| `403` from the API with the Workflow token         | Its `permissions` do not name what the call needs; the Job's log opens with the ones it has, and the answer names the missing one                                                               |
+| `service "…" is unhealthy` or `exited with code`   | The service's last lines are in the Job's log. If it wants root or cannot write its own files, start the runner with `--service-user=image`                                                     |
+| "Connection refused" from a service                | Use its name and not `localhost`, and give it a health check so that Steps wait for it                                                                                                          |
+| A cache never hits                                 | The log says why. Its key changes on every Run, its `path` is not where the tool writes, or the cache was saved on a sibling branch, which another branch cannot read                           |
 | "No runner" after a day                            | The Job was queued 24 hours with no matching runner and was cancelled; re-run it once a runner exists                                                                                           |
 | Job failed as "runner lost"                        | No heartbeat for 60 s: the runner stopped, lost its network or was revoked. Start it and re-run the failed Jobs                                                                                 |
 | `image "…" is not in this runner's allowed_images` | The Workflow's `container:` is outside the runner's `allowed_images`; add it to the runner config or use an allowed image                                                                       |
@@ -567,5 +832,5 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 
 ## Known limitations
 
-- **One Job container per Job.** Steps share it, so a tool one Step installs is there in the next, but a Job cannot
-  start service containers (`services` is rejected).
+- **One Job container per Job.** Steps share it, so a tool one Step installs is there in the next, but a Job cannot run
+  two Steps in different images. [Services](#services) are the exception: containers beside it, not for Steps.

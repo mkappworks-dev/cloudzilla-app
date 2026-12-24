@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -16,10 +17,20 @@ type Limits struct {
 	Memory string
 	PIDs   int
 	// The uid:gid every container runs as; it must not be root.
-	User string
+	User          string
+	ServiceUser   string
+	ServiceCPUs   string
+	ServiceMemory string
 }
 
-func DefaultLimits() Limits { return Limits{CPUs: "2", Memory: "4g", PIDs: 512, User: "1000:1000"} }
+const (
+	ServiceUserJob   = "job"
+	ServiceUserImage = "image"
+)
+
+func DefaultLimits() Limits {
+	return Limits{CPUs: "2", Memory: "4g", PIDs: 512, User: "1000:1000", ServiceUser: ServiceUserJob, ServiceCPUs: "1", ServiceMemory: "1g"}
+}
 
 func (l Limits) Validate() error {
 	uid, _, _ := strings.Cut(l.User, ":")
@@ -29,23 +40,44 @@ func (l Limits) Validate() error {
 	if l.CPUs == "" || l.Memory == "" || l.PIDs < 1 {
 		return errors.New("cpus, memory and pids-limit must all be set")
 	}
+	if l.ServiceUser != ServiceUserJob && l.ServiceUser != ServiceUserImage {
+		return fmt.Errorf("service-user must be %s or %s", ServiceUserJob, ServiceUserImage)
+	}
+	if l.ServiceCPUs == "" || l.ServiceMemory == "" {
+		return errors.New("service-cpus and service-memory must be set")
+	}
 	return nil
 }
 
 // The Job's network and workspace volume are the only things a container gets. Nothing a workflow says reaches this
 // function, so none of it can be loosened.
 func (l Limits) hardening(network, volume string) []string {
+	return append(l.confine(network, l.CPUs, l.Memory), "--user="+l.User, "--volume="+volume+":"+workspaceDir)
+}
+
+var serviceImageCaps = []string{"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"}
+
+func (l Limits) serviceHardening(network string) []string {
+	flags := l.confine(network, l.ServiceCPUs, l.ServiceMemory)
+	if l.ServiceUser != ServiceUserImage {
+		return append(flags, "--user="+l.User)
+	}
+	for _, c := range serviceImageCaps {
+		flags = append(flags, "--cap-add="+c)
+	}
+	return flags
+}
+
+func (l Limits) confine(network, cpus, memory string) []string {
 	return []string{
 		"--privileged=false",
 		"--cap-drop=ALL",
 		"--security-opt=no-new-privileges",
-		"--user=" + l.User,
-		"--cpus=" + l.CPUs,
-		"--memory=" + l.Memory,
-		"--memory-swap=" + l.Memory,
+		"--cpus=" + cpus,
+		"--memory=" + memory,
+		"--memory-swap=" + memory,
 		"--pids-limit=" + strconv.Itoa(l.PIDs),
 		"--network=" + network,
-		"--volume=" + volume + ":" + workspaceDir,
 	}
 }
 
@@ -86,9 +118,17 @@ func (d docker) output(ctx context.Context, args ...string) (string, error) {
 }
 
 func trimOut(b []byte) string {
-	const max = 512
-	if len(b) > max {
-		b = b[len(b)-max:]
+	return lastLines(b, 2<<10)
+}
+
+func lastLines(b []byte, max int) string {
+	if len(b) <= max {
+		return string(b)
 	}
-	return string(b)
+	cut := b[len(b)-max:]
+	nl := bytes.IndexByte(cut, '\n')
+	if nl < 0 {
+		return fmt.Sprintf("(a line of more than %d KiB)", max>>10)
+	}
+	return string(cut[nl+1:])
 }

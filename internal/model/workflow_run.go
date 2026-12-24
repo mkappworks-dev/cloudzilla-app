@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+)
 
 // A Run is never skipped, a Step is never waiting.
 type CIStatus string
@@ -65,30 +69,43 @@ type WorkflowRun struct {
 }
 
 type WorkflowJob struct {
-	ID            int64             `db:"id"`
-	RunID         int64             `db:"run_id"`
-	Attempt       int               `db:"attempt"`
-	JobKey        string            `db:"job_key"`
-	Name          string            `db:"name"`
-	StatusContext string            `db:"status_context"`
-	Matrix        map[string]string `db:"matrix"`
-	Needs         []string          `db:"needs"`
-	IfExpr        string            `db:"if_expr"`
-	FailFast      bool              `db:"fail_fast"`
-	RunsOn        []string          `db:"runs_on"`
-	Container     string            `db:"container"`
-	Env           map[string]string `db:"env"`
-	Artifacts     []WorkflowArtifactSpec
-	TimeoutMins   int        `db:"timeout_minutes"`
-	Status        CIStatus   `db:"status"`
-	Message       string     `db:"message"`
-	RunnerID      *int64     `db:"runner_id"`
-	LeaseUntil    *time.Time `db:"lease_until"`
-	HeartbeatAt   *time.Time `db:"heartbeat_at"`
-	CreatedAt     time.Time  `db:"created_at"`
-	QueuedAt      *time.Time `db:"queued_at"`
-	StartedAt     *time.Time `db:"started_at"`
-	FinishedAt    *time.Time `db:"finished_at"`
+	ID             int64             `db:"id"`
+	RunID          int64             `db:"run_id"`
+	Attempt        int               `db:"attempt"`
+	JobKey         string            `db:"job_key"`
+	Name           string            `db:"name"`
+	StatusContext  string            `db:"status_context"`
+	Matrix         map[string]string `db:"matrix"`
+	Needs          []string          `db:"needs"`
+	IfExpr         string            `db:"if_expr"`
+	FailFast       bool              `db:"fail_fast"`
+	RunsOn         []string          `db:"runs_on"`
+	Container      string            `db:"container"`
+	Env            map[string]string `db:"env"`
+	Artifacts      []WorkflowArtifactSpec
+	Services       []runnerapi.ServiceSpec `db:"services"`
+	Caches         []runnerapi.CacheSpec   `db:"caches"`
+	Permissions    map[string]string       `db:"permissions"`
+	Outputs        map[string]string       `db:"outputs"`
+	RunnerProtocol int                     `db:"runner_protocol"`
+	OutputBytes    int                     `db:"output_bytes"`
+	TimeoutMins    int                     `db:"timeout_minutes"`
+	Status         CIStatus                `db:"status"`
+	Message        string                  `db:"message"`
+	RunnerID       *int64                  `db:"runner_id"`
+	LeaseUntil     *time.Time              `db:"lease_until"`
+	HeartbeatAt    *time.Time              `db:"heartbeat_at"`
+	CreatedAt      time.Time               `db:"created_at"`
+	QueuedAt       *time.Time              `db:"queued_at"`
+	StartedAt      *time.Time              `db:"started_at"`
+	FinishedAt     *time.Time              `db:"finished_at"`
+}
+
+type JobClaim struct {
+	Labels        []string
+	Protocol      int
+	RunnerID      *int64
+	RepoID, OrgID *int64
 }
 
 type WorkflowArtifactSpec struct {
@@ -99,6 +116,7 @@ type WorkflowArtifactSpec struct {
 type WorkflowStep struct {
 	ID         int64             `db:"id"`
 	JobID      int64             `db:"job_id"`
+	StepID     string            `db:"step_id"`
 	Position   int               `db:"position"`
 	Name       string            `db:"name"`
 	Run        string            `db:"run"`

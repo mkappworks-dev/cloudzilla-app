@@ -19,10 +19,10 @@ const maxOwnerNameLen = 39
 var ownerNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$`)
 
 // An owner name is the first URL segment, so it can't be a top-level route.
-// ghost is the user that deleted accounts' content passes to.
+// ghost is the user that deleted accounts' content passes to, and cloudzilla-actions the one Workflow tokens act as.
 var reservedOwnerNames = map[string]bool{
 	"activity": true, "admin": true, "api": true, "apps": true, "attachments": true, "attention": true, "avatars": true,
-	"auth": true, "authorizations": true, "explore": true, "file-row": true,
+	"auth": true, "authorizations": true, "cloudzilla-actions": true, "explore": true, "file-row": true,
 	"fragments": true, "from-template": true, "ghost": true, "gists": true, "healthz": true, "invitations": true,
 	"invite": true, "issues": true, "latest": true, "login": true, "logout": true,
 	"new": true, "notifications": true, "oauth": true, "organizations": true, "orgs": true, "pulls": true,

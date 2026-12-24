@@ -33,6 +33,7 @@ func IsRuleRefusal(err error) bool {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
 		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed,
+		ErrWorkflowFilePush,
 	} {
 		if errors.Is(err, target) {
 			return true
@@ -217,6 +218,12 @@ func (s *BranchProtectionService) CheckDelete(ctx context.Context, repoID, userI
 // go-git reports the error's text to the pusher, so any error but a rule's refusal is logged and returned as
 // ErrProtectionCheckFailed.
 func (s *BranchProtectionService) CheckPushCommand(ctx context.Context, repoID, userID int64, gitRepo *gogit.Repository, cmd *packp.Command) error {
+	if err := checkWorkflowFiles(ctx, gitRepo, userID, cmd); errors.Is(err, ErrWorkflowFilePush) {
+		return err
+	} else if err != nil {
+		slog.Error("BranchProtectionService.CheckPushCommand: workflow files check failed", "repo_id", repoID, "ref", cmd.Name.String(), "error", err)
+		return ErrProtectionCheckFailed
+	}
 	branch, ok := strings.CutPrefix(cmd.Name.String(), "refs/heads/")
 	if !ok {
 		return nil

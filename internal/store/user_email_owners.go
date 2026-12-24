@@ -20,7 +20,7 @@ func (s *UserStore) VerifiedEmailOwners(ctx context.Context, emails []string) (m
 	}
 	in := strings.Join(ph, ",")
 	for _, q := range []string{
-		`SELECT lower(email), id FROM users WHERE email_verified_at IS NOT NULL AND ` + notGhost + ` AND lower(email) IN (` + in + `)`,
+		`SELECT lower(email), id FROM users WHERE email_verified_at IS NOT NULL AND ` + notBuiltIn + ` AND lower(email) IN (` + in + `)`,
 		`SELECT lower(email), user_id FROM user_emails WHERE verified_at IS NOT NULL AND lower(email) IN (` + in + `)`,
 	} {
 		if err := s.scanEmailOwners(ctx, q, args, out); err != nil {

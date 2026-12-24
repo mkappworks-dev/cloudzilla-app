@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
@@ -107,7 +108,7 @@ func TestDispatchInputs_RerunKeepsThemAndTheRunnerGetsThemTyped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec, err := e.svcs.CIRunner.Claim(testCtx, runner, nil)
+	spec, err := e.svcs.CIRunner.Claim(testCtx, runner, runnerapi.ClaimRequest{Protocol: runnerapi.Protocol})
 	if err != nil || spec == nil {
 		t.Fatalf("claim: %v %v", spec, err)
 	}

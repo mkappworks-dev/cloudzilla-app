@@ -26,6 +26,7 @@ func (p *Poller) Loop(ctx context.Context) error {
 		wait = runnerapi.MaxClaimWaitSeconds * time.Second * 5 / 6
 	}
 	// A kill -9 skips the Job's own cleanup, so the start of the next run is the first chance to remove it.
+	p.Exec.ClearCredentials()
 	p.Exec.Sweep(ctx)
 	every := p.SweepEvery
 	if every == 0 {

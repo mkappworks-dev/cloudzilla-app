@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -90,12 +91,18 @@ type NotificationStore struct{ db *sql.DB }
 
 func NewNotificationStore(db *sql.DB) *NotificationStore { return &NotificationStore{db: db} }
 
+var ErrNoInbox = errors.New("the actions bot gets no notifications")
+
 func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO notifications (user_id, actor_id, actor_name, type, repo_id, repo_name, owner_name, subject_id, subject_url, subject_title, subject_kind)
-		 VALUES ($1, $2, $3, $4, NULLIF($5::bigint, 0), $6, $7, $8, $9, $10, NULLIF($11, '')) RETURNING id`,
+		 SELECT $1::bigint, $2::bigint, $3, $4, NULLIF($5::bigint, 0), $6, $7, $8::bigint, $9, $10, NULLIF($11, '')
+		 WHERE $1::bigint <> actions_bot_user_id() RETURNING id`,
 		n.UserID, n.ActorID, n.ActorName, string(n.Type), n.RepoID, n.RepoName, n.OwnerName, n.SubjectID, n.SubjectURL, n.SubjectTitle, n.SubjectKind,
 	).Scan(&n.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNoInbox
+	}
 	if err != nil {
 		return fmt.Errorf("notification create: %w", err)
 	}

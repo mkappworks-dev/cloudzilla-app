@@ -179,6 +179,42 @@ func TestActionsRun_PageShowsGraphJobsAndQueuedNoRunnerState(t *testing.T) {
 	e.get(t, e.base()+"/runs/99", e.reader.token, http.StatusNotFound)
 }
 
+func TestActionsRun_QueuedJobThatNeedsANewerRunnerSaysSo(t *testing.T) {
+	e := newActionsEnv(t)
+	token := e.registerRunner(t, nil)
+	testutil.Exec(t, e.db, `UPDATE workflow_jobs SET runner_protocol = 1 WHERE run_id IN (SELECT id FROM workflow_runs WHERE repo_id = $1)`, e.r.id)
+	if spec := e.claim(t, token); spec != nil {
+		t.Fatalf("an old runner claimed %+v", spec)
+	}
+	page := e.get(t, e.base()+"/runs/1", e.writer.token, http.StatusOK)
+	mustContain(t, page, "Needs a newer cz-runner", "This job needs a newer cz-runner", "runs-on: "+e.label, e.r.path+"/settings#runners")
+	mustNotContain(t, page, "No runner with label", "Waiting for a runner")
+	mustContain(t, e.get(t, e.base(), e.reader.token, http.StatusOK), "Needs a newer cz-runner")
+
+	testutil.Exec(t, e.db, `UPDATE ci_runners SET protocol = 1 WHERE labels ? $1`, e.label)
+	page = e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
+	mustContain(t, page, "Waiting for a runner")
+	mustNotContain(t, page, "newer cz-runner")
+}
+
+func TestActionsRun_LinesBeforeTheFirstStepComeFirst(t *testing.T) {
+	e := newActionsEnv(t)
+	spec := e.claim(t, e.registerRunner(t, nil))
+	le := &logAPIEnv{runnerEnv: e.runnerEnv, spec: spec, run: spec.RunNumber}
+	wantCode(t, le.postLog(t, spec.Token, 0, -1, "Workflow token permissions: none\n"), http.StatusOK)
+	wantCode(t, le.postLog(t, spec.Token, 1, 0, "from the step\n"), http.StatusOK)
+	wantCode(t, le.postLog(t, spec.Token, 2, -1, "from a service\n"), http.StatusOK)
+	page := e.get(t, e.base()+"/runs/1?job="+fmt.Sprint(spec.JobID), e.reader.token, http.StatusOK)
+	last := -1
+	for _, want := range []string{"Set up job", "Workflow token permissions: none", "from the step", "Job output", "from a service"} {
+		at := strings.Index(page, want)
+		if at <= last {
+			t.Errorf("%q is at %d, after %d expected", want, at, last)
+		}
+		last = at
+	}
+}
+
 func TestActionsRun_RunningJobTailsByOffsetAndStopsWhenItEnds(t *testing.T) {
 	e := newActionsEnv(t)
 	spec := e.claim(t, e.registerRunner(t, nil))

@@ -2,11 +2,15 @@
 // and cz-runner so the two cannot drift.
 package runnerapi
 
+import "github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
+
 const (
 	// The server fails a Job after 60 s of silence.
 	HeartbeatEverySeconds = 10
 	MaxClaimWaitSeconds   = 30
 )
+
+const Protocol = 1
 
 type RegisterRequest struct {
 	Name    string   `json:"name"`
@@ -20,10 +24,12 @@ type RegisterResponse struct {
 }
 
 type ClaimRequest struct {
-	Labels []string `json:"labels"`
+	Labels   []string `json:"labels"`
+	Protocol int      `json:"protocol"`
 }
 
 type StepSpec struct {
+	ID               string            `json:"id,omitempty"`
 	Position         int               `json:"position"`
 	Name             string            `json:"name"`
 	Run              string            `json:"run"`
@@ -41,27 +47,33 @@ type ArtifactSpec struct {
 
 // Secrets is empty for a fork Run.
 type JobSpec struct {
-	JobID          int64             `json:"job_id"`
-	RunID          int64             `json:"run_id"`
-	RunNumber      int               `json:"run_number"`
-	Name           string            `json:"name"`
-	Repository     string            `json:"repository"`
-	CloneURL       string            `json:"clone_url"`
-	SHA            string            `json:"sha"`
-	Ref            string            `json:"ref"`
-	RunsOn         []string          `json:"runs_on"`
-	Container      string            `json:"container"`
-	TimeoutMinutes int               `json:"timeout_minutes"`
-	Env            map[string]string `json:"env"`
-	GitHub         map[string]string `json:"github"`
-	Matrix         map[string]string `json:"matrix"`
-	Needs          map[string]string `json:"needs"`
-	Inputs         map[string]any    `json:"inputs,omitempty"`
-	Steps          []StepSpec        `json:"steps"`
-	Artifacts      []ArtifactSpec    `json:"artifacts"`
-	Secrets        map[string]string `json:"secrets,omitempty"`
+	JobID          int64                        `json:"job_id"`
+	RunID          int64                        `json:"run_id"`
+	RunNumber      int                          `json:"run_number"`
+	Name           string                       `json:"name"`
+	Repository     string                       `json:"repository"`
+	CloneURL       string                       `json:"clone_url"`
+	SHA            string                       `json:"sha"`
+	Ref            string                       `json:"ref"`
+	RunsOn         []string                     `json:"runs_on"`
+	Container      string                       `json:"container"`
+	TimeoutMinutes int                          `json:"timeout_minutes"`
+	Env            map[string]string            `json:"env"`
+	GitHub         map[string]string            `json:"github"`
+	Matrix         map[string]string            `json:"matrix"`
+	Needs          map[string]string            `json:"needs"`
+	NeedsOutputs   map[string]map[string]string `json:"needs_outputs,omitempty"`
+	Outputs        map[string]string            `json:"outputs,omitempty"`
+	Inputs         map[string]any               `json:"inputs,omitempty"`
+	Steps          []StepSpec                   `json:"steps"`
+	Artifacts      []ArtifactSpec               `json:"artifacts"`
+	Services       []ServiceSpec                `json:"services,omitempty"`
+	Caches         []CacheSpec                  `json:"caches,omitempty"`
+	Secrets        map[string]string            `json:"secrets,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
-	Token string `json:"token"`
+	Token         string               `json:"token"`
+	WorkflowToken string               `json:"workflow_token,omitempty"`
+	Permissions   jobgrant.Permissions `json:"permissions,omitempty"`
 }
 
 type HeartbeatResponse struct {
@@ -73,9 +85,12 @@ type StepRequest struct {
 }
 
 type FinishRequest struct {
-	Result  string `json:"result"`
-	Message string `json:"message"`
+	Result  string            `json:"result"`
+	Message string            `json:"message"`
+	Outputs map[string]string `json:"outputs,omitempty"`
 }
+
+const MaxOutputBytes = 1 << 20
 
 const MaxLogChunkBytes = 1 << 20
 

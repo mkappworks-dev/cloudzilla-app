@@ -261,6 +261,15 @@ type CISettings struct {
 	OrgName    string
 }
 
+type CICaches struct {
+	Base      string
+	RepoPath  string
+	Cap       int64
+	Retention time.Duration
+	Use       model.CICacheUse
+	Recent    []model.CICache
+}
+
 type RepoSettingsData struct {
 	BasePage
 	Repo              model.Repository
@@ -282,6 +291,7 @@ type RepoSettingsData struct {
 	PushMirrors       *PushMirrorSettings
 	Runners           *RunnersFragData
 	CI                *CISettings
+	CICaches          *CICaches
 	Confirm           components.ConfirmFactors
 }
 

@@ -26,7 +26,9 @@ no extra configuration. The code is `LFSService` and `LFSGCService`, behind `int
 - Batch actions and `git-lfs-authenticate` carry `Authorization: LFS <token>`, good for one hour, one Repository and one
   operation. Permissions are checked again on every use.
 - The handlers drop cookies, so a browser session can't act on these routes, and they are outside CSRF.
-- The CI job token has no LFS access.
+- A [Workflow token](./access-control.md#workflow-token) works like a personal access token, held to `contents`. Its
+  batch actions carry the token itself, since an LFS token would outlive the Job. The runner's `czj_` token has no LFS
+  access.
 
 ## Storage and links
 

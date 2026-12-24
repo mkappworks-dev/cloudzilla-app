@@ -1,9 +1,12 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,13 +26,17 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 	if err := s.failFast(ctx, tx, run, repo, jobs); err != nil {
 		return err
 	}
+	in := releaseInput{jobs: jobs, reader: tx, outputs: map[string]map[string]string{}, compares: workflow.NewCompareBudget()}
 	for moved := true; moved; {
 		moved = false
 		for i := range jobs {
 			if jobs[i].Status != model.CIStatusWaiting {
 				continue
 			}
-			status, msg, ready := s.release(ctx, run, repo, &jobs[i], jobs)
+			status, msg, ready, err := s.release(ctx, run, repo, &jobs[i], in)
+			if err != nil {
+				return err
+			}
 			if !ready {
 				continue
 			}
@@ -69,32 +76,65 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 	return nil
 }
 
-func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, all []model.WorkflowJob) (status model.CIStatus, msg string, ready bool) {
+type releaseInput struct {
+	jobs     []model.WorkflowJob
+	reader   jobOutputReader
+	outputs  map[string]map[string]string
+	compares *int
+}
+
+func (in releaseInput) load(ctx context.Context, needs []string) error {
+	for _, key := range needs {
+		if _, ok := in.outputs[key]; ok {
+			continue
+		}
+		got, err := needsOutputs(ctx, in.reader, []string{key}, in.jobs)
+		if err != nil {
+			return err
+		}
+		in.outputs[key] = got[key]
+	}
+	return nil
+}
+
+func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, in releaseInput) (status model.CIStatus, msg string, ready bool, err error) {
 	needs := map[string]string{}
 	overall := "success"
 	for _, key := range job.Needs {
-		res, done := needResult(key, all)
+		res, done := needResult(key, in.jobs)
 		if !done {
-			return "", "", false
+			return "", "", false, nil
 		}
 		needs[key] = res
 		overall = worseNeed(overall, res)
 	}
 	var cond *workflow.Expr
 	if job.IfExpr != "" {
-		var err error
 		if cond, err = workflow.ParseExpr(job.IfExpr); err != nil {
-			return model.CIStatusFailure, "invalid if: " + err.Error(), true
+			return model.CIStatusFailure, "invalid if: " + err.Error(), true, nil
 		}
 	}
-	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Status: overall})
+	size := 0
+	for _, j := range outputJobs(job.Needs, in.jobs) {
+		size += j.OutputBytes
+	}
+	if size > maxNeedsOutputBytes {
+		return model.CIStatusFailure, fmt.Sprintf("the outputs of the jobs it needs are over %d MiB", maxNeedsOutputBytes>>20), true, nil
+	}
+	if cond.ReadsNeedsOutputs() {
+		if err := in.load(ctx, job.Needs); err != nil {
+			return "", "", false, err
+		}
+	}
+	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs,
+		NeedsOutputs: in.outputs, Inputs: run.Inputs, Status: overall, CompareBudget: in.compares})
 	switch {
 	case err != nil:
-		return model.CIStatusFailure, "if: " + err.Error(), true
+		return model.CIStatusFailure, "if: " + err.Error(), true, nil
 	case ok:
-		return model.CIStatusQueued, "", true
+		return model.CIStatusQueued, "", true, nil
 	}
-	return model.CIStatusSkipped, "", true
+	return model.CIStatusSkipped, "", true, nil
 }
 
 // Several Jobs share a key when it is a matrix.
@@ -119,6 +159,52 @@ func needResult(key string, all []model.WorkflowJob) (result string, done bool) 
 	return result, true
 }
 
+const maxNeedsOutputBytes = 8 << 20
+
+type jobOutputReader interface {
+	JobOutputs(ctx context.Context, ids []int64) (map[int64]map[string]string, error)
+}
+
+func needsOutputs(ctx context.Context, r jobOutputReader, needs []string, all []model.WorkflowJob) (map[string]map[string]string, error) {
+	jobs := outputJobs(needs, all)
+	if len(jobs) == 0 {
+		return nil, nil
+	}
+	values, err := r.JobOutputs(ctx, jobIDs(jobs))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]map[string]string{}
+	for _, j := range jobs {
+		if out[j.JobKey] == nil {
+			out[j.JobKey] = map[string]string{}
+		}
+		maps.Copy(out[j.JobKey], values[j.ID])
+	}
+	return out, nil
+}
+
+func outputJobs(needs []string, all []model.WorkflowJob) []model.WorkflowJob {
+	var jobs []model.WorkflowJob
+	for _, j := range all {
+		if slices.Contains(needs, j.JobKey) && j.FinishedAt != nil && len(j.Outputs) > 0 {
+			jobs = append(jobs, j)
+		}
+	}
+	slices.SortFunc(jobs, func(a, b model.WorkflowJob) int {
+		return cmp.Or(a.FinishedAt.Compare(*b.FinishedAt), cmp.Compare(a.ID, b.ID))
+	})
+	return jobs
+}
+
+func jobIDs(jobs []model.WorkflowJob) []int64 {
+	ids := make([]int64, len(jobs))
+	for i, j := range jobs {
+		ids[i] = j.ID
+	}
+	return ids
+}
+
 func worseNeed(a, b string) string {
 	rank := map[string]int{"success": 0, "skipped": 1, "cancelled": 2, "failure": 3}
 	if rank[b] > rank[a] {
@@ -138,6 +224,7 @@ func (s *WorkflowRunService) githubContext(ctx context.Context, run *model.Workf
 	return map[string]string{
 		"sha": run.SHA, "ref": run.Ref, "ref_name": refName, "event_name": run.Event, "actor": actor,
 		"repository": repo.OwnerName + "/" + repo.Name, "run_number": strconv.Itoa(run.Number),
+		"server_url": strings.TrimRight(s.baseURL, "/"),
 	}
 }
 

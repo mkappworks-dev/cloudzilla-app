@@ -19,6 +19,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/attachment"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/logmask"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -77,6 +78,7 @@ type WorkflowLogService struct {
 	backend storage.Backend
 	cfg     config.CIConfig
 	secrets SecretSource
+	caches  *CICacheService
 	maskers sync.Map // job id -> maskEntry
 }
 
@@ -110,6 +112,11 @@ func (s *WorkflowLogService) WithSecrets(src SecretSource) *WorkflowLogService {
 	return s
 }
 
+func (s *WorkflowLogService) WithCaches(c *CICacheService) *WorkflowLogService {
+	s.caches = c
+	return s
+}
+
 func (s *WorkflowLogService) MaxArtifactBytes() int64 { return s.cfg.MaxArtifactBytes }
 
 func humanBytes(n int64) string {
@@ -130,9 +137,19 @@ type maskEntry struct {
 	exp time.Time
 }
 
+var workflowTokenShape = regexp.MustCompile(jobgrant.TokenPrefix + `[0-9a-f]{64}`)
+
+func (s *WorkflowLogService) mask(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {
+	data, err := s.maskSecrets(ctx, tok, data)
+	if err != nil {
+		return nil, err
+	}
+	return workflowTokenShape.ReplaceAllLiteral(data, []byte(logmask.Redacted)), nil
+}
+
 // The masker is built once per Job: loading and decrypting every secret for each chunk POST would repeat for the life
 // of the Job.
-func (s *WorkflowLogService) mask(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {
+func (s *WorkflowLogService) maskSecrets(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {
 	if s.secrets == nil || tok.NoSecrets {
 		return data, nil
 	}
@@ -475,12 +492,19 @@ func (s *WorkflowLogService) Sweep(ctx context.Context, now time.Time) (int, err
 			}
 		}
 	}
+	if s.caches != nil {
+		n, err := s.caches.Sweep(ctx, now)
+		return total + n, err
+	}
 	return total, nil
 }
 
 func (s *WorkflowLogService) DeleteForRepo(ctx context.Context, repoID int64) error {
 	keys, err := s.logs.DeleteForRepo(ctx, repoID)
 	s.deleteObjects(ctx, keys)
+	if s.caches != nil {
+		err = errors.Join(err, s.caches.DeleteForRepo(ctx, repoID))
+	}
 	return err
 }
 
@@ -501,6 +525,11 @@ func (s *WorkflowLogService) SweepOrphans(ctx context.Context) {
 			}
 		}
 	}
+	if s.caches != nil {
+		if _, err := s.caches.SweepOrphans(ctx); err != nil {
+			slog.Warn("ci caches: orphan sweep failed; the hourly sweep will retry", "error", err)
+		}
+	}
 }
 
 func (s *WorkflowLogService) Run(ctx context.Context) {
@@ -512,9 +541,9 @@ func (s *WorkflowLogService) Run(ctx context.Context) {
 			return
 		case <-t.C:
 			if n, err := s.Sweep(ctx, time.Now()); err != nil {
-				slog.Error("ci log and artifact sweep failed", "error", err)
+				slog.Error("ci log, artifact and cache sweep failed", "error", err)
 			} else if n > 0 {
-				slog.Info("ci log and artifact sweep completed", "deleted", n)
+				slog.Info("ci log, artifact and cache sweep completed", "deleted", n)
 			}
 		}
 	}

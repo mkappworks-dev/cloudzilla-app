@@ -15,7 +15,7 @@ var (
 	ErrUserSuspended  = errors.New("user is suspended")
 )
 
-const activeSuperadminCond = `is_superadmin AND suspended_at IS NULL AND ` + notGhost
+const activeSuperadminCond = `is_superadmin AND suspended_at IS NULL AND ` + notBuiltIn
 
 // Locks every active superadmin row, so two admins demoting each other can't both succeed. NO KEY UPDATE still lets rows
 // that reference these users be written meanwhile.
@@ -71,7 +71,7 @@ func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 		}
 		res, err := tx.ExecContext(ctx,
 			`UPDATE users SET suspended_at = NOW(), session_version = session_version + 1, updated_at = NOW()
-			 WHERE id = $1 AND suspended_at IS NULL AND `+notGhost, userID)
+			 WHERE id = $1 AND suspended_at IS NULL AND `+notBuiltIn, userID)
 		if err != nil {
 			return fmt.Errorf("user suspend: %w", err)
 		}
@@ -95,7 +95,7 @@ func (s *UserStore) Unsuspend(ctx context.Context, userID int64) (bool, error) {
 // The suspension check is in the UPDATE itself, so a suspension that lands first wins.
 func (s *UserStore) Promote(ctx context.Context, userID int64) error {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE users SET is_superadmin = TRUE, updated_at = NOW() WHERE id = $1 AND suspended_at IS NULL AND `+notGhost, userID)
+		`UPDATE users SET is_superadmin = TRUE, updated_at = NOW() WHERE id = $1 AND suspended_at IS NULL AND `+notBuiltIn, userID)
 	if err != nil {
 		return fmt.Errorf("user promote: %w", err)
 	}
@@ -189,7 +189,7 @@ func adminUserOrder(f model.AdminUserFilter) string {
 }
 
 func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, page, perPage int) ([]model.AdminUserRow, int, error) {
-	where := []string{notGhost}
+	where := []string{notBuiltIn}
 	var args []any
 	arg := func(v any) string {
 		args = append(args, v)
@@ -250,7 +250,7 @@ func (s *UserStore) GetForAdmin(ctx context.Context, username string) (*model.Ad
 	var r model.AdminUserRow
 	err := scanUser(s.db.QueryRowContext(ctx,
 		`SELECT `+userColumns+`, totp_enabled, password_hash <> '', COALESCE(sso_provider, '')
-		 FROM users WHERE username = $1 AND `+notGhost, username),
+		 FROM users WHERE username = $1 AND `+notBuiltIn, username),
 		&r.User, &r.User.TOTPEnabled, &r.HasPassword, &r.SSOProvider)
 	if err != nil {
 		return nil, fmt.Errorf("user get for admin: %w", err)

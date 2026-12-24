@@ -1,0 +1,143 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+templ CICachesCard(d view.CICaches) {
+	<div id="caches-card">
+		@components.Card(nil) {
+			@components.CardHeader() {
+				<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+					<div class="min-w-0">
+						@components.CardTitle(2) {
+							Caches
+						}
+						@components.CardDescription() {
+							Files that Jobs saved with <span class="font-mono">cache:</span> to reuse in later Runs. One that no Job has used for { retentionText(d.Retention) } is deleted.
+						}
+					</div>
+					if d.Use.Count > 0 {
+						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+							"hx-post":             d.Base + "/caches/delete",
+							"hx-target":           "#caches-card",
+							"hx-swap":             "outerHTML",
+							"hx-confirm":          "The next Jobs start without a cache and save new ones.",
+							"data-confirm-title":  "Delete all caches?",
+							"data-confirm-label":  "Delete all",
+							"data-confirm-danger": "true",
+							"data-toast":          "Caches deleted",
+							"type":                "button",
+							"class":               "shrink-0",
+						}) {
+							Delete all
+						}
+					}
+				</div>
+			}
+			@components.CardContent() {
+				<div class="flex flex-col gap-4">
+					if d.Cap == 0 {
+						<div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+							<p class="font-semibold text-warning">Caching is off on this Instance</p>
+							<p class="text-muted-foreground mt-1">Jobs run without a cache, because <code class="font-mono text-foreground">ci.max_cache_bytes_per_repo</code> is 0.</p>
+						</div>
+					} else {
+						<div class="flex flex-col gap-1.5">
+							<p class="text-[13px]"><span class="font-medium">{ service.FormatBytes(d.Use.Bytes) }</span> <span class="text-muted-foreground">of { service.FormatBytes(d.Cap) } used. At the limit, the least recently used are deleted first.</span></p>
+							@components.ProgressBarBare(int(min(d.Use.Bytes, d.Cap)), int(d.Cap))
+						</div>
+					}
+					if d.Use.Count == 0 {
+						<p class="py-4 text-center text-sm text-muted-foreground">No caches yet.</p>
+					} else {
+						<div class="relative overflow-x-auto">
+							@components.Table(nil) {
+								@components.TableHeader() {
+									@components.TableRow(false) {
+										@components.TableHead(templ.Attributes{"scope": "col"}) {
+											Key
+										}
+										@components.TableHead(templ.Attributes{"scope": "col"}) {
+											Saved by
+										}
+										@components.TableHead(templ.Attributes{"scope": "col", "class": "text-right"}) {
+											Size
+										}
+										@components.TableHead(templ.Attributes{"scope": "col", "class": "whitespace-nowrap"}) {
+											Last used
+										}
+										@components.TableHead(templ.Attributes{"scope": "col"}) {
+											<span class="sr-only">Actions</span>
+										}
+									}
+								}
+								@components.TableBody() {
+									for _, c := range d.Recent {
+										@components.TableRow(false) {
+											@components.TableRowHead(templ.Attributes{"class": "min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all"}) {
+												{ c.Key }
+											}
+											@components.TableCell(templ.Attributes{"class": "text-[13px] text-muted-foreground"}) {
+												@cacheScope(d.RepoPath, c)
+											}
+											@components.TableCell(templ.Attributes{"class": "text-right font-mono text-[12px] whitespace-nowrap"}) {
+												{ service.FormatBytes(c.Size) }
+											}
+											@components.TableCell(templ.Attributes{"class": "text-muted-foreground text-xs whitespace-nowrap"}) {
+												<time datetime={ timefmt.ISO(c.LastUsedAt) } title={ timefmt.DateTime(c.LastUsedAt) } data-local-time="ago">{ timefmt.Ago(c.LastUsedAt) }</time>
+											}
+											@components.TableCell(templ.Attributes{"class": "text-right whitespace-nowrap"}) {
+												@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+													"hx-post":             d.Base + "/caches/" + strconv.FormatInt(c.ID, 10) + "/delete",
+													"hx-target":           "#caches-card",
+													"hx-swap":             "outerHTML",
+													"hx-confirm":          "The next Job that asks for it starts without a cache and saves a new one.",
+													"data-confirm-title":  "Delete " + c.Key + "?",
+													"data-confirm-label":  "Delete",
+													"data-confirm-danger": "true",
+													"data-toast":          "Cache deleted",
+													"type":                "button",
+												}) {
+													Delete
+												}
+											}
+										}
+									}
+								}
+							}
+						</div>
+						if d.Use.Count > len(d.Recent) {
+							<p class="text-[12px] text-muted-foreground">Showing the { strconv.Itoa(len(d.Recent)) } most recently used of { strconv.Itoa(d.Use.Count) }.</p>
+						}
+					}
+					<p class="text-[12px] text-muted-foreground">A branch reads its own caches and the default branch's. A pull request also reads its base branch's, and one from a fork reads and saves none.</p>
+				</div>
+			}
+		}
+	</div>
+}
+
+templ cacheScope(repoPath string, c model.CICache) {
+	if n, ok := strings.CutPrefix(c.Scope, "refs/pull/"); ok {
+		<a href={ templ.SafeURL(repoPath + "/pulls/" + strings.TrimSuffix(n, "/head")) } class="whitespace-nowrap underline underline-offset-2 hover:text-foreground">Pull request #{ strings.TrimSuffix(n, "/head") }</a>
+	} else if tag, ok := strings.CutPrefix(c.Scope, "refs/tags/"); ok {
+		<span class="break-all">Tag <span class="font-mono">{ tag }</span></span>
+	} else {
+		<span class="font-mono break-all">{ strings.TrimPrefix(c.Scope, "refs/heads/") }</span>
+	}
+}
+
+func retentionText(d time.Duration) string {
+	if d >= 48*time.Hour && d%(24*time.Hour) == 0 {
+		return strconv.Itoa(int(d/(24*time.Hour))) + " days"
+	}
+	return strconv.Itoa(max(1, int(d.Hours()))) + "h"
+}
