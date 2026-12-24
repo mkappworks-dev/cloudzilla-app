@@ -141,7 +141,7 @@ templ stackBehindRow(d MergeabilityBoxData, b StackBehind) {
 }
 
 templ needsRestackRow(d MergeabilityBoxData) {
-	<li class={ "px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2 bg-destructive/5", mergeRowWithAction } data-merge-note="needs-restack">
+	<li class={ "px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2", mergeRowWithAction } data-merge-note="needs-restack">
 		<svg class="text-destructive shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
 		<div class={ "min-w-0 flex-1", mergeRowTextWithAction }>
 			<p class="wrap-anywhere">

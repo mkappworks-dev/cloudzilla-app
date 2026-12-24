@@ -885,7 +885,7 @@ func needsRestackRow(d MergeabilityBoxData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var39 = []any{"px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2 bg-destructive/5", mergeRowWithAction}
+			var templ_7745c5c3_Var39 = []any{"px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2", mergeRowWithAction}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var39...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
