@@ -85,6 +85,12 @@ func For(ctx context.Context, userID int64) *Grant {
 	return &st.grant
 }
 
+// Present reports whether the request carries a Workflow token.
+func Present(ctx context.Context) bool {
+	_, ok := ctx.Value(ctxKey{}).(state)
+	return ok
+}
+
 func CanRead(ctx context.Context, repoID, userID int64) bool {
 	return admits(ctx, repoID, userID, AccessRead)
 }

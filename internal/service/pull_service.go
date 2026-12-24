@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -560,6 +561,10 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 }
 
 func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string) error {
+	// The merge would run after the Job, when the bot has no access.
+	if jobgrant.For(ctx, userID) != nil {
+		return ErrTokenAutoMerge
+	}
 	pr, err := s.Get(ctx, owner, repoName, number)
 	if err != nil {
 		return err

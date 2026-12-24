@@ -93,8 +93,8 @@ writer's workflow code would then hold an admin's branch-protection bypass whene
   Run.
 - A git push with it may not add, change or remove files under `.cloudzilla/workflows/`. Without this, one compromised
   third-party action (stream 08) could make itself permanent. A branch that already exists is compared with its old
-  tip, and a new one with the Job's own commit. Merging a pull request that changes Workflow files is allowed, because
-  that change passed the pull request's rules. A tag made through the API follows the push rule, and the token
+  tip, and a new one with the Job's own commit. It cannot merge a pull request that changes them either (maintainer
+  decision), nor turn on auto-merge, which would run after its Job. A tag made through the API follows the push rule, and the token
   dispatches a branch or a tag only, never a commit or a pull request's head, which may hold a fork's code.
 
 ### `permissions`
@@ -113,7 +113,7 @@ writer's workflow code would then hold an admin's branch-protection bypass whene
 | `actions`       | Runs, logs and artifact lists                                                   | dispatch, cancel and re-run                                                        |
 | `packages`      | downloading generic files                                                       | uploading and deleting them                                                        |
 
-- Anything that moves a branch through a pull request (merge, auto-merge, update branch, restack, resolve conflicts,
+- Anything that moves a branch through a pull request (merge, update branch, restack, resolve conflicts,
   apply a suggestion, delete or restore the head branch) needs both `contents: write` and `pull-requests: write`.
 - `GET /api/repos/{owner}/{repo}` needs no name. Every other route is closed: settings, hooks, keys, collaborators,
   branch protection, secrets, discussions, wiki, projects, and other repositories except what anyone may read.
@@ -290,6 +290,7 @@ Workflow token's identity and permissions.
 5. The cache is a Job-level `cache:` list.
 6. 5 GiB of caches per repository, 1 GiB each, 7 days unused, outside the owner's quota.
 7. `packages` covers generic files. Container images are a follow-up.
+8. The Workflow token cannot merge a pull request that changes Workflow files.
 
 ## Testing Decisions
 

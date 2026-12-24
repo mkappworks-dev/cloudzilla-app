@@ -522,9 +522,9 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
   `403`.
 - **Fork pull requests**: every permission is capped at `read`, and each request checks that the pull request's author
   can still read the repository.
-- **Refused in handlers and services**: approving or requesting changes (a comment review is allowed), and any push,
-  suggestion or conflict resolution that changes `.cloudzilla/workflows/`. An existing branch or tag is compared with
-  its old tip, and a new one with the Job's own commit.
+- **Refused in handlers and services**: approving or requesting changes (a comment review is allowed), turning on
+  auto-merge, and any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`. An existing
+  branch or tag is compared with its old tip, and a new one with the Job's own commit.
 - It creates a tag or a release's tag under the same rule, and dispatches a branch or a tag only: a commit or
   `refs/pull/<n>/head` may hold a fork's code, which a dispatched Run would hand the repository's secrets.
 - **Rate limits** count per Job.
@@ -538,8 +538,8 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 | `actions`       | Runs, logs and artifact lists                                                 | dispatch, cancel and re-run                                                      |
 | `packages`      | downloading generic files                                                     | uploading files, deleting files and versions (a whole package needs `CanManage`) |
 
-Merging, auto-merge, updating or restacking a branch, resolving conflicts, applying suggestions, and deleting or
-restoring the head branch need `contents: write` and `pull-requests: write` together.
+Merging, updating or restacking a branch, resolving conflicts, applying suggestions, and deleting or restoring the head
+branch need `contents: write` and `pull-requests: write` together.
 
 #### Personal access tokens
 

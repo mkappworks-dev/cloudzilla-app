@@ -137,6 +137,8 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 	switch {
 	case errors.Is(err, service.ErrRefMoved):
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
+	case errors.Is(err, service.ErrTokenMerge):
+		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
 	case errors.As(err, &failed):
 		return nil, refuse(failed.Index, failed.Error())
 	case err != nil:

@@ -19,6 +19,8 @@ import (
 var (
 	ErrWorkflowFilePush = errors.New("a workflow token can't add, change or remove files under " + WorkflowDir)
 	ErrTokenDispatchRef = errors.New("a workflow token can only dispatch a branch or a tag")
+	ErrTokenMerge       = errors.New("a workflow token can't merge a change to files under " + WorkflowDir)
+	ErrTokenAutoMerge   = errors.New("a workflow token can't turn on auto-merge")
 	ErrBotVerdict       = errors.New("a workflow token can comment on a pull request, but not approve it or request changes")
 )
 
@@ -89,18 +91,41 @@ func checkWorkflowFiles(ctx context.Context, gitRepo *gogit.Repository, userID i
 	if cmd.Action() == packp.Create {
 		from = plumbing.NewHash(g.SHA)
 	}
-	before, err := workflowDirAt(gitRepo, from)
+	changed, err := workflowFilesDiffer(gitRepo, from, cmd.New)
 	if err != nil {
-		return fmt.Errorf("workflow files before the push: %w", err)
+		return err
 	}
-	after, err := workflowDirAt(gitRepo, cmd.New)
-	if err != nil {
-		return fmt.Errorf("workflow files in the push: %w", err)
-	}
-	if before != after {
+	if changed {
 		return ErrWorkflowFilePush
 	}
 	return nil
+}
+
+// checkWorkflowFileMerge asks for any grant and not for a user's: a request that carries one merges as the bot.
+func checkWorkflowFileMerge(ctx context.Context, gitRepo *gogit.Repository, old, new plumbing.Hash) error {
+	if !jobgrant.Present(ctx) {
+		return nil
+	}
+	changed, err := workflowFilesDiffer(gitRepo, old, new)
+	if err != nil {
+		return err
+	}
+	if changed {
+		return ErrTokenMerge
+	}
+	return nil
+}
+
+func workflowFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (bool, error) {
+	before, err := workflowDirAt(gitRepo, old)
+	if err != nil {
+		return false, fmt.Errorf("workflow files before the update: %w", err)
+	}
+	after, err := workflowDirAt(gitRepo, new)
+	if err != nil {
+		return false, fmt.Errorf("workflow files after the update: %w", err)
+	}
+	return before != after, nil
 }
 
 // workflowDirAt is the hash of the workflow directory at a commit or annotated tag, zero if it has none.
