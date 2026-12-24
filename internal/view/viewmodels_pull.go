@@ -438,6 +438,8 @@ type PullCompareData struct {
 	MissingIn   string
 	MissingBase bool
 	Comparison  *service.Comparison
+	// Stack is the one a new pull request would join, with itself on top. The Compare page leaves it nil: it opens nothing.
+	Stack *components.StackChain
 }
 
 const BranchListingMessage = "The branches couldn't be loaded."

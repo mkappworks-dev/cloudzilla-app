@@ -91,43 +91,13 @@ func (s *StackService) Places(ctx context.Context, ids []int64) (map[int64]model
 	return s.stacks.Places(ctx, ids)
 }
 
-// Join puts a new pull request on top of the open one whose head branch it targets. It stays out, without an error,
-// when there is no such pull request, when more than one shares that head branch, when it already has a Child, or when
-// that branch is long-lived: a feature opened on main must not stack on an open main-to-production pull request, because
-// merging the feature would merge that too.
+// Join puts a new pull request on top of the chain joinChain finds, and stays out, without an error, when it finds none.
 func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorID int64, pr *model.PullRequest) error {
-	if pr.CrossRepo || pr.State != model.PRStateOpen {
-		return nil
-	}
-	parents, err := s.pulls.ListOpenByHeadBranch(ctx, pr.RepoID, pr.BaseBranch)
-	if err != nil {
+	chain, err := s.joinChain(ctx, repo, pr)
+	if err != nil || len(chain) == 0 {
 		return err
 	}
-	if len(parents) != 1 || parents[0].ID == pr.ID {
-		return nil
-	}
-	if longLived, err := s.longLived(ctx, repo, pr.BaseBranch); err != nil || longLived {
-		return err
-	}
-	parent, err := s.pulls.GetByID(ctx, parents[0].ID)
-	if err != nil {
-		return err
-	}
-	chain := []model.PullRequest{*parent}
-	if parent.StackID != nil {
-		st, err := s.stacks.Get(ctx, *parent.StackID)
-		if err != nil {
-			return err
-		}
-		if st.Top().ID != parent.ID {
-			return nil
-		}
-		chain = st.Members
-	}
-	var broken *StackChainError
-	if err := checkChain(append(chain, *pr), repo.DefaultBranch); errors.As(err, &broken) {
-		return nil
-	}
+	parent := &chain[len(chain)-1]
 
 	child := store.StackAppend{PullID: pr.ID, BaseSHA: s.boundary(ctx, repo, parent, pr)}
 	if parent.StackID != nil {
@@ -149,6 +119,46 @@ func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorI
 	}
 	s.recordStacked(ctx, repo, pr, actor, parent.Number)
 	return nil
+}
+
+// joinChain is what pr goes on top of, Bottom first, ending with the open pull request whose head branch pr targets. It is
+// empty when pr stays out: when more than one shares that head branch, when it already has a Child, or when that branch is
+// long-lived. A feature opened on main must not stack on an open main-to-production pull request, because merging the
+// feature would merge that too. pr may be one that isn't created yet.
+func (s *StackService) joinChain(ctx context.Context, repo *model.Repository, pr *model.PullRequest) ([]model.PullRequest, error) {
+	if pr.CrossRepo || pr.State != model.PRStateOpen {
+		return nil, nil
+	}
+	parents, err := s.pulls.ListOpenByHeadBranch(ctx, pr.RepoID, pr.BaseBranch)
+	if err != nil {
+		return nil, err
+	}
+	if len(parents) != 1 || parents[0].ID == pr.ID {
+		return nil, nil
+	}
+	if longLived, err := s.longLived(ctx, repo, pr.BaseBranch); err != nil || longLived {
+		return nil, err
+	}
+	parent, err := s.pulls.GetByID(ctx, parents[0].ID)
+	if err != nil {
+		return nil, err
+	}
+	chain := []model.PullRequest{*parent}
+	if parent.StackID != nil {
+		st, err := s.stacks.Get(ctx, *parent.StackID)
+		if err != nil {
+			return nil, err
+		}
+		if st.Top().ID != parent.ID {
+			return nil, nil
+		}
+		chain = st.Members
+	}
+	var broken *StackChainError
+	if err := checkChain(append(chain, *pr), repo.DefaultBranch); errors.As(err, &broken) {
+		return nil, nil
+	}
+	return chain, nil
 }
 
 func (s *StackService) longLived(ctx context.Context, repo *model.Repository, branch string) (bool, error) {

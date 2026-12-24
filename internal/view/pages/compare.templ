@@ -76,7 +76,7 @@ templ Compare(data view.ComparePageData) {
 				<p class="text-[13px] text-muted-foreground">Choose a head branch to see what it adds to <span class="font-mono text-foreground">{ data.Base }</span>.</p>
 			} else {
 				<div x-data="{ reason: '' }" class="space-y-4">
-					@pullCompareSummary(data.Preview, false)
+					@pullCompareSummary(data.Preview, true)
 					@compareCreateRow(data)
 					@pullCompareChanges(data.Preview, false)
 				</div>

@@ -57,9 +57,39 @@ func newStackEnv(t *testing.T) *stackEnv {
 
 func (e *stackEnv) open(t *testing.T, head, base string) *model.PullRequest {
 	t.Helper()
-	pr, err := e.pulls.Create(context.Background(), e.upOwner, e.upRepo, e.upOwnerID, head, "", head, base, false, nil)
+	return e.openAs(t, e.upOwnerID, "", head, base)
+}
+
+// openAs also checks that StackBelow foretold where the pull request ends up.
+func (e *stackEnv) openAs(t *testing.T, authorID int64, headRepo, head, base string) *model.PullRequest {
+	t.Helper()
+	ctx := context.Background()
+	repo, err := e.repos.Get(ctx, e.upOwner, e.upRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	below, err := e.pulls.StackBelow(ctx, repo, authorID, headRepo, head, base)
+	if err != nil {
+		t.Fatalf("stack below %s on %s: %v", head, base, err)
+	}
+	pr, err := e.pulls.CreateFromHead(ctx, e.upOwner, e.upRepo, headRepo, authorID, head, "", head, base, false, nil)
 	if err != nil {
 		t.Fatalf("open %s on %s: %v", head, base, err)
+	}
+	var want, got []int
+	for _, m := range below {
+		want = append(want, m.Number)
+	}
+	st, err := e.stacks.ForPull(ctx, e.repoID, pr.Number)
+	if err == nil {
+		for _, m := range st.Members[:len(st.Members)-1] {
+			got = append(got, m.Number)
+		}
+	} else if !errors.Is(err, service.ErrNotStacked) {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%s on %s went on top of %v, StackBelow said %v", head, base, got, want)
 	}
 	return pr
 }
@@ -137,21 +167,14 @@ func TestPullCreate_StaysOutOfAStack(t *testing.T) {
 	t.Run("fork", func(t *testing.T) {
 		e := newStackEnv(t)
 		a := e.open(t, "a", "main")
-		pr, err := e.pulls.CreateFromHead(context.Background(), e.upOwner, e.upRepo, e.forkOwner+"/"+e.forkRepo,
-			e.forkerID, "Fork", "", "fix-x", "a", false, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
+		pr := e.openAs(t, e.forkerID, e.forkOwner+"/"+e.forkRepo, "fix-x", "a")
 		e.assertUnstacked(t, pr.Number)
 		e.assertUnstacked(t, a.Number)
 	})
 	t.Run("author without write access", func(t *testing.T) {
 		e := newStackEnv(t)
 		a := e.open(t, "a", "main")
-		pr, err := e.pulls.Create(context.Background(), e.upOwner, e.upRepo, e.forkerID, "b", "", "b", "a", false, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
+		pr := e.openAs(t, e.forkerID, "", "b", "a")
 		e.assertUnstacked(t, pr.Number)
 		e.assertUnstacked(t, a.Number)
 	})
@@ -170,6 +193,12 @@ func TestPullCreate_StaysOutOfAStack(t *testing.T) {
 		}
 		e.open(t, "a", "main")
 		e.assertUnstacked(t, e.open(t, "b", "a").Number)
+	})
+	t.Run("two pull requests from the base branch", func(t *testing.T) {
+		e := newStackEnv(t)
+		e.open(t, "b", "main")
+		e.open(t, "b", "a")
+		e.assertUnstacked(t, e.open(t, "c", "b").Number)
 	})
 	t.Run("loop", func(t *testing.T) {
 		e := newStackEnv(t)

@@ -82,7 +82,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		HeadRepo:        hc.repo,
 		HeadRepoChoices: hc.choices,
 		HeadBranches:    hc.branches,
-		Preview:         h.comparePreview(r.Context(), owner, repoName, hc, branches, base, head),
+		Preview:         h.newPullPreview(r.Context(), repo, claims.UserID, hc, branches, base, head),
 		Reviewer: components.ReviewerPickerData{
 			Suggested: toReviewerOptions(suggested, nil),
 			All:       append(collaboratorsToReviewerOptions(collaborators, nil), teamOpts...),
@@ -156,6 +156,24 @@ func (h *Handler) comparePreview(ctx context.Context, owner, repoName string, hc
 	return data
 }
 
+// newPullPreview is comparePreview with the Stack a new pull request would join, left out where none can be opened.
+func (h *Handler) newPullPreview(ctx context.Context, repo *model.Repository, viewerID int64, hc headChoice, baseBranches []service.BranchInfo, base, head string) *view.PullCompareData {
+	data := h.comparePreview(ctx, repo.OwnerName, repo.Name, hc, baseBranches, base, head)
+	if data == nil || data.ListFailed || data.Missing != "" || data.NoHead || (data.Comparison != nil && data.Comparison.TotalCommits == 0) {
+		return data
+	}
+	below, err := h.Services.Pull.StackBelow(ctx, repo, viewerID, hc.repo, head, base)
+	if err != nil {
+		slog.Warn("new PR: stack lookup failed", "repo_id", repo.ID, "base", base, "head", head, "error", err)
+		return data
+	}
+	if len(below) > 0 {
+		data.Stack = stackChain(repo.OwnerName, repo.Name, &model.Stack{Members: below}, &model.PullRequest{}, "")
+		data.Stack.Members = append(data.Stack.Members, components.StackChainMember{NewHead: head})
+	}
+	return data
+}
+
 // listBranches is nil when listing failed, which missingBranch reports as errBranchListing.
 func (h *Handler) listBranches(ctx context.Context, owner, repoName, defaultBranch string) []service.BranchInfo {
 	branches, _ := h.tryListBranches(ctx, owner, repoName, defaultBranch)
@@ -193,7 +211,7 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "head repository not available")
 		return
 	}
-	data := h.comparePreview(r.Context(), owner, repoName, hc, h.listBranches(r.Context(), owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
+	data := h.newPullPreview(r.Context(), repo, claims.UserID, hc, h.listBranches(r.Context(), owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
 	if data == nil {
 		writeError(w, http.StatusBadRequest, "base_branch is required")
 		return
@@ -277,7 +295,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			HeadRepo:        hc.repo,
 			HeadRepoChoices: hc.choices,
 			HeadBranches:    hc.branches,
-			Preview:         h.comparePreview(r.Context(), owner, repoName, hc, branches, baseBranch, headBranch),
+			Preview:         h.newPullPreview(r.Context(), repo, claims.UserID, hc, branches, baseBranch, headBranch),
 			Reviewer: components.ReviewerPickerData{
 				Suggested: toReviewerOptions(errSuggested, selectedReviewers),
 				All:       append(collaboratorsToReviewerOptions(errCollaborators, selectedReviewers), errTeamOpts...),

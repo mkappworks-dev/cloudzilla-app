@@ -38,7 +38,11 @@ type stackFixture struct {
 
 func newStackFixture(t *testing.T) *stackFixture {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return newStackFixtureOn(t, testutil.OpenTestDB(t))
+}
+
+func newStackFixtureOn(t *testing.T, db *sql.DB) *stackFixture {
+	t.Helper()
 	root := t.TempDir()
 	f := &stackFixture{seededRepo: seedOwnedRepo(t, db, false), db: db, root: root, api: newAPIRouterAt(t, db, root)}
 	var err error

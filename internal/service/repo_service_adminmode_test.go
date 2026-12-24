@@ -88,3 +88,15 @@ func TestCanRead_PublicRepoDoesNotRecordAnOverride(t *testing.T) {
 		t.Error("a public repo reads without admin mode and records nothing")
 	}
 }
+
+func TestWouldWrite_AllowsAdminModeWithoutRecordingIt(t *testing.T) {
+	svc := newPermSvc(nil)
+	ctx, st := adminModeCtx(adminModeUser)
+	repo := &model.Repository{OwnerID: 42}
+	if !svc.WouldWrite(ctx, repo, adminModeUser) || st.Used() {
+		t.Error("admin mode lets the viewer write, and only showing that records nothing")
+	}
+	if svc.WouldWrite(context.Background(), repo, adminModeUser) {
+		t.Error("without admin mode the viewer can't write")
+	}
+}

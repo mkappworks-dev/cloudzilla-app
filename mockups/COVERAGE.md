@@ -282,15 +282,18 @@ Mocks show the happy path. These real states are not drawn:
   the base lacks; `#nohead` is the page when there is none. `pull_new.html#empty` is the head that adds nothing to the
   base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
   have: the select lists it as "chore/apply-session (missing)" and is marked invalid, the error under it names the
-  branch ("There's no branch … in daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as
+  branch ("There's no branch … in this repository. Choose another head branch."), and Create pull request and Save as
   draft are off. `#missingbase` is the same for a base branch, with the error under Base and focus on it. `#listfail` is
   a branch listing that failed: the summary says "The branches couldn't be loaded." beside a Retry button (the mock's
   Retry clears the failure), which takes focus, and the same two buttons are off, rather than claiming a branch is
   missing. Each message appears once: the buttons carry only the action that fixes it ("Choose another base branch",
-  "Retry loading the branches"), and the "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a
+  "Retry loading the branches"), and the merge badge and counts show only for a comparison that loaded. `#norepo` is a
   repository with no branches: a card with a "See push instructions" link in place of the form. `#loadfail` is the same
   card with "Try again", for a listing that failed before the form was drawn. The introduction asks for two branches
-  only when there are branches to choose.
+  only when there are branches to choose. Choosing `daisy/scope-badges` as the base adds a Stack card to the sidebar,
+  with the new pull request on top of #342, and "Stack 4 of 4" to the Details line on a narrow screen. It goes away for
+  another base (`daisy/oauth-scopes` too, because #341 already has a Child), for a head that is in that Stack, and for
+  the fork as head repository.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,
