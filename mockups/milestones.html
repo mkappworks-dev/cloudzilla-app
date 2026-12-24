@@ -32,156 +32,118 @@
         Closed <span class="font-mono text-xs text-muted-foreground ml-0.5">2</span>
       </button>
     </div>
-    <div id="ms-list-open" role="tabpanel" aria-labelledby="ms-tab-open" class="space-y-3">
-    <div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-      <div class="flex items-start gap-3">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href="milestone_detail.html?complete=1" class="font-semibold hover:underline after:absolute after:inset-0">Docs refresh</a>
-            <span class="inline-flex items-center h-[22px] px-2 rounded-full border border-success/30 bg-success/15 text-xs font-medium text-success">Ready to close</span>
-          </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Due by Jul 31, 2026
-          </p>
-          <div class="mt-2.5">
-            <div class="w-full bg-foreground/10 rounded-full h-1.5">
-                <div class="bg-success h-1.5 rounded-full" style="width: 100%"></div>
+    <div id="ms-list-open" role="tabpanel" aria-labelledby="ms-tab-open">
+      <div class="rounded-md border border-border bg-card">
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Milestone</span><span>Progress</span><span class="text-right" data-when-head>Due</span><span></span></div>
+      <ol class="divide-y divide-border">
+        <li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3 max-lg:pr-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="milestone_detail.html?complete=1" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Docs refresh</a><span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-success/15 text-success border-success/30">Ready to close</span></div>
             </div>
           </div>
-          <p class="text-xs text-muted-foreground mt-1.5 font-mono">
-            <span class="whitespace-nowrap">100% complete</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">4 closed</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">0 open</span>
-          </p>
-        </div>
-        <div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0" data-dropdown>
-          <button type="button" aria-label="Actions for milestone Docs refresh" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-          <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
-        </div>
-      </div>
-    </div>
-    <div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-      <div class="flex items-start gap-3">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href="milestone_detail.html" class="font-semibold hover:underline after:absolute after:inset-0">Milestone 2: Public beta</a>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+            <span class="flex w-full min-w-0 items-center gap-3 lg:block"><span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Docs refresh progress"><span class="block h-1.5 rounded-full bg-success" style="width: 100%"></span></span><span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">100% <span aria-hidden="true">·</span> 4 closed <span aria-hidden="true">·</span> 0 open</span></span>
+            <span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:hidden">Due </span>Jul 31, 2026</span>
           </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            <span class="font-medium text-destructive">Overdue</span> · was due by Jun 30, 2026
-          </p>
-          <p class="text-sm text-muted-foreground mt-1.5">Open the product to external testers: invite-code sign-up, onboarding and a feedback loop.</p>
-          <div class="mt-2.5">
-            <div class="w-full bg-foreground/10 rounded-full h-1.5">
-                <div class="bg-success h-1.5 rounded-full" style="width: 47%"></div>
+          <div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2" data-dropdown>
+        <button type="button" aria-label="Actions for milestone Docs refresh" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+        <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
+      </div>
+        </li>
+        <li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3 max-lg:pr-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="milestone_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Milestone 2: Public beta</a></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground">Open the product to external testers: invite-code sign-up, onboarding and a feedback loop.</p>
             </div>
           </div>
-          <p class="text-xs text-muted-foreground mt-1.5 font-mono">
-            <span class="whitespace-nowrap">47% complete</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">9 closed</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">10 open</span>
-          </p>
-        </div>
-        <div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0" data-dropdown>
-          <button type="button" aria-label="Actions for milestone Milestone 2: Public beta" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-          <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
-        </div>
-      </div>
-    </div>
-    <div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-      <div class="flex items-start gap-3">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href="milestone_detail.html" class="font-semibold hover:underline after:absolute after:inset-0">Milestone 3: GA</a>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+            <span class="flex w-full min-w-0 items-center gap-3 lg:block"><span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow="47" aria-valuemin="0" aria-valuemax="100" aria-label="Milestone 2: Public beta progress"><span class="block h-1.5 rounded-full bg-success" style="width: 47%"></span></span><span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">47% <span aria-hidden="true">·</span> 9 closed <span aria-hidden="true">·</span> 10 open</span></span>
+            <span class="text-[12px] text-muted-foreground lg:text-right"><span class="font-medium text-destructive">Overdue</span><span class="lg:hidden" aria-hidden="true"> · </span><span class="lg:block">Jun 30, 2026</span></span>
           </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Due by Sep 15, 2026
-          </p>
-          <p class="text-sm text-muted-foreground mt-1.5">General availability: billing, SLA tooling and the hardening backlog.</p>
-          <div class="mt-2.5">
-            <div class="w-full bg-foreground/10 rounded-full h-1.5">
-                <div class="bg-success h-1.5 rounded-full" style="width: 12%"></div>
+          <div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2" data-dropdown>
+        <button type="button" aria-label="Actions for milestone Milestone 2: Public beta" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+        <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
+      </div>
+        </li>
+        <li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3 max-lg:pr-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="milestone_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Milestone 3: GA</a></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground">General availability: billing, SLA tooling and the hardening backlog.</p>
             </div>
           </div>
-          <p class="text-xs text-muted-foreground mt-1.5 font-mono">
-            <span class="whitespace-nowrap">12% complete</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">2 closed</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">14 open</span>
-          </p>
-        </div>
-        <div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0" data-dropdown>
-          <button type="button" aria-label="Actions for milestone Milestone 3: GA" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-          <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
-        </div>
-      </div>
-    </div>
-    <div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-      <div class="flex items-start gap-3">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href="milestone_detail.html" class="font-semibold hover:underline after:absolute after:inset-0">Backlog grooming</a>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+            <span class="flex w-full min-w-0 items-center gap-3 lg:block"><span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow="12" aria-valuemin="0" aria-valuemax="100" aria-label="Milestone 3: GA progress"><span class="block h-1.5 rounded-full bg-success" style="width: 12%"></span></span><span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">12% <span aria-hidden="true">·</span> 2 closed <span aria-hidden="true">·</span> 14 open</span></span>
+            <span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:hidden">Due </span>Sep 15, 2026</span>
           </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            No due date
-          </p>
-          <p class="text-xs text-muted-foreground mt-1.5 font-mono">No issues or pull requests assigned</p>
-        </div>
-        <div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0" data-dropdown>
-          <button type="button" aria-label="Actions for milestone Backlog grooming" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-          <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
-        </div>
+          <div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2" data-dropdown>
+        <button type="button" aria-label="Actions for milestone Milestone 3: GA" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+        <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
       </div>
-    </div>
-    </div>
-    <div id="ms-list-closed" role="tabpanel" aria-labelledby="ms-tab-closed" class="space-y-3 hidden">
-    <div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-      <div class="flex items-start gap-3">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href="milestone_detail.html" class="font-semibold hover:underline after:absolute after:inset-0 line-through text-muted-foreground">Milestone 1: Core platform</a>
-          </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Closed Apr 18, 2026
-          </p>
-          <p class="text-sm text-muted-foreground mt-1.5">Git hosting, pull requests, issues and the first admin tools.</p>
-          <div class="mt-2.5">
-            <div class="w-full bg-foreground/10 rounded-full h-1.5">
-                <div class="bg-success h-1.5 rounded-full" style="width: 100%"></div>
+        </li>
+        <li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3 max-lg:pr-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="milestone_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Backlog grooming</a></div>
             </div>
           </div>
-          <p class="text-xs text-muted-foreground mt-1.5 font-mono">
-            <span class="whitespace-nowrap">100% complete</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">32 closed</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">0 open</span>
-          </p>
-        </div>
-        <div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0" data-dropdown>
-          <button type="button" aria-label="Actions for milestone Milestone 1: Core platform" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-          <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Reopen milestone</button></form></div>
-        </div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+            <span class="text-[12px] text-muted-foreground">No issues or pull requests</span>
+            <span class="text-[12px] text-muted-foreground lg:text-right">No due date</span>
+          </div>
+          <div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2" data-dropdown>
+        <button type="button" aria-label="Actions for milestone Backlog grooming" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+        <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close milestone</button></form></div>
+      </div>
+        </li>
+      </ol>
       </div>
     </div>
-    <div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-      <div class="flex items-start gap-3">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href="milestone_detail.html" class="font-semibold hover:underline after:absolute after:inset-0 line-through text-muted-foreground">v0.1 prototype</a>
-          </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Closed Feb 2, 2026
-          </p>
-          <div class="mt-2.5">
-            <div class="w-full bg-foreground/10 rounded-full h-1.5">
-                <div class="bg-success h-1.5 rounded-full" style="width: 91%"></div>
+    <div id="ms-list-closed" role="tabpanel" aria-labelledby="ms-tab-closed" class="hidden">
+      <div class="rounded-md border border-border bg-card">
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Milestone</span><span>Progress</span><span class="text-right" data-when-head>Closed</span><span></span></div>
+      <ol class="divide-y divide-border">
+        <li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3 max-lg:pr-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="milestone_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline text-muted-foreground line-through after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Milestone 1: Core platform</a></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground">Git hosting, pull requests, issues and the first admin tools.</p>
             </div>
           </div>
-          <p class="text-xs text-muted-foreground mt-1.5 font-mono">
-            <span class="whitespace-nowrap">91% complete</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">11 closed</span> <span aria-hidden="true">·</span> <span class="whitespace-nowrap">1 open</span>
-          </p>
-        </div>
-        <div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0" data-dropdown>
-          <button type="button" aria-label="Actions for milestone v0.1 prototype" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-          <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Reopen milestone</button></form></div>
-        </div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+            <span class="flex w-full min-w-0 items-center gap-3 lg:block"><span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Milestone 1: Core platform progress"><span class="block h-1.5 rounded-full bg-success" style="width: 100%"></span></span><span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">100% <span aria-hidden="true">·</span> 32 closed <span aria-hidden="true">·</span> 0 open</span></span>
+            <span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:hidden">Closed </span>Apr 18, 2026</span>
+          </div>
+          <div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2" data-dropdown>
+        <button type="button" aria-label="Actions for milestone Milestone 1: Core platform" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+        <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Reopen milestone</button></form></div>
       </div>
-    </div>
+        </li>
+        <li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4">
+          <div class="flex min-w-0 items-start gap-3 max-lg:pr-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="milestone_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline text-muted-foreground line-through after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">v0.1 prototype</a></div>
+            </div>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+            <span class="flex w-full min-w-0 items-center gap-3 lg:block"><span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow="91" aria-valuemin="0" aria-valuemax="100" aria-label="v0.1 prototype progress"><span class="block h-1.5 rounded-full bg-success" style="width: 91%"></span></span><span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">91% <span aria-hidden="true">·</span> 11 closed <span aria-hidden="true">·</span> 1 open</span></span>
+            <span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:hidden">Closed </span>Feb 2, 2026</span>
+          </div>
+          <div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2" data-dropdown>
+        <button type="button" aria-label="Actions for milestone v0.1 prototype" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+        <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><a href="milestone_detail.html?edit=1" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit</a><form onsubmit="return false"><button type="submit" role="menuitem" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Reopen milestone</button></form></div>
+      </div>
+        </li>
+      </ol>
+      </div>
     </div>
   </div>
 </main>
