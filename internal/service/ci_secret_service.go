@@ -163,7 +163,6 @@ func (s *CISecretService) Delete(ctx context.Context, repo *model.Repository, us
 	return nil
 }
 
-// Has reports whether a Job of the repository would get a stored secret of this name.
 func (s *CISecretService) Has(ctx context.Context, repoID int64, name string) (bool, error) {
 	own, err := s.secrets.List(ctx, repoID, false)
 	if err != nil {

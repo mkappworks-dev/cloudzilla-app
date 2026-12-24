@@ -561,7 +561,6 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 }
 
 func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string) error {
-	// The merge would run after the Job, when the bot has no access.
 	if jobgrant.For(ctx, userID) != nil {
 		return ErrTokenAutoMerge
 	}

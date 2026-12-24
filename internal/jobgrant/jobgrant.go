@@ -1,6 +1,3 @@
-// Package jobgrant carries what a Workflow token may do through a request context. The grant names the one user it
-// speaks for, the actions bot, so a permission check run for anyone else in the same request is unchanged, and the bot
-// has no access at all without one.
 package jobgrant
 
 import (
@@ -42,11 +39,8 @@ func All(l Level) Permissions {
 	return out
 }
 
-// Default is what a Workflow with no permissions key gets.
 func Default() Permissions { return Permissions{Contents: Read, Packages: Read} }
 
-// Effective is what a token may do: what the Workflow asked for, lowered by each ceiling and never raised. A nil asked is
-// a Workflow that did not say.
 func Effective(asked Permissions, ceilings ...Permissions) Permissions {
 	if asked == nil {
 		asked = Default()
@@ -90,19 +84,17 @@ func (p Permissions) String() string {
 }
 
 type Grant struct {
-	JobID     int64
-	RepoID    int64
-	OwnerName string
-	RepoName  string
-	SHA       string
-	BotID     int64
-	BotName   string
-	// RepoReadable is false for a fork pull request's Run whose author can no longer read the repository.
+	JobID        int64
+	RepoID       int64
+	OwnerName    string
+	RepoName     string
+	SHA          string
+	BotID        int64
+	BotName      string
 	RepoReadable bool
 	Permissions  Permissions
 }
 
-// Access is what the request's route admits in the Job's own repository.
 type Access int
 
 const (
@@ -125,7 +117,6 @@ func With(ctx context.Context, g Grant, access Access) context.Context {
 	return context.WithValue(ctx, ctxKey{}, state{grant: g, access: access})
 }
 
-// For returns the grant userID acts under, nil for anyone but the bot.
 func For(ctx context.Context, userID int64) *Grant {
 	st, ok := ctx.Value(ctxKey{}).(state)
 	if !ok || userID == 0 || st.grant.BotID != userID {
@@ -134,7 +125,6 @@ func For(ctx context.Context, userID int64) *Grant {
 	return &st.grant
 }
 
-// Present reports whether the request carries a Workflow token.
 func Present(ctx context.Context) bool {
 	_, ok := ctx.Value(ctxKey{}).(state)
 	return ok

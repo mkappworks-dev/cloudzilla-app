@@ -91,7 +91,6 @@ type NotificationStore struct{ db *sql.DB }
 
 func NewNotificationStore(db *sql.DB) *NotificationStore { return &NotificationStore{db: db} }
 
-// ErrNoInbox refuses a notification to the actions bot, which nobody signs in as.
 var ErrNoInbox = errors.New("the actions bot gets no notifications")
 
 func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) error {

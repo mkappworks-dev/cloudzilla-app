@@ -213,7 +213,6 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req
 	}
 	hashes := JobTokenHashes{Job: hash}
 	var workflowToken string
-	// An older runner would not mask it.
 	if req.Protocol >= 1 {
 		if workflowToken, hashes.Workflow, err = newSecret(jobgrant.TokenPrefix); err != nil {
 			return nil, err
@@ -336,7 +335,6 @@ func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jo
 	return s.runs.finishJob(ctx, jobID, result, message, outputs)
 }
 
-// finishMask hides the repository's secrets and any Workflow token, for a runner that didn't.
 func (s *CIRunnerService) finishMask(ctx context.Context, job *model.WorkflowJob) (func(string) string, error) {
 	run, err := s.runs.GetRunByID(ctx, job.RunID)
 	if err != nil {
@@ -352,8 +350,6 @@ func (s *CIRunnerService) finishMask(ctx context.Context, job *model.WorkflowJob
 	return func(v string) string { return workflowTokenShape.ReplaceAllLiteralString(m.Mask(v), logmask.Redacted) }, nil
 }
 
-// keptOutputs drops what a well-behaved runner does not send: undeclared names, empty values, secrets and NUL bytes,
-// which Postgres refuses.
 func keptOutputs(job *model.WorkflowJob, sent map[string]string, mask func(string) string) (kept map[string]string, tooLarge bool) {
 	kept = map[string]string{}
 	size := 0

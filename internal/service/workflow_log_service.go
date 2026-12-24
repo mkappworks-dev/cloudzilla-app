@@ -112,7 +112,6 @@ func (s *WorkflowLogService) WithSecrets(src SecretSource) *WorkflowLogService {
 	return s
 }
 
-// WithCaches makes the sweep, the repo purge and the orphan sweep cover the dependency caches too.
 func (s *WorkflowLogService) WithCaches(c *CICacheService) *WorkflowLogService {
 	s.caches = c
 	return s
@@ -138,7 +137,6 @@ type maskEntry struct {
 	exp time.Time
 }
 
-// Only the token's hash is stored, so this backstop goes by its shape.
 var workflowTokenShape = regexp.MustCompile(jobgrant.TokenPrefix + `[0-9a-f]{64}`)
 
 func (s *WorkflowLogService) mask(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {

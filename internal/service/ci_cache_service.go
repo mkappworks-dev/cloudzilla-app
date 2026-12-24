@@ -33,7 +33,6 @@ var (
 
 var cacheVersion = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// The service does not decide who may list or delete: callers check the repo first.
 type CICacheService struct {
 	caches  *store.CICacheStore
 	runs    *store.WorkflowRunStore
@@ -65,7 +64,6 @@ func (s *CICacheService) RepoCap() int64 { return s.cfg.MaxCacheBytesPerRepo }
 
 func (s *CICacheService) Retention() time.Duration { return s.cfg.CacheRetention }
 
-// TooLarge names the limit that a cache over it met.
 func (s *CICacheService) TooLarge() error {
 	if s.cfg.MaxCacheBytesPerRepo < s.cfg.MaxCacheBytes {
 		return &LimitError{Err: ErrCacheTooLarge,
@@ -78,8 +76,6 @@ func (s *CICacheService) maxBytes() int64 {
 	return min(s.cfg.MaxCacheBytes, s.cfg.MaxCacheBytesPerRepo)
 }
 
-// scopes returns where the token's Run saves and, in order, where it restores from. The Run decides alone: a scope the
-// runner could name would let any branch plant files in a build of the default branch.
 func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []string, error) {
 	if !s.Enabled() {
 		return "", nil, ErrCacheOff
@@ -130,7 +126,6 @@ func validCacheKey(k string) error {
 	return nil
 }
 
-// Restore returns ErrCacheNotFound on a miss. The caller closes the archive.
 func (s *CICacheService) Restore(ctx context.Context, tok *JobToken, key string, restoreKeys []string, version string) (*model.CICache, io.ReadCloser, error) {
 	if !cacheVersion.MatchString(version) {
 		return nil, nil, ErrCacheVersion
@@ -157,7 +152,6 @@ func (s *CICacheService) Restore(ctx context.Context, tok *JobToken, key string,
 		}
 		body, err := s.backend.Get(ctx, c.StorageKey)
 		if errors.Is(err, storage.ErrNotFound) {
-			// A row without its object would block every later save of the key, since the first save wins.
 			if _, err := s.caches.Delete(ctx, c.RepoID, c.ID); err != nil {
 				return nil, nil, err
 			}
@@ -189,9 +183,6 @@ func (s *CICacheService) find(ctx context.Context, repoID int64, scopes []string
 	return nil, nil
 }
 
-// Save reports false, reading nothing from r, when the key already has a cache. size is what the caller was told to
-// expect, -1 if unknown, and only lets an oversized cache be refused unread. The object is written before the row so
-// a row never names a missing object.
 func (s *CICacheService) Save(ctx context.Context, tok *JobToken, key, version string, size int64, r io.Reader) (*model.CICache, bool, error) {
 	if !cacheVersion.MatchString(version) {
 		return nil, false, ErrCacheVersion
@@ -246,7 +237,6 @@ func (s *CICacheService) Save(ctx context.Context, tok *JobToken, key, version s
 	return c, true, nil
 }
 
-// Listing is the repository's use and its most recently used caches.
 func (s *CICacheService) Listing(ctx context.Context, repoID int64, limit int) (model.CICacheUse, []model.CICache, error) {
 	u, err := s.caches.Use(ctx, repoID)
 	if err != nil || u.Count == 0 {

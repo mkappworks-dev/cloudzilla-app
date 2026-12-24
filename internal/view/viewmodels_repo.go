@@ -261,7 +261,6 @@ type CISettings struct {
 	OrgName    string
 }
 
-// Cap is 0 when caching is off.
 type CICaches struct {
 	Base      string
 	RepoPath  string

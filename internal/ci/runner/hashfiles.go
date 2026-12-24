@@ -14,8 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
-// hashFiles is GitHub's hashFiles(): the SHA-256 of the matching files' SHA-256s in path order, "" with no match. Links
-// are not followed, because a checkout can hold one that points anywhere on the runner host.
 func hashFiles(ctx context.Context, dir string, patterns []string) (string, error) {
 	match := workflow.PathMatcher(patterns)
 	var files []string

@@ -53,7 +53,6 @@ type Workflow struct {
 	On          Triggers
 	Env         map[string]string
 	Concurrency *Concurrency
-	// Nil when the file has no permissions key; a Job's own set replaces it.
 	Permissions jobgrant.Permissions
 	// Jobs are concrete: a matrix job appears once per combination, in declaration order.
 	Jobs []*Job
@@ -89,23 +88,21 @@ type Concurrency struct {
 
 type Job struct {
 	// ID is the key under jobs; Name is the display name, with matrix values appended.
-	ID             string
-	Name           string
-	RunsOn         []string
-	Needs          []string
-	If             *Expr
-	Env            map[string]string
-	Container      string
-	TimeoutMinutes int
-	FailFast       bool
-	Matrix         map[string]string
-	Steps          []Step
-	Artifacts      []Artifact
-	Services       []runnerapi.ServiceSpec
-	Caches         []runnerapi.CacheSpec
-	// Nil when neither the Job nor the Workflow has a permissions key.
-	Permissions jobgrant.Permissions
-	// ReadsTokenSecret is about secrets.GITHUB_TOKEN.
+	ID                                                              string
+	Name                                                            string
+	RunsOn                                                          []string
+	Needs                                                           []string
+	If                                                              *Expr
+	Env                                                             map[string]string
+	Container                                                       string
+	TimeoutMinutes                                                  int
+	FailFast                                                        bool
+	Matrix                                                          map[string]string
+	Steps                                                           []Step
+	Artifacts                                                       []Artifact
+	Services                                                        []runnerapi.ServiceSpec
+	Caches                                                          []runnerapi.CacheSpec
+	Permissions                                                     jobgrant.Permissions
 	ReadsToken, ReadsTokenSecret, ReadsServerURL, ReadsNeedsOutputs bool
 	Outputs                                                         map[string]string
 }
@@ -183,12 +180,10 @@ func fitsExpanded(n *yaml.Node, budget *int, depth int) bool {
 }
 
 type decoder struct {
-	file string
-	lim  Limits
-	errs []Error
-	// Every context reference read so far, for the checks that need more than the expression itself.
-	refs []ref
-	// How many of the Job's Steps have run where the reader is; noSteps where steps.* has no meaning.
+	file     string
+	lim      Limits
+	errs     []Error
+	refs     []ref
 	stepsRun int
 	canHash  bool
 }
@@ -213,7 +208,6 @@ func (d *decoder) note(n *yaml.Node, e *Expr) {
 	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
 }
 
-// refuseRefs reports each reference read since first that match holds for.
 func (d *decoder) refuseRefs(first int, match func(path []string) bool, format string) {
 	for _, r := range d.refs[first:] {
 		if match(r.path) {
@@ -226,7 +220,6 @@ func readsSecret(path []string) bool {
 	return path[0] == "secrets" || path[0] == "github" && path[1] == "token"
 }
 
-// asWritten decodes a value whose expressions nothing resolves, where an output would be taken for one that is empty.
 func (d *decoder) asWritten(what string, decode func()) {
 	first := len(d.refs)
 	decode()
@@ -616,7 +609,6 @@ func (def runDefaults) fill(steps []Step) {
 	}
 }
 
-// Short, because defaults copy one into every Step.
 func (d *decoder) workingDirectory(n *yaml.Node) string {
 	first := len(d.refs)
 	dir := d.str(n, "working-directory")

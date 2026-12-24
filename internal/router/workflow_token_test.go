@@ -38,8 +38,6 @@ func (e metaEnv) bearer(method, target, token, body string) *httptest.ResponseRe
 	return rr
 }
 
-// The /api routes a Workflow token reaches, each with the permissions it needs. A new route is closed until it is added
-// to internal/middleware/workflow_token.go and here.
 var workflowTokenAPIRoutes = map[string]string{
 	"GET /api/repos/{owner}/{repo}": "",
 
@@ -195,7 +193,6 @@ func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 		want[method+" "+path] = v
 	}
 
-	// No permission at all: a listed route names what it needs, and a closed one says so. Neither runs its handler.
 	none := e.workflowToken(t, nil)
 	missing := map[string]string{}
 	for name := range allWorkflowPermissions {
@@ -217,7 +214,6 @@ func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 		if needs == "" && listed {
 			return nil
 		}
-		// Routes with no auth middleware never see the token, so they can't act as the bot.
 		rr := e.bearer(method, target, none, "{}")
 		if !listed {
 			if !strings.HasPrefix(pattern, "/api/auth/") && (rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "can't use this route")) {

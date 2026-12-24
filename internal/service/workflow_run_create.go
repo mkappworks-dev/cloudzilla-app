@@ -187,7 +187,6 @@ func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Reposit
 		if err != nil {
 			return nil, err
 		}
-		// A Workflow that pushes would otherwise start itself for ever.
 		if t.userID == bot.ID {
 			return nil, nil
 		}
@@ -531,7 +530,6 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 		return err
 	}
 	return s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
-		// A cancelled one may never have been approved, and a re-run asks nobody.
 		if run.NoSecrets && jobgrant.For(ctx, userID) != nil {
 			return ErrWorkflowForbidden
 		}

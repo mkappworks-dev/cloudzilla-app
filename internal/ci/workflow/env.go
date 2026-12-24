@@ -6,13 +6,10 @@ import (
 	"slices"
 )
 
-// MaxEnvBytes bounds one env mapping: many variables can each hold the same large output.
 const MaxEnvBytes = 4 << 20
 
 var ErrEnvTooLarge = fmt.Errorf("the environment variables are over the limit of %d MiB", MaxEnvBytes>>20)
 
-// ResolveEnv resolves the values of one env mapping, where ctx.Env is the resolved mapping around it. A value can read
-// its neighbours too, but only those that don't read env themselves, so the order of the keys never matters.
 func ResolveEnv(raw map[string]string, ctx Context) (map[string]string, error) {
 	out := make(map[string]string, len(raw))
 	size := 0

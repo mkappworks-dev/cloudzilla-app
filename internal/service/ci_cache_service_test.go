@@ -66,7 +66,6 @@ func (e *cacheEnv) save(tok *service.JobToken, key, body string) bool {
 	return saved
 }
 
-// restore gives "" on a miss.
 func (e *cacheEnv) restore(tok *service.JobToken, version, key string, restoreKeys ...string) string {
 	e.t.Helper()
 	_, body, err := e.svcs.CICache.Restore(testCtx, tok, key, restoreKeys, version)
@@ -223,7 +222,6 @@ func TestCICache_FirstSaveWins(t *testing.T) {
 	if _, saved, err := e.svcs.CICache.Save(testCtx, tok, "k", cacheV1, -1, unread); err != nil || saved || unread.Len() != 6 {
 		t.Errorf("second save = %v, %v with %d bytes left unread", saved, err, unread.Len())
 	}
-	// A save that starts before the first one has its row.
 	e.backend.afterPut = func() {
 		e.backend.afterPut = nil
 		e.save(tok, "race", "winner")

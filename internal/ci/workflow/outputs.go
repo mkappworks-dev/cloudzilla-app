@@ -10,7 +10,6 @@ import (
 
 var outputNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
 
-// ValidOutputName holds for a Step id too: both are written in an expression after a dot.
 func ValidOutputName(s string) bool { return outputNameRe.MatchString(s) }
 
 func (d *decoder) stepID(n *yaml.Node, seen map[string]bool) string {
@@ -47,14 +46,12 @@ func (d *decoder) outputs(n *yaml.Node) map[string]string {
 	return out
 }
 
-// afterSteps decodes a part of a Job that the runner reads once the last Step has run.
 func (d *decoder) afterSteps(decode func()) {
 	d.stepsRun = allSteps
 	decode()
 	d.stepsRun = noSteps
 }
 
-// stepRefs runs once the whole Job is read, since outputs often stands above steps.
 func (d *decoder) stepRefs(refs []ref, steps []Step) {
 	for _, r := range refs {
 		if r.path[0] != "steps" {

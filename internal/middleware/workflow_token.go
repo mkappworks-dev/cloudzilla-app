@@ -11,7 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// A nil grant with no error is a token that names no running Job.
 type WorkflowTokenVerifier interface {
 	VerifyWorkflowToken(ctx context.Context, raw string) (*jobgrant.Grant, error)
 }
@@ -20,7 +19,6 @@ func WithWorkflowTokens(v WorkflowTokenVerifier) AuthOption {
 	return func(o *authOptions) { o.workflowTokens = v }
 }
 
-// WorkflowToken is the request's Workflow token: a Bearer token, or the Basic password git, git-lfs and curl send.
 func WorkflowToken(r *http.Request) string {
 	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok {
@@ -42,7 +40,6 @@ func verifyWorkflowToken(r *http.Request, v WorkflowTokenVerifier, raw string) (
 	return v.VerifyWorkflowToken(r.Context(), raw)
 }
 
-// serveWorkflowToken answers every request that carries a Workflow token, so a bad one is refused and never anonymous.
 func (o authOptions) serveWorkflowToken(w http.ResponseWriter, r *http.Request, next http.Handler) bool {
 	raw := WorkflowToken(r)
 	if raw == "" {
@@ -86,7 +83,6 @@ func (o authOptions) serveWorkflowToken(w http.ResponseWriter, r *http.Request, 
 
 	claims := Claims{UserID: g.BotID, Username: g.BotName, Scoped: true}
 	if g.Permissions.CanWrite(jobgrant.Contents) {
-		// What handlers ask for before moving a branch through a route that also does less, such as PATCH on a pull request.
 		claims.Scopes = []string{model.ScopeRepoWrite}
 	}
 	ctx := jobgrant.With(r.Context(), *g, access)
@@ -104,8 +100,7 @@ type tokenRoute struct {
 	owner, repo string
 	names       []string
 	write       bool
-	// mayWrite marks the LFS batch, whose body and not its path says whether it uploads.
-	mayWrite bool
+	mayWrite    bool
 }
 
 func (t tokenRoute) inRepo(g *jobgrant.Grant) bool {
@@ -124,8 +119,6 @@ func (t tokenRoute) missing(p jobgrant.Permissions) string {
 	return ""
 }
 
-// Sub-resources of /api/repos/{owner}/{repo} a Workflow token reaches, and the permission each needs. A resource that
-// isn't here is closed; closedToWorkflowToken takes out routes under the ones that are.
 var workflowTokenResources = map[string]string{
 	"contents":   jobgrant.Contents,
 	"compare":    jobgrant.Contents,
@@ -143,7 +136,6 @@ var workflowTokenResources = map[string]string{
 	"packages":   jobgrant.Packages,
 }
 
-// State a person keeps for themselves, which every Job would share through the one bot.
 var personalSubresources = []string{"subscription", "visit", "seen", "viewed_files"}
 
 func closedToWorkflowToken(sub []string) bool {
@@ -171,8 +163,6 @@ func movesPullBranch(sub []string) bool {
 	return false
 }
 
-// workflowTokenRoute is the whole table of routes a Workflow token may call; false is closed, which is what a route
-// nobody listed is.
 func workflowTokenRoute(r *http.Request) (tokenRoute, bool) {
 	seg := pathSegments(r)
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead

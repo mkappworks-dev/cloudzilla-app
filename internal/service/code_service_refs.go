@@ -197,7 +197,6 @@ func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, from
 	return s.CreateTagAs(ctx, owner, repoName, name, fromRef, 0)
 }
 
-// CreateTagAs refuses a Workflow token the tags it could not push.
 func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fromRef string, userID int64) error {
 	if err := gitref.ValidateName(name); err != nil {
 		return err

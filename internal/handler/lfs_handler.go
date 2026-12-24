@@ -183,7 +183,6 @@ func (h *Handler) LFSBatch(w http.ResponseWriter, r *http.Request) {
 	var header map[string]string
 	var expiresIn int
 	if raw := middleware.WorkflowToken(r); raw != "" {
-		// An LFS token would outlive the Job, so the objects are fetched with the caller's own.
 		header = map[string]string{"Authorization": "Bearer " + raw}
 	} else if (p != service.LFSPrincipal{}) {
 		token, err := h.Services.LFS.IssueToken(repo.ID, req.Operation, p)

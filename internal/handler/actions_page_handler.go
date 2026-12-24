@@ -119,8 +119,6 @@ func (h *Handler) onlineRunners(ctx context.Context, repoID int64) (online []mod
 	return online, registered
 }
 
-// noRunner is why no online runner takes a queued Job: the label none of them has, or that those with the labels are
-// too old for the keys the Job uses. Both are zero when one can take it.
 func noRunner(job model.WorkflowJob, online []model.CIRunner) (label string, tooOld bool) {
 	for _, r := range online {
 		if len(job.RunsOn) > 0 && isSubset(job.RunsOn, r.Labels) {

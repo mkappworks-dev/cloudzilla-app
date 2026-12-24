@@ -22,13 +22,11 @@ const (
 	serviceHealthWait = 5 * time.Minute
 	serviceErrorLines = 50
 	serviceStepLines  = 100
-	// Applies to a tail of any number of lines, since one line has no limit of its own.
-	serviceLogBytes = 64 << 10
+	serviceLogBytes   = 64 << 10
 )
 
 var serviceNameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,63}$`)
 
-// ServiceError keeps the service's output apart from the message, because only the Job's log is masked.
 type ServiceError struct {
 	Service string
 	Reason  string
@@ -41,8 +39,6 @@ func serviceContainer(jobID int64, name string) string {
 	return fmt.Sprintf("%s%d-%s", jobPrefix, jobID, name)
 }
 
-// startServices expects env and credentials with their expressions resolved. What it leaves behind on an error is
-// removed by removeJob, like everything else of the Job.
 func (e *Executor) startServices(ctx context.Context, d docker, jobID int64, network string, services []runnerapi.ServiceSpec) error {
 	for _, s := range services {
 		if !serviceNameRe.MatchString(s.Name) {
@@ -86,7 +82,6 @@ func (e *Executor) startService(ctx context.Context, d docker, jobID int64, netw
 	return d.run(ctx, nil, append(args, "--", s.Image)...)
 }
 
-// resolveServices fills in the expressions, which only the runner can.
 func resolveServices(services []runnerapi.ServiceSpec, ctx workflow.Context) ([]runnerapi.ServiceSpec, error) {
 	out := slices.Clone(services)
 	size := 0
@@ -141,7 +136,6 @@ func healthFlags(h *runnerapi.ServiceHealth) []string {
 	return out
 }
 
-// Docker reads the file line by line and has no quoting, so a value with a line break would become another variable.
 func dockerEnvFile(env map[string]string) (string, error) {
 	var b strings.Builder
 	for _, k := range slices.Sorted(maps.Keys(env)) {
@@ -158,8 +152,6 @@ func dockerEnvFile(env map[string]string) (string, error) {
 
 const serviceStateFormat = `{{.State.Status}} {{.State.ExitCode}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}`
 
-// awaitServices returns once every service is healthy, or running if it has no health check. A service that stops or
-// turns unhealthy is a *ServiceError.
 func (e *Executor) awaitServices(ctx context.Context, d docker, jobID int64, services []runnerapi.ServiceSpec) error {
 	limit, every := e.HealthWait, e.HealthEvery
 	if limit == 0 {
@@ -216,7 +208,6 @@ func (d docker) serviceState(ctx context.Context, container string) (ready bool,
 	return status == "running" && (health == "healthy" || health == "none"), "", nil
 }
 
-// tail is the container's last lines of output, both streams, "" if they can't be read.
 func (d docker) tail(ctx context.Context, container string, lines int) string {
 	out, err := d.cmd(ctx, "logs", "--tail="+strconv.Itoa(lines), "--", container).CombinedOutput()
 	if err != nil {
@@ -225,7 +216,6 @@ func (d docker) tail(ctx context.Context, container string, lines int) string {
 	return lastLines(out, serviceLogBytes)
 }
 
-// removeJob takes everything the Job made. Containers are found by label, so one whose start was cut short goes too.
 func (e *Executor) removeJob(ctx context.Context, d docker, jobID int64) error {
 	name := fmt.Sprintf("%s%d", jobPrefix, jobID)
 	containers := []string{name}

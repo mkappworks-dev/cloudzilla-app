@@ -77,7 +77,6 @@ func TestWorkflowToken_RefsMadeThroughTheAPI(t *testing.T) {
 	jobSHA := c.Commit(e.r.mainTip, map[string]string{".cloudzilla/workflows/ci.yml": dispatchable}, "add ci")
 	evil := c.Commit(jobSHA, map[string]string{".cloudzilla/workflows/ci.yml": dispatchable + "# edited\n"}, "from a fork")
 	e.push(t, c, &packp.Command{Name: mainRef, Old: e.r.mainTip, New: jobSHA}, &packp.Command{Name: "refs/heads/theirs", New: evil})
-	// The commit stays reachable as a pull request's head only, which is where a fork's code sits.
 	for _, name := range []plumbing.ReferenceName{"refs/pull/7/head", "refs/heads/refs/pull/7/head", plumbing.NewBranchReferenceName(evil.String())} {
 		if err := e.r.git.Storer.SetReference(plumbing.NewHashReference(name, evil)); err != nil {
 			t.Fatal(err)

@@ -2,7 +2,6 @@ package workflow
 
 import "strings"
 
-// PathMatcher matches slash-separated paths as the path filters of `on:` do.
 func PathMatcher(patterns []string) func(path string) bool {
 	globs := make([]string, len(patterns))
 	for i, p := range patterns {

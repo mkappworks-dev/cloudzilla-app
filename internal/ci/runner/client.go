@@ -113,9 +113,7 @@ func (c *Client) cacheCall(ctx context.Context, path, token, contentType string,
 	req.ContentLength = length
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("Authorization", "Bearer "+token)
-	// The server refuses an archive, or already has it, without reading the gigabyte that would follow.
 	req.Header.Set("Expect", "100-continue")
-	// No client timeout of its own, for the reason UploadArtifact has none.
 	resp, err := (&http.Client{}).Do(req)
 	if err != nil {
 		return nil, err

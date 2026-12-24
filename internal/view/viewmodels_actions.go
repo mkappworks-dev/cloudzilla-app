@@ -223,14 +223,13 @@ type JobDetail struct {
 	Placeholder       string
 	PlaceholderDetail string
 	NoRunner          string
-	// The labels of a Job whose matching online runners are all too old for it.
-	OldRunner    string
-	NoLogNote    string
-	SettingsURL  string
-	Steps        []StepView
-	DownloadURL  string
-	TailURL      string
-	TruncatedMsg string
+	OldRunner         string
+	NoLogNote         string
+	SettingsURL       string
+	Steps             []StepView
+	DownloadURL       string
+	TailURL           string
+	TruncatedMsg      string
 	// WindowStart and WindowEnd are the line offsets (end exclusive) the page renders out of TotalLines; WindowURL is the
 	// route that renders another window.
 	WindowStart, WindowEnd, TotalLines int

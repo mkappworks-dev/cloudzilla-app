@@ -17,8 +17,7 @@ type Limits struct {
 	Memory string
 	PIDs   int
 	// The uid:gid every container runs as; it must not be root.
-	User string
-	// ServiceUser is ServiceUserJob or ServiceUserImage.
+	User          string
 	ServiceUser   string
 	ServiceCPUs   string
 	ServiceMemory string
@@ -56,10 +55,8 @@ func (l Limits) hardening(network, volume string) []string {
 	return append(l.confine(network, l.CPUs, l.Memory), "--user="+l.User, "--volume="+volume+":"+workspaceDir)
 }
 
-// What an image needs to prepare its data directory as root and then switch to its own user.
 var serviceImageCaps = []string{"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"}
 
-// serviceHardening gives a service no workspace volume. ServiceUserImage is the operator's choice, never a workflow's.
 func (l Limits) serviceHardening(network string) []string {
 	flags := l.confine(network, l.ServiceCPUs, l.ServiceMemory)
 	if l.ServiceUser != ServiceUserImage {
@@ -124,7 +121,6 @@ func trimOut(b []byte) string {
 	return lastLines(b, 2<<10)
 }
 
-// lastLines never starts inside a line: half of a secret does not match its mask.
 func lastLines(b []byte, max int) string {
 	if len(b) <= max {
 		return string(b)

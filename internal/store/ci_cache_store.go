@@ -37,13 +37,11 @@ func (s *CICacheStore) one(ctx context.Context, query string, args ...any) (*mod
 	return c, nil
 }
 
-// Exact returns nil when the scope has no such cache.
 func (s *CICacheStore) Exact(ctx context.Context, repoID int64, scope, version, key string) (*model.CICache, error) {
 	return s.one(ctx, `SELECT `+ciCacheColumns+` FROM ci_caches WHERE repo_id = $1 AND scope = $2 AND version = $3 AND key = $4`,
 		repoID, scope, version, key)
 }
 
-// NewestWithPrefix returns nil when the scope has no such cache.
 func (s *CICacheStore) NewestWithPrefix(ctx context.Context, repoID int64, scope, version, prefix string) (*model.CICache, error) {
 	return s.one(ctx, `SELECT `+ciCacheColumns+` FROM ci_caches
 		 WHERE repo_id = $1 AND scope = $2 AND version = $3 AND starts_with(key, $4)
@@ -55,7 +53,6 @@ func (s *CICacheStore) Touch(ctx context.Context, id int64) error {
 	return err
 }
 
-// Insert returns the object keys of the caches it evicted to stay within repoCap. The caller makes sure c alone fits.
 func (s *CICacheStore) Insert(ctx context.Context, c *model.CICache, repoCap int64) ([]string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -63,7 +60,6 @@ func (s *CICacheStore) Insert(ctx context.Context, c *model.CICache, repoCap int
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Without the lock two parallel saves each see room for themselves and pass the cap together.
 	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('ci_caches'), ($1 % 2147483647)::int)`, c.RepoID); err != nil {
 		return nil, fmt.Errorf("ci cache lock: %w", err)
 	}
@@ -76,7 +72,6 @@ func (s *CICacheStore) Insert(ctx context.Context, c *model.CICache, repoCap int
 	if exists {
 		return nil, ErrCacheExists
 	}
-	// kept is the running size from the most recently used down, so every row past the room left is the least used.
 	evicted, err := collectKeys(tx.QueryContext(ctx,
 		`DELETE FROM ci_caches WHERE id IN (
 		   SELECT id FROM (SELECT id, SUM(size) OVER (ORDER BY last_used_at DESC, id DESC) AS kept
@@ -118,8 +113,6 @@ func (s *CICacheStore) ListRecent(ctx context.Context, repoID int64, limit int) 
 	}
 	return out, rows.Err()
 }
-
-// A delete method returns the object keys of the rows it removed: the caller deletes the objects after this commits.
 
 func (s *CICacheStore) Delete(ctx context.Context, repoID, id int64) ([]string, error) {
 	return s.deleteKeys(ctx, `DELETE FROM ci_caches WHERE repo_id = $1 AND id = $2 RETURNING storage_key`, repoID, id)

@@ -514,7 +514,6 @@ func (q workflowQ) SetJobOutputs(ctx context.Context, id int64, outputs map[stri
 	return nil
 }
 
-// JobOutputs maps a Job's id to its outputs. A Job without any is missing.
 func (q workflowQ) JobOutputs(ctx context.Context, ids []int64) (map[int64]map[string]string, error) {
 	out := map[int64]map[string]string{}
 	rows, err := q.q.QueryContext(ctx, `SELECT id, output_values FROM workflow_jobs WHERE id = ANY($1) AND output_values <> '{}'`, ids)

@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 )
 
-// Names GitHub has and Cloudzilla does not, so a copied file is told apart from a typo.
 var unsupportedPermissions = []string{
 	"artifact-metadata", "attestations", "checks", "deployments", "discussions", "id-token", "models", "pages",
 	"repository-projects", "security-events",

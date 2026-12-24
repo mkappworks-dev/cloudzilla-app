@@ -20,8 +20,7 @@ const maxServices = 5
 var (
 	serviceNameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,63}$`)
 	envNameRe     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	// No leading -, which docker would read as a flag.
-	imageRe = regexp.MustCompile(`^[A-Za-z0-9._/:@][A-Za-z0-9._/:@-]{0,254}$`)
+	imageRe       = regexp.MustCompile(`^[A-Za-z0-9._/:@][A-Za-z0-9._/:@-]{0,254}$`)
 )
 
 func ValidEnvName(s string) bool { return envNameRe.MatchString(s) }
@@ -42,7 +41,6 @@ func (d *decoder) services(n *yaml.Node) []runnerapi.ServiceSpec {
 	seen := map[string]bool{}
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		k := n.Content[i]
-		// Host names ignore case.
 		if name := strings.ToLower(k.Value); seen[name] {
 			d.errAt(k, "duplicate service %q", k.Value)
 			continue
@@ -88,7 +86,6 @@ func (d *decoder) service(k, v *yaml.Node) runnerapi.ServiceSpec {
 	return s
 }
 
-// literal is a string that is used before any expression can be resolved.
 func (d *decoder) literal(n *yaml.Node, what string) string {
 	n = deref(n)
 	switch {
@@ -114,7 +111,6 @@ func (d *decoder) credentials(k, n *yaml.Node) *runnerapi.ServiceCredentials {
 	return c
 }
 
-// firstPort is ":<container port>" of the first entry of a ports list, "" if it can't be read.
 func firstPort(n *yaml.Node) string {
 	n = deref(n)
 	if n.Kind == yaml.SequenceNode && len(n.Content) > 0 {
@@ -132,8 +128,6 @@ func firstPort(n *yaml.Node) string {
 
 const healthFlagNames = "--health-cmd, --health-interval, --health-timeout, --health-retries and --health-start-period"
 
-// parseHealthOptions turns docker's health flags into fields. A flag passed on as text would let a Workflow ask for
-// --privileged.
 func parseHealthOptions(s string) (*runnerapi.ServiceHealth, error) {
 	words, err := splitWords(s)
 	if err != nil || len(words) == 0 {
@@ -180,7 +174,6 @@ func parseHealthOptions(s string) (*runnerapi.ServiceHealth, error) {
 	return h, nil
 }
 
-// splitWords splits as a shell does, with quotes and backslashes and no expansion.
 func splitWords(s string) ([]string, error) {
 	var out []string
 	var b strings.Builder

@@ -18,8 +18,6 @@ const maxOutputBytes = runnerapi.MaxOutputBytes
 
 var errOutputTooLarge = errors.New("the job's outputs are larger than 1 MiB")
 
-// parseOutputs reads what a Step wrote to GITHUB_OUTPUT: name=value lines and name<<DELIMITER blocks, where a later
-// value replaces an earlier one. An error gives the line's number and never its text, which can be a secret.
 func parseOutputs(file string) (map[string]string, error) {
 	if len(file) > maxOutputBytes {
 		return nil, errOutputTooLarge
@@ -70,8 +68,6 @@ func parseOutputs(file string) (map[string]string, error) {
 
 func outputPath(position int) string { return fmt.Sprintf("%s/%d.out", stepDir, position) }
 
-// cappedBuffer fails the write that passes max, since the image's own cat decides how much there is to read.
-// The buffer is not embedded: io.Copy would use its ReadFrom and skip Write.
 type cappedBuffer struct {
 	buf  bytes.Buffer
 	max  int
@@ -107,7 +103,6 @@ func sizeOf(outputs map[string]string) int {
 	return n
 }
 
-// keepOutputs makes a Step's outputs readable to what runs after it.
 func (j *jobState) keepOutputs(ctx context.Context, d docker, container string, st runnerapi.StepSpec) error {
 	outputs, err := readOutputs(ctx, d, container, st.Position)
 	if err != nil {
@@ -120,7 +115,6 @@ func (j *jobState) keepOutputs(ctx context.Context, d docker, container string, 
 	return nil
 }
 
-// jobOutputs leaves out an empty value, which never replaces another matrix Job's, and one that holds a secret.
 func (e *Executor) jobOutputs(job *jobState, status string, log io.Writer) (map[string]string, error) {
 	ctx := e.exprContext(job, runnerapi.StepSpec{}, status)
 	out := map[string]string{}

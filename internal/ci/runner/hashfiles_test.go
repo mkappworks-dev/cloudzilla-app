@@ -40,7 +40,6 @@ func TestHashFiles(t *testing.T) {
 		return h
 	}
 
-	// sha256(sha256("root")), so a change of algorithm can't slip in and empty every cache.
 	const root = "ef722c9187a4f1abbd33861281a782f22d2dd9882045f4eb2e65294d3d825298"
 	if got := hash(one, "go.sum"); got != root {
 		t.Errorf("go.sum = %s", got)

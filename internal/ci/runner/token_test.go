@@ -17,7 +17,6 @@ func TestExecute_WorkflowToken(t *testing.T) {
 		runnerapi.StepSpec{Run: "y"},
 	)
 	spec.GitHub["server_url"] = "https://cz.test"
-	// The stub prints the container's name, so a token equal to it shows up in the output.
 	spec.WorkflowToken, spec.Permissions = "cz-job-7", jobgrant.Permissions{"issues": "write", "contents": "read"}
 	newExecutor(api).Execute(context.Background(), spec)
 

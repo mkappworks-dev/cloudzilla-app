@@ -76,8 +76,6 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 	return nil
 }
 
-// releaseInput is shared by the Jobs that one advance looks at, while the Run is locked, so that many of them reading the
-// same large outputs cost what one does.
 type releaseInput struct {
 	jobs     []model.WorkflowJob
 	reader   jobOutputReader
@@ -161,15 +159,12 @@ func needResult(key string, all []model.WorkflowJob) (result string, done bool) 
 	return result, true
 }
 
-// maxNeedsOutputBytes bounds what one Job reads, and so the memory a claim takes: a Run can hold 1 MiB for each Job.
 const maxNeedsOutputBytes = 8 << 20
 
 type jobOutputReader interface {
 	JobOutputs(ctx context.Context, ids []int64) (map[int64]map[string]string, error)
 }
 
-// needsOutputs maps each needed Job's key to its outputs. The Jobs of a matrix share one set, where the last to finish
-// wins; the runner sends no empty value, so none replaces a set one.
 func needsOutputs(ctx context.Context, r jobOutputReader, needs []string, all []model.WorkflowJob) (map[string]map[string]string, error) {
 	jobs := outputJobs(needs, all)
 	if len(jobs) == 0 {
@@ -189,7 +184,6 @@ func needsOutputs(ctx context.Context, r jobOutputReader, needs []string, all []
 	return out, nil
 }
 
-// outputJobs are the finished Jobs that needs reads from, the last to finish last.
 func outputJobs(needs []string, all []model.WorkflowJob) []model.WorkflowJob {
 	var jobs []model.WorkflowJob
 	for _, j := range all {

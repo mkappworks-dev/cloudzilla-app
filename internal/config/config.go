@@ -316,9 +316,8 @@ type CIConfig struct {
 	LogRetention             time.Duration `mapstructure:"log_retention"`
 	ArtifactRetention        time.Duration `mapstructure:"artifact_retention"`
 	MaxCacheBytes            int64         `mapstructure:"max_cache_bytes"`
-	// 0 turns caching off.
-	MaxCacheBytesPerRepo int64         `mapstructure:"max_cache_bytes_per_repo"`
-	CacheRetention       time.Duration `mapstructure:"cache_retention"`
+	MaxCacheBytesPerRepo     int64         `mapstructure:"max_cache_bytes_per_repo"`
+	CacheRetention           time.Duration `mapstructure:"cache_retention"`
 }
 
 func DefaultCI() CIConfig {

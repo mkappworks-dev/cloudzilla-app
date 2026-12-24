@@ -18,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 )
 
-// cacheStub runs cp and exec against directories below $STUB_ROOT, one per container, with the host's tar.
 const cacheStub = `#!/bin/sh
 export COPYFILE_DISABLE=1
 case "$1" in

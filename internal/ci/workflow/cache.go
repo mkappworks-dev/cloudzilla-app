@@ -13,7 +13,6 @@ import (
 
 const maxCaches = 5
 
-// StepDir is the directory of the Job's home where the runner keeps the files of each Step.
 const StepDir = ".cz-step"
 
 func (d *decoder) caches(n *yaml.Node) []runnerapi.CacheSpec {
@@ -107,14 +106,12 @@ func (d *decoder) cache(n *yaml.Node) runnerapi.CacheSpec {
 	return c
 }
 
-// hashing decodes a value that the runner resolves while it still has the checkout.
 func (d *decoder) hashing(decode func()) {
 	d.canHash = true
 	decode()
 	d.canHash = false
 }
 
-// lines reads a string, a string of several lines or a list of strings.
 func (d *decoder) lines(n *yaml.Node, what string) []string {
 	n = deref(n)
 	items := []*yaml.Node{n}
@@ -147,7 +144,6 @@ func (d *decoder) lines(n *yaml.Node, what string) []string {
 	return out
 }
 
-// CachePath cleans a declared path and says whether it is below the Job's home or the checkout.
 func CachePath(p string) (clean string, inHome bool, err error) {
 	if strings.ContainsAny(p, "*?[") {
 		return "", false, fmt.Errorf("cache path %q: patterns are not supported", p)

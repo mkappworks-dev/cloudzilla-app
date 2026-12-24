@@ -221,7 +221,6 @@ func (s *WorkflowRunService) ClaimJob(ctx context.Context, labels []string, runn
 	return s.ClaimJobFor(ctx, model.JobClaim{Labels: labels, Protocol: runnerapi.Protocol, RunnerID: runnerID}, JobTokenHashes{}, nil)
 }
 
-// The hashes are of the per-job token and the Workflow token; an empty one is no token.
 type JobTokenHashes struct{ Job, Workflow string }
 
 // prepare runs before the commit, and its error rolls the claim back, so a Job whose spec cannot be built stays queued
@@ -339,7 +338,6 @@ func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, result 
 		if err := s.setJobStatus(ctx, tx, run, repo, fresh, result, message); err != nil {
 			return err
 		}
-		// Before advance, whose if conditions read them.
 		if len(outputs) > 0 {
 			if err := tx.SetJobOutputs(ctx, jobID, outputs); err != nil {
 				return err

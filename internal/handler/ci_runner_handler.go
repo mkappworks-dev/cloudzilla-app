@@ -181,7 +181,6 @@ func (h *Handler) RunnerStep(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// JSON can write one byte of an output as six.
 const maxFinishBytes = 8 * runnerapi.MaxOutputBytes
 
 func (h *Handler) RunnerFinish(w http.ResponseWriter, r *http.Request) {

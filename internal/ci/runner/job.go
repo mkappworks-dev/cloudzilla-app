@@ -41,21 +41,17 @@ type Executor struct {
 	Masker     *logmask.Masker
 	FlushEvery time.Duration
 	// What a timeout-minutes of 1 lasts; tests shorten it.
-	Minute         time.Duration
-	HeartbeatEvery time.Duration
-	// How long services may take to become healthy and how often they are asked; tests shorten both.
+	Minute                  time.Duration
+	HeartbeatEvery          time.Duration
 	HealthWait, HealthEvery time.Duration
-	// PrivateImages is a file listing the images to remove that were pulled with a workflow's credentials.
-	PrivateImages string
-	// Credentials is a directory for files with secrets in them; empty means the system's temp directory.
-	Credentials string
-	imagesMu    sync.Mutex
+	PrivateImages           string
+	Credentials             string
+	imagesMu                sync.Mutex
 
 	// The id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
 	held atomic.Int64
 }
 
-// jobOutput is the log position of lines that belong to no Step.
 const jobOutput = -1
 
 // idleSeconds keeps the Job's container alive until the runner removes it; busybox's sleep has no "infinity".
@@ -70,8 +66,7 @@ func (e *Executor) minutes(n int) time.Duration {
 
 type jobState struct {
 	*runnerapi.JobSpec
-	masker *logmask.Masker
-	// By Step id, for the Steps that ran.
+	masker      *logmask.Masker
 	steps       map[string]map[string]string
 	outputBytes int
 	caches      []cacheEntry
@@ -192,7 +187,6 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 	if err != nil {
 		return "failure", err.Error(), nil
 	}
-	// Before the checkout, so that they get ready while it runs.
 	if err := e.startServices(ctx, d, spec.JobID, network, services); err != nil {
 		return "failure", err.Error(), nil
 	}
@@ -328,7 +322,6 @@ func (e *Executor) skipStep(job *jobState, st runnerapi.StepSpec, failedBefore b
 	if err != nil {
 		return false, err
 	}
-	// Without its env the condition could come out false, and the Job would pass without the Step.
 	if envErr != nil && expr.ReadsEnv() {
 		return false, envErr
 	}
@@ -363,7 +356,6 @@ func (e *Executor) exprContext(spec *jobState, st runnerapi.StepSpec, status str
 
 var errHoldsSecret = errors.New("the value holds a secret")
 
-// publicContext is for a value that is shown or stored where nothing masks it.
 func (e *Executor) publicContext(job *jobState, st runnerapi.StepSpec) workflow.Context {
 	ctx := e.exprContext(job, st, "success")
 	ctx.Secrets = nil
@@ -454,7 +446,6 @@ func (e *Executor) stepRun(spec *jobState, st runnerapi.StepSpec, container stri
 	if err != nil {
 		return nil, err
 	}
-	// It becomes a docker argument and part of an error message, neither of which hides a secret.
 	dir, err := workflow.Interpolate(st.WorkingDirectory, e.publicContext(spec, st))
 	if err != nil {
 		return nil, fmt.Errorf("working-directory: %w", err)

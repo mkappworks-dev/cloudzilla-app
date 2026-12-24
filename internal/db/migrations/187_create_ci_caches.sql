@@ -1,12 +1,8 @@
--- repo_id has no foreign key: a repo, user or org delete cascades the repository away, and the sweep needs these rows
--- to find the objects it left behind.
 CREATE TABLE IF NOT EXISTS ci_caches (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     repo_id BIGINT NOT NULL,
-    -- The full ref whose Runs saved it: refs/heads/<branch>, refs/tags/<tag> or refs/pull/<number>/head.
     scope TEXT NOT NULL,
     key TEXT NOT NULL,
-    -- Hash of what must match besides the key: the runner's architecture and the path list.
     version TEXT NOT NULL,
     size BIGINT NOT NULL,
     sha256 TEXT NOT NULL,

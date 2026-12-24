@@ -1,7 +1,6 @@
 package runnerapi
 
 type ServiceSpec struct {
-	// Name is the host name Steps reach the service at.
 	Name        string              `json:"name"`
 	Image       string              `json:"image"`
 	Env         map[string]string   `json:"env,omitempty"`
@@ -14,8 +13,6 @@ type ServiceCredentials struct {
 	Password string `json:"password"`
 }
 
-// ServiceHealth overrides the image's own health check; an empty field keeps Docker's default. Durations are Docker's,
-// such as "10s".
 type ServiceHealth struct {
 	Cmd         string `json:"cmd,omitempty"`
 	Interval    string `json:"interval,omitempty"`

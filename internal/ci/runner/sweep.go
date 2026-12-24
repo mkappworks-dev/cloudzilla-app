@@ -57,7 +57,6 @@ func (e *Executor) Sweep(ctx context.Context) {
 	}
 }
 
-// holds is asked after the listing, so a Job claimed while the sweep runs keeps what it has just made.
 func (e *Executor) holds(name string) bool {
 	job := fmt.Sprintf("%s%d", jobPrefix, e.held.Load())
 	return name == job || strings.HasPrefix(name, job+"-")

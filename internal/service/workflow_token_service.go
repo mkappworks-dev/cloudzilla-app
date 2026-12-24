@@ -26,7 +26,6 @@ var (
 	ErrBotVerdict       = errors.New("a workflow token can comment on a pull request, but not approve it or request changes")
 )
 
-// VerifyWorkflowToken returns nil for a token that names no running Job.
 func (s *CIRunnerService) VerifyWorkflowToken(ctx context.Context, raw string) (*jobgrant.Grant, error) {
 	if !strings.HasPrefix(raw, jobgrant.TokenPrefix) {
 		return nil, nil
@@ -55,7 +54,6 @@ func (s *CIRunnerService) VerifyWorkflowToken(ctx context.Context, raw string) (
 		JobID: job.ID, RepoID: repo.ID, OwnerName: repo.OwnerName, RepoName: repo.Name, SHA: run.SHA,
 		BotID: bot.ID, BotName: bot.Username, RepoReadable: true, Permissions: perms,
 	}
-	// Checked on each request and not only when the Job starts: a fork's author can lose access while it runs.
 	if run.NoSecrets {
 		g.Permissions = jobgrant.Effective(perms, jobgrant.All(jobgrant.Read))
 		if g.RepoReadable, err = s.pullAuthorCanRead(ctx, run, repo); err != nil {
@@ -73,7 +71,6 @@ func jobPermissions(job *model.WorkflowJob) jobgrant.Permissions {
 	return perms
 }
 
-// effectivePermissions is worked out when a Job is created, so a token's rights are on record before it exists.
 func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]string {
 	var ceilings []jobgrant.Permissions
 	if run.NoSecrets {
@@ -86,8 +83,6 @@ func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]st
 	return out
 }
 
-// runnerProtocol is the lowest runnerapi.Protocol that runs the Job as written. A stored secret called GITHUB_TOKEN is
-// one that every runner knows.
 func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.WorkflowRun, j *workflow.Job) (int, error) {
 	isNew := func(st workflow.Step) bool { return st.ID != "" || strings.Contains(st.WorkingDirectory, "${{") }
 	if j.Permissions != nil || j.ReadsToken || j.ReadsServerURL || len(j.Services) > 0 || len(j.Caches) > 0 || len(j.Outputs) > 0 || j.ReadsNeedsOutputs ||
@@ -121,8 +116,6 @@ func (s *CIRunnerService) pullAuthorCanRead(ctx context.Context, run *model.Work
 	return s.runs.repoSvc.CanRead(ctx, repo, &pr.AuthorID), nil
 }
 
-// checkWorkflowFiles keeps a Workflow token from planting workflow code that outlives its Job. A branch or tag that
-// exists is compared with its old tip, a new one with the Job's own commit.
 func checkWorkflowFiles(ctx context.Context, gitRepo *gogit.Repository, userID int64, cmd *packp.Command) error {
 	g := jobgrant.For(ctx, userID)
 	if g == nil || cmd.Action() == packp.Delete {
@@ -142,7 +135,6 @@ func checkWorkflowFiles(ctx context.Context, gitRepo *gogit.Repository, userID i
 	return nil
 }
 
-// checkWorkflowFileMerge asks for any grant and not for a user's: a request that carries one merges as the bot.
 func checkWorkflowFileMerge(ctx context.Context, gitRepo *gogit.Repository, old, new plumbing.Hash) error {
 	if !jobgrant.Present(ctx) {
 		return nil
@@ -169,7 +161,6 @@ func workflowFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (boo
 	return before != after, nil
 }
 
-// workflowDirAt is the hash of the workflow directory at a commit or annotated tag, zero if it has none.
 func workflowDirAt(gitRepo *gogit.Repository, hash plumbing.Hash) (plumbing.Hash, error) {
 	for {
 		tag, err := gitRepo.TagObject(hash)
@@ -199,7 +190,6 @@ func workflowDirAt(gitRepo *gogit.Repository, hash plumbing.Hash) (plumbing.Hash
 	return entry.Hash, nil
 }
 
-// CheckWorkflowFileEdit is checkWorkflowFiles for content sent to a route that writes it into a commit itself.
 func CheckWorkflowFileEdit(ctx context.Context, userID int64, path string) error {
 	if jobgrant.For(ctx, userID) != nil && strings.HasPrefix(path, WorkflowDir+"/") {
 		return ErrWorkflowFilePush
@@ -207,14 +197,10 @@ func CheckWorkflowFileEdit(ctx context.Context, userID int64, path string) error
 	return nil
 }
 
-// CheckDispatchRef keeps a Workflow token to refs that writers made. A commit or refs/pull/<n>/head can hold a fork's
-// code, which a dispatched Run would hand the repository's secrets.
 func (s *WorkflowRunService) CheckDispatchRef(ctx context.Context, repo *model.Repository, userID int64, ref string) error {
 	if jobgrant.For(ctx, userID) == nil {
 		return nil
 	}
-	// ResolveRef reads refs/pull/ names as a pull request's head even when a branch has the name, and a full
-	// SHA as a commit if a branch of that name is deleted between this check and the dispatch.
 	if !strings.HasPrefix(ref, "refs/") && !plumbing.IsHash(ref) {
 		for _, name := range []plumbing.ReferenceName{plumbing.NewBranchReferenceName(ref), plumbing.NewTagReferenceName(ref)} {
 			if s.code.RefHash(ctx, repo.OwnerName, repo.Name, name) != "" {

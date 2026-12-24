@@ -25,12 +25,10 @@ import (
 )
 
 type cacheAPI interface {
-	// RestoreCache writes the archive to w and returns the key it was saved under, "" on a miss.
 	RestoreCache(ctx context.Context, jobID int64, token string, req runnerapi.CacheRestoreRequest, w io.Writer) (string, error)
 	SaveCache(ctx context.Context, jobID int64, token, key, version string, size int64, r io.Reader) (bool, error)
 }
 
-// cacheEntry is one entry of a Job's cache: list with its expressions resolved.
 type cacheEntry struct {
 	Key         string
 	RestoreKeys []string
@@ -38,14 +36,12 @@ type cacheEntry struct {
 	save        bool
 }
 
-// Each call walks the whole checkout and matches every pattern against every file.
 const (
 	maxHashCalls        = 50
 	maxHashPatterns     = 100
 	maxHashPatternBytes = 64 << 10
 )
 
-// resolveCaches needs the checkout for hashFiles. A cache it can't resolve is a line in the log and nothing more.
 func (e *Executor) resolveCaches(ctx context.Context, job *jobState, checkout string, log io.Writer) {
 	public := e.publicContext(job, runnerapi.StepSpec{})
 	hashed := map[string]string{}
@@ -102,7 +98,6 @@ func resolveCache(c runnerapi.CacheSpec, ctx workflow.Context) (cacheEntry, erro
 	return out, nil
 }
 
-// cachePath turns a declared path into one relative to the workspace volume.
 func cachePath(p string) (string, error) {
 	clean, inHome, err := workflow.CachePath(p)
 	if err != nil {
@@ -135,8 +130,6 @@ func cacheVersion(arch string, paths []string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// restoreCache never fails the Job: note is a line for its log. save is false when the Job must not save the entry
-// afterwards, because the key exists, the server refuses caches, or the unpacked files may be incomplete.
 func (e *Executor) restoreCache(ctx context.Context, d docker, spec *runnerapi.JobSpec, container string, c cacheEntry) (save bool, note string) {
 	paths, err := cachePaths(c.Paths)
 	if err != nil {
@@ -169,7 +162,6 @@ func (e *Executor) restoreCache(ctx context.Context, d docker, spec *runnerapi.J
 	return key != c.Key, fmt.Sprintf("Cache restored from %q", key)
 }
 
-// saveCache never fails the Job: the result is a line for its log.
 func (e *Executor) saveCache(ctx context.Context, d docker, spec *runnerapi.JobSpec, container string, c cacheEntry) string {
 	paths, err := cachePaths(c.Paths)
 	if err != nil {
@@ -224,11 +216,8 @@ var errNoTar = errors.New("no tar")
 
 const noTarExit = 96
 
-// The umask makes the parents tar creates 0777, which archiveTree counts on.
 var unpackScript = fmt.Sprintf(`command -v tar >/dev/null 2>&1 || exit %d; umask 0; exec tar -xpf - -C "$1"`, noTarExit)
 
-// unpackCache runs tar in the container as the Job's user, so a hostile path or link in the archive reaches nothing a
-// Step could not.
 func (d docker) unpackCache(ctx context.Context, container string, archive io.Reader) error {
 	zr, err := gzip.NewReader(archive)
 	if err != nil {
@@ -242,7 +231,6 @@ func (d docker) unpackCache(ctx context.Context, container string, archive io.Re
 	return err
 }
 
-// packCache archives the paths, relative to the workspace, and reports which of them exist.
 func (d docker) packCache(ctx context.Context, container string, paths []string, w io.Writer) (found []bool, err error) {
 	zw, err := gzip.NewWriterLevel(w, gzip.BestSpeed)
 	if err != nil {
@@ -291,10 +279,6 @@ func (d docker) copyInto(ctx context.Context, container, p string, tree *archive
 	return true, nil
 }
 
-// archiveTree writes entries so that a user who owns none of the checkout can unpack them again. tar would set the mode
-// of every directory it is given, which fails on the root-owned 0777 ones, so those are left for it to create. A
-// read-only directory, such as Go's module cache has, comes last, when nothing has to be created in it any more.
-// BusyBox's tar still leaves it writable.
 type archiveTree struct {
 	tw              *tar.Writer
 	empty, readOnly map[string]*tar.Header
@@ -304,7 +288,6 @@ func newArchiveTree(w io.Writer) *archiveTree {
 	return &archiveTree{tw: tar.NewWriter(w), empty: map[string]*tar.Header{}, readOnly: map[string]*tar.Header{}}
 }
 
-// add takes the output of docker cp for p, whose entries are named from p's last element.
 func (a *archiveTree) add(r io.Reader, p string) error {
 	base := path.Base(p)
 	rename := func(name string) (string, bool) {
@@ -366,7 +349,6 @@ func (a *archiveTree) add(r io.Reader, p string) error {
 
 func (a *archiveTree) close() error {
 	for _, dirs := range []map[string]*tar.Header{a.empty, a.readOnly} {
-		// Deepest first: a parent without x would hide the directories below it.
 		for _, name := range slices.Backward(slices.Sorted(maps.Keys(dirs))) {
 			if err := a.tw.WriteHeader(dirs[name]); err != nil {
 				return err
@@ -376,7 +358,6 @@ func (a *archiveTree) close() error {
 	return a.tw.Close()
 }
 
-// StatusError is a refusal by the server.
 type StatusError struct {
 	Code int
 	Msg  string

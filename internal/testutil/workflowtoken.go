@@ -12,11 +12,9 @@ type WorkflowJobSeed struct {
 	RepoID      int64
 	SHA         string
 	Permissions map[string]string
-	// ForkPullID makes the Run a fork pull request's, which gets no secrets.
-	ForkPullID int64
+	ForkPullID  int64
 }
 
-// SeedWorkflowToken stores a running Job and returns the raw Workflow token its Steps would hold.
 func SeedWorkflowToken(t *testing.T, db *sql.DB, seed WorkflowJobSeed) (raw string, jobID int64) {
 	t.Helper()
 	raw = "czw_" + UniqueSuffix(t)

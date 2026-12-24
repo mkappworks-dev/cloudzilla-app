@@ -19,14 +19,10 @@ import (
 
 const dockerHubAuth = "https://index.docker.io/v1/"
 
-// pullPrivate pulls with credentials that reach neither an argument nor the operator's Docker config. What the
-// tag named before is recorded first: a later Job of another repository could run a newly pulled image without
-// credentials, so it has to go even if this process is killed.
 func (e *Executor) pullPrivate(ctx context.Context, d docker, jobID int64, image string, cred runnerapi.ServiceCredentials) error {
 	if cred.Username == "" || cred.Password == "" {
 		return errors.New("credentials are empty (a fork pull request's Run gets no secrets)")
 	}
-	// Held to the end of the pull, or a sweep could remove the image after it was recorded as already here.
 	e.imagesMu.Lock()
 	defer e.imagesMu.Unlock()
 	before, err := d.imageID(ctx, image)
@@ -46,7 +42,6 @@ func (e *Executor) pullPrivate(ctx context.Context, d docker, jobID int64, image
 	}
 	c := d.cmd(ctx, "--config="+dir, "pull", "--quiet", "--", image)
 	for _, kv := range os.Environ() {
-		// Docker prefers this variable's credentials to the config's.
 		if !strings.HasPrefix(kv, "DOCKER_AUTH_CONFIG=") {
 			c.Env = append(c.Env, kv)
 		}
@@ -57,7 +52,6 @@ func (e *Executor) pullPrivate(ctx context.Context, d docker, jobID int64, image
 	return nil
 }
 
-// imageID is "" for an image the host does not have.
 func (d docker) imageID(ctx context.Context, image string) (string, error) {
 	out, err := d.cmd(ctx, "image", "inspect", "--format={{.Id}}", "--", image).CombinedOutput()
 	id := strings.TrimSpace(string(out))
@@ -92,8 +86,6 @@ func operatorDockerDir() string {
 	return filepath.Join(home, ".docker")
 }
 
-// writeDockerConfig links the operator's contexts and TLS files into dir, because docker looks for the daemon's address
-// in the same directory as the credentials.
 func writeDockerConfig(dir, operator, image string, cred runnerapi.ServiceCredentials) error {
 	cfg := map[string]any{"auths": map[string]any{registryOf(image): map[string]string{
 		"auth": base64.StdEncoding.EncodeToString([]byte(cred.Username + ":" + cred.Password))}}}
@@ -132,9 +124,8 @@ func writeDockerConfig(dir, operator, image string, cred runnerapi.ServiceCreden
 }
 
 type privateImage struct {
-	job   int64
-	image string
-	// before is the ID the tag had on the host before the pull, "" if none.
+	job    int64
+	image  string
 	before string
 }
 
@@ -151,7 +142,6 @@ func (e *Executor) readPrivateImages() ([]privateImage, error) {
 		id, rest, ok := strings.Cut(strings.TrimSpace(line), " ")
 		image, before, _ := strings.Cut(rest, " ")
 		job, err := strconv.ParseInt(id, 10, 64)
-		// A line cut short by a crash names an image whose pull never started.
 		if ok && err == nil && workflow.ValidImage(image) {
 			out = append(out, privateImage{job, image, before})
 		}
@@ -171,7 +161,6 @@ func (e *Executor) writePrivateImages(list []privateImage) error {
 	return os.Rename(tmp, e.PrivateImages)
 }
 
-// The caller holds imagesMu.
 func (e *Executor) recordPrivateImage(p privateImage) error {
 	if e.PrivateImages == "" {
 		return errors.New("no file to record it in")
@@ -183,7 +172,6 @@ func (e *Executor) recordPrivateImage(p privateImage) error {
 	return e.writePrivateImages(append(list, p))
 }
 
-// An image that could not be removed keeps its record, so the next sweep tries again.
 func (e *Executor) removePrivateImages(ctx context.Context, d docker, of func(jobID int64) bool) error {
 	if e.PrivateImages == "" {
 		return nil

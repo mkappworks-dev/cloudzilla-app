@@ -77,7 +77,6 @@ func TestRunnerCache_SaveThenRestore(t *testing.T) {
 }
 
 func TestRunnerCache_RefusalsNameTheLimit(t *testing.T) {
-	// The second body is past the middleware's own cap too, so both ways to be too large are covered.
 	for _, size := range []int{1025, 2 << 20} {
 		e := newCacheAPIEnv(t, func(c *config.CIConfig) { c.MaxCacheBytes = 1024 })
 		rr := e.raw(t, "POST", e.savePath("k"), e.spec.Token, "", make([]byte, size))

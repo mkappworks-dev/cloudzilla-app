@@ -7,11 +7,9 @@ import (
 	"strings"
 )
 
-// TokenSecret names the Workflow token among the secrets, unless a stored one has the name.
 const TokenSecret = "GITHUB_TOKEN"
 
 type Context struct {
-	// "token" is in it on the runner only.
 	GitHub map[string]string
 	Env    map[string]string
 	Matrix map[string]string
@@ -20,17 +18,12 @@ type Context struct {
 	// Nil on the server, where secrets.* cannot be expanded; the runner sets it, empty for a fork Run.
 	Secrets map[string]string
 	// Job id to result: success, failure, cancelled or skipped.
-	Needs map[string]string
-	// NeedsOutputs and Steps map a Job or Step id to its outputs.
+	Needs               map[string]string
 	NeedsOutputs, Steps map[string]map[string]string
 	// What success(), failure() and cancelled() report on; empty means success.
-	Status string
-	// Set by the runner while it has the checkout: the hash of the files that match, "" if none does.
-	HashFiles func(patterns []string) (string, error)
-	// Check, if set, can refuse text that an expression made from env.*, steps.* or needs.*.outputs.*: any of them can hold
-	// a secret, which the text of the Workflow file itself can't.
-	Check func(value string) error
-	// CompareBudget, if set, is shared by every expression evaluated with it.
+	Status        string
+	HashFiles     func(patterns []string) (string, error)
+	Check         func(value string) error
 	CompareBudget *int
 }
 
@@ -380,11 +373,8 @@ func NewCompareBudget() *int {
 	return &n
 }
 
-// maxResultBytes bounds what one expression or template builds: format() can repeat a 1 MiB output thousands of times,
-// and a Job's if runs on the server.
 const (
-	maxResultBytes = 4 << 20
-	// Thousands of comparisons with one large output take seconds.
+	maxResultBytes   = 4 << 20
 	maxComparedBytes = 64 << 20
 )
 

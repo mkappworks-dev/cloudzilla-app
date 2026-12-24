@@ -10,8 +10,6 @@ const (
 	MaxClaimWaitSeconds   = 30
 )
 
-// Protocol is what this build of cz-runner understands. 0, a runner that sends none, ignores the JobSpec fields added
-// since and would run a Job without its services. 1 knows services, caches, outputs and the Workflow token.
 const Protocol = 1
 
 type RegisterRequest struct {
@@ -49,34 +47,31 @@ type ArtifactSpec struct {
 
 // Secrets is empty for a fork Run.
 type JobSpec struct {
-	JobID          int64             `json:"job_id"`
-	RunID          int64             `json:"run_id"`
-	RunNumber      int               `json:"run_number"`
-	Name           string            `json:"name"`
-	Repository     string            `json:"repository"`
-	CloneURL       string            `json:"clone_url"`
-	SHA            string            `json:"sha"`
-	Ref            string            `json:"ref"`
-	RunsOn         []string          `json:"runs_on"`
-	Container      string            `json:"container"`
-	TimeoutMinutes int               `json:"timeout_minutes"`
-	Env            map[string]string `json:"env"`
-	GitHub         map[string]string `json:"github"`
-	Matrix         map[string]string `json:"matrix"`
-	Needs          map[string]string `json:"needs"`
-	// By Job id. A Job whose outputs are all empty can be missing.
-	NeedsOutputs map[string]map[string]string `json:"needs_outputs,omitempty"`
-	// Name to template, which the runner resolves after the last Step.
-	Outputs   map[string]string `json:"outputs,omitempty"`
-	Inputs    map[string]any    `json:"inputs,omitempty"`
-	Steps     []StepSpec        `json:"steps"`
-	Artifacts []ArtifactSpec    `json:"artifacts"`
-	Services  []ServiceSpec     `json:"services,omitempty"`
-	Caches    []CacheSpec       `json:"caches,omitempty"`
-	Secrets   map[string]string `json:"secrets,omitempty"`
+	JobID          int64                        `json:"job_id"`
+	RunID          int64                        `json:"run_id"`
+	RunNumber      int                          `json:"run_number"`
+	Name           string                       `json:"name"`
+	Repository     string                       `json:"repository"`
+	CloneURL       string                       `json:"clone_url"`
+	SHA            string                       `json:"sha"`
+	Ref            string                       `json:"ref"`
+	RunsOn         []string                     `json:"runs_on"`
+	Container      string                       `json:"container"`
+	TimeoutMinutes int                          `json:"timeout_minutes"`
+	Env            map[string]string            `json:"env"`
+	GitHub         map[string]string            `json:"github"`
+	Matrix         map[string]string            `json:"matrix"`
+	Needs          map[string]string            `json:"needs"`
+	NeedsOutputs   map[string]map[string]string `json:"needs_outputs,omitempty"`
+	Outputs        map[string]string            `json:"outputs,omitempty"`
+	Inputs         map[string]any               `json:"inputs,omitempty"`
+	Steps          []StepSpec                   `json:"steps"`
+	Artifacts      []ArtifactSpec               `json:"artifacts"`
+	Services       []ServiceSpec                `json:"services,omitempty"`
+	Caches         []CacheSpec                  `json:"caches,omitempty"`
+	Secrets        map[string]string            `json:"secrets,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
-	Token string `json:"token"`
-	// WorkflowToken is the one a Step may read; Permissions says what it may do.
+	Token         string               `json:"token"`
 	WorkflowToken string               `json:"workflow_token,omitempty"`
 	Permissions   jobgrant.Permissions `json:"permissions,omitempty"`
 }
@@ -90,9 +85,8 @@ type StepRequest struct {
 }
 
 type FinishRequest struct {
-	Result  string `json:"result"`
-	Message string `json:"message"`
-	// At most MaxOutputBytes of names and values, with no NUL byte.
+	Result  string            `json:"result"`
+	Message string            `json:"message"`
 	Outputs map[string]string `json:"outputs,omitempty"`
 }
 
