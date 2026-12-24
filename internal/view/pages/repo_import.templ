@@ -128,28 +128,27 @@ templ RepoImport(data view.RepoImportData) {
 				</form>
 			</div>
 
-			<aside class="space-y-6" aria-label="About importing">
-				<section aria-labelledby="ri-what">
-					<h2 id="ri-what" class="text-[12px] font-medium text-muted-foreground mb-2">What gets imported</h2>
-					<p class="text-[13px] text-muted-foreground leading-relaxed">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
-				</section>
-				if len(data.MirrorIntervals) > 0 {
-					<section aria-labelledby="ri-sync" class="border-t border-border pt-5">
-						<h2 id="ri-sync" class="text-[12px] font-medium text-muted-foreground mb-2">Keeping it in sync</h2>
-						<p class="text-[13px] text-muted-foreground leading-relaxed">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p>
-					</section>
-				}
-				<section aria-labelledby="ri-not" class="border-t border-border pt-5">
-					<h2 id="ri-not" class="text-[12px] font-medium text-muted-foreground mb-2">Not imported</h2>
-					<ul class="space-y-2 text-[13px] text-muted-foreground leading-relaxed">
-						<li>Issues, pull requests, wikis, and releases.</li>
-						if len(data.MirrorIntervals) > 0 {
-							<li>Later changes to the source, unless you keep it in sync.</li>
-						} else {
-							<li>Later changes to the source. An import is a one-time copy.</li>
+			<aside aria-label="About importing">
+				<div class={ components.SidebarGroupedCardClass }>
+					@components.SidebarSection("ri-what", "What gets imported") {
+						<p class="text-[13px] text-muted-foreground">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
+					}
+					if len(data.MirrorIntervals) > 0 {
+						@components.SidebarSection("ri-sync", "Keeping it in sync") {
+							<p class="text-[13px] text-muted-foreground">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p>
 						}
-					</ul>
-				</section>
+					}
+					@components.SidebarSection("ri-not", "Not imported") {
+						<ul class="space-y-2 text-[13px] text-muted-foreground">
+							<li>Issues, pull requests, wikis, and releases.</li>
+							if len(data.MirrorIntervals) > 0 {
+								<li>Later changes to the source, unless you keep it in sync.</li>
+							} else {
+								<li>Later changes to the source. An import is a one-time copy.</li>
+							}
+						</ul>
+					}
+				</div>
 			</aside>
 		</div>
 

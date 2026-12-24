@@ -87,32 +87,34 @@ templ IssueNew(data view.IssueNewData) {
 						"x-on:keydown.escape.window": "open = null",
 					}, issueNewMetaSummary(data), templ.Attributes{"x-text": "summary()"}) {
 						<aside
-							class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]"
+							class="grid grid-cols-1 content-start gap-4 text-[13px]"
 							aria-label="Issue metadata"
 						>
-							if data.CanWrite {
-								<section>
-									@issueNewAssignees(data)
-								</section>
-								<section class="border-t border-border pt-3 lg:pt-6">
-									@issueNewLabels(data)
-								</section>
-								<section class="border-t border-border pt-3 lg:pt-6">
-									@issueNewPriority()
-								</section>
-								<section class="border-t border-border pt-3 lg:pt-6">
-									@issueNewMilestone(data)
-								</section>
-								<section class="border-t border-border pt-3 lg:pt-6">
-									@issueNewLinkedPulls(data)
-								</section>
-							} else {
-								@issueNewMetaSection("Assignees", "No assignees", false)
-								@issueNewMetaSection("Labels", "No labels", true)
-								@issueNewMetaSection("Priority", "No priority", true)
-								@issueNewMetaSection("Milestone", "No milestone", true)
-								@issueNewMetaSection("Linked pull requests", "No linked pull requests", true)
-							}
+							<div class={ components.SidebarGroupedCardClass }>
+								if data.CanWrite {
+									<section class={ components.SidebarSectionClass }>
+										@issueNewAssignees(data)
+									</section>
+									<section class={ components.SidebarSectionClass }>
+										@issueNewLabels(data)
+									</section>
+									<section class={ components.SidebarSectionClass }>
+										@issueNewPriority()
+									</section>
+									<section class={ components.SidebarSectionClass }>
+										@issueNewMilestone(data)
+									</section>
+									<section class={ components.SidebarSectionClass }>
+										@issueNewLinkedPulls(data)
+									</section>
+								} else {
+									@issueNewMetaSection("Assignees", "No assignees")
+									@issueNewMetaSection("Labels", "No labels")
+									@issueNewMetaSection("Priority", "No priority")
+									@issueNewMetaSection("Milestone", "No milestone")
+									@issueNewMetaSection("Linked pull requests", "No linked pull requests")
+								}
+							</div>
 						</aside>
 					}
 
@@ -215,9 +217,9 @@ templ issueNewTemplateCard(href, name, about string) {
 	</a>
 }
 
-templ issueNewMetaSection(title, emptyText string, divided bool) {
-	<section class={ "space-y-2", templ.KV("border-t border-border pt-3 lg:pt-6", divided) } aria-label={ title }>
-		<h3 class="text-[12px] font-medium text-muted-foreground">{ title }</h3>
+templ issueNewMetaSection(title, emptyText string) {
+	<section class={ components.SidebarSectionClass, "space-y-1" } aria-label={ title }>
+		<h3 class={ components.SidebarHeadingClass }>{ title }</h3>
 		<p class="text-xs text-muted-foreground">{ emptyText }</p>
 	</section>
 }
@@ -225,7 +227,7 @@ templ issueNewMetaSection(title, emptyText string, divided bool) {
 // The dropdown is driven by the ancestor `open` Alpine scope, so only one picker is open at a time.
 templ issueNewPicker(section, heading, menuHeading, triggerLabel string, plus bool) {
 	<div class="flex items-center justify-between">
-		<h3 class="text-[12px] font-medium text-muted-foreground">{ heading }</h3>
+		<h3 class={ components.SidebarHeadingClass }>{ heading }</h3>
 		<div class="relative" x-on:click.outside={ "open === " + components.JSLiteral(section) + " && (open = null)" }>
 			<button
 				type="button"
@@ -267,7 +269,7 @@ templ issueNewMenuLink(href string) {
 }
 
 templ issueNewAssignees(data view.IssueNewData) {
-	<div class="space-y-2">
+	<div class="space-y-1">
 		for _, c := range data.Collaborators {
 			<input type="hidden" name="assignees" value={ c } form="issue-new-form" :disabled={ "!assignees.includes(" + components.JSLiteral(c) + ")" }/>
 		}
@@ -295,9 +297,9 @@ templ issueNewAssignees(data view.IssueNewData) {
 				}
 			}
 		} else {
-			<h3 class="text-[12px] font-medium text-muted-foreground">Assignees</h3>
+			<h3 class={ components.SidebarHeadingClass }>Assignees</h3>
 		}
-		<div class="space-y-1">
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
 			for _, c := range data.Collaborators {
 				<div x-show={ "assignees.includes(" + components.JSLiteral(c) + ")" } x-cloak class="flex items-center gap-2 text-[13px]">
 					@components.Avatar(c, components.AvatarSizeSM, c)
@@ -310,7 +312,7 @@ templ issueNewAssignees(data view.IssueNewData) {
 }
 
 templ issueNewLabels(data view.IssueNewData) {
-	<div class="space-y-2">
+	<div class="space-y-1">
 		for _, lbl := range data.Labels {
 			{{ id := strconv.FormatInt(lbl.ID, 10) }}
 			<input type="hidden" name="labels" value={ id } form="issue-new-form" :disabled={ "!labels.includes(" + components.JSLiteral(id) + ")" }/>
@@ -340,7 +342,7 @@ templ issueNewLabels(data view.IssueNewData) {
 				}
 			}
 		} else {
-			<h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
+			<h3 class={ components.SidebarHeadingClass }>Labels</h3>
 		}
 		<div class="flex flex-wrap gap-1">
 			for _, lbl := range data.Labels {
@@ -355,7 +357,7 @@ templ issueNewLabels(data view.IssueNewData) {
 }
 
 templ issueNewPriority() {
-	<div class="space-y-2">
+	<div class="space-y-1">
 		<input type="hidden" name="priority" form="issue-new-form" :value="priority"/>
 		@issueNewPicker("priority", "Priority", "Set priority", "Set priority", false) {
 			@issueNewPriorityItem("P0", "P0 · Critical")
@@ -404,7 +406,7 @@ templ issueNewPriorityBadge(value string) {
 }
 
 templ issueNewMilestone(data view.IssueNewData) {
-	<div class="space-y-2">
+	<div class="space-y-1">
 		<input type="hidden" name="milestone" form="issue-new-form" :value="milestone"/>
 		if len(data.Milestones) > 0 {
 			@issueNewPicker("milestone", "Milestone", "Set milestone", "Set milestone", false) {
@@ -440,7 +442,7 @@ templ issueNewMilestone(data view.IssueNewData) {
 				}
 			}
 		} else {
-			<h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
+			<h3 class={ components.SidebarHeadingClass }>Milestone</h3>
 		}
 		<div>
 			for _, m := range data.Milestones {
@@ -458,7 +460,7 @@ templ issueNewMilestone(data view.IssueNewData) {
 }
 
 templ issueNewLinkedPulls(data view.IssueNewData) {
-	<div class="space-y-2">
+	<div class="space-y-1">
 		for _, pr := range data.RepoPulls {
 			{{ num := strconv.Itoa(pr.Number) }}
 			<input type="hidden" name="linked_pulls" value={ num } form="issue-new-form" :disabled={ "!linkedPulls.includes(" + components.JSLiteral(num) + ")" }/>
@@ -488,7 +490,7 @@ templ issueNewLinkedPulls(data view.IssueNewData) {
 				}
 			}
 		} else {
-			<h3 class="text-[12px] font-medium text-muted-foreground">Linked pull requests</h3>
+			<h3 class={ components.SidebarHeadingClass }>Linked pull requests</h3>
 		}
 		<div>
 			<ul class="flex flex-col gap-1.5 text-[13px]">

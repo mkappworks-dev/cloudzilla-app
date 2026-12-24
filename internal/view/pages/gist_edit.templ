@@ -86,8 +86,10 @@ templ GistEdit(data view.GistEditData) {
 				</div>
 
 				<aside class="max-lg:hidden" aria-labelledby="edit-tips-heading">
-					<h2 id="edit-tips-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Editing tips</h2>
-					<p class="text-[13px] text-muted-foreground leading-relaxed">Renaming a file keeps its content. A file's extension picks its syntax highlighting (<span class="font-mono">.go</span>, <span class="font-mono">.sql</span>).</p>
+					<div class={ components.SidebarSectionClass, components.SidebarCardClass }>
+						<h2 id="edit-tips-heading" class={ components.SidebarHeadingClass, "mb-1" }>Editing tips</h2>
+						<p class="text-[13px] text-muted-foreground">Renaming a file keeps its content. A file's extension picks its syntax highlighting (<span class="font-mono">.go</span>, <span class="font-mono">.sql</span>).</p>
+					</div>
 				</aside>
 			</div>
 		</div>

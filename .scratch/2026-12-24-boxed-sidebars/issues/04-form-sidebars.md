@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md). Mocks: `issue_new.html`, `pull_new.html`, `discussion_new.html`, `milestone_new.html`, `release_new.html`, `new_repo.html`, `repo_import.html`, `repo_fork.html`, `new_organization.html`, `gist_new.html`, `gist_edit.html`.
@@ -13,7 +13,7 @@ Use the grouped card for the fields or help text beside each form: `issue_new.te
 
 ## Acceptance criteria
 
-- [ ] Fields or help text sit in one grouped card
-- [ ] Values picked in the sidebar are still submitted, and kept when the form comes back with an error
-- [ ] The phone drawer that sums up an issue's or pull request's fields still works
-- [ ] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll
+- [x] Fields or help text sit in one grouped card
+- [x] Values picked in the sidebar are still submitted, and kept when the form comes back with an error
+- [x] The phone drawer that sums up an issue's or pull request's fields still works
+- [x] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll

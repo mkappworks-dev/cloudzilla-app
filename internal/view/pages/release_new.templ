@@ -181,19 +181,19 @@ templ ReleaseNew(data view.ReleaseNewData) {
 					</section>
 				</div>
 
-				<aside class="space-y-6" aria-label="About releases">
-					<section aria-labelledby="about-heading">
-						<h2 id="about-heading" class="text-[12px] font-medium text-muted-foreground mb-2">About releases</h2>
-						<p class="text-[13px] text-muted-foreground leading-relaxed">A release packages a Git tag with notes and downloadable assets — the cuttable points in your project's history.</p>
-					</section>
-					<section aria-labelledby="tips-heading" class="border-t border-border pt-5">
-						<h2 id="tips-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Good to know</h2>
-						<ul class="space-y-2 text-[13px] text-muted-foreground leading-relaxed">
-							<li>The tag is created on the target branch's latest commit if it doesn't already exist.</li>
-							<li>Mark a pre-release when the build isn't production-ready.</li>
-							<li>Saving as a draft keeps the release private and notifies no one until you publish.</li>
-						</ul>
-					</section>
+				<aside aria-label="About releases">
+					<div class={ components.SidebarGroupedCardClass }>
+						@components.SidebarSection("about-heading", "About releases") {
+							<p class="text-[13px] text-muted-foreground">A release packages a Git tag with notes and downloadable assets — the cuttable points in your project's history.</p>
+						}
+						@components.SidebarSection("tips-heading", "Good to know") {
+							<ul class="space-y-2 text-[13px] text-muted-foreground">
+								<li>The tag is created on the target branch's latest commit if it doesn't already exist.</li>
+								<li>Mark a pre-release when the build isn't production-ready.</li>
+								<li>Saving as a draft keeps the release private and notifies no one until you publish.</li>
+							</ul>
+						}
+					</div>
 				</aside>
 			</div>
 		</div>
