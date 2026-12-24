@@ -70,7 +70,7 @@ func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *mo
 
 // A file that does not parse has no inputs and no error: dispatching it creates the Run that shows what is wrong.
 func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Repository, workflowPath, ref string) ([]workflow.Input, error) {
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, ref)
+	commit, _, err := s.resolveDispatchRef(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}

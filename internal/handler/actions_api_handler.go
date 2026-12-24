@@ -71,7 +71,8 @@ func apiActionsError(w http.ResponseWriter, err error) {
 		errors.Is(err, service.ErrCIDisabled):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, service.ErrNothingToRerun), errors.Is(err, service.ErrRunNotRerunnable),
-		errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch):
+		errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch),
+		errors.Is(err, service.ErrDispatchRef):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
 		slog.Error("actions api", "error", err)
@@ -227,10 +228,6 @@ func (h *Handler) DispatchWorkflowRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "workflow (a file name under "+service.WorkflowDir+") and ref are required")
 		return
 	}
-	if err := h.Services.WorkflowRun.CheckDispatchRef(r.Context(), repo, claims.UserID, in.Ref); err != nil {
-		writeError(w, http.StatusUnprocessableEntity, err.Error())
-		return
-	}
 	inputs, ok := dispatchInputStrings(in.Inputs)
 	if !ok {
 		writeError(w, http.StatusBadRequest, "inputs must map each name to a string, a boolean or a number")
@@ -277,7 +274,7 @@ func dispatchInputStrings(raw map[string]any) (map[string]string, bool) {
 }
 
 func isWorkflowError(err error) bool {
-	for _, target := range []error{service.ErrWorkflowForbidden, service.ErrCIDisabled, service.ErrWorkflowNotFound, service.ErrWorkflowNoDispatch} {
+	for _, target := range []error{service.ErrWorkflowForbidden, service.ErrCIDisabled, service.ErrWorkflowNotFound, service.ErrWorkflowNoDispatch, service.ErrDispatchRef} {
 		if errors.Is(err, target) {
 			return true
 		}

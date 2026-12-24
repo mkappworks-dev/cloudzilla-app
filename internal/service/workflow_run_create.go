@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
@@ -154,16 +155,12 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return nil, ErrWorkflowForbidden
 	}
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, ref)
+	commit, full, err := s.resolveDispatchRef(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
-	full := "refs/tags/" + ref
-	if s.code.HasBranch(ctx, repo.OwnerName, repo.Name, ref) {
-		full = "refs/heads/" + ref
-	}
 	runs, err := s.createRuns(ctx, repo, runTrigger{
-		event: model.RunEventDispatch, ref: full, sha: commit.Hash.String(), userID: userID, source: repo, onlyPath: workflowPath, inputs: inputs,
+		event: model.RunEventDispatch, ref: full.String(), sha: commit.Hash.String(), userID: userID, source: repo, onlyPath: workflowPath, inputs: inputs,
 	})
 	switch {
 	case err != nil:
@@ -175,6 +172,13 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 		return nil, ErrCIDisabled
 	}
 	return nil, ErrWorkflowNotFound
+}
+
+func (s *WorkflowRunService) resolveDispatchRef(ctx context.Context, repo *model.Repository, ref string) (*object.Commit, plumbing.ReferenceName, error) {
+	if strings.HasPrefix(ref, "refs/") || plumbing.IsHash(ref) {
+		return nil, "", ErrDispatchRef
+	}
+	return s.code.ResolveBranchOrTag(ctx, repo.OwnerName, repo.Name, ref)
 }
 
 func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Repository, t runTrigger) ([]*model.WorkflowRun, error) {

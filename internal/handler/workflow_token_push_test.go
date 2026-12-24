@@ -113,7 +113,7 @@ func TestWorkflowToken_RefsMadeThroughTheAPI(t *testing.T) {
 		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"v1"}`, http.StatusCreated, ""},
 		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"refs/pull/7/head"}`, http.StatusUnprocessableEntity, "only dispatch a branch or a tag"},
 		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"` + evil.String() + `"}`, http.StatusUnprocessableEntity, "only dispatch a branch or a tag"},
-		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"` + evil.String() + `-x"}`, http.StatusUnprocessableEntity, "only dispatch a branch or a tag"},
+		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"` + evil.String() + `-x"}`, http.StatusUnprocessableEntity, "unknown branch or tag"},
 	} {
 		if rr := post(tt.path, tt.body); rr.Code != tt.code || !strings.Contains(rr.Body.String(), tt.says) {
 			t.Errorf("%s %s = %d %s, want %d %q", tt.path, tt.body, rr.Code, rr.Body, tt.code, tt.says)

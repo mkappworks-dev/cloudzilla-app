@@ -15,7 +15,9 @@ A **Run** is one execution of one Workflow for one commit, numbered per Reposito
   commit;
 - a time in a Workflow's `on.schedule`, on the default branch ([Schedule](#schedule));
 - **Run workflow** on the Actions tab, or `POST /api/repos/{owner}/{repo}/actions/dispatch`, for a Workflow with
-  `workflow_dispatch`.
+  `workflow_dispatch`. It takes the name of a branch or a tag only, whoever asks: a commit SHA and `refs/pull/<n>/head`
+  are refused, because either may hold a fork's code and the Run gets the repository's secrets with no approval. A
+  branch named like one of them is refused too.
 
 The Workflow file is read from the pushed commit and stored with the Run, so a re-run at the same commit uses the same
 file even if the branch has moved on. A file that does not parse creates a Run that failed at once, with zero Jobs, the

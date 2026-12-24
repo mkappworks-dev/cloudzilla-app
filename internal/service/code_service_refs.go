@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -161,6 +162,23 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name 
 		return fmt.Errorf("from ref not found: %w", err)
 	}
 	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
+}
+
+func (s *CodeService) ResolveBranchOrTag(ctx context.Context, owner, repoName, short string) (*object.Commit, plumbing.ReferenceName, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return nil, "", err
+	}
+	for _, name := range []plumbing.ReferenceName{plumbing.NewBranchReferenceName(short), plumbing.NewTagReferenceName(short)} {
+		ref, err := repo.Reference(name, true)
+		if err != nil {
+			continue
+		}
+		if commit, err := repo.CommitObject(peelTag(repo, ref.Hash())); err == nil {
+			return commit, name, nil
+		}
+	}
+	return nil, "", fmt.Errorf("%w: %s", ErrRefNotFound, short)
 }
 
 func (s *CodeService) RefHash(ctx context.Context, owner, repoName string, name plumbing.ReferenceName) string {

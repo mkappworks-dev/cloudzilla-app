@@ -27,6 +27,7 @@ var actionsErrors = map[string]string{
 	"unparseable":   "The workflow file of that run can't be parsed, so it can't run again.",
 	"no_workflow":   "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
 	"bad_ref":       "That branch or tag does not exist.",
+	"not_a_ref":     "Only a branch or a tag can be run by hand, not a commit or a pull request's head.",
 	"ci_off":        "CI is off for this repository.",
 	"failed":        "That did not work. Try again.",
 	"bad_dispatch":  "Choose a workflow and a branch or tag.",
@@ -73,6 +74,8 @@ func controlCode(err error) string {
 		return "unparseable"
 	case errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch):
 		return "no_workflow"
+	case errors.Is(err, service.ErrDispatchRef):
+		return "not_a_ref"
 	case errors.Is(err, service.ErrCIDisabled):
 		return "ci_off"
 	}
@@ -224,6 +227,8 @@ func (h *Handler) DispatchWorkflowFields(w http.ResponseWriter, r *http.Request)
 		d.Fields = dispatchFields(declared, nil, nil)
 	case errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch):
 		d.Notice = actionsErrors["no_workflow"]
+	case errors.Is(err, service.ErrDispatchRef):
+		d.Notice = actionsErrors["not_a_ref"]
 	default:
 		d.Notice = actionsErrors["bad_ref"]
 	}
