@@ -17,7 +17,7 @@ type LabelChipData struct {
 	Color string
 }
 
-// PRListRow is Search's row, which mixes repositories and kinds; every other list uses PullTableRow.
+// PRListRow is Search's row, which mixes repositories and kinds. Lists of pull requests use PullTableRow.
 templ PRListRow(d PRListRowData) {
 	<li class={ "border-b border-border last:border-0", SelectableRowHover }>
 		<div class="group relative px-4 py-3">

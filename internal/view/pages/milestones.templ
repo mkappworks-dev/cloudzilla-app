@@ -115,7 +115,7 @@ templ milestoneRow(owner, repoName string, m model.Milestone, canWrite bool) {
 					<span class="lg:sr-only">Closed </span>
 					<time datetime={ timefmt.ISO(*m.ClosedAt) }>{ timefmt.Date(*m.ClosedAt) }</time>
 				} else if closed {
-					<span class="sr-only">Closed</span>
+					Closed
 				} else if m.Overdue(time.Now()) {
 					<span class="font-medium text-destructive">Overdue</span>
 					<span class="lg:hidden" aria-hidden="true"> · </span>

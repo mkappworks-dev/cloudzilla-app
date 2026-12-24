@@ -17,7 +17,7 @@ func listRow(t *testing.T, body, title string) string {
 	}
 	start := strings.LastIndex(body[:i], "<li")
 	// A row's list of people has <li>s of its own, without a class.
-	end := i + strings.Index(body[i:], "</ol>")
+	end := i + strings.Index(body[i:], "</section>")
 	if next := strings.Index(body[i:], "<li class="); next >= 0 {
 		end = min(end, i+next)
 	}

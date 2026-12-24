@@ -21,7 +21,7 @@ type IssueListRowData struct {
 	Query       string
 }
 
-// IssueListRow is Search's row, which mixes repositories and kinds; every other list uses IssueTableRow.
+// IssueListRow is Search's row, which mixes repositories and kinds. Lists of issues use IssueTableRow.
 templ IssueListRow(d IssueListRowData) {
 	<li>
 		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", rowHoverLink }>

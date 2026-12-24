@@ -223,7 +223,6 @@ func PullRowStatusOf(d PullTableRowData) PullRowStatus {
 	}
 }
 
-// PullTableHead is the bulk bar too when bulk is set.
 templ PullTableHead(when string, bulk *BulkSelectData) {
 	@ColumnHead(pullColumns, bulk) {
 		<span>Pull request</span>
@@ -289,7 +288,7 @@ templ PullTableRow(d PullTableRowData) {
 				}
 			</span>
 			@RowCount(d.CommentCount, "comment", "comments")
-			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:sr-only">{ d.AtVerb + " " }</span><time datetime={ timefmt.ISO(d.At) }>{ timefmt.Relative(d.At) }</time></span>
+			@RowDate(href, "lg:sr-only", d.AtVerb, d.At)
 		}
 	}
 }
@@ -318,6 +317,11 @@ func prCITitle(passing, total int) string {
 
 templ CommentIcon(class string) {
 	<svg class={ class } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+}
+
+// Above the title's link so its tooltip shows the exact time, and a link itself so a click still opens the row.
+templ RowDate(href templ.SafeURL, verbClass, verb string, at time.Time) {
+	<span class="text-[12px] text-muted-foreground lg:text-right"><a href={ href } tabindex="-1" class="relative z-10"><span class={ verbClass }>{ verb + " " }</span><time datetime={ timefmt.ISO(at) }>{ timefmt.Relative(at) }</time></a></span>
 }
 
 templ RowCount(n int, singular, plural string) {
@@ -361,7 +365,6 @@ func issueTableColumns(showRepo bool) string {
 	return repoIssueColumns
 }
 
-// IssueTableHead is the bulk bar too when bulk is set.
 templ IssueTableHead(showRepo bool, when string, bulk *BulkSelectData) {
 	@ColumnHead(issueTableColumns(showRepo), bulk) {
 		<span>Issue</span>
@@ -424,7 +427,7 @@ templ IssueTableRow(d IssueTableRowData) {
 				}
 			</span>
 			@RowCount(d.Comments, "comment", "comments")
-			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="sr-only">{ d.AtVerb + " " }</span><time datetime={ timefmt.ISO(d.At) }>{ timefmt.Relative(d.At) }</time></span>
+			@RowDate(href, "sr-only", d.AtVerb, d.At)
 		}
 	}
 }

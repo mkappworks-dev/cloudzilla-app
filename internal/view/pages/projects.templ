@@ -9,7 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ Projects(data view.ProjectsData) {
@@ -146,6 +145,7 @@ templ Projects(data view.ProjectsData) {
 }
 
 templ projectRow(data view.ProjectsData, p service.ProjectListView) {
+	{{ href := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(p.ID, 10)) }}
 	@planningRow() {
 		<div class={ "flex min-w-0 items-start gap-3", templ.KV("max-lg:pr-10", data.CanWrite) }>
 			<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false">
@@ -155,7 +155,7 @@ templ projectRow(data view.ProjectsData, p service.ProjectListView) {
 				<rect x="3" y="16" width="7" height="5" rx="1"></rect>
 			</svg>
 			<div class="min-w-0">
-				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(p.ID, 10)) } class={ components.RowTitleLink, "break-words" }>{ p.Name }</a>
+				<a href={ href } class={ components.RowTitleLink, "break-words" }>{ p.Name }</a>
 				if p.Description != "" {
 					<p class="mt-0.5 text-[12px] text-muted-foreground">{ p.Description }</p>
 				}
@@ -167,7 +167,7 @@ templ projectRow(data view.ProjectsData, p service.ProjectListView) {
 			} else {
 				<span class="text-[12px] text-muted-foreground">No items</span>
 			}
-			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:sr-only">Updated </span><time datetime={ timefmt.ISO(p.UpdatedAt) }>{ timefmt.Relative(p.UpdatedAt) }</time></span>
+			@components.RowDate(href, "lg:sr-only", "Updated", p.UpdatedAt)
 		}
 		if data.CanWrite {
 			@planningMenu() {

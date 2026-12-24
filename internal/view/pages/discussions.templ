@@ -7,7 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 func discussionCategoryByID(cats []model.DiscussionCategory, id int64) *model.DiscussionCategory {
@@ -133,8 +132,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 		@components.RowFacts() {
 			<span class="empty:max-lg:hidden min-w-0 truncate text-[12px] text-muted-foreground">
 				if category := discussionCategoryByID(data.Categories, d.CategoryID); category != nil {
-					<span class="sr-only">Category </span>
-					{ category.Name }
+					<a href={ threadURL } tabindex="-1" class="relative z-10" title={ category.Name }><span class="sr-only">Category </span>{ category.Name }</a>
 				}
 			</span>
 			<span class="empty:max-lg:hidden min-w-0">
@@ -155,8 +153,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 				}
 			</span>
 			@components.RowCount(data.ReplyCounts[d.ID], "reply", "replies")
-			// Above the title's link so its tooltip shows the exact time, and a link itself so a click still opens the row.
-			<a href={ threadURL } tabindex="-1" class="relative z-10 text-[12px] text-muted-foreground lg:text-right"><span class="sr-only">Opened </span><time datetime={ timefmt.ISO(d.CreatedAt) }>{ timefmt.Relative(d.CreatedAt) }</time></a>
+			@components.RowDate(threadURL, "sr-only", "Opened", d.CreatedAt)
 		}
 	}
 }

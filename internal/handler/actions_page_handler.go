@@ -353,7 +353,10 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 				}
 			}
 		default:
-			row.When = timefmt.Relative(runEnd(run))
+			row.Started = run.CreatedAt
+			if run.StartedAt != nil {
+				row.Started = *run.StartedAt
+			}
 		}
 		data.Rows = append(data.Rows, row)
 	}

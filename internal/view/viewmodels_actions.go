@@ -1,6 +1,8 @@
 package view
 
 import (
+	"time"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
@@ -27,7 +29,8 @@ type RunRow struct {
 	SHA          string
 	SHAURL       string
 	Duration     string
-	When         string
+	When         string    // what an unfinished run is doing
+	Started      time.Time // set once the run has finished
 	CanApprove   bool
 }
 

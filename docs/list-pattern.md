@@ -86,7 +86,8 @@ narrow that tab.
   checks**) finds the heads with none.
 - **N unresolved**, under the title, counts open review threads with a published comment
   (`PullReviewThreadStore.CountUnresolvedByPullIDs`, one query per page). It never blocks a merge by itself.
-- **The date** follows the tab: Opened, Merged or Closed. `/pulls` shows Updated when sorted by it.
+- **The date** in a repository follows the tab: Opened, Merged or Closed. `/pulls` shows Opened, or Updated when sorted
+  by it.
 
 ## Issue rows
 

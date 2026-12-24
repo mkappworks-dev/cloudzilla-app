@@ -254,7 +254,11 @@ templ actionsRunRow(row view.RunRow) {
 					{ row.Duration }
 				</span>
 			}
-			<span class="text-[12px] text-muted-foreground lg:text-right">{ row.When }</span>
+			if row.Started.IsZero() {
+				<span class="text-[12px] text-muted-foreground lg:text-right">{ row.When }</span>
+			} else {
+				@components.RowDate(templ.SafeURL(row.URL), "sr-only", "Started", row.Started)
+			}
 		}
 	}
 }

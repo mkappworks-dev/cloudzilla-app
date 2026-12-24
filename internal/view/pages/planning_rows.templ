@@ -30,7 +30,7 @@ templ planningProgress(percent int, caption string) {
 		<span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow={ strconv.Itoa(percent) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + caption }>
 			<span class="block h-1.5 rounded-full bg-success" style={ "width: " + strconv.Itoa(percent) + "%" }></span>
 		</span>
-		<span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">{ caption }</span>
+		<span class="max-w-[75%] shrink-0 wrap-anywhere font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block lg:max-w-none">{ caption }</span>
 	</span>
 }
 

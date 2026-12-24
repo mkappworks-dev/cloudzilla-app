@@ -26,7 +26,7 @@ type LabelChipData struct {
 	Color string
 }
 
-// PRListRow is Search's row, which mixes repositories and kinds; every other list uses PullTableRow.
+// PRListRow is Search's row, which mixes repositories and kinds. Lists of pull requests use PullTableRow.
 func PRListRow(d PRListRowData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

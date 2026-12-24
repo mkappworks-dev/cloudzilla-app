@@ -528,7 +528,7 @@ func milestoneRow(owner, repoName string, m model.Milestone, canWrite bool) temp
 						return templ_7745c5c3_Err
 					}
 				} else if closed {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<span class=\"sr-only\">Closed</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "Closed")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
