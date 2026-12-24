@@ -344,14 +344,14 @@ func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 
 const jobColumns = `id, run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on, container, env,
 	artifacts, timeout_minutes, status, message, runner_id, lease_until, heartbeat_at, created_at, queued_at, started_at,
-	finished_at, fail_fast, permissions, runner_protocol, services, outputs`
+	finished_at, fail_fast, permissions, runner_protocol, services, outputs, caches`
 
 func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 	var j model.WorkflowJob
-	var matrix, needs, runsOn, env, artifacts, permissions, services, outputs []byte
+	var matrix, needs, runsOn, env, artifacts, permissions, services, outputs, caches []byte
 	err := sc.Scan(&j.ID, &j.RunID, &j.Attempt, &j.JobKey, &j.Name, &j.StatusContext, &matrix, &needs, &j.IfExpr, &runsOn,
 		&j.Container, &env, &artifacts, &j.TimeoutMins, &j.Status, &j.Message, &j.RunnerID, &j.LeaseUntil,
-		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs)
+		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs, &caches)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +359,7 @@ func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 		raw []byte
 		to  any
 	}{{matrix, &j.Matrix}, {needs, &j.Needs}, {runsOn, &j.RunsOn}, {env, &j.Env}, {artifacts, &j.Artifacts}, {permissions, &j.Permissions},
-		{services, &j.Services}, {outputs, &j.Outputs}} {
+		{services, &j.Services}, {outputs, &j.Outputs}, {caches, &j.Caches}} {
 		if err := json.Unmarshal(f.raw, f.to); err != nil {
 			return nil, fmt.Errorf("decode workflow job json: %w", err)
 		}
@@ -371,7 +371,7 @@ func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	enc := map[string][]byte{}
 	for k, v := range map[string]any{"matrix": nonNilMap(j.Matrix), "needs": nonNilSlice(j.Needs), "runs_on": nonNilSlice(j.RunsOn),
 		"env": nonNilMap(j.Env), "artifacts": nonNilSlice(j.Artifacts), "services": nonNilSlice(j.Services), "permissions": nonNilMap(j.Permissions),
-		"outputs": nonNilMap(j.Outputs)} {
+		"outputs": nonNilMap(j.Outputs), "caches": nonNilSlice(j.Caches)} {
 		b, err := json.Marshal(v)
 		if err != nil {
 			return fmt.Errorf("encode workflow job %s: %w", k, err)
@@ -381,12 +381,12 @@ func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	err := q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_jobs (run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on,
 		     container, env, artifacts, timeout_minutes, status, message, fail_fast, permissions, runner_protocol, services,
-		     outputs)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+		     outputs, caches)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
 		 RETURNING id, created_at`,
 		j.RunID, j.Attempt, j.JobKey, j.Name, j.StatusContext, enc["matrix"], enc["needs"], j.IfExpr, enc["runs_on"],
 		j.Container, enc["env"], enc["artifacts"], j.TimeoutMins, j.Status, j.Message, j.FailFast, enc["permissions"],
-		j.RunnerProtocol, enc["services"], enc["outputs"],
+		j.RunnerProtocol, enc["services"], enc["outputs"], enc["caches"],
 	).Scan(&j.ID, &j.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow job: %w", err)
@@ -508,6 +508,15 @@ func (q workflowQ) SetJobOutputs(ctx context.Context, id int64, outputs map[stri
 		return fmt.Errorf("set workflow job outputs: %w", err)
 	}
 	return nil
+}
+
+func (q workflowQ) JobOutputsSize(ctx context.Context, ids []int64) (int64, error) {
+	var n int64
+	err := q.q.QueryRowContext(ctx, `SELECT COALESCE(SUM(octet_length(output_values::text)), 0) FROM workflow_jobs WHERE id = ANY($1)`, ids).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("workflow job outputs size: %w", err)
+	}
+	return n, nil
 }
 
 // JobOutputs maps a Job's id to its outputs. A Job without any is missing.

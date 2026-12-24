@@ -75,12 +75,13 @@ is cancelled as "no runner".
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                     |
 | `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `steps`, `outputs`, `artifacts`                |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`       |
 | `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
 | `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                  |
 | `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
 | Step                                 | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                |
 | `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                               |
+| `cache` (a Cloudzilla extension)     | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                  |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
 defaults to 60 and may not pass 360.
@@ -238,7 +239,8 @@ steps:
 - Contexts: `github` (`sha`, `ref`, `ref_name`, `event_name`, `actor`, `repository`, `run_number`, `server_url`,
   `token`), `env`, `secrets`, `matrix`, `needs.<id>.result`, `needs.<id>.outputs.<name>`, `steps.<id>.outputs.<name>`,
   `inputs`.
-- Functions: `success()`, `failure()`, `always()`, `cancelled()`, `contains`, `startsWith`, `endsWith`, `format`.
+- Functions: `success()`, `failure()`, `always()`, `cancelled()`, `contains`, `startsWith`, `endsWith`, `format`, and
+  `hashFiles` in a [cache](#dependency-cache).
 - Operators: `==`, `!=`, `&&`, `||`, `!` and parentheses. String comparison ignores case.
 - An `if:` with no status function is treated as `success() && (…)`; with no `if:`, as `success()`.
 - `secrets.*` and `github.token` are checked at parse time and left in the string for the runner; the server never
@@ -352,6 +354,58 @@ jobs:
 
 `volumes` and `command` are not supported.
 
+## Dependency cache
+
+`cache` keeps directories between Runs, such as downloaded dependencies:
+
+```yaml
+jobs:
+  test:
+    runs-on: linux
+    cache:
+      - key: go-${{ hashFiles('go.sum') }}
+        path: ~/go/pkg/mod
+        restore-keys: go-
+    steps:
+      - run: go test ./...
+```
+
+`cache:` is a Cloudzilla extension: on GitHub this is the `actions/cache` action, whose names it borrows. A Job may have
+5 entries. `path` and `restore-keys` take a string, a string of several lines or a list.
+
+- **`key`** names the cache. `hashFiles('pattern', …)` is the hash of the files in the checkout that match, so the key
+  changes when they do. It takes the patterns of [path filters](#path-filters) and works only in `key` and
+  `restore-keys`. With no match it is empty, and the log says so.
+- **`path`** is relative to the checkout, or below the Job's home with `~/`. It may not leave them, and patterns are
+  refused. The tool has to keep its files there: the official `golang` images don't use the home, so set
+  `GOMODCACHE: /workspace/home/go/pkg/mod` in `env`.
+- **Restore** runs after the checkout and before the first Step. The exact key wins. Otherwise each of `restore-keys`,
+  at most 10, matches the start of a key, newest first.
+- **Save** runs after the Steps, only if the Job passed and the exact key was not restored. A saved cache never changes,
+  so a key needs something that changes with its content.
+- **A cache problem never fails a Job.** Every hit, miss, save and error is a line in the Job's log. The image needs
+  `tar`.
+
+A cache from an arm64 runner is a miss on an amd64 one, and so is one saved with other paths.
+
+**Who sees which cache:**
+
+| Run                                 | Saves to           | Restores from                                  |
+| ----------------------------------- | ------------------ | ---------------------------------------------- |
+| Push or dispatch on a branch or tag | that ref           | that ref, then the default branch              |
+| Schedule                            | the default branch | the default branch                             |
+| Pull request of the same repository | the pull request   | the pull request, its base, the default branch |
+| Fork pull request, approved or not  | nothing            | nothing                                        |
+
+So a branch cannot put files into a build of the default branch. A cache is not a place for secrets: **every Job of a
+branch or pull request in the repository can read the default branch's caches.** Never list a directory that a login
+writes to, such as `~/.docker`. `secrets.*` and `github.token` fail the parse in a cache, because its key is shown in
+the settings.
+
+One cache may be 1 GiB compressed (`ci.max_cache_bytes`) and a repository's caches 5 GiB together
+(`ci.max_cache_bytes_per_repo`), past which the least recently used go first. One that nobody restores for 7 days is
+deleted (`ci.cache_retention`). Settings, CI/CD lists the caches and deletes them.
+
 ## Outputs
 
 A Job passes values to the Jobs that need it through `outputs`:
@@ -387,8 +441,9 @@ jobs:
 - **Matrix.** The Jobs of a matrix share one set. The last to finish wins, and an empty value never replaces a set one.
 - **Secrets.** An output that holds a secret or the Workflow token is left out, with a line in the Job's log. The server
   checks again before it stores the outputs.
-- **Size.** 1 MiB for all the outputs of a Job's Steps, and for the Job's own. More fails the Job. Linux refuses to
-  start a program with one variable over 128 KiB, so keep outputs small.
+- **Size.** 1 MiB for all the outputs of a Job's Steps, and for the Job's own. More fails the Job. A Job whose `needs`
+  have more than 8 MiB between them fails as well. Linux refuses to start a program with one variable over 128 KiB, so
+  keep outputs small.
 
 An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
 it becomes part of the script, so pass it through `env:`, as with [inputs](#inputs).
@@ -399,8 +454,8 @@ it becomes part of the script, so pass it through `env:`, as with [inputs](#inpu
 may have up to 20 axes, and 1,000 `include` and `exclude` entries and their keys together, and a Workflow file up to 4
 MiB with its YAML aliases expanded.
 
-A Job may have 1 MiB of [outputs](#outputs). Logs and artifacts have their own limits, listed under
-[Logs and artifacts](#logs-and-artifacts).
+A Job may have 5 [caches](#dependency-cache) and 1 MiB of [outputs](#outputs). Logs and artifacts have their own limits,
+listed under [Logs and artifacts](#logs-and-artifacts).
 
 ## Not supported
 
@@ -501,8 +556,8 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
   can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
-  Job that uses `services`, `outputs`, a Step `id`, `permissions` or the token: the Job stays `queued` and its page says
-  that it needs a newer `cz-runner`.
+  Job that uses `services`, `cache`, `outputs`, a Step `id`, `permissions` or the token: the Job stays `queued` and its
+  page says that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -522,6 +577,8 @@ All calls are `POST`, JSON, with `Authorization: Bearer <token>`. Types are in `
 | `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`, and the outputs; `409` once the Job has ended |
 | `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                    |
 | `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                                |
+| `/api/runner/jobs/{id}/cache/restore`    | per-job      | `200` with the archive and its key in `X-Cache-Key`, or `204` on a miss            |
+| `/api/runner/jobs/{id}/cache`            | per-job      | Archive body; `?key=<key>&version=<hash>`. `saved: false` if the key exists        |
 
 A runner may touch only a Job it holds (`403` otherwise). A Job with no heartbeat for 60 s fails as "runner lost" and
 its Run fails; the sweep runs every 15 s. The runner sends a heartbeat every 10 s.
@@ -530,9 +587,9 @@ The per-job token (`czj_…`) is minted at claim and stored hashed on the Job. I
 repository, valid for `git-upload-pack` over HTTP Basic and nothing else (a push is `403`, another repository `404`, any
 user API `401`), and stops working the moment the Job leaves `running`. The runner never passes it into a Step.
 
-The log and artifact endpoints take this token for their own Job only (`403` for another Job, `401` once the Job has
-left `running`), so the runner posts the artifacts before it reports the Job finished. They are not JSON: the log body
-is text and the artifact body is a zip.
+The log, artifact and cache endpoints take this token for their own Job only (`403` for another Job, `401` once the Job
+has left `running`), so the runner posts the artifacts before it reports the Job finished. They are not JSON: the log
+body is text, the artifact body is a zip and a cache is a gzipped tar.
 
 ## Security model
 

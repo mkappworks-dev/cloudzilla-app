@@ -71,17 +71,18 @@ func parseOutputs(file string) (map[string]string, error) {
 func outputPath(position int) string { return fmt.Sprintf("%s/%d.out", stepDir, position) }
 
 // cappedBuffer fails the write that passes max, since the image's own cat decides how much there is to read.
+// The buffer is not embedded: io.Copy would use its ReadFrom and skip Write.
 type cappedBuffer struct {
-	bytes.Buffer
+	buf  bytes.Buffer
 	max  int
 	over bool
 }
 
 func (c *cappedBuffer) Write(p []byte) (int, error) {
-	if c.over = c.Len()+len(p) > c.max; c.over {
+	if c.over = c.buf.Len()+len(p) > c.max; c.over {
 		return 0, errOutputTooLarge
 	}
-	return c.Buffer.Write(p)
+	return c.buf.Write(p)
 }
 
 func readOutputs(ctx context.Context, d docker, container string, position int) (map[string]string, error) {
@@ -95,7 +96,7 @@ func readOutputs(ctx context.Context, d docker, container string, position int) 
 	if err != nil {
 		return nil, fmt.Errorf("read GITHUB_OUTPUT: %w", err)
 	}
-	return parseOutputs(file.String())
+	return parseOutputs(file.buf.String())
 }
 
 func sizeOf(outputs map[string]string) int {

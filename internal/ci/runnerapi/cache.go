@@ -20,3 +20,11 @@ type CacheSaveResponse struct {
 	Saved bool  `json:"saved"`
 	Size  int64 `json:"size"`
 }
+
+// CacheSpec is an entry of a Job's cache list with its expressions unresolved. A path is relative to the checkout or
+// starts with ~/.
+type CacheSpec struct {
+	Key         string   `json:"key"`
+	Paths       []string `json:"paths"`
+	RestoreKeys []string `json:"restore_keys,omitempty"`
+}

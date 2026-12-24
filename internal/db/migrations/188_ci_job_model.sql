@@ -6,3 +6,4 @@ ALTER TABLE workflow_steps ADD COLUMN IF NOT EXISTS step_id TEXT NOT NULL DEFAUL
 -- outputs holds the templates from the Workflow file, output_values what the runner made of them.
 ALTER TABLE workflow_jobs ADD COLUMN IF NOT EXISTS outputs JSONB NOT NULL DEFAULT '{}';
 ALTER TABLE workflow_jobs ADD COLUMN IF NOT EXISTS output_values JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE workflow_jobs ADD COLUMN IF NOT EXISTS caches JSONB NOT NULL DEFAULT '[]';

@@ -1,10 +1,22 @@
 package runner
 
 import (
+	"io"
 	"maps"
 	"strings"
 	"testing"
 )
+
+func TestCappedBuffer_StopsACopy(t *testing.T) {
+	b := &cappedBuffer{max: 1 << 16}
+	if _, err := io.Copy(b, io.LimitReader(neverEnding{}, 1<<20)); err != errOutputTooLarge || !b.over || b.buf.Len() > b.max {
+		t.Errorf("err %v, over %v, %d bytes kept", err, b.over, b.buf.Len())
+	}
+}
+
+type neverEnding struct{}
+
+func (neverEnding) Read(p []byte) (int, error) { return len(p), nil }
 
 func TestParseOutputs(t *testing.T) {
 	for name, tt := range map[string]struct {

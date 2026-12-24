@@ -162,6 +162,7 @@ func TestCICache_Scopes(t *testing.T) {
 		"sibling":        {e.push("sibling"), "main"},
 		"pull request":   {prTok(), "pull release main"},
 		"tag":            {e.tokenFor("push", "refs/tags/v1", nil), "tag main"},
+		"schedule":       {e.tokenFor("schedule", "refs/heads/main", nil), "main"},
 		"dispatch":       {e.tokenFor("workflow_dispatch", "refs/heads/release", nil), "release main"},
 	} {
 		for _, key := range []string{"main", "release", "feature", "pull", "tag"} {

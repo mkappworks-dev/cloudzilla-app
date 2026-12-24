@@ -33,7 +33,7 @@ func TestHashFiles(t *testing.T) {
 	}
 	hash := func(dir string, patterns ...string) string {
 		t.Helper()
-		h, err := hashFiles(dir, patterns)
+		h, err := hashFiles(t.Context(), dir, patterns)
 		if err != nil {
 			t.Fatal(err)
 		}

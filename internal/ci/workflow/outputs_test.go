@@ -105,6 +105,15 @@ func TestExpressions_CannotMultiplyALargeOutput(t *testing.T) {
 			t.Errorf("%.40s: err = %v", src, err)
 		}
 	}
+	for _, op := range []string{"contains(needs.a.outputs.x, 'y')", "needs.a.outputs.x == 'y'"} {
+		e, err := ParseExpr("!(" + strings.Repeat(op+" || ", 99) + op + ")")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.Eval(ctx); err != errComparesTooMuch {
+			t.Errorf("%s: err = %v", op, err)
+		}
+	}
 	if _, err := Interpolate(strings.Repeat("${{ needs.a.outputs.x }}", 5), ctx); err != errResultTooLarge {
 		t.Errorf("template: err = %v", err)
 	}

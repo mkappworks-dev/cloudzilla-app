@@ -75,6 +75,7 @@ type jobState struct {
 	// By Step id, for the Steps that ran.
 	steps       map[string]map[string]string
 	outputBytes int
+	caches      []cacheEntry
 }
 
 // A Job the server cancelled mid-run is torn down without a result, since the server already ended it.
@@ -189,8 +190,13 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 	if err := e.startServices(ctx, d, spec.JobID, network, services); err != nil {
 		return "failure", err.Error(), nil
 	}
-	if err := e.populate(ctx, d, spec, image, network, volume, name); err != nil {
+	if err := e.populate(ctx, d, job, image, network, volume, name, jobLog); err != nil {
 		return "failure", "checkout failed: " + err.Error(), nil
+	}
+	for i := range job.caches {
+		save, note := e.restoreCache(ctx, d, spec, name, job.caches[i])
+		job.caches[i].save = save
+		_, _ = fmt.Fprintln(jobLog, note)
 	}
 	if err := e.awaitServices(ctx, d, spec.JobID, services); err != nil {
 		var se *ServiceError
@@ -257,6 +263,11 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 	if failed != "" {
 		return "failure", failed, outputs
 	}
+	for _, c := range job.caches {
+		if c.save {
+			_, _ = fmt.Fprintln(jobLog, e.saveCache(ctx, d, spec, name, c))
+		}
+	}
 	return "success", "", outputs
 }
 
@@ -274,15 +285,16 @@ func (e *Executor) setStep(ctx context.Context, spec *runnerapi.JobSpec, pos int
 }
 
 // The container idles so each Step can `docker exec` into it and see what earlier Steps left behind.
-func (e *Executor) populate(ctx context.Context, d docker, spec *runnerapi.JobSpec, image, network, volume, name string) error {
+func (e *Executor) populate(ctx context.Context, d docker, spec *jobState, image, network, volume, name string, log io.Writer) error {
 	dir, err := os.MkdirTemp("", "cz-runner-checkout-")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	if err := e.Checkout(ctx, spec, dir); err != nil {
+	if err := e.Checkout(ctx, spec.JobSpec, dir); err != nil {
 		return err
 	}
+	e.resolveCaches(ctx, spec, dir, log)
 	create := append(append([]string{"create", "--name", name}, e.labels(spec.JobID)...), e.Limits.hardening(network, volume)...)
 	if err := d.run(ctx, nil, append(create, "--entrypoint=sleep", "--", image, idleSeconds)...); err != nil {
 		return err

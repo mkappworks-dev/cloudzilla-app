@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"cmp"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -14,11 +16,11 @@ import (
 
 // hashFiles is GitHub's hashFiles(): the SHA-256 of the matching files' SHA-256s in path order, "" with no match. Links
 // are not followed, because a checkout can hold one that points anywhere on the runner host.
-func hashFiles(dir string, patterns []string) (string, error) {
+func hashFiles(ctx context.Context, dir string, patterns []string) (string, error) {
 	match := workflow.PathMatcher(patterns)
 	var files []string
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
+		if err := cmp.Or(err, ctx.Err()); err != nil {
 			return err
 		}
 		rel, err := filepath.Rel(dir, path)
@@ -39,6 +41,9 @@ func hashFiles(dir string, patterns []string) (string, error) {
 	slices.Sort(files)
 	all := sha256.New()
 	for _, f := range files {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		sum, err := fileSHA256(filepath.Join(dir, filepath.FromSlash(f)))
 		if err != nil {
 			return "", err

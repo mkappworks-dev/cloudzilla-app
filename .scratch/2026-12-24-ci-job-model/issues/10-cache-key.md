@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05, 07
 
 Spec: [../spec.md](../spec.md) (Dependency cache)
@@ -22,10 +22,10 @@ Spec: [../spec.md](../spec.md) (Dependency cache)
 
 ## Acceptance criteria
 
-- [ ] Parser tests for each form, the entry limit, a glob path, and `hashFiles` outside `cache`
-- [ ] Runner against a test server: miss, save, exact hit, prefix hit, no save after a failure
-- [ ] An approved fork Run logs a miss and leaves `ci_caches` unchanged
-- [ ] A storage failure leaves the Job green with a log line
-- [ ] A scheduled Run saves to and restores from the default branch, once stream 01 has the event
-- [ ] Docs updated
+- [x] Parser tests for each form, the entry limit, a glob path, and `hashFiles` outside `cache`
+- [x] Runner against a test server: miss, save, exact hit, prefix hit, no save after a failure
+- [x] An approved fork Run logs a miss and leaves `ci_caches` unchanged
+- [x] A storage failure leaves the Job green with a log line
+- [x] A scheduled Run saves to and restores from the default branch, once stream 01 has the event
+- [x] Docs updated
 - [x] `PathMatcher` uses stream 01's file-path patterns (`compilePatterns(patterns, true)`) in place of its own rewrite

@@ -102,6 +102,7 @@ type Job struct {
 	Steps          []Step
 	Artifacts      []Artifact
 	Services       []runnerapi.ServiceSpec
+	Caches         []runnerapi.CacheSpec
 	// Nil when neither the Job nor the Workflow has a permissions key.
 	Permissions jobgrant.Permissions
 	// ReadsToken and ReadsTokenSecret are whether github.token and secrets.GITHUB_TOKEN appear in it.
@@ -192,6 +193,8 @@ type decoder struct {
 	refs []ref
 	// How many of the Job's Steps have run where the reader is; noSteps where steps.* has no meaning.
 	stepsRun int
+	// Whether hashFiles() may be used here.
+	canHash bool
 }
 
 const (
@@ -206,6 +209,9 @@ type ref struct {
 }
 
 func (d *decoder) note(n *yaml.Node, e *Expr) {
+	if e.hashesFiles && !d.canHash {
+		d.errAt(n, "hashFiles() can only be used in a cache's key and restore-keys")
+	}
 	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
 }
 
@@ -273,7 +279,12 @@ func (d *decoder) str(n *yaml.Node, what string) string {
 	if isNull(n) {
 		return ""
 	}
-	segs, err := splitTemplate(n.Value)
+	d.template(n, what, n.Value)
+	return n.Value
+}
+
+func (d *decoder) template(n *yaml.Node, what, s string) {
+	segs, err := splitTemplate(s)
 	if err != nil {
 		d.errAt(n, "%s: %v", what, err)
 	}
@@ -282,7 +293,6 @@ func (d *decoder) str(n *yaml.Node, what string) string {
 			d.note(n, sg.expr)
 		}
 	}
-	return n.Value
 }
 
 func (d *decoder) strList(n *yaml.Node, what string) []string {
@@ -641,6 +651,7 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 		"if":              func(_, v *yaml.Node) { j.If = d.cond(v) },
 		"env":             func(_, v *yaml.Node) { j.Env = d.envMap(v) },
 		"services":        func(_, v *yaml.Node) { j.Services = d.services(v) },
+		"cache":           func(_, v *yaml.Node) { j.Caches = d.caches(v) },
 		"container":       func(_, v *yaml.Node) { j.Container = d.str(v, "container") },
 		"timeout-minutes": func(_, v *yaml.Node) { j.TimeoutMinutes = d.minutes(v) },
 		"strategy":        func(_, v *yaml.Node) { r.matrix = d.strategy(v, j) },

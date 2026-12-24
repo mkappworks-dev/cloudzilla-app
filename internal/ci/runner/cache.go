@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 type cacheAPI interface {
@@ -34,30 +35,70 @@ type cacheEntry struct {
 	Key         string
 	RestoreKeys []string
 	Paths       []string
+	// Whether to save it once the Job has passed.
+	save bool
+}
+
+// resolveCaches needs the checkout for hashFiles. A cache it can't resolve is a line in the log and nothing more.
+func (e *Executor) resolveCaches(ctx context.Context, job *jobState, checkout string, log io.Writer) {
+	public := e.exprContext(job, runnerapi.StepSpec{}, "success")
+	public.Secrets = nil
+	public.HashFiles = func(patterns []string) (string, error) {
+		sum, err := hashFiles(ctx, checkout, patterns)
+		if err == nil && sum == "" {
+			_, _ = fmt.Fprintf(log, "hashFiles: no file matches %s\n", strings.Join(patterns, ", "))
+		}
+		return sum, err
+	}
+	for i, c := range job.Caches {
+		entry, err := resolveCache(c, public)
+		if err == nil && slices.ContainsFunc(slices.Concat([]string{entry.Key}, entry.RestoreKeys, entry.Paths), func(s string) bool { return job.masker.Mask(s) != s }) {
+			err = errors.New("its key or path holds a secret")
+		}
+		if err != nil {
+			_, _ = fmt.Fprintf(log, "Cache %d skipped: %v\n", i+1, err)
+			continue
+		}
+		job.caches = append(job.caches, entry)
+	}
+}
+
+func resolveCache(c runnerapi.CacheSpec, ctx workflow.Context) (cacheEntry, error) {
+	var out cacheEntry
+	var err error
+	if out.Key, err = workflow.Interpolate(c.Key, ctx); err != nil {
+		return out, err
+	}
+	for _, f := range []struct {
+		from []string
+		to   *[]string
+	}{{c.Paths, &out.Paths}, {c.RestoreKeys, &out.RestoreKeys}} {
+		for _, s := range f.from {
+			v, err := workflow.Interpolate(s, ctx)
+			if err != nil {
+				return out, err
+			}
+			if v != "" {
+				*f.to = append(*f.to, v)
+			}
+		}
+	}
+	return out, nil
 }
 
 // cachePath turns a declared path into one relative to the workspace volume.
 func cachePath(p string) (string, error) {
-	if strings.ContainsAny(p, "*?[") {
-		return "", fmt.Errorf("cache path %q: patterns are not supported", p)
-	}
-	for _, r := range p {
-		if r < ' ' {
-			return "", fmt.Errorf("cache path %q holds a control character", p)
-		}
-	}
-	rel, inHome := strings.CutPrefix(p, "~/")
-	clean := path.Clean(rel)
-	if p == "" || p == "~" || path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
-		return "", fmt.Errorf("cache path %q must be inside the checkout or below ~/", p)
+	clean, inHome, err := workflow.CachePath(p)
+	if err != nil {
+		return "", err
 	}
 	if !inHome {
 		return path.Join("src", clean), nil
 	}
 	// The home itself holds the runner's own step files.
 	full := path.Join("home", clean)
-	if steps := strings.TrimPrefix(stepDir, workspaceDir+"/"); clean == "." || full == steps || strings.HasPrefix(full, steps+"/") {
-		return "", fmt.Errorf("cache path %q must name a directory below ~/", p)
+	if steps := strings.TrimPrefix(stepDir, workspaceDir+"/"); full == steps || strings.HasPrefix(full, steps+"/") {
+		return "", fmt.Errorf("cache path %q belongs to the runner", p)
 	}
 	return full, nil
 }

@@ -84,6 +84,7 @@ type WorkflowJob struct {
 	Env           map[string]string `db:"env"`
 	Artifacts     []WorkflowArtifactSpec
 	Services      []runnerapi.ServiceSpec `db:"services"`
+	Caches        []runnerapi.CacheSpec   `db:"caches"`
 	Permissions   map[string]string       `db:"permissions"`
 	// Name to template. The values can be 1 MiB, so they are read only where they are used.
 	Outputs map[string]string `db:"outputs"`

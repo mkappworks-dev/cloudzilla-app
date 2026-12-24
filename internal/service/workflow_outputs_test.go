@@ -124,3 +124,27 @@ func TestOutputs_TheServerDropsWhatTheRunnerShouldNotSend(t *testing.T) {
 		})
 	}
 }
+
+func TestOutputs_AJobReadsABoundedAmount(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.pushWorkflow(`on: push
+jobs:
+  build:
+    runs-on: linux
+    strategy: {matrix: {n: [1, 2, 3, 4, 5, 6, 7, 8, 9]}}
+    outputs: {v: x}
+    steps: [{run: a}]
+  deploy:
+    needs: build
+    if: always()
+    runs-on: linux
+    steps: [{run: b}]
+`)
+	r := e.runner()
+	for range 9 {
+		e.report(r, e.claim(r, runnerapi.Protocol), "success", map[string]string{"v": strings.Repeat("x", 1<<20-10)})
+	}
+	if job := e.job(e.onlyRun(), "deploy"); job.Status != model.CIStatusFailure || job.Message != "the outputs of the jobs it needs are over 8 MiB" {
+		t.Errorf("deploy = %s %q", job.Status, job.Message)
+	}
+}

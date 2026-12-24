@@ -25,6 +25,8 @@ type Context struct {
 	NeedsOutputs, Steps map[string]map[string]string
 	// What success(), failure() and cancelled() report on; empty means success.
 	Status string
+	// Set by the runner while it has the checkout: the hash of the files that match, "" if none does.
+	HashFiles func(patterns []string) (string, error)
 }
 
 var githubProps = map[string]bool{
@@ -36,6 +38,7 @@ var githubProps = map[string]bool{
 var funcArity = map[string][2]int{
 	"success": {0, 0}, "failure": {0, 0}, "always": {0, 0}, "cancelled": {0, 0},
 	"contains": {2, 2}, "startswith": {2, 2}, "endswith": {2, 2}, "format": {1, -1},
+	"hashfiles": {1, -1},
 }
 
 var statusFuncs = map[string]bool{"success": true, "failure": true, "always": true, "cancelled": true}
@@ -44,6 +47,8 @@ type Expr struct {
 	src       string
 	root      node
 	hasStatus bool
+	// Whether it calls hashFiles().
+	hashesFiles bool
 }
 
 type node interface{}
@@ -78,7 +83,7 @@ func ParseExpr(src string) (*Expr, error) {
 	if p.pos < len(p.toks) {
 		return nil, fmt.Errorf("unexpected %q in expression", p.toks[p.pos].text)
 	}
-	return &Expr{src: strings.TrimSpace(s), root: n, hasStatus: p.hasStatus}, nil
+	return &Expr{src: strings.TrimSpace(s), root: n, hasStatus: p.hasStatus, hashesFiles: p.hashesFiles}, nil
 }
 
 func (e *Expr) String() string { return e.src }
@@ -89,10 +94,11 @@ type token struct {
 }
 
 type exprParser struct {
-	src       string
-	toks      []token
-	pos       int
-	hasStatus bool
+	src         string
+	toks        []token
+	pos         int
+	hasStatus   bool
+	hashesFiles bool
 }
 
 func (p *exprParser) lex() error {
@@ -272,6 +278,7 @@ func (p *exprParser) parseIdent(name string) (node, error) {
 		if statusFuncs[lower] {
 			p.hasStatus = true
 		}
+		p.hashesFiles = p.hashesFiles || lower == "hashfiles"
 		return callNode{lower, args}, nil
 	}
 	path := []string{name}
@@ -343,18 +350,37 @@ func walkRefs(n node, visit func(path []string)) {
 
 // The result is a string, bool, float64 or nil.
 func (e *Expr) Eval(ctx Context) (any, error) {
-	return (&evaluation{ctx, maxResultBytes}).eval(e.root)
+	return (&evaluation{ctx, maxResultBytes, maxComparedBytes}).eval(e.root)
 }
 
 // maxResultBytes bounds what one expression or template builds: format() can repeat a 1 MiB output thousands of times,
 // and a Job's if runs on the server.
-const maxResultBytes = 4 << 20
+const (
+	maxResultBytes = 4 << 20
+	// Thousands of comparisons with one large output take seconds.
+	maxComparedBytes = 64 << 20
+)
 
-var errResultTooLarge = fmt.Errorf("the result is over the limit of %d MiB", maxResultBytes>>20)
+var (
+	errResultTooLarge  = fmt.Errorf("the result is over the limit of %d MiB", maxResultBytes>>20)
+	errComparesTooMuch = fmt.Errorf("the expression compares more than %d MiB of text", maxComparedBytes>>20)
+)
 
 type evaluation struct {
 	Context
-	left int
+	left, compares int
+}
+
+func (ev *evaluation) compare(vs ...any) error {
+	for _, v := range vs {
+		if s, ok := v.(string); ok {
+			ev.compares -= len(s)
+		}
+	}
+	if ev.compares < 0 {
+		return errComparesTooMuch
+	}
+	return nil
 }
 
 // A nil Expr is success(), and an expression with no status function is wrapped as success() && expr, as GitHub does.
@@ -401,6 +427,9 @@ func (ev *evaluation) eval(n node) (any, error) {
 		}
 		r, err := ev.eval(n.r)
 		if err != nil {
+			return nil, err
+		}
+		if err := ev.compare(l, r); err != nil {
 			return nil, err
 		}
 		return looseEqual(l, r) == (n.op == "=="), nil
@@ -456,6 +485,11 @@ func (ev *evaluation) call(c callNode) (any, error) {
 		}
 		args[i] = v
 	}
+	if c.name != "format" && c.name != "hashfiles" {
+		if err := ev.compare(args...); err != nil {
+			return nil, err
+		}
+	}
 	switch c.name {
 	case "contains":
 		return strings.Contains(strings.ToLower(toStr(args[0])), strings.ToLower(toStr(args[1]))), nil
@@ -463,6 +497,16 @@ func (ev *evaluation) call(c callNode) (any, error) {
 		return strings.HasPrefix(strings.ToLower(toStr(args[0])), strings.ToLower(toStr(args[1]))), nil
 	case "endswith":
 		return strings.HasSuffix(strings.ToLower(toStr(args[0])), strings.ToLower(toStr(args[1]))), nil
+	}
+	if c.name == "hashfiles" {
+		if ev.HashFiles == nil {
+			return nil, fmt.Errorf("hashFiles() is only available for a cache")
+		}
+		patterns := make([]string, len(args))
+		for i, a := range args {
+			patterns[i] = toStr(a)
+		}
+		return ev.HashFiles(patterns)
 	}
 	return ev.format(toStr(args[0]), args[1:])
 }

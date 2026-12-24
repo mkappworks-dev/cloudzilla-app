@@ -117,6 +117,7 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 		"nothing new":                  {plain, false, true},
 		"permissions":                  {"permissions: {}\n" + plain, false, false},
 		"services":                     {plain + "    services: {db: {image: x}}\n", false, false},
+		"cache":                        {plain + "    cache: [{key: k, path: p}]\n", false, false},
 		"a step id":                    {plain + "        id: x\n", false, false},
 		"outputs":                      {plain + "    outputs: {x: y}\n", false, false},
 		"github.token":                 {plain + "        env: {T: '${{ github.token }}'}\n", false, false},
