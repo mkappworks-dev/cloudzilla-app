@@ -1,9 +1,11 @@
 package pages
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -129,66 +131,49 @@ templ Projects(data view.ProjectsData) {
 						<p class="text-sm text-muted-foreground">No { data.StateFilter } projects match.</p>
 					</div>
 				} else {
-					// Not overflow-hidden: the last row's actions menu opens past the card's bottom edge.
 					<section class="rounded-md border border-border bg-card" aria-label="Project boards">
+						@planningHead("Project", "Updated")
 						<ul class="divide-y divide-border">
 							for _, p := range data.Items {
-								<li class="relative flex items-start gap-3 px-4 py-3.5 first:rounded-t-md last:rounded-b-md hover:bg-accent transition-colors">
-									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" focusable="false">
-										<rect x="3" y="3" width="7" height="9" rx="1"></rect>
-										<rect x="14" y="3" width="7" height="5" rx="1"></rect>
-										<rect x="14" y="12" width="7" height="9" rx="1"></rect>
-										<rect x="3" y="16" width="7" height="5" rx="1"></rect>
-									</svg>
-									<div class="min-w-0 flex-1">
-										<div class="flex min-w-0 items-center gap-2">
-											<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(p.ID, 10)) } title={ p.Name } class="min-w-0 truncate text-[14px] font-medium text-foreground hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">{ p.Name }</a>
-											if p.IsClosed() {
-												@components.Badge(components.BadgeNeutral) {
-													Closed
-												}
-											} else {
-												@components.Badge(components.BadgeSuccess) {
-													Open
-												}
-											}
-										</div>
-										if p.Description != "" {
-											<p class="mt-0.5 text-[12px] text-muted-foreground">{ p.Description }</p>
-										}
-										<p class="mt-1.5 font-mono text-xs text-muted-foreground">{ components.Count(p.CardCount, "item", "items") } · Updated { timefmt.Relative(p.UpdatedAt) }</p>
-										if p.CardCount > 0 {
-											<div class="sm:hidden mt-2 flex items-center gap-2" aria-hidden="true">
-												<div class="h-1 flex-1 max-w-32 rounded-full bg-muted overflow-hidden">
-													<div class="bg-success h-full" style={ "width: " + strconv.Itoa(p.Progress()) + "%" }></div>
-												</div>
-												<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.CardCount) + " in " + p.DoneColumn }</span>
-											</div>
-										}
-									</div>
-									if p.CardCount > 0 {
-										<div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow={ strconv.Itoa(p.Progress()) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.CardCount) + " in " + p.DoneColumn }>
-											<div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
-												<span>Progress</span>
-												<span class="font-mono">{ strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.CardCount) + " in " + p.DoneColumn }</span>
-											</div>
-											<div class="w-full bg-muted h-1.5 rounded-full overflow-hidden">
-												<div class="bg-success h-full" style={ "width: " + strconv.Itoa(p.Progress()) + "%" }></div>
-											</div>
-										</div>
-									}
-									if data.CanWrite {
-										<div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0">
-											@projectMenu(data.Owner, data.RepoName, p.Project, "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "window.location.reload()")
-										</div>
-									}
-								</li>
+								@projectRow(data, p)
 							}
 						</ul>
 					</section>
 				}
 			}
 		</div>
+	}
+}
+
+templ projectRow(data view.ProjectsData, p service.ProjectListView) {
+	@planningRow() {
+		<div class={ "flex min-w-0 items-start gap-3", templ.KV("max-lg:pr-10", data.CanWrite) }>
+			<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false">
+				<rect x="3" y="3" width="7" height="9" rx="1"></rect>
+				<rect x="14" y="3" width="7" height="5" rx="1"></rect>
+				<rect x="14" y="12" width="7" height="9" rx="1"></rect>
+				<rect x="3" y="16" width="7" height="5" rx="1"></rect>
+			</svg>
+			<div class="min-w-0">
+				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(p.ID, 10)) } class={ components.RowTitleLink, "break-words" }>{ p.Name }</a>
+				if p.Description != "" {
+					<p class="mt-0.5 text-[12px] text-muted-foreground">{ p.Description }</p>
+				}
+			</div>
+		</div>
+		@components.RowFacts() {
+			if p.CardCount > 0 {
+				@planningProgress(p.Progress(), fmt.Sprintf("%d of %d in %s", p.DoneCount, p.CardCount, p.DoneColumn))
+			} else {
+				<span class="text-[12px] text-muted-foreground">No items</span>
+			}
+			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:sr-only">Updated </span><time datetime={ timefmt.ISO(p.UpdatedAt) }>{ timefmt.Relative(p.UpdatedAt) }</time></span>
+		}
+		if data.CanWrite {
+			@planningMenu() {
+				@projectMenu(data.Owner, data.RepoName, p.Project, "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", "window.location.reload()")
+			}
+		}
 	}
 }
 

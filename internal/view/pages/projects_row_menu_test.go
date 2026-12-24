@@ -20,10 +20,6 @@ func TestProjects_RowMenuLeadsWithEditAndClose(t *testing.T) {
 	if !strings.Contains(out, `id="edit-project-dialog"`) {
 		t.Error("the Edit item needs the shared edit dialog")
 	}
-	phone := out[strings.Index(out, `sm:hidden mt-2`):]
-	if !strings.Contains(phone[:strings.Index(phone, "</span>")], "2 of 8 in Done") {
-		t.Error("a phone row keeps a compact progress line")
-	}
 	// Every row's menu wrapper shares z-10, so an open one must rise or the next row's trigger paints over it.
 	if !strings.Contains(out, "relative z-10 has-[[aria-expanded=true]]:z-30") {
 		t.Error("an open row menu does not rise over the rows after it")

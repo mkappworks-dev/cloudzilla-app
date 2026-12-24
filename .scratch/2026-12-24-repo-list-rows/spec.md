@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Docs: [list-pattern](../../docs/list-pattern.md), [mockups](../../mockups/README.md).
 

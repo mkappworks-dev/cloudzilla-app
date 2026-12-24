@@ -1,0 +1,41 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+const planningColumns = "lg:grid lg:grid-cols-[minmax(0,1fr)_240px_120px_32px] lg:items-center lg:gap-x-4"
+
+templ planningHead(name, when string) {
+	@components.ColumnHead(planningColumns, nil) {
+		<span>{ name }</span>
+		<span>Progress</span>
+		<span class="text-right">{ when }</span>
+		<span></span>
+	}
+}
+
+// The card around these rows isn't overflow-hidden, because the last row's menu opens past its edge. So the end rows
+// round their own corners.
+templ planningRow() {
+	<li class={ "group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent last:rounded-b-md max-lg:first:rounded-t-md", planningColumns }>
+		{ children... }
+	</li>
+}
+
+templ planningProgress(percent int, caption string) {
+	<span class="flex w-full min-w-0 items-center gap-3 lg:block">
+		<span class="block h-1.5 w-full max-w-40 rounded-full bg-foreground/10 lg:max-w-none" role="progressbar" aria-valuenow={ strconv.Itoa(percent) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + caption }>
+			<span class="block h-1.5 rounded-full bg-success" style={ "width: " + strconv.Itoa(percent) + "%" }></span>
+		</span>
+		<span class="whitespace-nowrap font-mono text-xs text-muted-foreground lg:mt-1.5 lg:block">{ caption }</span>
+	</span>
+}
+
+templ planningMenu() {
+	<div class="relative z-10 has-[[aria-expanded=true]]:z-30 max-lg:absolute max-lg:right-3 max-lg:top-2">
+		{ children... }
+	</div>
+}

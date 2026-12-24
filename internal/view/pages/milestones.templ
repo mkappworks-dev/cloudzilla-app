@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 
@@ -42,7 +43,7 @@ templ Milestones(data view.MilestonesData) {
 						Closed <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(len(data.ClosedMilestones)) }</span>
 					</button>
 				</div>
-				<div id="ms-list-open" role="tabpanel" aria-labelledby="ms-tab-open" class="space-y-3">
+				<div id="ms-list-open" role="tabpanel" aria-labelledby="ms-tab-open">
 					if len(data.OpenMilestones) == 0 {
 						<p class="text-sm text-muted-foreground text-center py-6">
 							No open milestones.
@@ -51,16 +52,16 @@ templ Milestones(data view.MilestonesData) {
 							}
 						</p>
 					}
-					for _, m := range data.OpenMilestones {
-						@milestoneCard(data.Owner, data.RepoName, m, data.CanWrite)
+					if len(data.OpenMilestones) > 0 {
+						@milestoneRows(data, data.OpenMilestones, "Due")
 					}
 				</div>
-				<div id="ms-list-closed" role="tabpanel" aria-labelledby="ms-tab-closed" class="space-y-3 hidden">
+				<div id="ms-list-closed" role="tabpanel" aria-labelledby="ms-tab-closed" class="hidden">
 					if len(data.ClosedMilestones) == 0 {
 						<p class="text-sm text-muted-foreground text-center py-6">No closed milestones. A milestone you close moves here.</p>
 					}
-					for _, m := range data.ClosedMilestones {
-						@milestoneCard(data.Owner, data.RepoName, m, data.CanWrite)
+					if len(data.ClosedMilestones) > 0 {
+						@milestoneRows(data, data.ClosedMilestones, "Closed")
 					}
 				</div>
 			}
@@ -69,62 +70,74 @@ templ Milestones(data view.MilestonesData) {
 	}
 }
 
-templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
+templ milestoneRows(data view.MilestonesData, milestones []model.Milestone, when string) {
+	<div class="rounded-md border border-border bg-card">
+		@planningHead("Milestone", when)
+		<ol class="divide-y divide-border">
+			for _, m := range milestones {
+				@milestoneRow(data.Owner, data.RepoName, m, data.CanWrite)
+			}
+		</ol>
+	</div>
+}
+
+templ milestoneRow(owner, repoName string, m model.Milestone, canWrite bool) {
 	{{ closed := m.State == "closed" }}
 	{{ total := m.OpenCount + m.ClosedCount }}
-	{{ ready := !closed && m.OpenCount == 0 && m.ClosedCount > 0 }}
-	<div class="relative rounded-md border border-border bg-card p-4 hover:bg-accent">
-		<div class="flex items-start gap-3">
+	@planningRow() {
+		<div class={ "flex min-w-0 items-start gap-3", templ.KV("max-lg:pr-10", canWrite) }>
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class={ "shrink-0 mt-0.5", templ.KV("text-success", !closed), templ.KV("text-muted-foreground", closed) } aria-hidden="true">
 				<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
 				<line x1="4" y1="22" x2="4" y2="15"></line>
 			</svg>
-			<div class="min-w-0 flex-1">
-				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through text-muted-foreground", closed) }>{ m.Title }</a>
-					if ready {
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ components.RowTitleLink, templ.KV("line-through text-muted-foreground", closed) }>{ m.Title }</a>
+					if !closed && m.OpenCount == 0 && m.ClosedCount > 0 {
 						@components.Badge(components.BadgeSuccess) {
 							Ready to close
 						}
 					}
 				</div>
-				<p class="text-xs text-muted-foreground mt-0.5">
-					if closed && m.ClosedAt != nil {
-						Closed <time datetime={ timefmt.ISO(*m.ClosedAt) }>{ timefmt.Date(*m.ClosedAt) }</time>
-					} else if m.Overdue(time.Now()) {
-						<span class="font-medium text-destructive">Overdue</span>
-						· was due by <time datetime={ timefmt.ISO(*m.DueDate) }>{ timefmt.Date(*m.DueDate) }</time>
-					} else if m.DueDate != nil {
-						Due by <time datetime={ timefmt.ISO(*m.DueDate) }>{ timefmt.Date(*m.DueDate) }</time>
-					} else {
-						No due date
-					}
-				</p>
 				if excerpt := markdown.Excerpt(m.Description); excerpt != "" {
-					<p class="text-sm text-muted-foreground mt-1.5">{ excerpt }</p>
-				}
-				if total > 0 {
-					<div class="mt-2.5">
-						@components.ProgressBarBare(m.ClosedCount, total)
-					</div>
-					<p class="text-xs text-muted-foreground mt-1.5 font-mono">
-						<span class="whitespace-nowrap">{ strconv.Itoa(m.ClosedCount * 100 / total) }% complete</span>
-						<span aria-hidden="true">·</span>
-						<span class="whitespace-nowrap">{ strconv.Itoa(m.ClosedCount) } closed</span>
-						<span aria-hidden="true">·</span>
-						<span class="whitespace-nowrap">{ strconv.Itoa(m.OpenCount) } open</span>
-					</p>
-				} else {
-					<p class="text-xs text-muted-foreground mt-1.5 font-mono">No issues or pull requests assigned</p>
+					<p class="mt-0.5 text-[12px] text-muted-foreground">{ excerpt }</p>
 				}
 			</div>
-			if canWrite {
-				<div class="relative z-10 has-[[aria-expanded=true]]:z-30 -my-1 shrink-0">
-					@milestoneRowMenu(owner, repoName, m)
-				</div>
-			}
 		</div>
-	</div>
+		@components.RowFacts() {
+			if total > 0 {
+				@planningProgress(components.Percent(m.ClosedCount, total), milestoneProgress(m))
+			} else {
+				<span class="text-[12px] text-muted-foreground">No issues or pull requests</span>
+			}
+			<span class="text-[12px] text-muted-foreground lg:text-right">
+				if closed && m.ClosedAt != nil {
+					<span class="lg:sr-only">Closed </span>
+					<time datetime={ timefmt.ISO(*m.ClosedAt) }>{ timefmt.Date(*m.ClosedAt) }</time>
+				} else if closed {
+					<span class="sr-only">Closed</span>
+				} else if m.Overdue(time.Now()) {
+					<span class="font-medium text-destructive">Overdue</span>
+					<span class="lg:hidden" aria-hidden="true"> · </span>
+					<time class="lg:block" datetime={ timefmt.ISO(*m.DueDate) }>{ timefmt.Date(*m.DueDate) }</time>
+				} else if m.DueDate != nil {
+					<span class="lg:sr-only">Due </span>
+					<time datetime={ timefmt.ISO(*m.DueDate) }>{ timefmt.Date(*m.DueDate) }</time>
+				} else {
+					No due date
+				}
+			</span>
+		}
+		if canWrite {
+			@planningMenu() {
+				@milestoneRowMenu(owner, repoName, m)
+			}
+		}
+	}
+}
+
+func milestoneProgress(m model.Milestone) string {
+	return fmt.Sprintf("%d%% · %d closed · %d open", components.Percent(m.ClosedCount, m.OpenCount+m.ClosedCount), m.ClosedCount, m.OpenCount)
 }
 
 templ milestoneRowMenu(owner, repoName string, m model.Milestone) {
