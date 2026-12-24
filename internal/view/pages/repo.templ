@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -298,18 +299,9 @@ templ Repo(data view.RepoData) {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/graphs/contributors") } class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
 						</h2>
 						if len(data.TopContribs) > 0 {
-							<ul class="flex flex-wrap gap-1 p-3">
-								for _, c := range data.TopContribs {
-									<li>
-										<a
-											href={ templ.SafeURL("/" + contributorSlug(c)) }
-											class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground"
-											aria-label={ contributorAriaLabel(c) }
-											title={ contributorTooltip(c) }
-										>{ contributorInitial(c) }</a>
-									</li>
-								}
-							</ul>
+							<div id="repo-contributors" class="p-3">
+								@components.SidebarPeople(contributorPeople(data.TopContribs))
+							</div>
 						} else {
 							<p class="p-3 text-[12px] text-muted-foreground italic">No contributors yet.</p>
 						}
@@ -329,6 +321,7 @@ templ Repo(data view.RepoData) {
 						</section>
 					}
 				</aside>
+				<script src={ assets.URL("/static/sidebar-folds.js") }></script>
 			</div>
 		</div>
 
@@ -587,25 +580,21 @@ func contributorDisplayName(c service.ContributorStat) string {
 	return "anonymous"
 }
 
-func contributorInitial(c service.ContributorStat) string {
-	name := contributorDisplayName(c)
-	for _, r := range name {
-		return strings.ToUpper(string(r))
-	}
-	return "?"
-}
-
 // URL-escaped so names containing spaces or "/" (from commit trailers) don't produce broken links.
 func contributorSlug(c service.ContributorStat) string {
 	return url.PathEscape(contributorDisplayName(c))
 }
 
-func contributorAriaLabel(c service.ContributorStat) string {
-	return contributorDisplayName(c) + ", " + components.Count(c.Commits, "commit", "commits")
-}
-
-func contributorTooltip(c service.ContributorStat) string {
-	return contributorDisplayName(c) + " — " + components.Count(c.Commits, "commit", "commits")
+func contributorPeople(contribs []service.ContributorStat) []components.SidebarPersonItem {
+	people := make([]components.SidebarPersonItem, len(contribs))
+	for i, c := range contribs {
+		people[i] = components.SidebarAccount(contributorDisplayName(c))
+		if people[i].Href != "" {
+			people[i].Href = "/" + contributorSlug(c)
+		}
+		people[i].Tooltip = contributorDisplayName(c) + ", " + components.Count(c.Commits, "commit", "commits")
+	}
+	return people
 }
 
 templ mirrorSyncIcon(class string) {

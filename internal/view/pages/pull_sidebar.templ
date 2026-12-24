@@ -191,15 +191,9 @@ templ pullMetadataGroups(data view.PullDetailData) {
 }
 
 templ participantsGroup(names []string) {
-	<section id="pull-participants" aria-labelledby="participants-heading" class={ components.SidebarSectionClass, components.SidebarGroupClass }>
+	<section id="participants" aria-labelledby="participants-heading" class={ components.SidebarSectionClass, components.SidebarGroupClass }>
 		<h3 id="participants-heading" class={ components.SidebarHeadingClass }>Participants</h3>
-		<ul data-fold="6" data-fold-chip class="flex flex-wrap gap-1">
-			for _, name := range names {
-				<li>
-					@components.AccountAvatar(name)
-				</li>
-			}
-		</ul>
+		@components.SidebarPeople(components.SidebarAccounts(names))
 	</section>
 }
 

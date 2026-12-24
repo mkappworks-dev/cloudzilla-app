@@ -152,3 +152,19 @@ func TestCodePages_ShareOnePath(t *testing.T) {
 		t.Errorf("last part should be the current item: %s", tree)
 	}
 }
+
+func TestSidebarPeople(t *testing.T) {
+	names := []string{"ghost", "daisy", "kiyo", "malith", "priya", "rchen", "tomas", "yumi"}
+	row := render(t, components.SidebarPeople(components.SidebarAccounts(names)))
+	for _, want := range []string{`data-fold="6"`, `title="daisy" aria-label="daisy"`, `title="ghost"`} {
+		if !strings.Contains(row, want) {
+			t.Errorf("row missing %q", want)
+		}
+	}
+	if strings.Contains(row, `href="/ghost"`) {
+		t.Error("the ghost has no profile to link to")
+	}
+	if one := render(t, components.SidebarPeople(components.SidebarAccounts(names[1:2]))); !strings.Contains(one, ">daisy</span>") {
+		t.Errorf("one person should keep their name: %s", one)
+	}
+}

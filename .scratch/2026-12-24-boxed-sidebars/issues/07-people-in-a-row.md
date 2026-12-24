@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 05
 
 Spec: [../spec.md](../spec.md). Mocks: `discussion_detail.html?size=many`, `org_profile.html`, `repo.html`, `release_detail.html`, `issue_detail.html`.
@@ -13,9 +13,9 @@ Share the pull request page's participants row (`participantsGroup` in `pull_sid
 
 ## Acceptance criteria
 
-- [ ] At most six avatars show, then "+N", which opens and closes the rest
-- [ ] An organization's "+N" opens its People tab
-- [ ] Every avatar has a tooltip and an accessible name, and the ghost is not a link
-- [ ] Two or more assignees sit in a row with their names and wrap
-- [ ] `docs/list-pattern.md` says which rule applies in a sidebar
-- [ ] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll
+- [x] At most six avatars show, then "+N", which opens and closes the rest
+- [x] An organization's "+N" opens its People tab
+- [x] Every avatar has a tooltip and an accessible name, and the ghost is not a link
+- [x] Two or more assignees sit in a row with their names and wrap
+- [x] `docs/list-pattern.md` says which rule applies in a sidebar
+- [x] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll

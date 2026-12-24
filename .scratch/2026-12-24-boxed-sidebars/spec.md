@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Docs: [mockups](../../mockups/README.md), [list-pattern](../../docs/list-pattern.md), [code-browser](../../docs/code-browser.md), [ui-overhaul-class-map](../../docs/ui-overhaul-class-map.md).
 

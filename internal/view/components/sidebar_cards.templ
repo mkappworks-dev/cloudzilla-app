@@ -1,5 +1,7 @@
 package components
 
+import "strconv"
+
 // Every sidebar is built from these cards. mockups/sidebars.html holds the rules.
 const (
 	SidebarColumnClass = "grid grid-cols-1 content-start gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start"
@@ -36,16 +38,84 @@ templ SidebarSection(headingID, title string) {
 	</section>
 }
 
-templ SidebarPerson(name string) {
+// SidebarPersonItem has no Href when there is no profile to open.
+type SidebarPersonItem struct{ Name, Href, Tooltip string }
+
+func SidebarAccount(name string) SidebarPersonItem {
+	p := SidebarPersonItem{Name: name, Href: "/" + name, Tooltip: name}
 	if name == ghostUsername {
-		<span class="flex min-w-0 items-center gap-2 text-[13px]">
-			@Avatar(name, AvatarSizeSM, "")
-			<span class="truncate">{ name }</span>
+		p.Href = ""
+	}
+	return p
+}
+
+func SidebarAccounts(names []string) []SidebarPersonItem {
+	people := make([]SidebarPersonItem, len(names))
+	for i, n := range names {
+		people[i] = SidebarAccount(n)
+	}
+	return people
+}
+
+const sidebarPeopleShown = 6
+
+// SidebarPeople needs sidebar-folds.js on the page and an ancestor with an id.
+templ SidebarPeople(people []SidebarPersonItem) {
+	if len(people) == 1 {
+		@sidebarNamedPerson(people[0])
+	} else {
+		<ul data-fold={ strconv.Itoa(sidebarPeopleShown) } data-fold-chip class="flex flex-wrap gap-1">
+			@sidebarAvatars(people)
+		</ul>
+	}
+}
+
+// SidebarPeopleOf links to the whole list instead of unfolding, for a list too long to send with the page.
+templ SidebarPeopleOf(people []SidebarPersonItem, total int, allURL string) {
+	if len(people) == 1 && total == 1 {
+		@sidebarNamedPerson(people[0])
+	} else {
+		<ul class="flex flex-wrap gap-1">
+			@sidebarAvatars(people[:min(sidebarPeopleShown, len(people))])
+			if total > sidebarPeopleShown {
+				<li>
+					<a href={ templ.SafeURL(allURL) } aria-label={ "View all " + strconv.Itoa(total) + " people" } class="inline-flex h-6 items-center rounded-full border border-border bg-muted px-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">+{ strconv.Itoa(total - sidebarPeopleShown) }</a>
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ sidebarAvatars(people []SidebarPersonItem) {
+	for _, p := range people {
+		<li>
+			if p.Href == "" {
+				<span title={ p.Tooltip } class="grid">
+					@Avatar(p.Name, AvatarSizeSM, p.Tooltip)
+				</span>
+			} else {
+				<a href={ templ.SafeURL(p.Href) } title={ p.Tooltip } aria-label={ p.Tooltip } class="grid rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+					@Avatar(p.Name, AvatarSizeSM, "")
+				</a>
+			}
+		</li>
+	}
+}
+
+templ SidebarPerson(name string) {
+	@sidebarNamedPerson(SidebarAccount(name))
+}
+
+templ sidebarNamedPerson(p SidebarPersonItem) {
+	if p.Href == "" {
+		<span title={ p.Tooltip } class="flex min-w-0 items-center gap-2 text-[13px]">
+			@Avatar(p.Name, AvatarSizeSM, "")
+			<span class="truncate">{ p.Name }</span>
 		</span>
 	} else {
-		<a href={ templ.SafeURL("/" + name) } class="flex min-w-0 max-w-fit items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-			@Avatar(name, AvatarSizeSM, "")
-			<span class="truncate">{ name }</span>
+		<a href={ templ.SafeURL(p.Href) } title={ p.Tooltip } class="flex min-w-0 max-w-fit items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			@Avatar(p.Name, AvatarSizeSM, "")
+			<span class="truncate">{ p.Name }</span>
 		</a>
 	}
 }

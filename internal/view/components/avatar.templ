@@ -211,18 +211,6 @@ templ AccountChip(name string) {
 	}
 }
 
-templ AccountAvatar(name string) {
-	if name == ghostUsername {
-		<span title={ name } class="grid">
-			@Avatar(name, AvatarSizeSM, name)
-		</span>
-	} else {
-		<a href={ templ.SafeURL("/" + name) } title={ name } aria-label={ name } class="grid rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-			@Avatar(name, AvatarSizeSM, "")
-		</a>
-	}
-}
-
 // ghostUsername is the user deleted accounts' content passes to. It has no profile, and the name is reserved.
 // Where an account already had that name the ghost is ghost<n>, which this misses.
 const ghostUsername = "ghost"

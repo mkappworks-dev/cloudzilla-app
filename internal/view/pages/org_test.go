@@ -129,10 +129,10 @@ func TestOrg_ViewAllPeopleLinksToPeopleTab(t *testing.T) {
 	if strings.Contains(out, "/orgs/acme/people") {
 		t.Error("people sidebar still links to the nonexistent /orgs/acme/people")
 	}
-	if !strings.Contains(out, "user05") || strings.Contains(out, "user06") {
-		t.Error("overview sidebar should list the first 5 people")
+	if !strings.Contains(out, "user06") || strings.Contains(out, "user07") {
+		t.Error("overview sidebar should list the first 6 people")
 	}
-	if strings.Contains(renderOrg(t, orgWithMembers(5)), "View all") {
+	if strings.Contains(renderOrg(t, orgWithMembers(6)), "View all") {
 		t.Error("View all shows when every member is already listed")
 	}
 }

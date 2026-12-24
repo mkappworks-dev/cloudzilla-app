@@ -60,8 +60,12 @@ Initials repeat and touch has no hover, so people are never told apart by initia
 a pull request's reviewers, a discussion's participants and a card's assignees: one person as avatar and handle, more as
 initials that open a list of names. A row's column heading says who they are and board cards have no room to, so the
 stack names the role to screen readers only. The list opens in the flow, because rows and board columns clip a popover.
-`components.AccountChip` is the avatar and handle on its own, for participants in a sidebar, an organization's people
-and a profile's organizations. The ghost has no profile, so its chip is not a link.
+`components.AccountChip` is the avatar and handle on its own. The ghost has no profile, so its chip is not a link.
+
+A sidebar has the room and the context a row lacks, so its participants, contributors and an organization's people are
+avatars alone in one row (`components.SidebarPeople`): six, then "+N", each with a tooltip and an accessible name. One
+person alone keeps the name, and so do assignees, who wrap in a row, and reviewers, who take a line each for their
+status.
 
 A control can't sit inside a link, so a row with a stack stretches its title's link over the row
 (`after:absolute after:inset-0`). The stack sits above it, and so does text whose tooltip matters (`relative z-10`), as
