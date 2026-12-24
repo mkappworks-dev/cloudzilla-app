@@ -47,9 +47,6 @@ func (h *Hub) Close() {
 	h.closeOnce.Do(func() { close(h.closed) })
 }
 
-// The hello event carries the current version: the client reloads when it differs from the one its page was loaded with,
-// so a restart, or an edit made while the page had no stream, refreshes it exactly once and never before the new server
-// is listening.
 func (h *Hub) Events(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -172,8 +169,6 @@ func (h *Hub) Watch(stop <-chan struct{}, dir string) error {
 	}
 }
 
-// The version is read under the lock that adds the subscriber, so each edit arrives either in hello or as a reload event,
-// never as both.
 func (h *Hub) subscribe() (chan struct{}, string) {
 	ch := make(chan struct{}, 1)
 	h.mu.Lock()
@@ -201,11 +196,6 @@ func (h *Hub) Script(w http.ResponseWriter, _ *http.Request) {
 	_, _ = fmt.Fprintf(w, clientJS, version)
 }
 
-// The version is stamped into the script, not kept in sessionStorage: a tab opened in the background needs a baseline
-// before its first stream, and a page restored from the back/forward cache needs its own, not the tab's latest.
-//
-// Only a visible page holds a stream. Over HTTP/1.1 a browser allows six connections per origin across all its tabs, so
-// one stream per open tab leaves the seventh unable to load.
 const clientJS = `(function () {
 	var loaded = %q;
 	var source = null;
