@@ -1654,7 +1654,7 @@ func kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column
 				return templ_7745c5c3_Err
 			}
 			if len(card.Assignees) > 0 {
-				templ_7745c5c3_Err = components.AvatarStack(cardAssigneeNames(card), "Assignee", "Assignees", false).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.AvatarStack(cardAssigneeNames(card), "Assignee", "Assignees").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

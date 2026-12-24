@@ -66,29 +66,29 @@ func TestInitials_Rule(t *testing.T) {
 }
 
 func TestAvatarStack_OneNameOrAListThatOpens(t *testing.T) {
-	stack := func(showNoun bool, names ...string) string {
-		return renderString(t, context.Background(), AvatarStack(names, "Reviewer", "Reviewers", showNoun))
+	stack := func(names ...string) string {
+		return renderString(t, context.Background(), AvatarStack(names, "Reviewer", "Reviewers"))
 	}
-	four := stack(true, "alice", "bob", "carol", "dave")
-	for _, want := range []string{"<details", ">+2<", `>Reviewers<span class="sr-only">: alice, bob, carol, dave</span>`} {
+	four := stack("alice", "bob", "carol", "dave")
+	for _, want := range []string{"<details", ">+2<", `<span class="sr-only">Reviewers: alice, bob, carol, dave</span>`} {
 		if !strings.Contains(four, want) {
 			t.Errorf("want %q in %s", want, four)
 		}
 	}
-	two := stack(false, "ada", "alan")
+	two := stack("ada", "alan")
 	for _, name := range []string{"ada", "alan"} {
 		if !strings.Contains(two, `<span class="truncate">`+name+"</span>") || !strings.Contains(two, `href="/`+name+`"`) {
 			t.Errorf("the list should name and link %s: %s", name, two)
 		}
 	}
-	if strings.Contains(two, ">+") || !strings.Contains(two, `<span class="sr-only">Reviewers<span`) {
-		t.Errorf("two people need no chip, and the word is off: %s", two)
+	if strings.Contains(two, ">+") {
+		t.Errorf("two people need no chip: %s", two)
 	}
-	one := stack(true, "alice")
+	one := stack("alice")
 	if strings.Contains(one, "<details") || !strings.Contains(one, ">Reviewer</span>") || !strings.Contains(one, `<span class="truncate">alice</span>`) {
 		t.Errorf("one person shows the role and the handle, with nothing to open: %s", one)
 	}
-	if out := stack(true); out != "" {
+	if out := stack(); out != "" {
 		t.Errorf("empty stack should render nothing: %s", out)
 	}
 }
@@ -105,8 +105,8 @@ func TestPullTableRow_ReviewersAreNotInsideTheRowsLink(t *testing.T) {
 }
 
 func TestAvatarStack_GhostIsListedOnceWithoutALink(t *testing.T) {
-	out := renderString(t, context.Background(), AvatarStack([]string{"ghost", "ada", "ghost"}, "Reviewer", "Reviewers", true))
-	if !strings.Contains(out, `Reviewers<span class="sr-only">: ghost, ada</span>`) || strings.Contains(out, `href="/ghost"`) {
+	out := renderString(t, context.Background(), AvatarStack([]string{"ghost", "ada", "ghost"}, "Reviewer", "Reviewers"))
+	if !strings.Contains(out, `Reviewers: ghost, ada</span>`) || strings.Contains(out, `href="/ghost"`) {
 		t.Errorf("deleted reviewers share the ghost, which has no profile: %s", out)
 	}
 }

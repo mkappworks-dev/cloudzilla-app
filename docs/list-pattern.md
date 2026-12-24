@@ -58,11 +58,10 @@ a tooltip naming its shortcut, and is disabled with a reason when it cannot appl
 
 Initials repeat and touch has no hover, so people are never told apart by initials alone. `components.AvatarStack` draws
 a pull request's reviewers, a discussion's participants and a card's assignees: one person as avatar and handle, more as
-initials that open a list of names. Discussion rows pass `showNoun`, which writes "Participants" beside them; pull
-request rows have a column heading and board cards no room, so both leave the role to screen readers. The list opens in
-the flow, because rows and board columns clip a popover. `components.AccountChip` is the avatar and handle on its own,
-for participants in a sidebar, an organization's people and a profile's organizations. The ghost has no profile, so its
-chip is not a link.
+initials that open a list of names. A row's column heading says who they are and board cards have no room to, so the
+stack names the role to screen readers only. The list opens in the flow, because rows and board columns clip a popover.
+`components.AccountChip` is the avatar and handle on its own, for participants in a sidebar, an organization's people
+and a profile's organizations. The ghost has no profile, so its chip is not a link.
 
 A control can't sit inside a link, so a row with a stack stretches its title's link over the row
 (`after:absolute after:inset-0`). The stack sits above it, and so does text whose tooltip matters (`relative z-10`), as
@@ -95,6 +94,12 @@ narrow that tab.
 page already loads, matched by `MilestoneID`, with its due date on open issues only, amber when it is near. A closed row
 in a repository says Completed or Not planned under the title. Search keeps the stacked `IssueListRow`.
 
+## Milestones and projects
+
+`planningRow` draws both, with one progress cell (`planningProgress`): the bar, and its counts below. A milestone or
+board with nothing in it says so instead. Their card isn't `overflow-hidden`, because the last row's menu opens past its
+edge.
+
 ## Select many
 
 A checkbox per row swaps the list header for a selection bar that carries the same actions.
@@ -124,3 +129,6 @@ A checkbox per row swaps the list header for a selection bar that carries the sa
 reply count), and drops every other qualifier. The category pills and state tabs are links built with `With` and
 `Without`, so they keep the rest of `q`; the menus are Author, Label and Sort (`discussionFilterData`). The old
 `?state=` and `?category=<id>` addresses redirect to their `?q=`. Tab and pill counts ignore the filter.
+
+`discussionRow` lays each one out in the same columns as the other lists: category, participants, status, replies and
+the day it was opened. Status is Answered, Locked, or both.

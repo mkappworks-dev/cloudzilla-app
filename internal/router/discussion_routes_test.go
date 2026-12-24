@@ -298,6 +298,8 @@ func TestDiscussions_ListPage(t *testing.T) {
 	}
 	if body := list("?q=is:answered", e.owner.token); !strings.Contains(body, "an answered topic") || strings.Contains(body, "an open topic") {
 		t.Error("answered tab lists the wrong discussions")
+	} else if row := listRow(t, body, "an answered topic"); !strings.Contains(row, "Answered") || strings.Contains(row, "Locked") || !strings.Contains(row, `1 <span class="sr-only">reply</span>`) {
+		t.Errorf("an answered row shows its status and replies: %s", row)
 	}
 	if body := list("?q=is:closed", ""); !strings.Contains(body, "a closed topic") || strings.Contains(body, "an open topic") {
 		t.Error("closed tab lists the wrong discussions")

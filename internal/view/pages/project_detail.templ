@@ -506,7 +506,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					}
 				</div>
 				if len(card.Assignees) > 0 {
-					@components.AvatarStack(cardAssigneeNames(card), "Assignee", "Assignees", false)
+					@components.AvatarStack(cardAssigneeNames(card), "Assignee", "Assignees")
 				}
 			</div>
 		}

@@ -81,6 +81,14 @@ templ Discussions(data view.DiscussionsData) {
 			} else {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="disc-list">
 					<h2 id="disc-list" class="sr-only">Discussion threads</h2>
+					@components.ColumnHead(discussionColumns, nil) {
+						<span>Discussion</span>
+						<span>Category</span>
+						<span>Participants</span>
+						<span>Status</span>
+						@components.CommentIcon("ml-auto")
+						<span class="text-right">Opened</span>
+					}
 					<ol class="divide-y divide-border">
 						for _, d := range data.Discussions {
 							@discussionRow(data, d)
@@ -93,76 +101,64 @@ templ Discussions(data view.DiscussionsData) {
 	}
 }
 
+const discussionColumns = "lg:grid lg:grid-cols-[minmax(0,1fr)_130px_90px_100px_50px_100px] lg:items-center lg:gap-x-4"
+
 templ discussionRow(data view.DiscussionsData, d model.Discussion) {
-	{{ parts := data.Participants[d.ID] }}
 	{{ threadURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(d.Number)) }}
-	{{ replyCount := data.ReplyCounts[d.ID] }}
-	{{ labels := data.Labels[d.ID] }}
-	{{ category := discussionCategoryByID(data.Categories, d.CategoryID) }}
-	<li>
-		<div
-			class="group relative px-4 py-3 hover:bg-accent"
-		>
-			<div class="flex items-start gap-3 mb-1.5">
-				if d.IsAnswered {
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true" focusable="false">
-						<path d="M9 12l2 2 4-4"></path>
-						<circle cx="12" cy="12" r="10"></circle>
-					</svg>
-				} else {
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false">
-						<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
-					</svg>
-				}
-				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-					<a href={ threadURL } class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">@components.Highlight(d.Title, data.Query)</a>
-					if d.IsLocked {
-						@components.Badge(components.BadgeNeutral) {
-							Locked
-						}
-					}
-				</div>
-			</div>
-			<div class="pl-[28px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 has-[details[open]]:items-baseline">
-				<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">
-					<span class="font-mono">#{ strconv.Itoa(d.Number) }</span>
-					<span aria-hidden="true">·</span>
-					@components.Avatar(d.AuthorName, components.AvatarSizeXS, "")
-					<span>{ d.AuthorName }</span>
-					<span aria-hidden="true">·</span>
-					// Above the title's link so its tooltip shows the exact time, and a link itself so a click still opens the row.
-					<a href={ threadURL } tabindex="-1" class="relative z-10">
-						if d.IsAnswered {
-							answered{ " " }
-						}
-						<time datetime={ timefmt.ISO(d.CreatedAt) }>{ timefmt.Relative(d.CreatedAt) }</time>
-					</a>
-					if category != nil {
-						<span aria-hidden="true">·</span>
-						<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">{ category.Name }</span>
-					}
-					for _, lbl := range labels {
+	{{ participants := data.Participants[d.ID] }}
+	@components.ColumnRow(discussionColumns, 0, "", components.BulkRowState{}) {
+		<div class="flex min-w-0 items-start gap-3">
+			if d.IsAnswered {
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-success" aria-hidden="true" focusable="false">
+					<path d="M9 12l2 2 4-4"></path>
+					<circle cx="12" cy="12" r="10"></circle>
+				</svg>
+			} else {
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false">
+					<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+				</svg>
+			}
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ threadURL } class={ components.RowTitleLink }>@components.Highlight(d.Title, data.Query)</a>
+					for _, lbl := range data.Labels[d.ID] {
 						@components.LabelChip(lbl.Name, lbl.Color)
 					}
 				</div>
-				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] min-w-0 has-[details[open]]:items-baseline">
-					@components.AvatarStack(parts, "Participant", "Participants", true)
-					if d.IsAnswered {
-						<span class="inline-flex items-center gap-1 text-xs text-success font-medium" title="Answered">
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
-							Answered
-						</span>
-					}
-					<span class="text-muted-foreground inline-flex items-center gap-1" title={ components.Count(replyCount, "reply", "replies") }>
-						<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-							<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
-						</svg>
-						{ strconv.Itoa(replyCount) }
-					</span>
+				<div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+					@components.RowNumberAndAuthor(d.Number, d.AuthorName)
 				</div>
 			</div>
 		</div>
-	</li>
+		@components.RowFacts() {
+			<span class="empty:max-lg:hidden min-w-0 truncate text-[12px] text-muted-foreground">
+				if category := discussionCategoryByID(data.Categories, d.CategoryID); category != nil {
+					<span class="sr-only">Category </span>
+					{ category.Name }
+				}
+			</span>
+			<span class="empty:max-lg:hidden min-w-0">
+				if len(participants) > 0 {
+					@components.AvatarStack(participants, "Participant", "Participants")
+				}
+			</span>
+			<span class="empty:max-lg:hidden flex flex-wrap gap-1">
+				if d.IsAnswered {
+					@components.Badge(components.BadgeSuccess) {
+						Answered
+					}
+				}
+				if d.IsLocked {
+					@components.Badge(components.BadgeNeutral) {
+						Locked
+					}
+				}
+			</span>
+			@components.RowCount(data.ReplyCounts[d.ID], "reply", "replies")
+			// Above the title's link so its tooltip shows the exact time, and a link itself so a click still opens the row.
+			<a href={ threadURL } tabindex="-1" class="relative z-10 text-[12px] text-muted-foreground lg:text-right"><span class="sr-only">Opened </span><time datetime={ timefmt.ISO(d.CreatedAt) }>{ timefmt.Relative(d.CreatedAt) }</time></a>
+		}
+	}
 }
 
 templ discussionsEmpty(data view.DiscussionsData) {

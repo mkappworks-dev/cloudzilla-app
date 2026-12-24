@@ -1532,7 +1532,7 @@ func PullTableRow(d PullTableRowData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if len(d.Reviewers) > 0 {
-					templ_7745c5c3_Err = AvatarStack(d.Reviewers, "Reviewer", "Reviewers", false).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = AvatarStack(d.Reviewers, "Reviewer", "Reviewers").Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

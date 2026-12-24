@@ -285,7 +285,7 @@ templ PullTableRow(d PullTableRowData) {
 			</span>
 			<span class="empty:max-lg:hidden min-w-0">
 				if len(d.Reviewers) > 0 {
-					@AvatarStack(d.Reviewers, "Reviewer", "Reviewers", false)
+					@AvatarStack(d.Reviewers, "Reviewer", "Reviewers")
 				}
 			</span>
 			@RowCount(d.CommentCount, "comment", "comments")
