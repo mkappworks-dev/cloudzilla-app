@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.10.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### Features
+
+* **lists:** line repository lists up in columns ([#476](https://github.com/mkappworks-dev/cloudzilla-app/issues/476)) ([9270faa](https://github.com/mkappworks-dev/cloudzilla-app/commit/9270faa2c1ce6234e1edb1b0318663dac1ea630a))
+* **orgs:** keep every organization and profile tab under one header ([#473](https://github.com/mkappworks-dev/cloudzilla-app/issues/473)) ([7d84c75](https://github.com/mkappworks-dev/cloudzilla-app/commit/7d84c75ed8345c244c78e55cc105ebe91aafff25))
+* **overview:** show what needs action on Overview and the account tabs ([#475](https://github.com/mkappworks-dev/cloudzilla-app/issues/475)) ([ff4125e](https://github.com/mkappworks-dev/cloudzilla-app/commit/ff4125ee4f79992c09e5f14c58129776648625c1))
+* **pulls:** choose which changes show, review from any tab ([#471](https://github.com/mkappworks-dev/cloudzilla-app/issues/471)) ([7439764](https://github.com/mkappworks-dev/cloudzilla-app/commit/7439764808e4f7c2bf6f9c01de4ef5c849ec9cdb))
+* **pulls:** comment and review boxes under their buttons, in-place Stack switching ([#465](https://github.com/mkappworks-dev/cloudzilla-app/issues/465)) ([6ccc4b6](https://github.com/mkappworks-dev/cloudzilla-app/commit/6ccc4b6f743bea004254a608a7892143fc86aa46))
+* **pulls:** file panel, new-comment and changed-file marks, and foldable conversations ([#466](https://github.com/mkappworks-dev/cloudzilla-app/issues/466)) ([d8579ee](https://github.com/mkappworks-dev/cloudzilla-app/commit/d8579eed6eef46a9e896119fe915d2fcc5c8804d))
+* **pulls:** merge box links blockers to their fix and says what is next ([#470](https://github.com/mkappworks-dev/cloudzilla-app/issues/470)) ([9178b1a](https://github.com/mkappworks-dev/cloudzilla-app/commit/9178b1a9a362c339915418889242c6ed07892df8))
+* **pulls:** one status line, grouped conversations and a sidebar of what needs a look ([#464](https://github.com/mkappworks-dev/cloudzilla-app/issues/464)) ([47a13ff](https://github.com/mkappworks-dev/cloudzilla-app/commit/47a13fffe774327545f9467660e218210ef0b618))
+* **pulls:** Overview and Conversation tabs, multi-line comments ([#460](https://github.com/mkappworks-dev/cloudzilla-app/issues/460)) ([64e6020](https://github.com/mkappworks-dev/cloudzilla-app/commit/64e6020c28d146807e81beb937e33a0a9273f3f1))
+* **pulls:** reply to and resolve every pull request comment ([#462](https://github.com/mkappworks-dev/cloudzilla-app/issues/462)) ([f862be8](https://github.com/mkappworks-dev/cloudzilla-app/commit/f862be8a781f836236639586e0fe05b58cf6be49))
+* **pulls:** resolve restack conflicts in the browser ([#458](https://github.com/mkappworks-dev/cloudzilla-app/issues/458)) ([2178939](https://github.com/mkappworks-dev/cloudzilla-app/commit/217893945d75ba3e34f19d3eee2d14bc7af84783))
+* **pulls:** stacked pull requests, server restack and cz stack ([#455](https://github.com/mkappworks-dev/cloudzilla-app/issues/455)) ([84b7fc2](https://github.com/mkappworks-dev/cloudzilla-app/commit/84b7fc2babbfd040515fe10bcd67595a6130daa2))
+* **refs:** separate Branches and Tags tabs, with tags paged at 20 ([#468](https://github.com/mkappworks-dev/cloudzilla-app/issues/468)) ([00f51a5](https://github.com/mkappworks-dev/cloudzilla-app/commit/00f51a506ab2ef7d296f53f9862c87e34b751060))
+* **ui:** box every sidebar and start the Code page at the files ([#477](https://github.com/mkappworks-dev/cloudzilla-app/issues/477)) ([c3338d9](https://github.com/mkappworks-dev/cloudzilla-app/commit/c3338d9df6e8b48d3ffb46c1c1e8d3652a0a9b83))
+* **ui:** one gray hover fill for list rows, account Settings tab at the right ([#467](https://github.com/mkappworks-dev/cloudzilla-app/issues/467)) ([75c255d](https://github.com/mkappworks-dev/cloudzilla-app/commit/75c255dd81636ab6c5ce4aca2afdfb8e41c05ef3))
+* **ui:** send Personal to Overview and list the viewed owner ([#469](https://github.com/mkappworks-dev/cloudzilla-app/issues/469)) ([ca04732](https://github.com/mkappworks-dev/cloudzilla-app/commit/ca0473291f701bbfe3230cc492652948fc35df7a))
+* **ui:** white cards, one meaning per button and badge, phone repository menu ([#461](https://github.com/mkappworks-dev/cloudzilla-app/issues/461)) ([730422b](https://github.com/mkappworks-dev/cloudzilla-app/commit/730422b5eacbdcbd80c96745a759fcdb48d8bae5))
+
+
+### Bug Fixes
+
+* **devreload:** hold a reload stream only while the tab is visible ([#478](https://github.com/mkappworks-dev/cloudzilla-app/issues/478)) ([723ccfb](https://github.com/mkappworks-dev/cloudzilla-app/commit/723ccfb396ee6061306e2ba8023a97f59e8cdc9b))
+* **mocks:** match the package tags table and shorten the CI job name ([#459](https://github.com/mkappworks-dev/cloudzilla-app/issues/459)) ([fba9773](https://github.com/mkappworks-dev/cloudzilla-app/commit/fba9773b6f9714747bea5f9be628f73e4582a9e3))
+* **quota:** stop storage quota tests racing the background size measurement ([#472](https://github.com/mkappworks-dev/cloudzilla-app/issues/472)) ([badcc8b](https://github.com/mkappworks-dev/cloudzilla-app/commit/badcc8b797fe0436819e1475f037c4445a684ade))
+* **seed:** keep random branch names clear of the showcase's ([#474](https://github.com/mkappworks-dev/cloudzilla-app/issues/474)) ([b7b395e](https://github.com/mkappworks-dev/cloudzilla-app/commit/b7b395e9190a29731837195adee5617be60bc44d))
+* **ui:** drop the left border on the selected file in the file tree ([#457](https://github.com/mkappworks-dev/cloudzilla-app/issues/457)) ([fb6edd7](https://github.com/mkappworks-dev/cloudzilla-app/commit/fb6edd715941e0d9c6afc91fe8abd06742b5c0df))
+
 ## [0.9.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.8.0...v0.9.0) (2026-12-22)
 
 
