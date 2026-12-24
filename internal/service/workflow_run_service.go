@@ -21,6 +21,7 @@ var (
 	ErrRunNotRerunnable   = errors.New("workflow file of this run cannot be parsed")
 	ErrWorkflowNotFound   = errors.New("workflow not found at this ref")
 	ErrWorkflowNoDispatch = errors.New("workflow does not have a workflow_dispatch trigger")
+	ErrDispatchRef        = errors.New("you can only dispatch a branch or a tag, by its short name")
 	ErrWorkflowForbidden  = errors.New("forbidden: writing to this repository is required")
 	ErrStepNotFound       = errors.New("step not found")
 )

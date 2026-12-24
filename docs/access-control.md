@@ -525,8 +525,8 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 - **Refused in handlers and services**: approving or requesting changes (a comment review is allowed), turning on
   auto-merge, and any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`. An existing
   branch or tag is compared with its old tip, and a new one with the Job's own commit.
-- It creates a tag or a release's tag under the same rule, and dispatches a branch or a tag only: a commit or
-  `refs/pull/<n>/head` may hold a fork's code, which a dispatched Run would hand the repository's secrets.
+- It creates a tag or a release's tag under the same rule. Like everyone else, it dispatches
+  [a branch or a tag only](#repository-roles).
 - **Rate limits** count per Job.
 
 | Permission      | `read`                                                                        | `write` adds                                                                     |
@@ -603,7 +603,9 @@ them (see [Organizations](./organizations.md#repository-grants)).
 visitors get the missing-repository `404`. See [secret-scanning](./secret-scanning.md#who-sees-what).
 
 **CI** ([ci](./ci.md)): reading Runs, logs and artifacts needs read (a private repository answers a non-reader with the
-missing-repository `404`); dispatching, cancelling, re-running and approving a fork Run need write.
+missing-repository `404`); dispatching, cancelling, re-running and approving a fork Run need write. Everyone, a Workflow
+token included, dispatches a branch or a tag only: a commit or `refs/pull/<n>/head` may hold a fork's code, which a
+dispatched Run would hand the repository's secrets without an approval.
 
 **Manage** includes: adding, changing and removing `reader` and `writer` collaborators, branch protection, deploy keys,
 topics, wiki deletion, webhook CRUD, repo settings page access, CI secrets, repository runners and the CI/CD toggle.

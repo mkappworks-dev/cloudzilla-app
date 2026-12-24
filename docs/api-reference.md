@@ -983,6 +983,10 @@ plus `jobs: [{id, name, context, status, message, started_at, finished_at}]` whe
 one, CI off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow
 without `workflow_dispatch`).
 
+`ref` is the short name of a branch or a tag (`main`, `v1.2.0`). A commit SHA or a full name such as `refs/heads/main`
+or `refs/pull/7/head` starts no Run and answers
+`422 {"error":"you can only dispatch a branch or a tag, by its short name"}`.
+
 `inputs` is optional and maps each [declared input](./ci.md#inputs) to a string, a boolean or a number; one left out or
 `null` takes its default. Values the Workflow refuses start no Run and answer `422` with a message per input:
 `{"error": "version is required; count must be a number", "inputs": {"version": "version is required", "count": "count must be a number"}}`.

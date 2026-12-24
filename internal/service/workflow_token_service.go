@@ -20,7 +20,6 @@ import (
 
 var (
 	ErrWorkflowFilePush = errors.New("a workflow token can't add, change or remove files under " + WorkflowDir)
-	ErrTokenDispatchRef = errors.New("a workflow token can only dispatch a branch or a tag")
 	ErrTokenMerge       = errors.New("a workflow token can't merge a change to files under " + WorkflowDir)
 	ErrTokenAutoMerge   = errors.New("a workflow token can't turn on auto-merge")
 	ErrBotVerdict       = errors.New("a workflow token can comment on a pull request, but not approve it or request changes")
@@ -195,18 +194,4 @@ func CheckWorkflowFileEdit(ctx context.Context, userID int64, path string) error
 		return ErrWorkflowFilePush
 	}
 	return nil
-}
-
-func (s *WorkflowRunService) CheckDispatchRef(ctx context.Context, repo *model.Repository, userID int64, ref string) error {
-	if jobgrant.For(ctx, userID) == nil {
-		return nil
-	}
-	if !strings.HasPrefix(ref, "refs/") && !plumbing.IsHash(ref) {
-		for _, name := range []plumbing.ReferenceName{plumbing.NewBranchReferenceName(ref), plumbing.NewTagReferenceName(ref)} {
-			if s.code.RefHash(ctx, repo.OwnerName, repo.Name, name) != "" {
-				return nil
-			}
-		}
-	}
-	return ErrTokenDispatchRef
 }
