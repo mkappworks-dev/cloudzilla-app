@@ -101,7 +101,7 @@ func TestRepoBar_InsightsPagesSelectInsights(t *testing.T) {
 	}
 }
 
-func TestRepoHome_ShowsDescriptionAndVisibilityOnce(t *testing.T) {
+func TestRepoHome_ShowsDescriptionInAboutAndVisibilityOnce(t *testing.T) {
 	e := newTransferEnv(t)
 	me := e.account(t)
 	const desc = "A description written only once"
@@ -115,11 +115,11 @@ func TestRepoHome_ShowsDescriptionAndVisibilityOnce(t *testing.T) {
 	}
 	body := rr.Body.String()
 	about, _, _ := strings.Cut(body[strings.Index(body, `aria-label="About this repository"`):], "</section>")
-	if strings.Contains(about, desc) {
-		t.Error("About repeats the description")
+	if strings.Count(about, desc) != 1 {
+		t.Error("About should show the description once")
 	}
-	if !strings.Contains(body, `<p class="text-[13px] text-muted-foreground">`+desc+"</p>") {
-		t.Error("description missing under the title")
+	if !strings.Contains(body, `<p class="lg:hidden text-[13px] text-muted-foreground">`+desc+"</p>") {
+		t.Error("description missing above the summary strip below lg")
 	}
 	if n := len(regexp.MustCompile(`>\s*Public\s*<`).FindAllString(body, -1)); n != 1 {
 		t.Errorf("Public badge appears %d times, want 1", n)
