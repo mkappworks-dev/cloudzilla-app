@@ -81,19 +81,19 @@ templ MilestoneNew(data view.MilestoneNewData) {
 					</section>
 				</div>
 
-				<aside class="space-y-6" aria-label="Milestone tips">
-					<section aria-labelledby="about-h">
-						<h2 id="about-h" class="text-[12px] font-medium text-muted-foreground mb-2">About milestones</h2>
-						<p class="text-[13px] text-muted-foreground">A milestone groups issues and pull requests toward a shared goal — a release or a sprint — and tracks how many are closed.</p>
-					</section>
-					<section aria-labelledby="tips-h" class="border-t border-border pt-5">
-						<h2 id="tips-h" class="text-[12px] font-medium text-muted-foreground mb-2">Good to know</h2>
-						<ul class="space-y-2.5 text-[13px] text-muted-foreground">
-							<li class="flex gap-2"><span aria-hidden="true">·</span><span>Leave the due date blank for an open-ended milestone.</span></li>
-							<li class="flex gap-2"><span aria-hidden="true">·</span><span>Assign this milestone from any issue or pull request once it exists.</span></li>
-							<li class="flex gap-2"><span aria-hidden="true">·</span><span>Closed milestones stay searchable from issue filters.</span></li>
-						</ul>
-					</section>
+				<aside aria-label="Milestone tips">
+					<div class={ components.SidebarGroupedCardClass }>
+						@components.SidebarSection("about-h", "About milestones") {
+							<p class="text-[13px] text-muted-foreground">A milestone groups issues and pull requests toward a shared goal — a release or a sprint — and tracks how many are closed.</p>
+						}
+						@components.SidebarSection("tips-h", "Good to know") {
+							<ul class="space-y-2.5 text-[13px] text-muted-foreground">
+								<li class="flex gap-2"><span aria-hidden="true">·</span><span>Leave the due date blank for an open-ended milestone.</span></li>
+								<li class="flex gap-2"><span aria-hidden="true">·</span><span>Assign this milestone from any issue or pull request once it exists.</span></li>
+								<li class="flex gap-2"><span aria-hidden="true">·</span><span>Closed milestones stay searchable from issue filters.</span></li>
+							</ul>
+						}
+					</div>
 				</aside>
 			</div>
 		</div>

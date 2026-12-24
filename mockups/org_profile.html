@@ -384,11 +384,11 @@
                 </div>
               </details>
             </nav>
-            <nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 text-[13px] whitespace-nowrap">
+            <nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 p-1.5 rounded-md border border-border bg-card text-[13px] whitespace-nowrap">
               <a href="#edit" data-label="Team details" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Team details</a>
               <a href="#members" data-label="Members" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Members</a>
               <a href="#repositories" data-label="Repositories" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repositories</a>
-              <p class="font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p>
+              <p class="-mx-1.5 mt-1 border-t border-border px-4 pt-2 pb-1 text-[12px] font-medium text-destructive">Danger zone</p>
               <a href="#delete" data-label="Delete team" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete team</a>
             </nav>
           </aside>
@@ -653,14 +653,15 @@
         <div class="flex items-center justify-between mb-1.5">
           <h2 id="people-heading" class="text-[12px] leading-6 font-medium text-foreground">People <span class="ml-1 font-mono font-normal text-muted-foreground">47</span></h2>
         </div>
-        <ul id="org-people" class="flex flex-col gap-1.5">
-            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span><a href="profile.html" class="hover:underline truncate">mkappworks</a></li>
-            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span><a href="profile.html" class="hover:underline truncate">daisy</a></li>
-            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">R</span><a href="profile.html" class="hover:underline truncate">rchen</a></li>
-            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">T</span><a href="profile.html" class="hover:underline truncate">tomas</a></li>
-            <li class="flex items-center gap-2 text-[13px]"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">P</span><a href="profile.html" class="hover:underline truncate">priya</a></li>
+        <ul id="org-people" class="flex flex-wrap gap-1">
+                <li><a href="profile.html" title="mkappworks" aria-label="mkappworks" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">M</a></li>
+                <li><a href="profile.html" title="daisy" aria-label="daisy" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">D</a></li>
+                <li><a href="profile.html" title="rchen" aria-label="rchen" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">R</a></li>
+                <li><a href="profile.html" title="tomas" aria-label="tomas" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">T</a></li>
+                <li><a href="profile.html" title="priya" aria-label="priya" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">P</a></li>
+                <li><a href="profile.html" title="yumi" aria-label="yumi" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Y</a></li>
+                <li><a href="org_profile.html?tab=people" aria-label="View all 47 people" class="inline-flex h-6 items-center rounded-full border border-border bg-muted px-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">+41</a></li>
         </ul>
-        <a href="org_profile.html?tab=people" class="mt-1.5 inline-block rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground">View all 47</a>
       </section>
 
       <section aria-labelledby="org-langs-heading" class="px-3 pt-2 pb-3">

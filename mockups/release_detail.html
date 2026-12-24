@@ -45,7 +45,7 @@
     </div>
   </section>
 
-  <div class="grid lg:grid-cols-[1fr_280px] gap-6 items-start">
+  <div class="grid lg:grid-cols-[1fr_280px] gap-8 items-start">
 
     <div class="space-y-6 min-w-0">
 
@@ -177,41 +177,41 @@ No migrations are required. The dependency graph is computed on first view and c
 
     </div>
 
-    <aside class="space-y-6" aria-label="Release metadata">
+    <aside class="grid grid-cols-1 content-start gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start" aria-label="Release metadata"><div class="divide-y divide-border rounded-md border border-border bg-card">
 
-      <section aria-labelledby="rel-tag-heading">
-        <h2 id="rel-tag-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Tag</h2>
+      <section aria-labelledby="rel-tag-heading" class="px-3 pt-2 pb-3">
+        <h2 id="rel-tag-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Tag</h2>
         <p><code class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">v0.2.0</code></p>
       </section>
 
-      <section aria-labelledby="rel-commit-heading" class="border-t border-border pt-5">
-        <h2 id="rel-commit-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Commit</h2>
+      <section aria-labelledby="rel-commit-heading" class="px-3 pt-2 pb-3">
+        <h2 id="rel-commit-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Commit</h2>
         <p>
           <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">420b44b</a>
         </p>
       </section>
 
-      <section aria-labelledby="rel-contributors-heading" class="border-t border-border pt-5">
-        <h2 id="rel-contributors-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Contributors</h2>
+      <section aria-labelledby="rel-contributors-heading" class="px-3 pt-2 pb-3">
+        <h2 id="rel-contributors-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Contributors</h2>
         <div class="flex items-center gap-1.5">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
+          <a href="profile.html" class="inline-flex max-w-full items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span><span class="truncate">malith</span></a>
         </div>
       </section>
 
-      <section aria-labelledby="rel-manage-heading" class="border-t border-border pt-5">
-        <h2 id="rel-manage-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
-        <div class="space-y-1.5">
+      </div>
+        <section aria-label="Manage" class="flex flex-col gap-3 p-3 rounded-md border border-border bg-card">
+        <div class="flex flex-col gap-1.5">
           <button type="button" id="rel-publish" data-open="rel-publish-dialog" hidden class="w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] [&[hidden]]:hidden">Publish release</button>
-          <button type="button" data-open="rel-demote-dialog" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-border text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+          <button type="button" data-open="rel-demote-dialog" class="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
             <span>Mark as pre-release</span>
           </button>
-          <button type="button" data-open="rel-delete-dialog" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
+          <button type="button" data-open="rel-delete-dialog" class="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-destructive/40 bg-card px-3 text-[13px] font-medium text-destructive hover:bg-destructive/10 hover:border-destructive">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
             <span>Delete release</span>
           </button>
         </div>
-        <p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
+        <p class="text-xs text-muted-foreground">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
       </section>
 
     </aside>

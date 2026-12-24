@@ -107,7 +107,7 @@ templ Releases(data view.ReleasesData) {
 			</section>
 
 			if len(data.Releases) > 0 {
-				<div class="grid grid-cols-1 lg:grid-cols-[200px_1fr] gap-8">
+				<div class="grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-8">
 					<nav aria-label="Release versions" class="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
 						<details class="group lg:hidden rounded-md border border-border bg-card px-3 py-2 text-[13px]">
 							<summary class="flex items-center justify-between gap-2 cursor-pointer font-medium list-none [&::-webkit-details-marker]:hidden">
@@ -116,9 +116,9 @@ templ Releases(data view.ReleasesData) {
 							</summary>
 							@releaseIndex(data.Releases, "mt-2")
 						</details>
-						<div class="hidden lg:block">
-							<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Versions</p>
-							@releaseIndex(data.Releases, "")
+						<div class={ "hidden lg:block", components.SidebarCardClass }>
+							<p class={ components.SidebarCardTitleClass }>Versions <span class={ components.SidebarCountClass }>{ strconv.Itoa(len(data.Releases)) }</span></p>
+							@releaseIndex(data.Releases, "p-1.5")
 						</div>
 					</nav>
 					<section class="space-y-4 min-w-0" aria-labelledby="rel-list">

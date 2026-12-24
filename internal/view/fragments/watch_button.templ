@@ -4,10 +4,11 @@ import (
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 templ WatchButton(data view.WatchButtonData) {
-	<div id="watch-button" class="flex border border-border bg-card rounded-md overflow-hidden">
+	<div id="watch-button" class={ components.RepoActionClass }>
 		if data.LoggedIn {
 			if data.Level != "" {
 				<button
@@ -16,10 +17,10 @@ templ WatchButton(data view.WatchButtonData) {
 					hx-swap="outerHTML"
 					type="button"
 					aria-pressed="true"
-					class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 bg-accent text-foreground hover:bg-accent/70"
+					class={ components.RepoActionButtonClass }
 				>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-					Watching
+					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+					Unwatch
 				</button>
 			} else {
 				<button
@@ -29,18 +30,18 @@ templ WatchButton(data view.WatchButtonData) {
 					hx-swap="outerHTML"
 					type="button"
 					aria-pressed="false"
-					class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"
+					class={ components.RepoActionButtonClass }
 				>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
 					Watch
 				</button>
 			}
 		} else {
-			<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
-				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+			<a href="/login" class={ components.RepoActionButtonClass }>
+				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
 				Watch
 			</a>
 		}
-		<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border text-muted-foreground">{ strconv.Itoa(data.Count) }</span>
+		<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 	</div>
 }

@@ -22,6 +22,15 @@ type RepoToolbarProps struct {
 	ZipRef          string
 }
 
+// The path starts at the repository name, so the owner crumb is dropped.
+func codePathCrumbs(parts []service.BreadcrumbPart) []components.PathCrumb {
+	var crumbs []components.PathCrumb
+	for _, p := range parts[min(1, len(parts)):] {
+		crumbs = append(crumbs, components.PathCrumb{Name: p.Name, URL: p.URL})
+	}
+	return crumbs
+}
+
 // Needs an enclosing Alpine scope that defines `q` and `files` (see FileFinderResults).
 templ RepoToolbar(p RepoToolbarProps) {
 	<div class="flex flex-wrap items-center gap-2">

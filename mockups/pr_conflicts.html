@@ -52,14 +52,14 @@
   </div>
 
   <div id="layout-a" data-when="layout=files" class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
-    <div class="min-w-0 lg:sticky lg:top-16 flex flex-col gap-5">
-      <section data-when="mode=restack" aria-labelledby="commits-title">
-        <h2 id="commits-title" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Commits</h2>
-        <ol id="commit-list" class="max-h-48 lg:max-h-72 overflow-y-auto text-[12.5px] flex flex-col gap-0.5"></ol>
+    <div class="min-w-0 lg:sticky lg:top-16 flex flex-col gap-4">
+      <section data-when="mode=restack" aria-labelledby="commits-title" class="rounded-md border border-border bg-card">
+        <h2 id="commits-title" class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">Commits</h2>
+        <ol id="commit-list" class="max-h-48 lg:max-h-72 overflow-y-auto p-1.5 text-[12.5px] flex flex-col gap-0.5"></ol>
       </section>
-      <nav id="file-nav" aria-label="Conflicting files">
-        <h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Conflicting files</h2>
-        <ul id="file-list" class="text-[12.5px] space-y-0.5"></ul>
+      <nav id="file-nav" aria-label="Conflicting files" class="rounded-md border border-border bg-card">
+        <h2 class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">Conflicting files</h2>
+        <ul id="file-list" class="p-1.5 text-[12.5px] space-y-0.5"></ul>
       </nav>
     </div>
     <div id="editor-a" class="min-w-0"></div>

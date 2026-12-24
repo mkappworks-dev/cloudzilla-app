@@ -71,18 +71,18 @@ templ ActionsRun(d view.ActionsRunData) {
 				<div role="alert" class="relative w-full rounded-md border p-4 border-destructive/40 bg-destructive/10 text-destructive text-sm">{ d.Flash }</div>
 			}
 			<div class="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
-				<aside class="order-last lg:order-first flex flex-col gap-6 min-w-0 lg:sticky lg:top-4" aria-label="Run">
-					<dl class="flex flex-col gap-3 text-[12.5px]">
-						<div>
-							<dt class="text-[12px] font-medium text-muted-foreground mb-1">Runner</dt>
+				<aside class="order-last lg:order-first min-w-0 lg:sticky lg:top-4" aria-label="Run">
+					<dl class={ components.SidebarGroupedCardClass, "text-[13px]" }>
+						<div class={ components.SidebarSectionClass }>
+							<dt class={ components.SidebarHeadingClass, "mb-1" }>Runner</dt>
 							<dd class="font-mono">{ d.Runner }</dd>
 						</div>
-						<div>
-							<dt class="text-[12px] font-medium text-muted-foreground mb-1">Attempt</dt>
+						<div class={ components.SidebarSectionClass }>
+							<dt class={ components.SidebarHeadingClass, "mb-1" }>Attempt</dt>
 							<dd>{ strconv.Itoa(d.Attempt) }</dd>
 						</div>
-						<div>
-							<dt class="text-[12px] font-medium text-muted-foreground mb-1">Reported as</dt>
+						<div class={ components.SidebarSectionClass }>
+							<dt class={ components.SidebarHeadingClass, "mb-1" }>Reported as</dt>
 							if d.Selected != nil && d.Selected.StatusContext != "" {
 								<dd>Commit status <span class="font-mono break-all">{ d.Selected.StatusContext }</span> on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
 							} else {

@@ -71,7 +71,7 @@ templ Home(data view.HomeData) {
 						}
 					</div>
 					if homeHasSidebar(data) {
-						<aside class="grid grid-cols-1 gap-6 min-w-0" aria-label="Sidebar">
+						<aside class="grid grid-cols-1 gap-4 min-w-0" aria-label="Sidebar">
 							if len(data.Recent) > 0 {
 								@homeSideBox("repos-heading", "Recent repositories", "/repos", "repositories") {
 									<ul>

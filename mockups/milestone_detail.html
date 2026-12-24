@@ -358,10 +358,11 @@ Exit criteria:
         </section>
       </div>
 
-      <aside class="space-y-6" aria-label="Milestone details">
-        <section aria-labelledby="ms-progress">
-          <h2 id="ms-progress" class="text-[12px] font-medium text-muted-foreground mb-2">Progress</h2>
-          <div class="mt-2">
+      <aside class="grid grid-cols-1 content-start gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start" aria-label="Milestone details">
+        <section aria-labelledby="ms-progress" class="rounded-md border border-border bg-card">
+          <h2 id="ms-progress" class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">Progress</h2>
+          <div class="p-3">
+          <div>
             <div class="w-full bg-foreground/10 rounded-full h-1.5" role="presentation">
               <div class="bg-success h-1.5 rounded-full" style="width: 45%"></div>
             </div>
@@ -373,11 +374,13 @@ Exit criteria:
             <li>Issues: 5 closed · 6 open</li>
             <li>Pull requests: 2 closed · 3 open</li>
           </ul>
+        </div>
         </section>
-        <div class="border-t border-border pt-5">
-          <section id="milestone-due-section" aria-labelledby="ms-due-heading">
-            <div class="flex items-center justify-between mb-2">
-              <h2 id="ms-due-heading" class="text-[12px] font-medium text-muted-foreground">Due date</h2>
+        <div class="divide-y divide-border rounded-md border border-border bg-card">
+        
+        <section id="milestone-due-section" aria-labelledby="ms-due-heading" class="px-3 pt-2 pb-3">
+            <div class="flex items-center justify-between mb-1">
+              <h2 id="ms-due-heading" class="text-[12px] leading-6 font-medium text-foreground">Due date</h2>
               <button type="button" id="due-edit" aria-label="Edit due date" title="Edit due date" class="text-muted-foreground hover:text-foreground">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
               </button>
@@ -392,9 +395,8 @@ Exit criteria:
               <p class="text-xs text-muted-foreground">Leave blank for an open-ended milestone.</p>
             </form>
           </section>
-        </div>
-        <section aria-labelledby="ms-details" class="border-t border-border pt-5">
-          <h2 id="ms-details" class="text-[12px] font-medium text-muted-foreground mb-2">Details</h2>
+        <section aria-labelledby="ms-details" class="px-3 pt-2 pb-3">
+          <h2 id="ms-details" class="text-[12px] leading-6 font-medium text-foreground mb-1">Details</h2>
           <dl class="space-y-1.5 text-[12px]">
             <div class="flex justify-between gap-2">
               <dt class="text-muted-foreground">Created</dt>
@@ -410,21 +412,21 @@ Exit criteria:
             </div>
           </dl>
         </section>
-        <section aria-labelledby="ms-manage" class="border-t border-border pt-5">
-          <h2 id="ms-manage" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
-          <div class="space-y-1.5">
+        </div>
+        <section aria-label="Manage" class="flex flex-col gap-3 p-3 rounded-md border border-border bg-card">
+          <div class="flex flex-col gap-1.5">
             <form id="ms-toggle-form" onsubmit="return false">
-            <button type="submit" id="ms-toggle" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-border text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <button type="submit" id="ms-toggle" class="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent">
               <span id="ms-toggle-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
               <span id="ms-toggle-label">Close milestone</span>
             </button>
             </form>
-            <button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
+            <button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-destructive/40 bg-card px-3 text-[13px] font-medium text-destructive hover:bg-destructive/10 hover:border-destructive">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
               <span>Delete milestone</span>
             </button>
           </div>
-          <p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a milestone unassigns it from all issues and pull requests. This cannot be undone.</p>
+          <p class="text-xs text-muted-foreground">Deleting a milestone unassigns it from all issues and pull requests. This cannot be undone.</p>
         </section>
       </aside>
     </div>

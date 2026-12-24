@@ -95,8 +95,10 @@ templ RepoFork(data view.RepoForkData) {
 			</div>
 
 			<aside aria-label="About forks">
-				<h2 class="text-[12px] font-medium text-muted-foreground mb-2">About forks</h2>
-				<p class="text-[13px] text-muted-foreground leading-relaxed">A fork starts with the original's files and history and stays linked to it. It's yours to change: pushes to the fork never touch the original.</p>
+				<div class={ components.SidebarSectionClass, components.SidebarCardClass }>
+					<h2 class={ components.SidebarHeadingClass, "mb-1" }>About forks</h2>
+					<p class="text-[13px] text-muted-foreground">A fork starts with the original's files and history and stays linked to it. It's yours to change: pushes to the fork never touch the original.</p>
+				</div>
 			</aside>
 		</div>
 

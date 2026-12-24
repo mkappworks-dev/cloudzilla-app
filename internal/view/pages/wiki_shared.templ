@@ -5,6 +5,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 const wikiNamingRule = "Letters, numbers, spaces, hyphens and underscores, up to 100 characters. “Deployment checklist” gets the URL /wiki/Deployment-checklist."
@@ -60,40 +61,42 @@ templ wikiSidebar(p wikiSidebarProps) {
 			if p.OnForm {
 				@wikiSearchForm(p.Owner, p.RepoName, p.Query)
 			}
-			<p class="hidden lg:block font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
-			<ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
-				for _, pg := range p.Pages {
-					<li
+			<div class={ components.SidebarCardClass }>
+				<p class={ "hidden lg:block", components.SidebarCardTitleClass }>Pages <span class={ components.SidebarCountClass }>{ strconv.Itoa(len(p.Pages)) }</span></p>
+				<ul id="wiki-page-list" class="p-1.5 space-y-0.5 text-[13px]">
+					for _, pg := range p.Pages {
+						<li
+							if p.CanReorder {
+								data-slug={ pg.Slug }
+							}
+						>
+							if pg.Slug == p.ActiveSlug {
+								<a href={ templ.SafeURL(view.WikiPageURL(p.Owner, p.RepoName, pg.Slug)) } class="block px-2 py-1.5 rounded-md font-medium bg-muted text-foreground" aria-current="page">{ pg.Slug }</a>
+							} else {
+								<a href={ templ.SafeURL(view.WikiPageURL(p.Owner, p.RepoName, pg.Slug)) } class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">{ pg.Slug }</a>
+							}
+							if p.CanReorder {
+								<span class="wiki-move-controls hidden px-2 pb-1 space-x-1">
+									<button type="button" data-move="up" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label={ "Move " + pg.Slug + " up" }>↑</button>
+									<button type="button" data-move="down" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label={ "Move " + pg.Slug + " down" }>↓</button>
+								</span>
+							}
+						</li>
+					}
+				</ul>
+				if p.CanWrite || p.CanReorder {
+					<div class={ components.SidebarFooterClass }>
+						if p.CanWrite {
+							<a href={ templ.SafeURL("/" + p.Owner + "/" + p.RepoName + "/wiki/new") } class={ components.SidebarFooterLink }>+ New page</a>
+						}
 						if p.CanReorder {
-							data-slug={ pg.Slug }
+							<p id="wiki-order-status" class="sr-only" role="status"></p>
+							<button type="button" id="wiki-reorder-toggle" data-owner={ p.Owner } data-repo={ p.RepoName } class={ components.SidebarFooterLink }>Reorder pages</button>
 						}
-					>
-						if pg.Slug == p.ActiveSlug {
-							<a href={ templ.SafeURL(view.WikiPageURL(p.Owner, p.RepoName, pg.Slug)) } class="block px-2 py-1.5 rounded-md font-medium bg-muted text-foreground" aria-current="page">{ pg.Slug }</a>
-						} else {
-							<a href={ templ.SafeURL(view.WikiPageURL(p.Owner, p.RepoName, pg.Slug)) } class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">{ pg.Slug }</a>
-						}
-						if p.CanReorder {
-							<span class="wiki-move-controls hidden px-2 pb-1 space-x-1">
-								<button type="button" data-move="up" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label={ "Move " + pg.Slug + " up" }>↑</button>
-								<button type="button" data-move="down" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label={ "Move " + pg.Slug + " down" }>↓</button>
-							</span>
-						}
-					</li>
+					</div>
 				}
-			</ul>
-			if p.CanWrite {
-				<a href={ templ.SafeURL("/" + p.Owner + "/" + p.RepoName + "/wiki/new") } class="inline-block mt-3 text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">+ New page</a>
-			}
+			</div>
 			if p.CanReorder {
-				<p id="wiki-order-status" class="sr-only" role="status"></p>
-				<button
-					type="button"
-					id="wiki-reorder-toggle"
-					data-owner={ p.Owner }
-					data-repo={ p.RepoName }
-					class="mt-2 inline-block text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5"
-				>Reorder pages</button>
 				<script>
 				(function() {
 					var list    = document.getElementById('wiki-page-list');

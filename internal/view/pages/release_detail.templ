@@ -44,7 +44,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 				</div>
 			</section>
 
-			<div class="grid lg:grid-cols-[1fr_280px] gap-6 items-start">
+			<div class="grid lg:grid-cols-[1fr_280px] gap-8 items-start">
 
 				<div class="space-y-6 min-w-0">
 
@@ -167,37 +167,29 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 
 				</div>
 
-				<aside class="space-y-6" aria-label="Release metadata">
-
-					<section aria-labelledby="rel-tag-heading">
-						<h2 id="rel-tag-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Tag</h2>
-						<p><code class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">{ data.Release.TagName }</code></p>
-					</section>
-
-					if data.CommitSHA != "" {
-						<section aria-labelledby="rel-commit-heading" class="border-t border-border pt-5">
-							<h2 id="rel-commit-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Commit</h2>
-							<p>
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + data.CommitSHA) } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">
-									{ data.CommitSHA[:7] }
-								</a>
-							</p>
-						</section>
-					}
-
-					if data.AuthorName != "" {
-						<section aria-labelledby="rel-contributors-heading" class="border-t border-border pt-5">
-							<h2 id="rel-contributors-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Contributors</h2>
-							<div class="flex items-center gap-1.5">
-								@components.Avatar(data.AuthorName, components.AvatarSizeSM, data.AuthorName)
-							</div>
-						</section>
-					}
-
+				<aside class={ components.SidebarColumnClass } aria-label="Release metadata">
+					<div class={ components.SidebarGroupedCardClass }>
+						@components.SidebarSection("rel-tag-heading", "Tag") {
+							<p><code class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">{ data.Release.TagName }</code></p>
+						}
+						if data.CommitSHA != "" {
+							@components.SidebarSection("rel-commit-heading", "Commit") {
+								<p>
+									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + data.CommitSHA) } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline">
+										{ data.CommitSHA[:7] }
+									</a>
+								</p>
+							}
+						}
+						if data.AuthorName != "" {
+							@components.SidebarSection("rel-contributors-heading", "Contributors") {
+								@components.SidebarPerson(data.AuthorName)
+							}
+						}
+					</div>
 					if data.CanWrite {
-						<section aria-labelledby="rel-manage-heading" class="border-t border-border pt-5">
-							<h2 id="rel-manage-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
-							<div class="space-y-1.5">
+						<section aria-label="Manage" class={ components.SidebarButtonCardClass }>
+							<div class={ components.SidebarGroupClass }>
 								if data.Release.IsDraft {
 									@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
 										"type":    "button",
@@ -213,7 +205,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 										hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/prerelease" }
 										hx-vals={ `{"is_prerelease":"false"}` }
 										hx-swap="none"
-										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-input bg-card text-[13px] text-foreground hover:bg-accent"
+										class={ components.SidebarButtonClass }
 									>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
 										<span>Unmark as pre-release</span>
@@ -222,7 +214,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 									<button
 										type="button"
 										onclick="document.getElementById('rel-demote-dialog').showModal()"
-										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-input bg-card text-[13px] text-foreground hover:bg-accent"
+										class={ components.SidebarButtonClass }
 									>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
 										<span>Mark as pre-release</span>
@@ -231,16 +223,15 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 								<button
 									type="button"
 									onclick="document.getElementById('rel-delete-dialog').showModal()"
-									class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive"
+									class={ components.SidebarDangerButtonClass }
 								>
 									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
 									<span>Delete release</span>
 								</button>
 							</div>
-							<p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
+							<p class="text-xs text-muted-foreground">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
 						</section>
 					}
-
 				</aside>
 
 			</div>

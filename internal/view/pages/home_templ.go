@@ -272,7 +272,7 @@ func Home(data view.HomeData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if homeHasSidebar(data) {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<aside class=\"grid grid-cols-1 gap-6 min-w-0\" aria-label=\"Sidebar\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<aside class=\"grid grid-cols-1 gap-4 min-w-0\" aria-label=\"Sidebar\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

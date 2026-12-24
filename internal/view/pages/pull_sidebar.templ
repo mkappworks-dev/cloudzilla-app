@@ -23,9 +23,9 @@ templ pullSidebar(data view.PullDetailData, conversation bool) {
 			if !conversation {
 				@components.StackSection(data.Stack)
 			}
-			<aside class="grid grid-cols-1 gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
+			<aside class={ components.SidebarColumnClass } aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
 				@reviewersSection(data)
-				<div class="divide-y divide-border rounded-md border border-border bg-card">
+				<div class={ components.SidebarGroupedCardClass }>
 					if !conversation {
 						@pullMetadataGroups(data)
 					}
@@ -160,16 +160,14 @@ func ownReviewRow(data view.PullDetailData) (reviewLook, bool) {
 	return reviewLook{Title: title, Note: "You haven’t reviewed this yet"}, data.PendingCount == 0
 }
 
-const sidebarGroup = "px-3 pt-2 pb-3"
-
 templ pullMetadataGroups(data view.PullDetailData) {
-	<section class={ sidebarGroup }>
+	<section class={ components.SidebarSectionClass }>
 		@components.AssigneeSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Assignees, data.Collaborators, data.CanWrite)
 	</section>
-	<section class={ sidebarGroup }>
+	<section class={ components.SidebarSectionClass }>
 		@components.LabelSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Labels, data.AllLabels, data.CanWrite)
 	</section>
-	<section class={ sidebarGroup }>
+	<section class={ components.SidebarSectionClass }>
 		@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
 			Owner:         data.Owner,
 			RepoName:      data.RepoName,
@@ -180,7 +178,7 @@ templ pullMetadataGroups(data view.PullDetailData) {
 			CanWrite:      data.CanWrite,
 		})
 	</section>
-	<section class={ sidebarGroup }>
+	<section class={ components.SidebarSectionClass }>
 		@fragments.LinkedIssuesSidebar(view.LinkedIssuesSidebarData{
 			Owner:      data.Owner,
 			RepoName:   data.RepoName,
@@ -193,22 +191,16 @@ templ pullMetadataGroups(data view.PullDetailData) {
 }
 
 templ participantsGroup(names []string) {
-	<section id="pull-participants" aria-labelledby="participants-heading" class={ sidebarGroup, components.SidebarGroupClass(true) }>
-		<h3 id="participants-heading" class={ components.SidebarHeadingClass(true) }>Participants</h3>
-		<ul data-fold="6" data-fold-chip class="flex flex-wrap gap-1">
-			for _, name := range names {
-				<li>
-					@components.AccountAvatar(name)
-				</li>
-			}
-		</ul>
+	<section id="participants" aria-labelledby="participants-heading" class={ components.SidebarSectionClass, components.SidebarGroupClass }>
+		<h3 id="participants-heading" class={ components.SidebarHeadingClass }>Participants</h3>
+		@components.SidebarPeople(components.SidebarAccounts(names))
 	</section>
 }
 
 templ pullSidebarButtons(data view.PullDetailData, conversation bool) {
 	{{ mayDraft := !conversation && data.CanWrite && data.Pull.State == model.PRStateOpen && !data.Pull.IsDraft }}
 	if data.CurrentUser != nil {
-		<div class="flex flex-col gap-3 p-3 rounded-md border border-border bg-card sm:max-lg:col-span-2 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-x-4">
+		<div class={ components.SidebarButtonCardClass, "sm:max-lg:col-span-2 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-x-4" }>
 			<section aria-label="Notifications">
 				@fragments.ThreadSubscription(data.ThreadSubscription)
 			</section>
@@ -220,7 +212,7 @@ templ pullSidebarButtons(data view.PullDetailData, conversation bool) {
 						hx-vals={ `{"is_draft":"true"}` }
 						hx-swap="none"
 						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Converted to draft'}));location.reload();}"
-						class="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						class={ components.SidebarButtonClass }
 					>
 						<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
 						Convert to draft
@@ -269,7 +261,7 @@ func reviewerRank(state model.PRReviewState) int {
 
 templ reviewersSection(data view.PullDetailData) {
 	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
-	<section id="pull-reviewers" aria-labelledby="reviewers-heading" class="rounded-md border border-border bg-card">
+	<section id="pull-reviewers" aria-labelledby="reviewers-heading" class={ components.SidebarCardClass }>
 		<div class="flex items-center justify-between border-b border-border px-3 py-2">
 			<h3 id="reviewers-heading" class="text-[12px] font-medium text-foreground">Reviewers <span data-fold-count class="ml-1 font-mono font-normal text-muted-foreground"></span></h3>
 			if data.CanWrite && (len(data.Collaborators) > 0 || len(data.RequestableTeams) > 0) {

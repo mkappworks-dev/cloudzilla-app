@@ -91,20 +91,20 @@ templ RepoNew(data view.RepoNewData) {
 					</div>
 				</form>
 			</div>
-			<aside class="space-y-6" aria-label="About repositories">
-				<section aria-labelledby="rn-about">
-					<h2 id="rn-about" class="text-[12px] font-medium text-muted-foreground mb-2">About repositories</h2>
-					<p class="text-[13px] text-muted-foreground leading-relaxed">A repository is the home for one project — its code, full revision history, issues, and pull requests. Start it empty, or seed it with a README, .gitignore, and license below.</p>
-				</section>
-				<section aria-labelledby="rn-tips" class="border-t border-border pt-5">
-					<h2 id="rn-tips" class="text-[12px] font-medium text-muted-foreground mb-2">Good to know</h2>
-					<ul class="space-y-2 text-[13px] text-muted-foreground leading-relaxed">
-						<li>Repository names must be unique within the owner account or organization.</li>
-						<li>Visibility can be switched between public and private later in repository settings.</li>
-						<li>Adding a README lets you clone a working copy right away — an empty repo only shows setup instructions.</li>
-						<li>A license sets the terms for how others may reuse your code; you can add one later too.</li>
-					</ul>
-				</section>
+			<aside aria-label="About repositories">
+				<div class={ components.SidebarGroupedCardClass }>
+					@components.SidebarSection("rn-about", "About repositories") {
+						<p class="text-[13px] text-muted-foreground">A repository is the home for one project — its code, full revision history, issues, and pull requests. Start it empty, or seed it with a README, .gitignore, and license below.</p>
+					}
+					@components.SidebarSection("rn-tips", "Good to know") {
+						<ul class="space-y-2 text-[13px] text-muted-foreground">
+							<li>Repository names must be unique within the owner account or organization.</li>
+							<li>Visibility can be switched between public and private later in repository settings.</li>
+							<li>Adding a README lets you clone a working copy right away — an empty repo only shows setup instructions.</li>
+							<li>A license sets the terms for how others may reuse your code; you can add one later too.</li>
+						</ul>
+					}
+				</div>
 			</aside>
 		</div>
 		<p class="mt-6 text-[12.5px] text-muted-foreground text-center">Want to import an existing repository instead? <a href="/repos/import" class="text-primary underline">Import a repository →</a></p>

@@ -63,13 +63,12 @@
           '<div role="separator" class="my-2 h-px bg-border"></div><a href="account_settings.html" class="text-[12px] text-muted-foreground hover:text-foreground">About signing keys →</a>' +
         '</div></div>';
   }
-  document.querySelectorAll('[data-signature]').forEach(function (h) { build(h, h.dataset.signature); });
 
   function close(w) {
     w.querySelector('[data-sig-panel]').hidden = true;
     w.querySelector('[data-sig-btn]').setAttribute('aria-expanded', 'false');
   }
-  document.querySelectorAll('[data-sig]').forEach(function (w) {
+  function wire(w) {
     var btn = w.querySelector('[data-sig-btn]'), panel = w.querySelector('[data-sig-panel]');
     btn.addEventListener('click', function () {
       var open = panel.hidden;
@@ -85,7 +84,12 @@
       panel.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
     });
-  });
+  }
+  window.czFillSignatures = function () {
+    document.querySelectorAll('[data-signature]').forEach(function (h) { build(h, h.dataset.signature); });
+    document.querySelectorAll('[data-sig]:not([data-wired])').forEach(function (w) { w.dataset.wired = ''; wire(w); });
+  };
+  window.czFillSignatures();
   function closeFloating() {
     document.querySelectorAll('[data-sig]').forEach(function (w) {
       if (w.querySelector('[data-sig-panel]').classList.contains('fixed')) close(w);

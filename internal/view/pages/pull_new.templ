@@ -62,7 +62,7 @@ templ PullNew(data view.PullNewData) {
 								<div class="flex-1 min-w-0 flex flex-col gap-3">
 									if len(data.HeadRepoChoices) > 0 {
 										<div class="space-y-1.5">
-											<p class="text-[12px] font-medium text-muted-foreground">Base repository</p>
+											<p class={ components.SidebarHeadingClass }>Base repository</p>
 											<p class="min-h-9 px-3 py-1 flex items-center rounded-md border border-border bg-muted/40 text-sm font-mono"><span class="min-w-0 wrap-anywhere">{ data.Owner + "/" + data.RepoName }</span></p>
 										</div>
 									}
@@ -108,20 +108,22 @@ templ PullNew(data view.PullNewData) {
 						"x-on:keydown.escape.window": "open = null",
 					}, pullNewMetaSummary(data), templ.Attributes{"x-text": "summary()"}) {
 						<aside
-							class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]"
+							class="grid grid-cols-1 content-start gap-4 text-[13px]"
 							aria-label="Pull request metadata"
 						>
-							if data.CanWrite {
-								<section>
-									@pullNewReviewers(data)
-								</section>
-								<section class="border-t border-border pt-3 lg:pt-6">
-									@pullNewLabels(data)
-								</section>
-							} else {
-								@issueNewMetaSection("Reviewers", "No reviews requested.", false)
-								@issueNewMetaSection("Labels", "No labels yet.", true)
-							}
+							<div class={ components.SidebarGroupedCardClass }>
+								if data.CanWrite {
+									<section class={ components.SidebarSectionClass }>
+										@pullNewReviewers(data)
+									</section>
+									<section class={ components.SidebarSectionClass }>
+										@pullNewLabels(data)
+									</section>
+								} else {
+									@issueNewMetaSection("Reviewers", "No reviews requested.")
+									@issueNewMetaSection("Labels", "No labels yet.")
+								}
+							</div>
 						</aside>
 					}
 
@@ -291,7 +293,7 @@ func hasBranch(branches []service.BranchInfo, name string) bool {
 
 templ pullNewReviewers(data view.PullNewData) {
 	{{ opts := data.Reviewer.All }}
-	<div class="space-y-2">
+	<div class="space-y-1">
 		for _, o := range opts {
 			<input type="hidden" name="reviewers" value={ o.Username } :disabled={ "!reviewers.includes(" + components.JSLiteral(o.Username) + ")" }/>
 		}
@@ -323,7 +325,7 @@ templ pullNewReviewers(data view.PullNewData) {
 				}
 			}
 		} else {
-			<h3 class="text-[12px] font-medium text-muted-foreground">Reviewers</h3>
+			<h3 class={ components.SidebarHeadingClass }>Reviewers</h3>
 		}
 		<div>
 			<ul class="flex flex-col gap-1.5">
@@ -347,7 +349,7 @@ templ pullNewReviewers(data view.PullNewData) {
 }
 
 templ pullNewLabels(data view.PullNewData) {
-	<div class="space-y-2">
+	<div class="space-y-1">
 		for _, lbl := range data.AllLabels {
 			{{ id := strconv.FormatInt(lbl.ID, 10) }}
 			<input type="hidden" name="labels" value={ id } :disabled={ "!labels.includes(" + components.JSLiteral(id) + ")" }/>
@@ -377,7 +379,7 @@ templ pullNewLabels(data view.PullNewData) {
 				}
 			}
 		} else {
-			<h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
+			<h3 class={ components.SidebarHeadingClass }>Labels</h3>
 		}
 		<div class="flex flex-wrap gap-1.5">
 			for _, lbl := range data.AllLabels {

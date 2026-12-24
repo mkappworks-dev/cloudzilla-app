@@ -39,20 +39,20 @@ func FileOutline(files []service.FileDiff) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if len(files) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<nav aria-label=\"Changed files\" class=\"lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto max-lg:data-js:sticky max-lg:data-js:top-0 max-lg:data-js:z-20 max-lg:data-js:rounded-md max-lg:data-js:shadow-sm\" x-data=\"{ q: '' }\"><details id=\"outline\" open class=\"group/outline rounded-md border border-border bg-card\"><summary class=\"flex flex-wrap cursor-pointer list-none items-center gap-x-2 gap-y-0.5 px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden max-lg:min-h-11 lg:cursor-default\"><svg class=\"lg:hidden shrink-0\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><line x1=\"8\" y1=\"6\" x2=\"21\" y2=\"6\"></line><line x1=\"8\" y1=\"12\" x2=\"21\" y2=\"12\"></line><line x1=\"8\" y1=\"18\" x2=\"21\" y2=\"18\"></line><line x1=\"3\" y1=\"6\" x2=\"3.01\" y2=\"6\"></line><line x1=\"3\" y1=\"12\" x2=\"3.01\" y2=\"12\"></line><line x1=\"3\" y1=\"18\" x2=\"3.01\" y2=\"18\"></line></svg> <span class=\"shrink-0\"><span class=\"lg:hidden\">Jump to a changed file</span><span class=\"max-lg:hidden\">Files changed</span> <span class=\"ml-1 rounded-full bg-muted px-1.5 text-xs normal-case\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<nav aria-label=\"Changed files\" class=\"lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto max-lg:data-js:sticky max-lg:data-js:top-0 max-lg:data-js:z-20 max-lg:data-js:rounded-md max-lg:data-js:shadow-sm\" x-data=\"{ q: '' }\"><details id=\"outline\" open class=\"group/outline rounded-md border border-border bg-card\"><summary class=\"flex flex-wrap cursor-pointer list-none items-center gap-x-2 gap-y-0.5 px-3 py-2 text-[12px] font-medium text-foreground [&::-webkit-details-marker]:hidden max-lg:min-h-11 lg:cursor-default\"><svg class=\"lg:hidden shrink-0\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><line x1=\"8\" y1=\"6\" x2=\"21\" y2=\"6\"></line><line x1=\"8\" y1=\"12\" x2=\"21\" y2=\"12\"></line><line x1=\"8\" y1=\"18\" x2=\"21\" y2=\"18\"></line><line x1=\"3\" y1=\"6\" x2=\"3.01\" y2=\"6\"></line><line x1=\"3\" y1=\"12\" x2=\"3.01\" y2=\"12\"></line><line x1=\"3\" y1=\"18\" x2=\"3.01\" y2=\"18\"></line></svg> <span class=\"shrink-0\"><span class=\"lg:hidden\">Jump to a changed file</span><span class=\"max-lg:hidden\">Files changed</span> <span class=\"ml-1 rounded-full bg-muted px-1.5 text-xs\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(files)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/file_outline.templ`, Line: 21, Col: 224}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/file_outline.templ`, Line: 21, Col: 212}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span></span> <span data-outline-current class=\"lg:hidden order-last basis-full min-w-0 truncate pl-[22px] text-left font-mono text-[12px] normal-case tracking-normal text-foreground [direction:rtl] empty:hidden group-open/outline:hidden\"></span> <svg class=\"lg:hidden ml-auto shrink-0 transition-transform group-open/outline:rotate-180\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5\"></path></svg></summary> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span></span> <span data-outline-current class=\"lg:hidden order-last basis-full min-w-0 truncate pl-[22px] text-left font-mono text-[12px] font-normal text-foreground [direction:rtl] empty:hidden group-open/outline:hidden\"></span> <svg class=\"lg:hidden ml-auto shrink-0 transition-transform group-open/outline:rotate-180\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5\"></path></svg></summary> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

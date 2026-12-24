@@ -52,7 +52,7 @@ templ PackageDetail(data view.PackageDetailData) {
 					}
 				</div>
 			</section>
-			<div class="grid lg:grid-cols-[1fr_280px] gap-6 items-start">
+			<div class="grid lg:grid-cols-[1fr_280px] gap-8 items-start">
 				<div class="flex flex-col gap-6 min-w-0">
 					<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="install-heading">
 						<header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
@@ -101,56 +101,55 @@ templ PackageDetail(data view.PackageDetailData) {
 						</section>
 					}
 				</div>
-				<aside class="flex flex-col gap-6" aria-label="Package details">
-					<section aria-labelledby="pk-repo-heading">
-						<h2 id="pk-repo-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Repository</h2>
-						<p><a href={ templ.SafeURL("/" + data.Repo.OwnerName + "/" + data.Repo.Name) } class="text-[13px] font-medium hover:underline">{ data.Repo.OwnerName }/{ data.Repo.Name }</a></p>
-						if data.Mismatch {
-							<p data-pkg-note="mismatch" class="mt-2 text-[12px] text-muted-foreground">
-								This package is published under <span class="font-mono text-foreground">{ data.Pkg.OwnerName }</span> but its repository now belongs to <span class="font-mono text-foreground">{ data.Repo.OwnerName }</span>. Pulls keep using <span class="font-mono text-foreground">{ data.Pkg.OwnerName }/{ data.Pkg.Name }</span>.
-								if data.CanDelete {
-									You can re-link it to one of your own repositories.
+				<aside class={ components.SidebarColumnClass } aria-label="Package details">
+					<div class={ components.SidebarGroupedCardClass }>
+						@components.SidebarSection("pk-repo-heading", "Repository") {
+							<p><a href={ templ.SafeURL("/" + data.Repo.OwnerName + "/" + data.Repo.Name) } class="text-[13px] font-medium hover:underline">{ data.Repo.OwnerName }/{ data.Repo.Name }</a></p>
+							if data.Mismatch {
+								<p data-pkg-note="mismatch" class="mt-2 text-[12px] text-muted-foreground">
+									This package is published under <span class="font-mono text-foreground">{ data.Pkg.OwnerName }</span> but its repository now belongs to <span class="font-mono text-foreground">{ data.Repo.OwnerName }</span>. Pulls keep using <span class="font-mono text-foreground">{ data.Pkg.OwnerName }/{ data.Pkg.Name }</span>.
+									if data.CanDelete {
+										You can re-link it to one of your own repositories.
+									}
+								</p>
+							}
+						}
+						@components.SidebarSection("pk-vis-heading", "Visibility") {
+							<p>
+								@components.VisibilityBadge(data.Repo.Private)
+							</p>
+							<p class="mt-2 text-[12px] text-muted-foreground">Follows the repository. Anyone who can read the code can pull; writers can push and delete.</p>
+						}
+						if len(data.Platforms) > 0 {
+							@components.SidebarSection("pk-plat-heading", "Platforms of "+data.Pkg.LatestVersion) {
+								<p class="font-mono text-[12px]">{ strings.Join(data.Platforms, " · ") }</p>
+							}
+						}
+						@components.SidebarSection("pk-storage-heading", "Storage") {
+							<p class="text-[13px]">
+								{ service.FormatBytes(data.Pkg.Size) }
+								if data.Pkg.Type == model.PackageTypeContainer {
+									<span class="text-muted-foreground">after shared layers</span>
 								}
 							</p>
-						}
-					</section>
-					<section aria-labelledby="pk-vis-heading" class="border-t border-border pt-5">
-						<h2 id="pk-vis-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Visibility</h2>
-						<p>
-							@components.VisibilityBadge(data.Repo.Private)
-						</p>
-						<p class="mt-2 text-[12px] text-muted-foreground">Follows the repository. Anyone who can read the code can pull; writers can push and delete.</p>
-					</section>
-					if len(data.Platforms) > 0 {
-						<section aria-labelledby="pk-plat-heading" class="border-t border-border pt-5">
-							<h2 id="pk-plat-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Platforms of { data.Pkg.LatestVersion }</h2>
-							<p class="font-mono text-[12px]">{ strings.Join(data.Platforms, " · ") }</p>
-						</section>
-					}
-					<section aria-labelledby="pk-storage-heading" class="border-t border-border pt-5">
-						<h2 id="pk-storage-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Storage</h2>
-						<p class="text-[13px]">
-							{ service.FormatBytes(data.Pkg.Size) }
-							if data.Pkg.Type == model.PackageTypeContainer {
-								<span class="text-muted-foreground">after shared layers</span>
+							if data.Limit > 0 {
+								<p class="mt-1 text-[12px] text-muted-foreground">{ data.Pkg.OwnerName } has used { service.FormatBytes(data.Used) } of its { service.FormatBytes(data.Limit) } package quota.</p>
+								if data.Used >= data.Limit {
+									<p data-pkg-note="quota" role="alert" class="mt-2 rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-2">Package storage quota reached. New pushes and uploads are refused until something is deleted.</p>
+								}
+							} else {
+								<p class="mt-1 text-[12px] text-muted-foreground">{ data.Pkg.OwnerName } has used { service.FormatBytes(data.Used) }. There is no package quota.</p>
 							}
-						</p>
-						if data.Limit > 0 {
-							<p class="mt-1 text-[12px] text-muted-foreground">{ data.Pkg.OwnerName } has used { service.FormatBytes(data.Used) } of its { service.FormatBytes(data.Limit) } package quota.</p>
-							if data.Used >= data.Limit {
-								<p data-pkg-note="quota" role="alert" class="mt-2 rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-2">Package storage quota reached. New pushes and uploads are refused until something is deleted.</p>
-							}
-						} else {
-							<p class="mt-1 text-[12px] text-muted-foreground">{ data.Pkg.OwnerName } has used { service.FormatBytes(data.Used) }. There is no package quota.</p>
 						}
-					</section>
+					</div>
 					if data.CanDelete {
-						<section aria-labelledby="pk-danger-heading" class="border-t border-border pt-5 flex flex-col gap-2">
-							<h2 id="pk-danger-heading" class="text-[12px] font-medium text-muted-foreground">Manage</h2>
-							if len(data.RelinkTargets) > 0 {
-								<button type="button" data-pkg-action="relink" onclick="document.getElementById('pkg-relink-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Re-link…</button>
-							}
-							<button type="button" data-pkg-action="delete-package" onclick="document.getElementById('pkg-delete-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete package</button>
+						<section aria-label="Manage" class={ components.SidebarButtonCardClass }>
+							<div class={ components.SidebarGroupClass }>
+								if len(data.RelinkTargets) > 0 {
+									<button type="button" data-pkg-action="relink" onclick="document.getElementById('pkg-relink-dialog').showModal()" class={ components.SidebarButtonClass }>Re-link…</button>
+								}
+								<button type="button" data-pkg-action="delete-package" onclick="document.getElementById('pkg-delete-dialog').showModal()" class={ components.SidebarDangerButtonClass }>Delete package</button>
+							</div>
 						</section>
 					}
 				</aside>

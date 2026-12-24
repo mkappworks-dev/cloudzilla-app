@@ -83,21 +83,20 @@ templ orgOverview(data view.OrgData) {
 	}
 }
 
+func orgPeople(members []model.OrgMember) []components.SidebarPersonItem {
+	people := make([]components.SidebarPersonItem, len(members))
+	for i, m := range members {
+		people[i] = components.SidebarAccount(m.Username)
+	}
+	return people
+}
+
 templ orgSide(data view.OrgData, showPeople bool) {
 	<aside class={ sideBoxClass }>
 		if showPeople {
-			<section id="org-people-heading" aria-labelledby="people-heading" class={ sideSectionClass }>
+			<section id="org-people-heading" aria-labelledby="people-heading" class={ components.SidebarSectionClass }>
 				<h2 id="people-heading" class={ sideTitleClass }>People <span class="ml-1 font-mono font-normal text-muted-foreground">{ strconv.Itoa(data.MemberCount) }</span></h2>
-				<ul class="flex flex-col gap-1.5">
-					for _, m := range data.Members[:min(sideShown, len(data.Members))] {
-						@sideAccount(m.Username) {
-							@components.Avatar(m.Username, components.AvatarSizeSM, "")
-						}
-					}
-				</ul>
-				if data.MemberCount > sideShown {
-					<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="mt-1.5 inline-block rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground">View all { strconv.Itoa(data.MemberCount) }</a>
-				}
+				@components.SidebarPeopleOf(orgPeople(data.Members), data.MemberCount, "/"+data.Org.Name+"?tab=people")
 			</section>
 		}
 		if len(data.TopLangs) > 0 {
