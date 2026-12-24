@@ -170,8 +170,15 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"step uses", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - uses: actions/checkout@v4\n", 6, `key "uses" is not supported`},
 		{"job uses (reusable workflow)", "on: push\njobs:\n  a:\n    uses: ./.cloudzilla/workflows/x.yml\n", 4, `key "uses" is not supported`},
 		{"services", "on: push\njobs:\n  a:\n    runs-on: x\n    services:\n      db: {image: pg}\n    steps:\n" + step, 5, `key "services" is not supported`},
-		{"schedule", "on:\n  schedule:\n    - cron: '* * * * *'\njobs: {}\n", 2, `key "schedule" is not supported`},
-		{"paths", "on:\n  push:\n    paths: ['a']\njobs: {}\n", 3, `key "paths" is not supported`},
+		{"push paths and paths-ignore", "on:\n  push:\n    paths: ['a']\n    paths-ignore: ['b']\njobs: {}\n", 4, "push takes paths or paths-ignore, not both"},
+		{"pull_request paths and paths-ignore", "on:\n  pull_request:\n    paths-ignore: ['b']\n    paths: ['a']\njobs: {}\n", 4, "pull_request takes paths or paths-ignore, not both"},
+		{"only negative paths", "on:\n  push:\n    paths: ['!a']\njobs: {}\n", 3, "paths needs at least one pattern"},
+		{"paths that cannot compile", "on:\n  push:\n    paths: ['api/**+']\njobs: {}\n", 3, `"api/**+" is not a valid pattern`},
+		{"paths with a trailing slash", "on:\n  push:\n    paths: ['api/']\njobs: {}\n", 3, `"api/" never matches`},
+		{"paths with a leading slash", "on:\n  push:\n    paths: ['/api/**']\njobs: {}\n", 3, `"/api/**" never matches`},
+		{"paths with a dot segment", "on:\n  push:\n    paths-ignore: ['a', '!./api/**']\njobs: {}\n", 3, `"!./api/**" never matches`},
+		{"paths with a character class", "on:\n  push:\n    paths: ['**/*.[jt]s']\njobs: {}\n", 3, "are not supported (use * instead)"},
+		{"paths on workflow_dispatch", "on:\n  workflow_dispatch:\n    paths: ['a']\njobs: {}\n", 3, `unknown key "paths"`},
 		{"pull_request_target", "on: pull_request_target\njobs: {}\n", 1, `key "pull_request_target" is not supported`},
 		{"permissions", "permissions: read-all\n" + minimal, 1, `key "permissions" is not supported`},
 		{"job permissions", "on: push\njobs:\n  a:\n    permissions: {}\n    runs-on: x\n    steps:\n" + step, 4, `key "permissions" is not supported`},
@@ -183,7 +190,7 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"unknown job key", "on: push\njobs:\n  a:\n    runs-on: x\n    retries: 3\n    steps:\n" + step, 5, `unknown key "retries"`},
 		{"unknown step key", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        id: foo\n", 7, `unknown key "id"`},
 		{"unknown event", "on: release\njobs: {}\n", 1, `unknown key "release"`},
-		{"dispatch inputs", "on:\n  workflow_dispatch:\n    inputs: {}\njobs: {}\n", 3, `key "inputs" is not supported`},
+		{"inputs on push", "on:\n  push:\n    inputs: {}\njobs: {}\n", 3, `unknown key "inputs"`},
 		{"bad pull_request type", "on:\n  pull_request:\n    types: [closed]\njobs: {}\n", 3, `pull_request type "closed" is not supported`},
 		{"bad shell", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        shell: pwsh\n", 7, `shell must be "sh" or "bash"`},
 		{"step without run", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - name: only\n", 6, `step requires "run"`},
@@ -244,5 +251,54 @@ func TestErrorString(t *testing.T) {
 	e := Error{File: "f.yml", Line: 3, Column: 5, Message: "boom"}
 	if e.Error() != "f.yml:3:5: boom" {
 		t.Errorf("got %q", e.Error())
+	}
+}
+
+func TestExpandedSizeLimits(t *testing.T) {
+	const jobs = "jobs:\n  a:\n    runs-on: x\n    steps:\n      - run: y\n"
+	aliases := func(size, n int) string {
+		return "[&a \"" + strings.Repeat("x", size) + "\"" + strings.Repeat(", *a", n) + "]"
+	}
+	const expanded, list = "with its YAML aliases expanded", "is over the limit of 64 KiB"
+	for name, tc := range map[string]struct{ doc, want string }{
+		"paths":           {"on:\n  push:\n    paths: " + aliases(1000, 100) + "\n" + jobs, "paths " + list},
+		"options":         {"on:\n  workflow_dispatch:\n    inputs:\n      v:\n        type: choice\n        options: " + aliases(1000, 100) + "\n" + jobs, "options " + list},
+		"huge paths":      {"on:\n  push:\n    paths: " + aliases(500_000, 100_000) + "\n" + jobs, expanded},
+		"bad templates":   {"on:\n  push:\n    paths: [&a \"${{" + strings.Repeat("x", 500_000) + "\"" + strings.Repeat(", *a", 100_000) + "]\n" + jobs, expanded},
+		"another key":     {"on: push\n" + strings.Replace(jobs, "runs-on: x", "runs-on: "+aliases(500_000, 100_000), 1), expanded},
+		"alias to itself": {"on: &a [*a]\n" + jobs, expanded},
+	} {
+		if _, errs := Parse("ci.yml", []byte(tc.doc)); len(errs) != 1 || !strings.Contains(errs[0].Message, tc.want) {
+			t.Errorf("%s: %d errors, want one with %q", name, len(errs), tc.want)
+		}
+	}
+}
+
+func TestLongNamesCannotMultiplyInErrorsOrJobs(t *testing.T) {
+	long := strings.Repeat("x", 500_000)
+	job := func(keys string) string {
+		return "on: push\njobs:\n  ? a" + long + "\n  : runs-on: x\n" + keys + "    steps:\n      - run: y\n"
+	}
+	var manyAxes, manyJobs strings.Builder
+	for i := range 50_000 {
+		fmt.Fprintf(&manyAxes, "        a%d: [1]\n", i)
+		fmt.Fprintf(&manyJobs, "  j%d: {}\n", i)
+	}
+	for name, tc := range map[string]struct{ doc, want string }{
+		"unknown needs":   {job("    needs: [" + strings.Repeat("b, ", 100_000) + "b]\n"), "job \"axxx"},
+		"matrix values":   {job("    strategy:\n      matrix:\n        v: [" + strings.Repeat("1, ", 1500) + "1]\n"), "job limit exceeded"},
+		"matrix includes": {job("    strategy:\n      matrix:\n        include: [" + strings.Repeat("{v: 1}, ", 50_000) + "{v: 1}]\n"), "matrix is over the limit"},
+		"matrix axes":     {job("    strategy:\n      matrix:\n" + manyAxes.String()), "matrix is over the limit of 20 axes"},
+		"repeated cycle":  {job("    needs: ["+strings.Repeat("b, ", 100_000)+"b]\n") + "  b:\n    runs-on: x\n    needs: [a" + long + "]\n    steps:\n      - run: y\n", "needs cycle"},
+		"too many jobs":   {"on: push\njobs:\n" + manyJobs.String(), "job limit exceeded"},
+	} {
+		_, errs := Parse("ci.yml", []byte(tc.doc))
+		size := 0
+		for _, e := range errs {
+			size += len(e.Message)
+		}
+		if len(errs) == 0 || size > 200_000 || !strings.HasPrefix(errs[0].Message, tc.want) {
+			t.Errorf("%s: %d errors of %d bytes, want few that start with %q", name, len(errs), size, tc.want)
+		}
 	}
 }

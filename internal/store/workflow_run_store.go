@@ -59,6 +59,18 @@ func (t *WorkflowRunTx) UpsertStatus(ctx context.Context, cs *model.CommitStatus
 	return upsertCommitStatus(ctx, t.q, cs)
 }
 
+// A context that already holds a result keeps it.
+func (t *WorkflowRunTx) InsertStatusIfAbsent(ctx context.Context, cs *model.CommitStatus) error {
+	_, err := t.q.ExecContext(ctx,
+		`INSERT INTO commit_statuses (repo_id, sha, context, state, target_url, description, creator_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (repo_id, sha, context) DO NOTHING`,
+		cs.RepoID, cs.SHA, cs.Context, cs.State, cs.TargetURL, cs.Description, cs.CreatorID)
+	if err != nil {
+		return fmt.Errorf("commit status insert: %w", err)
+	}
+	return nil
+}
+
 // The row lock serialises concurrent creators until commit.
 func (t *WorkflowRunTx) NextNumber(ctx context.Context, repoID int64) (int, error) {
 	var n int
@@ -70,6 +82,17 @@ func (t *WorkflowRunTx) NextNumber(ctx context.Context, repoID int64) (int, erro
 		return 0, fmt.Errorf("workflow run number: %w", err)
 	}
 	return n, nil
+}
+
+func (t *WorkflowRunTx) ScheduledRunSince(ctx context.Context, repoID int64, path string, since time.Time) (bool, error) {
+	var found bool
+	err := t.q.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM workflow_runs
+		 WHERE repo_id = $1 AND workflow_path = $2 AND event = 'schedule' AND created_at > $3)`, repoID, path, since).Scan(&found)
+	if err != nil {
+		return false, fmt.Errorf("last scheduled run: %w", err)
+	}
+	return found, nil
 }
 
 // The row lock keeps scheduling and cancelling the Run from interleaving.
@@ -96,13 +119,17 @@ func (q workflowQ) SetRepoCIEnabled(ctx context.Context, repoID int64, on bool) 
 
 const runColumns = `id, repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, pull_request_id,
 	attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, cancelled_by, error,
-	created_at, started_at, finished_at`
+	created_at, started_at, finished_at, inputs`
 
 func scanRun(sc interface{ Scan(...any) error }) (*model.WorkflowRun, error) {
 	var r model.WorkflowRun
+	var inputs []byte
 	err := sc.Scan(&r.ID, &r.RepoID, &r.Number, &r.WorkflowPath, &r.WorkflowName, &r.WorkflowContent, &r.Event, &r.Ref,
 		&r.SHA, &r.PullRequestID, &r.Attempt, &r.Status, &r.NoSecrets, &r.ConcurrencyGrp, &r.CancelInProg,
-		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt)
+		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs)
+	if err == nil && inputs != nil {
+		err = json.Unmarshal(inputs, &r.Inputs)
+	}
 	return &r, err
 }
 
@@ -238,11 +265,13 @@ func (q workflowQ) OpenRunsInGroup(ctx context.Context, repoID int64, group stri
 		repoID, group, except)
 }
 
-func (q workflowQ) QueuedRunsFor(ctx context.Context, repoID int64, workflowPath, ref string, pullID *int64, except int64) ([]model.WorkflowRun, error) {
+// QueuedRunsFor returns the queued Runs that run replaces. Scheduled Runs and the others never replace each other: a Job
+// limited to one event would not run at all.
+func (q workflowQ) QueuedRunsFor(ctx context.Context, run *model.WorkflowRun) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx,
 		`WHERE repo_id = $1 AND workflow_path = $2 AND ref = $3 AND pull_request_id IS NOT DISTINCT FROM $4
-		   AND id <> $5 AND status = 'queued' ORDER BY id`,
-		repoID, workflowPath, ref, pullID, except)
+		   AND id <> $5 AND status = 'queued' AND (event = 'schedule') = $6 ORDER BY id`,
+		run.RepoID, run.WorkflowPath, run.Ref, run.PullRequestID, run.ID, run.Event == model.RunEventSchedule)
 }
 
 func (q workflowQ) QueuedRuns(ctx context.Context, repoID int64) ([]model.WorkflowRun, error) {
@@ -250,15 +279,22 @@ func (q workflowQ) QueuedRuns(ctx context.Context, repoID int64) ([]model.Workfl
 }
 
 func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun) error {
+	var inputs []byte
+	if len(r.Inputs) > 0 {
+		var err error
+		if inputs, err = json.Marshal(r.Inputs); err != nil {
+			return fmt.Errorf("encode workflow run inputs: %w", err)
+		}
+	}
 	err := q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_runs (repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha,
 		     pull_request_id, attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, error,
-		     finished_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+		     inputs, finished_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
 		     CASE WHEN $11 IN ('success', 'failure', 'cancelled') THEN NOW() END)
 		 RETURNING id, created_at, finished_at`,
 		r.RepoID, r.Number, r.WorkflowPath, r.WorkflowName, r.WorkflowContent, r.Event, r.Ref, r.SHA, r.PullRequestID,
-		r.Attempt, r.Status, r.NoSecrets, r.ConcurrencyGrp, r.CancelInProg, r.TriggerUserID, r.Error,
+		r.Attempt, r.Status, r.NoSecrets, r.ConcurrencyGrp, r.CancelInProg, r.TriggerUserID, r.Error, inputs,
 	).Scan(&r.ID, &r.CreatedAt, &r.FinishedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow run: %w", err)

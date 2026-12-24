@@ -3,8 +3,7 @@
 // edge instead (and the other way round).
 (function () {
   var MARGIN = 8;
-  document.addEventListener('toggle', function (e) {
-    var d = e.target;
+  function fit(d) {
     if (!(d instanceof HTMLDetailsElement) || !d.open) return;
     var panel = d.querySelector(':scope > .absolute.top-full');
     if (!panel) return;
@@ -18,5 +17,8 @@
       panel.style.left = 'auto';
       panel.style.right = '0';
     }
-  }, true);
+  }
+  document.addEventListener('toggle', function (e) { fit(e.target); }, true);
+  // One rendered open may have fired its toggle before this script ran.
+  document.querySelectorAll('details[open]').forEach(fit);
 })();

@@ -65,26 +65,27 @@ type HeadPulls struct {
 }
 
 type RepoService struct {
-	lfs              *store.LFSStore
-	repos            *store.RepoStore
-	users            *store.UserStore
-	noreplyHost      string
-	commits          serverCommitter
-	orgs             *store.OrgStore
-	contributorStats *ContributorStatsService
-	code             *CodeService
-	language         *LanguageService
-	pulls            *store.PullStore
-	transfers        *store.RepoTransferStore
-	aliases          *store.RepoAliasStore
-	mirrors          *store.MirrorStore
-	quota            *QuotaService
-	attachments      *AttachmentService
-	releaseAssets    *ReleaseAssetService
-	packages         *PackageService
-	workflowLogs     *WorkflowLogService
-	afterMove        func(old model.Repository)
-	cfg              config.GitConfig
+	defaultBranchMoved func(ctx context.Context, repoID int64)
+	lfs                *store.LFSStore
+	repos              *store.RepoStore
+	users              *store.UserStore
+	noreplyHost        string
+	commits            serverCommitter
+	orgs               *store.OrgStore
+	contributorStats   *ContributorStatsService
+	code               *CodeService
+	language           *LanguageService
+	pulls              *store.PullStore
+	transfers          *store.RepoTransferStore
+	aliases            *store.RepoAliasStore
+	mirrors            *store.MirrorStore
+	quota              *QuotaService
+	attachments        *AttachmentService
+	releaseAssets      *ReleaseAssetService
+	packages           *PackageService
+	workflowLogs       *WorkflowLogService
+	afterMove          func(old model.Repository)
+	cfg                config.GitConfig
 }
 
 // f runs in the background with the repository as it was before each rename or transfer.

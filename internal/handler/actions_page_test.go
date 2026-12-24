@@ -398,3 +398,110 @@ func TestActionsList_FinishedRunShowsWhenItStarted(t *testing.T) {
 	mustContain(t, page, `<span class="sr-only">Started </span>`, "Feb 2, 2020")
 	mustNotContain(t, page, "Mar 3, 2020")
 }
+
+const inputsWorkflow = `name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release
+        required: true
+      target:
+        type: choice
+        options: [staging, production]
+        default: staging
+      dry_run:
+        type: boolean
+        default: True
+      count:
+        type: number
+        default: +16
+jobs:
+  go:
+    runs-on: x
+    steps:
+      - run: echo hi
+`
+
+func newDispatchEnv(t *testing.T) *actionsEnv {
+	t.Helper()
+	e := &actionsEnv{runnerEnv: &runnerEnv{ciPushEnv: newCIPushEnv(t)}}
+	e.writer, e.reader = seedSignedInUser(t, e.db), seedSignedInUser(t, e.db)
+	testutil.Exec(t, e.db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'writer')`, e.writer.id, e.r.id)
+	jobs := "\njobs:\n  go:\n    runs-on: x\n    steps:\n      - run: echo hi\n"
+	c := testutil.NewPushClient(t, e.r.git)
+	sha := c.Commit(e.r.mainTip, map[string]string{
+		".cloudzilla/workflows/release.yml": inputsWorkflow,
+		".cloudzilla/workflows/plain.yml":   "on: workflow_dispatch" + jobs,
+		".cloudzilla/workflows/ci.yml":      "on: push" + jobs,
+	}, "add release")
+	e.push(t, c, &packp.Command{Name: mainRef, Old: e.r.mainTip, New: sha})
+	return e
+}
+
+func (e *actionsEnv) dispatch(form url.Values) *httptest.ResponseRecorder {
+	return e.req(http.MethodPost, e.base()+"/dispatch", e.writer.token, form)
+}
+
+func TestActionsDispatch_FieldsPerInputType(t *testing.T) {
+	e := newDispatchEnv(t)
+	fields := e.base() + "/dispatch/fields?ref=main&workflow="
+
+	mustContain(t, e.get(t, fields+"release.yml", e.writer.token, http.StatusOK),
+		`name="inputs_for" value="release.yml@main"`, "Version to release",
+		`aria-describedby="dispatch-input-version-hint"`, `name="inputs.version"`, `name="inputs.target"`,
+		`<option value="staging" selected>`, `type="hidden" name="inputs.dry_run" value="false"`, " checked", `type="number"`, `value="16"`)
+	mustNotContain(t, e.get(t, fields+"plain.yml", e.writer.token, http.StatusOK), `name="inputs.`)
+	mustContain(t, e.get(t, fields+"ci.yml", e.writer.token, http.StatusOK), "has no workflow_dispatch trigger")
+	mustContain(t, e.get(t, e.base()+"/dispatch/fields?ref=gone&workflow=release.yml", e.writer.token, http.StatusOK), "does not exist")
+	e.get(t, fields+"release.yml", e.reader.token, http.StatusForbidden)
+}
+
+func TestActionsDispatch_InvalidInputsReopenTheFormWithTheErrors(t *testing.T) {
+	e := newDispatchEnv(t)
+	rr := e.dispatch(url.Values{"workflow": {"release.yml"}, "ref": {"main"}, "inputs_for": {"release.yml@main"},
+		"inputs.version": {""}, "inputs.target": {"moon"}, "inputs.dry_run": {"false"}, "inputs.count": {"many"}, "inputs.gone": {"x"}})
+	if rr.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rr.Code)
+	}
+	page := rr.Body.String()
+	mustContain(t, page, `<details class="relative" open`, `id="dispatch-input-version-error"`, "version is required",
+		"target must be one of: staging, production", "count must be a number", `value="many"`, "gone is not an input of this workflow",
+		`<option value="release.yml" selected>`)
+	mustNotContain(t, page, " checked")
+}
+
+func TestActionsDispatch_CheckboxAndRunPageInputs(t *testing.T) {
+	e := newDispatchEnv(t)
+	rr := e.dispatch(url.Values{"workflow": {"release.yml"}, "ref": {"main"}, "inputs_for": {"release.yml@main"},
+		"inputs.version": {"v9.8.7"}, "inputs.target": {"production"}, "inputs.dry_run": {"false", "true"}, "inputs.count": {""}})
+	if rr.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d, want 303", rr.Code)
+	}
+	page := e.get(t, rr.Header().Get("Location"), e.reader.token, http.StatusOK)
+	mustContain(t, page, ">Inputs</dt>", "v9.8.7", "production", ">dry_run</span>", ">true</span>", "No value")
+}
+
+// Without JavaScript the fields stay those of the Workflow the page opened with.
+func TestActionsDispatch_FieldsOfAnotherWorkflowDoNotStartARun(t *testing.T) {
+	e := newDispatchEnv(t)
+	stale := url.Values{"workflow": {"release.yml"}, "ref": {"main"}, "inputs_for": {"plain.yml@main"}}
+	rr := e.dispatch(stale)
+	if rr.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rr.Code)
+	}
+	mustContain(t, rr.Body.String(), "Check the inputs of release.yml at main, then run it.", `name="inputs.version"`)
+
+	rr = e.dispatch(url.Values{"workflow": {"plain.yml"}, "ref": {"main"}, "inputs_for": {"release.yml@main"}, "inputs.version": {"v1"}})
+	if rr.Code != http.StatusSeeOther || strings.Contains(rr.Header().Get("Location"), "err=") {
+		t.Errorf("a workflow without inputs = %d %q, want a run", rr.Code, rr.Header().Get("Location"))
+	}
+}
+
+func TestActionsList_ScheduleFilterAndWording(t *testing.T) {
+	e := newActionsEnv(t)
+	mustContain(t, e.get(t, e.base()+"?event=schedule", e.reader.token, http.StatusOK), "No runs match these filters.")
+	testutil.Exec(t, e.db, `UPDATE workflow_runs SET event = 'schedule', trigger_user_id = NULL WHERE repo_id = $1`, e.r.id)
+	page := e.get(t, e.base()+"?event=schedule", e.reader.token, http.StatusOK)
+	mustContain(t, page, `/runs/1"`, "<span>Scheduled</span>", `<option value="schedule" selected>`)
+}

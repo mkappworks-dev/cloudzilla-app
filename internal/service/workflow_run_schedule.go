@@ -87,7 +87,7 @@ func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun
 			return model.CIStatusFailure, "invalid if: " + err.Error(), true
 		}
 	}
-	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs, Status: overall})
+	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Status: overall})
 	switch {
 	case err != nil:
 		return model.CIStatusFailure, "if: " + err.Error(), true

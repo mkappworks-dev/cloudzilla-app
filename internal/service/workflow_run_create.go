@@ -9,7 +9,9 @@ import (
 	"maps"
 	"path"
 	"strings"
+	"sync"
 
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
@@ -18,6 +20,16 @@ import (
 )
 
 var ErrCIDisabled = errors.New("CI is off for this repository")
+
+type DispatchInputsError struct{ Inputs []workflow.InputError }
+
+func (e *DispatchInputsError) Error() string {
+	msgs := make([]string, len(e.Inputs))
+	for i, in := range e.Inputs {
+		msgs[i] = in.Message
+	}
+	return strings.Join(msgs, "; ")
+}
 
 type runTrigger struct {
 	event  string
@@ -32,11 +44,24 @@ type runTrigger struct {
 	// The repository whose git holds sha; the head repository for a fork pull request.
 	source   *model.Repository
 	onlyPath string
+	inputs   map[string]string
+	// The branch's previous tip on a push; zero for a new branch.
+	oldSHA plumbing.Hash
+	// Set to collect the path-filtered Runs, whose checks the caller then passes, instead of passing them at once.
+	skipped *[]skippedRun
+}
+
+type skippedRun struct {
+	run *model.WorkflowRun
+	wf  *workflow.Workflow
 }
 
 func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command) {
 	if s.pushDone != nil {
 		defer s.pushDone()
+	}
+	if movesBranch(commands, repo.DefaultBranch) {
+		s.SyncSchedules(ctx, repo.ID)
 	}
 	for _, cmd := range commands {
 		name := cmd.Name.String()
@@ -45,10 +70,17 @@ func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository,
 			continue
 		}
 		sha := cmd.New.String()
-		_, err := s.createRuns(ctx, repo, runTrigger{event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo})
+		var skipped []skippedRun
+		_, err := s.createRuns(ctx, repo, runTrigger{
+			event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo, oldSHA: cmd.Old, skipped: &skipped,
+		})
 		s.logCreate(repo, err)
 		if isBranch {
 			s.onBranchMoved(ctx, repo, userID, strings.TrimPrefix(name, "refs/heads/"), sha)
+		}
+		// Last, so a check that a pull request's Run is about to set is never briefly green.
+		for _, sk := range skipped {
+			s.logCreate(repo, s.passSkippedChecks(ctx, repo, sk.run, sk.wf))
 		}
 	}
 }
@@ -117,7 +149,7 @@ func (s *WorkflowRunService) logCreate(repo *model.Repository, err error) {
 	}
 }
 
-func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repository, userID int64, workflowPath, ref string) (*model.WorkflowRun, error) {
+func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repository, userID int64, workflowPath, ref string, inputs map[string]string) (*model.WorkflowRun, error) {
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return nil, ErrWorkflowForbidden
 	}
@@ -130,7 +162,7 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 		full = "refs/heads/" + ref
 	}
 	runs, err := s.createRuns(ctx, repo, runTrigger{
-		event: model.RunEventDispatch, ref: full, sha: commit.Hash.String(), userID: userID, source: repo, onlyPath: workflowPath,
+		event: model.RunEventDispatch, ref: full, sha: commit.Hash.String(), userID: userID, source: repo, onlyPath: workflowPath, inputs: inputs,
 	})
 	switch {
 	case err != nil:
@@ -153,12 +185,13 @@ func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Reposit
 	if err != nil {
 		return nil, fmt.Errorf("read workflows at %s: %w", t.sha, err)
 	}
+	changed := sync.OnceValue(func() pathDiff { return s.changedPaths(ctx, repo, t) })
 	var runs []*model.WorkflowRun
 	for _, f := range files {
 		if t.onlyPath != "" && f.Path != t.onlyPath {
 			continue
 		}
-		run, err := s.createRun(ctx, repo, t, f)
+		run, err := s.createRun(ctx, repo, t, f, changed)
 		if err != nil {
 			return runs, fmt.Errorf("create run for %s: %w", f.Path, err)
 		}
@@ -220,7 +253,7 @@ func (s *WorkflowRunService) parseWorkflow(file string, content []byte, readErr 
 	return nil, strings.Join(msgs, "\n")
 }
 
-func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Repository, t runTrigger, f WorkflowFile) (*model.WorkflowRun, error) {
+func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Repository, t runTrigger, f WorkflowFile, changed func() pathDiff) (*model.WorkflowRun, error) {
 	wf, parseErr := s.parseWorkflow(f.Path, f.Content, f.Err)
 	run := &model.WorkflowRun{
 		RepoID: repo.ID, WorkflowPath: f.Path, WorkflowName: workflowStem(f.Path), WorkflowContent: string(f.Content),
@@ -232,13 +265,29 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	if t.userID != 0 {
 		run.TriggerUserID = &t.userID
 	}
+	ev := workflow.Event{Name: t.event, Ref: t.ref, Action: t.action}
 	switch {
+	// The file broke between the last sync and this tick; the push that broke it already shows a failed Run.
+	case parseErr != "" && t.event == model.RunEventSchedule:
+		return nil, nil
 	case parseErr != "":
 		run.Status = model.CIStatusFailure
-	case !wf.On.Matches(workflow.Event{Name: t.event, Ref: t.ref, Action: t.action}):
+	case !wf.On.Matches(ev):
 		return nil, nil
+	case wf.On.HasPathFilter(ev) && !wf.On.Matches(changed().in(ev)):
+		if t.skipped != nil {
+			*t.skipped = append(*t.skipped, skippedRun{run, wf})
+			return nil, nil
+		}
+		return nil, s.passSkippedChecks(ctx, repo, run, wf)
 	default:
 		run.WorkflowName = wf.Name
+		if t.event == model.RunEventDispatch {
+			var errs []workflow.InputError
+			if run.Inputs, errs = workflow.ResolveInputs(wf.On.DispatchInputs, t.inputs); len(errs) > 0 {
+				return nil, &DispatchInputsError{errs}
+			}
+		}
 		if t.fork {
 			run.Status = model.CIStatusWaiting
 		}
@@ -253,8 +302,27 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	return run, err
 }
 
+// GitHub posts nothing here, which leaves a required check pending forever.
+func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, wf *workflow.Workflow) error {
+	creator, err := s.statusCreator(run, repo)
+	if err != nil {
+		return err
+	}
+	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+		for _, j := range wf.Jobs {
+			if err := tx.InsertStatusIfAbsent(ctx, &model.CommitStatus{
+				RepoID: repo.ID, SHA: run.SHA, Context: statusContext(j), State: model.CommitStatusSuccess,
+				Description: "Skipped: no matching paths", CreatorID: creator,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *WorkflowRunService) concurrencyGroup(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, wf *workflow.Workflow) string {
-	group, err := workflow.Interpolate(wf.Concurrency.Group, workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: wf.Env})
+	group, err := workflow.Interpolate(wf.Concurrency.Group, workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: wf.Env, Inputs: run.Inputs})
 	if err != nil {
 		return wf.Concurrency.Group
 	}
@@ -271,6 +339,16 @@ func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowR
 		return err
 	}
 	run.Number = n
+	// Under NextNumber's lock, so two schedules of one Workflow that are due together start one Run.
+	if run.Event == model.RunEventSchedule {
+		recent, err := tx.ScheduledRunSince(ctx, repo.ID, run.WorkflowPath, s.now().Add(-scheduleFloor))
+		if err != nil {
+			return err
+		}
+		if recent {
+			return errScheduledTooSoon
+		}
+	}
 	if err := tx.InsertRun(ctx, run); err != nil {
 		return err
 	}
@@ -278,13 +356,17 @@ func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowR
 		s.notifyCompleted(tx, run)
 		return s.upsertParseFailure(ctx, tx, repo, run)
 	}
+	// Before the Jobs, whose statuses would otherwise be overwritten by the older Run's "Cancelled" on the same commit.
+	if err := s.supersede(ctx, tx, repo, run); err != nil {
+		return err
+	}
 	if err := s.insertJobs(ctx, tx, repo, run, wf, nil); err != nil {
 		return err
 	}
 	if err := s.advance(ctx, tx, run, repo); err != nil {
 		return err
 	}
-	return s.applyConcurrency(ctx, tx, repo, run)
+	return s.trimQueue(ctx, tx, repo, run)
 }
 
 func (s *WorkflowRunService) upsertParseFailure(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
@@ -368,7 +450,7 @@ func stepRow(jobID int64, pos int, st workflow.Step) *model.WorkflowStep {
 	return row
 }
 
-func (s *WorkflowRunService) applyConcurrency(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
+func (s *WorkflowRunService) supersede(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
 	if run.Status == model.CIStatusWaiting {
 		return nil
 	}
@@ -381,15 +463,18 @@ func (s *WorkflowRunService) applyConcurrency(ctx context.Context, tx *store.Wor
 		older = append(older, g...)
 	}
 	if run.Event != model.RunEventDispatch {
-		q, err := tx.QueuedRunsFor(ctx, repo.ID, run.WorkflowPath, run.Ref, run.PullRequestID, run.ID)
+		q, err := tx.QueuedRunsFor(ctx, run)
 		if err != nil {
 			return err
 		}
 		older = append(older, q...)
 	}
-	msg := fmt.Sprintf("Superseded by run #%d", run.Number)
-	if err := s.cancelAll(ctx, tx, repo, older, msg); err != nil {
-		return err
+	return s.cancelAll(ctx, tx, repo, older, fmt.Sprintf("Superseded by run #%d", run.Number))
+}
+
+func (s *WorkflowRunService) trimQueue(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
+	if run.Status == model.CIStatusWaiting {
+		return nil
 	}
 	queued, err := tx.QueuedRuns(ctx, repo.ID)
 	if err != nil {

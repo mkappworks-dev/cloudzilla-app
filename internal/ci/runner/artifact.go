@@ -72,7 +72,7 @@ func (e *Executor) uploadArtifact(ctx context.Context, d docker, spec *runnerapi
 		return err
 	}
 	// Without Secrets in scope: a name is shown in the UI.
-	name, err := workflow.Interpolate(a.Name, workflow.Context{GitHub: spec.GitHub, Matrix: spec.Matrix, Needs: spec.Needs, Status: "success"})
+	name, err := workflow.Interpolate(a.Name, workflow.Context{GitHub: spec.GitHub, Matrix: spec.Matrix, Needs: spec.Needs, Inputs: spec.Inputs, Status: "success"})
 	if err != nil {
 		return fmt.Errorf("name: %w", err)
 	}

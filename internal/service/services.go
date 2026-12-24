@@ -183,7 +183,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
-	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL)
+	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule)
+	repoSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
+	mirrorSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	pullSvc.WithRuns(workflowRunSvc)
 	workflowRunSvc.WithCompleted(func(run model.WorkflowRun) {
 		repo, err := stores.Repo.GetByID(context.Background(), run.RepoID)

@@ -91,7 +91,7 @@ func (h *Handler) ListWorkflowRuns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if filter.Event != "" && !slicesContains(runFilterEvents, filter.Event) {
-		writeError(w, http.StatusBadRequest, "event must be one of push, pull_request, manual")
+		writeError(w, http.StatusBadRequest, "event must be one of push, pull_request, schedule, manual")
 		return
 	}
 	page, err := queryInt(r, "page", 1)
@@ -217,14 +217,31 @@ func (h *Handler) DispatchWorkflowRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Workflow string `json:"workflow"`
-		Ref      string `json:"ref"`
+		Workflow string         `json:"workflow"`
+		Ref      string         `json:"ref"`
+		Inputs   map[string]any `json:"inputs"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Workflow == "" || in.Ref == "" {
+	dec := json.NewDecoder(r.Body)
+	dec.UseNumber()
+	if err := dec.Decode(&in); err != nil || in.Workflow == "" || in.Ref == "" {
 		writeError(w, http.StatusBadRequest, "workflow (a file name under "+service.WorkflowDir+") and ref are required")
 		return
 	}
-	run, err := h.Services.WorkflowRun.Dispatch(r.Context(), repo, claims.UserID, service.WorkflowDir+"/"+in.Workflow, in.Ref)
+	inputs, ok := dispatchInputStrings(in.Inputs)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "inputs must map each name to a string, a boolean or a number")
+		return
+	}
+	run, err := h.Services.WorkflowRun.Dispatch(r.Context(), repo, claims.UserID, service.WorkflowDir+"/"+in.Workflow, in.Ref, inputs)
+	var invalid *service.DispatchInputsError
+	if errors.As(err, &invalid) {
+		fields := map[string]string{}
+		for _, e := range invalid.Inputs {
+			fields[e.Name] = e.Message
+		}
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": invalid.Error(), "inputs": fields})
+		return
+	}
 	if err != nil {
 		if errors.Is(err, service.ErrRefNotFound) || !isWorkflowError(err) {
 			writeError(w, http.StatusUnprocessableEntity, "unknown branch or tag")
@@ -234,6 +251,25 @@ func (h *Handler) DispatchWorkflowRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeRun(w, r, repo, run, http.StatusCreated)
+}
+
+// A null reads as an input left out.
+func dispatchInputStrings(raw map[string]any) (map[string]string, bool) {
+	out := make(map[string]string, len(raw))
+	for name, v := range raw {
+		switch v := v.(type) {
+		case nil:
+		case string:
+			out[name] = v
+		case bool:
+			out[name] = strconv.FormatBool(v)
+		case json.Number:
+			out[name] = v.String()
+		default:
+			return nil, false
+		}
+	}
+	return out, true
 }
 
 func isWorkflowError(err error) bool {

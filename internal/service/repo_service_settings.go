@@ -115,7 +115,15 @@ func (s *RepoService) UpdateGeneral(ctx context.Context, repoID, userID int64, d
 		}
 		return err
 	}
+	if branch != repo.DefaultBranch && s.defaultBranchMoved != nil {
+		s.defaultBranchMoved(context.WithoutCancel(ctx), repoID)
+	}
 	return nil
+}
+
+func (s *RepoService) WithDefaultBranchMoved(fn func(ctx context.Context, repoID int64)) *RepoService {
+	s.defaultBranchMoved = fn
+	return s
 }
 
 // A repo with no branches is let through: the first push creates the branch.

@@ -1,0 +1,72 @@
+package fragments
+
+import (
+	"slices"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+templ DispatchFields(d view.DispatchFields) {
+	<input type="hidden" name="inputs_for" value={ d.For }/>
+	if d.Notice != "" {
+		<p role="alert" class="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[12px]">{ d.Notice }</p>
+	}
+	for _, f := range d.Fields {
+		@dispatchField(f)
+	}
+}
+
+func dispatchFieldID(f view.DispatchField) string { return "dispatch-input-" + f.Name }
+
+func dispatchFieldAttrs(f view.DispatchField, attrs templ.Attributes) templ.Attributes {
+	id := dispatchFieldID(f)
+	attrs["id"], attrs["name"] = id, "inputs."+f.Name
+	if f.Description != "" {
+		attrs["aria-describedby"] = id + "-hint"
+	}
+	if f.Required && f.Type != workflow.InputBoolean {
+		attrs["required"] = true
+	}
+	return components.Invalid(attrs, id, f.Error)
+}
+
+templ dispatchField(f view.DispatchField) {
+	<div data-field>
+		if f.Type == workflow.InputBoolean {
+			// An unchecked box submits nothing, which would read as "use the default".
+			<input type="hidden" name={ "inputs." + f.Name } value="false"/>
+			<label class="flex items-center gap-2 text-[12px] font-medium text-muted-foreground">
+				@components.Checkbox(dispatchFieldAttrs(f, templ.Attributes{"value": "true", "checked": f.Value == "true"}))
+				<span class="font-mono min-w-0 break-all">{ f.Name }</span>
+			</label>
+		} else {
+			<label for={ dispatchFieldID(f) } class="block text-[12px] font-medium text-muted-foreground mb-1.5">
+				<span class="font-mono break-all">{ f.Name }</span>
+				if !f.Required {
+					<span class="font-normal">(optional)</span>
+				}
+			</label>
+			switch f.Type {
+				case workflow.InputChoice:
+					@components.Select(dispatchFieldAttrs(f, templ.Attributes{"class": "h-9 pl-3 text-sm"})) {
+						if !slices.Contains(f.Options, "") {
+							<option value="">Choose…</option>
+						}
+						for _, o := range f.Options {
+							<option value={ o } selected?={ o == f.Value }>{ o }</option>
+						}
+					}
+				case workflow.InputNumber:
+					@components.Input(dispatchFieldAttrs(f, templ.Attributes{"type": "number", "step": "any", "value": f.Value}))
+				default:
+					@components.Input(dispatchFieldAttrs(f, templ.Attributes{"type": "text", "autocomplete": "off", "value": f.Value}))
+			}
+		}
+		if f.Description != "" {
+			<p id={ dispatchFieldID(f) + "-hint" } class="text-xs text-muted-foreground mt-1 wrap-anywhere">{ f.Description }</p>
+		}
+		@components.FieldError(dispatchFieldID(f), f.Error)
+	</div>
+}

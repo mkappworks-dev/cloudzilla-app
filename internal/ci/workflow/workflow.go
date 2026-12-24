@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,6 +21,15 @@ type Limits struct {
 var DefaultLimits = Limits{MaxJobs: 50, MaxSteps: 200, MaxJobMinutes: 360}
 
 const defaultTimeoutMinutes = 60
+
+const (
+	maxListBytes     = 64 << 10
+	maxExpandedBytes = 4 << 20
+	maxYAMLDepth     = 100
+	// Messages quote the file, so without these one long name in many errors outgrows it by far.
+	maxErrors     = 100
+	maxErrorBytes = 1000
+)
 
 type Error struct {
 	File    string
@@ -45,11 +55,24 @@ type Triggers struct {
 	Push        *PushTrigger
 	PullRequest *PullRequestTrigger
 	Dispatch    bool
+	// In declaration order, which is the order the Run workflow form shows.
+	DispatchInputs []Input
+	// Cron strings that ParseCron accepts.
+	Schedule []string
 }
 
-type PushTrigger struct{ Branches, Tags []string }
+type PushTrigger struct {
+	Branches, Tags []string
+	PathFilter
+}
 
-type PullRequestTrigger struct{ Types []string }
+type PullRequestTrigger struct {
+	Types []string
+	PathFilter
+}
+
+// The parser refuses an event that sets both.
+type PathFilter struct{ Paths, PathsIgnore []string }
 
 type Concurrency struct {
 	Group            string
@@ -85,9 +108,9 @@ type Step struct {
 type Artifact struct{ Name, Path string }
 
 var rejectedKeys = map[string]bool{
-	"uses": true, "services": true, "schedule": true, "paths": true, "paths-ignore": true,
+	"uses": true, "services": true,
 	"pull_request_target": true, "permissions": true, "outputs": true, "environment": true,
-	"defaults": true, "workflow_call": true, "inputs": true,
+	"defaults": true, "workflow_call": true,
 }
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
@@ -109,6 +132,9 @@ func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) 
 	if len(doc.Content) == 0 {
 		return nil, []Error{{File: file, Line: 1, Column: 1, Message: "workflow is empty"}}
 	}
+	if budget := maxExpandedBytes; !fitsExpanded(&doc, &budget, maxYAMLDepth) {
+		return nil, []Error{{File: file, Line: 1, Column: 1, Message: fmt.Sprintf("workflow is over %d MiB with its YAML aliases expanded, or nested too deeply", maxExpandedBytes>>20)}}
+	}
 	w := d.workflow(doc.Content[0])
 	if len(d.errs) > 0 {
 		sort.SliceStable(d.errs, func(i, j int) bool {
@@ -122,6 +148,24 @@ func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) 
 	return w, nil
 }
 
+// The size of the file does not bound the work of decoding it: aliases can repeat one long string many thousands of
+// times, or refer to a node that contains them. budget is what is left of the size.
+func fitsExpanded(n *yaml.Node, budget *int, depth int) bool {
+	*budget -= len(n.Value) + 1
+	if *budget < 0 || depth == 0 {
+		return false
+	}
+	if n.Kind == yaml.AliasNode {
+		return fitsExpanded(n.Alias, budget, depth-1)
+	}
+	for _, c := range n.Content {
+		if !fitsExpanded(c, budget, depth-1) {
+			return false
+		}
+	}
+	return true
+}
+
 type decoder struct {
 	file string
 	lim  Limits
@@ -129,7 +173,14 @@ type decoder struct {
 }
 
 func (d *decoder) errAt(n *yaml.Node, format string, a ...any) {
-	d.errs = append(d.errs, Error{File: d.file, Line: n.Line, Column: n.Column, Message: fmt.Sprintf(format, a...)})
+	if len(d.errs) == maxErrors {
+		return
+	}
+	msg := fmt.Sprintf(format, a...)
+	if len(msg) > maxErrorBytes {
+		msg = strings.ToValidUTF8(msg[:maxErrorBytes], "") + "…"
+	}
+	d.errs = append(d.errs, Error{File: d.file, Line: n.Line, Column: n.Column, Message: msg})
 }
 
 func deref(n *yaml.Node) *yaml.Node {
@@ -199,6 +250,17 @@ func (d *decoder) strList(n *yaml.Node, what string) []string {
 	var out []string
 	for _, c := range n.Content {
 		out = append(out, d.str(c, what))
+	}
+	return out
+}
+
+// For lists whose items are compiled or repeated in messages.
+func (d *decoder) shortList(n *yaml.Node, what string) []string {
+	out := d.strList(n, what)
+	if totalLen(out)+len(out) > maxListBytes {
+		d.errAt(n, "%s is over the limit of %d KiB", what, maxListBytes>>10)
+		// Not empty, which the callers would report as a second error.
+		return out[:1]
 	}
 	return out
 }
@@ -301,16 +363,26 @@ func (d *decoder) concurrency(n *yaml.Node) *Concurrency {
 func (d *decoder) triggers(n *yaml.Node) Triggers {
 	var t Triggers
 	n = deref(n)
+	seen := map[string]bool{}
 	add := func(at *yaml.Node, name string, v *yaml.Node) {
+		if seen[name] {
+			d.errAt(at, "duplicate key %q", name)
+			return
+		}
+		seen[name] = true
 		switch name {
 		case "push":
 			t.Push = d.push(v)
 		case "pull_request":
 			t.PullRequest = d.pullRequest(v)
+		case "schedule":
+			t.Schedule = d.schedule(at, v)
 		case "workflow_dispatch":
 			t.Dispatch = true
 			if v != nil && !isNull(v) {
-				d.mapping(v, "workflow_dispatch", nil)
+				d.mapping(v, "workflow_dispatch", map[string]func(k, v *yaml.Node){
+					"inputs": func(_, v *yaml.Node) { t.DispatchInputs = d.dispatchInputs(v) },
+				})
 			}
 		default:
 			d.unknownKey(at, name)
@@ -321,7 +393,9 @@ func (d *decoder) triggers(n *yaml.Node) Triggers {
 		add(n, n.Value, nil)
 	case yaml.SequenceNode:
 		for _, c := range n.Content {
-			add(c, c.Value, nil)
+			if !seen[c.Value] {
+				add(c, c.Value, nil)
+			}
 		}
 	case yaml.MappingNode:
 		for i := 0; i+1 < len(n.Content); i += 2 {
@@ -338,15 +412,47 @@ func (d *decoder) push(v *yaml.Node) *PushTrigger {
 	if v == nil || isNull(v) {
 		return p
 	}
-	d.mapping(v, "push", map[string]func(k, v *yaml.Node){
-		"branches": func(_, v *yaml.Node) { p.Branches = d.patterns(v, "branches") },
-		"tags":     func(_, v *yaml.Node) { p.Tags = d.patterns(v, "tags") },
+	seen := d.mapping(v, "push", map[string]func(k, v *yaml.Node){
+		"branches":     func(_, v *yaml.Node) { p.Branches = d.patterns(v, "branches") },
+		"tags":         func(_, v *yaml.Node) { p.Tags = d.patterns(v, "tags") },
+		"paths":        func(_, v *yaml.Node) { p.Paths = d.pathPatterns(v, "paths") },
+		"paths-ignore": func(_, v *yaml.Node) { p.PathsIgnore = d.pathPatterns(v, "paths-ignore") },
 	})
+	d.onePathFilter(seen, "push")
 	return p
 }
 
+// A pattern that cannot match would skip the Workflow, which passes its required checks, so it is an error here.
+func (d *decoder) pathPatterns(n *yaml.Node, what string) []string {
+	ps := d.patterns(n, what)
+	for _, p := range ps {
+		glob := strings.TrimPrefix(p, "!")
+		_, err := compileGlob(glob, true)
+		switch {
+		case err != nil:
+			d.errAt(n, "%s: %q is not a valid pattern", what, p)
+		case strings.ContainsAny(glob, `[]\`):
+			d.errAt(n, `%s: %q uses [, ] or \, which are not supported (use * instead)`, what, p)
+		case slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return seg == "" || seg == "." || seg == ".." }):
+			d.errAt(n, "%s: %q never matches: write it from the repository root, with no leading or trailing / (use dir/** for a directory)", what, p)
+		}
+	}
+	return ps
+}
+
+func (d *decoder) onePathFilter(seen map[string]*yaml.Node, event string) {
+	if seen["paths"] == nil || seen["paths-ignore"] == nil {
+		return
+	}
+	at := seen["paths"]
+	if seen["paths-ignore"].Line > at.Line {
+		at = seen["paths-ignore"]
+	}
+	d.errAt(at, "%s takes paths or paths-ignore, not both (use ! patterns in paths)", event)
+}
+
 func (d *decoder) patterns(n *yaml.Node, what string) []string {
-	ps := d.strList(n, what)
+	ps := d.shortList(n, what)
 	positive := false
 	for _, p := range ps {
 		positive = positive || !strings.HasPrefix(p, "!")
@@ -362,7 +468,7 @@ func (d *decoder) pullRequest(v *yaml.Node) *PullRequestTrigger {
 	if v == nil || isNull(v) {
 		return p
 	}
-	d.mapping(v, "pull_request", map[string]func(k, v *yaml.Node){
+	seen := d.mapping(v, "pull_request", map[string]func(k, v *yaml.Node){
 		"types": func(_, v *yaml.Node) {
 			p.Types = nil
 			for _, ty := range d.strList(v, "types") {
@@ -372,7 +478,10 @@ func (d *decoder) pullRequest(v *yaml.Node) *PullRequestTrigger {
 				p.Types = append(p.Types, ty)
 			}
 		},
+		"paths":        func(_, v *yaml.Node) { p.Paths = d.pathPatterns(v, "paths") },
+		"paths-ignore": func(_, v *yaml.Node) { p.PathsIgnore = d.pathPatterns(v, "paths-ignore") },
 	})
+	d.onePathFilter(seen, "pull_request")
 	return p
 }
 
@@ -389,6 +498,10 @@ func (d *decoder) jobs(n *yaml.Node) []*Job {
 	n = deref(n)
 	if n.Kind != yaml.MappingNode || len(n.Content) == 0 {
 		d.errAt(n, "jobs must be a mapping with at least one job")
+		return nil
+	}
+	if count := len(n.Content) / 2; count > d.lim.MaxJobs {
+		d.errAt(n, "job limit exceeded: %d jobs, the limit is %d per run", count, d.lim.MaxJobs)
 		return nil
 	}
 	var raws []*rawJob
@@ -522,6 +635,10 @@ func (d *decoder) graph(raws []*rawJob, byID map[string]*rawJob) {
 			}
 			switch state[dep] {
 			case visiting:
+				// needs may repeat a Job any number of times, and each message is as long as the cycle.
+				if len(d.errs) == maxErrors {
+					return
+				}
 				start := 0
 				for stack[start] != dep {
 					start++

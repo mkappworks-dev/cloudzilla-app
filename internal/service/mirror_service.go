@@ -44,20 +44,21 @@ func (e *MirrorSyncError) Error() string { return e.Msg }
 func (e *MirrorSyncError) Unwrap() error { return e.Err }
 
 type MirrorService struct {
-	lfs       *LFSService
-	mirrors   *store.MirrorStore
-	repoStore *store.RepoStore
-	repos     *RepoService
-	webhooks  *WebhookService
-	index     *IndexService
-	deps      *DependencyService
-	secrets   *secretbox.Box
-	git       config.GitConfig
-	cfg       config.MirrorConfig
-	wake      chan struct{}
-	scans     secretScanQueue
-	notifs    *NotificationService
-	pushes    *PushMirrorService
+	defaultBranchMoved func(ctx context.Context, repoID int64)
+	lfs                *LFSService
+	mirrors            *store.MirrorStore
+	repoStore          *store.RepoStore
+	repos              *RepoService
+	webhooks           *WebhookService
+	index              *IndexService
+	deps               *DependencyService
+	secrets            *secretbox.Box
+	git                config.GitConfig
+	cfg                config.MirrorConfig
+	wake               chan struct{}
+	scans              secretScanQueue
+	notifs             *NotificationService
+	pushes             *PushMirrorService
 
 	stopCtx  context.Context
 	stop     context.CancelFunc
@@ -112,6 +113,11 @@ func sealMirrorToken(box *secretbox.Box, token string) ([]byte, error) {
 }
 
 const lfsPendingMsg = "Git LFS: the last fetch of objects didn't finish."
+
+func (s *MirrorService) WithDefaultBranchMoved(fn func(ctx context.Context, repoID int64)) *MirrorService {
+	s.defaultBranchMoved = fn
+	return s
+}
 
 func (s *MirrorService) WithLFS(lfs *LFSService) *MirrorService {
 	s.lfs = lfs
@@ -173,9 +179,13 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	// or the sync's own time is nearly up, since the next sync won't see them.
 	sideCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mirrorSideEffectTimeout)
 	defer cancel()
+	oldDefault := repo.DefaultBranch
 	headErr := s.followHead(sideCtx, repo, local, branch)
 	changes := refChanges(before, after)
 	s.afterSync(sideCtx, repo, local, changes)
+	if s.defaultBranchMoved != nil && (repo.DefaultBranch != oldDefault || movesBranch(changes, repo.DefaultBranch)) {
+		s.defaultBranchMoved(sideCtx, repo.ID)
+	}
 	if len(changes) > 0 && s.pushes != nil {
 		s.pushes.OnRefsChanged(sideCtx, repo.ID)
 	}

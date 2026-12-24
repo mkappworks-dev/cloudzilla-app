@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"path"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -32,7 +34,7 @@ var runFilterStatuses = []model.CIStatus{
 	model.CIStatusSuccess, model.CIStatusFailure, model.CIStatusCancelled,
 }
 
-var runFilterEvents = []string{model.RunEventPush, model.RunEventPull, "manual"}
+var runFilterEvents = []string{model.RunEventPush, model.RunEventPull, model.RunEventSchedule, "manual"}
 
 func shortSHA(sha string) string { return sha[:min(7, len(sha))] }
 
@@ -84,6 +86,8 @@ func runTrigger(run *model.WorkflowRun, refs service.RunRefs) (text string, pull
 		return "", refs.PullNumbers[*run.PullRequestID], who
 	case run.Event == model.RunEventDispatch:
 		return "Manual run by " + who, 0, ""
+	case run.Event == model.RunEventSchedule:
+		return "Scheduled", 0, ""
 	}
 	return "Push by " + who, 0, ""
 }
@@ -159,7 +163,9 @@ func statusLabel(s model.CIStatus) string {
 	return "Skipped"
 }
 
-func (h *Handler) PageActions(w http.ResponseWriter, r *http.Request) { h.pageActions(w, r, false) }
+func (h *Handler) PageActions(w http.ResponseWriter, r *http.Request) {
+	h.pageActions(w, r, false, nil)
+}
 
 // With ci.enabled off the Actions routes do not exist, so this keeps showing the commit statuses external CI posts.
 func (h *Handler) PageChecks(w http.ResponseWriter, r *http.Request) {
@@ -171,10 +177,11 @@ func (h *Handler) PageChecks(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, target, http.StatusMovedPermanently)
 		return
 	}
-	h.pageActions(w, r, true)
+	h.pageActions(w, r, true, nil)
 }
 
-func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy bool) {
+// refused is a posted Run workflow form that did not start a Run: the page shows it again, open.
+func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy bool, refused *dispatchForm) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	repo, ok := h.readableRepoPage(w, r, owner, repoName)
 	if !ok {
@@ -275,8 +282,15 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		data.NoRunner = !registered
 	}
 	if canWrite && !data.RepoCIOff {
-		d := &view.DispatchData{Default: repo.DefaultBranch, Action: actionsBase(repo) + "/dispatch"}
+		d := &view.DispatchData{Default: repo.DefaultBranch, Ref: repo.DefaultBranch, Action: actionsBase(repo) + "/dispatch",
+			FieldsURL: actionsBase(repo) + "/dispatch/fields"}
 		d.Workflows = h.Services.WorkflowRun.DispatchableWorkflows(ctx, repo)
+		if refused != nil {
+			d.Workflow, d.Ref, d.Fields, d.Open = refused.file, refused.ref, refused.fields, true
+		} else if len(d.Workflows) > 0 {
+			d.Workflow = path.Base(d.Workflows[0].Path)
+			d.Fields = view.DispatchFields{For: dispatchFieldsFor(d.Workflow, d.Ref), Fields: dispatchFields(d.Workflows[0].Inputs, nil, nil)}
+		}
 		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(ctx, repo)
 		data.Dispatch = d
 	}
@@ -287,6 +301,10 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		data.NewWorkflowURL = codeurl.Path(owner, repoName, "new", repo.DefaultBranch, ".cloudzilla/workflows") + "?filename=ci.yml"
 	}
 	data.Failure = h.parseFailure(repo, runs)
+	if refused != nil {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+	}
 	h.render(w, r, pages.Actions(data))
 }
 
@@ -397,6 +415,9 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	}
 	if d.Title == "" {
 		d.Title = run.WorkflowName
+	}
+	for _, name := range slices.Sorted(maps.Keys(run.Inputs)) {
+		d.Inputs = append(d.Inputs, view.RunInput{Name: name, Value: workflow.FormatInput(run.Inputs[name])})
 	}
 	d.Trigger, d.PullNumber, d.PullBy = runTrigger(run, refs)
 	if d.PullNumber > 0 {

@@ -3,6 +3,7 @@ package handler_test
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -138,5 +139,38 @@ func TestActionsAPI_PrivateRepoLooksMissingToANonReader(t *testing.T) {
 				t.Errorf("%s %s %s = %d %q, want a missing repo's %d %q", name, tc.method, tc.path, got.Code, got.Body.String(), want.Code, want.Body.String())
 			}
 		}
+	}
+}
+
+func TestActionsAPI_DispatchInputs(t *testing.T) {
+	e := newActionsEnv(t)
+	c := testutil.NewPushClient(t, e.r.git)
+	wf := fmt.Sprintf("on:\n  workflow_dispatch:\n    inputs:\n      version: {required: true}\n      dry_run: {type: boolean}\n      count: {type: number}\n"+
+		"jobs:\n  go:\n    runs-on: %s\n    steps:\n      - run: echo hi\n", e.label)
+	sha := c.Commit(plumbing.NewHash(e.sha), map[string]string{".cloudzilla/workflows/manual.yml": wf}, "add manual")
+	e.push(t, c, &packp.Command{Name: mainRef, Old: plumbing.NewHash(e.sha), New: sha})
+	dispatch := func(inputs any) *httptest.ResponseRecorder {
+		return e.call(t, http.MethodPost, e.api()+"/dispatch", e.writer.token, map[string]any{"workflow": "manual.yml", "ref": "main", "inputs": inputs})
+	}
+
+	bad := dispatch(map[string]any{"count": "few", "nope": 1})
+	wantCode(t, bad, http.StatusUnprocessableEntity)
+	body := decodeBody[struct {
+		Error  string            `json:"error"`
+		Inputs map[string]string `json:"inputs"`
+	}](t, bad)
+	if body.Error != "version is required; count must be a number; nope is not an input of this workflow" ||
+		body.Inputs["version"] != "version is required" || body.Inputs["count"] != "count must be a number" || len(body.Inputs) != 3 {
+		t.Errorf("422 body = %+v", body)
+	}
+
+	wantCode(t, dispatch(map[string]any{"version": []string{"1"}}), http.StatusBadRequest)
+	wantCode(t, dispatch(map[string]any{"version": "1", "dry_run": true, "count": 2, "nope": nil}), http.StatusCreated)
+	var stored string
+	if err := e.db.QueryRow(`SELECT inputs::text FROM workflow_runs WHERE repo_id = $1 AND inputs IS NOT NULL`, e.r.id).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored != `{"count": 2, "dry_run": true, "version": "1"}` {
+		t.Errorf("stored inputs = %s", stored)
 	}
 }

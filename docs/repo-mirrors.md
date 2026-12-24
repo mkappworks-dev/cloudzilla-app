@@ -64,6 +64,9 @@ After a sync that moved a ref, or after one that recorded an error, the mirror a
 - **Failure:** stores the message and backs off. The first failure after a success (failure count 1) sends the repo's
   managers a `mirror_failed` [notification](./notifications.md); further failures don't. The first failure waits one
   interval, and each further one doubles it, up to 24 h but never below the interval.
+- **Schedules:** a sync that moves the default branch, or changes which one it is, rebuilds the repo's CI
+  [schedules](./ci.md#schedule). They start no Runs while the repo is a mirror, so an upstream can't run code with the
+  repo's secrets; the rows are ready for when mirroring stops. Syncs start no `push` Runs either.
 - **Skipped:** archived and soft-deleted repos.
 - **Requests during a sync:** Sync now and new settings set `requested_at`. A sync claimed before that leaves the mirror
   due when it finishes, rather than pushing the next sync out by the interval or backoff.

@@ -7,6 +7,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -111,6 +112,7 @@ templ actionsFilters(data view.ActionsData) {
 					<option value="">Any trigger</option>
 					<option value="push" { selectedIf(data.Filter.Event == "push")... }>Push</option>
 					<option value="pull_request" { selectedIf(data.Filter.Event == "pull_request")... }>Pull request</option>
+					<option value="schedule" { selectedIf(data.Filter.Event == "schedule")... }>Schedule</option>
 					<option value="manual" { selectedIf(data.Filter.Event == "manual")... }>Manual</option>
 			}
 		}
@@ -324,15 +326,16 @@ templ actionsStatuses(data view.ActionsData) {
 	}
 }
 
+// A <details>, so the form opens and posts without JavaScript.
 templ dispatchPopover(d view.DispatchData) {
-	<div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
-		<button type="button" @click="open = !open" :aria-expanded="open" aria-haspopup="dialog" class={ actionsBtnPrimary + " h-9 px-4 text-sm" }>
+	<details class="relative" open?={ d.Open } x-data @click.outside="$el.open = false" @keydown.escape="$el.open = false; $el.querySelector('summary').focus()">
+		<summary class={ actionsBtnPrimary + " h-9 px-4 text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden" }>
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
 			Run workflow
 			<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-		</button>
-		<div x-cloak x-show="open" role="dialog" aria-labelledby="dispatch-title" class="absolute right-0 top-full mt-1.5 z-50 w-[320px] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
-			<form method="post" action={ templ.SafeURL(d.Action) } class="flex flex-col gap-3">
+		</summary>
+		<div role="group" aria-labelledby="dispatch-title" class="absolute right-0 top-full mt-1.5 z-50 w-[320px] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
+			<form method="post" action={ templ.SafeURL(d.Action) } data-validate class="flex flex-col gap-3">
 				@components.CSRFField()
 				<p id="dispatch-title" class="text-[13px] font-medium">Run a workflow by hand</p>
 				if len(d.Workflows) == 0 {
@@ -346,7 +349,7 @@ templ dispatchPopover(d view.DispatchData) {
 							"class": "h-9 pl-3 text-sm",
 						}) {
 								for _, w := range d.Workflows {
-									<option value={ dispatchFile(w) }>{ w.Name } · { dispatchFile(w) }</option>
+									<option value={ dispatchFile(w) } { selectedIf(dispatchFile(w) == d.Workflow)... }>{ w.Name } · { dispatchFile(w) }</option>
 								}
 						}
 						<p class="text-xs text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed.</p>
@@ -360,24 +363,34 @@ templ dispatchPopover(d view.DispatchData) {
 						}) {
 								<optgroup label="Branches">
 									for _, b := range d.Branches {
-										<option value={ b } { selectedIf(b == d.Default)... }>{ b }</option>
+										<option value={ b } { selectedIf(b == d.Ref)... }>{ b }</option>
 									}
 								</optgroup>
 								if len(d.Tags) > 0 {
 									<optgroup label="Tags">
 										for _, t := range d.Tags {
-											<option value={ t }>{ t }</option>
+											<option value={ t } { selectedIf(t == d.Ref)... }>{ t }</option>
 										}
 									</optgroup>
 								}
 						}
 						<p class="text-xs text-muted-foreground mt-1">The workflow file is read from this ref.</p>
 					</div>
-					<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Run workflow</button>
+					<div
+						class="contents"
+						hx-get={ d.FieldsURL }
+						hx-trigger="change from:#dispatch-workflow, change from:#dispatch-ref"
+						hx-include="#dispatch-workflow, #dispatch-ref"
+						hx-sync="this:replace"
+					>
+						@fragments.DispatchFields(d.Fields)
+					</div>
+					// Without JavaScript the browser would refuse the choice of another workflow over a required field of this one.
+					<button type="submit" formnovalidate class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Run workflow</button>
 				}
 			</form>
 		</div>
-	</div>
+	</details>
 }
 
 func dispatchFile(w service.DispatchWorkflow) string {

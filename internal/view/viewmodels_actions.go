@@ -52,7 +52,29 @@ type DispatchData struct {
 	Tags      []string
 	Default   string
 	Action    string
+	FieldsURL string
+	// The chosen file name and ref.
+	Workflow, Ref string
+	Fields        DispatchFields
+	Open          bool
 }
+
+type DispatchFields struct {
+	// The Workflow and ref the fields were drawn for, posted back so that a form whose fields belong to another choice
+	// is shown again and not run.
+	For    string
+	Notice string
+	Fields []DispatchField
+}
+
+type DispatchField struct {
+	Name, Description, Type string
+	Value, Error            string
+	Required                bool
+	Options                 []string
+}
+
+type RunInput struct{ Name, Value string }
 
 type ParseFailureBanner struct {
 	File string
@@ -163,6 +185,7 @@ type ActionsRunData struct {
 	SHAURL       string
 	Timing       string
 	Attempt      int
+	Inputs       []RunInput
 	On           string
 
 	CanWrite         bool

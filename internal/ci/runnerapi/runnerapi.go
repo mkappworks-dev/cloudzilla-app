@@ -56,6 +56,7 @@ type JobSpec struct {
 	GitHub         map[string]string `json:"github"`
 	Matrix         map[string]string `json:"matrix"`
 	Needs          map[string]string `json:"needs"`
+	Inputs         map[string]any    `json:"inputs,omitempty"`
 	Steps          []StepSpec        `json:"steps"`
 	Artifacts      []ArtifactSpec    `json:"artifacts"`
 	Secrets        map[string]string `json:"secrets,omitempty"`

@@ -81,6 +81,23 @@ templ ActionsRun(d view.ActionsRunData) {
 							<dt class={ components.SidebarHeadingClass, "mb-1" }>Attempt</dt>
 							<dd>{ strconv.Itoa(d.Attempt) }</dd>
 						</div>
+						if len(d.Inputs) > 0 {
+							<div class={ components.SidebarSectionClass }>
+								<dt class={ components.SidebarHeadingClass, "mb-1" }>Inputs</dt>
+								<dd class="flex flex-col gap-1.5">
+									for _, in := range d.Inputs {
+										<div>
+											<span class="block font-mono text-[12px] text-muted-foreground break-all">{ in.Name }</span>
+											if in.Value == "" {
+												<span class="text-muted-foreground">No value</span>
+											} else {
+												<span class="block max-h-40 overflow-y-auto font-mono whitespace-pre-wrap break-all">{ in.Value }</span>
+											}
+										</div>
+									}
+								</dd>
+							</div>
+						}
 						<div class={ components.SidebarSectionClass }>
 							<dt class={ components.SidebarHeadingClass, "mb-1" }>Reported as</dt>
 							if d.Selected != nil && d.Selected.StatusContext != "" {

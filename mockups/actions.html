@@ -30,6 +30,7 @@
       <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No workflows</button>
       <button type="button" data-mock-state="no-runs" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runs yet</button>
       <button type="button" data-mock-state="dispatch" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run workflow open</button>
+      <button type="button" data-mock-state="dispatch-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run workflow refused</button>
       <span class="font-mono text-xs uppercase tracking-wider ml-2">Viewing as</span>
       <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
       <button type="button" data-mock-role="writer" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Writer</button>
@@ -42,13 +43,13 @@
         <h1 id="actions-title" class="text-2xl font-semibold tracking-tight">Actions</h1>
         <p class="mt-1 text-[13px] text-muted-foreground">Runs of the workflow files in <span class="font-mono">.cloudzilla/workflows/</span>, and statuses that external CI reports through the status API.</p>
       </div>
-      <div class="relative" data-when="runs waiting no-runner yaml-error no-match dispatch no-runs" data-dispatch>
-        <button type="button" data-dispatch-btn aria-expanded="false" aria-haspopup="dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
+      <details class="relative" data-when="runs waiting no-runner yaml-error no-match dispatch no-runs dispatch-error" data-dispatch>
+        <summary class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
           Run workflow
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-        </button>
-        <div hidden data-dispatch-panel role="dialog" aria-labelledby="dispatch-title" class="absolute right-0 top-full mt-1.5 z-50 w-[320px] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
+        </summary>
+        <div role="group" aria-labelledby="dispatch-title" class="absolute right-0 top-full mt-1.5 z-50 w-[320px] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
           <form onsubmit="return false" class="flex flex-col gap-3">
             <p id="dispatch-title" class="text-[13px] font-medium">Run a workflow by hand</p>
             <div>
@@ -57,7 +58,7 @@
                   <option value="release.yml">Release · release.yml</option>
                   <option value="nightly.yml">Nightly · nightly.yml</option>
                 </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-              <p class="text-xs text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed. CI and Docs run on push and pull request only.</p>
+              <p class="text-xs text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed.</p>
             </div>
             <div>
               <label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
@@ -74,31 +75,65 @@
                 </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
               <p class="text-xs text-muted-foreground mt-1">The workflow file is read from this ref.</p>
             </div>
+            <div class="contents" data-dispatch-fields>
+              <div data-field>
+              <label for="dispatch-input-version" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
+                <span class="font-mono break-all">version</span>
+              </label>
+              <input id="dispatch-input-version" type="text" autocomplete="off" required aria-describedby="dispatch-input-version-hint" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" />
+              <p id="dispatch-input-version-hint" class="text-xs text-muted-foreground mt-1 wrap-anywhere">Version to release, such as v0.4.2</p>
+              </div>
+              <div data-field>
+              <label for="dispatch-input-target" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
+                <span class="font-mono break-all">target</span>
+                <span class="font-normal">(optional)</span>
+              </label>
+              <div class="relative"><select data-select-menu id="dispatch-input-target" class="appearance-none flex w-full rounded-md border border-input bg-field pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-9 pl-3 text-sm">
+                  <option value="">Choose…</option>
+                  <option selected>staging</option>
+                  <option>production</option>
+                </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              </div>
+              <div data-field>
+                <label class="flex items-center gap-2 text-[12px] font-medium text-muted-foreground">
+                  <input type="checkbox" id="dispatch-input-dry_run" checked aria-describedby="dispatch-input-dry_run-hint" class="h-4 w-4 shrink-0" />
+                  <span class="font-mono min-w-0 break-all">dry_run</span>
+                </label>
+              <p id="dispatch-input-dry_run-hint" class="text-xs text-muted-foreground mt-1 wrap-anywhere">Build everything and publish nothing</p>
+              </div>
+              <div data-field>
+              <label for="dispatch-input-retries" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
+                <span class="font-mono break-all">retries</span>
+                <span class="font-normal">(optional)</span>
+              </label>
+              <input id="dispatch-input-retries" type="number" step="any" value="3" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" />
+              </div>
+            </div>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Run workflow</button>
           </form>
         </div>
-      </div>
+      </details>
     </section>
 
-    <form onsubmit="return false" class="flex flex-wrap items-center gap-1.5" aria-label="Filter runs" data-when="runs waiting no-runner statuses statuses-empty yaml-error no-match dispatch">
+    <form onsubmit="return false" class="flex flex-wrap items-center gap-1.5" aria-label="Filter runs" data-when="runs waiting no-runner statuses statuses-empty yaml-error no-match dispatch dispatch-error">
       <div class="relative w-fit"><select data-select-menu name="source" aria-label="Filter by source" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="workflows">Workflow runs</option>
           <option value="statuses">Commit statuses (external CI)</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch"><select data-select-menu name="workflow" aria-label="Filter by workflow" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch dispatch-error"><select data-select-menu name="workflow" aria-label="Filter by workflow" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">All workflows</option>
           <option value="ci.yml">CI</option>
           <option value="docs.yml">Docs</option>
           <option value="release.yml">Release</option>
           <option value="nightly.yml">Nightly</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch"><select data-select-menu name="branch" aria-label="Filter by branch" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch dispatch-error"><select data-select-menu name="branch" aria-label="Filter by branch" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">All branches</option>
           <option value="main">main</option>
           <option value="daisy/webhook-retry">daisy/webhook-retry</option>
           <option value="kiyo/runner-docs">kiyo/runner-docs</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch"><select data-select-menu name="status" aria-label="Filter by status" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch dispatch-error"><select data-select-menu name="status" aria-label="Filter by status" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">Any status</option>
           <option value="waiting">Approval required</option>
           <option value="queued">Queued</option>
@@ -107,10 +142,11 @@
           <option value="failure">Failed</option>
           <option value="cancelled">Cancelled</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch"><select data-select-menu name="event" aria-label="Filter by trigger" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit" data-when="runs waiting no-runner yaml-error no-match dispatch dispatch-error"><select data-select-menu name="event" aria-label="Filter by trigger" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">Any trigger</option>
           <option value="push">Push</option>
           <option value="pull_request">Pull request</option>
+          <option value="schedule">Schedule</option>
           <option value="manual">Manual</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       <button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-input rounded-md hover:bg-accent/80">Apply</button>
@@ -129,7 +165,7 @@
       <p class="text-sm text-muted-foreground mt-2">Register one in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, or add an instance runner under <a href="admin_runners.html" class="text-foreground underline underline-offset-2 hover:no-underline">Admin → Runners</a>.</p>
     </div>
 
-    <section data-when="runs waiting no-runner yaml-error dispatch" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Workflow runs">
+    <section data-when="runs waiting no-runner yaml-error dispatch dispatch-error" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Workflow runs">
       <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_190px_80px_130px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Run</span><span>Branch</span><span class="text-right">Duration</span><span class="text-right" data-when-head>Started</span></div>
       <ol id="run-rows" class="divide-y divide-border"></ol>
     </section>
@@ -148,7 +184,7 @@
       <ol id="status-rows" class="flex flex-col gap-4" aria-label="Commits with statuses"></ol>
     </section>
 
-    <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination" data-when="runs waiting no-runner statuses yaml-error dispatch">
+    <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination" data-when="runs waiting no-runner statuses yaml-error dispatch dispatch-error">
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
       <span class="font-mono text-muted-foreground">Page 1</span>
       <a href="#" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
@@ -209,12 +245,14 @@ jobs:
       { status: 'failure', href: 'actions_run.html?state=failed', title: 'fix: retry webhook deliveries with backoff', wf: 'CI', num: 145, by: 'Pull request <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#349</a> by daisy', branch: 'daisy/webhook-retry', sha: '0cfa3e4', dur: '3m 02s', when: '3 hours ago' },
       { status: 'success', href: 'actions_run.html?state=success', title: 'Add OAuth scopes to access tokens', wf: 'CI', num: 144, by: 'Pull request <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#341</a> by daisy', branch: 'daisy/oauth-scopes', sha: '9c8e2a4', dur: '2m 14s', when: '5 hours ago' },
       { status: 'success', href: 'actions_run.html?state=success', title: 'chore: release v0.4.1', wf: 'Release', num: 12, by: 'Manual run by malith', branch: 'v0.4.1', sha: '420b44b', dur: '6m 40s', when: 'yesterday' },
+      { status: 'success', href: 'actions_run.html?state=success', title: 'fix: retry webhook deliveries with backoff', wf: 'Nightly', num: 31, by: 'Scheduled', branch: 'main', sha: '420b44b', dur: '11m 08s', when: 'yesterday' },
       { status: 'cancelled', href: 'actions_run.html?state=cancelled', title: 'wip: try the arm64 runner image', wf: 'CI', num: 143, by: 'Push by daisy · cancelled by malith', branch: 'daisy/arm64', sha: 'b7f20d1', dur: '48s', when: '2 days ago' }
     ];
     var STATE_ROWS = {
-      'runs': [3, 4, 5, 6, 7, 8],
-      'yaml-error': [0, 3, 4, 5, 6, 7, 8],
-      'dispatch': [3, 4, 5, 6, 7, 8],
+      'runs': [3, 4, 5, 6, 7, 8, 9],
+      'yaml-error': [0, 3, 4, 5, 6, 7, 8, 9],
+      'dispatch': [3, 4, 5, 6, 7, 8, 9],
+      'dispatch-error': [3, 4, 5, 6, 7, 8, 9],
       'waiting': [1, 3, 4, 5, 6],
       'no-runner': [2, 3, 5, 6]
     };
@@ -256,12 +294,29 @@ jobs:
     window.czFillStatusIcons();
 
     var wrap = document.querySelector('[data-dispatch]');
-    var btn = wrap.querySelector('[data-dispatch-btn]');
-    var panel = wrap.querySelector('[data-dispatch-panel]');
-    function setOpen(open) { panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
-    btn.addEventListener('click', function () { setOpen(panel.hidden); });
+    function setOpen(open) { wrap.open = open; }
     document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) setOpen(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); wrap.querySelector('summary').focus(); } });
+
+    var fields = wrap.querySelector('[data-dispatch-fields]');
+    var workflow = document.getElementById('dispatch-workflow');
+    workflow.addEventListener('change', function () { fields.hidden = workflow.value !== 'release.yml'; });
+    var ERRORS = { version: ['', 'version is required'], retries: ['', 'retries must be a number'] };
+    function showErrors(on) {
+      fields.querySelectorAll('[data-field-error]').forEach(function (p) { p.remove(); });
+      Object.keys(ERRORS).forEach(function (name) {
+        var input = document.getElementById('dispatch-input-' + name);
+        if (on) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+        if (!on) return;
+        input.value = ERRORS[name][0];
+        var p = document.createElement('p');
+        p.id = input.id + '-error';
+        p.setAttribute('data-field-error', '');
+        p.className = 'mt-1.5 text-xs text-destructive';
+        p.textContent = ERRORS[name][1];
+        input.closest('[data-field]').appendChild(p);
+      });
+    }
 
     var role = new URLSearchParams(location.search).get('role') || 'admin';
     var RANK = { reader: 0, writer: 1, admin: 2 };
@@ -286,7 +341,8 @@ jobs:
         b.setAttribute('aria-pressed', String(b.dataset.mockState === state));
       });
       document.querySelector('select[name=source]').value = state === 'statuses' || state === 'statuses-empty' ? 'statuses' : 'workflows';
-      setOpen(state === 'dispatch');
+      showErrors(state === 'dispatch-error');
+      setOpen(state === 'dispatch' || state === 'dispatch-error');
       applyRole();
     }
     document.querySelectorAll('[data-mock-state]').forEach(function (b) {

@@ -27,30 +27,41 @@ const (
 	RunEventPush     = "push"
 	RunEventPull     = "pull_request"
 	RunEventDispatch = "workflow_dispatch"
+	RunEventSchedule = "schedule"
 )
 
+type WorkflowSchedule struct {
+	ID           int64
+	RepoID       int64
+	WorkflowPath string
+	Cron         string
+	NextRunAt    time.Time
+}
+
 type WorkflowRun struct {
-	ID              int64      `db:"id"`
-	RepoID          int64      `db:"repo_id"`
-	Number          int        `db:"number"`
-	WorkflowPath    string     `db:"workflow_path"`
-	WorkflowName    string     `db:"workflow_name"`
-	WorkflowContent string     `db:"workflow_content"`
-	Event           string     `db:"event"`
-	Ref             string     `db:"ref"`
-	SHA             string     `db:"sha"`
-	PullRequestID   *int64     `db:"pull_request_id"`
-	Attempt         int        `db:"attempt"`
-	Status          CIStatus   `db:"status"`
-	NoSecrets       bool       `db:"no_secrets"`
-	ConcurrencyGrp  string     `db:"concurrency_group"`
-	CancelInProg    bool       `db:"cancel_in_progress"`
-	TriggerUserID   *int64     `db:"trigger_user_id"`
-	CancelledBy     *int64     `db:"cancelled_by"`
-	Error           string     `db:"error"`
-	CreatedAt       time.Time  `db:"created_at"`
-	StartedAt       *time.Time `db:"started_at"`
-	FinishedAt      *time.Time `db:"finished_at"`
+	ID              int64    `db:"id"`
+	RepoID          int64    `db:"repo_id"`
+	Number          int      `db:"number"`
+	WorkflowPath    string   `db:"workflow_path"`
+	WorkflowName    string   `db:"workflow_name"`
+	WorkflowContent string   `db:"workflow_content"`
+	Event           string   `db:"event"`
+	Ref             string   `db:"ref"`
+	SHA             string   `db:"sha"`
+	PullRequestID   *int64   `db:"pull_request_id"`
+	Attempt         int      `db:"attempt"`
+	Status          CIStatus `db:"status"`
+	NoSecrets       bool     `db:"no_secrets"`
+	ConcurrencyGrp  string   `db:"concurrency_group"`
+	CancelInProg    bool     `db:"cancel_in_progress"`
+	TriggerUserID   *int64   `db:"trigger_user_id"`
+	CancelledBy     *int64   `db:"cancelled_by"`
+	Error           string   `db:"error"`
+	// Strings, bools, float64s and nils; nil unless workflow_dispatch started the Run.
+	Inputs     map[string]any `db:"inputs"`
+	CreatedAt  time.Time      `db:"created_at"`
+	StartedAt  *time.Time     `db:"started_at"`
+	FinishedAt *time.Time     `db:"finished_at"`
 }
 
 type WorkflowJob struct {
