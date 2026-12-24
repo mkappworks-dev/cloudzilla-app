@@ -198,10 +198,18 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           
           <section aria-labelledby="dd-participants-heading" class="px-3 pt-2 pb-3">
             <h2 id="dd-participants-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Participants</h2>
-            <ul class="flex flex-wrap gap-x-3 gap-y-2">
-                <li class="min-w-0"><a href="profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span><span class="truncate">malith</span></a></li>
-                <li class="min-w-0"><a href="profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span><span class="truncate">daisy</span></a></li>
-                <li class="min-w-0"><a href="profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span><span class="truncate">yumi</span></a></li>
+            <ul id="participants" data-fold="6" data-fold-chip class="flex flex-wrap gap-1">
+                <li><a href="profile.html" title="malith" aria-label="malith" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">M</a></li>
+                <li><a href="profile.html" title="daisy" aria-label="daisy" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">D</a></li>
+                <li><a href="profile.html" title="yumi" aria-label="yumi" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Y</a></li>
+                <li data-many hidden><a href="profile.html" title="ada-silva" aria-label="ada-silva" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">A</a></li>
+                <li data-many hidden><a href="profile.html" title="tomas" aria-label="tomas" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">T</a></li>
+                <li data-many hidden><a href="profile.html" title="ines" aria-label="ines" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">I</a></li>
+                <li data-many hidden><a href="profile.html" title="ravi" aria-label="ravi" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">R</a></li>
+                <li data-many hidden><a href="profile.html" title="kiyo" aria-label="kiyo" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">K</a></li>
+                <li data-many hidden><a href="profile.html" title="rchen" aria-label="rchen" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">R</a></li>
+                <li data-many hidden><a href="profile.html" title="priya" aria-label="priya" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">P</a></li>
+                <li data-many hidden><a href="profile.html" title="aki" aria-label="aki" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">A</a></li>
             </ul>
           </section>
         </div>
@@ -524,5 +532,13 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   m.addEventListener('change', sync);
 });
 </script>
+<script>
+// ?size=many: more people than one row holds.
+(function () {
+  var many = /[?&]size=many(&|$)/.test(location.search);
+  document.querySelectorAll('[data-many]').forEach(function (el) { if (many) el.hidden = false; else el.remove(); });
+})();
+</script>
+<script src="/assets/sidebar-folds.js"></script>
 </body>
 </html>

@@ -188,10 +188,10 @@ Dropping 1.22 lets us use the new `slices` / `maps` stdlib helpers directly and 
           
           <section aria-labelledby="dd-participants-heading" class="px-3 pt-2 pb-3">
             <h2 id="dd-participants-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Participants</h2>
-            <ul class="flex flex-wrap gap-x-3 gap-y-2">
-                <li class="min-w-0"><a href="profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">K</span><span class="truncate">kiyo</span></a></li>
-                <li class="min-w-0"><a href="profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span><span class="truncate">malith</span></a></li>
-                <li class="min-w-0"><a href="profile.html" class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span><span class="truncate">daisy</span></a></li>
+            <ul id="participants" data-fold="6" data-fold-chip class="flex flex-wrap gap-1">
+                <li><a href="profile.html" title="kiyo" aria-label="kiyo" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">K</a></li>
+                <li><a href="profile.html" title="malith" aria-label="malith" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">M</a></li>
+                <li><a href="profile.html" title="daisy" aria-label="daisy" class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">D</a></li>
             </ul>
           </section>
         </div>
@@ -384,5 +384,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   m.addEventListener('change', sync);
 });
 </script>
+<script src="/assets/sidebar-folds.js"></script>
 </body>
 </html>

@@ -743,7 +743,7 @@
       ],
       files: ['internal/service/search_service.go', 'internal/store/search_store.go', 'internal/view/components/command.templ',
         'cmd/server/frontend/static/topnav-search.js', 'docs/storage.md', 'README.md']
-        .map(function (f) { return ['file', f, 'blob.html', '']; }),
+        .map(function (f) { return ['file', f, 'blob.html?path=' + f, '']; }),
     };
     // Navigation only: creating lives in the + menu.
     var commands = [];

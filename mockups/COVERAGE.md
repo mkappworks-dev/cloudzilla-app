@@ -350,6 +350,8 @@ Some controls and forms have no behaviour. In particular:
 - **Add forms and saves** in `settings.html`, `org_settings.html`, and `account_settings.html` (Add key, label, rule and
   webhook, Save changes, member Role selects, and Save profile): these do not persist changes; several forms suppress
   submission without feedback.
+- **Code pages** share `code-nav.js`: `?path=` picks the folder in `tree.html` or the file in `blob.html` and
+  `blame.html`. Every file but `router.go` and `access-control.md` holds a short sample.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
 - **Mock-only state:** `?repo=private` on any repository page shows the header of a private repository.
 - **Mock-only state:** `repo.html?outsider=ada` shows the header on a repository whose owner the viewer has no role
@@ -422,8 +424,9 @@ Some controls and forms have no behaviour. In particular:
   Closed · not planned badge and the timeline event); `issues_closed.html` shows one row closed as not planned.
   `?visibility=private` on `issue_detail.html` and `issue_detail_closed.html` draws the Private badge.
 - **Mock-only state:** `discussions.html?q=tracing+sort:comments` draws a search with its chip and result count, and
-  `?q=zzz` the no-match state. `discussion_detail.html` draws replies as threads, with the inline Reply form;
-  `?reply_to=2` opens the form for that reply, as the page does without Alpine.
+  `?q=zzz` the no-match state. `discussion_detail.html?size=many` has more participants than one row holds.
+  `discussion_detail.html` draws replies as threads, with the inline Reply form; `?reply_to=2` opens the form for that
+  reply, as the page does without Alpine.
 - **Mock-only state:** `account_settings.html?smtp=off` shows the Email section with no outgoing email (no Add email
   button, the note instead).
 - **Mock-only state:** `account_settings.html?signing=empty` shows the Signing keys section with no keys.
