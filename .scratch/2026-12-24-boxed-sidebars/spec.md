@@ -47,6 +47,6 @@ Test rendered pages through the router and components: what is present for a rea
 
 ## Out of Scope
 
-- The rows of the repository's pull request, issue, discussion, milestone and Actions lists.
+- The rows of the repository's pull request, issue, discussion, milestone and Actions lists, which have [their own spec](../2026-12-24-repo-list-rows/spec.md).
 - Opening a file without a full page load in the app. The mocks do it so that they are easier to click through.
 - The project board's card dialog.
