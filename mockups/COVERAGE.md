@@ -504,6 +504,9 @@ Some controls and forms have no behaviour. In particular:
 - **Buttons.** `buttons.html` says which button to use and has no route: solid for the one main action of an area, white
   with an edge for the rest, plain for small tools, a red edge to ask and solid red to delete, green for merging only.
   Every mock follows it.
+- **Sidebars.** `sidebars.html` lists the four cards a sidebar is built from and has no route: titled, grouped, buttons
+  and navigation. Every mock follows it; the app has the cards on the pull request, Overview, profile and organization
+  pages only.
 - **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
   the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
   "N of M in Shipped"; the bar is hidden for a board with no cards.

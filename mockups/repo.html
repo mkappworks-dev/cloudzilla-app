@@ -454,14 +454,15 @@ make dev</code></pre>
         </article>
       </div>
 
-      <aside class="space-y-8 min-w-0" aria-label="About this repository">
-        <section aria-labelledby="about-heading">
-          <h2 id="about-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
+      <aside class="min-w-0 grid grid-cols-1 content-start gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start" aria-label="About this repository">
+        <section aria-labelledby="about-heading" class="rounded-md border border-border bg-card">
+          <h2 id="about-heading" class="flex items-center justify-between border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">
             <span>About</span>
             <button type="button" data-open-dialog="repo-edit-modal" class="text-muted-foreground hover:text-foreground" aria-haspopup="dialog" aria-label="Edit repository details" title="Edit repository details">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
           </h2>
+          <div class="p-3">
 
           <dl class="space-y-2 text-[12px] mb-4">
             <div class="flex items-center gap-2">
@@ -505,17 +506,19 @@ make dev</code></pre>
             <a href="topic.html" class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">self-hosted</a>
             <a href="topic.html" class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">htmx</a>
           </div>
+        </div>
         </section>
 
-        <section aria-labelledby="releases-heading">
-          <h2 id="releases-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
+        <section aria-labelledby="releases-heading" class="rounded-md border border-border bg-card">
+          <h2 id="releases-heading" class="flex items-center justify-between border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">
             <span>
               Releases
               <span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label="3 releases">3</span>
             </span>
-            <a href="releases.html" class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
+            <a href="releases.html" class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
           </h2>
-          <a href="release_detail.html" class="block rounded-md border border-border bg-card p-4 hover:border-foreground/30">
+          <div class="divide-y divide-border">
+          <a href="release_detail.html" class="block px-3 py-2.5 hover:bg-accent/50">
             <p class="text-[13px] font-medium flex items-center gap-2">
               <span class="truncate">v0.2.0</span>
               <span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
@@ -525,15 +528,17 @@ make dev</code></pre>
               <time datetime="2026-05-12T10:00:00Z">yesterday</time>
             </p>
           </a>
-          <a href="release_detail.html" class="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-foreground">
+          <a href="release_detail.html" class="flex items-center gap-2 px-3 py-2.5 text-[12px] hover:bg-accent/50 text-muted-foreground hover:text-foreground">
             <span class="inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Draft</span>
             <span class="truncate">v0.3.0 — Phase 16 perf</span>
           </a>
-          <a href="releases.html" class="block text-[12px] text-muted-foreground hover:text-foreground mt-2">+ 2 more releases</a>
+          <a href="releases.html" class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ 2 more releases</a>
+        </div>
         </section>
 
-        <section aria-labelledby="lang-heading">
-          <h2 id="lang-heading" class="text-[13px] font-medium mb-3">Languages</h2>
+        <section aria-labelledby="lang-heading" class="rounded-md border border-border bg-card">
+          <h2 id="lang-heading" class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">Languages</h2>
+          <div class="p-3">
           <div aria-label="Language composition" role="img">
             <div class="flex h-2 rounded-full overflow-hidden border border-border">
               <div title="Go — 62%" style="width: 62%; background-color: #00ADD8;"></div><div title="Templ — 21%" style="width: 21%; background-color: #66ADD0;"></div><div title="CSS — 9%" style="width: 9%; background-color: #563D7C;"></div><div title="JavaScript — 5%" style="width: 5%; background-color: #F1E05A;"></div><div title="Shell — 3%" style="width: 3%; background-color: #89E051;"></div>
@@ -566,16 +571,18 @@ make dev</code></pre>
             </li>
             </ul>
           </div>
+        </div>
         </section>
 
-        <section aria-labelledby="contrib-heading">
-          <h2 id="contrib-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
+        <section aria-labelledby="contrib-heading" class="rounded-md border border-border bg-card">
+          <h2 id="contrib-heading" class="flex items-center justify-between border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">
             <span>
               Contributors
               <span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label="4 contributors">4</span>
             </span>
-            <a href="contributors.html" class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
+            <a href="contributors.html" class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
           </h2>
+          <div class="p-3">
           <ul class="flex flex-wrap gap-1.5">
             <li>
               <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong" aria-label="malith, 245 commits" title="malith — 245 commits">M</a>
@@ -590,12 +597,14 @@ make dev</code></pre>
               <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong" aria-label="kiyo, 23 commits" title="kiyo — 23 commits">K</a>
             </li>
           </ul>
+        </div>
         </section>
 
-        <section aria-labelledby="activity-heading">
-          <h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
+        <section aria-labelledby="activity-heading" class="rounded-md border border-border bg-card">
+          <h2 id="activity-heading" class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">Activity heatmap</h2>
+          <div class="p-3">
           <p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
-          <div class="rounded-md border border-border bg-card p-3.5">
+          <div>
             <div class="grid w-full grid-flow-col gap-[3px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
               <div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap">Feb</div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap">Mar</div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap">Apr</div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div><div data-strip-label class="whitespace-nowrap"></div>
             </div>
@@ -699,13 +708,15 @@ make dev</code></pre>
               <span class="flex items-center gap-1.5 text-xs text-muted-foreground" aria-hidden="true"><span>Less</span><span class="inline-block w-2.5 h-2.5 rounded-[2px] heatmap-cell-0" title="0 commits a day"></span><span class="inline-block w-2.5 h-2.5 rounded-[2px] heatmap-cell-1" title="1–2 commits a day"></span><span class="inline-block w-2.5 h-2.5 rounded-[2px] heatmap-cell-2" title="3–5 commits a day"></span><span class="inline-block w-2.5 h-2.5 rounded-[2px] heatmap-cell-3" title="6–9 commits a day"></span><span class="inline-block w-2.5 h-2.5 rounded-[2px] heatmap-cell-4" title="10+ commits a day"></span><span>More</span></span>
             </div>
           </div>
+        </div>
         </section>
 
-        <section aria-labelledby="insights-heading">
-          <h2 id="insights-heading" class="text-[13px] font-medium mb-3">Insights</h2>
-          <ul class="rounded-md border border-border bg-card overflow-hidden text-[12px]">
+        <section aria-labelledby="insights-heading" class="rounded-md border border-border bg-card">
+          <h2 id="insights-heading" class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">Insights</h2>
+          <div>
+          <ul class="text-[12px]">
           <li class="border-b border-border last:border-b-0">
-            <a href="commits.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent">
+            <a href="commits.html" class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><line x1="2" y1="12" x2="8" y2="12"></line><line x1="16" y1="12" x2="22" y2="12"></line></svg>
               <span>Commits</span>
               <span class="font-mono text-muted-foreground ml-auto">245</span>
@@ -713,14 +724,14 @@ make dev</code></pre>
             </a>
           </li>
           <li class="border-b border-border last:border-b-0">
-            <a href="pulse.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent">
+            <a href="pulse.html" class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
               <span>Pulse</span>
               <svg class="text-muted-foreground shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
           <li class="border-b border-border last:border-b-0">
-            <a href="contributors.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent">
+            <a href="contributors.html" class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
               <span>Contributors</span>
               <span class="font-mono text-muted-foreground ml-auto">4</span>
@@ -728,13 +739,14 @@ make dev</code></pre>
             </a>
           </li>
           <li class="border-b border-border last:border-b-0">
-            <a href="dependencies.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent">
+            <a href="dependencies.html" class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
               <span>Dependencies</span>
               <svg class="text-muted-foreground shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
           </ul>
+        </div>
         </section>
       </aside>
     </div>

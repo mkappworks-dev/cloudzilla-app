@@ -58,7 +58,7 @@
       </div>
     </section>
 
-    <div class="grid lg:grid-cols-[1fr_280px] gap-6 items-start">
+    <div class="grid lg:grid-cols-[1fr_280px] gap-8 items-start">
       <div class="flex flex-col gap-6 min-w-0">
 
         <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="install-heading">
@@ -281,33 +281,33 @@
         </section>
       </div>
 
-      <aside class="flex flex-col gap-6" aria-label="Package details">
-        <section aria-labelledby="pk-repo-heading">
-          <h2 id="pk-repo-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Repository</h2>
+      <aside class="grid grid-cols-1 content-start gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start" aria-label="Package details"><div class="divide-y divide-border rounded-md border border-border bg-card">
+        <section aria-labelledby="pk-repo-heading" class="px-3 pt-2 pb-3">
+          <h2 id="pk-repo-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Repository</h2>
           <p><a href="#" class="text-[13px] font-medium hover:underline"><span data-when="container private delete generic quota">mkappworks/cloudzilla</span><span data-when="mismatch relink">daisy/cloudzilla</span></a></p>
           <p data-when="mismatch relink" data-pkg-note="mismatch" class="mt-2 text-[12px] text-muted-foreground">This package is published under <span class="font-mono text-foreground">mkappworks</span> but its repository now belongs to <span class="font-mono text-foreground">daisy</span>. Pulls keep using <span class="font-mono text-foreground">mkappworks/cloudzilla-server</span>. You can re-link it to one of your own repositories.</p>
         </section>
-        <section aria-labelledby="pk-vis-heading" class="border-t border-border pt-5">
-          <h2 id="pk-vis-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Visibility</h2>
+        <section aria-labelledby="pk-vis-heading" class="px-3 pt-2 pb-3">
+          <h2 id="pk-vis-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Visibility</h2>
           <p data-when="container generic delete mismatch relink quota"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Public</span></p>
           <p data-when="private"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span></p>
           <p class="mt-2 text-[12px] text-muted-foreground">Follows the repository. Anyone who can read the code can pull; writers can push and delete.</p>
         </section>
-        <section data-when="container private delete mismatch relink quota" aria-labelledby="pk-plat-heading" class="border-t border-border pt-5">
-          <h2 id="pk-plat-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Platforms of v0.4.1</h2>
+        <section data-when="container private delete mismatch relink quota" aria-labelledby="pk-plat-heading" class="px-3 pt-2 pb-3">
+          <h2 id="pk-plat-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Platforms of v0.4.1</h2>
           <p class="font-mono text-[12px]">linux/amd64 · linux/arm64</p>
         </section>
-        <section aria-labelledby="pk-storage-heading" class="border-t border-border pt-5">
-          <h2 id="pk-storage-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Storage</h2>
+        <section aria-labelledby="pk-storage-heading" class="px-3 pt-2 pb-3">
+          <h2 id="pk-storage-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Storage</h2>
           <p class="text-[13px]" data-when="container private delete mismatch relink quota">142 MB <span class="text-muted-foreground">after shared layers</span></p>
           <p class="text-[13px]" data-when="generic">34.5 MB</p>
           <p class="mt-1 text-[12px] text-muted-foreground" data-when="container private delete mismatch relink generic">mkappworks has used 412 MB of its 1 GiB package quota.</p>
           <p class="mt-1 text-[12px] text-muted-foreground" data-when="quota">mkappworks has used 1 GiB of its 1 GiB package quota.</p>
           <p data-when="quota" data-pkg-note="quota" role="alert" class="mt-2 rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-2">Package storage quota reached. New pushes and uploads are refused until something is deleted.</p>
         </section>
-        <section aria-labelledby="pk-danger-heading" class="border-t border-border pt-5">
-          <h2 id="pk-danger-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Manage</h2>
-          <button type="button" data-relink class="mb-2 inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] w-full" data-when="container private delete mismatch relink quota generic">Re-link…</button>
+        </div>
+        <section aria-label="Manage" class="flex flex-col gap-3 p-3 rounded-md border border-border bg-card">
+          <button type="button" data-relink class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] w-full" data-when="container private delete mismatch relink quota generic">Re-link…</button>
           
           <button type="button" data-delete-package class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] w-full border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete package</button>
         </section>
