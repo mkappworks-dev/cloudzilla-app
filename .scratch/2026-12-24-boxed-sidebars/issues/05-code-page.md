@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md). Mocks: `repo.html`, `repo.html?fork=1`, `repo.html?state=empty`.
@@ -13,10 +13,10 @@ In `repo.templ`, remove the title row, box the sidebar in the order the spec giv
 
 ## Acceptance criteria
 
-- [ ] One `h1` with owner and name remains for screen readers
-- [ ] Description and "Forked from" show in About, and the description also above the summary strip below `lg`
-- [ ] Watch, Star and Fork sit above About from `lg` and above the files below it, with no element drawn twice
-- [ ] Toggling Watch or Star keeps the row's look, and "Unwatch" with a four-digit count still fits
-- [ ] A signed-out visitor still gets the sign-in links, and the star count still opens stargazers
-- [ ] Archived, mirror, fork and empty repositories render correctly
-- [ ] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll
+- [x] One `h1` with owner and name remains for screen readers
+- [x] Description and "Forked from" show in About, and the description also above the summary strip below `lg`
+- [x] Watch, Star and Fork sit above About from `lg` and above the files below it, with no element drawn twice
+- [x] Toggling Watch or Star keeps the row's look, and "Unwatch" with a four-digit count still fits
+- [x] A signed-out visitor still gets the sign-in links, and the star count still opens stargazers
+- [x] Archived, mirror, fork and empty repositories render correctly
+- [x] Matches its mocks in light and dark at 1440, 820 and 390, with no sideways scroll

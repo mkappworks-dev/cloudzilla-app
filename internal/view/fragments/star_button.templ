@@ -4,10 +4,11 @@ import (
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 templ StarButton(data view.StarButtonData) {
-	<div id="star-button" class="flex border border-border bg-card rounded-md overflow-hidden">
+	<div id="star-button" class={ components.RepoActionClass }>
 		if data.LoggedIn {
 			if data.IsStarred {
 				<button
@@ -16,10 +17,10 @@ templ StarButton(data view.StarButtonData) {
 					hx-swap="outerHTML"
 					type="button"
 					aria-pressed="true"
-					class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 bg-warning/10 text-warning hover:bg-warning/15"
+					class={ components.RepoActionButtonClass }
 				>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-					Starred
+					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+					Unstar
 				</button>
 			} else {
 				<button
@@ -28,18 +29,18 @@ templ StarButton(data view.StarButtonData) {
 					hx-swap="outerHTML"
 					type="button"
 					aria-pressed="false"
-					class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"
+					class={ components.RepoActionButtonClass }
 				>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
 					Star
 				</button>
 			}
 		} else {
-			<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
-				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+			<a href="/login" class={ components.RepoActionButtonClass }>
+				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
 				Star
 			</a>
 		}
-		<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border hover:bg-accent" aria-label={ "View " + strconv.Itoa(data.Count) + " stargazers" }>{ strconv.Itoa(data.Count) }</a>
+		<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class={ components.RepoActionCountLink } aria-label={ "View " + strconv.Itoa(data.Count) + " stargazers" }>{ strconv.Itoa(data.Count) }</a>
 	</div>
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -19,6 +20,7 @@ import (
 templ Repo(data view.RepoData) {
 	@layout.Base(data.BasePage, data.Owner+"/"+data.RepoName) {
 		<div class="space-y-6">
+			<h1 class="sr-only">{ data.Owner }/{ data.RepoName }</h1>
 
 			if data.IsArchived {
 				<div role="status" class="flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
@@ -33,87 +35,9 @@ templ Repo(data view.RepoData) {
 				@mirrorBanner(*data.Mirror)
 			}
 
-			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="repo-title">
-				<div class="min-w-0">
-					<h1 id="repo-title" class="text-xl tracking-tight font-medium mb-1.5 flex items-center gap-2.5 flex-wrap">
-						<a href={ templ.SafeURL("/" + data.Owner) } class="text-muted-foreground hover:underline">{ data.Owner }</a>
-						<span class="text-muted-foreground" aria-hidden="true">/</span>
-						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="font-semibold hover:underline">{ data.RepoName }</a>
-						if data.IsArchived {
-							@components.Badge(components.BadgeNeutral) {
-								Archived
-							}
-						}
-						if data.Mirror != nil {
-							@components.Badge(components.BadgeOutline) {
-								Mirror
-							}
-						}
-					</h1>
-					if data.Repo.Description != "" {
-						<p class="text-[13px] text-muted-foreground">{ data.Repo.Description }</p>
-					}
-					if data.IsFork {
-						<p class="text-xs text-muted-foreground mt-2">
-							Forked from
-							<a href={ templ.SafeURL("/" + data.ForkOfPath) } class="hover:underline text-foreground font-mono">{ data.ForkOfPath }</a>
-						</p>
-					}
-				</div>
-
-				<div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full" role="group" aria-label="Repository actions">
-					<div
-						id="watch-button"
-						hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/watch" }
-						hx-trigger="load"
-						hx-swap="outerHTML"
-						class="flex border border-border bg-card rounded-md overflow-hidden"
-					>
-						<span class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 text-muted-foreground">
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-							Watch
-						</span>
-						<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border text-muted-foreground">…</span>
-					</div>
-
-					<div id="star-button" class="flex border border-border bg-card rounded-md overflow-hidden">
-						if data.BasePage.CurrentUser != nil {
-							if data.IsStarred {
-								<button hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/star" } hx-target="#star-button" hx-swap="outerHTML" type="button" aria-pressed="true" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 bg-warning/10 text-warning hover:bg-warning/15">
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-									Starred
-								</button>
-							} else {
-								<button hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/star" } hx-target="#star-button" hx-swap="outerHTML" type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-									Star
-								</button>
-							}
-						} else {
-							<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-								Star
-							</a>
-						}
-						<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border hover:bg-accent" aria-label={ "View " + strconv.Itoa(data.StarCount) + " stargazers" }>{ strconv.Itoa(data.StarCount) }</a>
-					</div>
-
-					<div id="fork-button" class="flex border border-border bg-card rounded-md overflow-hidden">
-						if data.BasePage.CurrentUser != nil {
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/fork") } class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
-								Fork
-							</a>
-						} else {
-							<a href={ templ.SafeURL(view.WithNext("/login", "/"+data.Owner+"/"+data.RepoName+"/fork")) } class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
-								Fork
-							</a>
-						}
-						<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border text-muted-foreground">{ strconv.Itoa(data.ForkCount) }</span>
-					</div>
-				</div>
-			</section>
+			if data.Repo.Description != "" {
+				<p class="lg:hidden text-[13px] text-muted-foreground">{ data.Repo.Description }</p>
+			}
 
 			if data.ForkSync != nil {
 				@forkSyncStrip(*data.ForkSync)
@@ -121,10 +45,11 @@ templ Repo(data view.RepoData) {
 
 			@repoSummaryStrip(data)
 
-			<div class="grid lg:grid-cols-[1fr_320px] gap-8">
+			<div class="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:gap-y-4">
+				@repoActions(data)
 
 				<div
-					class="flex flex-col gap-6 min-w-0"
+					class="flex flex-col gap-6 min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2"
 					x-data={ "{ q: '', files: " + fileListJSON(data.AllFiles) + " }" }
 				>
 					@RepoToolbar(RepoToolbarProps{
@@ -245,149 +170,72 @@ templ Repo(data view.RepoData) {
 					}
 				</div>
 
-				<aside class="space-y-8 min-w-0" aria-label="About this repository">
-					<section aria-labelledby="about-heading">
-						<h2 id="about-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
+				<aside class={ components.SidebarColumnClass, "min-w-0 lg:col-start-2" } aria-label="About this repository">
+					<section aria-labelledby="about-heading" class={ components.SidebarCardClass }>
+						<h2 id="about-heading" class={ "flex items-center justify-between", components.SidebarCardTitleClass }>
 							<span>About</span>
 							if data.CanManage {
-								<button type="button" onclick="document.getElementById('repo-edit-modal').showModal()" class={ components.IconControlClass, "h-6 w-6" } aria-haspopup="dialog" aria-label="Edit repository details" title="Edit repository details">
+								<button type="button" onclick="document.getElementById('repo-edit-modal').showModal()" class="text-muted-foreground hover:text-foreground" aria-haspopup="dialog" aria-label="Edit repository details" title="Edit repository details">
 									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 								</button>
 							}
 						</h2>
-						<dl class="space-y-2 text-[12px] mb-4">
-							if data.Repo.Website != "" {
-								<div class="flex items-center gap-2">
-									<dt class="sr-only">Website</dt>
-									<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"></path></svg>
-									<dd><a href={ templ.SafeURL(websiteHref(data.Repo.Website)) } rel="noopener noreferrer" class="text-primary hover:underline">{ websiteLabel(data.Repo.Website) }</a></dd>
-								</div>
+						<div class="flex flex-col gap-3 p-3">
+							if data.Repo.Description != "" {
+								<p class="text-[13px]">{ data.Repo.Description }</p>
+							} else {
+								<p class="text-[13px] text-muted-foreground">No description.</p>
 							}
-							if data.Repo.License != "" {
-								<div class="flex items-center gap-2">
-									<dt class="sr-only">License</dt>
-									<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
-									<dd class="text-muted-foreground">{ data.Repo.License } license</dd>
-								</div>
+							if data.IsFork {
+								<p class="text-[12px] text-muted-foreground">
+									Forked from
+									<a href={ templ.SafeURL("/" + data.ForkOfPath) } class="font-mono text-foreground hover:underline">{ data.ForkOfPath }</a>
+								</p>
 							}
-							if data.LatestCommit.SHA != "" {
-								<div class="flex items-center gap-2">
-									<dt class="sr-only">Activity</dt>
-									<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-									<dd class="text-muted-foreground">
-										Last commit
-										<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) } data-local-time="ago">{ timefmt.Ago(data.LatestCommit.Timestamp) }</time>
-									</dd>
-								</div>
-							}
-						</dl>
-
-						<ul class="space-y-2 text-[12px] mb-4">
-							<li>
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class="flex items-center gap-2 text-muted-foreground hover:text-foreground">
-									<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-									<strong class="text-foreground font-medium">{ strconv.Itoa(data.StarCount) }</strong> { components.Pluralize(data.StarCount, "star", "stars") }
-								</a>
-							</li>
-							<li>
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="flex items-center gap-2 text-muted-foreground hover:text-foreground">
-									<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
-									<strong class="text-foreground font-medium">{ strconv.Itoa(data.ForkCount) }</strong> { components.Pluralize(data.ForkCount, "fork", "forks") }
-								</a>
-							</li>
-						</ul>
-
-						<div
-							id="repo-topics"
-							hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/topics" }
-							hx-trigger="load"
-							hx-swap="outerHTML"
-							class="flex flex-wrap gap-1.5"
-							aria-label="Topics"
-						>
-							for _, t := range data.Topics {
-								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
-							}
+							<dl class="space-y-2 text-[12px] empty:hidden">
+								if data.Repo.Website != "" {
+									<div class="flex items-center gap-2">
+										<dt class="sr-only">Website</dt>
+										<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"></path></svg>
+										<dd><a href={ templ.SafeURL(websiteHref(data.Repo.Website)) } rel="noopener noreferrer" class="text-primary hover:underline">{ websiteLabel(data.Repo.Website) }</a></dd>
+									</div>
+								}
+								if data.Repo.License != "" {
+									<div class="flex items-center gap-2">
+										<dt class="sr-only">License</dt>
+										<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
+										<dd class="text-muted-foreground">{ data.Repo.License } license</dd>
+									</div>
+								}
+								if data.LatestCommit.SHA != "" {
+									<div class="flex items-center gap-2">
+										<dt class="sr-only">Activity</dt>
+										<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+										<dd class="text-muted-foreground">
+											Last commit
+											<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) } data-local-time="ago">{ timefmt.Ago(data.LatestCommit.Timestamp) }</time>
+										</dd>
+									</div>
+								}
+							</dl>
+							<div
+								id="repo-topics"
+								hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/topics" }
+								hx-trigger="load"
+								hx-swap="outerHTML"
+								class="flex flex-wrap gap-1.5"
+								aria-label="Topics"
+							>
+								for _, t := range data.Topics {
+									<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
+								}
+							</div>
 						</div>
 					</section>
 
-					<section aria-labelledby="releases-heading">
-						<h2 id="releases-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
-							<span>
-								Releases
-								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(len(data.Releases), "release", "releases") }>{ strconv.Itoa(len(data.Releases)) }</span>
-							</span>
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
-						</h2>
-						if len(data.Releases) > 0 {
-							{{ featured := featuredRelease(data.Releases) }}
-							@releaseCard(data, featured)
-							if draft, ok := newestDraft(data.Releases); ok && draft.ID != featured.ID {
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(draft.TagName)) } class="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-foreground">
-									@components.Badge(components.BadgeNeutral) {
-										Draft
-									}
-									<span class="truncate">{ releaseName(draft) }</span>
-								</a>
-							}
-							if len(data.Releases) > 1 {
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block text-[12px] text-muted-foreground hover:text-foreground mt-2">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
-							}
-						} else {
-							<p class="rounded-md border border-border bg-card px-4 py-3 text-[12px] text-muted-foreground italic">No releases published yet.</p>
-						}
-					</section>
-
-					if len(data.Languages) > 0 {
-						<section aria-labelledby="lang-heading">
-							<h2 id="lang-heading" class="text-[13px] font-medium mb-3">Languages</h2>
-							@components.LanguagesBar(data.Languages)
-						</section>
-					}
-
-					<section aria-labelledby="contrib-heading">
-						<h2 id="contrib-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
-							<span>
-								Contributors
-								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(data.ContribCount, "contributor", "contributors") }>{ strconv.Itoa(data.ContribCount) }</span>
-							</span>
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/graphs/contributors") } class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
-						</h2>
-						if len(data.TopContribs) > 0 {
-							<ul class="flex flex-wrap gap-1.5">
-								for _, c := range data.TopContribs {
-									<li>
-										<a
-											href={ templ.SafeURL("/" + contributorSlug(c)) }
-											class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong"
-											aria-label={ contributorAriaLabel(c) }
-											title={ contributorTooltip(c) }
-										>{ contributorInitial(c) }</a>
-									</li>
-								}
-							</ul>
-						} else {
-							<p class="rounded-md border border-border bg-card px-4 py-3 text-[12px] text-muted-foreground italic">No contributors yet.</p>
-						}
-					</section>
-
-					if len(data.Heatmap) > 0 {
-						<section aria-labelledby="activity-heading">
-							<h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
-							<p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
-							<div class="rounded-md border border-border bg-card p-3.5">
-								@components.HeatmapLarge(data.Heatmap, time.Now(), 13)
-								<div class="flex items-center justify-between mt-3 text-xs text-muted-foreground">
-									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> { components.Pluralize(heatmapTotal(data.Heatmap), "commit", "commits") }</span>
-									@components.HeatmapLegend()
-								</div>
-							</div>
-						</section>
-					}
-
-					<section aria-labelledby="insights-heading">
-						<h2 id="insights-heading" class="text-[13px] font-medium mb-3">Insights</h2>
-						<ul class="rounded-md border border-border bg-card overflow-hidden text-[12px]">
+					<section aria-labelledby="insights-heading" class={ components.SidebarCardClass }>
+						<h2 id="insights-heading" class={ components.SidebarCardTitleClass }>Insights</h2>
+						<ul class="text-[12px]">
 							@insightRow(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, ""), "Commits", strconv.Itoa(data.CommitCount)) {
 								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><line x1="2" y1="12" x2="8" y2="12"></line><line x1="16" y1="12" x2="22" y2="12"></line></svg>
 							}
@@ -402,6 +250,84 @@ templ Repo(data view.RepoData) {
 							}
 						</ul>
 					</section>
+
+					<section aria-labelledby="releases-heading" class={ components.SidebarCardClass }>
+						<h2 id="releases-heading" class={ "flex items-center justify-between", components.SidebarCardTitleClass }>
+							<span>
+								Releases
+								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(len(data.Releases), "release", "releases") }>{ strconv.Itoa(len(data.Releases)) }</span>
+							</span>
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
+						</h2>
+						if len(data.Releases) > 0 {
+							{{ featured := featuredRelease(data.Releases) }}
+							<div class="divide-y divide-border">
+								@releaseCard(data, featured)
+								if draft, ok := newestDraft(data.Releases); ok && draft.ID != featured.ID {
+									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(draft.TagName)) } class="flex items-center gap-2 px-3 py-2.5 text-[12px] text-muted-foreground hover:bg-accent/50 hover:text-foreground">
+										@components.Badge(components.BadgeNeutral) {
+											Draft
+										}
+										<span class="truncate">{ releaseName(draft) }</span>
+									</a>
+								}
+								if len(data.Releases) > 1 {
+									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
+								}
+							</div>
+						} else {
+							<p class="p-3 text-[12px] text-muted-foreground italic">No releases published yet.</p>
+						}
+					</section>
+
+					if len(data.Languages) > 0 {
+						<section aria-labelledby="lang-heading" class={ components.SidebarCardClass }>
+							<h2 id="lang-heading" class={ components.SidebarCardTitleClass }>Languages</h2>
+							<div class="p-3">
+								@components.LanguagesBar(data.Languages)
+							</div>
+						</section>
+					}
+
+					<section aria-labelledby="contrib-heading" class={ components.SidebarCardClass }>
+						<h2 id="contrib-heading" class={ "flex items-center justify-between", components.SidebarCardTitleClass }>
+							<span>
+								Contributors
+								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(data.ContribCount, "contributor", "contributors") }>{ strconv.Itoa(data.ContribCount) }</span>
+							</span>
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/graphs/contributors") } class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
+						</h2>
+						if len(data.TopContribs) > 0 {
+							<ul class="flex flex-wrap gap-1 p-3">
+								for _, c := range data.TopContribs {
+									<li>
+										<a
+											href={ templ.SafeURL("/" + contributorSlug(c)) }
+											class="grid h-6 w-6 place-items-center rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground"
+											aria-label={ contributorAriaLabel(c) }
+											title={ contributorTooltip(c) }
+										>{ contributorInitial(c) }</a>
+									</li>
+								}
+							</ul>
+						} else {
+							<p class="p-3 text-[12px] text-muted-foreground italic">No contributors yet.</p>
+						}
+					</section>
+
+					if len(data.Heatmap) > 0 {
+						<section aria-labelledby="activity-heading" class={ components.SidebarCardClass }>
+							<h2 id="activity-heading" class={ components.SidebarCardTitleClass }>Activity heatmap</h2>
+							<div class="p-3">
+								<p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
+								@components.HeatmapLarge(data.Heatmap, time.Now(), 13)
+								<div class="flex items-center justify-between mt-3 text-xs text-muted-foreground">
+									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> { components.Pluralize(heatmapTotal(data.Heatmap), "commit", "commits") }</span>
+									@components.HeatmapLegend()
+								</div>
+							</div>
+						</section>
+					}
 				</aside>
 			</div>
 		</div>
@@ -441,6 +367,36 @@ templ Repo(data view.RepoData) {
 			}
 		}
 	}
+}
+
+templ repoActions(data view.RepoData) {
+	{{ forkURL := "/" + data.Owner + "/" + data.RepoName + "/fork" }}
+	if data.CurrentUser == nil {
+		{{ forkURL = view.WithNext("/login", forkURL) }}
+	}
+	<div class={ "grid grid-cols-3 divide-x divide-border overflow-hidden lg:col-start-2 lg:row-start-1", components.SidebarCardClass } role="group" aria-label="Repository actions">
+		<div
+			id="watch-button"
+			hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/watch" }
+			hx-trigger="load"
+			hx-swap="outerHTML"
+			class={ components.RepoActionClass }
+		>
+			<span class={ components.RepoActionButtonClass }>
+				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+				Watch
+			</span>
+			<span class={ components.RepoActionCountClass }>…</span>
+		</div>
+		@fragments.StarButton(view.StarButtonData{Owner: data.Owner, RepoName: data.RepoName, Count: data.StarCount, IsStarred: data.IsStarred, LoggedIn: data.CurrentUser != nil})
+		<div id="fork-button" class={ components.RepoActionClass }>
+			<a href={ templ.SafeURL(forkURL) } class={ components.RepoActionButtonClass }>
+				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
+				Fork
+			</a>
+			<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.ForkCount) }</span>
+		</div>
+	</div>
 }
 
 func featuredRelease(rels []model.Release) model.Release {
@@ -519,7 +475,7 @@ func languagesSummary(langs []components.LangBarItem) string {
 }
 
 templ releaseCard(data view.RepoData, rel model.Release) {
-	<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(rel.TagName)) } class="block rounded-md border border-border bg-card p-4 hover:border-foreground/30">
+	<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(rel.TagName)) } class="block px-3 py-2.5 hover:bg-accent/50">
 		<p class="text-[13px] font-medium flex items-center gap-2">
 			<span class="truncate">
 				if rel.Name != "" {
@@ -560,7 +516,7 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 
 templ insightRow(href, label, count string) {
 	<li class="border-b border-border last:border-b-0">
-		<a href={ templ.SafeURL(href) } class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent">
+		<a href={ templ.SafeURL(href) } class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
 			{ children... }
 			<span>{ label }</span>
 			if count != "" && count != "0" {

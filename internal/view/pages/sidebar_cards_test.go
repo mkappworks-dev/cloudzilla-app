@@ -92,3 +92,37 @@ func TestSidebars_ButtonsByViewer(t *testing.T) {
 		})
 	}
 }
+
+func TestRepo_HeaderAndActions(t *testing.T) {
+	signedOut := emptyRepoData("alice", false)
+	signedOut.CurrentUser = nil
+	signedOut.IsFork, signedOut.ForkOfPath = true, "acme/upstream"
+	signedOut.Repo.Description = "A compass"
+	signedOut.StarCount = 1234
+	repo := "/" + signedOut.Owner + "/" + signedOut.RepoName
+	signedIn := signedOut
+	signedIn.CurrentUser = &middleware.Claims{UserID: 1, Username: "alice"}
+	signedIn.IsStarred = true
+
+	for name, c := range map[string]struct {
+		data view.RepoData
+		want []string
+	}{
+		"signed out": {signedOut, []string{`href="/login"`, `href="` + view.WithNext("/login", repo+"/fork") + `"`, `href="` + repo + `/stargazers"`}},
+		"signed in":  {signedIn, []string{`href="` + repo + `/fork"`, "Unstar", `aria-label="View 1234 stargazers"`}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := render(t, pages.Repo(c.data))
+			for _, once := range []string{"<h1", `id="watch-button"`, `id="star-button"`, `id="fork-button"`, "Forked from"} {
+				if got := strings.Count(out, once); got != 1 {
+					t.Errorf("%q appears %d times, want 1", once, got)
+				}
+			}
+			for _, s := range c.want {
+				if !strings.Contains(out, s) {
+					t.Errorf("missing %q", s)
+				}
+			}
+		})
+	}
+}
