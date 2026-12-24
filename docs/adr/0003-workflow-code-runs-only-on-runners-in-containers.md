@@ -16,6 +16,9 @@ the server over outbound HTTPS. The server has no Docker access and never connec
 non-privileged, with no host mounts and dropped capabilities. There is no host executor in v1. Fork pull requests wait
 for a writer's approval and run with no secrets and a read-only per-job token.
 
+The server may fetch, parse and store the files of an action, but never runs them
+([ADR 0014](./0014-actions-are-resolved-by-the-server-and-the-job-is-the-boundary.md)).
+
 ## Considered options
 
 A runner embedded in the server was the simplest to deploy but needs the Docker socket on the server, so a container
