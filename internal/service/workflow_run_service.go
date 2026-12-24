@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -30,6 +31,7 @@ const jobLease = 60 * time.Second
 
 type WorkflowRunService struct {
 	runs      *store.WorkflowRunStore
+	secrets   *CISecretService
 	schedules *store.WorkflowScheduleStore
 	repos     *store.RepoStore
 	users     *store.UserStore
@@ -56,6 +58,11 @@ func (s *WorkflowRunService) notifyCompleted(tx *store.WorkflowRunTx, run *model
 	}
 	snapshot := *run
 	tx.AfterCommit(func() { s.onCompleted(snapshot) })
+}
+
+func (s *WorkflowRunService) WithSecrets(src *CISecretService) *WorkflowRunService {
+	s.secrets = src
+	return s
 }
 
 func (s *WorkflowRunService) WithPushDone(fn func()) *WorkflowRunService {
@@ -211,21 +218,23 @@ func (s *WorkflowRunService) Run(ctx context.Context) {
 
 // Returns nil when nothing is claimable.
 func (s *WorkflowRunService) ClaimJob(ctx context.Context, labels []string, runnerID *int64) (*model.WorkflowJob, error) {
-	return s.ClaimJobFor(ctx, labels, runnerID, nil, nil, "", nil)
+	return s.ClaimJobFor(ctx, model.JobClaim{Labels: labels, Protocol: runnerapi.Protocol, RunnerID: runnerID}, JobTokenHashes{}, nil)
 }
 
-// A nil repoID or orgID does not limit the claim. tokenHash, the hash of the per-job token, is stored in the same
-// transaction. prepare runs before the commit, and its error rolls the claim back, so a Job whose spec cannot be built
-// stays queued instead of waiting out the lease.
-func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, labels []string, runnerID, repoID, orgID *int64, tokenHash string, prepare func(*model.WorkflowJob) error) (*model.WorkflowJob, error) {
+// The hashes are of the per-job token and the Workflow token; an empty one is no token.
+type JobTokenHashes struct{ Job, Workflow string }
+
+// prepare runs before the commit, and its error rolls the claim back, so a Job whose spec cannot be built stays queued
+// instead of waiting out the lease.
+func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, c model.JobClaim, hashes JobTokenHashes, prepare func(*model.WorkflowJob) error) (*model.WorkflowJob, error) {
 	var claimed *model.WorkflowJob
 	err := s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
-		job, err := tx.ClaimQueuedJob(ctx, labels, runnerID, repoID, orgID, jobLease, s.cfg.MaxConcurrentRunsPerRepo)
+		job, err := tx.ClaimQueuedJob(ctx, c, jobLease, s.cfg.MaxConcurrentRunsPerRepo)
 		if err != nil || job == nil {
 			return err
 		}
-		if tokenHash != "" {
-			if err := tx.SetJobTokenHash(ctx, job.ID, tokenHash); err != nil {
+		if hashes != (JobTokenHashes{}) {
+			if err := tx.SetJobTokenHashes(ctx, job.ID, hashes.Job, hashes.Workflow); err != nil {
 				return err
 			}
 		}

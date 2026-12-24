@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -186,11 +187,17 @@ func (s *CIRunnerService) Revoke(ctx context.Context, runnerID int64) error {
 }
 
 // Claim returns nil when there is no Job to run.
-func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, offered []string) (*runnerapi.JobSpec, error) {
+func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req runnerapi.ClaimRequest) (*runnerapi.JobSpec, error) {
+	if req.Protocol = min(max(req.Protocol, 0), runnerapi.Protocol); req.Protocol != runner.Protocol {
+		if err := s.runners.SetRunnerProtocol(ctx, runner.ID, req.Protocol); err != nil {
+			return nil, err
+		}
+		runner.Protocol = req.Protocol
+	}
 	labels := runner.Labels
-	if len(offered) > 0 {
+	if len(req.Labels) > 0 {
 		labels = nil
-		for _, l := range offered {
+		for _, l := range req.Labels {
 			if slices.Contains(runner.Labels, l) {
 				labels = append(labels, l)
 			}
@@ -203,9 +210,20 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, off
 	if err != nil {
 		return nil, err
 	}
+	hashes := JobTokenHashes{Job: hash}
+	var workflowToken string
+	// An older runner would not mask it.
+	if req.Protocol >= 1 {
+		if workflowToken, hashes.Workflow, err = newSecret(jobgrant.TokenPrefix); err != nil {
+			return nil, err
+		}
+	}
 	var spec *runnerapi.JobSpec
-	job, err := s.runs.ClaimJobFor(ctx, labels, &runner.ID, runner.RepoID, runner.OrgID, hash, func(job *model.WorkflowJob) (err error) {
-		spec, err = s.jobSpec(ctx, job, raw)
+	claim := model.JobClaim{Labels: labels, Protocol: req.Protocol, RunnerID: &runner.ID, RepoID: runner.RepoID, OrgID: runner.OrgID}
+	job, err := s.runs.ClaimJobFor(ctx, claim, hashes, func(job *model.WorkflowJob) (err error) {
+		if spec, err = s.jobSpec(ctx, job, raw); err == nil && workflowToken != "" {
+			spec.WorkflowToken, spec.Permissions = workflowToken, jobPermissions(job)
+		}
 		return err
 	})
 	if err != nil || job == nil {

@@ -138,6 +138,7 @@ func (s *WorkflowRunService) githubContext(ctx context.Context, run *model.Workf
 	return map[string]string{
 		"sha": run.SHA, "ref": run.Ref, "ref_name": refName, "event_name": run.Event, "actor": actor,
 		"repository": repo.OwnerName + "/" + repo.Name, "run_number": strconv.Itoa(run.Number),
+		"server_url": strings.TrimRight(s.baseURL, "/"),
 	}
 }
 

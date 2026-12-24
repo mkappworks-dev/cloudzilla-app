@@ -86,7 +86,7 @@ func (h *Handler) RunnerClaim(w http.ResponseWriter, r *http.Request) {
 	poll := claimPollEvery
 	deadline := time.Now().Add(time.Duration(min(max(wait, 0), runnerapi.MaxClaimWaitSeconds)) * time.Second)
 	for {
-		spec, err := h.Services.CIRunner.Claim(r.Context(), runner, req.Labels)
+		spec, err := h.Services.CIRunner.Claim(r.Context(), runner, req)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return

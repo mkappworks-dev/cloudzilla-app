@@ -111,7 +111,7 @@ func unmergedFeatures(r *seedRepo) []featureResult {
 
 func (s *seeder) playRun(runner *model.CIRunner, runID int64, outcome model.CIStatus) error {
 	for {
-		spec, err := s.svcs.CIRunner.Claim(s.ctx, runner, nil)
+		spec, err := s.svcs.CIRunner.Claim(s.ctx, runner, runnerapi.ClaimRequest{Protocol: runnerapi.Protocol})
 		if err != nil || spec == nil {
 			return err
 		}

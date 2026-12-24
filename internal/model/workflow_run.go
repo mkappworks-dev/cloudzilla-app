@@ -80,16 +80,26 @@ type WorkflowJob struct {
 	Env           map[string]string `db:"env"`
 	Artifacts     []WorkflowArtifactSpec
 	Permissions   map[string]string `db:"permissions"`
-	TimeoutMins   int               `db:"timeout_minutes"`
-	Status        CIStatus          `db:"status"`
-	Message       string            `db:"message"`
-	RunnerID      *int64            `db:"runner_id"`
-	LeaseUntil    *time.Time        `db:"lease_until"`
-	HeartbeatAt   *time.Time        `db:"heartbeat_at"`
-	CreatedAt     time.Time         `db:"created_at"`
-	QueuedAt      *time.Time        `db:"queued_at"`
-	StartedAt     *time.Time        `db:"started_at"`
-	FinishedAt    *time.Time        `db:"finished_at"`
+	// The runnerapi.Protocol a runner needs to run it.
+	RunnerProtocol int        `db:"runner_protocol"`
+	TimeoutMins    int        `db:"timeout_minutes"`
+	Status         CIStatus   `db:"status"`
+	Message        string     `db:"message"`
+	RunnerID       *int64     `db:"runner_id"`
+	LeaseUntil     *time.Time `db:"lease_until"`
+	HeartbeatAt    *time.Time `db:"heartbeat_at"`
+	CreatedAt      time.Time  `db:"created_at"`
+	QueuedAt       *time.Time `db:"queued_at"`
+	StartedAt      *time.Time `db:"started_at"`
+	FinishedAt     *time.Time `db:"finished_at"`
+}
+
+// JobClaim is who asks for a Job. A nil RepoID or OrgID does not limit it.
+type JobClaim struct {
+	Labels        []string
+	Protocol      int
+	RunnerID      *int64
+	RepoID, OrgID *int64
 }
 
 type WorkflowArtifactSpec struct {

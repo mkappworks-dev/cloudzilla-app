@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 )
 
 func mustParse(t *testing.T, src string) *Workflow {
@@ -180,8 +182,14 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"paths with a character class", "on:\n  push:\n    paths: ['**/*.[jt]s']\njobs: {}\n", 3, "are not supported (use * instead)"},
 		{"paths on workflow_dispatch", "on:\n  workflow_dispatch:\n    paths: ['a']\njobs: {}\n", 3, `unknown key "paths"`},
 		{"pull_request_target", "on: pull_request_target\njobs: {}\n", 1, `key "pull_request_target" is not supported`},
-		{"permissions", "permissions: read-all\n" + minimal, 1, `key "permissions" is not supported`},
-		{"job permissions", "on: push\njobs:\n  a:\n    permissions: {}\n    runs-on: x\n    steps:\n" + step, 4, `key "permissions" is not supported`},
+		{"unsupported permission", "permissions:\n  contents: read\n  id-token: write\n" + minimal, 3, `permission "id-token" is not supported`},
+		{"unknown permission", "on: push\njobs:\n  a:\n    permissions: {content: read}\n    runs-on: x\n    steps:\n" + step, 4, `unknown permission "content" (use contents, issues,`},
+		{"unknown permission level", "permissions:\n  contents: admin\n" + minimal, 2, `permission "contents" must be read, write or none`},
+		{"permission level that is a list", "permissions:\n  contents: [read]\n" + minimal, 2, `permission "contents" must be read, write or none`},
+		{"duplicate permission", "permissions:\n  contents: read\n  contents: write\n" + minimal, 3, `duplicate key "contents"`},
+		{"unknown permission set", "permissions: all\n" + minimal, 1, "permissions must be read-all, write-all or a mapping"},
+		{"empty permissions key", "permissions:\n" + minimal, 1, "permissions must be read-all, write-all or a mapping"},
+		{"long working-directory", "defaults:\n  run:\n    working-directory: " + strings.Repeat("d", 5000) + "\n" + minimal, 3, "working-directory is over the limit of 4096 bytes"},
 		{"outputs", "on: push\njobs:\n  a:\n    runs-on: x\n    outputs: {a: b}\n    steps:\n" + step, 5, `key "outputs" is not supported`},
 		{"environment", "on: push\njobs:\n  a:\n    runs-on: x\n    environment: prod\n    steps:\n" + step, 5, `key "environment" is not supported`},
 		{"unknown key in defaults", "defaults:\n  shell: bash\n" + minimal, 2, `unknown key "shell"`},
@@ -341,5 +349,65 @@ defaults:
 				t.Errorf("job %s step %d = %v, want %v", j.ID, k, got, want[i][k])
 			}
 		}
+	}
+}
+
+func TestPermissions_AJobReplacesTheWorkflow(t *testing.T) {
+	const jobs = `
+jobs:
+  inherits:
+    runs-on: x
+    steps: [{run: a}]
+  narrows:
+    runs-on: x
+    permissions: {issues: write, contents: none}
+    steps: [{run: a}]
+  nothing:
+    runs-on: x
+    permissions: {}
+    steps: [{run: a}]
+  all:
+    runs-on: x
+    permissions: write-all
+    steps: [{run: a}]
+`
+	for _, tt := range []struct {
+		head string
+		want []string
+	}{
+		{"on: push", []string{"contents: read, packages: read", "issues: write", "none", "contents: write, issues: write, pull-requests: write, statuses: write, actions: write, packages: write"}},
+		{"on: push\npermissions: {contents: write}", []string{"contents: write", "issues: write", "none", ""}},
+		{"on: push\npermissions: read-all", []string{"contents: read, issues: read, pull-requests: read, statuses: read, actions: read, packages: read", "", "", ""}},
+	} {
+		for i, j := range mustParse(t, tt.head+jobs).Jobs {
+			if got := jobgrant.Effective(j.Permissions).String(); tt.want[i] != "" && got != tt.want[i] {
+				t.Errorf("%s: job %s = %q, want %q", tt.head, j.ID, got, tt.want[i])
+			}
+		}
+	}
+}
+
+func TestReadsToken(t *testing.T) {
+	const job = "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n"
+	for name, tt := range map[string]struct {
+		src           string
+		token, secret bool
+	}{
+		"neither":                              {job + "        env: {A: '${{ secrets.OTHER }}'}\n", false, false},
+		"step env":                             {job + "        env: {A: 'x ${{ github.token }}'}\n", true, false},
+		"inside a function":                    {job + "        if: contains(format('{0}', secrets.GITHUB_TOKEN), 'a') || !github.token\n", true, true},
+		"workflow env":                         {"env: {A: '${{ secrets.GITHUB_TOKEN }}'}\n" + job, false, true},
+		"workflow env declared after the jobs": {job + "env: {A: '${{ github.token }}'}\n", true, false},
+	} {
+		if j := mustParse(t, tt.src).Jobs[0]; j.ReadsToken != tt.token || j.ReadsTokenSecret != tt.secret {
+			t.Errorf("%s: github.token %v, secrets.GITHUB_TOKEN %v", name, j.ReadsToken, j.ReadsTokenSecret)
+		}
+	}
+	e, err := ParseExpr("github.token != ''")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Bool(Context{GitHub: map[string]string{}}); err == nil || !strings.Contains(err.Error(), "only available on the runner") {
+		t.Errorf("the server resolved github.token: %v", err)
 	}
 }

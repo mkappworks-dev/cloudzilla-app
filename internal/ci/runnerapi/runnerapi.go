@@ -2,11 +2,17 @@
 // and cz-runner so the two cannot drift.
 package runnerapi
 
+import "github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
+
 const (
 	// The server fails a Job after 60 s of silence.
 	HeartbeatEverySeconds = 10
 	MaxClaimWaitSeconds   = 30
 )
+
+// Protocol is what this build of cz-runner understands. 0, a runner that sends none, ignores the JobSpec fields added
+// since and would run a Job without its services. 1 knows services, caches, outputs and the Workflow token.
+const Protocol = 1
 
 type RegisterRequest struct {
 	Name    string   `json:"name"`
@@ -20,7 +26,8 @@ type RegisterResponse struct {
 }
 
 type ClaimRequest struct {
-	Labels []string `json:"labels"`
+	Labels   []string `json:"labels"`
+	Protocol int      `json:"protocol"`
 }
 
 type StepSpec struct {
@@ -62,6 +69,9 @@ type JobSpec struct {
 	Secrets        map[string]string `json:"secrets,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
 	Token string `json:"token"`
+	// WorkflowToken is the one a Step may read; Permissions says what it may do.
+	WorkflowToken string               `json:"workflow_token,omitempty"`
+	Permissions   jobgrant.Permissions `json:"permissions,omitempty"`
 }
 
 type HeartbeatResponse struct {

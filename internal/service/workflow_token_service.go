@@ -12,6 +12,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -48,22 +49,59 @@ func (s *CIRunnerService) VerifyWorkflowToken(ctx context.Context, raw string) (
 	if err != nil {
 		return nil, err
 	}
-	perms := make(jobgrant.Permissions, len(job.Permissions))
-	for name, level := range job.Permissions {
-		perms[name] = jobgrant.Level(level)
-	}
+	perms := jobPermissions(job)
 	g := &jobgrant.Grant{
 		JobID: job.ID, RepoID: repo.ID, OwnerName: repo.OwnerName, RepoName: repo.Name, SHA: run.SHA,
 		BotID: bot.ID, BotName: bot.Username, RepoReadable: true, Permissions: perms,
 	}
 	// Checked on each request and not only when the Job starts: a fork's author can lose access while it runs.
 	if run.NoSecrets {
-		g.Permissions = perms.CapAtRead()
+		g.Permissions = jobgrant.Effective(perms, jobgrant.All(jobgrant.Read))
 		if g.RepoReadable, err = s.pullAuthorCanRead(ctx, run, repo); err != nil {
 			return nil, err
 		}
 	}
 	return g, nil
+}
+
+func jobPermissions(job *model.WorkflowJob) jobgrant.Permissions {
+	perms := make(jobgrant.Permissions, len(job.Permissions))
+	for name, level := range job.Permissions {
+		perms[name] = jobgrant.Level(level)
+	}
+	return perms
+}
+
+// effectivePermissions is worked out when a Job is created, so a token's rights are on record before it exists.
+func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]string {
+	var ceilings []jobgrant.Permissions
+	if run.NoSecrets {
+		ceilings = append(ceilings, jobgrant.All(jobgrant.Read))
+	}
+	out := map[string]string{}
+	for name, level := range jobgrant.Effective(j.Permissions, ceilings...) {
+		out[name] = string(level)
+	}
+	return out
+}
+
+// runnerProtocol is the lowest runnerapi.Protocol that runs the Job as written. A stored secret called GITHUB_TOKEN is
+// one that every runner knows.
+func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.WorkflowRun, j *workflow.Job) (int, error) {
+	if j.Permissions != nil || j.ReadsToken {
+		return 1, nil
+	}
+	if !j.ReadsTokenSecret {
+		return 0, nil
+	}
+	if run.NoSecrets || s.secrets == nil {
+		return 1, nil
+	}
+	stored, err := s.secrets.Has(ctx, run.RepoID, workflow.TokenSecret)
+	if err != nil || stored {
+		return 0, err
+	}
+	return 1, nil
 }
 
 func (s *CIRunnerService) pullAuthorCanRead(ctx context.Context, run *model.WorkflowRun, repo *model.Repository) (bool, error) {

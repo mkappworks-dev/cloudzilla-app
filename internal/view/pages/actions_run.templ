@@ -352,6 +352,18 @@ templ runJob(d view.ActionsRunData) {
 					</p>
 				</div>
 			</div>
+		} else if j.OldRunner != "" {
+			<div class="p-6">
+				<div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+					<p class="font-semibold text-warning">This job needs a newer cz-runner</p>
+					<p class="text-muted-foreground mt-1">
+						It uses keys that the online runners for <span class="font-mono text-foreground">runs-on: { j.OldRunner }</span> are too old to know, so it stays queued. It starts once one of them is upgraded and restarted.
+						if d.CanWrite {
+							See them in <a href={ templ.SafeURL(j.SettingsURL) } class="text-foreground underline underline-offset-2">Settings → CI/CD</a>.
+						}
+					</p>
+				</div>
+			</div>
 		} else if j.Placeholder != "" {
 			<div class="p-8 text-center">
 				<p class="text-muted-foreground">{ j.Placeholder }</p>

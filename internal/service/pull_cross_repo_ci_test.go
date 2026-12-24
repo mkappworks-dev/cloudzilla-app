@@ -8,6 +8,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
@@ -86,7 +87,7 @@ func TestForkPull_JobTokenIsBoundToTheFork(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	spec, err := e.svcs.CIRunner.Claim(testCtx, runner, nil)
+	spec, err := e.svcs.CIRunner.Claim(testCtx, runner, runnerapi.ClaimRequest{Protocol: runnerapi.Protocol})
 	if err != nil || spec == nil {
 		t.Fatalf("claim: %v %v", spec, err)
 	}

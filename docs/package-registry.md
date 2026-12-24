@@ -67,10 +67,10 @@ store keeps one login per registry host (a second `docker login` to the same hos
 `DOCKER_CONFIG` says when the store is the macOS keychain), so to test two identities on one machine give the server two
 host names (`localhost` and `127.0.0.1`).
 
-CI gets no registry token: the `czj_` job token only fetches Git data and a Job container has no Docker daemon. A
-workflow uses a `packages:write` PAT held in `secrets.*` with `curl`, `crane` or `skopeo`; see
-[the recipe](./ci.md#publishing-a-generic-package-from-a-job). Podman uses the same `/v2/` protocol and is documented,
-not tested.
+CI gets no registry token. A Job's [Workflow token](./ci.md#the-workflow-token) with `packages: write` uploads **generic
+files** ([the recipe](./ci.md#publishing-a-generic-package-from-a-job)), but `/v2` refuses it, and a Job container has
+no Docker daemon. For images a workflow uses a `packages:write` PAT held in `secrets.*` with `crane` or `skopeo`. Podman
+uses the same `/v2/` protocol and is documented, not tested.
 
 ## Status codes
 

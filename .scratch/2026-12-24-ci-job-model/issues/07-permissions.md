@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, stream 01 merged
 
 Spec: [../spec.md](../spec.md) (`permissions`, Runner protocol)
@@ -28,10 +28,10 @@ Spec: [../spec.md](../spec.md) (`permissions`, Runner protocol)
 
 ## Acceptance criteria
 
-- [ ] Parser tests for each form, a Job replacing the Workflow, and an unsupported name
-- [ ] No key gives `contents: read` and `packages: read`; a fork Run with `write-all` gets only reads
-- [ ] The token works from claim to finish and is `401` after cancel, finish and runner lost
-- [ ] It is masked in the log by the runner, and by the server when the runner does not
-- [ ] A push and a pull request by the bot start no Run; a dispatch does
-- [ ] A Job with new keys is not claimed by an old runner, and the Run page says why
-- [ ] Docs and mock updated; the notice checked in light and dark at 1440, 820 and 390
+- [x] Parser tests for each form, a Job replacing the Workflow, and an unsupported name
+- [x] No key gives `contents: read` and `packages: read`; a fork Run with `write-all` gets only reads
+- [x] The token works from claim to finish and is `401` after cancel, finish and runner lost
+- [x] It is masked in the log by the runner, and by the server when the runner does not
+- [x] A push and a pull request by the bot start no Run; a dispatch does
+- [x] A Job with new keys is not claimed by an old runner, and the Run page says why
+- [x] Docs and mock updated; the notice checked in light and dark at 1440, 820 and 390

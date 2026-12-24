@@ -181,6 +181,16 @@ func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Reposit
 	if err != nil || !ok {
 		return nil, err
 	}
+	if t.event == model.RunEventPush || t.event == model.RunEventPull {
+		bot, err := s.users.ActionsBot(ctx)
+		if err != nil {
+			return nil, err
+		}
+		// A Workflow that pushes would otherwise start itself for ever.
+		if t.userID == bot.ID {
+			return nil, nil
+		}
+	}
 	files, err := s.code.WorkflowFilesAt(ctx, t.source.OwnerName, t.source.Name, t.sha)
 	if err != nil {
 		return nil, fmt.Errorf("read workflows at %s: %w", t.sha, err)
@@ -389,6 +399,10 @@ func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowR
 			continue
 		}
 		row := jobRow(run, wf, j)
+		var err error
+		if row.RunnerProtocol, err = s.runnerProtocol(ctx, run, j); err != nil {
+			return err
+		}
 		if err := tx.InsertJob(ctx, row); err != nil {
 			return err
 		}
@@ -413,7 +427,7 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 	row := &model.WorkflowJob{
 		RunID: run.ID, Attempt: run.Attempt, JobKey: j.ID, Name: j.Name, StatusContext: statusContext(j), Matrix: j.Matrix,
 		Needs: j.Needs, RunsOn: j.RunsOn, Container: j.Container, Env: env, TimeoutMins: j.TimeoutMinutes,
-		Status: model.CIStatusWaiting, FailFast: j.FailFast,
+		Status: model.CIStatusWaiting, FailFast: j.FailFast, Permissions: effectivePermissions(run, j),
 	}
 	if j.If != nil {
 		row.IfExpr = j.If.String()

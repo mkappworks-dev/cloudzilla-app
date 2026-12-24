@@ -163,6 +163,19 @@ func (s *CISecretService) Delete(ctx context.Context, repo *model.Repository, us
 	return nil
 }
 
+// Has reports whether a Job of the repository would get a stored secret of this name.
+func (s *CISecretService) Has(ctx context.Context, repoID int64, name string) (bool, error) {
+	own, err := s.secrets.List(ctx, repoID, false)
+	if err != nil {
+		return false, err
+	}
+	org, err := s.secrets.ListOrgOfRepo(ctx, repoID, false)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(slices.Concat(own, org), func(r store.SecretRow) bool { return r.Name == name }), nil
+}
+
 // The repo's own secrets override its organization's of the same name. A value that no longer opens (the key changed)
 // is left out and logged, so one bad row cannot fail a claim. The caller withholds them from a fork Run.
 func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]string, error) {

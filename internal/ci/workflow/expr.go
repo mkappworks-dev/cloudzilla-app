@@ -7,7 +7,11 @@ import (
 	"strings"
 )
 
+// TokenSecret names the Workflow token among the secrets, unless a stored one has the name.
+const TokenSecret = "GITHUB_TOKEN"
+
 type Context struct {
+	// "token" is in it on the runner only.
 	GitHub map[string]string
 	Env    map[string]string
 	Matrix map[string]string
@@ -23,6 +27,7 @@ type Context struct {
 
 var githubProps = map[string]bool{
 	"sha": true, "ref": true, "ref_name": true, "event_name": true, "actor": true, "repository": true, "run_number": true,
+	"server_url": true, "token": true,
 }
 
 // funcArity is {min, max}; max -1 is variadic.
@@ -303,6 +308,22 @@ func validateRef(path []string) error {
 	return nil
 }
 
+func walkRefs(n node, visit func(path []string)) {
+	switch n := n.(type) {
+	case refNode:
+		visit(n.path)
+	case notNode:
+		walkRefs(n.x, visit)
+	case binNode:
+		walkRefs(n.l, visit)
+		walkRefs(n.r, visit)
+	case callNode:
+		for _, a := range n.args {
+			walkRefs(a, visit)
+		}
+	}
+}
+
 // The result is a string, bool, float64 or nil.
 func (e *Expr) Eval(ctx Context) (any, error) { return eval(e.root, ctx) }
 
@@ -362,6 +383,9 @@ func eval(n node, ctx Context) (any, error) {
 func evalRef(path []string, ctx Context) (any, error) {
 	switch path[0] {
 	case "github":
+		if path[1] == "token" && ctx.Secrets == nil {
+			return nil, fmt.Errorf("github.token is only available on the runner")
+		}
 		return ctx.GitHub[path[1]], nil
 	case "env":
 		return ctx.Env[path[1]], nil

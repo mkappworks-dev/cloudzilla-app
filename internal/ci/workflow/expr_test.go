@@ -47,7 +47,7 @@ func TestUnknownFunctionAndContextFailAtParse(t *testing.T) {
 		"on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        if: nope()\n":             7,
 		"on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: echo ${{ toJSON(env) }}\n":           6,
 		"on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        if: vars.X == '1'\n":      7,
-		"on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        if: github.token != ''\n": 7,
+		"on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        if: github.event != ''\n": 7,
 		"on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        if: a < b\n":              7,
 	} {
 		e := firstError(t, src)

@@ -73,9 +73,9 @@ is cancelled as "no runner".
 
 | Level                                | Keys                                                                                                                                                                                              |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `jobs`                                                                                                    |
+| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                     |
 | `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `steps`, `artifacts`                                                      |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `steps`, `artifacts`                                       |
 | `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
 | `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
 | Step                                 | `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                      |
@@ -234,12 +234,13 @@ steps:
 
 `${{ }}` is accepted in string values and `if:` takes an expression with or without it.
 
-- Contexts: `github` (`sha`, `ref`, `ref_name`, `event_name`, `actor`, `repository`, `run_number`), `env`, `secrets`,
-  `matrix`, `needs.<id>.result`, `inputs`.
+- Contexts: `github` (`sha`, `ref`, `ref_name`, `event_name`, `actor`, `repository`, `run_number`, `server_url`,
+  `token`), `env`, `secrets`, `matrix`, `needs.<id>.result`, `inputs`.
 - Functions: `success()`, `failure()`, `always()`, `cancelled()`, `contains`, `startsWith`, `endsWith`, `format`.
 - Operators: `==`, `!=`, `&&`, `||`, `!` and parentheses. String comparison ignores case.
 - An `if:` with no status function is treated as `success() && (…)`; with no `if:`, as `success()`.
-- `secrets.*` is checked at parse time and left in the string for the runner; the server never resolves it.
+- `secrets.*` and `github.token` are checked at parse time and left in the string for the runner; the server never
+  resolves them, so a Job's `if:` cannot read them. Neither can `working-directory`, which is not masked.
 
 An unknown context, function or operator fails the parse.
 
@@ -250,6 +251,61 @@ An unknown context, function or operator fails the parse.
 Other Jobs of the Run are left alone, and a Job that needs the matrix sees a failed result either way. With
 `fail-fast: false` every combination runs to its end. A failed-only re-run runs the Jobs fail-fast skipped as well as
 the failed one.
+
+## The Workflow token
+
+A Step can call the Cloudzilla API, push a tag or upload a package without a personal access token. Each Job gets a
+**Workflow token** (`czw_…`), minted when a runner claims the Job and dead the moment the Job leaves `running`. A Step
+reads it as `${{ github.token }}`, or as `${{ secrets.GITHUB_TOKEN }}` unless a stored secret has that name. It is in no
+Step's environment until the workflow puts it there:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  comment:
+    runs-on: linux
+    steps:
+      - run: |
+          curl -fsS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"body":"Preview is up"}' \
+            "$GITHUB_SERVER_URL/api/repos/$GITHUB_REPOSITORY/pulls/12/comments"
+        env:
+          TOKEN: ${{ github.token }}
+```
+
+Git over HTTP takes it as the Basic password with any username. `GITHUB_SERVER_URL` and `github.server_url` hold the
+Instance's address.
+
+**Who it acts as.** The built-in user `cloudzilla-actions`, never the person who started the Run, so it has no
+administrator's bypass and branch protection applies to it in full. It reaches the Job's own repository only. What it
+may never do, whatever its permissions, is in [access control](./access-control.md#workflow-token): approve a pull
+request, change or merge a change to files under `.cloudzilla/workflows/`, turn on auto-merge, or use a route that no
+permission names.
+
+**No loops.** A push, tag or pull request made with it starts no Runs. `workflow_dispatch` does.
+
+### `permissions`
+
+The key goes on the Workflow or on a Job, whose own key replaces the Workflow's. It is a mapping of names to `read`,
+`write` or `none`, or one of `read-all`, `write-all` and `{}`. `write` includes `read`, and once the key is there every
+name left out is `none`. **Without the key the token has `contents: read` and `packages: read`.**
+
+| Name            | `read`                                            | `write` adds                                       |
+| --------------- | ------------------------------------------------- | -------------------------------------------------- |
+| `contents`      | git fetch, commits, branches, tags, releases, LFS | git push, branches, tags, releases and assets, LFS |
+| `issues`        | issues, comments, labels, milestones              | the same, for writing                              |
+| `pull-requests` | pull requests, comments, reviews, stacks          | opening, editing, commenting, requesting reviewers |
+| `statuses`      | commit statuses                                   | posting one                                        |
+| `actions`       | Runs, logs and artifact lists                     | dispatch, cancel and re-run                        |
+| `packages`      | downloading generic files                         | uploading and deleting them, not container images  |
+
+Merging, updating a branch and anything else that moves a branch through a pull request needs `contents: write` and
+`pull-requests: write`. GitHub's other names (`checks`, `id-token`, `deployments` and so on) fail the parse as not
+supported. A fork pull request's Run never gets more than `read`, whatever its Workflow says.
+
+The set is worked out when the Run is created, kept with the Job, and worked out again for a re-run. The Job's log opens
+with it, under **Set up job**. The runner masks the token in the log, and the server masks anything of its shape again.
 
 ## Limits
 
@@ -263,8 +319,7 @@ Logs and artifacts have their own limits, listed under [Logs and artifacts](#log
 
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
-`uses` (actions and reusable workflows), `services`, `pull_request_target`, `permissions`, `outputs`, `environment`,
-`workflow_call`.
+`uses` (actions and reusable workflows), `services`, `pull_request_target`, `outputs`, `environment`, `workflow_call`.
 
 `actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
 `name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
@@ -343,7 +398,8 @@ Steps still run); the Job timeout removes the container.
 - **Revoking.** Revoke a runner from the same page that registered it; its next request is refused and any Job it holds
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
-  can be re-run.
+  can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
+  Job that uses `permissions` or the token: the Job stays `queued` and its page says that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -423,28 +479,38 @@ steps:
 
 ### Publishing a generic package from a Job
 
-The `czj_` job token only fetches. To publish a file, create a personal access token with `packages:write`, store it as
-a secret, and send it with `curl`:
+Give the Job `packages: write` and send its [Workflow token](#the-workflow-token) with `curl`:
 
 ```yaml
-steps:
-  - run:
-      curl -fsS -u "ci:$PACKAGES_TOKEN" -T app.tar.gz "$BASE/api/repos/ada/app/packages/generic/app/$VERSION/app.tar.gz"
-    env:
-      PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+jobs:
+  publish:
+    runs-on: linux
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - run: |
+          curl -fsS -u "ci:$TOKEN" -T app.tar.gz \
+            "$GITHUB_SERVER_URL/api/repos/$GITHUB_REPOSITORY/packages/generic/app/$VERSION/app.tar.gz"
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
 ```
 
-A writer can read a secret (see above), so use a token of a user who may only write the repositories it has to. See
-[api-reference](./api-reference.md#packages) and [package-registry](./package-registry.md). A Job container has no
-Docker daemon, so `docker push` from a Job is not possible; use `crane` or `skopeo` with the same secret.
+See [api-reference](./api-reference.md#packages) and [package-registry](./package-registry.md).
+
+The token does not reach the container registry. For images, create a personal access token with `packages:write` and
+store it as a secret. A writer can read a secret (see above), so use a token of a user who may only write the
+repositories it has to. A Job container has no Docker daemon, so `docker push` is not possible; use `crane` or `skopeo`.
 
 ### Fork pull requests
 
 A pull request whose head repository differs from its base creates a `waiting` Run: its Workflow file is stored but
 nothing runs. A writer approves it from the Run page or the pull request Checks tab (**Approve**), after reading the
 Workflow file in the pull request, because approving runs that code on your runners. Every new push to the pull request
-makes a new Run that waits again, so approving version 1 never covers version 2. An approved fork Run gets no secrets
-and a read-only per-job token. A reader never sees **Approve**.
+makes a new Run that waits again, so approving version 1 never covers version 2. An approved fork Run gets no secrets,
+and its [Workflow token](#the-workflow-token) only reads the base repository, for as long as the pull request's author
+can read it too. A reader never sees **Approve**.
 
 A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork): its Run belongs to
 the base repository, but the commit lives in the head repository, so the Job's clone URL and its per-job token point at
@@ -576,6 +642,8 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | A push made no Run                                 | The file is not under `.cloudzilla/workflows/` with a `.yml` or `.yaml` extension, its `on` does not match the ref, CI is off for the repository or the Instance, or the repository is archived |
 | A Run failed at once with no Jobs                  | The Workflow does not parse: the Run page shows the file, line and key. A key under [Not supported](#not-supported) is the usual cause                                                          |
 | Jobs stay `queued`                                 | No online runner holds every label in `runs-on`; the Run page names the missing label. Register one, or fix the label                                                                           |
+| "This job needs a newer cz-runner"                 | Every online runner with the labels is too old for the keys the Job uses. Upgrade one ([Upgrading](#operating-a-runner))                                                                        |
+| `403` from the API with the Workflow token         | Its `permissions` do not name what the call needs; the Job's log opens with the ones it has, and the answer names the missing one                                                               |
 | "No runner" after a day                            | The Job was queued 24 hours with no matching runner and was cancelled; re-run it once a runner exists                                                                                           |
 | Job failed as "runner lost"                        | No heartbeat for 60 s: the runner stopped, lost its network or was revoked. Start it and re-run the failed Jobs                                                                                 |
 | `image "…" is not in this runner's allowed_images` | The Workflow's `container:` is outside the runner's `allowed_images`; add it to the runner config or use an allowed image                                                                       |

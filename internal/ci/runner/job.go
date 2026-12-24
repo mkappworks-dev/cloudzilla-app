@@ -53,6 +53,9 @@ type Executor struct {
 	held atomic.Int64
 }
 
+// jobOutput is the log position of lines that belong to no Step.
+const jobOutput = -1
+
 // idleSeconds keeps the Job's container alive until the runner removes it; busybox's sleep has no "infinity".
 const idleSeconds = "2147483647"
 
@@ -161,11 +164,14 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 
 	// The log outlives ctx: output of a cancelled or timed-out Job is still worth posting while its token lives.
 	masker := e.Masker
-	if len(spec.Secrets) > 0 {
-		masker = logmask.Combine(e.Masker, logmask.New(slices.Collect(maps.Values(spec.Secrets))))
+	if len(spec.Secrets) > 0 || spec.WorkflowToken != "" {
+		masker = logmask.Combine(e.Masker, logmask.New(append(slices.Collect(maps.Values(spec.Secrets)), spec.WorkflowToken)))
 	}
 	logs := newLogStream(context.WithoutCancel(ctx), e.API, spec.JobID, spec.Token, masker, e.FlushEvery)
 	defer logs.Close()
+	if spec.WorkflowToken != "" {
+		_, _ = fmt.Fprintf(logs.Writer(jobOutput), "Workflow token permissions: %s\n", spec.Permissions)
+	}
 
 	failed := ""
 	for _, st := range spec.Steps {
@@ -267,14 +273,21 @@ func (e *Executor) exprContext(spec *runnerapi.JobSpec, st runnerapi.StepSpec, s
 		env = map[string]string{}
 	}
 	maps.Copy(env, st.Env)
-	secrets := spec.Secrets
+	github, secrets := maps.Clone(spec.GitHub), maps.Clone(spec.Secrets)
+	if github == nil {
+		github = map[string]string{}
+	}
 	if secrets == nil {
 		secrets = map[string]string{}
 	}
-	return workflow.Context{GitHub: spec.GitHub, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, Inputs: spec.Inputs, Status: status}
+	github["token"] = spec.WorkflowToken
+	if _, stored := secrets[workflow.TokenSecret]; !stored {
+		secrets[workflow.TokenSecret] = spec.WorkflowToken
+	}
+	return workflow.Context{GitHub: github, Env: env, Matrix: spec.Matrix, Secrets: secrets, Needs: spec.Needs, Inputs: spec.Inputs, Status: status}
 }
 
-// The per-job token is not part of it, so workflow code never sees it.
+// Neither token is part of it: the per-job one is the runner's, and a Step gets the Workflow token by naming it.
 func (e *Executor) stepEnv(spec *runnerapi.JobSpec, st runnerapi.StepSpec) (map[string]string, error) {
 	ctx := e.exprContext(spec, st, "success")
 	env := map[string]string{
@@ -282,6 +295,7 @@ func (e *Executor) stepEnv(spec *runnerapi.JobSpec, st runnerapi.StepSpec) (map[
 		"GITHUB_SHA": spec.SHA, "GITHUB_REF": spec.Ref, "GITHUB_REPOSITORY": spec.Repository,
 		"GITHUB_REF_NAME": spec.GitHub["ref_name"], "GITHUB_EVENT_NAME": spec.GitHub["event_name"],
 		"GITHUB_ACTOR": spec.GitHub["actor"], "GITHUB_RUN_NUMBER": spec.GitHub["run_number"],
+		"GITHUB_SERVER_URL": spec.GitHub["server_url"],
 	}
 	for _, layer := range []map[string]string{spec.Env, st.Env} {
 		for k, v := range layer {
@@ -350,7 +364,10 @@ func (e *Executor) stepRun(spec *runnerapi.JobSpec, st runnerapi.StepSpec, conta
 	if err != nil {
 		return nil, err
 	}
-	dir, err := workflow.Interpolate(st.WorkingDirectory, e.exprContext(spec, st, "success"))
+	// It becomes a docker argument and part of an error message, neither of which hides a secret.
+	public := e.exprContext(spec, st, "success")
+	public.Secrets = nil
+	dir, err := workflow.Interpolate(st.WorkingDirectory, public)
 	if err != nil {
 		return nil, fmt.Errorf("working-directory: %w", err)
 	}

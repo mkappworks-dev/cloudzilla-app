@@ -3,7 +3,10 @@
 // has no access at all without one.
 package jobgrant
 
-import "context"
+import (
+	"context"
+	"strings"
+)
 
 const TokenPrefix = "czw_"
 
@@ -24,20 +27,66 @@ const (
 	Packages     = "packages"
 )
 
+var Names = []string{Contents, Issues, PullRequests, Statuses, Actions, Packages}
+
 type Permissions map[string]Level
 
 func (p Permissions) CanRead(name string) bool  { return p[name] == Read || p[name] == Write }
 func (p Permissions) CanWrite(name string) bool { return p[name] == Write }
 
-func (p Permissions) CapAtRead() Permissions {
-	out := make(Permissions, len(p))
-	for name, l := range p {
-		if l == Write {
-			l = Read
-		}
+func All(l Level) Permissions {
+	out := make(Permissions, len(Names))
+	for _, name := range Names {
 		out[name] = l
 	}
 	return out
+}
+
+// Default is what a Workflow with no permissions key gets.
+func Default() Permissions { return Permissions{Contents: Read, Packages: Read} }
+
+// Effective is what a token may do: what the Workflow asked for, lowered by each ceiling and never raised. A nil asked is
+// a Workflow that did not say.
+func Effective(asked Permissions, ceilings ...Permissions) Permissions {
+	if asked == nil {
+		asked = Default()
+	}
+	out := Permissions{}
+	for _, name := range Names {
+		l := asked[name]
+		for _, c := range ceilings {
+			if rank(c[name]) < rank(l) {
+				l = c[name]
+			}
+		}
+		if rank(l) > 0 {
+			out[name] = l
+		}
+	}
+	return out
+}
+
+func rank(l Level) int {
+	switch l {
+	case Read:
+		return 1
+	case Write:
+		return 2
+	}
+	return 0
+}
+
+func (p Permissions) String() string {
+	var parts []string
+	for _, name := range Names {
+		if p.CanRead(name) {
+			parts = append(parts, name+": "+string(p[name]))
+		}
+	}
+	if len(parts) == 0 {
+		return "none"
+	}
+	return strings.Join(parts, ", ")
 }
 
 type Grant struct {

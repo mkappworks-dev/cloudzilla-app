@@ -80,7 +80,7 @@ func Register(ctx context.Context, server, regToken string, req runnerapi.Regist
 // A nil JobSpec means none came within wait.
 func (c *Client) Claim(ctx context.Context, labels []string, wait time.Duration) (*runnerapi.JobSpec, error) {
 	var spec runnerapi.JobSpec
-	code, err := c.do(ctx, fmt.Sprintf("/api/runner/claim?wait=%d", int(wait.Seconds())), c.Token, runnerapi.ClaimRequest{Labels: labels}, &spec)
+	code, err := c.do(ctx, fmt.Sprintf("/api/runner/claim?wait=%d", int(wait.Seconds())), c.Token, runnerapi.ClaimRequest{Labels: labels, Protocol: runnerapi.Protocol}, &spec)
 	if err != nil || code == http.StatusNoContent {
 		return nil, err
 	}

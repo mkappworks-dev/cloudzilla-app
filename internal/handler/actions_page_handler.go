@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"path"
@@ -92,7 +93,7 @@ func runTrigger(run *model.WorkflowRun, refs service.RunRefs) (text string, pull
 	return "Push by " + who, 0, ""
 }
 
-func (h *Handler) onlineRunnerLabels(ctx context.Context, repoID int64) (sets [][]string, registered bool) {
+func (h *Handler) onlineRunners(ctx context.Context, repoID int64) (online []model.CIRunner, registered bool) {
 	var all []model.CIRunner
 	if inst, err := h.Services.CIRunner.ListInstanceRunners(ctx); err == nil {
 		all = append(all, inst...)
@@ -112,28 +113,36 @@ func (h *Handler) onlineRunnerLabels(ctx context.Context, repoID int64) (sets []
 		}
 		registered = true
 		if runnerStatus(r, now) == "online" {
-			sets = append(sets, r.Labels)
+			online = append(online, r)
 		}
 	}
-	return sets, registered
+	return online, registered
 }
 
-func missingLabel(job model.WorkflowJob, online [][]string) string {
-	for _, labels := range online {
-		if len(job.RunsOn) > 0 && isSubset(job.RunsOn, labels) {
-			return ""
+// noRunner is why no online runner takes a queued Job: the label none of them has, or that those with the labels are
+// too old for the keys the Job uses. Both are zero when one can take it.
+func noRunner(job model.WorkflowJob, online []model.CIRunner) (label string, tooOld bool) {
+	for _, r := range online {
+		if len(job.RunsOn) > 0 && isSubset(job.RunsOn, r.Labels) {
+			if r.Protocol >= job.RunnerProtocol {
+				return "", false
+			}
+			tooOld = true
 		}
+	}
+	if tooOld {
+		return "", true
 	}
 	var missing []string
 	for _, l := range job.RunsOn {
-		if !slices.ContainsFunc(online, func(set []string) bool { return slices.Contains(set, l) }) {
+		if !slices.ContainsFunc(online, func(r model.CIRunner) bool { return slices.Contains(r.Labels, l) }) {
 			missing = append(missing, l)
 		}
 	}
 	if len(missing) == 0 {
 		missing = job.RunsOn
 	}
-	return strings.Join(missing, ", ")
+	return strings.Join(missing, ", "), false
 }
 
 func isSubset(want, have []string) bool {
@@ -278,7 +287,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	}
 	h.fillRunRows(ctx, repo, runs, &data)
 	if canManage {
-		_, registered := h.onlineRunnerLabels(ctx, repo.ID)
+		_, registered := h.onlineRunners(ctx, repo.ID)
 		data.NoRunner = !registered
 	}
 	if canWrite && !data.RepoCIOff {
@@ -330,7 +339,7 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 		shas = append(shas, r.SHA)
 	}
 	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, shas)
-	online, _ := h.onlineRunnerLabels(ctx, repo.ID)
+	online, _ := h.onlineRunners(ctx, repo.ID)
 	for i := range runs {
 		run := &runs[i]
 		row := view.RunRow{
@@ -363,8 +372,13 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 			if jobs, err := h.Services.WorkflowRun.ListJobs(ctx, run.ID); err == nil {
 				for _, j := range jobs {
 					if j.Status == model.CIStatusQueued {
-						if m := missingLabel(j, online); m != "" {
+						m, tooOld := noRunner(j, online)
+						if m != "" {
 							row.Note = "No runner with label " + m
+							break
+						}
+						if tooOld {
+							row.Note = "Needs a newer cz-runner"
 							break
 						}
 					}
@@ -624,10 +638,12 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		jd.Subtitle = "Waiting for approval of the run"
 		jd.Placeholder, jd.PlaceholderDetail = "Nothing has run.", "A writer has to approve this fork pull request first."
 	case model.CIStatusQueued:
-		online, _ := h.onlineRunnerLabels(ctx, repo.ID)
-		if m := missingLabel(*job, online); m != "" {
+		online, _ := h.onlineRunners(ctx, repo.ID)
+		jd.SettingsURL = "/" + repo.OwnerName + "/" + repo.Name + "/settings#runners"
+		if m, tooOld := noRunner(*job, online); m != "" {
 			jd.Subtitle, jd.NoRunner = "No runner with label "+m, m
-			jd.SettingsURL = "/" + repo.OwnerName + "/" + repo.Name + "/settings#runners"
+		} else if tooOld {
+			jd.Subtitle, jd.OldRunner = "Needs a newer cz-runner", strings.Join(job.RunsOn, ", ")
 		} else {
 			jd.Subtitle = "Waiting for a runner"
 			jd.Placeholder, jd.PlaceholderDetail = "Waiting for a runner.", "The page updates when it starts."
@@ -677,6 +693,10 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 		page = &model.WorkflowLogPage{}
 	}
 	jd.Steps = stepViews(steps, page.Lines, page.Times, start)
+	if job.Status == model.CIStatusFailure && len(jd.Steps) > 0 && jd.Steps[0].Position == setupPosition &&
+		!slices.ContainsFunc(steps, func(st model.WorkflowStep) bool { return st.StartedAt != nil }) {
+		jd.Steps[0].Status, jd.Steps[0].Open = string(model.CIStatusFailure), true
+	}
 	if !jd.Live && start == 0 {
 		switch {
 		case len(jd.Steps) == 0:
@@ -741,7 +761,10 @@ func tailURL(runURL string, jobID int64, offset int) string {
 	return fmt.Sprintf("%s/jobs/%d/tail?offset=%d", runURL, jobID, offset)
 }
 
-// Lines in no Step's range, such as the truncation notice, go under a trailing "Job output" group.
+const setupPosition = -2
+
+// Lines in no Step's range go under "Set up job" when no Step has written yet, and under a trailing "Job output"
+// otherwise, such as the truncation notice.
 func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, first int) []view.StepView {
 	out := make([]view.StepView, 0, len(steps)+1)
 	claimed := make([]bool, len(lines))
@@ -764,11 +787,25 @@ func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, fi
 		sv.Outside = sv.LastLine > 0 && len(sv.Lines) == 0 && len(lines) > 0
 		out = append(out, sv)
 	}
+	firstStepLine := math.MaxInt
+	for _, st := range steps {
+		if st.LastLine > st.FirstLine {
+			firstStepLine = min(firstStepLine, st.FirstLine)
+		}
+	}
+	setup := view.StepView{Position: setupPosition, Name: "Set up job", Status: string(model.CIStatusSuccess)}
 	var rest view.StepView
 	for i, l := range lines {
-		if !claimed[i] {
+		switch {
+		case claimed[i]:
+		case first+i < firstStepLine:
+			setup.Lines = append(setup.Lines, timedLine(logLine(first+i, l), times, i))
+		default:
 			rest.Lines = append(rest.Lines, timedLine(logLine(first+i, l), times, i))
 		}
+	}
+	if len(setup.Lines) > 0 {
+		out = slices.Insert(out, 0, setup)
 	}
 	if len(rest.Lines) > 0 {
 		rest.Position, rest.Name, rest.Status, rest.Open = -1, "Job output", string(model.CIStatusSuccess), true

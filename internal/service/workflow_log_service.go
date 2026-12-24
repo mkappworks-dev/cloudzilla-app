@@ -19,6 +19,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/attachment"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/logmask"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -137,9 +138,20 @@ type maskEntry struct {
 	exp time.Time
 }
 
+// Only the token's hash is stored, so this backstop goes by its shape.
+var workflowTokenShape = regexp.MustCompile(jobgrant.TokenPrefix + `[0-9a-f]{64}`)
+
+func (s *WorkflowLogService) mask(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {
+	data, err := s.maskSecrets(ctx, tok, data)
+	if err != nil {
+		return nil, err
+	}
+	return workflowTokenShape.ReplaceAllLiteral(data, []byte(logmask.Redacted)), nil
+}
+
 // The masker is built once per Job: loading and decrypting every secret for each chunk POST would repeat for the life
 // of the Job.
-func (s *WorkflowLogService) mask(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {
+func (s *WorkflowLogService) maskSecrets(ctx context.Context, tok *JobToken, data []byte) ([]byte, error) {
 	if s.secrets == nil || tok.NoSecrets {
 		return data, nil
 	}
