@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md). Mock: `pulls.html`.
 
@@ -16,12 +16,12 @@ Extend `AccountPullHead` and `AccountPullRow` in `components/account_rows.templ`
 
 ## Acceptance criteria
 
-- [ ] Each row shows one status, chosen in the same order as `/pulls`
-- [ ] The Merged and Closed tabs show the merge and close dates under a matching heading
-- [ ] Stack chip, labels, branches and "N unresolved" still show, and matched search text is still marked
-- [ ] Opening the reviewers list or ticking a box does not open the pull request; clicking elsewhere on the row does
-- [ ] Select-all, the bulk menus and the `x` and `j`/`k` shortcuts work as before
-- [ ] A reader sees headings and no checkboxes
-- [ ] `/pulls` and Search look the same as before
-- [ ] `docs/list-pattern.md` describes the new rows in "Pull request rows", "People on a row" and "Select many"
-- [ ] Matches its mock in light and dark at 1440, 820 and 390, with no sideways scroll
+- [x] Each row shows one status, chosen in the same order as `/pulls`
+- [x] The Merged and Closed tabs show the merge and close dates under a matching heading
+- [x] Stack chip, labels, branches and "N unresolved" still show, and matched search text is still marked
+- [x] Opening the reviewers list or ticking a box does not open the pull request; clicking elsewhere on the row does
+- [x] Select-all, the bulk menus and the `x` and `j`/`k` shortcuts work as before
+- [x] A reader sees headings and no checkboxes
+- [x] `/pulls` and Search look the same as before
+- [x] `docs/list-pattern.md` describes the new rows in "Pull request rows", "People on a row" and "Select many"
+- [x] Matches its mock in light and dark at 1440, 820 and 390, with no sideways scroll

@@ -58,10 +58,11 @@ a tooltip naming its shortcut, and is disabled with a reason when it cannot appl
 
 Initials repeat and touch has no hover, so people are never told apart by initials alone. `components.AvatarStack` draws
 a pull request's reviewers, a discussion's participants and a card's assignees: one person as avatar and handle, more as
-initials that open a list of names. List rows pass `showNoun`, which writes the role ("Reviewers") beside them; board
-cards leave it to screen readers for room. The list opens in the flow, because rows and board columns clip a popover.
-`components.AccountChip` is the avatar and handle on its own, for participants in a sidebar, an organization's people
-and a profile's organizations. The ghost has no profile, so its chip is not a link.
+initials that open a list of names. Discussion rows pass `showNoun`, which writes "Participants" beside them; pull
+request rows have a column heading and board cards no room, so both leave the role to screen readers. The list opens in
+the flow, because rows and board columns clip a popover. `components.AccountChip` is the avatar and handle on its own,
+for participants in a sidebar, an organization's people and a profile's organizations. The ghost has no profile, so its
+chip is not a link.
 
 A control can't sit inside a link, so a row with a stack stretches its title's link over the row
 (`after:absolute after:inset-0`). The stack sits above it, and so does text whose tooltip matters (`relative z-10`), as
@@ -69,28 +70,31 @@ an untabbable link to the same page.
 
 ## Pull request rows
 
-`components.PRListRow` draws every pull request list (a repository's, `/pulls`, search). A draft is an open pull request
-on every list: the Open tab counts it and the row carries a **Draft** badge, and the Status menu's `is:ready` and
-`is:draft` narrow that tab. The row's status cluster says what stands between an open pull request and a merge, and
-wraps under the meta line on a phone:
+`components.PullTableRow` draws a repository's pull requests and `/pulls`, under the headings of `PullTableHead`. From
+`lg` it is a grid with one fact per column; below that the facts fold under the title and the headings go, so each fact
+also says what it is to a screen reader. A repository's list leaves out the repository name and shows the author's
+avatar (`ShowRepo` off). Search keeps the stacked `PRListRow`, because it mixes repositories and kinds.
 
-- **Conflicts** (red) when head and base changed the same path, from `CodeService.Mergeability`. It is memoized per
-  (repository, base tip, head tip), so a list pays one in-memory merge per open pull request per push; a check that
-  fails draws nothing.
-- **Changes requested**, **Review required** and the checks, as before. The checks say their state in words (**Checks
-  passing**, **Checks failing**, **Checks pending**) beside how many passed, from every status on the head commit, as
-  the `ci:` filter reads them; `ci:none` (**No checks**) finds the heads with none. "Review required" needs each base
-  branch's rule, so `/pulls` leaves it out.
-- **N unresolved** (muted) counts open review threads with a published comment
+A draft is an open pull request on every list: the Open tab counts it, and the Status menu's `is:ready` and `is:draft`
+narrow that tab.
+
+- **Status** is one badge, the first thing that stops the merge (`PullRowStatusOf`): Draft, Conflicts, Changes
+  requested, Checks failed, Checks running (approved, checks unfinished), Approved, else Awaiting review. It never says
+  a pull request can merge, since that depends on branch rules a row doesn't load. Conflicts means head and base changed
+  the same path, from `CodeService.Mergeability`, memoized per (repository, base tip, head tip), so a list pays one
+  in-memory merge per open pull request per push; a check that fails draws nothing.
+- **Checks** is how many passed, from every status on the head commit, as the `ci:` filter reads them; `ci:none` (**No
+  checks**) finds the heads with none.
+- **N unresolved**, under the title, counts open review threads with a published comment
   (`PullReviewThreadStore.CountUnresolvedByPullIDs`, one query per page). It never blocks a merge by itself.
-
-Merged and closed rows draw none of these. Other branch protection rules (signed commits, code owners, resolved threads)
-are left to the pull request page, since each needs a rule lookup and a history walk per row.
+- **The date** follows the tab: Opened, Merged or Closed. `/pulls` shows Updated when sorted by it.
 
 ## Select many
 
 A checkbox per row swaps the list header for a selection bar that carries the same actions.
 
+- With nothing ticked, a pull request list's bar holds select-all and the column headings; below `lg`, select-all and
+  "Select to triage". A viewer who can't write gets the headings alone (`PullTableHead` with no bulk data).
 - Select-all covers the page; where the list pages, "Select all N" sends `all=1` and the server resolves the whole
   filtered set from the same `q`, never from ids the browser holds.
 - A bar action that toggles (Save and Unsave) reads the whole selection: the second state shows only when every selected

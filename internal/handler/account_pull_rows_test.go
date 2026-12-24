@@ -17,12 +17,12 @@ func TestAccountPullRows(t *testing.T) {
 		{ID: 4, Number: 4, Title: "done", State: "merged", RepoFullName: "a/r"},
 	}
 	states := map[int64]string{1: "approved", 2: "approved", 3: "required", 4: "approved"}
-	rows := accountPullRows(pulls, "open", "", nil, nil, nil, nil, states, nil)
+	rows := accountPullRows(pulls, "", nil, nil, nil, nil, states, nil)
 
-	if r := rows[0]; r.OwnerName != "a" || r.RepoName != "r" || !r.ShowRepo || r.HeadBranch != "feat/x" || r.BaseBranch != "main" || r.ReviewState != "approved" || !r.HideState {
+	if r := rows[0]; r.OwnerName != "a" || r.RepoName != "r" || !r.ShowRepo || r.HeadBranch != "feat/x" || r.BaseBranch != "main" || r.ReviewState != "approved" {
 		t.Errorf("open row = %+v", r)
 	}
-	if r := rows[1]; r.State != "draft" || r.ReviewState != "" || r.HideState {
+	if r := rows[1]; r.State != "draft" || r.ReviewState != "" {
 		t.Errorf("a draft shows Draft and no review state: %+v", r)
 	}
 	if rows[2].ReviewState != "" {
@@ -44,13 +44,13 @@ func TestAccountPullTime_NamesTheMomentTheSortShows(t *testing.T) {
 	}
 }
 
-func TestAccountPullRows_ReadyHidesTheOpenBadgeButKeepsMarkers(t *testing.T) {
+func TestAccountPullRows_KeepMarkers(t *testing.T) {
 	pulls := []store.PullListItem{{ID: 1, Number: 1, Title: "blocked", State: "open", RepoFullName: "a/r"}}
 	markers := map[int64]service.RowMarkers{1: {HasConflicts: true}}
-	rows := accountPullRows(pulls, "ready", "", nil, nil, nil, nil, map[int64]string{1: "changes_requested"}, markers)
+	rows := accountPullRows(pulls, "", nil, nil, nil, nil, map[int64]string{1: "changes_requested"}, markers)
 
-	if r := rows[0]; !r.HideState || !r.Conflicts || r.ReviewState != "changes_requested" {
-		t.Errorf("ready row = %+v", r)
+	if r := rows[0]; !r.Conflicts || r.ReviewState != "changes_requested" {
+		t.Errorf("row = %+v", r)
 	}
 }
 

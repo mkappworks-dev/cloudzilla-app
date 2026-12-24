@@ -93,8 +93,8 @@ func TestAvatarStack_OneNameOrAListThatOpens(t *testing.T) {
 	}
 }
 
-func TestPRListRow_ReviewersAreNotInsideTheRowsLink(t *testing.T) {
-	out := renderString(t, context.Background(), PRListRow(PRListRowData{
+func TestPullTableRow_ReviewersAreNotInsideTheRowsLink(t *testing.T) {
+	out := renderString(t, context.Background(), PullTableRow(PullTableRowData{
 		OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", Reviewers: []string{"ada", "alan"},
 	}))
 	link := out[strings.Index(out, "<a "):]

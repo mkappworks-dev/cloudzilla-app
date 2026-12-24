@@ -83,7 +83,7 @@ templ Issues(data view.IssuesData) {
 					if data.Bulk != nil {
 						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Issues)) + ")" } data-bulk-select>
 							@components.CSRFField()
-							@components.BulkSelectHead(*data.Bulk)
+							@components.BulkSelectHead(*data.Bulk, "")
 							@issueRows(data, true)
 						</form>
 					} else {

@@ -34,7 +34,7 @@ type PullsData struct {
 	OpenCount   int
 	MergedCount int
 	ClosedCount int
-	Rows        []components.PRListRowData
+	Rows        []components.PullTableRowData
 
 	Bulk *components.BulkSelectData
 }

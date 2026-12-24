@@ -72,7 +72,7 @@ func AccountPulls(data view.AccountPullsData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = components.AccountPullHead(accountPullWhen(data.Rows)).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.PullTableHead(accountPullWhen(data.Rows), nil).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -81,7 +81,7 @@ func AccountPulls(data view.AccountPullsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				for _, row := range data.Rows {
-					templ_7745c5c3_Err = components.AccountPullRow(row).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = components.PullTableRow(row).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -129,7 +129,7 @@ func AccountPulls(data view.AccountPullsData) templ.Component {
 	})
 }
 
-func accountPullWhen(rows []components.PRListRowData) string {
+func accountPullWhen(rows []components.PullTableRowData) string {
 	if rows[0].AtVerb == "updated" {
 		return "Updated"
 	}

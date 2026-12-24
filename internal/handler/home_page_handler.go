@@ -257,7 +257,7 @@ func (h *Handler) homePullsTab(ctx context.Context, claims middleware.Claims) (v
 		return tab, err
 	}
 	blocked, approved := 0, 0
-	for _, p := range accountPullRows(pulls, "open", "updated", nil, nil, ci, nil, reviewStates, markers) {
+	for _, p := range accountPullRows(pulls, "updated", nil, nil, ci, nil, reviewStates, markers) {
 		status := components.PullRowStatusOf(p)
 		switch status.Variant {
 		case components.BadgeDestructive:

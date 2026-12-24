@@ -20,6 +20,51 @@ const (
 
 const columnHeadClass = "max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground"
 
+// Without bulk it is a plain heading row, for a list that isn't selectable or a viewer who can't write.
+templ tableHead(columns string, bulk *BulkSelectData) {
+	if bulk == nil {
+		<div class={ columnHeadClass, columns } aria-hidden="true">
+			{ children... }
+		</div>
+	} else {
+		@BulkSelectHead(*bulk, columns) {
+			{ children... }
+		}
+	}
+}
+
+// The title link covers the content but not the checkbox, so a tick near its edge never opens the row.
+templ tableRow(columns string, selectID int64, selectLabel string, bulk BulkRowState) {
+	if selectID == 0 {
+		<li class={ "group px-4 py-3", SelectableRowHover, columns }>
+			{ children... }
+		</li>
+	} else {
+		<li class={ "flex has-[:checked]:bg-ring/10", SelectableRowHover }>
+			@BulkRowCheckbox(selectID, selectLabel, bulk)
+			<div class={ "group relative min-w-0 flex-1 px-4 py-3", columns }>
+				{ children... }
+			</div>
+		</li>
+	}
+}
+
+// One grid cell per child from lg, and one wrapping line under the title below it.
+templ rowFacts() {
+	<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
+		{ children... }
+	</div>
+}
+
+templ rowNumberAndAuthor(number int, author string) {
+	<span class="font-mono">#{ strconv.Itoa(number) }</span>
+	<span class="opacity-50" aria-hidden="true">·</span>
+	<span class="inline-flex items-center gap-1.5">
+		@Avatar(author, AvatarSize2XS, "")
+		{ author }
+	</span>
+}
+
 templ RepoTableHead() {
 	<div class={ columnHeadClass, repoColumns } aria-hidden="true">
 		<span>Name</span>
@@ -120,6 +165,33 @@ templ repoTableStars(stars int) {
 	</span>
 }
 
+type PullTableRowData struct {
+	OwnerName, RepoName string
+	// ShowRepo is off in a repository's own list, which shows the author's avatar instead.
+	ShowRepo     bool
+	Number       int
+	Title        string
+	Author       string
+	State        string
+	CIStatus     string
+	CIPassing    int
+	CITotal      int
+	CommentCount int
+	Conflicts    bool
+	Unresolved   int
+	ReviewState  string
+	LabelChips   []LabelChipData
+	Reviewers    []string
+	AtVerb       string
+	At           time.Time
+	HeadBranch   string
+	BaseBranch   string
+	Query        string
+	Stack        StackPlace
+	SelectID     int64
+	Bulk         BulkRowState
+}
+
 type PullRowStatus struct {
 	Label   string
 	Variant BadgeVariant
@@ -127,7 +199,7 @@ type PullRowStatus struct {
 
 // PullRowStatusOf names the first thing that stops the merge. It never says a pull request can merge: that depends on each
 // repository's branch rules, which a list across repositories doesn't load.
-func PullRowStatusOf(d PRListRowData) PullRowStatus {
+func PullRowStatusOf(d PullTableRowData) PullRowStatus {
 	switch {
 	case d.State == "draft":
 		return PullRowStatus{"Draft", BadgeNeutral}
@@ -150,35 +222,40 @@ func PullRowStatusOf(d PRListRowData) PullRowStatus {
 	}
 }
 
-templ AccountPullHead(when string) {
-	<div class={ columnHeadClass, pullColumns } aria-hidden="true">
+// PullTableHead is the bulk bar too when bulk is set.
+templ PullTableHead(when string, bulk *BulkSelectData) {
+	@tableHead(pullColumns, bulk) {
 		<span>Pull request</span>
 		<span>Status</span>
 		<span>Checks</span>
 		<span>Reviewers</span>
 		@commentIcon("ml-auto")
 		<span class="text-right">{ when }</span>
-	</div>
+	}
 }
 
-templ AccountPullRow(d PRListRowData) {
+templ PullTableRow(d PullTableRowData) {
 	{{ href := templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) }}
 	{{ status := PullRowStatusOf(d) }}
-	<li class={ "group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent", pullColumns }>
+	@tableRow(pullColumns, d.SelectID, fmt.Sprintf("Select pull request #%d %s", d.Number, d.Title), d.Bulk) {
 		<div class="flex min-w-0 items-start gap-3">
 			@PRStateIcon(d.State)
 			<div class="min-w-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<a href={ href } class={ rowTitleLink }>{ d.Title }</a>
+					<a href={ href } class={ rowTitleLink }>@Highlight(d.Title, d.Query)</a>
 					@stackChip(d.Stack, href)
 					for _, l := range d.LabelChips {
 						@LabelChip(l.Name, l.Color)
 					}
 				</div>
 				<div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
-					<span class="font-mono">{ fmt.Sprintf("%s/%s #%d", d.OwnerName, d.RepoName, d.Number) }</span>
-					<span class="opacity-50" aria-hidden="true">·</span>
-					<span>{ d.Author }</span>
+					if d.ShowRepo {
+						<span class="font-mono">{ fmt.Sprintf("%s/%s #%d", d.OwnerName, d.RepoName, d.Number) }</span>
+						<span class="opacity-50" aria-hidden="true">·</span>
+						<span>{ d.Author }</span>
+					} else {
+						@rowNumberAndAuthor(d.Number, d.Author)
+					}
 					if d.HeadBranch != "" && d.BaseBranch != "" {
 						<span class="opacity-50" aria-hidden="true">·</span>
 						<a href={ href } tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title={ d.HeadBranch + " into " + d.BaseBranch }>
@@ -194,7 +271,7 @@ templ AccountPullRow(d PRListRowData) {
 				</div>
 			</div>
 		</div>
-		<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+		@rowFacts() {
 			<span>
 				@Badge(status.Variant) {
 					{ status.Label }
@@ -212,8 +289,8 @@ templ AccountPullRow(d PRListRowData) {
 			</span>
 			@rowComments(d.CommentCount)
 			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:sr-only">{ d.AtVerb + " " }</span><time datetime={ timefmt.ISO(d.At) }>{ timefmt.Relative(d.At) }</time></span>
-		</div>
-	</li>
+		}
+	}
 }
 
 templ pullChecksCount(state string, passing, total int) {
@@ -232,6 +309,10 @@ templ pullChecksCount(state string, passing, total int) {
 		<span class="sr-only">Checks passed: </span>
 		{ fmt.Sprintf("%d/%d", passing, total) }
 	</span>
+}
+
+func prCITitle(passing, total int) string {
+	return fmt.Sprintf("%d of %s passed", passing, Count(total, "check", "checks"))
 }
 
 templ commentIcon(class string) {

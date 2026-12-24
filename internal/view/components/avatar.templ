@@ -10,6 +10,7 @@ import (
 type AvatarSize string
 
 const (
+	AvatarSize2XS     AvatarSize = "2xs"
 	AvatarSizeXS      AvatarSize = "xs"
 	AvatarSizeSM      AvatarSize = "sm"
 	AvatarSizeDefault AvatarSize = "default"
@@ -21,6 +22,8 @@ const (
 
 func avatarSizeClass(s AvatarSize) string {
 	switch s {
+	case AvatarSize2XS:
+		return "h-4 w-4 text-[8px]"
 	case AvatarSizeXS:
 		return "h-5 w-5 text-[10px]"
 	case AvatarSizeSM:
@@ -40,6 +43,8 @@ func avatarSizeClass(s AvatarSize) string {
 
 func avatarSizePx(s AvatarSize) string {
 	switch s {
+	case AvatarSize2XS:
+		return "16"
 	case AvatarSizeXS:
 		return "20"
 	case AvatarSizeSM:
@@ -62,7 +67,7 @@ const personShape = "rounded-full"
 // People are round and organizations square, everywhere.
 func orgShape(s AvatarSize) string {
 	switch s {
-	case AvatarSizeXS, AvatarSizeSM:
+	case AvatarSize2XS, AvatarSizeXS, AvatarSizeSM:
 		return "rounded-sm"
 	case AvatarSizeHeader, AvatarSizeXL:
 		return "rounded-[8px]"

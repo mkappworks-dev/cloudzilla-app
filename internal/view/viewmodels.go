@@ -299,7 +299,7 @@ type AccountListNav struct {
 type AccountPullsData struct {
 	BasePage
 	AccountListNav
-	Rows []components.PRListRowData
+	Rows []components.PullTableRowData
 }
 
 type AccountIssuesData struct {

@@ -78,7 +78,7 @@ func TestPersonListRow(t *testing.T) {
 func TestSelectableRows_FillCoversTheCheckbox(t *testing.T) {
 	for name, out := range map[string]string{
 		"issue": render(t, IssueListRow(IssueListRowData{Number: 1, Title: "t", State: "open", SelectID: 7})),
-		"pull":  render(t, PRListRow(PRListRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", SelectID: 7})),
+		"pull":  render(t, PullTableRow(PullTableRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", SelectID: 7})),
 	} {
 		li := out[:strings.Index(out, ">")]
 		a := out[strings.Index(out, "<a "):]
