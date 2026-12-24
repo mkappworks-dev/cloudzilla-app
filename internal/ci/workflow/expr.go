@@ -27,6 +27,11 @@ type Context struct {
 	Status string
 	// Set by the runner while it has the checkout: the hash of the files that match, "" if none does.
 	HashFiles func(patterns []string) (string, error)
+	// Check, if set, can refuse text that an expression made from env.*, steps.* or needs.*.outputs.*: any of them can hold
+	// a secret, which the text of the Workflow file itself can't.
+	Check func(value string) error
+	// CompareBudget, if set, is shared by every expression evaluated with it.
+	CompareBudget *int
 }
 
 var githubProps = map[string]bool{
@@ -44,10 +49,9 @@ var funcArity = map[string][2]int{
 var statusFuncs = map[string]bool{"success": true, "failure": true, "always": true, "cancelled": true}
 
 type Expr struct {
-	src       string
-	root      node
-	hasStatus bool
-	// Whether it calls hashFiles().
+	src         string
+	root        node
+	hasStatus   bool
 	hashesFiles bool
 }
 
@@ -323,34 +327,57 @@ func validateRef(path []string) error {
 
 func readsOutput(path []string) bool { return len(path) == 4 && path[2] == "outputs" }
 
-// ReadsNeedsOutputs reports whether e has a needs.<job id>.outputs.<name>.
-func (e *Expr) ReadsNeedsOutputs() bool {
+func readsNeedsOutput(path []string) bool { return path[0] == "needs" && readsOutput(path) }
+
+func (e *Expr) ReadsNeedsOutputs() bool { return e != nil && e.reads(readsNeedsOutput) }
+
+func (e *Expr) ReadsEnv() bool { return e.reads(readsEnv) }
+
+func (e *Expr) reads(match func(path []string) bool) bool {
 	found := false
-	if e != nil {
-		walkRefs(e.root, func(path []string) { found = found || path[0] == "needs" && readsOutput(path) })
-	}
+	walkRefs(e.root, func(path []string) { found = found || match(path) })
 	return found
 }
 
+func readsEnv(path []string) bool { return path[0] == "env" }
+
+func readsRuntimeText(path []string) bool { return readsEnv(path) || readsOutput(path) }
+
 func walkRefs(n node, visit func(path []string)) {
+	walk(n, func(n node) {
+		if r, ok := n.(refNode); ok {
+			visit(r.path)
+		}
+	})
+}
+
+func walk(n node, visit func(node)) {
+	visit(n)
 	switch n := n.(type) {
-	case refNode:
-		visit(n.path)
 	case notNode:
-		walkRefs(n.x, visit)
+		walk(n.x, visit)
 	case binNode:
-		walkRefs(n.l, visit)
-		walkRefs(n.r, visit)
+		walk(n.l, visit)
+		walk(n.r, visit)
 	case callNode:
 		for _, a := range n.args {
-			walkRefs(a, visit)
+			walk(a, visit)
 		}
 	}
 }
 
 // The result is a string, bool, float64 or nil.
 func (e *Expr) Eval(ctx Context) (any, error) {
-	return (&evaluation{ctx, maxResultBytes, maxComparedBytes}).eval(e.root)
+	compares := ctx.CompareBudget
+	if compares == nil {
+		compares = NewCompareBudget()
+	}
+	return (&evaluation{ctx, maxResultBytes, compares}).eval(e.root)
+}
+
+func NewCompareBudget() *int {
+	n := maxComparedBytes
+	return &n
 }
 
 // maxResultBytes bounds what one expression or template builds: format() can repeat a 1 MiB output thousands of times,
@@ -363,21 +390,22 @@ const (
 
 var (
 	errResultTooLarge  = fmt.Errorf("the result is over the limit of %d MiB", maxResultBytes>>20)
-	errComparesTooMuch = fmt.Errorf("the expression compares more than %d MiB of text", maxComparedBytes>>20)
+	errComparesTooMuch = fmt.Errorf("the expressions compare more than %d MiB of text", maxComparedBytes>>20)
 )
 
 type evaluation struct {
 	Context
-	left, compares int
+	left     int
+	compares *int
 }
 
 func (ev *evaluation) compare(vs ...any) error {
 	for _, v := range vs {
 		if s, ok := v.(string); ok {
-			ev.compares -= len(s)
+			*ev.compares -= len(s)
 		}
 	}
-	if ev.compares < 0 {
+	if *ev.compares < 0 {
 		return errComparesTooMuch
 	}
 	return nil
@@ -661,6 +689,10 @@ func Interpolate(s string, ctx Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return render(segs, ctx)
+}
+
+func render(segs []segment, ctx Context) (string, error) {
 	var b strings.Builder
 	for _, sg := range segs {
 		if sg.expr == nil {
@@ -674,6 +706,11 @@ func Interpolate(s string, ctx Context) (string, error) {
 		out := toStr(v)
 		if b.Len()+len(out) > maxResultBytes {
 			return "", errResultTooLarge
+		}
+		if ctx.Check != nil && sg.expr.reads(readsRuntimeText) {
+			if err := ctx.Check(out); err != nil {
+				return "", err
+			}
 		}
 		b.WriteString(out)
 	}

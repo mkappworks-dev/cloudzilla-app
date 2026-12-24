@@ -385,6 +385,17 @@ jobs:
 	}
 }
 
+func TestWorkingDirectory_RefusesSecrets(t *testing.T) {
+	const job = "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n"
+	for _, name := range []string{"secrets.X", "github.token"} {
+		for line, src := range map[int]string{7: job + "        working-directory: a/${{ " + name + " }}\n", 1: "defaults: {run: {working-directory: '${{ " + name + " }}'}}\n" + job} {
+			if e := firstError(t, src); e.Line != line || !strings.Contains(e.Message, "working-directory can't use "+name) {
+				t.Errorf("%s: %v, want line %d", name, e, line)
+			}
+		}
+	}
+}
+
 func TestReadsToken(t *testing.T) {
 	const job = "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n"
 	for name, tt := range map[string]struct {

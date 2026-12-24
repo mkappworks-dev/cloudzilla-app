@@ -244,7 +244,11 @@ steps:
 - Operators: `==`, `!=`, `&&`, `||`, `!` and parentheses. String comparison ignores case.
 - An `if:` with no status function is treated as `success() && (…)`; with no `if:`, as `success()`.
 - `secrets.*` and `github.token` are checked at parse time and left in the string for the runner; the server never
-  resolves them, so a Job's `if:` cannot read them. Neither can `working-directory`, which is not masked.
+  resolves them, so a Job's `if:` cannot read them. In `working-directory`, which is not masked, they fail the parse.
+- `env.<name>` gives the resolved value. The Workflow's and the Job's `env` are one mapping, where the Job's value wins,
+  and a Step's is a second one. A value reads those of its own mapping that don't read `env` themselves, and a Step's
+  value reads the whole first mapping too. A Job's `if:` runs on the server and sees `env` as the file has it, with any
+  `${{ }}` in it unresolved.
 - One expression or string may resolve to at most 4 MiB, and so may all the `env` of a Step.
 
 An unknown context, function or operator fails the parse.
@@ -302,7 +306,7 @@ name left out is `none`. **Without the key the token has `contents: read` and `p
 | `issues`        | issues, comments, labels, milestones              | the same, for writing                              |
 | `pull-requests` | pull requests, comments, reviews, stacks          | opening, editing, commenting, requesting reviewers |
 | `statuses`      | commit statuses                                   | posting one                                        |
-| `actions`       | Runs, logs and artifact lists                     | dispatch, cancel and re-run                        |
+| `actions`       | Runs, logs and artifact lists                     | dispatch, cancel, re-run other than a fork's Run   |
 | `packages`      | downloading generic files                         | uploading and deleting them, not container images  |
 
 Merging, updating a branch and anything else that moves a branch through a pull request needs `contents: write` and
@@ -375,7 +379,8 @@ jobs:
 
 - **`key`** names the cache. `hashFiles('pattern', …)` is the hash of the files in the checkout that match, so the key
   changes when they do. It takes the patterns of [path filters](#path-filters) and works only in `key` and
-  `restore-keys`. With no match it is empty, and the log says so.
+  `restore-keys`, with at most 100 patterns in a call. With no match it is empty, and the log says so. A key is one line
+  of at most 512 bytes.
 - **`path`** is relative to the checkout, or below the Job's home with `~/`. It may not leave them, and patterns are
   refused. The tool has to keep its files there: the official `golang` images don't use the home, so set
   `GOMODCACHE: /workspace/home/go/pkg/mod` in `env`.
@@ -400,7 +405,8 @@ A cache from an arm64 runner is a miss on an amd64 one, and so is one saved with
 So a branch cannot put files into a build of the default branch. A cache is not a place for secrets: **every Job of a
 branch or pull request in the repository can read the default branch's caches.** Never list a directory that a login
 writes to, such as `~/.docker`. `secrets.*` and `github.token` fail the parse in a cache, because its key is shown in
-the settings.
+the settings, and a cache whose key or path gets a secret from `env` or an output is skipped. With a secret as short as
+a common word, any `env` or output value that contains the word counts.
 
 One cache may be 1 GiB compressed (`ci.max_cache_bytes`) and a repository's caches 5 GiB together
 (`ci.max_cache_bytes_per_repo`), past which the least recently used go first. One that nobody restores for 7 days is
@@ -433,7 +439,8 @@ jobs:
   of the value and `EOF` for a value with line breaks. The Step needs an `id` for its outputs to be read. A file that
   does not follow the form fails the Step.
 - **Reading.** Later Steps of the Job, its `outputs` and its artifact names read `steps.<id>.outputs.<name>`. A Job that
-  lists the other in `needs` reads `needs.<id>.outputs.<name>` anywhere, its `if` included. A Step that comes later or
+  lists the other in `needs` reads `needs.<id>.outputs.<name>` in its `if`, `env`, Steps, `outputs`, `services`, `cache`
+  and artifact names. Its `name`, `runs-on`, `container` and artifact paths take no output. A Step that comes later or
   does not exist, a Job missing from `needs` and an output nobody declared fail the parse with the line, where GitHub
   gives an empty string.
 - **When.** `outputs` are worked out after the last Step, also when the Job failed. A cancelled or lost Job has none. A
@@ -442,8 +449,9 @@ jobs:
 - **Secrets.** An output that holds a secret or the Workflow token is left out, with a line in the Job's log. The server
   checks again before it stores the outputs.
 - **Size.** 1 MiB for all the outputs of a Job's Steps, and for the Job's own. More fails the Job. A Job whose `needs`
-  have more than 8 MiB between them fails as well. Linux refuses to start a program with one variable over 128 KiB, so
-  keep outputs small.
+  have more than 8 MiB between them fails as well, and so does one whose `if` is still waiting once the `if`s that ran
+  with it have compared 64 MiB of text. Linux refuses to start a program with one variable over 128 KiB, so keep outputs
+  small.
 
 An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
 it becomes part of the script, so pass it through `env:`, as with [inputs](#inputs).
@@ -462,6 +470,9 @@ listed under [Logs and artifacts](#logs-and-artifacts).
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
 `uses` (actions and reusable workflows), `pull_request_target`, `environment`, `workflow_call`.
+
+`GITHUB_ENV`, `GITHUB_PATH` and `GITHUB_STEP_SUMMARY` are not set, so a Step cannot change the environment of the next
+one: pass an [output](#outputs). `steps.<id>.outcome` and `fromJSON` fail the parse.
 
 `actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
 `name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
@@ -537,6 +548,8 @@ Steps still run); the Job timeout removes the container.
 
 Each service is a container named `cz-job-<id>-<name>` on the Job's own network, where its name is an alias. Nothing is
 published on the host. It gets the flags above without the volume, and `docker run` reads its `env` from a `0600` file.
+That file and the login for a private image are in `<config file>.credentials/` while docker reads them. The runner
+clears the directory when it starts, and needs to be able to write beside its config file.
 
 | Flag of `cz-runner run` | Default | Meaning                                                                                                                                                                    |
 | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -556,8 +569,8 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
   can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
-  Job that uses `services`, `cache`, `outputs`, a Step `id`, `permissions` or the token: the Job stays `queued` and its
-  page says that it needs a newer `cz-runner`.
+  Job that uses `services`, `cache`, `outputs`, a Step `id`, `permissions`, `github.server_url`, an expression in
+  `working-directory` or the token: the Job stays `queued` and its page says that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -681,7 +694,7 @@ waiting Run.
 ### The per-job token
 
 Each claimed Job gets a token that is read-only, bound to one repository and one Job, valid for a git clone over HTTP
-and for posting that Job's logs and artifacts, and dead the moment the Job leaves `running`. It is not passed into
+and for that Job's logs, artifacts and caches, and dead the moment the Job leaves `running`. It is not passed into
 Steps. Details are under [Runner protocol](#runner-protocol).
 
 A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s, so an idle runner is cheap and a new Job starts
@@ -806,6 +819,7 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | `403` from the API with the Workflow token         | Its `permissions` do not name what the call needs; the Job's log opens with the ones it has, and the answer names the missing one                                                               |
 | `service "…" is unhealthy` or `exited with code`   | The service's last lines are in the Job's log. If it wants root or cannot write its own files, start the runner with `--service-user=image`                                                     |
 | "Connection refused" from a service                | Use its name and not `localhost`, and give it a health check so that Steps wait for it                                                                                                          |
+| A cache never hits                                 | The log says why. Its key changes on every Run, its `path` is not where the tool writes, or the cache was saved on a sibling branch, which another branch cannot read                           |
 | "No runner" after a day                            | The Job was queued 24 hours with no matching runner and was cancelled; re-run it once a runner exists                                                                                           |
 | Job failed as "runner lost"                        | No heartbeat for 60 s: the runner stopped, lost its network or was revoked. Start it and re-run the failed Jobs                                                                                 |
 | `image "…" is not in this runner's allowed_images` | The Workflow's `container:` is outside the runner's `allowed_images`; add it to the runner config or use an allowed image                                                                       |

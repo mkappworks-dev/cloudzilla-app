@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"fmt"
 	"maps"
 	"strings"
 	"testing"
@@ -146,5 +147,35 @@ jobs:
 	}
 	if job := e.job(e.onlyRun(), "deploy"); job.Status != model.CIStatusFailure || job.Message != "the outputs of the jobs it needs are over 8 MiB" {
 		t.Errorf("deploy = %s %q", job.Status, job.Message)
+	}
+}
+
+func TestOutputs_AreCountedAsWritten(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.pushWorkflow("on: push\njobs:\n  a:\n    runs-on: linux\n    outputs: {v: x}\n    steps: [{run: a}]\n")
+	r := e.runner()
+	e.report(r, e.claim(r, runnerapi.Protocol), "success", map[string]string{"v": "<&>"})
+	if job := e.job(e.onlyRun(), "a"); job.OutputBytes != 4 {
+		t.Errorf("size = %d, want 4", job.OutputBytes)
+	}
+}
+
+func TestOutputs_ManyJobsReadingALargeOneShareItsCost(t *testing.T) {
+	e := newCIEnv(t, nil)
+	var wf strings.Builder
+	wf.WriteString("on: push\njobs:\n  build:\n    runs-on: linux\n    outputs: {v: x}\n    steps: [{run: a}]\n")
+	cond := strings.TrimSuffix(strings.Repeat("contains(needs.build.outputs.v, 'y') || ", 20), " || ")
+	for i := range 40 {
+		fmt.Fprintf(&wf, "  j%d:\n    needs: build\n    if: %s\n    runs-on: linux\n    steps: [{run: b}]\n", i, cond)
+	}
+	e.pushWorkflow(wf.String())
+	r := e.runner()
+	e.report(r, e.claim(r, runnerapi.Protocol), "success", map[string]string{"v": strings.Repeat("x", 1<<20-10)})
+	run := e.onlyRun()
+	if job := e.job(run, "j0"); job.Status != model.CIStatusSkipped {
+		t.Errorf("j0 = %s %q", job.Status, job.Message)
+	}
+	if job := e.job(run, "j39"); job.Status != model.CIStatusFailure || !strings.Contains(job.Message, "compare more than 64 MiB") {
+		t.Errorf("j39 = %s %q", job.Status, job.Message)
 	}
 }

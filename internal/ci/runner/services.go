@@ -70,8 +70,7 @@ func (e *Executor) startService(ctx context.Context, d docker, jobID int64, netw
 			return err
 		}
 	}
-	// MkdirTemp makes the directory 0700.
-	dir, err := os.MkdirTemp("", "cz-runner-service-")
+	dir, err := e.credentialDir()
 	if err != nil {
 		return err
 	}
@@ -92,15 +91,12 @@ func resolveServices(services []runnerapi.ServiceSpec, ctx workflow.Context) ([]
 	out := slices.Clone(services)
 	size := 0
 	for i, s := range services {
-		env := make(map[string]string, len(s.Env))
-		for k, v := range s.Env {
-			var err error
-			if env[k], err = workflow.Interpolate(v, ctx); err != nil {
-				return nil, fmt.Errorf("service %q: env %s: %w", s.Name, k, err)
-			}
-			if size += len(env[k]); size > maxEnvBytes {
-				return nil, errEnvTooLarge
-			}
+		env, err := workflow.ResolveEnv(s.Env, ctx)
+		if err != nil {
+			return nil, fmt.Errorf("service %q: %w", s.Name, err)
+		}
+		if size += sizeOf(env); size > workflow.MaxEnvBytes {
+			return nil, workflow.ErrEnvTooLarge
 		}
 		out[i].Env = env
 		if s.Credentials == nil {
@@ -149,7 +145,7 @@ func healthFlags(h *runnerapi.ServiceHealth) []string {
 func dockerEnvFile(env map[string]string) (string, error) {
 	var b strings.Builder
 	for _, k := range slices.Sorted(maps.Keys(env)) {
-		if !envKeyRe.MatchString(k) {
+		if !workflow.ValidEnvName(k) {
 			return "", fmt.Errorf("invalid environment variable name %q", k)
 		}
 		if strings.ContainsAny(env[k], "\n\r\x00") {

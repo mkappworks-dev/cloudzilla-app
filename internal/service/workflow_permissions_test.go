@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"errors"
 	"maps"
 	"testing"
 	"time"
@@ -9,7 +10,9 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -107,6 +110,25 @@ func TestPermissions_AForkRunOnlyReads(t *testing.T) {
 	}
 }
 
+func TestRerun_AWorkflowTokenCannotStartAForkRun(t *testing.T) {
+	e := newForkCIEnv(t)
+	run := e.waitForRuns(1)[0]
+	bot := e.actionsBot()
+	ctx := jobgrant.With(testCtx, jobgrant.Grant{RepoID: e.repo.ID, BotID: bot, RepoReadable: true, Permissions: jobgrant.All(jobgrant.Write)}, jobgrant.AccessWrite)
+	if err := e.svcs.WorkflowRun.Cancel(ctx, e.repo, run.Number, bot); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svcs.WorkflowRun.Rerun(ctx, e.repo, run.Number, bot, false); !errors.Is(err, service.ErrWorkflowForbidden) {
+		t.Errorf("err = %v", err)
+	}
+	if got := e.run(run.Number); got.Status != model.CIStatusCancelled || got.Attempt != 1 {
+		t.Errorf("run = %s, attempt %d", got.Status, got.Attempt)
+	}
+	if err := e.svcs.WorkflowRun.Rerun(testCtx, e.repo, run.Number, e.owner.id, false); err != nil {
+		t.Errorf("the owner: %v", err)
+	}
+}
+
 func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 	const plain = "on: push\njobs:\n  a:\n    runs-on: linux\n    steps:\n      - run: x\n"
 	for name, tt := range map[string]struct {
@@ -122,6 +144,10 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 		"outputs":                      {plain + "    outputs: {x: y}\n", false, false},
 		"github.token":                 {plain + "        env: {T: '${{ github.token }}'}\n", false, false},
 		"secrets.GITHUB_TOKEN":         {plain + "        env: {T: '${{ secrets.GITHUB_TOKEN }}'}\n", false, false},
+		"github.server_url":            {plain + "        env: {T: '${{ github.server_url }}'}\n", false, false},
+		"an inherited server_url":      {"env: {T: '${{ github.server_url }}'}\n" + plain, false, false},
+		"a directory":                  {plain + "        working-directory: a\n", false, true},
+		"a directory's expression":     {plain + "        working-directory: ${{ github.sha }}\n", false, false},
 		"a stored GITHUB_TOKEN secret": {plain + "        env: {T: '${{ secrets.GITHUB_TOKEN }}'}\n", true, true},
 	} {
 		t.Run(name, func(t *testing.T) {

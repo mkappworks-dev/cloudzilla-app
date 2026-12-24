@@ -90,6 +90,7 @@ type WorkflowJob struct {
 	Outputs map[string]string `db:"outputs"`
 	// The runnerapi.Protocol a runner needs to run it.
 	RunnerProtocol int        `db:"runner_protocol"`
+	OutputBytes    int        `db:"output_bytes"`
 	TimeoutMins    int        `db:"timeout_minutes"`
 	Status         CIStatus   `db:"status"`
 	Message        string     `db:"message"`

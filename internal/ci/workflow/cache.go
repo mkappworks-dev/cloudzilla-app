@@ -13,6 +13,9 @@ import (
 
 const maxCaches = 5
 
+// StepDir is the directory of the Job's home where the runner keeps the files of each Step.
+const StepDir = ".cz-step"
+
 func (d *decoder) caches(n *yaml.Node) []runnerapi.CacheSpec {
 	n = deref(n)
 	if n.Kind != yaml.SequenceNode {
@@ -28,22 +31,50 @@ func (d *decoder) caches(n *yaml.Node) []runnerapi.CacheSpec {
 	for _, c := range n.Content {
 		out = append(out, d.cache(c))
 	}
-	for _, r := range d.refs[first:] {
-		if r.path[0] == "secrets" || r.path[0] == "github" && r.path[1] == "token" {
-			d.errAt(r.at, "a cache can't use %s: its key is stored and shown in the settings", strings.Join(r.path, "."))
-		}
-	}
+	d.refuseRefs(first, readsSecret, "a cache can't use %s: its key is stored and shown in the settings")
 	return out
+}
+
+func (d *decoder) cacheKey(n *yaml.Node, what, key string) {
+	switch {
+	case strings.Contains(key, "${{"):
+	case len(key) > runnerapi.MaxCacheKeyBytes:
+		d.errAt(n, "%s is over the limit of %d bytes", what, runnerapi.MaxCacheKeyBytes)
+	case strings.ContainsAny(key, "\r\n"):
+		d.errAt(n, "%s must be one line", what)
+	}
+}
+
+func (d *decoder) hashPatterns(n *yaml.Node, e *Expr) {
+	walk(e.root, func(c node) {
+		call, ok := c.(callNode)
+		if !ok || call.name != "hashfiles" {
+			return
+		}
+		for _, a := range call.args {
+			lit, ok := a.(litNode)
+			if !ok {
+				continue
+			}
+			p := toStr(lit.v)
+			glob, neg := strings.CutPrefix(p, "!")
+			if glob = strings.TrimPrefix(glob, "./"); neg {
+				glob = "!" + glob
+			}
+			d.pathPattern(n, "hashFiles", glob)
+		}
+	})
 }
 
 func (d *decoder) cache(n *yaml.Node) runnerapi.CacheSpec {
 	var c runnerapi.CacheSpec
 	seen := d.mapping(n, "a cache", map[string]func(k, v *yaml.Node){
 		"key": func(_, v *yaml.Node) {
-			d.hashing(func() { c.Key = d.str(v, "cache key") })
-			if strings.TrimSpace(c.Key) == "" {
+			d.hashing(func() { c.Key = strings.TrimSpace(d.str(v, "cache key")) })
+			if c.Key == "" {
 				d.errAt(v, "cache key must not be empty")
 			}
+			d.cacheKey(v, "cache key", c.Key)
 		},
 		"path": func(_, v *yaml.Node) {
 			if c.Paths = d.lines(v, "cache path"); len(c.Paths) == 0 {
@@ -62,6 +93,9 @@ func (d *decoder) cache(n *yaml.Node) runnerapi.CacheSpec {
 			d.hashing(func() { c.RestoreKeys = d.lines(v, "restore-keys") })
 			if count := len(c.RestoreKeys); count > runnerapi.MaxCacheRestoreKeys {
 				d.errAt(v, "%d restore-keys is over the limit of %d", count, runnerapi.MaxCacheRestoreKeys)
+			}
+			for _, k := range c.RestoreKeys {
+				d.cacheKey(v, "restore-keys", k)
 			}
 		},
 	})
@@ -130,6 +164,9 @@ func CachePath(p string) (clean string, inHome bool, err error) {
 	}
 	if inHome && clean == "." {
 		return "", false, fmt.Errorf("cache path %q must name a directory below ~/", p)
+	}
+	if inHome && (clean == StepDir || strings.HasPrefix(clean, StepDir+"/")) {
+		return "", false, fmt.Errorf("cache path %q belongs to the runner", p)
 	}
 	return clean, inHome, nil
 }

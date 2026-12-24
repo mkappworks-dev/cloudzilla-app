@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 const dockerHubAuth = "https://index.docker.io/v1/"
@@ -35,7 +36,7 @@ func (e *Executor) pullPrivate(ctx context.Context, d docker, jobID int64, image
 	if err := e.recordPrivateImage(privateImage{jobID, image, before}); err != nil {
 		return fmt.Errorf("record the private image: %w", err)
 	}
-	dir, err := os.MkdirTemp("", "cz-runner-docker-")
+	dir, err := e.credentialDir()
 	if err != nil {
 		return err
 	}
@@ -151,7 +152,7 @@ func (e *Executor) readPrivateImages() ([]privateImage, error) {
 		image, before, _ := strings.Cut(rest, " ")
 		job, err := strconv.ParseInt(id, 10, 64)
 		// A line cut short by a crash names an image whose pull never started.
-		if ok && err == nil && validImage(image) == nil {
+		if ok && err == nil && workflow.ValidImage(image) {
 			out = append(out, privateImage{job, image, before})
 		}
 	}

@@ -14,7 +14,8 @@ func TestParse_Cache(t *testing.T) {
 	w, errs := Parse("w.yml", []byte(cacheHead+`      - key: go-${{ hashFiles('go.sum', '**/go.sum') }}
         path: ~/go/pkg/mod
         restore-keys: go-
-      - key: ${{ matrix.os }}
+      - key: >
+          ${{ matrix.os }}
         path: |
           node_modules
 
@@ -50,6 +51,11 @@ func TestParse_CacheErrors(t *testing.T) {
 		"outside the job":     {"      - key: k\n        path: ../x\n", 8, "must be inside the checkout"},
 		"the whole home":      {"      - key: k\n        path: ~/\n", 8, "must name a directory below ~/"},
 		"too many restores":   {"      - key: k\n        path: p\n        restore-keys: [a,b,c,d,e,f,g,h,i,j,k]\n", 9, "11 restore-keys is over the limit of 10"},
+		"a runner's path":     {"      - key: k\n        path: ~/.cz-step/1.env\n", 8, "belongs to the runner"},
+		"a long key":          {"      - key: " + strings.Repeat("k", 513) + "\n        path: p\n", 7, "over the limit of 512 bytes"},
+		"a key of two lines":  {"      - key: \"a\\nb\"\n        path: p\n", 7, "must be one line"},
+		"a rooted pattern":    {"      - key: ${{ hashFiles('/go.sum') }}\n        path: p\n", 7, `"/go.sum" never matches`},
+		"a class in a glob":   {"      - key: ${{ hashFiles('./a', '!./[ab]') }}\n        path: p\n", 7, "which are not supported"},
 		"a secret":            {"      - key: k-${{ secrets.X }}\n        path: p\n", 7, "can't use secrets.X"},
 		"the token":           {"      - key: k-${{ github.token }}\n        path: p\n", 7, "can't use github.token"},
 		"a step's output":     {"      - key: k-${{ steps.a.outputs.b }}\n        path: p\n", 7, "can only be used in a step"},

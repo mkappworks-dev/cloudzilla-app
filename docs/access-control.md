@@ -535,7 +535,7 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 | `issues`        | issues, their comments, labels, milestones                                    | the same, for writing                                                            |
 | `pull-requests` | pull requests, their comments and reviews, stacks                             | opening, editing, commenting, requesting reviewers                               |
 | `statuses`      | commit statuses                                                               | posting one                                                                      |
-| `actions`       | Runs, logs and artifact lists                                                 | dispatch, cancel and re-run                                                      |
+| `actions`       | Runs, logs and artifact lists                                                 | dispatch, cancel, re-run other than a fork's Run                                 |
 | `packages`      | downloading generic files                                                     | uploading files, deleting files and versions (a whole package needs `CanManage`) |
 
 Merging, updating or restacking a branch, resolving conflicts, applying suggestions, and deleting or restoring the head

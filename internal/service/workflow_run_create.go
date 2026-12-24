@@ -15,6 +15,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -530,6 +531,10 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 		return err
 	}
 	return s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+		// A cancelled one may never have been approved, and a re-run asks nobody.
+		if run.NoSecrets && jobgrant.For(ctx, userID) != nil {
+			return ErrWorkflowForbidden
+		}
 		if !run.Status.Finished() {
 			return ErrRunNotFinished
 		}

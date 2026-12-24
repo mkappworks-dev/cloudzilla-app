@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 func stubOutputs(t *testing.T, position, body string) {
@@ -64,7 +65,7 @@ func TestExecute_AnOutputWithASecretIsLeftOut(t *testing.T) {
 	if log := api.postedText(-1); !strings.Contains(log, `Output "s" is left out: it holds a secret`) || !strings.Contains(log, `Output "t" is left out`) {
 		t.Errorf("log = %q", log)
 	}
-	if !strings.Contains(api.message, "working-directory holds a secret") || len(api.artifacts) != 0 {
+	if !strings.Contains(api.message, "working-directory: the value holds a secret") || len(api.artifacts) != 0 {
 		t.Errorf("message %q, artifacts %v", api.message, api.artifacts)
 	}
 	for _, c := range calls() {
@@ -100,11 +101,10 @@ func TestExecute_OutputsThatFailTheJob(t *testing.T) {
 func TestStepEnv_IsBounded(t *testing.T) {
 	env := map[string]string{}
 	for _, k := range strings.Split("ABCDE", "") {
-		env[k] = "${{ needs.a.outputs.n }}"
+		env[k] = strings.Repeat("x", 1<<20)
 	}
 	spec := jobSpec(runnerapi.StepSpec{Run: "x", Env: env})
-	spec.NeedsOutputs = map[string]map[string]string{"a": {"n": strings.Repeat("x", 1<<20)}}
-	if _, err := (&Executor{}).stepEnv(&jobState{JobSpec: spec}, spec.Steps[0]); err != errEnvTooLarge {
+	if _, err := (&Executor{}).stepEnv(&jobState{JobSpec: spec}, spec.Steps[0]); err != workflow.ErrEnvTooLarge {
 		t.Errorf("err = %v", err)
 	}
 }

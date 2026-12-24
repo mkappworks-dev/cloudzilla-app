@@ -344,14 +344,14 @@ func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 
 const jobColumns = `id, run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on, container, env,
 	artifacts, timeout_minutes, status, message, runner_id, lease_until, heartbeat_at, created_at, queued_at, started_at,
-	finished_at, fail_fast, permissions, runner_protocol, services, outputs, caches`
+	finished_at, fail_fast, permissions, runner_protocol, services, outputs, caches, output_bytes`
 
 func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 	var j model.WorkflowJob
 	var matrix, needs, runsOn, env, artifacts, permissions, services, outputs, caches []byte
 	err := sc.Scan(&j.ID, &j.RunID, &j.Attempt, &j.JobKey, &j.Name, &j.StatusContext, &matrix, &needs, &j.IfExpr, &runsOn,
 		&j.Container, &env, &artifacts, &j.TimeoutMins, &j.Status, &j.Message, &j.RunnerID, &j.LeaseUntil,
-		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs, &caches)
+		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs, &caches, &j.OutputBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -504,19 +504,14 @@ func (q workflowQ) SetJobOutputs(ctx context.Context, id int64, outputs map[stri
 	if err != nil {
 		return fmt.Errorf("encode workflow job outputs: %w", err)
 	}
-	if _, err := q.q.ExecContext(ctx, `UPDATE workflow_jobs SET output_values = $2 WHERE id = $1`, id, enc); err != nil {
+	size := 0
+	for k, v := range outputs {
+		size += len(k) + len(v)
+	}
+	if _, err := q.q.ExecContext(ctx, `UPDATE workflow_jobs SET output_values = $2, output_bytes = $3 WHERE id = $1`, id, enc, size); err != nil {
 		return fmt.Errorf("set workflow job outputs: %w", err)
 	}
 	return nil
-}
-
-func (q workflowQ) JobOutputsSize(ctx context.Context, ids []int64) (int64, error) {
-	var n int64
-	err := q.q.QueryRowContext(ctx, `SELECT COALESCE(SUM(octet_length(output_values::text)), 0) FROM workflow_jobs WHERE id = ANY($1)`, ids).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("workflow job outputs size: %w", err)
-	}
-	return n, nil
 }
 
 // JobOutputs maps a Job's id to its outputs. A Job without any is missing.

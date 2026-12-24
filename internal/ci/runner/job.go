@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -48,7 +47,9 @@ type Executor struct {
 	HealthWait, HealthEvery time.Duration
 	// PrivateImages is a file listing the images to remove that were pulled with a workflow's credentials.
 	PrivateImages string
-	imagesMu      sync.Mutex
+	// Credentials is a directory for files with secrets in them; empty means the system's temp directory.
+	Credentials string
+	imagesMu    sync.Mutex
 
 	// The id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
 	held atomic.Int64
@@ -59,8 +60,6 @@ const jobOutput = -1
 
 // idleSeconds keeps the Job's container alive until the runner removes it; busybox's sleep has no "infinity".
 const idleSeconds = "2147483647"
-
-var envKeyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 func (e *Executor) minutes(n int) time.Duration {
 	if e.Minute == 0 {
@@ -108,7 +107,7 @@ func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 	switch {
 	case errors.Is(context.Cause(jobCtx), context.DeadlineExceeded) && result != "success":
 		result, msg = "failure", fmt.Sprintf("job timed out after %d minutes", spec.TimeoutMinutes)
-	case ctx.Err() != nil:
+	case ctx.Err() != nil && result != "success":
 		result, msg = "cancelled", "runner stopped"
 	}
 	fin, done := context.WithTimeout(context.Background(), 15*time.Second)
@@ -182,6 +181,13 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 	if err := d.run(ctx, nil, append([]string{"volume", "create"}, e.labels(spec.JobID, volume)...)...); err != nil {
 		return "failure", "could not create the workspace volume: " + err.Error(), nil
 	}
+	env, err := workflow.ResolveEnv(spec.Env, e.exprContext(job, runnerapi.StepSpec{}, "success"))
+	if err != nil {
+		return "failure", err.Error(), nil
+	}
+	resolved := *spec
+	resolved.Env = env
+	job.JobSpec = &resolved
 	services, err := resolveServices(spec.Services, e.exprContext(job, runnerapi.StepSpec{}, "success"))
 	if err != nil {
 		return "failure", err.Error(), nil
@@ -211,7 +217,12 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 		if ctx.Err() != nil {
 			break
 		}
-		skip, err := e.skipStep(job, st, failed != "")
+		env, envErr := workflow.ResolveEnv(st.Env, e.exprContext(job, runnerapi.StepSpec{}, "success"))
+		st.Env = env
+		skip, err := e.skipStep(job, st, failed != "", envErr)
+		if err == nil && !skip {
+			err = envErr
+		}
 		if err != nil {
 			e.setStep(ctx, spec, st.Position, "failure")
 			if failed == "" {
@@ -308,7 +319,7 @@ func (e *Executor) populate(ctx context.Context, d docker, spec *jobState, image
 	return d.run(ctx, nil, "start", name)
 }
 
-func (e *Executor) skipStep(job *jobState, st runnerapi.StepSpec, failedBefore bool) (bool, error) {
+func (e *Executor) skipStep(job *jobState, st runnerapi.StepSpec, failedBefore bool, envErr error) (bool, error) {
 	cond := st.If
 	if cond == "" {
 		cond = "success()"
@@ -316,6 +327,10 @@ func (e *Executor) skipStep(job *jobState, st runnerapi.StepSpec, failedBefore b
 	expr, err := workflow.ParseExpr(cond)
 	if err != nil {
 		return false, err
+	}
+	// Without its env the condition could come out false, and the Job would pass without the Step.
+	if envErr != nil && expr.ReadsEnv() {
+		return false, envErr
 	}
 	status := "success"
 	if failedBefore {
@@ -346,9 +361,24 @@ func (e *Executor) exprContext(spec *jobState, st runnerapi.StepSpec, status str
 		Inputs: spec.Inputs, Status: status}
 }
 
-// Neither token is part of it: the per-job one is the runner's, and a Step gets the Workflow token by naming it.
+var errHoldsSecret = errors.New("the value holds a secret")
+
+// publicContext is for a value that is shown or stored where nothing masks it.
+func (e *Executor) publicContext(job *jobState, st runnerapi.StepSpec) workflow.Context {
+	ctx := e.exprContext(job, st, "success")
+	ctx.Secrets = nil
+	ctx.Check = func(v string) error {
+		if job.masker.Mask(v) != v {
+			return errHoldsSecret
+		}
+		return nil
+	}
+	return ctx
+}
+
+// Neither token is part of it: the per-job one is the runner's, and a Step gets the Workflow token by naming it. The
+// values in spec and st are resolved already; resolving them again would run an expression that came from an output.
 func (e *Executor) stepEnv(spec *jobState, st runnerapi.StepSpec) (map[string]string, error) {
-	ctx := e.exprContext(spec, st, "success")
 	env := map[string]string{
 		"CI": "true", "CLOUDZILLA_ACTIONS": "true", "GITHUB_WORKSPACE": checkoutDir, "HOME": homeDir,
 		"GITHUB_SHA": spec.SHA, "GITHUB_REF": spec.Ref, "GITHUB_REPOSITORY": spec.Repository,
@@ -359,27 +389,18 @@ func (e *Executor) stepEnv(spec *jobState, st runnerapi.StepSpec) (map[string]st
 	size := 0
 	for _, layer := range []map[string]string{spec.Env, st.Env} {
 		for k, v := range layer {
-			if !envKeyRe.MatchString(k) {
+			if !workflow.ValidEnvName(k) {
 				return nil, fmt.Errorf("invalid environment variable name %q", k)
 			}
-			out, err := workflow.Interpolate(v, ctx)
-			if err != nil {
-				return nil, fmt.Errorf("env %s: %w", k, err)
+			if size += len(v); size > workflow.MaxEnvBytes {
+				return nil, workflow.ErrEnvTooLarge
 			}
-			if size += len(out); size > maxEnvBytes {
-				return nil, errEnvTooLarge
-			}
-			env[k] = out
+			env[k] = v
 		}
 	}
 	env["GITHUB_OUTPUT"] = outputPath(st.Position)
 	return env, nil
 }
-
-// Many variables can each hold the same large output.
-const maxEnvBytes = 4 << 20
-
-var errEnvTooLarge = fmt.Errorf("the environment variables are over the limit of %d MiB", maxEnvBytes>>20)
 
 // Single quotes keep every byte literal, newlines included.
 func envFile(env map[string]string) string {
@@ -413,7 +434,7 @@ func workdir(rel string) (string, error) {
 
 // A Step's env file and script travel over stdin and the volume rather than argv, which any local user of the runner
 // host can read from ps while the Step runs.
-const stepDir = homeDir + "/.cz-step"
+const stepDir = homeDir + "/" + workflow.StepDir
 
 // exec inherits the container's user, limits, network and volume, so args takes no flag that could loosen them.
 type stepRun struct {
@@ -434,14 +455,9 @@ func (e *Executor) stepRun(spec *jobState, st runnerapi.StepSpec, container stri
 		return nil, err
 	}
 	// It becomes a docker argument and part of an error message, neither of which hides a secret.
-	public := e.exprContext(spec, st, "success")
-	public.Secrets = nil
-	dir, err := workflow.Interpolate(st.WorkingDirectory, public)
+	dir, err := workflow.Interpolate(st.WorkingDirectory, e.publicContext(spec, st))
 	if err != nil {
 		return nil, fmt.Errorf("working-directory: %w", err)
-	}
-	if spec.masker.Mask(dir) != dir {
-		return nil, errors.New("working-directory holds a secret")
 	}
 	wd, err := workdir(dir)
 	if err != nil {

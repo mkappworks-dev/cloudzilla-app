@@ -3,7 +3,9 @@ package workflow
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +17,16 @@ import (
 
 const maxServices = 5
 
-var serviceNameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,63}$`)
+var (
+	serviceNameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,63}$`)
+	envNameRe     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// No leading -, which docker would read as a flag.
+	imageRe = regexp.MustCompile(`^[A-Za-z0-9._/:@][A-Za-z0-9._/:@-]{0,254}$`)
+)
+
+func ValidEnvName(s string) bool { return envNameRe.MatchString(s) }
+
+func ValidImage(s string) bool { return imageRe.MatchString(s) }
 
 func (d *decoder) services(n *yaml.Node) []runnerapi.ServiceSpec {
 	n = deref(n)
@@ -47,8 +58,19 @@ func (d *decoder) services(n *yaml.Node) []runnerapi.ServiceSpec {
 func (d *decoder) service(k, v *yaml.Node) runnerapi.ServiceSpec {
 	s := runnerapi.ServiceSpec{Name: k.Value}
 	seen := d.mapping(v, "service "+strconv.Quote(k.Value), map[string]func(k, v *yaml.Node){
-		"image":       func(_, v *yaml.Node) { s.Image = d.literal(v, "service image") },
-		"env":         func(_, v *yaml.Node) { s.Env = d.envMap(v) },
+		"image": func(_, v *yaml.Node) {
+			if s.Image = d.literal(v, "service image"); s.Image != "" && !ValidImage(s.Image) {
+				d.errAt(v, "service image %q is not a valid image reference", s.Image)
+			}
+		},
+		"env": func(_, v *yaml.Node) {
+			s.Env = d.envMap(v)
+			for _, name := range slices.Sorted(maps.Keys(s.Env)) {
+				if !ValidEnvName(name) {
+					d.errAt(v, "service env: %q is not a valid variable name", name)
+				}
+			}
+		},
 		"credentials": func(k, v *yaml.Node) { s.Credentials = d.credentials(k, v) },
 		"options": func(_, v *yaml.Node) {
 			var err error

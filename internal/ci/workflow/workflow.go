@@ -105,12 +105,9 @@ type Job struct {
 	Caches         []runnerapi.CacheSpec
 	// Nil when neither the Job nor the Workflow has a permissions key.
 	Permissions jobgrant.Permissions
-	// ReadsToken and ReadsTokenSecret are whether github.token and secrets.GITHUB_TOKEN appear in it.
-	ReadsToken, ReadsTokenSecret bool
-	// Name to template.
-	Outputs map[string]string
-	// ReadsNeedsOutputs is whether any needs.<job id>.outputs.<name> appears in it.
-	ReadsNeedsOutputs bool
+	// ReadsTokenSecret is about secrets.GITHUB_TOKEN.
+	ReadsToken, ReadsTokenSecret, ReadsServerURL, ReadsNeedsOutputs bool
+	Outputs                                                         map[string]string
 }
 
 type Step struct {
@@ -193,8 +190,7 @@ type decoder struct {
 	refs []ref
 	// How many of the Job's Steps have run where the reader is; noSteps where steps.* has no meaning.
 	stepsRun int
-	// Whether hashFiles() may be used here.
-	canHash bool
+	canHash  bool
 }
 
 const (
@@ -211,8 +207,31 @@ type ref struct {
 func (d *decoder) note(n *yaml.Node, e *Expr) {
 	if e.hashesFiles && !d.canHash {
 		d.errAt(n, "hashFiles() can only be used in a cache's key and restore-keys")
+	} else if e.hashesFiles {
+		d.hashPatterns(n, e)
 	}
 	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
+}
+
+// refuseRefs reports each reference read since first that match holds for.
+func (d *decoder) refuseRefs(first int, match func(path []string) bool, format string) {
+	for _, r := range d.refs[first:] {
+		if match(r.path) {
+			d.errAt(r.at, format, strings.Join(r.path, "."))
+		}
+	}
+}
+
+func readsSecret(path []string) bool {
+	return path[0] == "secrets" || path[0] == "github" && path[1] == "token"
+}
+
+// asWritten decodes a value whose expressions nothing resolves, where an output would be taken for one that is empty.
+func (d *decoder) asWritten(what string, decode func()) {
+	first := len(d.refs)
+	decode()
+	d.refuseRefs(first, readsOutput, what+" can't use %s")
+	d.refs = append(d.refs[:first], slices.DeleteFunc(d.refs[first:], func(r ref) bool { return readsOutput(r.path) })...)
 }
 
 func hasRef(refs []ref, path ...string) bool {
@@ -404,6 +423,7 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 		for _, j := range w.Jobs {
 			j.ReadsToken = j.ReadsToken || hasRef(inherited, "github", "token")
 			j.ReadsTokenSecret = j.ReadsTokenSecret || hasRef(inherited, "secrets", TokenSecret)
+			j.ReadsServerURL = j.ReadsServerURL || hasRef(inherited, "github", "server_url")
 			if j.Permissions == nil {
 				j.Permissions = w.Permissions
 			}
@@ -497,18 +517,22 @@ func (d *decoder) push(v *yaml.Node) *PushTrigger {
 func (d *decoder) pathPatterns(n *yaml.Node, what string) []string {
 	ps := d.patterns(n, what)
 	for _, p := range ps {
-		glob := strings.TrimPrefix(p, "!")
-		_, err := compileGlob(glob, true)
-		switch {
-		case err != nil:
-			d.errAt(n, "%s: %q is not a valid pattern", what, p)
-		case strings.ContainsAny(glob, `[]\`):
-			d.errAt(n, `%s: %q uses [, ] or \, which are not supported (use * instead)`, what, p)
-		case slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return seg == "" || seg == "." || seg == ".." }):
-			d.errAt(n, "%s: %q never matches: write it from the repository root, with no leading or trailing / (use dir/** for a directory)", what, p)
-		}
+		d.pathPattern(n, what, p)
 	}
 	return ps
+}
+
+func (d *decoder) pathPattern(n *yaml.Node, what, p string) {
+	glob := strings.TrimPrefix(p, "!")
+	_, err := compileGlob(glob, true)
+	switch {
+	case err != nil:
+		d.errAt(n, "%s: %q is not a valid pattern", what, p)
+	case strings.ContainsAny(glob, `[]\`):
+		d.errAt(n, `%s: %q uses [, ] or \, which are not supported (use * instead)`, what, p)
+	case slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return seg == "" || seg == "." || seg == ".." }):
+		d.errAt(n, "%s: %q never matches: write it from the repository root, with no leading or trailing / (use dir/** for a directory)", what, p)
+	}
 }
 
 func (d *decoder) onePathFilter(seen map[string]*yaml.Node, event string) {
@@ -594,7 +618,9 @@ func (def runDefaults) fill(steps []Step) {
 
 // Short, because defaults copy one into every Step.
 func (d *decoder) workingDirectory(n *yaml.Node) string {
+	first := len(d.refs)
 	dir := d.str(n, "working-directory")
+	d.refuseRefs(first, readsSecret, "working-directory can't use %s: it is shown in the log")
 	if len(dir) > maxPathBytes {
 		d.errAt(n, "working-directory is over the limit of %d bytes", maxPathBytes)
 		return ""
@@ -645,14 +671,14 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	var stepsAt *yaml.Node
 	var def runDefaults
 	seen := d.mapping(n, "job "+strconv.Quote(key.Value), map[string]func(k, v *yaml.Node){
-		"name":            func(_, v *yaml.Node) { j.Name = d.str(v, "name") },
-		"runs-on":         func(_, v *yaml.Node) { j.RunsOn = d.strList(v, "runs-on") },
+		"name":            func(_, v *yaml.Node) { d.asWritten("name", func() { j.Name = d.str(v, "name") }) },
+		"runs-on":         func(_, v *yaml.Node) { d.asWritten("runs-on", func() { j.RunsOn = d.strList(v, "runs-on") }) },
 		"needs":           func(_, v *yaml.Node) { r.needsAt = v; r.needs = d.strList(v, "needs") },
 		"if":              func(_, v *yaml.Node) { j.If = d.cond(v) },
 		"env":             func(_, v *yaml.Node) { j.Env = d.envMap(v) },
 		"services":        func(_, v *yaml.Node) { j.Services = d.services(v) },
 		"cache":           func(_, v *yaml.Node) { j.Caches = d.caches(v) },
-		"container":       func(_, v *yaml.Node) { j.Container = d.str(v, "container") },
+		"container":       func(_, v *yaml.Node) { d.asWritten("container", func() { j.Container = d.str(v, "container") }) },
 		"timeout-minutes": func(_, v *yaml.Node) { j.TimeoutMinutes = d.minutes(v) },
 		"strategy":        func(_, v *yaml.Node) { r.matrix = d.strategy(v, j) },
 		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
@@ -663,10 +689,11 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	})
 	r.refs = d.refs
 	d.stepRefs(r.refs, j.Steps)
-	j.ReadsNeedsOutputs = slices.ContainsFunc(r.refs, func(r ref) bool { return r.path[0] == "needs" && readsOutput(r.path) })
+	j.ReadsNeedsOutputs = slices.ContainsFunc(r.refs, func(r ref) bool { return readsNeedsOutput(r.path) })
 	j.Needs = r.needs
 	def.over(wfDefaults).fill(j.Steps)
 	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)
+	j.ReadsServerURL = hasRef(d.refs, "github", "server_url")
 	if len(d.errs) > before || n.Kind != yaml.MappingNode {
 		return r
 	}
@@ -725,7 +752,7 @@ func (d *decoder) artifacts(n *yaml.Node) []Artifact {
 		var a Artifact
 		seen := d.mapping(c, "artifact", map[string]func(k, v *yaml.Node){
 			"name": func(_, v *yaml.Node) { a.Name = d.str(v, "artifact name") },
-			"path": func(_, v *yaml.Node) { a.Path = d.str(v, "artifact path") },
+			"path": func(_, v *yaml.Node) { d.asWritten("artifact path", func() { a.Path = d.str(v, "artifact path") }) },
 		})
 		for _, req := range []string{"name", "path"} {
 			if seen[req] == nil && c.Kind == yaml.MappingNode {

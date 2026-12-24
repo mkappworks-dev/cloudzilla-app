@@ -71,14 +71,9 @@ func (e *Executor) uploadArtifact(ctx context.Context, d docker, spec *jobState,
 	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	// Without Secrets in scope: a name is shown in the UI.
-	name, err := workflow.Interpolate(a.Name, workflow.Context{GitHub: spec.GitHub, Matrix: spec.Matrix, Needs: spec.Needs, NeedsOutputs: spec.NeedsOutputs,
-		Steps: spec.steps, Inputs: spec.Inputs, Status: "success"})
+	name, err := workflow.Interpolate(a.Name, e.publicContext(spec, runnerapi.StepSpec{}))
 	if err != nil {
 		return fmt.Errorf("name: %w", err)
-	}
-	if spec.masker.Mask(name) != name {
-		return errors.New("the name holds a secret")
 	}
 	return e.API.UploadArtifact(ctx, spec.JobID, spec.Token, name, size, tmp)
 }

@@ -80,7 +80,16 @@ func TestExecute_ACacheNeverFailsTheJob(t *testing.T) {
 		"a secret in the key": {&fakeAPI{}, func(s *runnerapi.JobSpec) {
 			s.Secrets, s.Caches[0].Key = map[string]string{"S": "hunter2"}, "k-${{ needs.a.outputs.x }}"
 			s.NeedsOutputs = map[string]map[string]string{"a": {"x": "hunter2"}}
-		}, "Cache 1 skipped: its key or path holds a secret"},
+		}, "Cache 1 skipped: the value holds a secret"},
+		"a secret from env": {&fakeAPI{}, func(s *runnerapi.JobSpec) {
+			s.Secrets, s.Env, s.Caches[0].Key = map[string]string{"S": "hunter2"}, map[string]string{"E": "${{ secrets.S }}"}, "k-${{ env.E }}"
+		}, "Cache 1 skipped: the value holds a secret"},
+		"a secret that is a common word": {&fakeAPI{}, func(s *runnerapi.JobSpec) {
+			s.Secrets, s.Caches[0].Key = map[string]string{"S": "go"}, "go-1"
+		}, "saved as"},
+		"too many patterns": {&fakeAPI{}, func(s *runnerapi.JobSpec) {
+			s.Caches[0].Key = "${{ hashFiles('a'" + strings.Repeat(", 'a'", maxHashPatterns) + ") }}"
+		}, "at most 100 patterns"},
 		"a bad path":  {&fakeAPI{}, func(s *runnerapi.JobSpec) { s.Caches[0].Paths = []string{"${{ github.actor }}/../../x"} }, "must be inside the checkout"},
 		"no file":     {&fakeAPI{}, func(s *runnerapi.JobSpec) { s.Caches[0].Key = "k${{ hashFiles('nope', 'x') }}" }, "hashFiles: no file matches nope, x\n"},
 		"bad context": {&fakeAPI{}, func(s *runnerapi.JobSpec) { s.Caches[0].Key = "${{ secrets.X }}" }, "Cache 1 skipped"},

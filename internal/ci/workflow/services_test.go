@@ -66,6 +66,9 @@ func TestServices_Errors(t *testing.T) {
 		"a missing value":                  {"      db:\n        image: x\n        options: --health-cmd\n", 9, "--health-cmd needs a value"},
 		"a bad duration":                   {"      db:\n        image: x\n        options: --health-interval 10\n", 9, "--health-interval must be a duration"},
 		"a tiny duration":                  {"      db:\n        image: x\n        options: --health-timeout 1us\n", 9, "--health-timeout must be a duration"},
+		"an image that is a flag":          {"      db:\n        image: --privileged\n", 8, "not a valid image reference"},
+		"an image with a space":            {"      db:\n        image: x y\n", 8, "not a valid image reference"},
+		"a bad variable name":              {"      db:\n        image: x\n        env: {A-B: c}\n", 9, `"A-B" is not a valid variable name`},
 		"bad retries":                      {"      db:\n        image: x\n        options: --health-retries 0\n", 9, "--health-retries must be a positive integer"},
 	} {
 		if e := firstError(t, withServices(tt.body)); e.Line != tt.line || !strings.Contains(e.Message, tt.msg) {

@@ -35,26 +35,42 @@ type cacheEntry struct {
 	Key         string
 	RestoreKeys []string
 	Paths       []string
-	// Whether to save it once the Job has passed.
-	save bool
+	save        bool
 }
+
+// Each call walks the whole checkout and matches every pattern against every file.
+const (
+	maxHashCalls        = 50
+	maxHashPatterns     = 100
+	maxHashPatternBytes = 64 << 10
+)
 
 // resolveCaches needs the checkout for hashFiles. A cache it can't resolve is a line in the log and nothing more.
 func (e *Executor) resolveCaches(ctx context.Context, job *jobState, checkout string, log io.Writer) {
-	public := e.exprContext(job, runnerapi.StepSpec{}, "success")
-	public.Secrets = nil
+	public := e.publicContext(job, runnerapi.StepSpec{})
+	hashed := map[string]string{}
 	public.HashFiles = func(patterns []string) (string, error) {
-		sum, err := hashFiles(ctx, checkout, patterns)
-		if err == nil && sum == "" {
-			_, _ = fmt.Fprintf(log, "hashFiles: no file matches %s\n", strings.Join(patterns, ", "))
+		id := strings.Join(patterns, "\x00")
+		if sum, ok := hashed[id]; ok {
+			return sum, nil
 		}
-		return sum, err
+		if len(patterns) > maxHashPatterns || len(id) > maxHashPatternBytes {
+			return "", fmt.Errorf("hashFiles takes at most %d patterns and %d KiB of them", maxHashPatterns, maxHashPatternBytes>>10)
+		}
+		if len(hashed) == maxHashCalls {
+			return "", fmt.Errorf("a job may hash at most %d sets of patterns", maxHashCalls)
+		}
+		sum, err := hashFiles(ctx, checkout, patterns)
+		if err != nil {
+			return "", err
+		}
+		if hashed[id] = sum; sum == "" {
+			_, _ = fmt.Fprintf(log, "hashFiles: no file matches %.1000s\n", strings.Join(patterns, ", "))
+		}
+		return sum, nil
 	}
 	for i, c := range job.Caches {
 		entry, err := resolveCache(c, public)
-		if err == nil && slices.ContainsFunc(slices.Concat([]string{entry.Key}, entry.RestoreKeys, entry.Paths), func(s string) bool { return job.masker.Mask(s) != s }) {
-			err = errors.New("its key or path holds a secret")
-		}
 		if err != nil {
 			_, _ = fmt.Fprintf(log, "Cache %d skipped: %v\n", i+1, err)
 			continue
@@ -95,12 +111,7 @@ func cachePath(p string) (string, error) {
 	if !inHome {
 		return path.Join("src", clean), nil
 	}
-	// The home itself holds the runner's own step files.
-	full := path.Join("home", clean)
-	if steps := strings.TrimPrefix(stepDir, workspaceDir+"/"); full == steps || strings.HasPrefix(full, steps+"/") {
-		return "", fmt.Errorf("cache path %q belongs to the runner", p)
-	}
-	return full, nil
+	return path.Join("home", clean), nil
 }
 
 func cachePaths(declared []string) ([]string, error) {

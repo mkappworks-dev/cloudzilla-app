@@ -26,13 +26,14 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 	if err := s.failFast(ctx, tx, run, repo, jobs); err != nil {
 		return err
 	}
+	in := releaseInput{jobs: jobs, reader: tx, outputs: map[string]map[string]string{}, compares: workflow.NewCompareBudget()}
 	for moved := true; moved; {
 		moved = false
 		for i := range jobs {
 			if jobs[i].Status != model.CIStatusWaiting {
 				continue
 			}
-			status, msg, ready, err := s.release(ctx, tx, run, repo, &jobs[i], jobs)
+			status, msg, ready, err := s.release(ctx, run, repo, &jobs[i], in)
 			if err != nil {
 				return err
 			}
@@ -75,11 +76,34 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 	return nil
 }
 
-func (s *WorkflowRunService) release(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, all []model.WorkflowJob) (status model.CIStatus, msg string, ready bool, err error) {
+// releaseInput is shared by the Jobs that one advance looks at, while the Run is locked, so that many of them reading the
+// same large outputs cost what one does.
+type releaseInput struct {
+	jobs     []model.WorkflowJob
+	reader   jobOutputReader
+	outputs  map[string]map[string]string
+	compares *int
+}
+
+func (in releaseInput) load(ctx context.Context, needs []string) error {
+	for _, key := range needs {
+		if _, ok := in.outputs[key]; ok {
+			continue
+		}
+		got, err := needsOutputs(ctx, in.reader, []string{key}, in.jobs)
+		if err != nil {
+			return err
+		}
+		in.outputs[key] = got[key]
+	}
+	return nil
+}
+
+func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, in releaseInput) (status model.CIStatus, msg string, ready bool, err error) {
 	needs := map[string]string{}
 	overall := "success"
 	for _, key := range job.Needs {
-		res, done := needResult(key, all)
+		res, done := needResult(key, in.jobs)
 		if !done {
 			return "", "", false, nil
 		}
@@ -92,20 +116,20 @@ func (s *WorkflowRunService) release(ctx context.Context, tx *store.WorkflowRunT
 			return model.CIStatusFailure, "invalid if: " + err.Error(), true, nil
 		}
 	}
-	sources := outputJobs(job.Needs, all)
-	if size, err := tx.JobOutputsSize(ctx, jobIDs(sources)); err != nil {
-		return "", "", false, err
-	} else if size > maxNeedsOutputBytes {
+	size := 0
+	for _, j := range outputJobs(job.Needs, in.jobs) {
+		size += j.OutputBytes
+	}
+	if size > maxNeedsOutputBytes {
 		return model.CIStatusFailure, fmt.Sprintf("the outputs of the jobs it needs are over %d MiB", maxNeedsOutputBytes>>20), true, nil
 	}
-	var outputs map[string]map[string]string
 	if cond.ReadsNeedsOutputs() {
-		if outputs, err = needsOutputs(ctx, tx, job.Needs, all); err != nil {
+		if err := in.load(ctx, job.Needs); err != nil {
 			return "", "", false, err
 		}
 	}
 	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs,
-		NeedsOutputs: outputs, Inputs: run.Inputs, Status: overall})
+		NeedsOutputs: in.outputs, Inputs: run.Inputs, Status: overall, CompareBudget: in.compares})
 	switch {
 	case err != nil:
 		return model.CIStatusFailure, "if: " + err.Error(), true, nil
