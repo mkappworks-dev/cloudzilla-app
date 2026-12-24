@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream 02 of v0.11.0 in the [roadmap](../../docs/roadmap/README.md)
 ([stream 02](../../docs/roadmap/streams/02-ci-job-model.md)). Docs to read first: [ci](../../docs/ci.md),

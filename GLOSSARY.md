@@ -207,6 +207,18 @@ mirror sync and after an import. It alerts and never blocks.
 
 **Step** — one shell command in a Job.
 
+**Service** — a container a Job starts beside its own, such as a database, which its Steps reach by name.
+
+**Output** — a named text value a Step sets for later Steps, or a Job passes to the Jobs that need it. Bigger things are
+Artifacts.
+
+**Cache** — directories a Job saves under a key for later Runs to restore. It only saves time: a Job has to pass without
+it. An Artifact is a result; a Cache is not.
+
+**Workflow token** — the credential a Job's Steps may use to call this Instance, limited by the Workflow's `permissions`
+and dead when the Job ends. It acts as the user `cloudzilla-actions`. The runner has its own token, the per-job token,
+which no Step sees.
+
 **Runner** — a `cz-runner` process that claims Jobs and runs them. Registered at the Instance, for one Organization or
 for one Repository.
 
