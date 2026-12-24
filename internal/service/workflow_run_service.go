@@ -309,6 +309,10 @@ func (s *WorkflowRunService) SweepLostJobs(ctx context.Context, now time.Time) (
 }
 
 func (s *WorkflowRunService) FinishJob(ctx context.Context, jobID int64, result model.CIStatus, message string) error {
+	return s.finishJob(ctx, jobID, result, message, nil)
+}
+
+func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, result model.CIStatus, message string, outputs map[string]string) error {
 	if result != model.CIStatusSuccess && result != model.CIStatusFailure && result != model.CIStatusCancelled {
 		return fmt.Errorf("a job cannot finish as %q", result)
 	}
@@ -334,6 +338,12 @@ func (s *WorkflowRunService) FinishJob(ctx context.Context, jobID int64, result 
 		}
 		if err := s.setJobStatus(ctx, tx, run, repo, fresh, result, message); err != nil {
 			return err
+		}
+		// Before advance, whose if conditions read them.
+		if len(outputs) > 0 {
+			if err := tx.SetJobOutputs(ctx, jobID, outputs); err != nil {
+				return err
+			}
 		}
 		return s.advance(ctx, tx, run, repo)
 	})

@@ -68,7 +68,8 @@ func newCIEnv(t *testing.T, tune func(*config.CIConfig)) *ciEnv {
 	if tune != nil {
 		tune(&ci)
 	}
-	cfg := &config.Config{Server: config.ServerConfig{BaseURL: "http://cz.test"}, Git: config.GitConfig{ReposRoot: root}, CI: ci}
+	cfg := &config.Config{Server: config.ServerConfig{BaseURL: "http://cz.test"}, Git: config.GitConfig{ReposRoot: root}, CI: ci,
+		Security: config.SecurityConfig{SecretKey: "0123456789abcdef0123456789abcdef-key"}}
 	e := &ciEnv{t: t, db: db, svcs: service.New(store.New(db), cfg), root: root}
 	e.repo, e.owner = e.newRepo()
 	return e

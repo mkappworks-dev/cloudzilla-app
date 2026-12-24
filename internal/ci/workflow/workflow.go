@@ -3,6 +3,7 @@ package workflow
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"path"
 	"regexp"
 	"slices"
@@ -105,9 +106,14 @@ type Job struct {
 	Permissions jobgrant.Permissions
 	// ReadsToken and ReadsTokenSecret are whether github.token and secrets.GITHUB_TOKEN appear in it.
 	ReadsToken, ReadsTokenSecret bool
+	// Name to template.
+	Outputs map[string]string
+	// ReadsNeedsOutputs is whether any needs.<job id>.outputs.<name> appears in it.
+	ReadsNeedsOutputs bool
 }
 
 type Step struct {
+	ID               string
 	Name             string
 	Run              string
 	Env              map[string]string
@@ -121,7 +127,7 @@ type Artifact struct{ Name, Path string }
 
 var rejectedKeys = map[string]bool{
 	"uses": true, "volumes": true,
-	"pull_request_target": true, "outputs": true, "environment": true,
+	"pull_request_target": true, "environment": true,
 	"workflow_call": true,
 }
 
@@ -132,7 +138,7 @@ func Parse(file string, data []byte) (*Workflow, []Error) {
 }
 
 func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) {
-	d := &decoder{file: file, lim: lim}
+	d := &decoder{file: file, lim: lim, stepsRun: noSteps}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		line := 1
@@ -184,15 +190,23 @@ type decoder struct {
 	errs []Error
 	// Every context reference read so far, for the checks that need more than the expression itself.
 	refs []ref
+	// How many of the Job's Steps have run where the reader is; noSteps where steps.* has no meaning.
+	stepsRun int
 }
 
+const (
+	noSteps  = -1
+	allSteps = math.MaxInt
+)
+
 type ref struct {
-	at   *yaml.Node
-	path []string
+	at       *yaml.Node
+	path     []string
+	stepsRun int
 }
 
 func (d *decoder) note(n *yaml.Node, e *Expr) {
-	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path}) })
+	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
 }
 
 func hasRef(refs []ref, path ...string) bool {
@@ -375,6 +389,7 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 		d.errAt(root, `"jobs" is required`)
 	} else {
 		inherited := d.refs
+		d.workflowRefs(inherited)
 		w.Jobs = d.jobs(jobsNode, def)
 		for _, j := range w.Jobs {
 			j.ReadsToken = j.ReadsToken || hasRef(inherited, "github", "token")
@@ -538,6 +553,7 @@ type rawJob struct {
 	needs   []string
 	job     Job
 	matrix  *matrixSpec
+	refs    []ref
 }
 
 type runDefaults struct{ shell, workingDirectory string }
@@ -631,8 +647,12 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
 		"permissions":     func(_, v *yaml.Node) { j.Permissions = d.permissions(v) },
 		"steps":           func(_, v *yaml.Node) { stepsAt = v; j.Steps = d.steps(v) },
-		"artifacts":       func(_, v *yaml.Node) { j.Artifacts = d.artifacts(v) },
+		"outputs":         func(_, v *yaml.Node) { d.afterSteps(func() { j.Outputs = d.outputs(v) }) },
+		"artifacts":       func(_, v *yaml.Node) { d.afterSteps(func() { j.Artifacts = d.artifacts(v) }) },
 	})
+	r.refs = d.refs
+	d.stepRefs(r.refs, j.Steps)
+	j.ReadsNeedsOutputs = slices.ContainsFunc(r.refs, func(r ref) bool { return r.path[0] == "needs" && readsOutput(r.path) })
 	j.Needs = r.needs
 	def.over(wfDefaults).fill(j.Steps)
 	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)
@@ -657,11 +677,15 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 		return nil
 	}
 	var out []Step
-	for _, c := range n.Content {
+	defer func() { d.stepsRun = noSteps }()
+	ids := map[string]bool{}
+	for i, c := range n.Content {
 		c = deref(c)
+		d.stepsRun = i
 		var s Step
 		before := len(d.errs)
 		seen := d.mapping(c, "step", map[string]func(k, v *yaml.Node){
+			"id":                func(_, v *yaml.Node) { s.ID = d.stepID(v, ids) },
 			"name":              func(_, v *yaml.Node) { s.Name = d.str(v, "name") },
 			"run":               func(_, v *yaml.Node) { s.Run = d.str(v, "run") },
 			"env":               func(_, v *yaml.Node) { s.Env = d.envMap(v) },
@@ -709,6 +733,7 @@ func (d *decoder) graph(raws []*rawJob, byID map[string]*rawJob) {
 				d.errAt(deref(r.needsAt), "job %q: needs unknown job %q", r.id, dep)
 			}
 		}
+		d.needsRefs(r, byID)
 	}
 	const (
 		visiting = 1

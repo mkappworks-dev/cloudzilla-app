@@ -127,7 +127,7 @@ func TestRejectedExpressionConstructs(t *testing.T) {
 	for _, src := range []string{
 		"github.ref < 'a'", "github.ref >= 'a'", "github['ref']", "github.*", "env", "needs.build", "github.nope",
 		"contains('a')", "format()", "success(1)", "toJSON(env)", "hashFiles('x')", "secrets", "'unterminated", "(1 == 1", "1 ==",
-		"vars.X", "steps.a.outputs.b", "job.status", "runner.os",
+		"vars.X", "steps.a.outcome", "steps.a.outputs", "steps.a.outputs.b.c", "needs.a.outputs", "job.status", "runner.os",
 	} {
 		if _, err := ParseExpr(src); err == nil {
 			t.Errorf("%q should be rejected", src)

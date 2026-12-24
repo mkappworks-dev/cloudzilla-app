@@ -16,7 +16,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
-func (e *Executor) uploadArtifacts(ctx context.Context, d docker, spec *runnerapi.JobSpec, container string) error {
+func (e *Executor) uploadArtifacts(ctx context.Context, d docker, spec *jobState, container string) error {
 	var failed []string
 	for _, a := range spec.Artifacts {
 		if err := e.uploadArtifact(ctx, d, spec, container, a); err != nil {
@@ -29,7 +29,7 @@ func (e *Executor) uploadArtifacts(ctx context.Context, d docker, spec *runnerap
 	return nil
 }
 
-func (e *Executor) uploadArtifact(ctx context.Context, d docker, spec *runnerapi.JobSpec, container string, a runnerapi.ArtifactSpec) error {
+func (e *Executor) uploadArtifact(ctx context.Context, d docker, spec *jobState, container string, a runnerapi.ArtifactSpec) error {
 	if strings.TrimSpace(a.Path) == "" {
 		return errors.New("path is empty")
 	}
@@ -72,9 +72,13 @@ func (e *Executor) uploadArtifact(ctx context.Context, d docker, spec *runnerapi
 		return err
 	}
 	// Without Secrets in scope: a name is shown in the UI.
-	name, err := workflow.Interpolate(a.Name, workflow.Context{GitHub: spec.GitHub, Matrix: spec.Matrix, Needs: spec.Needs, Inputs: spec.Inputs, Status: "success"})
+	name, err := workflow.Interpolate(a.Name, workflow.Context{GitHub: spec.GitHub, Matrix: spec.Matrix, Needs: spec.Needs, NeedsOutputs: spec.NeedsOutputs,
+		Steps: spec.steps, Inputs: spec.Inputs, Status: "success"})
 	if err != nil {
 		return fmt.Errorf("name: %w", err)
+	}
+	if spec.masker.Mask(name) != name {
+		return errors.New("the name holds a secret")
 	}
 	return e.API.UploadArtifact(ctx, spec.JobID, spec.Token, name, size, tmp)
 }

@@ -63,6 +63,8 @@ case "$1" in
     for a in "$@"; do [ "$prev" = "--" ] && name=$a; prev=$a; done
     case "$*" in *"kill -9 -1"*) : > "$STUB_DIR/removed-$name"; exit 0 ;; esac
     case " $* " in *" -i "*) mkdir -p "$STUB_DIR/files"; for a in "$@"; do last=$a; done; cat > "$STUB_DIR/files/$(basename "$last")"; exit 0 ;; esac
+    for a in "$@"; do last=$a; done
+    case "$last" in */.cz-step/*.out) cat "$STUB_DIR/files/$(basename "$last")" 2>/dev/null; exit 0 ;; esac
     content=""
     for a in "$@"; do case "$a" in */.cz-step/*) [ -e "$STUB_DIR/files/$(basename "$a")" ] && content="$content $(cat "$STUB_DIR/files/$(basename "$a")")" ;; esac; done
     set -- "$@" "$content"
@@ -115,6 +117,7 @@ type fakeAPI struct {
 	result    string
 	message   string
 	finished  bool
+	outputs   map[string]string
 	heartbeat func() (bool, error)
 
 	cacheKey     string
@@ -167,10 +170,10 @@ func (f *fakeAPI) SetStep(_ context.Context, _ int64, pos int, status string) er
 	return nil
 }
 
-func (f *fakeAPI) Finish(_ context.Context, _ int64, result, message string) error {
+func (f *fakeAPI) Finish(_ context.Context, _ int64, req runnerapi.FinishRequest) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.finished, f.result, f.message = true, result, message
+	f.finished, f.result, f.message, f.outputs = true, req.Result, req.Message, req.Outputs
 	return nil
 }
 

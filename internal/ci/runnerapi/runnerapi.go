@@ -31,6 +31,7 @@ type ClaimRequest struct {
 }
 
 type StepSpec struct {
+	ID               string            `json:"id,omitempty"`
 	Position         int               `json:"position"`
 	Name             string            `json:"name"`
 	Run              string            `json:"run"`
@@ -63,11 +64,15 @@ type JobSpec struct {
 	GitHub         map[string]string `json:"github"`
 	Matrix         map[string]string `json:"matrix"`
 	Needs          map[string]string `json:"needs"`
-	Inputs         map[string]any    `json:"inputs,omitempty"`
-	Steps          []StepSpec        `json:"steps"`
-	Artifacts      []ArtifactSpec    `json:"artifacts"`
-	Services       []ServiceSpec     `json:"services,omitempty"`
-	Secrets        map[string]string `json:"secrets,omitempty"`
+	// By Job id. A Job whose outputs are all empty can be missing.
+	NeedsOutputs map[string]map[string]string `json:"needs_outputs,omitempty"`
+	// Name to template, which the runner resolves after the last Step.
+	Outputs   map[string]string `json:"outputs,omitempty"`
+	Inputs    map[string]any    `json:"inputs,omitempty"`
+	Steps     []StepSpec        `json:"steps"`
+	Artifacts []ArtifactSpec    `json:"artifacts"`
+	Services  []ServiceSpec     `json:"services,omitempty"`
+	Secrets   map[string]string `json:"secrets,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
 	Token string `json:"token"`
 	// WorkflowToken is the one a Step may read; Permissions says what it may do.
@@ -86,7 +91,11 @@ type StepRequest struct {
 type FinishRequest struct {
 	Result  string `json:"result"`
 	Message string `json:"message"`
+	// At most MaxOutputBytes of names and values, with no NUL byte.
+	Outputs map[string]string `json:"outputs,omitempty"`
 }
+
+const MaxOutputBytes = 1 << 20
 
 const MaxLogChunkBytes = 1 << 20
 

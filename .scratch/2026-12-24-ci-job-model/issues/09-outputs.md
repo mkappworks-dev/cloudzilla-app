@@ -2,7 +2,7 @@
 
 Created: 2026-12-24
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05, 07
 
 Spec: [../spec.md](../spec.md) (Job `outputs`)
@@ -23,10 +23,10 @@ Spec: [../spec.md](../spec.md) (Job `outputs`)
 
 ## Acceptance criteria
 
-- [ ] A value goes from a Step through `needs` into another Job's `env` and `if:`
-- [ ] Unknown Step, Job and output names fail the parse with the line
-- [ ] Matrix: the last to finish wins, and an empty value does not replace a set one
-- [ ] A failed-only re-run reads the earlier attempt's outputs
-- [ ] An output with a secret or the token is dropped by the runner, and by the server when the runner does not
-- [ ] Over 1 MiB fails the Job with a message
-- [ ] Docs updated
+- [x] A value goes from a Step through `needs` into another Job's `env` and `if:`
+- [x] Unknown Step, Job and output names fail the parse with the line
+- [x] Matrix: the last to finish wins, and an empty value does not replace a set one
+- [x] A failed-only re-run reads the earlier attempt's outputs
+- [x] An output with a secret or the token is dropped by the runner, and by the server when the runner does not
+- [x] Over 1 MiB fails the Job with a message
+- [x] Docs updated

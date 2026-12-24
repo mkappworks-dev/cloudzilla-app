@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -120,9 +121,18 @@ func (d docker) output(ctx context.Context, args ...string) (string, error) {
 }
 
 func trimOut(b []byte) string {
-	const max = 512
-	if len(b) > max {
-		b = b[len(b)-max:]
+	return lastLines(b, 2<<10)
+}
+
+// lastLines never starts inside a line: half of a secret does not match its mask.
+func lastLines(b []byte, max int) string {
+	if len(b) <= max {
+		return string(b)
 	}
-	return string(b)
+	cut := b[len(b)-max:]
+	nl := bytes.IndexByte(cut, '\n')
+	if nl < 0 {
+		return fmt.Sprintf("(a line of more than %d KiB)", max>>10)
+	}
+	return string(cut[nl+1:])
 }

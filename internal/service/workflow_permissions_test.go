@@ -117,6 +117,8 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 		"nothing new":                  {plain, false, true},
 		"permissions":                  {"permissions: {}\n" + plain, false, false},
 		"services":                     {plain + "    services: {db: {image: x}}\n", false, false},
+		"a step id":                    {plain + "        id: x\n", false, false},
+		"outputs":                      {plain + "    outputs: {x: y}\n", false, false},
 		"github.token":                 {plain + "        env: {T: '${{ github.token }}'}\n", false, false},
 		"secrets.GITHUB_TOKEN":         {plain + "        env: {T: '${{ secrets.GITHUB_TOKEN }}'}\n", false, false},
 		"a stored GITHUB_TOKEN secret": {plain + "        env: {T: '${{ secrets.GITHUB_TOKEN }}'}\n", true, true},
@@ -150,7 +152,7 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 func TestWorkflowToken_LivesAsLongAsItsJob(t *testing.T) {
 	for name, end := range map[string]func(e *ciEnv, r *model.CIRunner, spec *runnerapi.JobSpec) error{
 		"finish": func(e *ciEnv, r *model.CIRunner, spec *runnerapi.JobSpec) error {
-			return e.svcs.CIRunner.Finish(testCtx, r, spec.JobID, model.CIStatusSuccess, "")
+			return e.svcs.CIRunner.Finish(testCtx, r, spec.JobID, runnerapi.FinishRequest{Result: "success"})
 		},
 		"cancel": func(e *ciEnv, _ *model.CIRunner, spec *runnerapi.JobSpec) error {
 			return e.svcs.WorkflowRun.Cancel(testCtx, e.repo, spec.RunNumber, e.owner.id)

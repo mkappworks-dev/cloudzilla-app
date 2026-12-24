@@ -1,18 +1,22 @@
 package runner
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"fmt"
-	"regexp"
+	"io"
+	"maps"
+	"slices"
 	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
-const maxOutputBytes = 1 << 20
+const maxOutputBytes = runnerapi.MaxOutputBytes
 
-var (
-	errOutputTooLarge = errors.New("the outputs are larger than 1 MiB")
-	outputNameRe      = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
-)
+var errOutputTooLarge = errors.New("the job's outputs are larger than 1 MiB")
 
 // parseOutputs reads what a Step wrote to GITHUB_OUTPUT: name=value lines and name<<DELIMITER blocks, where a later
 // value replaces an earlier one. An error gives the line's number and never its text, which can be a secret.
@@ -40,7 +44,7 @@ func parseOutputs(file string) (map[string]string, error) {
 		if isBlock {
 			name = line[:block]
 		}
-		if !outputNameRe.MatchString(name) {
+		if !workflow.ValidOutputName(name) {
 			return nil, bad("an output name is letters, digits, - and _, and starts with a letter or _")
 		}
 		if !isBlock {
@@ -60,6 +64,82 @@ func parseOutputs(file string) (map[string]string, error) {
 		}
 		out[name] = strings.TrimSuffix(strings.Join(lines[i+1:end], "\n"), "\r")
 		i = end
+	}
+	return out, nil
+}
+
+func outputPath(position int) string { return fmt.Sprintf("%s/%d.out", stepDir, position) }
+
+// cappedBuffer fails the write that passes max, since the image's own cat decides how much there is to read.
+type cappedBuffer struct {
+	bytes.Buffer
+	max  int
+	over bool
+}
+
+func (c *cappedBuffer) Write(p []byte) (int, error) {
+	if c.over = c.Len()+len(p) > c.max; c.over {
+		return 0, errOutputTooLarge
+	}
+	return c.Buffer.Write(p)
+}
+
+func readOutputs(ctx context.Context, d docker, container string, position int) (map[string]string, error) {
+	file := &cappedBuffer{max: maxOutputBytes}
+	c := d.cmd(ctx, "exec", "--", container, "sh", "-c", `[ ! -e "$1" ] || cat "$1"`, "sh", outputPath(position))
+	c.Stdout = file
+	err := c.Run()
+	if file.over {
+		return nil, errOutputTooLarge
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read GITHUB_OUTPUT: %w", err)
+	}
+	return parseOutputs(file.String())
+}
+
+func sizeOf(outputs map[string]string) int {
+	n := 0
+	for k, v := range outputs {
+		n += len(k) + len(v)
+	}
+	return n
+}
+
+// keepOutputs makes a Step's outputs readable to what runs after it.
+func (j *jobState) keepOutputs(ctx context.Context, d docker, container string, st runnerapi.StepSpec) error {
+	outputs, err := readOutputs(ctx, d, container, st.Position)
+	if err != nil {
+		return err
+	}
+	if j.outputBytes += sizeOf(outputs); j.outputBytes > maxOutputBytes {
+		return errOutputTooLarge
+	}
+	j.steps[st.ID] = outputs
+	return nil
+}
+
+// jobOutputs leaves out an empty value, which never replaces another matrix Job's, and one that holds a secret.
+func (e *Executor) jobOutputs(job *jobState, status string, log io.Writer) (map[string]string, error) {
+	ctx := e.exprContext(job, runnerapi.StepSpec{}, status)
+	out := map[string]string{}
+	size := 0
+	for _, name := range slices.Sorted(maps.Keys(job.Outputs)) {
+		v, err := workflow.Interpolate(job.Outputs[name], ctx)
+		if err != nil {
+			return nil, fmt.Errorf("output %s: %w", name, err)
+		}
+		if v == "" {
+			continue
+		}
+		if job.masker.Mask(v) != v {
+			_, _ = fmt.Fprintf(log, "Output %q is left out: it holds a secret\n", name)
+			continue
+		}
+		if size += len(name) + len(v); size > maxOutputBytes {
+			return nil, errOutputTooLarge
+		}
+		out[name] = v
 	}
 	return out, nil
 }

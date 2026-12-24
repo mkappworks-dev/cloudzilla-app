@@ -154,7 +154,7 @@ func (s *seeder) playJob(runner *model.CIRunner, spec *runnerapi.JobSpec, result
 	if result == model.CIStatusFailure {
 		msg = "Process completed with exit code 2."
 	}
-	return s.svcs.CIRunner.Finish(s.ctx, runner, spec.JobID, result, msg)
+	return s.svcs.CIRunner.Finish(s.ctx, runner, spec.JobID, runnerapi.FinishRequest{Result: string(result), Message: msg})
 }
 
 func seedStepLog(st runnerapi.StepSpec, result model.CIStatus) string {

@@ -75,11 +75,11 @@ is cancelled as "no runner".
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                     |
 | `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `steps`, `artifacts`                           |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `steps`, `outputs`, `artifacts`                |
 | `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
 | `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                  |
 | `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
-| Step                                 | `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                      |
+| Step                                 | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                |
 | `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                               |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
@@ -236,12 +236,14 @@ steps:
 `${{ }}` is accepted in string values and `if:` takes an expression with or without it.
 
 - Contexts: `github` (`sha`, `ref`, `ref_name`, `event_name`, `actor`, `repository`, `run_number`, `server_url`,
-  `token`), `env`, `secrets`, `matrix`, `needs.<id>.result`, `inputs`.
+  `token`), `env`, `secrets`, `matrix`, `needs.<id>.result`, `needs.<id>.outputs.<name>`, `steps.<id>.outputs.<name>`,
+  `inputs`.
 - Functions: `success()`, `failure()`, `always()`, `cancelled()`, `contains`, `startsWith`, `endsWith`, `format`.
 - Operators: `==`, `!=`, `&&`, `||`, `!` and parentheses. String comparison ignores case.
 - An `if:` with no status function is treated as `success() && (…)`; with no `if:`, as `success()`.
 - `secrets.*` and `github.token` are checked at parse time and left in the string for the runner; the server never
   resolves them, so a Job's `if:` cannot read them. Neither can `working-directory`, which is not masked.
+- One expression or string may resolve to at most 4 MiB, and so may all the `env` of a Step.
 
 An unknown context, function or operator fails the parse.
 
@@ -350,19 +352,61 @@ jobs:
 
 `volumes` and `command` are not supported.
 
+## Outputs
+
+A Job passes values to the Jobs that need it through `outputs`:
+
+```yaml
+jobs:
+  build:
+    runs-on: linux
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+  release:
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: linux
+    steps:
+      - run: ./release.sh "$VERSION"
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+```
+
+- **Writing.** Each Step has its own file at `$GITHUB_OUTPUT`. It takes `name=value` lines, and `name<<EOF`, the lines
+  of the value and `EOF` for a value with line breaks. The Step needs an `id` for its outputs to be read. A file that
+  does not follow the form fails the Step.
+- **Reading.** Later Steps of the Job, its `outputs` and its artifact names read `steps.<id>.outputs.<name>`. A Job that
+  lists the other in `needs` reads `needs.<id>.outputs.<name>` anywhere, its `if` included. A Step that comes later or
+  does not exist, a Job missing from `needs` and an output nobody declared fail the parse with the line, where GitHub
+  gives an empty string.
+- **When.** `outputs` are worked out after the last Step, also when the Job failed. A cancelled or lost Job has none. A
+  re-run of failed Jobs reads the outputs of the attempt that passed.
+- **Matrix.** The Jobs of a matrix share one set. The last to finish wins, and an empty value never replaces a set one.
+- **Secrets.** An output that holds a secret or the Workflow token is left out, with a line in the Job's log. The server
+  checks again before it stores the outputs.
+- **Size.** 1 MiB for all the outputs of a Job's Steps, and for the Job's own. More fails the Job. Linux refuses to
+  start a program with one variable over 128 KiB, so keep outputs small.
+
+An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
+it becomes part of the script, so pass it through `env:`, as with [inputs](#inputs).
+
 ## Limits
 
 50 Jobs per Run after matrix expansion and 200 Steps per Run; a matrix over the Job limit fails with the count. A matrix
 may have up to 20 axes, and 1,000 `include` and `exclude` entries and their keys together, and a Workflow file up to 4
 MiB with its YAML aliases expanded.
 
-Logs and artifacts have their own limits, listed under [Logs and artifacts](#logs-and-artifacts).
+A Job may have 1 MiB of [outputs](#outputs). Logs and artifacts have their own limits, listed under
+[Logs and artifacts](#logs-and-artifacts).
 
 ## Not supported
 
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
-`uses` (actions and reusable workflows), `pull_request_target`, `outputs`, `environment`, `workflow_call`.
+`uses` (actions and reusable workflows), `pull_request_target`, `environment`, `workflow_call`.
 
 `actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
 `name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
@@ -457,8 +501,8 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
   can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
-  Job that uses `services`, `permissions` or the token: the Job stays `queued` and its page says that it needs a newer
-  `cz-runner`.
+  Job that uses `services`, `outputs`, a Step `id`, `permissions` or the token: the Job stays `queued` and its page says
+  that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -469,15 +513,15 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
 
 All calls are `POST`, JSON, with `Authorization: Bearer <token>`. Types are in `internal/ci/runnerapi`.
 
-| Endpoint                                 | Token        | Effect                                                                         |
-| ---------------------------------------- | ------------ | ------------------------------------------------------------------------------ |
-| `/api/runner/register`                   | registration | One-time: returns the runner token                                             |
-| `/api/runner/claim?wait=<s>`             | runner       | Long poll (at most 30 s). `200` with a `JobSpec` and a per-job token, or `204` |
-| `/api/runner/jobs/{id}/heartbeat`        | runner       | Renews the 60 s lease; `continue: false` means stop (cancelled)                |
-| `/api/runner/jobs/{id}/steps/{position}` | runner       | `running`, `success`, `failure` or `skipped`                                   |
-| `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`; `409` once the Job has ended              |
-| `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                |
-| `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                            |
+| Endpoint                                 | Token        | Effect                                                                             |
+| ---------------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
+| `/api/runner/register`                   | registration | One-time: returns the runner token                                                 |
+| `/api/runner/claim?wait=<s>`             | runner       | Long poll (at most 30 s). `200` with a `JobSpec` and a per-job token, or `204`     |
+| `/api/runner/jobs/{id}/heartbeat`        | runner       | Renews the 60 s lease; `continue: false` means stop (cancelled)                    |
+| `/api/runner/jobs/{id}/steps/{position}` | runner       | `running`, `success`, `failure` or `skipped`                                       |
+| `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`, and the outputs; `409` once the Job has ended |
+| `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                    |
+| `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                                |
 
 A runner may touch only a Job it holds (`403` otherwise). A Job with no heartbeat for 60 s fails as "runner lost" and
 its Run fails; the sweep runs every 15 s. The runner sends a heartbeat every 10 s.

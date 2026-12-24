@@ -21,6 +21,8 @@ type Context struct {
 	Secrets map[string]string
 	// Job id to result: success, failure, cancelled or skipped.
 	Needs map[string]string
+	// NeedsOutputs and Steps map a Job or Step id to its outputs.
+	NeedsOutputs, Steps map[string]map[string]string
 	// What success(), failure() and cancelled() report on; empty means success.
 	Status string
 }
@@ -299,13 +301,28 @@ func validateRef(path []string) error {
 			return fmt.Errorf("unknown context %q", strings.Join(path, "."))
 		}
 	case "needs":
-		if len(path) != 3 || path[2] != "result" {
-			return fmt.Errorf("unknown context %q: use needs.<job id>.result", strings.Join(path, "."))
+		if (len(path) != 3 || path[2] != "result") && !readsOutput(path) {
+			return fmt.Errorf("unknown context %q: use needs.<job id>.result or needs.<job id>.outputs.<name>", strings.Join(path, "."))
+		}
+	case "steps":
+		if !readsOutput(path) {
+			return fmt.Errorf("unknown context %q: use steps.<step id>.outputs.<name>", strings.Join(path, "."))
 		}
 	default:
 		return fmt.Errorf("unknown context %q", root)
 	}
 	return nil
+}
+
+func readsOutput(path []string) bool { return len(path) == 4 && path[2] == "outputs" }
+
+// ReadsNeedsOutputs reports whether e has a needs.<job id>.outputs.<name>.
+func (e *Expr) ReadsNeedsOutputs() bool {
+	found := false
+	if e != nil {
+		walkRefs(e.root, func(path []string) { found = found || path[0] == "needs" && readsOutput(path) })
+	}
+	return found
 }
 
 func walkRefs(n node, visit func(path []string)) {
@@ -325,7 +342,20 @@ func walkRefs(n node, visit func(path []string)) {
 }
 
 // The result is a string, bool, float64 or nil.
-func (e *Expr) Eval(ctx Context) (any, error) { return eval(e.root, ctx) }
+func (e *Expr) Eval(ctx Context) (any, error) {
+	return (&evaluation{ctx, maxResultBytes}).eval(e.root)
+}
+
+// maxResultBytes bounds what one expression or template builds: format() can repeat a 1 MiB output thousands of times,
+// and a Job's if runs on the server.
+const maxResultBytes = 4 << 20
+
+var errResultTooLarge = fmt.Errorf("the result is over the limit of %d MiB", maxResultBytes>>20)
+
+type evaluation struct {
+	Context
+	left int
+}
 
 // A nil Expr is success(), and an expression with no status function is wrapped as success() && expr, as GitHub does.
 func (e *Expr) Bool(ctx Context) (bool, error) {
@@ -343,17 +373,17 @@ func (e *Expr) Bool(ctx Context) (bool, error) {
 	return truthy(v), nil
 }
 
-func eval(n node, ctx Context) (any, error) {
+func (ev *evaluation) eval(n node) (any, error) {
 	switch n := n.(type) {
 	case litNode:
 		return n.v, nil
 	case refNode:
-		return evalRef(n.path, ctx)
+		return evalRef(n.path, ev.Context)
 	case notNode:
-		v, err := eval(n.x, ctx)
+		v, err := ev.eval(n.x)
 		return !truthy(v), err
 	case binNode:
-		l, err := eval(n.l, ctx)
+		l, err := ev.eval(n.l)
 		if err != nil {
 			return nil, err
 		}
@@ -362,20 +392,20 @@ func eval(n node, ctx Context) (any, error) {
 			if !truthy(l) {
 				return l, nil
 			}
-			return eval(n.r, ctx)
+			return ev.eval(n.r)
 		case "||":
 			if truthy(l) {
 				return l, nil
 			}
-			return eval(n.r, ctx)
+			return ev.eval(n.r)
 		}
-		r, err := eval(n.r, ctx)
+		r, err := ev.eval(n.r)
 		if err != nil {
 			return nil, err
 		}
 		return looseEqual(l, r) == (n.op == "=="), nil
 	case callNode:
-		return evalCall(n, ctx)
+		return ev.call(n)
 	}
 	return nil, fmt.Errorf("invalid expression")
 }
@@ -394,7 +424,12 @@ func evalRef(path []string, ctx Context) (any, error) {
 	case "inputs":
 		return ctx.Inputs[path[1]], nil
 	case "needs":
+		if readsOutput(path) {
+			return ctx.NeedsOutputs[path[1]][path[3]], nil
+		}
 		return ctx.Needs[path[1]], nil
+	case "steps":
+		return ctx.Steps[path[1]][path[3]], nil
 	}
 	if ctx.Secrets == nil {
 		return nil, fmt.Errorf("secrets.%s is only available on the runner", path[1])
@@ -402,20 +437,20 @@ func evalRef(path []string, ctx Context) (any, error) {
 	return ctx.Secrets[path[1]], nil
 }
 
-func evalCall(c callNode, ctx Context) (any, error) {
+func (ev *evaluation) call(c callNode) (any, error) {
 	switch c.name {
 	case "success":
-		return ctx.Status == "" || ctx.Status == "success", nil
+		return ev.Status == "" || ev.Status == "success", nil
 	case "failure":
-		return ctx.Status == "failure", nil
+		return ev.Status == "failure", nil
 	case "cancelled":
-		return ctx.Status == "cancelled", nil
+		return ev.Status == "cancelled", nil
 	case "always":
 		return true, nil
 	}
 	args := make([]any, len(c.args))
 	for i, a := range c.args {
-		v, err := eval(a, ctx)
+		v, err := ev.eval(a)
 		if err != nil {
 			return nil, err
 		}
@@ -429,11 +464,14 @@ func evalCall(c callNode, ctx Context) (any, error) {
 	case "endswith":
 		return strings.HasSuffix(strings.ToLower(toStr(args[0])), strings.ToLower(toStr(args[1]))), nil
 	}
-	return formatArgs(toStr(args[0]), args[1:])
+	return ev.format(toStr(args[0]), args[1:])
 }
 
-func formatArgs(f string, args []any) (string, error) {
+func (ev *evaluation) format(f string, args []any) (string, error) {
 	var b strings.Builder
+	if ev.left -= len(f); ev.left < 0 {
+		return "", errResultTooLarge
+	}
 	for i := 0; i < len(f); i++ {
 		switch {
 		case strings.HasPrefix(f[i:], "{{"):
@@ -451,7 +489,11 @@ func formatArgs(f string, args []any) (string, error) {
 			if err != nil || idx < 0 || idx >= len(args) {
 				return "", fmt.Errorf("format(): invalid placeholder %s", f[i:i+end+1])
 			}
-			b.WriteString(toStr(args[idx]))
+			arg := toStr(args[idx])
+			if ev.left -= len(arg); ev.left < 0 {
+				return "", errResultTooLarge
+			}
+			b.WriteString(arg)
 			i += end
 		default:
 			b.WriteByte(f[i])
@@ -585,7 +627,11 @@ func Interpolate(s string, ctx Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		b.WriteString(toStr(v))
+		out := toStr(v)
+		if b.Len()+len(out) > maxResultBytes {
+			return "", errResultTooLarge
+		}
+		b.WriteString(out)
 	}
 	return b.String(), nil
 }

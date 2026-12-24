@@ -1,9 +1,12 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,7 +32,10 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 			if jobs[i].Status != model.CIStatusWaiting {
 				continue
 			}
-			status, msg, ready := s.release(ctx, run, repo, &jobs[i], jobs)
+			status, msg, ready, err := s.release(ctx, tx, run, repo, &jobs[i], jobs)
+			if err != nil {
+				return err
+			}
 			if !ready {
 				continue
 			}
@@ -69,32 +75,38 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 	return nil
 }
 
-func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, all []model.WorkflowJob) (status model.CIStatus, msg string, ready bool) {
+func (s *WorkflowRunService) release(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, all []model.WorkflowJob) (status model.CIStatus, msg string, ready bool, err error) {
 	needs := map[string]string{}
 	overall := "success"
 	for _, key := range job.Needs {
 		res, done := needResult(key, all)
 		if !done {
-			return "", "", false
+			return "", "", false, nil
 		}
 		needs[key] = res
 		overall = worseNeed(overall, res)
 	}
 	var cond *workflow.Expr
 	if job.IfExpr != "" {
-		var err error
 		if cond, err = workflow.ParseExpr(job.IfExpr); err != nil {
-			return model.CIStatusFailure, "invalid if: " + err.Error(), true
+			return model.CIStatusFailure, "invalid if: " + err.Error(), true, nil
 		}
 	}
-	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Status: overall})
+	var outputs map[string]map[string]string
+	if cond.ReadsNeedsOutputs() {
+		if outputs, err = needsOutputs(ctx, tx, job.Needs, all); err != nil {
+			return "", "", false, err
+		}
+	}
+	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs,
+		NeedsOutputs: outputs, Inputs: run.Inputs, Status: overall})
 	switch {
 	case err != nil:
-		return model.CIStatusFailure, "if: " + err.Error(), true
+		return model.CIStatusFailure, "if: " + err.Error(), true, nil
 	case ok:
-		return model.CIStatusQueued, "", true
+		return model.CIStatusQueued, "", true, nil
 	}
-	return model.CIStatusSkipped, "", true
+	return model.CIStatusSkipped, "", true, nil
 }
 
 // Several Jobs share a key when it is a matrix.
@@ -117,6 +129,40 @@ func needResult(key string, all []model.WorkflowJob) (result string, done bool) 
 		}
 	}
 	return result, true
+}
+
+type jobOutputReader interface {
+	JobOutputs(ctx context.Context, ids []int64) (map[int64]map[string]string, error)
+}
+
+// needsOutputs maps each needed Job's key to its outputs. The Jobs of a matrix share one set, where the last to finish
+// wins; the runner sends no empty value, so none replaces a set one.
+func needsOutputs(ctx context.Context, r jobOutputReader, needs []string, all []model.WorkflowJob) (map[string]map[string]string, error) {
+	var jobs []model.WorkflowJob
+	var ids []int64
+	for _, j := range all {
+		if slices.Contains(needs, j.JobKey) && j.FinishedAt != nil && len(j.Outputs) > 0 {
+			jobs, ids = append(jobs, j), append(ids, j.ID)
+		}
+	}
+	if len(jobs) == 0 {
+		return nil, nil
+	}
+	values, err := r.JobOutputs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(jobs, func(a, b model.WorkflowJob) int {
+		return cmp.Or(a.FinishedAt.Compare(*b.FinishedAt), cmp.Compare(a.ID, b.ID))
+	})
+	out := map[string]map[string]string{}
+	for _, j := range jobs {
+		if out[j.JobKey] == nil {
+			out[j.JobKey] = map[string]string{}
+		}
+		maps.Copy(out[j.JobKey], values[j.ID])
+	}
+	return out, nil
 }
 
 func worseNeed(a, b string) string {

@@ -85,6 +85,8 @@ type WorkflowJob struct {
 	Artifacts     []WorkflowArtifactSpec
 	Services      []runnerapi.ServiceSpec `db:"services"`
 	Permissions   map[string]string       `db:"permissions"`
+	// Name to template. The values can be 1 MiB, so they are read only where they are used.
+	Outputs map[string]string `db:"outputs"`
 	// The runnerapi.Protocol a runner needs to run it.
 	RunnerProtocol int        `db:"runner_protocol"`
 	TimeoutMins    int        `db:"timeout_minutes"`
@@ -115,6 +117,7 @@ type WorkflowArtifactSpec struct {
 type WorkflowStep struct {
 	ID         int64             `db:"id"`
 	JobID      int64             `db:"job_id"`
+	StepID     string            `db:"step_id"`
 	Position   int               `db:"position"`
 	Name       string            `db:"name"`
 	Run        string            `db:"run"`

@@ -90,12 +90,16 @@ func (e *Executor) startService(ctx context.Context, d docker, jobID int64, netw
 // resolveServices fills in the expressions, which only the runner can.
 func resolveServices(services []runnerapi.ServiceSpec, ctx workflow.Context) ([]runnerapi.ServiceSpec, error) {
 	out := slices.Clone(services)
+	size := 0
 	for i, s := range services {
 		env := make(map[string]string, len(s.Env))
 		for k, v := range s.Env {
 			var err error
 			if env[k], err = workflow.Interpolate(v, ctx); err != nil {
 				return nil, fmt.Errorf("service %q: env %s: %w", s.Name, k, err)
+			}
+			if size += len(env[k]); size > maxEnvBytes {
+				return nil, errEnvTooLarge
 			}
 		}
 		out[i].Env = env
@@ -222,10 +226,7 @@ func (d docker) tail(ctx context.Context, container string, lines int) string {
 	if err != nil {
 		return ""
 	}
-	if len(out) > serviceLogBytes {
-		out = out[len(out)-serviceLogBytes:]
-	}
-	return string(out)
+	return lastLines(out, serviceLogBytes)
 }
 
 // removeJob takes everything the Job made. Containers are found by label, so one whose start was cut short goes too.

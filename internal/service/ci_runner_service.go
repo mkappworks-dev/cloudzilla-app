@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/logmask"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -255,6 +256,10 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 			needs[n] = res
 		}
 	}
+	outputs, err := needsOutputs(ctx, s.runs.runs, job.Needs, siblings)
+	if err != nil {
+		return nil, err
+	}
 	src := repo
 	if head := s.forkHeadRepo(ctx, run); head != nil {
 		src = head
@@ -264,7 +269,7 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		Repository: repo.OwnerName + "/" + repo.Name, CloneURL: s.baseURL + "/" + src.OwnerName + "/" + src.Name + ".git",
 		SHA: run.SHA, Ref: run.Ref, RunsOn: job.RunsOn, Container: job.Container, TimeoutMinutes: job.TimeoutMins,
 		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Token: token,
-		Services: job.Services,
+		Services: job.Services, NeedsOutputs: outputs, Outputs: job.Outputs,
 	}
 	if s.secrets != nil && !run.NoSecrets {
 		if spec.Secrets, err = s.secrets.Values(ctx, run.RepoID); err != nil {
@@ -272,7 +277,7 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		}
 	}
 	for _, st := range steps {
-		spec.Steps = append(spec.Steps, runnerapi.StepSpec{Position: st.Position, Name: st.Name, Run: st.Run, Shell: st.Shell,
+		spec.Steps = append(spec.Steps, runnerapi.StepSpec{ID: st.StepID, Position: st.Position, Name: st.Name, Run: st.Run, Shell: st.Shell,
 			WorkingDirectory: st.WorkingDir, Env: st.Env, If: st.IfExpr, TimeoutMinutes: st.TimeoutMin})
 	}
 	for _, a := range job.Artifacts {
@@ -311,11 +316,57 @@ func (s *CIRunnerService) SetStep(ctx context.Context, runner *model.CIRunner, j
 	return s.runs.SetStepStatus(ctx, jobID, position, status)
 }
 
-func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jobID int64, result model.CIStatus, message string) error {
-	if _, err := s.held(ctx, runner, jobID); err != nil {
+func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jobID int64, req runnerapi.FinishRequest) error {
+	job, err := s.held(ctx, runner, jobID)
+	if err != nil {
 		return err
 	}
-	return s.runs.FinishJob(ctx, jobID, result, message)
+	mask, err := s.finishMask(ctx, job)
+	if err != nil {
+		return err
+	}
+	result, message := model.CIStatus(req.Result), mask(req.Message)
+	outputs, tooLarge := keptOutputs(job, req.Outputs, mask)
+	switch {
+	case result == model.CIStatusCancelled:
+		outputs = nil
+	case tooLarge && result == model.CIStatusSuccess:
+		result, message = model.CIStatusFailure, "the job's outputs are larger than 1 MiB"
+	}
+	return s.runs.finishJob(ctx, jobID, result, message, outputs)
+}
+
+// finishMask hides the repository's secrets and any Workflow token, for a runner that didn't.
+func (s *CIRunnerService) finishMask(ctx context.Context, job *model.WorkflowJob) (func(string) string, error) {
+	run, err := s.runs.GetRunByID(ctx, job.RunID)
+	if err != nil {
+		return nil, err
+	}
+	var secrets []string
+	if s.secrets != nil && !run.NoSecrets {
+		if secrets, err = s.secrets.SecretValues(ctx, run.RepoID); err != nil {
+			return nil, err
+		}
+	}
+	m := logmask.New(secrets)
+	return func(v string) string { return workflowTokenShape.ReplaceAllLiteralString(m.Mask(v), logmask.Redacted) }, nil
+}
+
+// keptOutputs drops what a well-behaved runner does not send: undeclared names, empty values, secrets and NUL bytes,
+// which Postgres refuses.
+func keptOutputs(job *model.WorkflowJob, sent map[string]string, mask func(string) string) (kept map[string]string, tooLarge bool) {
+	kept = map[string]string{}
+	size := 0
+	for name, v := range sent {
+		if _, declared := job.Outputs[name]; !declared || v == "" || strings.ContainsRune(v, 0) || mask(v) != v {
+			continue
+		}
+		if size += len(name) + len(v); size > runnerapi.MaxOutputBytes {
+			return nil, true
+		}
+		kept[name] = v
+	}
+	return kept, false
 }
 
 // forkHeadRepo is the head repository of a fork pull request's Run, whose commit lives there rather than in the Run's

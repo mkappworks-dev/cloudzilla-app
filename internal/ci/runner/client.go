@@ -100,8 +100,8 @@ func (c *Client) SetStep(ctx context.Context, jobID int64, position int, status 
 	return err
 }
 
-func (c *Client) Finish(ctx context.Context, jobID int64, result, message string) error {
-	_, err := c.do(ctx, fmt.Sprintf("/api/runner/jobs/%d/finish", jobID), c.Token, runnerapi.FinishRequest{Result: result, Message: message}, nil)
+func (c *Client) Finish(ctx context.Context, jobID int64, req runnerapi.FinishRequest) error {
+	_, err := c.do(ctx, fmt.Sprintf("/api/runner/jobs/%d/finish", jobID), c.Token, req, nil)
 	return err
 }
 
