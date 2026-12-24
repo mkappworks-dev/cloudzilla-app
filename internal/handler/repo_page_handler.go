@@ -293,6 +293,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		PushMirrors:       h.pushMirrorSettings(r.Context(), repo, canManage),
 		Runners:           h.settingsRunners(r.Context(), repo),
 		CI:                h.settingsCI(r.Context(), repo),
+		CICaches:          h.settingsCICaches(r.Context(), repo),
 		Confirm:           h.confirmFactors(r, claims.UserID),
 		PullSettings:      pullSettings,
 	}))

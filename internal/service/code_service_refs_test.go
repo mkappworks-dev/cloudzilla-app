@@ -144,3 +144,18 @@ func TestListRefsPeeled_TagHashIsTaggedCommit(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveRef_ANameIsNeverReadAsTheCommitItStartsWith(t *testing.T) {
+	r := newTipTestRepo(t)
+	commit, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sha := commit.Hash.String()
+	if got, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, sha); err != nil || got.Hash != commit.Hash {
+		t.Errorf("full SHA = %v, %v", got, err)
+	}
+	if got, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, sha+"-x"); err == nil {
+		t.Errorf("a name that starts with a SHA resolved to %s", got.Hash)
+	}
+}

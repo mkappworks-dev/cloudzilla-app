@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -16,6 +17,7 @@ const (
 	credentialSession credentialKind = iota + 1
 	credentialPAT
 	credentialOAuth
+	credentialWorkflow
 )
 
 // resolvedCredential is APIRateLimit's lookup of raw, failures included, so auth needn't repeat it.
@@ -25,6 +27,7 @@ type resolvedCredential struct {
 	token  *model.AccessToken
 	user   *model.User
 	scopes []string
+	grant  *jobgrant.Grant
 	err    error
 }
 

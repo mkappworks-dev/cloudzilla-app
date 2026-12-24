@@ -121,6 +121,7 @@ releases/repo/<repo id>/<release id>/<token>.bin
 exports/<user id>/<export id>.zip
 ci/logs/repo/<repo id>/job/<job id>/<seq>-<token>.log
 ci/artifacts/repo/<repo id>/run/<run id>/<token>.zip
+ci/cache/repo/<repo id>/<token>.tar.gz
 registry/<64 hex digits of the blob's sha256>
 lfs/<64 hex digits of the object's sha256>
 ```
@@ -274,8 +275,28 @@ Job output and `artifacts:` archives from built-in CI ([ci](./ci.md#logs-and-art
 - **Cleanup:** `RepoService.PurgeExpired` deletes a purged repo's rows and objects. Deleting a user or an org cascades
   the repos away, and the same call then runs `SweepOrphans`, which deletes rows whose repo or Job no longer exists. The
   hourly sweep does that too, so a missed delete is only late.
-- A failed object delete is logged and leaves an orphan: any object under `ci/` that no `workflow_log_chunks` or
-  `workflow_artifacts` row names is safe to delete.
+- A failed object delete is logged and leaves an orphan: any object under `ci/logs/` or `ci/artifacts/` that no
+  `workflow_log_chunks` or `workflow_artifacts` row names is safe to delete.
+
+## CI dependency caches
+
+The archives Jobs restore and save, kept by `internal/service/ci_cache_service.go` behind the runner's
+`POST /api/runner/jobs/{id}/cache/restore` and `/cache`. Nothing serves one to a browser or the API.
+
+- **Rows:** `ci_caches` holds the repo, scope, key, version, size, SHA-256, storage key and last use, unique on the
+  first four. The version is a hash of the runner's architecture and the path list. `repo_id` has no foreign key, for
+  the reason artifacts have none.
+- **Scope:** the server works it out from the Run, never from the request. A push or dispatch saves to its own ref and
+  reads that ref, then the default branch. A pull request saves to itself and reads itself, its base, then the default
+  branch. A fork pull request's Run is refused both calls with `403`.
+- **Restore:** the exact key wins in any of those scopes, else each restore key in turn as a prefix, scope by scope,
+  newest first. A row whose object is gone is deleted and counts as a miss.
+- **Save:** spooled and stored like an artifact, object before row. A saved cache never changes, so the first save of a
+  key wins and a later one answers `200` with `saved: false`. Over `ci.max_cache_bytes` is a `413`.
+- **Limits:** a save that passes `ci.max_cache_bytes_per_repo` deletes the least recently used caches in the transaction
+  that inserts it, under a per-repo advisory lock. `0` turns caching off. Caches don't count toward `quota.*`.
+- **Cleanup:** the sweep, repo purge and user or org deletion above cover caches too. The sweep deletes those not saved
+  or restored for `ci.cache_retention`. An object under `ci/cache/` that no `ci_caches` row names is safe to delete.
 
 ## Registry blobs
 

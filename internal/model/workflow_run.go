@@ -79,16 +79,17 @@ type WorkflowJob struct {
 	Container     string            `db:"container"`
 	Env           map[string]string `db:"env"`
 	Artifacts     []WorkflowArtifactSpec
-	TimeoutMins   int        `db:"timeout_minutes"`
-	Status        CIStatus   `db:"status"`
-	Message       string     `db:"message"`
-	RunnerID      *int64     `db:"runner_id"`
-	LeaseUntil    *time.Time `db:"lease_until"`
-	HeartbeatAt   *time.Time `db:"heartbeat_at"`
-	CreatedAt     time.Time  `db:"created_at"`
-	QueuedAt      *time.Time `db:"queued_at"`
-	StartedAt     *time.Time `db:"started_at"`
-	FinishedAt    *time.Time `db:"finished_at"`
+	Permissions   map[string]string `db:"permissions"`
+	TimeoutMins   int               `db:"timeout_minutes"`
+	Status        CIStatus          `db:"status"`
+	Message       string            `db:"message"`
+	RunnerID      *int64            `db:"runner_id"`
+	LeaseUntil    *time.Time        `db:"lease_until"`
+	HeartbeatAt   *time.Time        `db:"heartbeat_at"`
+	CreatedAt     time.Time         `db:"created_at"`
+	QueuedAt      *time.Time        `db:"queued_at"`
+	StartedAt     *time.Time        `db:"started_at"`
+	FinishedAt    *time.Time        `db:"finished_at"`
 }
 
 type WorkflowArtifactSpec struct {

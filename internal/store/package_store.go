@@ -47,7 +47,7 @@ type PathOwner struct {
 // A live owner always wins over a former organization name, because taking a name drops its alias.
 func (s *PackageStore) ResolveOwner(ctx context.Context, segment string) (PathOwner, error) {
 	var o PathOwner
-	err := s.db.QueryRowContext(ctx, `SELECT id, username FROM users WHERE lower(username) = lower($1) AND `+notGhost, segment).Scan(&o.UserID, &o.Name)
+	err := s.db.QueryRowContext(ctx, `SELECT id, username FROM users WHERE lower(username) = lower($1) AND `+notBuiltIn, segment).Scan(&o.UserID, &o.Name)
 	if err == nil {
 		return o, nil
 	}

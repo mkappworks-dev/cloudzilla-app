@@ -18,7 +18,7 @@ func (s *UserStore) GetByIDWithTOTP(ctx context.Context, id int64) (*model.User,
 }
 
 func (s *UserStore) GetByEmailWithTOTP(ctx context.Context, email string) (*model.User, error) {
-	u, err := s.queryUserWithTOTP(ctx, `WHERE lower(email) = lower($1) AND `+notGhost, email)
+	u, err := s.queryUserWithTOTP(ctx, `WHERE lower(email) = lower($1) AND `+notBuiltIn, email)
 	if err != nil {
 		return nil, fmt.Errorf("user get by email with totp: %w", err)
 	}
@@ -26,7 +26,7 @@ func (s *UserStore) GetByEmailWithTOTP(ctx context.Context, email string) (*mode
 }
 
 func (s *UserStore) GetByUsernameWithTOTP(ctx context.Context, username string) (*model.User, error) {
-	u, err := s.queryUserWithTOTP(ctx, `WHERE username = $1 AND `+notGhost, username)
+	u, err := s.queryUserWithTOTP(ctx, `WHERE username = $1 AND `+notBuiltIn, username)
 	if err != nil {
 		return nil, fmt.Errorf("user get by username with totp: %w", err)
 	}

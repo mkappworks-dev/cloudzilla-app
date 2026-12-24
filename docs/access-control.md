@@ -504,6 +504,43 @@ A refused request gets `403` with `{"error":"insufficient_scope"}` and
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="<narrowest scope that would admit it>"` (the `scope`
 attribute is omitted on closed routes). Unknown scopes are rejected at `/oauth/authorize` with `400`.
 
+#### Workflow token
+
+A running CI Job can hold a Workflow token (`czw_`), stored hashed on the Job and valid only while the Job is `running`.
+It is separate from the runner's own `czj_` token, which Steps never see. It is sent as `Authorization: Bearer`, or as
+the HTTP Basic password for git, Git LFS and generic packages. `Auth` and `OptionalAuth` answer every request that
+carries one, so a bad or finished token gets `401` and is never treated as anonymous.
+
+- **Identity.** It acts as [the actions bot](#the-actions-bot), not as the person who started the Run.
+- **Access** comes from a grant in the request context (`internal/jobgrant`), which `RepoService.CanRead` and `CanWrite`
+  consult: read and write apply to the Job's own repository only, and `CanWrite` only on a route its permissions admit
+  for writing. `CanManage` and `IsOwner` never consult it, so branch protection applies without the admin bypass.
+- **Routes** are a closed table of their own in `internal/middleware/workflow_token.go`: a route nobody listed answers
+  `403`. `TestWorkflowToken_EveryAPIRouteIsListedOrRefused` walks the router and fails on a mismatch. HTML pages, `/v2`,
+  `/api/runner/*`, settings, hooks, keys, collaborators, branch protections, discussions, wiki and projects are closed.
+- **Other repositories**: reads of listed routes work where anyone may read, a private one is `404`, and every write is
+  `403`.
+- **Fork pull requests**: every permission is capped at `read`, and each request checks that the pull request's author
+  can still read the repository.
+- **Refused in handlers and services**: approving or requesting changes (a comment review is allowed), and any push,
+  suggestion or conflict resolution that changes `.cloudzilla/workflows/`. An existing branch or tag is compared with
+  its old tip, and a new one with the Job's own commit.
+- It creates a tag or a release's tag under the same rule, and dispatches a branch or a tag only: a commit or
+  `refs/pull/<n>/head` may hold a fork's code, which a dispatched Run would hand the repository's secrets.
+- **Rate limits** count per Job.
+
+| Permission      | `read`                                                                        | `write` adds                                                                     |
+| --------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `contents`      | git fetch, LFS download, commits, contents, compare, branches, tags, releases | git push, LFS upload, branches and tags, releases and assets                     |
+| `issues`        | issues, their comments, labels, milestones                                    | the same, for writing                                                            |
+| `pull-requests` | pull requests, their comments and reviews, stacks                             | opening, editing, commenting, requesting reviewers                               |
+| `statuses`      | commit statuses                                                               | posting one                                                                      |
+| `actions`       | Runs, logs and artifact lists                                                 | dispatch, cancel and re-run                                                      |
+| `packages`      | downloading generic files                                                     | uploading files, deleting files and versions (a whole package needs `CanManage`) |
+
+Merging, auto-merge, updating or restacking a branch, resolving conflicts, applying suggestions, and deleting or
+restoring the head branch need `contents: write` and `pull-requests: write` together.
+
 #### Personal access tokens
 
 PATs get the same open routes and scopes as OAuth-app tokens; being first-party doesn't widen them. Account, admin and
@@ -951,7 +988,7 @@ OAuth-app tokens.
 
 Usernames and organization names are repository path segments, so a new one must match
 `^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$` and not be a reserved route segment, compared case-insensitively:
-`activity admin api apps attachments attention auth authorizations avatars explore file-row fragments from-template ghost gists healthz invitations invite issues latest login logout new notifications oauth organizations orgs pulls read-all readyz register repos search settings setup stars static terms topic unread-count v2 verify-email`
+`activity admin api apps attachments attention auth authorizations avatars cloudzilla-actions explore file-row fragments from-template ghost gists healthz invitations invite issues latest login logout new notifications oauth organizations orgs pulls read-all readyz register repos search settings setup stars static terms topic unread-count v2 verify-email`
 (`v2` is the container registry's prefix; startup logs a warning naming an existing account called `v2`, which is
 unreachable at its old URL. `service.ValidateOwnerName`, checked only on create; a router test fails if a top-level
 route segment is missing from the list). Setup, registration, signup, invites and `POST /api/orgs` reject anything else.
@@ -996,6 +1033,15 @@ handles the repo directories:
 The freed username can then be registered or taken as an org name. Repo creation refuses any name whose directory still
 exists, so nothing the old account left on disk is ever served under the new owner.
 
+### The actions bot
+
+A Workflow token acts as the built-in user `cloudzilla-actions` ([Workflow token](#workflow-token)). Migration 186
+creates it, with `actions_bot_user_id()`, on the pattern of the ghost below: no password, identity or verified email,
+notification email off, a reserved name (or the next free `cloudzilla-actions<n>`), and a trigger that refuses to delete
+the row. Lookups by name, email or search prefix and the account count skip it (`notBuiltIn`), and
+`NotificationStore.Create` refuses it a notification. It holds no role anywhere: without a grant in the request context
+it reads what anyone may read.
+
 ### The ghost user
 
 A deleted account's issues, pull requests, comments, reviews, discussions and other contributions to repos it didn't own
@@ -1010,7 +1056,7 @@ adds such a reference must give it an `ON DELETE` action or add it to the list;
 
 - **Sign-in:** the ghost has no password, OAuth or SSO identity, token or key, and email lookups skip it. Notification
   email is off.
-- **Lookups:** lookups by username, email or search prefix skip it (`notGhost`), so nobody can add it to an org,
+- **Lookups:** lookups by username, email or search prefix skip it (`notBuiltIn`), so nobody can add it to an org,
   transfer a repo or org to it, add it as a collaborator, assign it, mention it or request its review. `/ghost` and
   `GET /api/users/ghost` return 404. Lookups by ID still load it for the content it holds.
 - **Setup:** `IsSetupComplete` counts accounts without it (`UserStore.CountAccounts`), so a fresh install still starts
@@ -1465,6 +1511,8 @@ that owns the project, else 404) before the service check.
 | DELETE | `.../projects/{id}/cards/{cardID}`         | authMW | CanWrite (service)                                                                             | DeleteCard        |
 
 ### Git Transport
+
+A [Workflow token](#workflow-token) is accepted here too, with the grant standing in for a role.
 
 | Method | Path                               | Auth            | AuthZ Check                                     | Handler        |
 | ------ | ---------------------------------- | --------------- | ----------------------------------------------- | -------------- |

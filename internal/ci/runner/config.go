@@ -75,13 +75,7 @@ func (c *Config) Save(path string) error {
 
 func (c *Config) ResolveImage(container string, runsOn []string) (string, error) {
 	if container != "" {
-		if err := validImage(container); err != nil {
-			return "", fmt.Errorf("image %q: %w", container, err)
-		}
-		if !c.imageAllowed(container) {
-			return "", fmt.Errorf("image %q is not in this runner's allowed_images", container)
-		}
-		return container, nil
+		return container, c.checkImage(container)
 	}
 	for _, l := range runsOn {
 		if img := c.Images[l]; img != "" {
@@ -89,6 +83,16 @@ func (c *Config) ResolveImage(container string, runsOn []string) (string, error)
 		}
 	}
 	return "", fmt.Errorf("this runner has no image for labels %s and the job names no container", strings.Join(runsOn, ", "))
+}
+
+func (c *Config) checkImage(img string) error {
+	if err := validImage(img); err != nil {
+		return fmt.Errorf("image %q: %w", img, err)
+	}
+	if !c.imageAllowed(img) {
+		return fmt.Errorf("image %q is not in this runner's allowed_images", img)
+	}
+	return nil
 }
 
 func (c *Config) imageAllowed(img string) bool {

@@ -77,6 +77,7 @@ type WorkflowLogService struct {
 	backend storage.Backend
 	cfg     config.CIConfig
 	secrets SecretSource
+	caches  *CICacheService
 	maskers sync.Map // job id -> maskEntry
 }
 
@@ -107,6 +108,12 @@ func (s *WorkflowLogService) WithBackend(b storage.Backend) *WorkflowLogService 
 
 func (s *WorkflowLogService) WithSecrets(src SecretSource) *WorkflowLogService {
 	s.secrets = src
+	return s
+}
+
+// WithCaches makes the sweep, the repo purge and the orphan sweep cover the dependency caches too.
+func (s *WorkflowLogService) WithCaches(c *CICacheService) *WorkflowLogService {
+	s.caches = c
 	return s
 }
 
@@ -475,12 +482,19 @@ func (s *WorkflowLogService) Sweep(ctx context.Context, now time.Time) (int, err
 			}
 		}
 	}
+	if s.caches != nil {
+		n, err := s.caches.Sweep(ctx, now)
+		return total + n, err
+	}
 	return total, nil
 }
 
 func (s *WorkflowLogService) DeleteForRepo(ctx context.Context, repoID int64) error {
 	keys, err := s.logs.DeleteForRepo(ctx, repoID)
 	s.deleteObjects(ctx, keys)
+	if s.caches != nil {
+		err = errors.Join(err, s.caches.DeleteForRepo(ctx, repoID))
+	}
 	return err
 }
 
@@ -501,6 +515,11 @@ func (s *WorkflowLogService) SweepOrphans(ctx context.Context) {
 			}
 		}
 	}
+	if s.caches != nil {
+		if _, err := s.caches.SweepOrphans(ctx); err != nil {
+			slog.Warn("ci caches: orphan sweep failed; the hourly sweep will retry", "error", err)
+		}
+	}
 }
 
 func (s *WorkflowLogService) Run(ctx context.Context) {
@@ -512,9 +531,9 @@ func (s *WorkflowLogService) Run(ctx context.Context) {
 			return
 		case <-t.C:
 			if n, err := s.Sweep(ctx, time.Now()); err != nil {
-				slog.Error("ci log and artifact sweep failed", "error", err)
+				slog.Error("ci log, artifact and cache sweep failed", "error", err)
 			} else if n > 0 {
-				slog.Info("ci log and artifact sweep completed", "deleted", n)
+				slog.Info("ci log, artifact and cache sweep completed", "deleted", n)
 			}
 		}
 	}

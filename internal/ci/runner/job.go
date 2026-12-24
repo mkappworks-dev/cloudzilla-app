@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -26,6 +27,7 @@ type API interface {
 	SetStep(ctx context.Context, jobID int64, position int, status string) error
 	Finish(ctx context.Context, jobID int64, result, message string) error
 	logSink
+	cacheAPI
 	UploadArtifact(ctx context.Context, jobID int64, token, name string, size int64, r io.Reader) error
 }
 
@@ -41,6 +43,11 @@ type Executor struct {
 	// What a timeout-minutes of 1 lasts; tests shorten it.
 	Minute         time.Duration
 	HeartbeatEvery time.Duration
+	// How long services may take to become healthy and how often they are asked; tests shorten both.
+	HealthWait, HealthEvery time.Duration
+	// PrivateImages is a file listing the images to remove that were pulled with a workflow's credentials.
+	PrivateImages string
+	imagesMu      sync.Mutex
 
 	// The id of the Job being executed, 0 when idle; Sweep leaves its resources alone.
 	held atomic.Int64
@@ -137,9 +144,9 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec) (string, st
 		// A cancelled or timed-out Job still has to be cleaned up, so this does not use ctx.
 		cctx, done := context.WithTimeout(context.Background(), time.Minute)
 		defer done()
-		_ = d.run(cctx, nil, "rm", "-f", name)
-		_ = d.run(cctx, nil, "volume", "rm", "-f", volume)
-		_ = d.run(cctx, nil, "network", "rm", network)
+		if err := e.removeJob(cctx, d, spec.JobID); err != nil {
+			slog.Warn("job cleanup is incomplete; the sweep will retry", "job", spec.JobID, "error", err)
+		}
 	}()
 
 	if err := d.run(ctx, nil, append([]string{"network", "create"}, e.labels(spec.JobID, network)...)...); err != nil {

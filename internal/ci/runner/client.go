@@ -105,6 +105,66 @@ func (c *Client) Finish(ctx context.Context, jobID int64, result, message string
 	return err
 }
 
+func (c *Client) cacheCall(ctx context.Context, path, token, contentType string, body io.Reader, length int64) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.Server, "/")+path, body)
+	if err != nil {
+		return nil, err
+	}
+	req.ContentLength = length
+	req.Header.Set("Content-Type", contentType)
+	req.Header.Set("Authorization", "Bearer "+token)
+	// The server refuses an archive, or already has it, without reading the gigabyte that would follow.
+	req.Header.Set("Expect", "100-continue")
+	// No client timeout of its own, for the reason UploadArtifact has none.
+	resp, err := (&http.Client{}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 300 {
+		defer func() { _ = resp.Body.Close() }()
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return nil, &StatusError{Code: resp.StatusCode, Msg: string(msg)}
+	}
+	return resp, nil
+}
+
+func (c *Client) RestoreCache(ctx context.Context, jobID int64, token string, in runnerapi.CacheRestoreRequest, w io.Writer) (string, error) {
+	b, err := json.Marshal(in)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.cacheCall(ctx, fmt.Sprintf("/api/runner/jobs/%d/cache/restore", jobID), token, "application/json", bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusNoContent {
+		return "", nil
+	}
+	key, err := url.QueryUnescape(resp.Header.Get(runnerapi.CacheKeyHeader))
+	if err != nil || key == "" {
+		return "", errors.New("the server did not name the cache")
+	}
+	if _, err := io.Copy(w, resp.Body); err != nil {
+		return "", fmt.Errorf("download the cache: %w", err)
+	}
+	return key, nil
+}
+
+func (c *Client) SaveCache(ctx context.Context, jobID int64, token, key, version string, size int64, r io.Reader) (bool, error) {
+	path := fmt.Sprintf("/api/runner/jobs/%d/cache?%s", jobID, url.Values{"key": {key}, "version": {version}}.Encode())
+	resp, err := c.cacheCall(ctx, path, token, "application/gzip", r, size)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var out runnerapi.CacheSaveResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return false, fmt.Errorf("decode the save response: %w", err)
+	}
+	return out.Saved, nil
+}
+
 // The bool reports whether the server has capped the log, after which sending more is pointless.
 func (c *Client) PostLog(ctx context.Context, jobID int64, token string, step, seq int, data []byte) (bool, error) {
 	var out runnerapi.LogResponse

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -85,6 +86,9 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 	}
 	switch model.PRReviewState(state) {
 	case model.PRReviewApproved, model.PRReviewChangesRequested:
+		if jobgrant.For(ctx, reviewerID) != nil {
+			return nil, ErrBotVerdict
+		}
 		if reviewerID == pr.AuthorID {
 			return nil, ErrOwnPullVerdict
 		}

@@ -62,9 +62,9 @@ func (s *UserStore) queryUser(ctx context.Context, filter string, args ...any) (
 	return u, nil
 }
 
-// Keeps the ghost out of account counts and of lookups by a typed name or address: nobody signs in as it, finds it, or
-// hands it anything. Lookups by ID still load it for the content it holds.
-const notGhost = `id <> ghost_user_id()`
+// Keeps the ghost and the actions bot out of account counts and of lookups by a typed name or address: nobody signs in as
+// them, finds them, or hands them anything. Lookups by ID still load them for the content they hold.
+const notBuiltIn = `id NOT IN (ghost_user_id(), actions_bot_user_id())`
 
 func (s *UserStore) GetByID(ctx context.Context, id int64) (*model.User, error) {
 	u, err := s.queryUser(ctx, `WHERE id = $1`, id)
@@ -74,8 +74,16 @@ func (s *UserStore) GetByID(ctx context.Context, id int64) (*model.User, error) 
 	return u, nil
 }
 
+func (s *UserStore) ActionsBot(ctx context.Context) (*model.User, error) {
+	u, err := s.queryUser(ctx, `WHERE id = actions_bot_user_id()`)
+	if err != nil {
+		return nil, fmt.Errorf("actions bot: %w", err)
+	}
+	return u, nil
+}
+
 func (s *UserStore) GetByUsername(ctx context.Context, username string) (*model.User, error) {
-	u, err := s.queryUser(ctx, `WHERE username = $1 AND `+notGhost, username)
+	u, err := s.queryUser(ctx, `WHERE username = $1 AND `+notBuiltIn, username)
 	if err != nil {
 		return nil, fmt.Errorf("user get by username: %w", err)
 	}
@@ -83,7 +91,7 @@ func (s *UserStore) GetByUsername(ctx context.Context, username string) (*model.
 }
 
 func (s *UserStore) GetByEmail(ctx context.Context, email string) (*model.User, error) {
-	u, err := s.queryUser(ctx, `WHERE lower(email) = lower($1) AND `+notGhost, email)
+	u, err := s.queryUser(ctx, `WHERE lower(email) = lower($1) AND `+notBuiltIn, email)
 	if err != nil {
 		return nil, fmt.Errorf("user get by email: %w", err)
 	}
@@ -91,7 +99,7 @@ func (s *UserStore) GetByEmail(ctx context.Context, email string) (*model.User, 
 }
 
 func (s *UserStore) GetByVerifiedAdditionalEmail(ctx context.Context, email string) (*model.User, error) {
-	u, err := s.queryUser(ctx, `WHERE id = (SELECT user_id FROM user_emails WHERE lower(email) = lower($1) AND verified_at IS NOT NULL) AND `+notGhost, email)
+	u, err := s.queryUser(ctx, `WHERE id = (SELECT user_id FROM user_emails WHERE lower(email) = lower($1) AND verified_at IS NOT NULL) AND `+notBuiltIn, email)
 	if err != nil {
 		return nil, fmt.Errorf("user get by additional email: %w", err)
 	}
@@ -99,7 +107,7 @@ func (s *UserStore) GetByVerifiedAdditionalEmail(ctx context.Context, email stri
 }
 
 func (s *UserStore) GetByEmailWithRole(ctx context.Context, email string) (*model.User, error) {
-	u, err := s.queryUser(ctx, `WHERE lower(email) = lower($1) AND `+notGhost, email)
+	u, err := s.queryUser(ctx, `WHERE lower(email) = lower($1) AND `+notBuiltIn, email)
 	if err != nil {
 		return nil, fmt.Errorf("user get by email with role: %w", err)
 	}
@@ -116,7 +124,7 @@ func (s *UserStore) GetByOAuthID(ctx context.Context, provider, oauthID string) 
 
 func (s *UserStore) CountAccounts(ctx context.Context) (int, error) {
 	var count int
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE `+notGhost).Scan(&count)
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE `+notBuiltIn).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("user count accounts: %w", err)
 	}
@@ -134,7 +142,7 @@ func (s *UserStore) GetManyByUsernames(ctx context.Context, usernames []string) 
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 		args[i] = u
 	}
-	q := `SELECT ` + userColumns + ` FROM users WHERE username IN (` + strings.Join(placeholders, ",") + `) AND ` + notGhost
+	q := `SELECT ` + userColumns + ` FROM users WHERE username IN (` + strings.Join(placeholders, ",") + `) AND ` + notBuiltIn
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("user get many by usernames: %w", err)

@@ -99,7 +99,7 @@ func (h *Handler) tagsFrag(r *http.Request, repo *model.Repository, tags []servi
 }
 
 func createRefStatus(err error) int {
-	if errors.Is(err, gitref.ErrInvalidName) {
+	if errors.Is(err, gitref.ErrInvalidName) || errors.Is(err, service.ErrWorkflowFilePush) {
 		return http.StatusUnprocessableEntity
 	}
 	return http.StatusBadRequest
@@ -256,7 +256,7 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		from = repo.DefaultBranch
 	}
 
-	if err := h.Services.Code.CreateTag(r.Context(), owner, repoName, name, from); err != nil {
+	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}

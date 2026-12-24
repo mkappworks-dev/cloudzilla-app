@@ -138,9 +138,11 @@ func resolveRef(repo *gogit.Repository, ref string) (*object.Commit, string, err
 				return commit, ref, nil
 			}
 		}
-		hash := plumbing.NewHash(ref)
-		if commit, err := repo.CommitObject(hash); err == nil {
-			return commit, commit.Hash.String(), nil
+		// NewHash keeps the hex a string starts with and pads the rest with zeros, so an unchecked name could match a commit.
+		if plumbing.IsHash(ref) {
+			if commit, err := repo.CommitObject(plumbing.NewHash(ref)); err == nil {
+				return commit, commit.Hash.String(), nil
+			}
 		}
 		if _, headErr := repo.Head(); headErr != nil {
 			if errors.Is(headErr, plumbing.ErrReferenceNotFound) {

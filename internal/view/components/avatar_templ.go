@@ -599,7 +599,7 @@ func AccountChip(name string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		if name == ghostUsername {
+		if !hasProfile(name) {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<span class=\"inline-flex max-w-full items-center gap-1.5 text-xs text-foreground\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -669,9 +669,11 @@ func AccountChip(name string) templ.Component {
 	})
 }
 
-// ghostUsername is the user deleted accounts' content passes to. It has no profile, and the name is reserved.
-// Where an account already had that name the ghost is ghost<n>, which this misses.
-const ghostUsername = "ghost"
+// Deleted accounts' content passes to ghost, and workflow jobs act as cloudzilla-actions. Neither has a profile, and
+// both names are reserved. Where an account already had one of them the built-in user is <name><n>, which this misses.
+func hasProfile(name string) bool {
+	return name != "ghost" && name != "cloudzilla-actions"
+}
 
 // Repeats happen because every deleted reviewer is the ghost.
 func uniqueNames(names []string) []string {

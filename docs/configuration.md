@@ -102,6 +102,9 @@ always override config file values.
 | `ci.max_artifacts_per_run`             | `10`                                         | `CZ_CI_MAX_ARTIFACTS_PER_RUN`             | Most artifacts one Run attempt may upload                                                                                                                  |
 | `ci.log_retention`                     | `720h` (30 days)                             | `CZ_CI_LOG_RETENTION`                     | How long Job logs are kept; Run rows and statuses are kept for good                                                                                        |
 | `ci.artifact_retention`                | `720h` (30 days)                             | `CZ_CI_ARTIFACT_RETENTION`                | How long artifacts are kept                                                                                                                                |
+| `ci.max_cache_bytes`                   | `1073741824` (1 GiB)                         | `CZ_CI_MAX_CACHE_BYTES`                   | Largest dependency cache a Job may save, compressed, in bytes                                                                                              |
+| `ci.max_cache_bytes_per_repo`          | `5368709120` (5 GiB)                         | `CZ_CI_MAX_CACHE_BYTES_PER_REPO`          | Most bytes of caches one repository keeps; a save past it deletes the least recently used. `0` turns caching off                                           |
+| `ci.cache_retention`                   | `168h` (7 days)                              | `CZ_CI_CACHE_RETENTION`                   | How long a cache nobody saved or restored is kept                                                                                                          |
 | `registry.enabled`                     | `true`                                       | `CZ_REGISTRY_ENABLED`                     | `false` makes `/v2` answer `404`                                                                                                                           |
 | `registry.max_blob_bytes`              | `5368709120` (5 GiB)                         | `CZ_REGISTRY_MAX_BLOB_BYTES`              | Largest blob one upload may be                                                                                                                             |
 | `registry.max_sessions_per_user`       | `10`                                         | `CZ_REGISTRY_MAX_SESSIONS_PER_USER`       | Open blob upload sessions per user                                                                                                                         |
@@ -227,7 +230,8 @@ backup larger:
 so they don't hold long locks.
 
 These are kept on purpose and have no retention setting: `audit_log`, the record of who did what, and `events`, the
-activity feeds. CI logs and artifacts have their own `ci.log_retention` and `ci.artifact_retention`.
+activity feeds. CI logs, artifacts and caches have their own `ci.log_retention`, `ci.artifact_retention` and
+`ci.cache_retention`.
 
 ```yaml
 retention:

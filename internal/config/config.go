@@ -315,12 +315,17 @@ type CIConfig struct {
 	MaxArtifactsPerRun       int           `mapstructure:"max_artifacts_per_run"`
 	LogRetention             time.Duration `mapstructure:"log_retention"`
 	ArtifactRetention        time.Duration `mapstructure:"artifact_retention"`
+	MaxCacheBytes            int64         `mapstructure:"max_cache_bytes"`
+	// 0 turns caching off.
+	MaxCacheBytesPerRepo int64         `mapstructure:"max_cache_bytes_per_repo"`
+	CacheRetention       time.Duration `mapstructure:"cache_retention"`
 }
 
 func DefaultCI() CIConfig {
 	return CIConfig{Enabled: true, MaxJobsPerRun: 50, MaxStepsPerRun: 200, MaxQueuedRunsPerRepo: 20,
 		MaxConcurrentRunsPerRepo: 5, MaxJobMinutes: 360, MaxLogBytes: 20 << 20, MaxArtifactBytes: 100 << 20,
-		MaxArtifactsPerRun: 10, LogRetention: 30 * 24 * time.Hour, ArtifactRetention: 30 * 24 * time.Hour}
+		MaxArtifactsPerRun: 10, LogRetention: 30 * 24 * time.Hour, ArtifactRetention: 30 * 24 * time.Hour,
+		MaxCacheBytes: 1 << 30, MaxCacheBytesPerRepo: 5 << 30, CacheRetention: 7 * 24 * time.Hour}
 }
 
 func (c CIConfig) validate() error {
@@ -340,10 +345,14 @@ func (c CIConfig) validate() error {
 		key string
 		v   int64
 	}{{"ci.max_log_bytes", c.MaxLogBytes}, {"ci.max_artifact_bytes", c.MaxArtifactBytes},
-		{"ci.log_retention", int64(c.LogRetention)}, {"ci.artifact_retention", int64(c.ArtifactRetention)}} {
+		{"ci.log_retention", int64(c.LogRetention)}, {"ci.artifact_retention", int64(c.ArtifactRetention)},
+		{"ci.max_cache_bytes", c.MaxCacheBytes}, {"ci.cache_retention", int64(c.CacheRetention)}} {
 		if l.v < 1 {
 			return fmt.Errorf("%s must be at least 1, got %d", l.key, l.v)
 		}
+	}
+	if c.MaxCacheBytesPerRepo < 0 {
+		return fmt.Errorf("ci.max_cache_bytes_per_repo must be 0 (off) or more, got %d", c.MaxCacheBytesPerRepo)
 	}
 	return nil
 }
@@ -527,6 +536,9 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("ci.max_artifacts_per_run", 10)
 	v.SetDefault("ci.log_retention", 30*24*time.Hour)
 	v.SetDefault("ci.artifact_retention", 30*24*time.Hour)
+	v.SetDefault("ci.max_cache_bytes", int64(1)<<30)
+	v.SetDefault("ci.max_cache_bytes_per_repo", int64(5)<<30)
+	v.SetDefault("ci.cache_retention", 7*24*time.Hour)
 	v.SetDefault("registry.enabled", true)
 	v.SetDefault("registry.max_blob_bytes", int64(5)<<30)
 	v.SetDefault("registry.max_sessions_per_user", 10)

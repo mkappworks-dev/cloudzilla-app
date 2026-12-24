@@ -23,6 +23,8 @@
     <a href="?state=no-secret-key" data-mock-state="no-secret-key" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No secret key</a>
     <a href="?state=new-runner" data-mock-state="new-runner" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">New runner</a>
     <a href="?state=ci-off" data-mock-state="ci-off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">CI off</a>
+    <a href="?state=no-caches" data-mock-state="no-caches" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No caches</a>
+    <a href="?state=caching-off" data-mock-state="caching-off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Caching off</a>
     <span class="ml-auto"><a href="actions_run.html" class="underline hover:text-foreground">run page</a></span>
   </div>
 
@@ -168,6 +170,86 @@
         </div>
       </section>
 
+      <section id="caches" class="scroll-mt-16 lg:scroll-mt-6">
+        <div class="rounded-lg border border-border bg-card text-card-foreground">
+          <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+            <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+              <div class="min-w-0">
+                <h2 class="text-[13px] font-semibold leading-none tracking-tight">Caches</h2>
+                <p class="text-[12px] text-muted-foreground">Files that Jobs saved with <span class="font-mono">cache:</span> to reuse in later Runs. One that no Job has used for 7 days is deleted.</p>
+              </div>
+              <button type="button" data-not-when="no-caches caching-off" data-confirm-open data-title="Delete all caches?" data-msg="The next Jobs start without a cache and save new ones." data-label="Delete all" data-toast="Caches deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0">Delete all</button>
+            </div>
+          </div>
+          <div class="p-5 flex flex-col gap-4">
+            <div data-when="caching-off" hidden role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+              <p class="font-semibold text-warning">Caching is off on this Instance</p>
+              <p class="text-muted-foreground mt-1">Jobs run without a cache, because <code class="font-mono text-foreground">ci.max_cache_bytes_per_repo</code> is 0.</p>
+            </div>
+            <div data-not-when="no-caches caching-off" class="flex flex-col gap-1.5">
+              <p class="text-[13px]"><span class="font-medium">1.5 GiB</span> <span class="text-muted-foreground">of 5 GiB used. At the limit, the least recently used are deleted first.</span></p>
+              <div class="w-full bg-foreground/10 rounded-full h-1.5" role="presentation"><div class="bg-success h-1.5 rounded-full" style="width: 29%"></div></div>
+            </div>
+            <div data-when="no-caches" hidden class="flex flex-col gap-1.5">
+              <p class="text-[13px]"><span class="font-medium">0 B</span> <span class="text-muted-foreground">of 5 GiB used. At the limit, the least recently used are deleted first.</span></p>
+              <div class="w-full bg-foreground/10 rounded-full h-1.5" role="presentation"><div class="bg-success h-1.5 rounded-full" style="width: 0%"></div></div>
+            </div>
+            <p data-not-when="default no-secret-key new-runner ci-off" hidden class="py-4 text-center text-sm text-muted-foreground">No caches yet.</p>
+            <div data-not-when="no-caches caching-off" class="relative overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-muted-foreground border-b border-border">
+                    <th scope="col" class="pb-2 pr-4 font-medium">Key</th>
+                    <th scope="col" class="pb-2 pr-4 font-medium">Saved by</th>
+                    <th scope="col" class="pb-2 pr-4 font-medium text-right">Size</th>
+                    <th scope="col" class="pb-2 pr-4 font-medium whitespace-nowrap">Last used</th>
+                    <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr>
+                    <th scope="row" class="py-3 pr-4 text-left min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all">go-9f2c41d07be85a63c1f04e8829d7ab3350e6f1c4</th>
+                    <td class="py-3 pr-4 text-[13px] text-muted-foreground"><span class="font-mono break-all">main</span></td>
+                    <td class="py-3 pr-4 text-right font-mono text-[12px] whitespace-nowrap">412.6 MiB</td>
+                    <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">2 hours ago</td>
+                    <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete go-9f2c41d07be85a63c1f04e8829d7ab3350e6f1c4?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-3 pr-4 text-left min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all">npm-4d1e80b2c9f73a56e0d8174bb2fa9c6310e57d28</th>
+                    <td class="py-3 pr-4 text-[13px] text-muted-foreground"><span class="font-mono break-all">main</span></td>
+                    <td class="py-3 pr-4 text-right font-mono text-[12px] whitespace-nowrap">188.3 MiB</td>
+                    <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">2 hours ago</td>
+                    <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete npm-4d1e80b2c9f73a56e0d8174bb2fa9c6310e57d28?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-3 pr-4 text-left min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all">go-b07713ce52a9f4d86e10c35f8d2e64a917bc0f35</th>
+                    <td class="py-3 pr-4 text-[13px] text-muted-foreground"><a href="pr.html" class="whitespace-nowrap underline underline-offset-2 hover:text-foreground">Pull request #142</a></td>
+                    <td class="py-3 pr-4 text-right font-mono text-[12px] whitespace-nowrap">415.1 MiB</td>
+                    <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">yesterday</td>
+                    <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete go-b07713ce52a9f4d86e10c35f8d2e64a917bc0f35?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-3 pr-4 text-left min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all">go-9f2c41d07be85a63c1f04e8829d7ab3350e6f1c4</th>
+                    <td class="py-3 pr-4 text-[13px] text-muted-foreground"><span class="font-mono break-all">feat/ci-job-model</span></td>
+                    <td class="py-3 pr-4 text-right font-mono text-[12px] whitespace-nowrap">412.6 MiB</td>
+                    <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">3 days ago</td>
+                    <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete go-9f2c41d07be85a63c1f04e8829d7ab3350e6f1c4?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-3 pr-4 text-left min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all">release-tools-v3</th>
+                    <td class="py-3 pr-4 text-[13px] text-muted-foreground"><span class="break-all">Tag <span class="font-mono">v0.10.0</span></span></td>
+                    <td class="py-3 pr-4 text-right font-mono text-[12px] whitespace-nowrap">96 MiB</td>
+                    <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">6 days ago</td>
+                    <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete release-tools-v3?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-[12px] text-muted-foreground">A branch reads its own caches and the default branch's. A pull request also reads its base branch's, and one from a fork reads and saves none.</p>
+          </div>
+        </div>
+      </section>
+
       <section id="runners" class="scroll-mt-16 lg:scroll-mt-6">
         <div class="rounded-lg border border-border bg-card text-card-foreground">
           <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
@@ -298,6 +380,7 @@
     a.setAttribute('aria-pressed', String(a.dataset.mockState === state));
   });
   document.querySelectorAll('[data-when]').forEach(function (el) { el.hidden = el.dataset.when !== state; });
+  document.querySelectorAll('[data-not-when]').forEach(function (el) { el.hidden = el.dataset.notWhen.split(' ').includes(state); });
 
   if (state === 'ci-off') $('ci-enabled').checked = false;
   $('ci-enabled').addEventListener('change', function () {

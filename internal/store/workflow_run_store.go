@@ -344,21 +344,21 @@ func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 
 const jobColumns = `id, run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on, container, env,
 	artifacts, timeout_minutes, status, message, runner_id, lease_until, heartbeat_at, created_at, queued_at, started_at,
-	finished_at, fail_fast`
+	finished_at, fail_fast, permissions`
 
 func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 	var j model.WorkflowJob
-	var matrix, needs, runsOn, env, artifacts []byte
+	var matrix, needs, runsOn, env, artifacts, permissions []byte
 	err := sc.Scan(&j.ID, &j.RunID, &j.Attempt, &j.JobKey, &j.Name, &j.StatusContext, &matrix, &needs, &j.IfExpr, &runsOn,
 		&j.Container, &env, &artifacts, &j.TimeoutMins, &j.Status, &j.Message, &j.RunnerID, &j.LeaseUntil,
-		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast)
+		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions)
 	if err != nil {
 		return nil, err
 	}
 	for _, f := range []struct {
 		raw []byte
 		to  any
-	}{{matrix, &j.Matrix}, {needs, &j.Needs}, {runsOn, &j.RunsOn}, {env, &j.Env}, {artifacts, &j.Artifacts}} {
+	}{{matrix, &j.Matrix}, {needs, &j.Needs}, {runsOn, &j.RunsOn}, {env, &j.Env}, {artifacts, &j.Artifacts}, {permissions, &j.Permissions}} {
 		if err := json.Unmarshal(f.raw, f.to); err != nil {
 			return nil, fmt.Errorf("decode workflow job json: %w", err)
 		}
@@ -369,7 +369,7 @@ func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	enc := map[string][]byte{}
 	for k, v := range map[string]any{"matrix": nonNilMap(j.Matrix), "needs": nonNilSlice(j.Needs), "runs_on": nonNilSlice(j.RunsOn),
-		"env": nonNilMap(j.Env), "artifacts": nonNilArtifacts(j.Artifacts)} {
+		"env": nonNilMap(j.Env), "artifacts": nonNilArtifacts(j.Artifacts), "permissions": nonNilMap(j.Permissions)} {
 		b, err := json.Marshal(v)
 		if err != nil {
 			return fmt.Errorf("encode workflow job %s: %w", k, err)
@@ -378,11 +378,11 @@ func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	}
 	err := q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_jobs (run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on,
-		     container, env, artifacts, timeout_minutes, status, message, fail_fast)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		     container, env, artifacts, timeout_minutes, status, message, fail_fast, permissions)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 		 RETURNING id, created_at`,
 		j.RunID, j.Attempt, j.JobKey, j.Name, j.StatusContext, enc["matrix"], enc["needs"], j.IfExpr, enc["runs_on"],
-		j.Container, enc["env"], enc["artifacts"], j.TimeoutMins, j.Status, j.Message, j.FailFast,
+		j.Container, enc["env"], enc["artifacts"], j.TimeoutMins, j.Status, j.Message, j.FailFast, enc["permissions"],
 	).Scan(&j.ID, &j.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow job: %w", err)
@@ -567,6 +567,14 @@ func (q workflowQ) SetJobTokenHash(ctx context.Context, jobID int64, hash string
 
 func (q workflowQ) RunningJobByTokenHash(ctx context.Context, hash string) (*model.WorkflowJob, error) {
 	jobs, err := q.queryJobs(ctx, `WHERE token_hash = $1 AND token_hash <> '' AND status = 'running'`, hash)
+	if err != nil || len(jobs) == 0 {
+		return nil, err
+	}
+	return &jobs[0], nil
+}
+
+func (q workflowQ) RunningJobByWorkflowTokenHash(ctx context.Context, hash string) (*model.WorkflowJob, error) {
+	jobs, err := q.queryJobs(ctx, `WHERE workflow_token_hash = $1 AND workflow_token_hash <> '' AND status = 'running'`, hash)
 	if err != nil || len(jobs) == 0 {
 		return nil, err
 	}
