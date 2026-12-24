@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -37,11 +36,11 @@ func TestAccountPullRows(t *testing.T) {
 func TestAccountPullTime_NamesTheMomentTheSortShows(t *testing.T) {
 	now := time.Now()
 	pr := store.PullListItem{CreatedAt: now.Add(-3 * 24 * time.Hour), UpdatedAt: now.Add(-11 * time.Minute)}
-	if got := accountPullTime("", pr); !strings.HasPrefix(got, "opened ") || strings.Contains(got, "minutes") {
-		t.Errorf("newest first shows the opening: %q", got)
+	if verb, at := accountPullTime("", pr); verb != "opened" || !at.Equal(pr.CreatedAt) {
+		t.Errorf("newest first shows the opening: %q %v", verb, at)
 	}
-	if got := accountPullTime("updated", pr); !strings.HasPrefix(got, "updated ") || !strings.Contains(got, "11 minutes") {
-		t.Errorf("sorted by update shows the update: %q", got)
+	if verb, at := accountPullTime("updated", pr); verb != "updated" || !at.Equal(pr.UpdatedAt) {
+		t.Errorf("sorted by update shows the update: %q %v", verb, at)
 	}
 }
 

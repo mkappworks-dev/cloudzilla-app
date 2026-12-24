@@ -15,18 +15,13 @@ import (
 
 templ Home(data view.HomeData) {
 	@layout.Base(data.BasePage, "Overview") {
-		<div class="space-y-8">
-
-			<div class="flex flex-wrap items-end justify-between gap-3">
-				<div>
-					if data.BasePage.CurrentUser != nil {
+		<div class="space-y-6">
+			<div class="flex flex-wrap items-start justify-between gap-3">
+				if data.CurrentUser != nil {
+					<div>
 						<h1 class="text-2xl font-semibold tracking-tight">Overview</h1>
-						<a href={ templ.SafeURL("/" + data.BasePage.CurrentUser.Username) } class="mt-1 inline-block text-[13px] text-muted-foreground hover:text-foreground hover:underline">View your profile</a>
-					} else {
-						<h1 class="text-2xl font-semibold tracking-tight">Repositories</h1>
-					}
-				</div>
-				if data.BasePage.CurrentUser != nil {
+						<a href={ templ.SafeURL("/" + data.CurrentUser.Username) } class="mt-1 inline-block text-[13px] text-muted-foreground hover:text-foreground hover:underline">View your profile</a>
+					</div>
 					<div class="flex items-center gap-1.5">
 						@components.LinkButton("/repos/import", components.ButtonOutline, components.ButtonSizeSM, nil) {
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
@@ -41,9 +36,10 @@ templ Home(data view.HomeData) {
 							New repository
 						}
 					</div>
+				} else {
+					<h1 class="text-2xl font-semibold tracking-tight">Repositories</h1>
 				}
 			</div>
-
 			if len(data.LoadWarnings) > 0 {
 				<section aria-label="Page load warnings" class="space-y-2">
 					for _, msg := range data.LoadWarnings {
@@ -55,300 +51,344 @@ templ Home(data view.HomeData) {
 					}
 				</section>
 			}
-
-			if len(data.Stats) > 0 {
-				<section aria-labelledby="stats-heading">
-					<h2 id="stats-heading" class="sr-only">Workspace statistics</h2>
-					<dl class="grid grid-cols-2 md:grid-cols-4 border border-border bg-card rounded-md">
-						for i, it := range data.Stats {
-							<div class={ "p-5", templ.KV("border-l border-border", i > 0) }>
-								<dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">{ it.Label }</dt>
-								<dd class="text-2xl font-medium tracking-tight">
-									if it.Unavailable {
-										<span class="text-muted-foreground">—</span>
-									} else {
-										{ strconv.Itoa(it.Value) }
-										if it.Subtitle != "" {
-											<span class="text-muted-foreground text-lg font-normal"> { it.Subtitle }</span>
-										}
-									}
-								</dd>
-								if it.Detail != "" {
-									<dd class="text-[12px] text-muted-foreground mt-1">{ it.Detail }</dd>
-								}
-							</div>
-						}
-					</dl>
-				</section>
-			}
-
-			<div class={ "grid gap-8", templ.KV("lg:grid-cols-[1fr_320px]", homeHasSidebar(data)) }>
-
-				<div class="space-y-10 min-w-0">
-
-					<section aria-labelledby="attention-heading">
-						<div class="flex items-center justify-between mb-4">
-							<h2 id="attention-heading" class="text-[13px] font-medium">Needs your attention</h2>
-							if data.AttentionTotal > 0 {
-								<a href="/attention" class="text-[12px] text-muted-foreground hover:text-foreground">
-									{ "View all " + strconv.Itoa(data.AttentionTotal) }<span aria-hidden="true"> →</span>
-								</a>
-							}
-						</div>
-						if len(data.Attention) > 0 {
-							<ul aria-labelledby="attention-heading" class="border border-border rounded-md bg-card overflow-hidden">
-								for _, item := range data.Attention {
-									<li class="border-b border-border last:border-b-0">
-										@components.AttentionRow(item)
-									</li>
-								}
-							</ul>
-						} else {
-							<div class="border border-border rounded-md bg-card px-4 py-8 text-center text-[13px] text-muted-foreground">
-								Nothing needs your attention right now.
-							</div>
-						}
-					</section>
-
-					<section aria-labelledby="repos-heading">
-						<div class="flex items-center justify-between mb-4">
-							<h2 id="repos-heading" class="text-[13px] font-medium">Your repositories</h2>
-							if data.BasePage.CurrentUser != nil {
-								<div class="flex items-center gap-1.5" x-data="{ openMenu: null }">
-									<div class="relative" x-on:click.outside="openMenu === 'filter' && (openMenu = null)">
-										<button
-											type="button"
-											x-on:click="openMenu = (openMenu === 'filter' ? null : 'filter')"
-											:aria-expanded="openMenu === 'filter' ? 'true' : 'false'"
-											aria-haspopup="menu"
-											class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
-										>
-											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-											Filter
-										</button>
-										<div
-											x-show="openMenu === 'filter'"
-											x-cloak
-											x-transition.opacity.duration.100ms
-											role="menu"
-											aria-label="Filter repositories"
-											class="absolute right-0 top-full mt-1.5 z-50 w-44 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"
-										>
-											<div class="px-2 pt-1 pb-0.5 text-[12px] font-mono uppercase tracking-wider text-muted-foreground">Type</div>
-											for _, opt := range repoFilterOptions() {
-												<a
-													href={ templ.SafeURL(homeURL(data.RepoSort, opt.Value, data.HeatmapYear)) }
-													role="menuitem"
-													class={ "flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground", templ.KV("text-foreground font-medium", data.RepoFilter == opt.Value) }
-												>
-													{ opt.Label }
-													if data.RepoFilter == opt.Value {
-														<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-													}
-												</a>
-											}
-										</div>
-									</div>
-									<div class="relative" x-on:click.outside="openMenu === 'sort' && (openMenu = null)">
-										<button
-											type="button"
-											x-on:click="openMenu = (openMenu === 'sort' ? null : 'sort')"
-											:aria-expanded="openMenu === 'sort' ? 'true' : 'false'"
-											aria-haspopup="menu"
-											aria-label={ "Sort by, current: " + repoSortLabel(data.RepoSort) }
-											class="h-7 px-2.5 text-[12px] border border-input bg-card rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
-										>
-											<span aria-hidden="true">{ repoSortLabel(data.RepoSort) }</span>
-											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
-										</button>
-										<div
-											x-show="openMenu === 'sort'"
-											x-cloak
-											x-transition.opacity.duration.100ms
-											role="menu"
-											aria-label="Sort repositories"
-											class="absolute right-0 top-full mt-1.5 z-50 w-48 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"
-										>
-											<div class="px-2 pt-1 pb-0.5 text-[12px] font-mono uppercase tracking-wider text-muted-foreground">Sort by</div>
-											for _, opt := range repoSortOptions() {
-												<a
-													href={ templ.SafeURL(homeURL(opt.Value, data.RepoFilter, data.HeatmapYear)) }
-													role="menuitem"
-													class={ "flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground", templ.KV("text-foreground font-medium", data.RepoSort == opt.Value) }
-												>
-													{ opt.Label }
-													if data.RepoSort == opt.Value {
-														<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-													}
-												</a>
-											}
-										</div>
-									</div>
-								</div>
-							}
-						</div>
-						if len(data.Repos) > 0 {
-							// relative: the sr-only spans are absolute and would otherwise escape the scroll clip and widen the page.
-							<div data-scroll-strip class="relative border border-border rounded-md bg-card overflow-x-auto">
-								<table class="w-full text-left">
-									<caption class="sr-only">
-										if data.TotalRepos > 0 {
-											Your recently updated repositories — { strconv.Itoa(len(data.Repos)) } of { strconv.Itoa(data.TotalRepos) } shown
-										} else {
-											Your recently updated repositories
-										}
-									</caption>
-									<colgroup>
-										<col style="width: 28px"/>
-										<col/>
-										<col class="max-sm:hidden" style="width: 120px"/>
-										<col style="width: 90px"/>
-										<col class="max-sm:hidden" style="width: 120px"/>
-									</colgroup>
-									<thead>
-										<tr class="border-b border-border text-[12px] font-mono uppercase tracking-wider text-muted-foreground">
-											<th scope="col" class="px-4 py-2.5 font-normal"><span class="sr-only">Visibility</span></th>
-											<th scope="col" class="px-4 py-2.5 font-normal">Name</th>
-											<th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal">Language</th>
-											<th scope="col" class="px-4 py-2.5 font-normal text-right" abbr="Pull requests">PRs</th>
-											<th scope="col" class="max-sm:hidden px-4 py-2.5 font-normal text-right">Updated</th>
-										</tr>
-									</thead>
-									<tbody>
-										for _, repo := range data.Repos {
-											<tr class="group border-b border-border last:border-0 hover:bg-accent transition-colors">
-												<td class="px-4 py-3">
-													@repoIcon()
-												</td>
-												<th scope="row" class="px-4 py-3 font-normal min-w-0">
-													<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class="text-[13px] hover:underline focus:outline-offset-4">{ repo.Name }</a>
-													<span class="text-muted-foreground mx-1" aria-hidden="true">/</span>
-													<span class="text-muted-foreground text-[12px]">{ repo.DefaultBranch }</span>
-													if repo.Private {
-														<span class="ml-1.5">
-															@components.VisibilityBadge(true)
-														</span>
-													}
-													if repo.IsArchived {
-														<span class="ml-1.5">
-															@components.Badge(components.BadgeNeutral) {
-																Archived
-															}
-														</span>
-													}
-													if repo.Description != "" {
-														<p class="text-[12px] text-muted-foreground truncate max-sm:whitespace-normal mt-0.5 font-normal">{ repo.Description }</p>
-													}
-													// Below sm the Language and Updated columns are gone (Language clipped to "Pythor"), so they join the name.
-													<span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
-														if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
-															<span class="h-1.5 w-1.5 rounded-full" style={ "background-color: " + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
-															{ *repo.PrimaryLanguage }
-															<span aria-hidden="true">·</span>
-														}
-														<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ "Updated " + timefmt.Relative(repo.UpdatedAt) }</time>
-													</span>
-												</th>
-												<td class="max-sm:hidden px-4 py-3">
-													if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
-														<span class="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-															<span class="h-1.5 w-1.5 rounded-full" style={ "background-color: " + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
-															{ *repo.PrimaryLanguage }
-														</span>
-													}
-												</td>
-												<td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">
-													<span class="sr-only">Open pull requests: </span>
-													{ strconv.Itoa(data.RepoOpenPRs[repo.ID]) }
-												</td>
-												<td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">
-													<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
-												</td>
-											</tr>
-										}
-									</tbody>
-								</table>
-							</div>
-							<div class="mt-3 flex justify-between text-[12px] text-muted-foreground">
-								if data.TotalRepos > 0 {
-									<span>Showing { strconv.Itoa(len(data.Repos)) } of { strconv.Itoa(data.TotalRepos) } owned</span>
-								} else {
-									<span>{ strconv.Itoa(len(data.Repos)) } { components.Pluralize(len(data.Repos), "repository", "repositories") }</span>
-								}
-								<a href="/repos" class="hover:text-foreground">All repositories<span aria-hidden="true"> →</span></a>
-							</div>
-						} else if homeFirstRun(data) {
+			if data.CurrentUser == nil {
+				@homePublicRepos(data)
+			} else {
+				<div class={ "grid gap-6", templ.KV("lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start", homeHasSidebar(data)) }>
+					<div class="flex flex-col gap-6 min-w-0">
+						if homeFirstRun(data) {
 							@homeGetStarted()
 						} else {
-							@components.EmptyState("No repositories yet.")
+							if len(data.Work) > 0 {
+								@homeWork(data.Work)
+							}
+							if len(data.Branches) > 0 {
+								@homeBranches(data.Branches)
+							}
+							if data.Heatmap != nil {
+								@homeCommits(data)
+							}
 						}
-					</section>
-
-					if data.Heatmap != nil {
-						<section aria-labelledby="commits-heading" x-data="{ openMenu: null }">
-							<div class="flex items-center justify-between mb-4">
-								<div class="min-w-0">
-									<h2 id="commits-heading" class="text-[13px] font-medium">Commit activity</h2>
-									<p class="mt-0.5 text-[12px] text-muted-foreground">{ heatmapCountLabel(data.HeatmapTotal, data.HeatmapYear) }</p>
-								</div>
-								@repoFilterMenu("year", strconv.Itoa(data.HeatmapYear), "Select heatmap year", "Year", heatmapYearMenu(data))
-							</div>
-							<div class="border border-border rounded-md bg-card p-5">
-								@components.Heatmap(data.Heatmap, data.HeatmapYear)
-								<div class="mt-3 flex justify-end">
-									@components.HeatmapLegend()
-								</div>
-							</div>
-						</section>
+					</div>
+					if homeHasSidebar(data) {
+						<aside class="grid grid-cols-1 gap-6 min-w-0" aria-label="Sidebar">
+							if len(data.Recent) > 0 {
+								@homeSideBox("repos-heading", "Recent repositories", "/repos", "repositories") {
+									<ul>
+										for _, repo := range data.Recent {
+											@homeRecentRepo(repo)
+										}
+									</ul>
+								}
+							}
+							if len(data.Activity) > 0 {
+								@homeSideBox("activity-heading", "Activity", "/activity", "activity") {
+									<ol>
+										for _, row := range homeActivityRows(data.Activity) {
+											@components.CompactActivityRow(row)
+										}
+									</ol>
+								}
+							}
+						</aside>
 					}
 				</div>
-
-				if homeHasSidebar(data) {
-					<aside class="space-y-8 min-w-0" aria-label="Sidebar">
-
-						if len(data.Activity) > 0 {
-							<section aria-labelledby="activity-heading">
-								<div class="flex items-center justify-between mb-3">
-									<h3 id="activity-heading" class="text-[13px] font-medium">Activity</h3>
-									<a href="/activity" class="text-[12px] text-muted-foreground hover:text-foreground">All<span aria-hidden="true"> →</span><span class="sr-only"> activity</span></a>
-								</div>
-								<ol class="flex flex-col gap-4">
-									for _, row := range groupActivityRows(data.Activity) {
-										@components.ActivityRow(withCompact(row))
-									}
-								</ol>
-							</section>
-						}
-
-						if len(data.Templates) > 0 {
-							<section aria-labelledby="templates-heading">
-								<div class="flex items-center justify-between mb-3">
-									<h3 id="templates-heading" class="text-[13px] font-medium">Start from a template</h3>
-								</div>
-								<ul class="border border-border rounded-md bg-card divide-y divide-border">
-									for _, tmpl := range data.Templates {
-										<li>
-											<a href={ templ.SafeURL("/repos/new?template=" + strconv.FormatInt(tmpl.ID, 10)) } class="flex items-center justify-between px-3 py-2.5 hover:bg-accent group">
-												<div class="min-w-0">
-													<p class="text-[12px] truncate">{ tmpl.Name }</p>
-													if tmpl.Description != "" {
-														<p class="text-[12px] text-muted-foreground truncate mt-0.5">{ tmpl.Description }</p>
-													}
-												</div>
-												<svg class="text-muted-foreground group-hover:text-foreground shrink-0 ml-2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-													<path d="M5 12h14M12 5l7 7-7 7"></path>
-												</svg>
-											</a>
-										</li>
-									}
-								</ul>
-							</section>
-						}
-					</aside>
-				}
-			</div>
+			}
 		</div>
 	}
+}
+
+templ homeWork(tabs []view.HomeWorkTab) {
+	<section
+		aria-labelledby="work-heading"
+		class="rounded-md border border-border bg-card overflow-hidden"
+		data-first-tab={ tabs[0].ID }
+		x-data="{
+			tab: $el.dataset.firstTab,
+			init() { if (document.getElementById('work-tab-' + location.hash.slice(1))) this.tab = location.hash.slice(1) },
+			open(id) { this.tab = id; history.replaceState(history.state, '', '#' + id) },
+			move(by) {
+				const tabs = [...this.$root.querySelectorAll('[role=tab]')];
+				const next = tabs[(tabs.indexOf(document.activeElement) + by + tabs.length) % tabs.length];
+				this.open(next.dataset.tab);
+				next.focus();
+			},
+		}"
+	>
+		<h2 id="work-heading" class="sr-only">Your work</h2>
+		<div role="tablist" aria-labelledby="work-heading" class="grid grid-cols-2 sm:grid-cols-4 border-b border-border" x-on:keydown.right.prevent="move(1)" x-on:keydown.left.prevent="move(-1)">
+			for i, t := range tabs {
+				<button
+					type="button"
+					role="tab"
+					id={ "work-tab-" + t.ID }
+					data-tab={ t.ID }
+					aria-controls={ "work-" + t.ID }
+					aria-selected={ strconv.FormatBool(i == 0) }
+					:aria-selected="tab === $el.dataset.tab ? 'true' : 'false'"
+					:tabindex="tab === $el.dataset.tab ? 0 : -1"
+					x-on:click="open($el.dataset.tab)"
+					class={ "p-4 text-left border-border border-b-2 border-b-transparent hover:bg-accent aria-selected:border-b-foreground aria-selected:bg-accent focus-visible:-outline-offset-2", templ.KV("border-l", i%2 == 1), templ.KV("sm:border-l max-sm:border-t", i == 2), templ.KV("max-sm:border-t", i == 3) }
+				>
+					<span class="block text-[12px] text-muted-foreground">{ t.Label }</span>
+					<span class="mt-1 block text-2xl font-medium tracking-tight">
+						if t.Unavailable {
+							<span class="text-muted-foreground">—</span>
+						} else {
+							{ strconv.Itoa(t.Count) }
+						}
+					</span>
+					<span class="mt-1 block text-[12px] text-muted-foreground">
+						if t.Unavailable {
+							unavailable
+						} else if t.Count == 0 {
+							all clear
+						} else {
+							{ t.Detail }
+						}
+					</span>
+				</button>
+			}
+		</div>
+		for i, t := range tabs {
+			<div
+				role="tabpanel"
+				id={ "work-" + t.ID }
+				data-tab={ t.ID }
+				aria-labelledby={ "work-tab-" + t.ID }
+				x-show="tab === $el.dataset.tab"
+				if i > 0 {
+					x-cloak
+				}
+			>
+				if t.Unavailable {
+					<p class="px-4 py-6 text-center text-[13px] text-muted-foreground">This list couldn't be loaded. Refresh to try again.</p>
+				} else if len(t.Rows) == 0 {
+					<p class="px-4 py-6 text-center text-[13px] text-muted-foreground">{ t.Empty }</p>
+				} else {
+					<ul>
+						for _, row := range t.Rows {
+							@homeWorkRow(row)
+						}
+					</ul>
+					<div class="flex justify-between gap-3 px-4 py-2.5 text-[12px] text-muted-foreground">
+						<span>{ fmt.Sprintf("Showing %d of %d", len(t.Rows), t.Count) }</span>
+						<a href={ templ.SafeURL(t.AllURL) } class="hover:text-foreground">{ t.AllLabel }<span aria-hidden="true">{ " →" }</span></a>
+					</div>
+				}
+			</div>
+		}
+	</section>
+}
+
+templ homeWorkRow(row view.HomeWorkRow) {
+	<li class="border-b border-border">
+		<a href={ templ.SafeURL(row.URL) } class="flex items-start gap-3 px-4 py-3 hover:bg-accent focus-visible:-outline-offset-2">
+			if row.Draft {
+				@components.PRStateIcon("draft")
+			} else {
+				@components.OpenItemIcon(row.IsPull)
+			}
+			<span class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1.5">
+				<span class="block min-w-0 max-sm:w-full flex-1">
+					<span class="block text-[13px] truncate">{ row.Title }</span>
+					<span class="mt-0.5 block text-[12px] text-muted-foreground">
+						<span class="font-mono">{ row.Repo + " #" + strconv.Itoa(row.Number) }</span>
+						<span aria-hidden="true"> · </span>
+						{ row.Verb + " " }<time datetime={ timefmt.ISO(row.At) }>{ timefmt.Relative(row.At) }</time>
+					</span>
+				</span>
+				if row.Badge != "" {
+					<span class="inline-flex shrink-0 max-sm:self-start">
+						@components.Badge(row.BadgeVariant) {
+							{ row.Badge }
+						}
+					</span>
+				}
+			</span>
+		</a>
+	</li>
+}
+
+templ homeBranches(branches []view.HomeBranch) {
+	<section aria-labelledby="branches-heading" class="rounded-md border border-border bg-card overflow-hidden">
+		<div class="border-b border-border px-4 py-2.5">
+			<h2 id="branches-heading" class="text-[13px] leading-[18px] font-medium">Branches without a pull request</h2>
+		</div>
+		<ul>
+			for _, b := range branches {
+				<li class="flex items-start gap-3 border-b border-border last:border-b-0 px-4 py-3">
+					<svg class="mt-0.5 shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 01-9 9"></path></svg>
+					<div class="min-w-0 flex-1 flex max-sm:flex-col sm:items-center gap-x-3 gap-y-2">
+						<div class="min-w-0 max-sm:w-full flex-1">
+							<p class="truncate"><a href={ templ.SafeURL("/" + b.Repo + "/tree/" + escapeBranchPath(b.Branch)) } class="font-mono text-[13px] hover:underline">{ b.Branch }</a></p>
+							<p class="mt-0.5 text-[12px] text-muted-foreground">
+								<span class="font-mono">{ b.Repo }</span>
+								<span aria-hidden="true"> · </span>
+								{ components.Count(b.Ahead, "commit", "commits") + " ahead of " + b.Base }
+								<span aria-hidden="true"> · </span>
+								pushed <time datetime={ timefmt.ISO(b.PushedAt) }>{ timefmt.Relative(b.PushedAt) }</time>
+							</p>
+						</div>
+						@components.LinkButton(homeNewPullURL(b), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+							"aria-label": "Create pull request from " + b.Branch,
+							"class":      "h-7 px-2.5 text-[12px] shrink-0 max-sm:self-start",
+						}) {
+							Create pull request
+						}
+					</div>
+				</li>
+			}
+		</ul>
+	</section>
+}
+
+func homeNewPullURL(b view.HomeBranch) string {
+	return "/" + b.Repo + "/pulls/new?" + url.Values{"base": {b.Base}, "head": {b.Branch}}.Encode()
+}
+
+templ homeCommits(data view.HomeData) {
+	<section aria-labelledby="commits-heading" class="rounded-md border border-border bg-card" x-data="{ openMenu: null }">
+		<div class="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+			<div class="min-w-0">
+				<h2 id="commits-heading" class="text-[13px] font-medium">Commit activity</h2>
+				<p class="mt-0.5 text-[12px] text-muted-foreground">{ heatmapCountLabel(data.HeatmapTotal, data.HeatmapYear) + homeLastWeek(data) }</p>
+			</div>
+			@repoMenu("h-7 px-2.5 text-[12px]", "year", strconv.Itoa(data.HeatmapYear), "Select heatmap year", "Year", heatmapYearMenu(data))
+		</div>
+		<div class="p-4">
+			@components.Heatmap(data.Heatmap, data.HeatmapYear)
+			<div class="mt-3 flex justify-end">
+				@components.HeatmapLegend()
+			</div>
+		</div>
+	</section>
+}
+
+func homeLastWeek(data view.HomeData) string {
+	if data.CommitsLast7 == 0 {
+		return ""
+	}
+	s := " · " + components.Thousands(data.CommitsLast7) + " in the last 7 days"
+	if data.CommitRepos7 > 0 {
+		s += ", across " + components.Count(data.CommitRepos7, "repository", "repositories")
+	}
+	return s
+}
+
+templ homeSideBox(id, title, allURL, allNoun string) {
+	<section aria-labelledby={ id } class="rounded-md border border-border bg-card overflow-hidden">
+		<div class="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+			<h2 id={ id } class="text-[12px] leading-6 font-medium">{ title }</h2>
+			<a href={ templ.SafeURL(allURL) } class="text-[12px] text-muted-foreground hover:text-foreground">All<span aria-hidden="true">{ " →" }</span><span class="sr-only">{ " " + allNoun }</span></a>
+		</div>
+		{ children... }
+	</section>
+}
+
+templ homeRecentRepo(repo model.Repository) {
+	<li class="border-b border-border last:border-b-0">
+		<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent focus-visible:-outline-offset-2">
+			if lang := repoLanguage(repo); lang != "" {
+				<span class="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20" style={ "background-color: " + components.LangColor(lang) } title={ lang }></span>
+			} else {
+				<span class="w-1.5 shrink-0"></span>
+			}
+			<span class="min-w-0 truncate"><span class="text-muted-foreground">{ repo.OwnerName }/</span>{ repo.Name }</span>
+			if repo.Private {
+				<svg class="shrink-0 text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+			}
+			<span class="ml-auto shrink-0 text-[12px] text-muted-foreground" title={ "Updated " + timefmt.Relative(repo.UpdatedAt) }>{ timefmt.Short(repo.UpdatedAt) }</span>
+		</a>
+	</li>
+}
+
+templ homePublicRepos(data view.HomeData) {
+	if len(data.PublicRepos) == 0 {
+		@components.EmptyState("No repositories yet.")
+	} else {
+		<section aria-labelledby="public-heading" class="rounded-md border border-border bg-card">
+			<div class="border-b border-border px-4 py-2.5">
+				<h2 id="public-heading" class="text-[13px] font-medium">Public repositories</h2>
+			</div>
+			// relative: the sr-only spans are absolute and would otherwise escape the scroll clip and widen the page.
+			<div data-scroll-strip class="relative overflow-x-auto">
+				<table class="w-full text-left">
+					<caption class="sr-only">{ fmt.Sprintf("Public repositories — %d of %d shown", len(data.PublicRepos), data.TotalPublic) }</caption>
+					<colgroup>
+						<col/>
+						<col class="max-sm:hidden" style="width: 120px"/>
+						<col style="width: 70px"/>
+						<col class="max-sm:hidden" style="width: 130px"/>
+					</colgroup>
+					<thead>
+						<tr class="border-b border-border text-[12px] text-muted-foreground">
+							<th scope="col" class="px-4 py-2 font-normal">Name</th>
+							<th scope="col" class="max-sm:hidden px-4 py-2 font-normal">Language</th>
+							<th scope="col" class="px-4 py-2 font-normal text-right" abbr="Pull requests">PRs</th>
+							<th scope="col" class="max-sm:hidden px-4 py-2 font-normal text-right">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, repo := range data.PublicRepos {
+							@homePublicRepoRow(repo, data.OpenPRs[repo.ID])
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="flex justify-between gap-3 border-t border-border px-4 py-2.5 text-[12px] text-muted-foreground">
+				<span>{ fmt.Sprintf("Showing %d of %d", len(data.PublicRepos), data.TotalPublic) }</span>
+				<a href="/explore" class="hover:text-foreground">Explore repositories<span aria-hidden="true">{ " →" }</span></a>
+			</div>
+		</section>
+	}
+}
+
+templ homePublicRepoRow(repo model.Repository, openPRs int) {
+	{{ lang := repoLanguage(repo) }}
+	<tr class="border-b border-border last:border-0 hover:bg-accent transition-colors">
+		<th scope="row" class="px-4 py-3 font-normal min-w-0">
+			<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class="text-[13px] hover:underline"><span class="text-muted-foreground">{ repo.OwnerName }/</span>{ repo.Name }</a>
+			if repo.IsArchived {
+				<span class="ml-1.5">
+					@components.Badge(components.BadgeNeutral) {
+						Archived
+					}
+				</span>
+			}
+			if repo.Description != "" {
+				<p class="mt-0.5 text-[12px] text-muted-foreground">{ repo.Description }</p>
+			}
+			// Below sm the Language and Updated columns are gone, so they join the name.
+			<span class="sm:hidden mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+				if lang != "" {
+					@components.LanguageDot(lang)
+					<span aria-hidden="true">·</span>
+				}
+				<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
+			</span>
+		</th>
+		<td class="max-sm:hidden px-4 py-3 text-[12px] text-muted-foreground">
+			if lang != "" {
+				@components.LanguageDot(lang)
+			}
+		</td>
+		<td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono">{ strconv.Itoa(openPRs) }</td>
+		<td class="max-sm:hidden px-4 py-3 text-right text-[12px] text-muted-foreground whitespace-nowrap">
+			<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
+		</td>
+	</tr>
+}
+
+const homeActivityLimit = 7
+
+func homeActivityRows(events []model.Event) []components.ActivityRowData {
+	rows := groupActivityRows(events)
+	return rows[:min(len(rows), homeActivityLimit)]
+}
+
+func homeHasSidebar(data view.HomeData) bool {
+	return len(data.Recent) > 0 || len(data.Activity) > 0
 }
 
 templ repoIcon() {
@@ -356,40 +396,6 @@ templ repoIcon() {
 		<path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path>
 		<path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path>
 	</svg>
-}
-
-
-func withCompact(r components.ActivityRowData) components.ActivityRowData {
-	r.Compact = true
-	return r
-}
-
-func homeHasSidebar(data view.HomeData) bool {
-	return len(data.Activity) > 0 || len(data.Templates) > 0
-}
-
-// Lossy: event types without a clear TimelineEntryKind fall through to TimelineEntryComment.
-func eventTimelineKind(eventType string) components.TimelineEntryKind {
-	switch eventType {
-	case model.EventIssueClosed, model.EventPRClosed:
-		return components.TimelineEntryClosed
-	case model.EventPRMerged:
-		return components.TimelineEntryMerged
-	case model.EventIssueOpened, model.EventPROpened:
-		return components.TimelineEntryOpened
-	default:
-		return components.TimelineEntryComment
-	}
-}
-
-func eventTimelineDetail(ev model.Event) string {
-	if ev.RepoName == "" {
-		return ""
-	}
-	if ev.OwnerName == "" {
-		return ev.RepoName
-	}
-	return fmt.Sprintf("%s/%s", ev.OwnerName, ev.RepoName)
 }
 
 type repoDropdownOption struct {
@@ -405,20 +411,8 @@ func heatmapCountLabel(total, year int) string {
 	case total == 1:
 		return "1 commit in " + y
 	default:
-		return commaInt(total) + " commits in " + y
+		return components.Thousands(total) + " commits in " + y
 	}
-}
-
-func commaInt(n int) string {
-	s := strconv.Itoa(n)
-	out := ""
-	for i, c := range s {
-		if i > 0 && (len(s)-i)%3 == 0 {
-			out += ","
-		}
-		out += string(c)
-	}
-	return out
 }
 
 func heatmapYearMenu(data view.HomeData) []repoMenuItem {
@@ -426,63 +420,28 @@ func heatmapYearMenu(data view.HomeData) []repoMenuItem {
 	for _, y := range data.HeatmapYears {
 		items = append(items, repoMenuItem{
 			Label:  strconv.Itoa(y),
-			URL:    homeURL(data.RepoSort, data.RepoFilter, y),
+			URL:    homeURL(y),
 			Active: y == data.HeatmapYear,
 		})
 	}
 	return items
 }
 
-func repoSortOptions() []repoDropdownOption {
-	return []repoDropdownOption{
-		{"updated", "Last updated"},
-		{"created", "Recently created"},
-		{"name", "Name"},
-	}
-}
-
-func repoFilterOptions() []repoDropdownOption {
-	return []repoDropdownOption{
-		{"all", "All"},
-		{"sources", "Sources"},
-		{"forks", "Forks"},
-		{"templates", "Templates"},
-	}
-}
-
-func repoSortLabel(sort string) string {
-	switch sort {
-	case "name":
-		return "Name"
-	case "created":
-		return "Recently created"
-	default:
-		return "Last updated"
-	}
-}
-
-// Carries every param together, so changing one control never resets the others.
-func homeURL(sort, filter string, year int) string {
-	q := url.Values{}
-	if sort != "" && sort != "updated" {
-		q.Set("repo_sort", sort)
-	}
-	if filter != "" && filter != "all" {
-		q.Set("repo_filter", filter)
-	}
-	if year != 0 && year != time.Now().UTC().Year() {
-		q.Set("year", strconv.Itoa(year))
-	}
-	if len(q) == 0 {
+func homeURL(year int) string {
+	if year == time.Now().UTC().Year() {
 		return "/"
 	}
-	return "/?" + q.Encode()
+	return "/?year=" + strconv.Itoa(year)
 }
 
-
-// A load failure or a filter that matches nothing isn't a new account, so those keep the plain empty state.
+// A load failure or work in someone else's repository isn't a new account.
 func homeFirstRun(data view.HomeData) bool {
-	return data.CurrentUser != nil && len(data.LoadWarnings) == 0 && (data.RepoFilter == "" || data.RepoFilter == "all")
+	for _, t := range data.Work {
+		if t.Count > 0 {
+			return false
+		}
+	}
+	return data.CurrentUser != nil && len(data.LoadWarnings) == 0 && len(data.Recent) == 0
 }
 
 type getStartedStep struct {

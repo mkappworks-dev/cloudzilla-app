@@ -3,6 +3,7 @@ package pages
 import (
 	"encoding/json"
 	"slices"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -15,6 +16,7 @@ func groupActivityRows(events []model.Event) []components.ActivityRowData {
 	var prevKey string
 	for i, e := range events {
 		row := eventToActivityRow(e)
+		row.At = e.CreatedAt
 		row.WhenISO = timefmt.ISO(e.CreatedAt)
 		if i > 0 && foldsStar(events[i-1], e) && len(rows) > 0 {
 			last := &rows[len(rows)-1]
@@ -64,4 +66,19 @@ func activityGroupKey(e model.Event) string {
 		id = p.Branch
 	}
 	return e.EventType + "\x00" + e.ActorName + "\x00" + e.OwnerName + "/" + e.RepoName + "\x00" + id
+}
+
+// activityDay uses the windows of timefmt.Relative, so a heading never contradicts the time on its rows. Calendar days
+// would need the viewer's time zone, which the server doesn't know.
+func activityDay(at, now time.Time) string {
+	switch d := now.Sub(at); {
+	case d < 24*time.Hour:
+		return "Today"
+	case d < 48*time.Hour:
+		return "Yesterday"
+	case d < 7*24*time.Hour:
+		return "Earlier this week"
+	default:
+		return "Older"
+	}
 }

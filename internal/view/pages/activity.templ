@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -54,9 +55,7 @@ func eventToActivityRow(e model.Event) components.ActivityRowData {
 			ref = "#" + ns
 			refURL = "/" + repoPath + "/pulls/" + ns
 		}
-		if e.EventType == model.EventPROpened {
-			title = strVal("title")
-		}
+		title = strVal("title")
 	case model.EventIssueOpened, model.EventIssueClosed:
 		n := intVal("number")
 		if n > 0 {
@@ -64,9 +63,7 @@ func eventToActivityRow(e model.Event) components.ActivityRowData {
 			ref = "#" + ns
 			refURL = "/" + repoPath + "/issues/" + ns
 		}
-		if e.EventType == model.EventIssueOpened {
-			title = strVal("title")
-		}
+		title = strVal("title")
 	case model.EventReleasePublished:
 		ref = strVal("tag")
 		title = strVal("name")
@@ -152,8 +149,13 @@ templ Activity(data view.ActivityData) {
 		} else {
 			<section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="feed-heading">
 				<h2 id="feed-heading" class="sr-only">Activity feed</h2>
-				<ol class="divide-y divide-border">
+				<ol>
+					{{ day := "" }}
 					for _, row := range groupActivityRows(data.Events) {
+						if d := activityDay(row.At, time.Now()); d != day {
+							{{ day = d }}
+							<li class="border-b border-border bg-muted/40 px-4 py-2 text-[12px] font-medium">{ d }</li>
+						}
 						@components.ActivityRow(row)
 					}
 				</ol>

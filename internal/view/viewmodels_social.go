@@ -123,6 +123,7 @@ type GistListItem struct {
 	model.GistListRow
 	LanguageLabel string
 	FirstFile     string
+	Preview       string
 }
 
 type GistsData struct {

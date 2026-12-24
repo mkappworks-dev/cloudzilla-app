@@ -647,7 +647,7 @@ func (h *Handler) finishMerge(ctx context.Context, repo *model.Repository, actor
 	bg := context.WithoutCancel(ctx)
 	go h.Services.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
 	repoID := repo.ID
-	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number})
+	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number, "title": merged.Title})
 	h.Services.IssueCloser.CloseForPull(bg, actor, repo, merged, l.refs)
 	return merged, nil
 }

@@ -1,7 +1,6 @@
 package pages
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -22,23 +21,23 @@ templ AccountIssues(data view.AccountIssuesData) {
 			if len(data.Issues) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="myissue-list">
 					<h2 id="myissue-list" class="sr-only">Your issues</h2>
+					@components.AccountIssueHead()
 					<ol data-shortcut-list class="divide-y divide-border">
 						for _, is := range data.Issues {
-							@components.IssueListRow(components.IssueListRowData{
-								Href:     fmt.Sprintf("/%s/issues/%d", is.RepoFullName, is.Number),
-								Repo:     is.RepoFullName,
-								Number:   is.Number,
-								Title:    is.Title,
-								Author:   is.AuthorName,
-								State:    is.State,
-								CloseReason: is.CloseReason,
-								HideState: is.State == data.StateFilter,
-								Private:  is.Visibility == "private",
-								At:       is.UpdatedAt,
-								AtVerb:   "updated",
-								Labels:   issueLabelChips(data.IssueLabels[is.ID]),
-								Priority: issuePriority(is.Priority),
-								Comments: data.IssueComments[is.ID],
+							@components.AccountIssueRow(components.AccountIssueRowData{
+								Repo:         is.RepoFullName,
+								Number:       is.Number,
+								Title:        is.Title,
+								Author:       is.AuthorName,
+								State:        is.State,
+								CloseReason:  is.CloseReason,
+								Private:      is.Visibility == "private",
+								Labels:       issueLabelChips(data.IssueLabels[is.ID]),
+								Priority:     issuePriority(is.Priority),
+								Milestone:    is.Milestone,
+								MilestoneDue: is.MilestoneDue,
+								Comments:     data.IssueComments[is.ID],
+								UpdatedAt:    is.UpdatedAt,
 							})
 						}
 					</ol>

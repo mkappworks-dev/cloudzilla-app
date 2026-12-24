@@ -243,3 +243,22 @@ func (s *seeder) seedFork() error {
 	}
 	return nil
 }
+
+// Offers the superadmin two repositories, which wait for an answer.
+func (s *seeder) seedTransfers() error {
+	admin, offered := s.people[0], 0
+	for _, r := range s.repos {
+		owner := r.owners[0]
+		if offered == 2 {
+			break
+		}
+		if r.Private || owner.ID == admin.ID || owner.Username != r.OwnerName {
+			continue
+		}
+		if _, err := s.svcs.Repo.TransferRepo(s.ctx, r.Repository, owner.ID, admin.Username); err != nil {
+			return fmt.Errorf("offer %s/%s: %w", r.OwnerName, r.Name, err)
+		}
+		offered++
+	}
+	return nil
+}

@@ -11,13 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-func incomingTransfersLabel(n int) string {
-	if n == 1 {
-		return "1 repository is waiting for you to accept it"
-	}
-	return strconv.Itoa(n) + " repositories are waiting for you to accept them"
-}
-
 func transferExpiry(t time.Time) string {
 	return "Expires " + timefmt.DateTime(t)
 }

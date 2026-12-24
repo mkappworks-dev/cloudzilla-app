@@ -125,3 +125,36 @@ func TestDayRange(t *testing.T) {
 		}
 	}
 }
+
+func TestElapsed_NeverRoundsUp(t *testing.T) {
+	now := time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		age  time.Duration
+		want string
+	}{
+		{10 * time.Second, "1 minute"},
+		{59*time.Minute + 59*time.Second, "59 minutes"},
+		{47 * time.Hour, "1 day"},
+		{71 * time.Hour, "2 days"},
+		{72 * time.Hour, "3 days"},
+	} {
+		if got := elapsedAt(now.Add(-c.age), now); got != c.want {
+			t.Errorf("elapsedAt(-%s) = %q, want %q", c.age, got, c.want)
+		}
+	}
+}
+
+func TestDue_CountsCalendarDays(t *testing.T) {
+	now := time.Date(2026, 11, 12, 23, 0, 0, 0, time.UTC) // a Thursday
+	for _, c := range []struct {
+		days int
+		want string
+	}{
+		{-1, "overdue"}, {0, "due today"}, {1, "due tomorrow"}, {2, "due Saturday"}, {6, "due Wednesday"}, {7, "due Nov 19"}, {60, "due Jan 11, 2027"},
+	} {
+		due := time.Date(2026, 11, 12+c.days, 0, 0, 0, 0, time.UTC)
+		if got := dueAt(due, now); got != c.want {
+			t.Errorf("dueAt(%+d days) = %q, want %q", c.days, got, c.want)
+		}
+	}
+}

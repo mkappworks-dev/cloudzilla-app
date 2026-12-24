@@ -1,0 +1,334 @@
+package components
+
+import (
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+const rowTitleLink = "text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+
+const (
+	repoColumns  = "lg:grid lg:grid-cols-[minmax(0,1fr)_110px_80px_70px_110px] lg:items-center lg:gap-x-4"
+	starColumns  = "lg:grid lg:grid-cols-[minmax(0,1fr)_110px_70px_110px_32px] lg:items-center lg:gap-x-4"
+	pullColumns  = "lg:grid lg:grid-cols-[minmax(0,1fr)_150px_70px_90px_50px_100px] lg:items-center lg:gap-x-4"
+	issueColumns = "lg:grid lg:grid-cols-[minmax(0,1fr)_70px_170px_50px_100px] lg:items-center lg:gap-x-4"
+)
+
+const columnHeadClass = "max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground"
+
+templ RepoTableHead() {
+	<div class={ columnHeadClass, repoColumns } aria-hidden="true">
+		<span>Name</span>
+		<span>Language</span>
+		<span class="text-right">Open PRs</span>
+		<span class="text-right">Stars</span>
+		<span class="text-right">Updated</span>
+	</div>
+}
+
+templ StarTableHead() {
+	<div class={ columnHeadClass, starColumns } aria-hidden="true">
+		<span>Name</span>
+		<span>Language</span>
+		<span class="text-right">Stars</span>
+		<span class="text-right">Updated</span>
+		<span></span>
+	</div>
+}
+
+templ RepoTableRow(repo model.Repository, topics []string, openPRs, stars int, attrs templ.Attributes) {
+	<li { withClass(attrs, "group relative px-4 py-3 hover:bg-accent", repoColumns)... }>
+		@repoTableName(repo, topics)
+		<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground lg:contents">
+			@repoTableLanguage(repo)
+			<span class="lg:text-right lg:font-mono">{ strconv.Itoa(openPRs) }<span class="lg:sr-only">{ " open " + Pluralize(openPRs, "PR", "PRs") }</span></span>
+			@repoTableStars(stars)
+			<time class="lg:text-right" datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
+		</div>
+	</li>
+}
+
+templ StarTableRow(repo model.Repository, stars int, action templ.Component) {
+	<li class={ "group relative px-4 py-3 max-lg:pr-14 hover:bg-accent", starColumns }>
+		@repoTableName(repo, nil)
+		<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground lg:contents">
+			@repoTableLanguage(repo)
+			@repoTableStars(stars)
+			<time class="lg:text-right" datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
+		</div>
+		@action
+	</li>
+}
+
+templ repoTableName(repo model.Repository, topics []string) {
+	<div class="min-w-0">
+		<div class="flex flex-wrap items-center gap-2">
+			<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class={ rowTitleLink }><span class="font-normal text-muted-foreground">{ repo.OwnerName }/</span>{ repo.Name }</a>
+			if repo.Private {
+				@VisibilityBadge(true)
+			}
+			if repo.IsFork {
+				@Badge(BadgeOutline) {
+					Fork
+				}
+			}
+			if repo.IsTemplate {
+				@Badge(BadgeOutline) {
+					Template
+				}
+			}
+			if repo.IsArchived {
+				@Badge(BadgeNeutral) {
+					Archived
+				}
+			}
+		</div>
+		<div class="mt-0.5 flex min-w-0 items-center gap-2 text-[12.5px] text-muted-foreground">
+			if repo.Description != "" {
+				<span class="truncate">{ repo.Description }</span>
+			} else {
+				<span class="italic">No description</span>
+			}
+			for _, t := range topics {
+				<span class="max-lg:hidden shrink-0 rounded-sm bg-foreground/8 px-1.5 text-[12px] leading-[18px]">{ t }</span>
+			}
+		</div>
+	</div>
+}
+
+templ repoTableLanguage(repo model.Repository) {
+	<span class="empty:max-lg:hidden">
+		if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
+			@LanguageDot(*repo.PrimaryLanguage)
+		}
+	</span>
+}
+
+templ LanguageDot(name string) {
+	<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20" style={ "background-color: " + LangColor(name) } aria-hidden="true"></span>{ name }</span>
+}
+
+templ repoTableStars(stars int) {
+	<span class="inline-flex items-center gap-1 lg:justify-end lg:font-mono">
+		<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+		{ strconv.Itoa(stars) }
+		<span class="sr-only">{ Pluralize(stars, "star", "stars") }</span>
+	</span>
+}
+
+type PullRowStatus struct {
+	Label   string
+	Variant BadgeVariant
+}
+
+// PullRowStatusOf names the first thing that stops the merge. It never says a pull request can merge: that depends on each
+// repository's branch rules, which a list across repositories doesn't load.
+func PullRowStatusOf(d PRListRowData) PullRowStatus {
+	switch {
+	case d.State == "draft":
+		return PullRowStatus{"Draft", BadgeNeutral}
+	case d.State == "merged":
+		return PullRowStatus{"Merged", BadgeDone}
+	case d.State == "closed":
+		return PullRowStatus{"Closed", BadgeDestructive}
+	case d.Conflicts:
+		return PullRowStatus{"Conflicts", BadgeDestructive}
+	case d.ReviewState == "changes_requested":
+		return PullRowStatus{"Changes requested", BadgeDestructive}
+	case d.CITotal > 0 && (d.CIStatus == "failure" || d.CIStatus == "error"):
+		return PullRowStatus{"Checks failed", BadgeDestructive}
+	case d.ReviewState == "approved" && d.CITotal > 0 && d.CIStatus != "success":
+		return PullRowStatus{"Checks running", BadgeNeutral}
+	case d.ReviewState == "approved":
+		return PullRowStatus{"Approved", BadgeSuccess}
+	default:
+		return PullRowStatus{"Awaiting review", BadgeNeutral}
+	}
+}
+
+templ AccountPullHead(when string) {
+	<div class={ columnHeadClass, pullColumns } aria-hidden="true">
+		<span>Pull request</span>
+		<span>Status</span>
+		<span>Checks</span>
+		<span>Reviewers</span>
+		@commentIcon("ml-auto")
+		<span class="text-right">{ when }</span>
+	</div>
+}
+
+templ AccountPullRow(d PRListRowData) {
+	{{ href := templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d", d.OwnerName, d.RepoName, d.Number)) }}
+	{{ status := PullRowStatusOf(d) }}
+	<li class={ "group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent", pullColumns }>
+		<div class="flex min-w-0 items-start gap-3">
+			@PRStateIcon(d.State)
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ href } class={ rowTitleLink }>{ d.Title }</a>
+					@stackChip(d.Stack, href)
+					for _, l := range d.LabelChips {
+						@LabelChip(l.Name, l.Color)
+					}
+				</div>
+				<div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+					<span class="font-mono">{ fmt.Sprintf("%s/%s #%d", d.OwnerName, d.RepoName, d.Number) }</span>
+					<span class="opacity-50" aria-hidden="true">·</span>
+					<span>{ d.Author }</span>
+					if d.HeadBranch != "" && d.BaseBranch != "" {
+						<span class="opacity-50" aria-hidden="true">·</span>
+						<a href={ href } tabindex="-1" class="relative z-10 inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title={ d.HeadBranch + " into " + d.BaseBranch }>
+							<span class="truncate">{ d.HeadBranch }</span>
+							<svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+							<span class="truncate">{ d.BaseBranch }</span>
+						</a>
+					}
+					if d.Unresolved > 0 {
+						<span class="opacity-50" aria-hidden="true">·</span>
+						<span data-row-marker="unresolved">{ strconv.Itoa(d.Unresolved) } unresolved</span>
+					}
+				</div>
+			</div>
+		</div>
+		<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+			<span>
+				@Badge(status.Variant) {
+					{ status.Label }
+				}
+			</span>
+			<span class="empty:max-lg:hidden">
+				if d.CITotal > 0 {
+					@pullChecksCount(d.CIStatus, d.CIPassing, d.CITotal)
+				}
+			</span>
+			<span class="empty:max-lg:hidden min-w-0">
+				if len(d.Reviewers) > 0 {
+					@AvatarStack(d.Reviewers, "Reviewer", "Reviewers", false)
+				}
+			</span>
+			@rowComments(d.CommentCount)
+			<span class="text-[12px] text-muted-foreground lg:text-right"><span class="lg:sr-only">{ d.AtVerb + " " }</span><time datetime={ timefmt.ISO(d.At) }>{ timefmt.Relative(d.At) }</time></span>
+		</div>
+	</li>
+}
+
+templ pullChecksCount(state string, passing, total int) {
+	<span class={ "inline-flex items-center gap-1 align-middle font-mono text-[12px]", templ.KV("text-success", state == "success"), templ.KV("text-destructive", state == "failure" || state == "error"), templ.KV("text-warning", state != "success" && state != "failure" && state != "error") } title={ prCITitle(passing, total) } data-row-marker="checks">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+			switch state {
+				case "success":
+					<path d="M20 6L9 17l-5-5"></path>
+				case "failure", "error":
+					<path d="M18 6L6 18M6 6l12 12"></path>
+				default:
+					<circle cx="12" cy="12" r="10"></circle>
+					<path d="M12 6v6l4 2"></path>
+			}
+		</svg>
+		<span class="sr-only">Checks passed: </span>
+		{ fmt.Sprintf("%d/%d", passing, total) }
+	</span>
+}
+
+templ commentIcon(class string) {
+	<svg class={ class } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+}
+
+templ rowComments(n int) {
+	if n > 0 {
+		<span class="inline-flex items-center gap-1 font-mono text-[12px] text-muted-foreground lg:justify-end">
+			@commentIcon("lg:hidden")
+			{ strconv.Itoa(n) }
+			<span class="sr-only">{ Pluralize(n, "comment", "comments") }</span>
+		</span>
+	} else {
+		<span class="max-lg:hidden text-right text-[12px] text-muted-foreground" aria-hidden="true">–</span>
+	}
+}
+
+type AccountIssueRowData struct {
+	Repo         string
+	Number       int
+	Title        string
+	Author       string
+	State        string
+	CloseReason  string
+	Private      bool
+	Labels       []LabelChipData
+	Priority     string
+	Milestone    string
+	MilestoneDue *time.Time
+	Comments     int
+	UpdatedAt    time.Time
+}
+
+templ AccountIssueHead() {
+	<div class={ columnHeadClass, issueColumns } aria-hidden="true">
+		<span>Issue</span>
+		<span>Priority</span>
+		<span>Milestone</span>
+		@commentIcon("ml-auto")
+		<span class="text-right">Updated</span>
+	</div>
+}
+
+templ AccountIssueRow(d AccountIssueRowData) {
+	<li class={ "group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent", issueColumns }>
+		<div class="flex min-w-0 items-start gap-3">
+			@issueStateIcon(d.State, d.CloseReason)
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ templ.SafeURL(fmt.Sprintf("/%s/issues/%d", d.Repo, d.Number)) } class={ rowTitleLink }>{ d.Title }</a>
+					if d.Private {
+						<span class="text-muted-foreground" title="Private" role="img" aria-label="Private">
+							@lockIcon("11")
+						</span>
+					}
+					for _, l := range d.Labels {
+						@LabelChip(l.Name, l.Color)
+					}
+				</div>
+				<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+					<span class="font-mono">{ fmt.Sprintf("%s #%d", d.Repo, d.Number) }</span>
+					<span class="opacity-50" aria-hidden="true">·</span>
+					<span>opened by { d.Author }</span>
+				</div>
+			</div>
+		</div>
+		<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents">
+			<span class="empty:max-lg:hidden">
+				if d.Priority != "" {
+					@PriorityBadge(d.Priority)
+				}
+			</span>
+			<span class="empty:max-lg:hidden min-w-0 truncate text-[12px] text-muted-foreground">
+				if d.Milestone != "" {
+					<span class="text-foreground">{ d.Milestone }</span>
+					if d.MilestoneDue != nil {
+						<span aria-hidden="true"> · </span>
+						<span class={ templ.KV("text-warning font-medium", timefmt.DueSoon(*d.MilestoneDue)) }>{ timefmt.Due(*d.MilestoneDue) }</span>
+					}
+				}
+			</span>
+			@rowComments(d.Comments)
+			<time class="text-[12px] text-muted-foreground lg:text-right" datetime={ timefmt.ISO(d.UpdatedAt) }>{ timefmt.Relative(d.UpdatedAt) }</time>
+		</div>
+	</li>
+}
+
+templ lockIcon(size string) {
+	<svg class="shrink-0" width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+}
+
+// RepoVisibilityIcon marks a private repository with a lock and a public one with a book.
+templ RepoVisibilityIcon(private bool) {
+	if private {
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Private"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+	} else {
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" role="img" aria-label="Public"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15zM4 19.5A2.5 2.5 0 006.5 22H20v-5"></path></svg>
+	}
+}

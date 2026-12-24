@@ -43,8 +43,9 @@ func TestOrganizations_RendersEntries(t *testing.T) {
 		"Owner",
 		"Member",
 		"New organization",
-		"3 members",
-		"1 member",
+		">3</span> members",
+		">1</span> member<",
+		"No repositories yet.",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("organizations listing missing %q\n--- output ---\n%s", want, out)

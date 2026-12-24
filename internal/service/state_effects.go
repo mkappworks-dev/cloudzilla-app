@@ -39,7 +39,7 @@ func (e *StateEffects) IssueStateChanged(ctx context.Context, repo *model.Reposi
 		}
 		if e.activity != nil && issue.State == model.IssueStateClosed {
 			repoID := repo.ID
-			e.activity.Record(bg, actorID, actorName, &repoID, repo.Name, repo.OwnerName, model.EventIssueClosed, map[string]any{"number": issue.Number})
+			e.activity.Record(bg, actorID, actorName, &repoID, repo.Name, repo.OwnerName, model.EventIssueClosed, map[string]any{"number": issue.Number, "title": issue.Title})
 		}
 	})
 }
@@ -69,7 +69,7 @@ func (e *StateEffects) PullStateChanged(ctx context.Context, repo *model.Reposit
 		}
 		if e.activity != nil && pr.State == model.PRStateClosed {
 			repoID := repo.ID
-			e.activity.Record(bg, actorID, actorName, &repoID, repo.Name, repo.OwnerName, model.EventPRClosed, map[string]any{"number": pr.Number})
+			e.activity.Record(bg, actorID, actorName, &repoID, repo.Name, repo.OwnerName, model.EventPRClosed, map[string]any{"number": pr.Number, "title": pr.Title})
 		}
 	})
 }

@@ -104,6 +104,10 @@ func (s *TeamService) List(ctx context.Context, orgID, viewerID int64) ([]model.
 	return s.teams.ListByOrg(ctx, orgID)
 }
 
+func (s *TeamService) ListForUser(ctx context.Context, userID int64) ([]model.Team, error) {
+	return s.teams.ListByMember(ctx, userID)
+}
+
 func (s *TeamService) Get(ctx context.Context, orgID, viewerID int64, slug string) (*model.Team, error) {
 	if err := s.requireMember(ctx, orgID, viewerID); err != nil {
 		return nil, err

@@ -100,6 +100,24 @@ func (s *CodeService) divergence(ctx context.Context, repo *gogit.Repository, ba
 	return e.ahead, e.behind, e.capped, nil
 }
 
+// CommitsAhead counts the commits branch has that base lacks, up to DivergenceLimit.
+func (s *CodeService) CommitsAhead(ctx context.Context, owner, repoName, base, branch string) (int, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil {
+		return 0, err
+	}
+	baseRef, err := repo.Reference(plumbing.NewBranchReferenceName(base), true)
+	if err != nil {
+		return 0, err
+	}
+	ref, err := repo.Reference(plumbing.NewBranchReferenceName(branch), true)
+	if err != nil {
+		return 0, err
+	}
+	ahead, _, _, err := s.divergence(ctx, repo, baseRef.Hash(), ref.Hash(), DivergenceLimit)
+	return ahead, err
+}
+
 func (s *CodeService) divergeEach(ctx context.Context, repo *gogit.Repository, base plumbing.Hash, hashes []plumbing.Hash, out []DivergenceResult) error {
 	for i, h := range hashes {
 		if err := ctx.Err(); err != nil {

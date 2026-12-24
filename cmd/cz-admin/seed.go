@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -44,6 +45,9 @@ func seedCmd() *cobra.Command {
 			opts.Log = cmd.OutOrStdout()
 			rep, err := seed.Run(ctx, service.New(store.New(database), cfg).WithStorage(backend), cfg.Git.ReposRoot, opts)
 			if err != nil {
+				return err
+			}
+			if err := store.NewSeedStore(database).SpreadTimes(ctx, time.Now()); err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "\n%d users, %d orgs, %d repos (%d commits), %d issues, %d pull requests,\n"+

@@ -169,5 +169,5 @@ func (c *IssueCloser) close(ctx context.Context, actor CloseActor, issueID int64
 	concurrency.Go("webhook.dispatch.issues", func() { c.webhook.Dispatch(repo.ID, "issues", payload) })
 	c.notif.NotifyIssueStateChange(ctx, *repo, *issue, actor.UserID, actor.Username)
 	repoID := repo.ID
-	c.activity.Record(ctx, actor.UserID, actor.Username, &repoID, repo.Name, repo.OwnerName, model.EventIssueClosed, map[string]any{"number": issue.Number})
+	c.activity.Record(ctx, actor.UserID, actor.Username, &repoID, repo.Name, repo.OwnerName, model.EventIssueClosed, map[string]any{"number": issue.Number, "title": issue.Title})
 }

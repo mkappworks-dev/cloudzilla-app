@@ -2,47 +2,43 @@ package pages
 
 import (
 	"net/url"
+	"slices"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ AccountStars(data view.AccountStarsData) {
 	@layout.Base(data.BasePage, "Starred repositories") {
 		<div class="space-y-5">
-			<h1 id="stars-heading" class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
-			<form method="GET" action="/stars" class="flex flex-wrap items-end gap-3">
-				if data.Filter.Language != "" {
-					<input type="hidden" name="language" value={ data.Filter.Language }/>
-				}
-				<div class="space-y-1.5 flex-1 min-w-48">
-					<label for="stars-q" class="block text-xs font-medium text-muted-foreground">Search your stars</label>
-					@components.Input(templ.Attributes{
-						"id":           "stars-q",
-						"type":         "search",
-						"name":         "q",
-						"value":        data.Filter.Query,
-						"placeholder":  "Name or description",
-						"autocomplete": "off",
-					})
+			<section class="mb-6">
+				<h1 id="stars-heading" class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
+				<p class="mt-1 text-[13px] text-muted-foreground">Repositories you starred, from any owner.</p>
+			</section>
+			<form method="GET" action="/stars" class="flex flex-wrap items-center gap-2">
+				<div class="relative flex-1 min-w-[240px]">
+					<label for="stars-q" class="sr-only">Search your stars</label>
+					<input id="stars-q" type="search" name="q" value={ data.Filter.Query } placeholder="Filter by name or description…" autocomplete="off" class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md text-foreground placeholder:text-muted-foreground"/>
+					<svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
 				</div>
-				<div class="space-y-1.5 w-full sm:w-auto">
-					<label for="stars-sort" class="block text-xs font-medium text-muted-foreground">Sort</label>
-					@components.Select(templ.Attributes{
-						"id":       "stars-sort",
-						"name":     "sort",
-						"wrapper":  "w-full sm:w-52",
-						"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
-					}) {
-						for _, key := range model.StarSorts {
-							<option value={ key } selected?={ data.Filter.Sort == key }>{ starSortLabels[key] }</option>
+				if len(data.Languages) > 0 || data.Filter.Language != "" {
+					<label for="stars-lang" class="sr-only">Language</label>
+					@components.Select(starsSelectAttrs("stars-lang", "language", "w-40 max-sm:w-auto max-sm:flex-1")) {
+						<option value="" selected?={ data.Filter.Language == "" }>All languages</option>
+						for _, lang := range starsLanguages(data) {
+							<option value={ lang } selected?={ data.Filter.Language == lang }>{ lang }</option>
 						}
 					}
-				</div>
+				}
+				<label for="stars-sort" class="sr-only">Sort</label>
+				@components.Select(starsSelectAttrs("stars-sort", "sort", "w-44 max-sm:w-auto max-sm:flex-1")) {
+					for _, key := range model.StarSorts {
+						<option value={ key } selected?={ data.Filter.Sort == key }>{ starSortLabels[key] }</option>
+					}
+				}
 			</form>
 			@StarsView(data)
 		</div>
@@ -51,33 +47,15 @@ templ AccountStars(data view.AccountStarsData) {
 
 templ StarsView(data view.AccountStarsData) {
 	<div id="stars-view" class="space-y-5">
-		if len(data.Languages) > 0 {
-			<div class="flex flex-wrap gap-2">
-				@starsChip("All", starsURL(data.Filter.WithLanguage(""), 1), data.Filter.Language == "")
-				for _, lang := range data.Languages {
-					@starsChip(lang, starsURL(data.Filter.WithLanguage(lang), 1), data.Filter.Language == lang)
-				}
-			</div>
-		}
 		if len(data.Stars.Repos) > 0 {
-			<ol class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden">
-				for _, repo := range data.Stars.Repos {
-					@components.RepoListRow(components.RepoListRowData{
-						Owner:       repo.OwnerName,
-						Name:        repo.Name,
-						Description: repo.Description,
-						Private:     repo.Private,
-						Template:    repo.IsTemplate,
-						Archived:    repo.IsArchived,
-						Fork:        repo.IsFork,
-						Language:    repoLanguage(repo),
-						LangColor:   components.LangColor(repoLanguage(repo)),
-						Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
-						TimeISO:     timefmt.ISO(repo.UpdatedAt),
-						Action:      starsUnstarButton(repo.OwnerName+"/"+repo.Name, starsURL(data.Filter, data.Stars.Page)),
-					})
-				}
-			</ol>
+			<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="stars-heading">
+				@components.StarTableHead()
+				<ol class="divide-y divide-border">
+					for _, repo := range data.Stars.Repos {
+						@components.StarTableRow(repo, data.StarCounts[repo.ID], starsUnstarButton(repo.OwnerName+"/"+repo.Name, starsURL(data.Filter, data.Stars.Page)))
+					}
+				</ol>
+			</section>
 		} else if data.Stars.AnyStarred {
 			<div class="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
 				{ starsNoMatch(data.Filter.Query) }
@@ -93,28 +71,39 @@ templ StarsView(data view.AccountStarsData) {
 	</div>
 }
 
-templ starsChip(label, href string, active bool) {
-	if active {
-		<a href={ templ.SafeURL(href) } aria-current="true" class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-primary text-primary-foreground">{ label }</a>
-	} else {
-		<a href={ templ.SafeURL(href) } class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80">{ label }</a>
+func starsSelectAttrs(id, name, wrapper string) templ.Attributes {
+	return templ.Attributes{
+		"id":       id,
+		"name":     name,
+		"wrapper":  wrapper,
+		"class":    "bg-card text-[13px] shadow-none",
+		"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
 	}
+}
+
+// A language can stay in the address after its last star goes; without its option the select would claim "All languages".
+func starsLanguages(data view.AccountStarsData) []string {
+	if data.Filter.Language == "" || slices.Contains(data.Languages, data.Filter.Language) {
+		return data.Languages
+	}
+	return append([]string{data.Filter.Language}, data.Languages...)
 }
 
 // return tells the handler to answer with the list at that address.
 templ starsUnstarButton(fullName, returnURL string) {
-	@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-		"type":             "button",
-		"hx-delete":        "/api/repos/" + fullName + "/star?return=" + url.QueryEscape(returnURL),
-		"hx-target":        "#stars-view",
-		"hx-swap":          "outerHTML",
-		"data-focus-after": "#stars-heading",
-		"data-unstar":      fullName,
-		"aria-label":       "Unstar " + fullName,
-	}) {
+	<button
+		type="button"
+		hx-delete={ "/api/repos/" + fullName + "/star?return=" + url.QueryEscape(returnURL) }
+		hx-target="#stars-view"
+		hx-swap="outerHTML"
+		data-focus-after="#stars-heading"
+		data-unstar={ fullName }
+		aria-label={ "Unstar " + fullName }
+		title="Unstar"
+		class="z-10 grid h-8 w-8 place-items-center rounded-md hover:bg-foreground/8 max-lg:absolute max-lg:right-3 max-lg:top-3 lg:relative"
+	>
 		<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="text-warning" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-		<span>Unstar</span>
-	}
+	</button>
 }
 
 templ StarsUnstarSwap(data view.AccountStarsData) {

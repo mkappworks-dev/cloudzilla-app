@@ -62,6 +62,23 @@ func (s *TeamStore) ListByOrg(ctx context.Context, orgID int64) ([]model.Team, e
 		return nil, fmt.Errorf("team list: %w", err)
 	}
 	defer rows.Close()
+	return scanTeams(rows)
+}
+
+// ListByMember returns every team the user is in, across organizations.
+func (s *TeamStore) ListByMember(ctx context.Context, userID int64) ([]model.Team, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+teamCols+` FROM teams t
+		 WHERE EXISTS (SELECT 1 FROM team_members mine WHERE mine.team_id = t.id AND mine.user_id = $1)
+		 ORDER BY t.name ASC`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("team list by member: %w", err)
+	}
+	defer rows.Close()
+	return scanTeams(rows)
+}
+
+func scanTeams(rows *sql.Rows) ([]model.Team, error) {
 	var teams []model.Team
 	for rows.Next() {
 		var t model.Team

@@ -397,3 +397,42 @@ func TestRun_SeedsFinishedWorkflowRuns(t *testing.T) {
 		t.Error("no ci/ commit statuses, so pull request checks stay empty")
 	}
 }
+
+func TestRun_LeavesTheSuperadminSomethingOnEveryAccountTab(t *testing.T) {
+	svcs, db, root := newInstance(t)
+	ctx := context.Background()
+	if _, err := seed.Run(ctx, svcs, root, seed.Options{Users: 14, Orgs: 2, Repos: 14, Seed: 7, Now: testNow}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	if err := store.NewSeedStore(db).SpreadTimes(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	admin, err := svcs.User.GetByUsername(ctx, seed.AdminUsername)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := svcs.Event.UnproposedPushes(ctx, admin.ID, now.AddDate(0, 0, -14), 10); err != nil || len(got) == 0 {
+		t.Errorf("unproposed branches = %d, %v", len(got), err)
+	}
+	if got, err := svcs.Repo.ListIncomingTransfers(ctx, admin.ID); err != nil || len(got) != 2 {
+		t.Errorf("incoming transfers = %d, %v; want 2", len(got), err)
+	}
+	if got, err := svcs.Team.ListForUser(ctx, admin.ID); err != nil || len(got) == 0 {
+		t.Errorf("teams = %d, %v", len(got), err)
+	}
+	items, err := svcs.Attention.ForUser(ctx, admin.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := 0
+	for _, it := range items {
+		if now.Sub(it.WaitingSince) >= 72*time.Hour {
+			old++
+		}
+	}
+	if old == 0 || old == len(items) {
+		t.Errorf("%d of %d attention items have waited three days; want some on each side", old, len(items))
+	}
+}

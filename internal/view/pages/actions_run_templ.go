@@ -2898,8 +2898,8 @@ func windowURL(base string, start, end int, dir string) string {
 	return base + q
 }
 
-// Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.
-// bg-muted bg-destructive/20 bg-success/20 bg-warning/20 bg-ring/20 bg-foreground/10
+// Tailwind scans only .templ files: these are the classes view.ParseANSI emits that no template uses.
+// text-ring bg-muted bg-destructive/20 bg-success/20 bg-warning/20 bg-ring/20 bg-foreground/10
 // actions_run.js sets data-sel on a selected range, data-current on the row of the current search match and
 // data-failure on the Jump to failure line. The failure bar sits on the gutter so it survives the row's own bars.
 const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] data-[current]:bg-warning/15 data-[current]:shadow-[inset_3px_0_0_var(--color-warning)]"

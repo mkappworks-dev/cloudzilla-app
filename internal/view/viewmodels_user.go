@@ -143,6 +143,10 @@ type OrgListEntry struct {
 	Org         model.Organization
 	Role        model.OrgRole
 	MemberCount int
+	RepoCount   int
+	Repos       []model.Repository // the most recently updated few
+	OpenPRs     map[int64]int
+	Teams       []model.Team
 }
 
 type OrgSettingsData struct {

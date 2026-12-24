@@ -356,7 +356,9 @@ Some controls and forms have no behaviour. In particular:
   with; the account menu then starts with a row for that owner. Only the header and the title name them.
 - **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
   HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
-  account with no repositories.
+  account with no repositories, and `home.html?state=signed-out` the public list a visitor sees.
+- **Mock-only state:** `home.html?state=quiet` draws Overview with nothing waiting. `#pulls`, `#issues` and `#mentions`
+  open its other tabs.
 - **Mock-only state:** `repo.html?fork=1` draws the strip under the header of a fork that is 2 commits ahead of and 3
   behind its parent, with the "Sync fork" button a writer sees.
 - **Mock-only state:** `settings.html` draws three push mirrors at once, which a real repository shows one at a time per
@@ -368,7 +370,8 @@ Some controls and forms have no behaviour. In particular:
 - **List row markers.** `pulls.html` draws "Conflicts" on #338 and "N unresolved" on #341 and #338; `my_pulls.html`
   draws "2 unresolved" on #341 and Conflicts with "1 unresolved" on #319 (Review requests tab). `search.html` uses the
   same row. The status cluster wraps under the meta line at 390px.
-- **Mock-only state:** `organizations.html?state=empty` draws the page for someone in no organization.
+- **Mock-only state:** `organizations.html?state=empty` draws the page for someone in no organization. `?repos=few`
+  draws an organization with no repositories (an owner gets New repository) and one with a single repository.
 - **Mock-only state:** `pulls.html?empty=open` empties the Open tab of a repository whose pull requests are in other
   states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
@@ -392,7 +395,7 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Create invite link and Create
   account dialogs, `&state=link` shows the link (the invite's for neo@example.test, joining acme-corp as Owner), and
   `?dialog=invite&state=orgerror` the error for an unknown organization; the dialogs ask for the password first and show
-  a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six stars.
+  a canned link. `stars.html` pages 10 rows at a time, so its six stars show no pager.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Share and no
   Settings tab; `?tab=followers` and `?tab=following` draw the two lists the header's counts link to (they have no tab),
   and `&empty=1` draws them empty.

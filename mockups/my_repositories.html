@@ -23,16 +23,17 @@
         <h1 id="repos-title" class="text-2xl font-semibold tracking-tight">Your repositories</h1>
         <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own or collaborate on.</p>
       </div>
-      <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
-        New repository
-      </a>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="repo_transfers.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+          <svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"></path></svg>
+          1 transfer waiting
+        </a>
+        <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+          New repository
+        </a>
+      </div>
     </section>
-
-    <a href="repo_transfers.html" class="mb-4 flex items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-3 text-[13px] hover:bg-primary/10">
-      <span>1 repository transfer is waiting for you.</span>
-      <span class="font-medium text-primary">Review</span>
-    </a>
 
     <div class="mb-4">
       <nav data-scroll-strip aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="type-tabs">
@@ -67,6 +68,7 @@
 
     <section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="repo-list">
       <h2 id="repo-list" class="sr-only">Repositories</h2>
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_110px_80px_70px_110px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Name</span><span>Language</span><span class="text-right">Open PRs</span><span class="text-right">Stars</span><span class="text-right">Updated</span></div>
       <ol class="divide-y divide-border" id="repo-rows"></ol>
     </section>
     <div id="repo-empty" hidden class="bg-card border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground">No repositories match these filters.</p></div>
@@ -85,41 +87,35 @@
 (function () {
   var ME = 'mkappworks';
   var REPOS = [
-    { o: ME, n: 'cloudzilla', priv: false, lang: 'Go', time: '2 hours ago', stars: 128, forks: 14, commits: 1842, topics: ['git', 'htmx', 'self-hosted'] },
-    { o: ME, n: 'ingest-pipeline', priv: true, lang: 'Rust', time: 'yesterday', stars: 41, forks: 3, commits: 612, topics: ['kafka', 'clickhouse'] },
-    { o: 'acme-corp', n: 'api', priv: true, lang: 'Go', time: '2 days ago', stars: 12, forks: 1, commits: 3104, topics: [] },
-    { o: ME, n: 'benchlabs-site', priv: false, lang: 'TypeScript', time: '3 days ago', stars: 9, forks: 0, commits: 227, topics: ['astro'] },
-    { o: 'openforge', n: 'runner', priv: false, lang: 'Go', time: '5 days ago', stars: 230, forks: 31, commits: 940, topics: [], fork: true },
-    { o: ME, n: 'dotfiles', priv: false, lang: 'Lua', time: 'Dec 7, 2026', stars: 3, forks: 0, commits: 388, topics: [] },
-    { o: ME, n: 'go-service-starter', priv: false, lang: 'Go', time: 'Nov 30, 2026', stars: 18, forks: 4, commits: 74, topics: ['template'], tmpl: true },
-    { o: 'stitch-labs', n: 'loom', priv: false, lang: 'TypeScript', time: 'Nov 23, 2026', stars: 87, forks: 9, commits: 502, topics: [] },
-    { o: ME, n: 'old-notes', priv: true, lang: '', time: 'Jul 15, 2026', stars: 0, forks: 0, commits: 12, topics: [], archived: true },
-    { o: ME, n: 'cloudzilla-docs', priv: false, lang: 'Shell', time: 'Oct 12, 2026', stars: 1, forks: 0, commits: 96, topics: [], fork: true }
+    { o: ME, n: 'cloudzilla', d: 'Self-hosted Git forge with HTMX', prs: 12, priv: false, lang: 'Go', time: '2 hours ago', stars: 128, forks: 14, commits: 1842, topics: ['git', 'htmx', 'self-hosted'] },
+    { o: ME, n: 'ingest-pipeline', d: 'Event ingestion: Kafka → ClickHouse with replay', prs: 3, priv: true, lang: 'Rust', time: 'yesterday', stars: 41, forks: 3, commits: 612, topics: ['kafka', 'clickhouse'] },
+    { o: 'acme-corp', n: 'api', d: 'Public API and rate limiting', prs: 7, priv: true, lang: 'Go', time: '2 days ago', stars: 12, forks: 1, commits: 3104, topics: [] },
+    { o: ME, n: 'benchlabs-site', d: 'Marketing site, Astro + Tailwind', prs: 2, priv: false, lang: 'TypeScript', time: '3 days ago', stars: 9, forks: 0, commits: 227, topics: ['astro'] },
+    { o: 'openforge', n: 'runner', d: 'Sandboxed CI runner written in Go', prs: 4, priv: false, lang: 'Go', time: '5 days ago', stars: 230, forks: 31, commits: 940, topics: [], fork: true },
+    { o: ME, n: 'dotfiles', d: 'Personal config, nvim + zsh', prs: 0, priv: false, lang: 'Lua', time: 'Dec 7, 2026', stars: 3, forks: 0, commits: 388, topics: [] },
+    { o: ME, n: 'go-service-starter', d: 'chi + sqlx + migrations, ready to copy', prs: 0, priv: false, lang: 'Go', time: 'Nov 30, 2026', stars: 18, forks: 4, commits: 74, topics: ['template'], tmpl: true },
+    { o: 'stitch-labs', n: 'loom', d: 'Tiny HTMX component toolkit', prs: 1, priv: false, lang: 'TypeScript', time: 'Nov 23, 2026', stars: 87, forks: 9, commits: 502, topics: [] },
+    { o: ME, n: 'old-notes', d: '', prs: 0, priv: true, lang: '', time: 'Jul 15, 2026', stars: 0, forks: 0, commits: 12, topics: [], archived: true },
+    { o: ME, n: 'cloudzilla-docs', d: 'User guide and API reference', prs: 0, priv: false, lang: 'Shell', time: 'Oct 12, 2026', stars: 1, forks: 0, commits: 96, topics: [], fork: true }
   ];
   var DOT = { Go: 'bg-[#00ADD8]', TypeScript: 'bg-[#3178C6]', Rust: 'bg-[#DEA584]', Lua: 'bg-[#000080]', Shell: 'bg-[#89E051]' };
-  var LABEL = 'inline-flex items-center text-xs leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ';
-  var STAT = 'inline-flex items-center gap-1';
   var type = 'all', lang = '', sort = 'updated';
   var SORTS = [['updated', 'Sort: last updated'], ['name', 'Name'], ['stars', 'Stars'], ['created', 'Created']];
 
+  function badge(cls, html) { return '<span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap ' + cls + '">' + html + '</span>'; }
   function row(r) {
-    var owner = r.o === ME;
-    return '<li><a href="repo.html" class="group relative block px-4 py-3 hover:bg-accent">' +
-      '<div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
-      '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.o + '/' + r.n + '</p>' +
-      '<span class="inline-flex items-center shrink-0 h-[22px] px-2 rounded-full border gap-1 text-xs font-medium border-foreground/25 text-foreground">' + (r.priv ? '<svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private' : 'Public') + '</span>' +
-      (r.tmpl ? '<span class="' + LABEL + 'border-foreground/25 text-foreground">Template</span>' : '') +
-      (r.archived ? '<span class="' + LABEL + 'bg-foreground/8 text-foreground/75 border-foreground/15">Archived</span>' : '') +
-      '</div></div><div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
-      '<span class="' + (owner ? 'text-foreground font-medium' : 'text-muted-foreground') + '">' + (owner ? 'Owner' : 'Collaborator') + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
-      (r.lang ? '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ' + DOT[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
-      '<time>Updated ' + r.time + '</time>' +
-      (r.topics.length ? '<span class="opacity-50" aria-hidden="true">·</span>' + r.topics.map(function (t) { return '<span class="' + LABEL + 'border-border bg-accent text-muted-foreground">' + t + '</span>'; }).join('') : '') +
-      '</div><div class="flex items-center gap-3 text-[12px] shrink-0 text-muted-foreground">' +
-      '<span class="' + STAT + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' + r.stars + '</span>' +
-      '<span class="' + STAT + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>' + r.forks + '</span>' +
-      '<span class="' + STAT + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="12" x2="9" y2="12"></line><line x1="15" y1="12" x2="21" y2="12"></line></svg>' + r.commits + '</span>' +
-      '</div></div></a></li>';
+    var fact = 'border-foreground/25 text-foreground';
+    var lang = r.lang ? '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ring-1 ring-black/15 dark:ring-white/20 ' + DOT[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span>' : '';
+    return '<li class="group relative px-4 py-3 hover:bg-accent lg:grid lg:grid-cols-[minmax(0,1fr)_110px_80px_70px_110px] lg:items-center lg:gap-x-4">' +
+      '<div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><a href="repo.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"><span class="font-normal text-muted-foreground">' + r.o + '/</span>' + r.n + '</a>' +
+      (r.priv ? badge(fact, '<svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private') : '') + (r.fork ? badge(fact, 'Fork') : '') + (r.tmpl ? badge(fact, 'Template') : '') + (r.archived ? badge('bg-foreground/8 text-foreground/75 border-foreground/15', 'Archived') : '') + '</div>' +
+      '<div class="mt-0.5 flex min-w-0 items-center gap-2 text-[12.5px] text-muted-foreground">' + (r.d ? '<span class="truncate">' + r.d + '</span>' : '<span class="italic">No description</span>') +
+      r.topics.map(function (t) { return '<span class="max-lg:hidden shrink-0 rounded-sm bg-foreground/8 px-1.5 text-[12px] leading-[18px]">' + t + '</span>'; }).join('') + '</div></div>' +
+      '<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground lg:contents">' +
+      '<span class="text-[12px] text-muted-foreground empty:max-lg:hidden">' + lang + '</span>' +
+      '<span class="text-[12px] text-muted-foreground lg:text-right lg:font-mono">' + r.prs + '<span class="lg:sr-only"> open ' + (r.prs === 1 ? 'PR' : 'PRs') + '</span></span>' +
+      '<span class="text-[12px] text-muted-foreground inline-flex items-center gap-1 lg:justify-end lg:font-mono"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' + r.stars + '<span class="sr-only"> stars</span></span>' +
+      '<time class="text-[12px] text-muted-foreground lg:text-right">' + r.time + '</time></div></li>';
   }
   function menuItem(label, active, attr) {
     return '<a href="#" role="menuitem" ' + attr + ' class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground ' + (active ? 'text-foreground font-medium' : 'text-muted-foreground') + '">' + label +

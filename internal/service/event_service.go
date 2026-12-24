@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -45,6 +46,10 @@ func (s *EventService) RecordPush(ctx context.Context, actorID int64, actorName 
 		"commit_total": summary.CommitTotal,
 		"commits":      summary.Commits,
 	})
+}
+
+func (s *EventService) UnproposedPushes(ctx context.Context, userID int64, since time.Time, limit int) ([]store.PushedBranch, error) {
+	return s.events.ListUnproposedPushes(ctx, userID, since, limit)
 }
 
 func (s *EventService) Feed(ctx context.Context, userID int, filter string, page, pageSize int) ([]model.Event, error) {

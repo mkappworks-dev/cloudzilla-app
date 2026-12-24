@@ -58,6 +58,14 @@ func gistIDs(gs []model.Gist) []string {
 	return ids
 }
 
+func gistRowIDs(rows []model.GistListRow) []string {
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	return ids
+}
+
 func (f gistFixture) ids(rest ...string) []string {
 	out := make([]string, len(rest))
 	for i, r := range rest {
@@ -200,8 +208,8 @@ func TestGistStore_ListOwnedSorted_Sorting(t *testing.T) {
 		if err != nil {
 			t.Fatalf("sort %q: %v", tc.sortBy, err)
 		}
-		if !slices.Equal(gistIDs(got), tc.want) {
-			t.Errorf("sort %q: got %v, want %v", tc.sortBy, gistIDs(got), tc.want)
+		if !slices.Equal(gistRowIDs(got), tc.want) {
+			t.Errorf("sort %q: got %v, want %v", tc.sortBy, gistRowIDs(got), tc.want)
 		}
 	}
 }

@@ -281,8 +281,8 @@
   var ACCOUNT_TABS = [
     ['overview', 'Overview', 'home.html'], ['repositories', 'Repositories', 'my_repositories.html', 14],
     ['stars', 'Stars', 'stars.html', 6], ['gists', 'Gists', 'gists.html?tab=private', 3],
-    ['pulls', 'Pull requests', 'my_pulls.html', 2], ['issues', 'Issues', 'my_issues.html', 7],
-    ['attention', 'Attention', 'attention.html', 5], ['activity', 'Activity', 'activity.html'],
+    ['pulls', 'Pull requests', 'my_pulls.html', 5], ['issues', 'Issues', 'my_issues.html', 7],
+    ['attention', 'Attention', 'attention.html', 13], ['activity', 'Activity', 'activity.html'],
     ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html', 0, 'ml-auto'],
   ];
   var ORG_TABS = [

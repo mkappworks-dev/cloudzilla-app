@@ -45,14 +45,10 @@
 
     <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="myissue-list">
       <h2 id="myissue-list" class="sr-only">Your issues</h2>
+      <div class="max-lg:hidden border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_70px_170px_50px_100px] lg:items-center lg:gap-x-4" aria-hidden="true"><span>Issue</span><span>Priority</span><span>Milestone</span><span class="text-right"><svg class="ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg></span><span class="text-right">Updated</span></div>
       <ol data-shortcut-list class="divide-y divide-border" id="rows"></ol>
     </section>
     <div id="empty" hidden class="bg-card border border-border rounded-lg p-8 text-center"><p class="text-muted-foreground"></p></div>
-    <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
-      <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
-      <span class="font-mono text-muted-foreground">Page 1 of 2</span>
-      <a href="#" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
-    </nav>
   </div>
 </main>
 
@@ -66,9 +62,13 @@
     '#ef4444': '--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#9b2c2c;--label-dark-fg:#f58585'
   };
   var ISSUES = [
-    { repo: 'mkappworks/cloudzilla', n: 312, t: 'Flaky test on push', state: 'open', f: ['assigned', 'mentioned'], by: 'yumi', when: '2 hours ago', labels: [['bug', '#ef4444']], pri: 'P0', c: 8, k: 1 },
-    { repo: 'mkappworks/ingest-pipeline', n: 298, t: 'Replay window UI', state: 'open', f: ['assigned', 'created'], by: 'mkappworks', when: '3 days ago', labels: [['feature', '#22c55e'], ['ui', '#a855f7']], pri: 'P1', c: 3, k: 2 },
+    { repo: 'mkappworks/cloudzilla', n: 312, t: 'Flaky test on push', state: 'open', f: ['assigned', 'mentioned'], by: 'yumi', when: '2 hours ago', labels: [['bug', '#ef4444']], pri: 'P0', ms: ['v0.9', 'due Friday', 1], c: 8, k: 1 },
+    { repo: 'mkappworks/ingest-pipeline', n: 298, t: 'Replay window UI', state: 'open', f: ['assigned', 'created'], by: 'mkappworks', when: '3 days ago', labels: [['feature', '#22c55e'], ['ui', '#a855f7']], pri: 'P1', ms: ['Replay beta', 'due tomorrow', 1], c: 3, k: 2 },
     { repo: 'acme-corp/db', n: 88, t: 'Schema migration rollback plan', state: 'open', priv: true, f: ['mentioned', 'assigned'], by: 'daisy', when: '8 hours ago', labels: [], pri: '', c: 14, k: 3 },
+    { repo: 'mkappworks/cloudzilla', n: 309, t: 'Clone URL wraps on phones', state: 'open', f: ['assigned'], by: 'kiyo', when: '5 days ago', labels: [['bug', '#ef4444'], ['ui', '#a855f7']], pri: 'P2', ms: ['v0.9', 'due Friday', 1], c: 2, k: 5 },
+    { repo: 'mkappworks/cloudzilla', n: 287, t: 'Document backup restore', state: 'open', f: ['assigned'], by: 'aki', when: 'last week', labels: [], pri: '', ms: ['v1.0', 'due Jan 30', 0], c: 1, k: 6 },
+    { repo: 'acme-corp/api', n: 274, t: 'Return 429 with Retry-After', state: 'open', f: ['assigned'], by: 'daisy', when: 'last week', labels: [['feature', '#22c55e']], pri: 'P1', c: 6, k: 7 },
+    { repo: 'mkappworks/ingest-pipeline', n: 266, t: 'Backfill stops at midnight UTC', state: 'open', f: ['assigned'], by: 'yumi', when: 'Dec 9, 2026', labels: [['bug', '#ef4444']], pri: 'P2', c: 4, k: 8 },
     { repo: 'mkappworks/cloudzilla', n: 305, t: 'Wiki search ignores titles', state: 'open', f: ['created'], by: 'mkappworks', when: 'Dec 7, 2026', labels: [['bug', '#ef4444']], pri: 'P2', c: 0, k: 4 },
     { repo: 'mkappworks/cloudzilla', n: 281, t: 'Add CODEOWNERS support', state: 'closed', f: ['created', 'assigned'], by: 'mkappworks', when: 'Nov 23, 2026', labels: [['feature', '#22c55e']], pri: '', c: 5, k: 5 },
     { repo: 'openforge/runner', n: 41, t: 'Runner leaks tmp dirs', state: 'closed', f: ['mentioned'], by: 'kiyo', when: 'Nov 9, 2026', labels: [], pri: '', c: 2, k: 6 }
@@ -77,24 +77,22 @@
     open: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>',
     closed: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" role="img" aria-label="Closed as completed"><title>Closed as completed</title><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>'
   };
-  var BADGE = { open: ['bg-success/15 text-success border-success/30', 'Open'], closed: ['bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]', 'Closed · completed'] };
   var PRI = {
     P0: 'bg-destructive/15 text-destructive border-destructive/30',
     P1: 'bg-warning/15 text-warning border-warning/30',
     P2: 'bg-foreground/8 text-foreground/75 border-foreground/15'
   };
   function row(i) {
-    var labels = i.labels.length ? '<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>' + i.labels.map(function (l) {
-      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[l[1]] + '">' + l[0] + '</span>';
-    }).join('') : '';
-    var pri = i.pri ? '<span class="inline-flex items-center text-xs px-1.5 py-0.5 rounded-full border whitespace-nowrap ' + PRI[i.pri] + '">' + i.pri + '</span>' : '';
-    var c = i.c ? '<span class="inline-flex items-center gap-1" title="' + i.c + (i.c === 1 ? ' comment' : ' comments') + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>' + i.c + '</span>' : '';
-    return '<li><a href="issue_detail.html" class="group relative block px-4 py-3 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">' +
-      '<div class="flex items-start gap-3 mb-1.5">' + ICON[i.state] + '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><span class="font-mono text-[12px] text-muted-foreground">' + i.repo + '</span><span class="opacity-50" aria-hidden="true">·</span>' + '<p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + (i.priv ? '<span class="inline-flex align-[-2px] mr-1.5 text-muted-foreground" title="Private" role="img" aria-label="Private"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>' : '') + '' + i.t +
-      '</p>' + (i.state === st.state ? '' : '<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ' + BADGE[i.state][0] + '">' + BADGE[i.state][1] + '</span>') + '</div></div>' +
-      '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap"><span class="font-mono">#' + i.n + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
-      '<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">' + i.by[0].toUpperCase() + '</span><span>' + i.by + '</span><span class="opacity-50" aria-hidden="true">·</span><time>updated ' + i.when + '</time>' + labels +
-      '</div><div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0">' + pri + c + '</div></div></a></li>';
+    var labels = i.labels.map(function (l) {
+      return '<span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[l[1]] + '">' + l[0] + '</span>';
+    }).join('');
+    var priv = i.priv ? '<span class="text-muted-foreground" title="Private" role="img" aria-label="Private"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></span>' : '';
+    return '<li class="group relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent lg:grid lg:grid-cols-[minmax(0,1fr)_70px_170px_50px_100px] lg:items-center lg:gap-x-4">' +
+      '<div class="flex min-w-0 items-start gap-3">' + ICON[i.state] + '<div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><a href="issue_detail.html" class="text-[13.5px] font-medium leading-snug group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">' + i.t + '</a>' + priv + labels + '</div>' +
+      '<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">' + i.repo + ' #' + i.n + '</span><span class="opacity-50" aria-hidden="true">·</span><span>opened by ' + (i.by === 'mkappworks' ? 'you' : i.by) + '</span></div></div></div>' +
+      '<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] lg:contents"><span class="empty:max-lg:hidden">' + (i.pri ? '<span class="inline-flex shrink-0 items-center gap-1 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap ' + PRI[i.pri] + '">' + i.pri + '</span>' : '') + '</span>' +
+      '<span class="empty:max-lg:hidden min-w-0 truncate text-[12px] text-muted-foreground">' + (i.ms ? '<span class="text-foreground">' + i.ms[0] + '</span><span aria-hidden="true"> · </span><span class="' + (i.ms[2] ? 'text-warning font-medium' : '') + '">' + i.ms[1] + '</span>' : '') + '</span>' +
+      '<span class="inline-flex items-center gap-1 text-[12px] text-muted-foreground font-mono empty:hidden lg:justify-end">' + (i.c ? '<svg class="lg:hidden" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>' + i.c + '<span class="sr-only"> ' + (i.c === 1 ? 'comment' : 'comments') + '</span>' : '<span class="max-lg:hidden" aria-hidden="true">–</span>') + '</span><time class="text-[12px] text-muted-foreground lg:text-right">' + i.when + '</time></div></li>';
   }
   var SORTS = [['newest', 'Newest'], ['oldest', 'Oldest'], ['updated', 'Recently updated'], ['comments', 'Most commented']];
   var SCOPES = { assignee: 'assigned', author: 'created', mentions: 'mentioned' };

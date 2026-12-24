@@ -122,3 +122,23 @@ func (s *seeder) seedOrgs() error {
 	}
 	return nil
 }
+
+// Teams exist only where the superadmin is a member, so their organizations page names some.
+func (s *seeder) seedTeams() error {
+	admin := s.people[0]
+	for _, o := range s.orgs {
+		if !containsPerson(o.members, admin) {
+			continue
+		}
+		for _, name := range []string{"Platform", "Release crew"} {
+			t, err := s.svcs.Team.Create(s.ctx, o.ID, o.owners[0].ID, name, "")
+			if err != nil {
+				return fmt.Errorf("team %s in %s: %w", name, o.Name, err)
+			}
+			if _, err := s.svcs.Team.AddMember(s.ctx, o.ID, o.owners[0].ID, t.Slug, admin.ID); err != nil {
+				return fmt.Errorf("add %s to team %s: %w", admin.Username, name, err)
+			}
+		}
+	}
+	return nil
+}

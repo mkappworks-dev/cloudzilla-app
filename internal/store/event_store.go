@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -101,6 +102,43 @@ func (s *EventStore) ListByRepo(ctx context.Context, repoID int64, page, pageSiz
 	}
 	defer rows.Close()
 	return scanEvents(rows)
+}
+
+type PushedBranch struct {
+	OwnerName, RepoName, DefaultBranch, Branch string
+	PushedAt                                   time.Time
+}
+
+// ListUnproposedPushes returns the branches the user pushed since then, newest first, that no pull request in any state
+// has as its head. A branch may no longer exist: only the repository on disk knows.
+func (s *EventStore) ListUnproposedPushes(ctx context.Context, userID int64, since time.Time, limit int) ([]PushedBranch, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.owner_name, r.name, r.default_branch, e.payload->>'branch' AS branch, MAX(e.created_at) AS pushed_at
+		 FROM events e
+		 JOIN repositories r ON r.id = e.repo_id
+		 WHERE e.actor_id = $1 AND e.event_type = 'push' AND e.created_at >= $2
+		   AND r.deleted_at IS NULL AND NOT r.is_archived AND `+readableBy("r", "$1")+`
+		   AND COALESCE(e.payload->>'branch', '') NOT IN ('', r.default_branch)
+		   AND NOT EXISTS (
+		       SELECT 1 FROM pull_requests p
+		       WHERE COALESCE(p.head_repo_id, p.repo_id) = r.id AND p.head_branch = e.payload->>'branch')
+		 GROUP BY r.id, branch
+		 ORDER BY pushed_at DESC
+		 LIMIT $3`,
+		userID, since, limit)
+	if err != nil {
+		return nil, fmt.Errorf("event list unproposed pushes: %w", err)
+	}
+	defer rows.Close()
+	var out []PushedBranch
+	for rows.Next() {
+		var b PushedBranch
+		if err := rows.Scan(&b.OwnerName, &b.RepoName, &b.DefaultBranch, &b.Branch, &b.PushedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
 }
 
 // Private-repo events are excluded so this is safe to call from public profile pages.
