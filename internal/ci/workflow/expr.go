@@ -29,7 +29,7 @@ type Context struct {
 
 var githubProps = map[string]bool{
 	"sha": true, "ref": true, "ref_name": true, "event_name": true, "actor": true, "repository": true, "run_number": true,
-	"server_url": true, "token": true,
+	"server_url": true, "token": true, "action_path": true,
 }
 
 // funcArity is {min, max}; max -1 is variadic.

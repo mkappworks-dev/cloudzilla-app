@@ -63,11 +63,22 @@ func (d *decoder) stepRefs(refs []ref, steps []Step) {
 		case r.stepsRun == noSteps:
 			d.errAt(r.at, "%s can only be used in a step, and in a job's outputs, artifacts and environment url", expr)
 		case at < 0:
-			d.errAt(r.at, "%s: the job has no step with the id %q", expr, id)
+			d.errAt(r.at, "%s: the %s has no step with the id %q", expr, d.owner(), id)
 		case at >= r.stepsRun:
 			d.errAt(r.at, "%s: step %q has not run yet", expr, id)
+		case steps[at].call != nil && steps[at].call.action != nil:
+			if _, ok := steps[at].call.action.outputs[r.path[3]]; !ok {
+				d.errAt(r.at, "%s: %s has no output %q", expr, steps[at].call.action.source.label(), r.path[3])
+			}
 		}
 	}
+}
+
+func (d *decoder) owner() string {
+	if d.inAction {
+		return "action"
+	}
+	return "job"
 }
 
 func (d *decoder) needsRefs(r *rawJob, byID map[string]*rawJob) {

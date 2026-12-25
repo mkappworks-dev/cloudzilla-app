@@ -107,6 +107,8 @@ type Job struct {
 	Outputs                                                         map[string]string
 	// Both unresolved: the name is for the server, the URL for the runner once the Steps have run.
 	Environment, EnvironmentURL string
+	// The calls of actions. A Step names its innermost one.
+	Frames []Frame
 }
 
 type Step struct {
@@ -118,6 +120,9 @@ type Step struct {
 	TimeoutMinutes   int
 	WorkingDirectory string
 	Shell            string
+	// An index into the Job's Frames, or -1.
+	Frame int
+	call  *stepUses
 }
 
 type Artifact struct{ Name, Path string }
@@ -134,23 +139,23 @@ func Parse(file string, data []byte) (*Workflow, []Error) {
 	return ParseWithLimits(file, data, DefaultLimits)
 }
 
+// ParseWithLimits refuses uses, which only ParseWithUses can look up.
 func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) {
-	d := &decoder{file: file, lim: lim, stepsRun: noSteps}
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		line := 1
-		if m := yamlLine.FindStringSubmatch(err.Error()); m != nil {
-			line, _ = strconv.Atoi(m[1])
-		}
-		return nil, []Error{{File: file, Line: line, Column: 1, Message: "invalid YAML: " + strings.TrimPrefix(err.Error(), "yaml: ")}}
+	return parse(&decoder{file: file, lim: lim, stepsRun: noSteps}, data)
+}
+
+func ParseWithUses(file string, data []byte, lim Limits, r Resolver) (*Workflow, []Error) {
+	x := &expansion{resolver: r, sources: map[string]bool{}, files: map[string]*Source{}}
+	c := chain{ids: []string{(&Source{File: file}).id()}, labels: []string{file}, pinned: true, sameOwner: true}
+	return parse(&decoder{file: file, lim: lim, stepsRun: noSteps, expansion: x, chain: c}, data)
+}
+
+func parse(d *decoder, data []byte) (*Workflow, []Error) {
+	doc, errs := d.document(data, "workflow")
+	if len(errs) > 0 {
+		return nil, errs
 	}
-	if len(doc.Content) == 0 {
-		return nil, []Error{{File: file, Line: 1, Column: 1, Message: "workflow is empty"}}
-	}
-	if budget := maxExpandedBytes; !fitsExpanded(&doc, &budget, maxYAMLDepth) {
-		return nil, []Error{{File: file, Line: 1, Column: 1, Message: fmt.Sprintf("workflow is over %d MiB with its YAML aliases expanded, or nested too deeply", maxExpandedBytes>>20)}}
-	}
-	w := d.workflow(doc.Content[0])
+	w := d.workflow(doc)
 	if len(d.errs) > 0 {
 		sort.SliceStable(d.errs, func(i, j int) bool {
 			if d.errs[i].Line != d.errs[j].Line {
@@ -161,6 +166,25 @@ func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) 
 		return nil, d.errs
 	}
 	return w, nil
+}
+
+func (d *decoder) document(data []byte, what string) (*yaml.Node, []Error) {
+	file := d.file
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		line := 1
+		if m := yamlLine.FindStringSubmatch(err.Error()); m != nil {
+			line, _ = strconv.Atoi(m[1])
+		}
+		return nil, []Error{{File: file, Line: line, Column: 1, Message: "invalid YAML: " + strings.TrimPrefix(err.Error(), "yaml: ")}}
+	}
+	if len(doc.Content) == 0 {
+		return nil, []Error{{File: file, Line: 1, Column: 1, Message: what + " is empty"}}
+	}
+	if budget := maxExpandedBytes; !fitsExpanded(&doc, &budget, maxYAMLDepth) {
+		return nil, []Error{{File: file, Line: 1, Column: 1, Message: fmt.Sprintf("%s is over %d MiB with its YAML aliases expanded, or nested too deeply", what, maxExpandedBytes>>20)}}
+	}
+	return doc.Content[0], nil
 }
 
 // The size of the file does not bound the work of decoding it: aliases can repeat one long string many thousands of
@@ -188,6 +212,11 @@ type decoder struct {
 	refs     []ref
 	stepsRun int
 	canHash  bool
+	inAction bool
+	// Nil when uses can't be looked up.
+	expansion     *expansion
+	chain         chain
+	environmentAt *yaml.Node
 }
 
 const (
@@ -207,7 +236,19 @@ func (d *decoder) note(n *yaml.Node, e *Expr) {
 	} else if e.hashesFiles {
 		d.hashPatterns(n, e)
 	}
-	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
+	walkRefs(e.root, func(path []string) {
+		d.checkScope(n, path)
+		d.refs = append(d.refs, ref{n, path, d.stepsRun})
+	})
+}
+
+func (d *decoder) checkScope(n *yaml.Node, path []string) {
+	switch {
+	case !d.inAction && path[0] == "github" && path[1] == "action_path":
+		d.errAt(n, "github.action_path can only be used in an action")
+	case d.inAction && (readsSecret(path) || path[0] == "matrix" || path[0] == "needs"):
+		d.errAt(n, "an action can't read %s: take it as an input", strings.Join(path, "."))
+	}
 }
 
 func (d *decoder) refuseRefs(first int, match func(path []string) bool, format string) {
@@ -606,6 +647,9 @@ func (def runDefaults) over(outer runDefaults) runDefaults {
 
 func (def runDefaults) fill(steps []Step) {
 	for i := range steps {
+		if steps[i].call != nil {
+			continue
+		}
 		steps[i].Shell = cmp.Or(steps[i].Shell, def.shell)
 		steps[i].WorkingDirectory = cmp.Or(steps[i].WorkingDirectory, def.workingDirectory)
 	}
@@ -679,7 +723,7 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
 		"permissions":     func(_, v *yaml.Node) { j.Permissions = d.permissions(v) },
 		"steps":           func(_, v *yaml.Node) { stepsAt = v; j.Steps = d.steps(v) },
-		"environment":     func(_, v *yaml.Node) { environmentRefs = d.environment(v, j) },
+		"environment":     func(_, v *yaml.Node) { d.environmentAt = v; environmentRefs = d.environment(v, j) },
 		"outputs":         func(_, v *yaml.Node) { d.afterSteps(func() { j.Outputs = d.outputs(v) }) },
 		"artifacts":       func(_, v *yaml.Node) { d.afterSteps(func() { j.Artifacts = d.artifacts(v) }) },
 	})
@@ -689,10 +733,14 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	j.Needs = r.needs
 	def.over(wfDefaults).fill(j.Steps)
 	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)
-	j.ReadsServerURL = hasRef(d.refs, "github", "server_url")
+	j.ReadsServerURL = hasRef(d.refs, "github", "server_url") || callsReadServerURL(j.Steps)
 	if len(d.errs) > before || n.Kind != yaml.MappingNode {
 		return r
 	}
+	if seen["environment"] != nil && d.expansion != nil {
+		d.fixedToCommits(j.Steps)
+	}
+	d.flatten(j)
 	if seen["runs-on"] == nil {
 		d.errAt(key, "job %q: runs-on is required", key.Value)
 	}
@@ -716,9 +764,9 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 	for i, c := range n.Content {
 		c = deref(c)
 		d.stepsRun = i
-		var s Step
+		s := Step{Frame: -1}
 		before := len(d.errs)
-		seen := d.mapping(c, "step", map[string]func(k, v *yaml.Node){
+		fields := map[string]func(k, v *yaml.Node){
 			"id":                func(_, v *yaml.Node) { s.ID = d.stepID(v, ids) },
 			"name":              func(_, v *yaml.Node) { s.Name = d.str(v, "name") },
 			"run":               func(_, v *yaml.Node) { s.Run = d.str(v, "run") },
@@ -727,13 +775,50 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 			"timeout-minutes":   func(_, v *yaml.Node) { s.TimeoutMinutes = d.minutes(v) },
 			"working-directory": func(_, v *yaml.Node) { s.WorkingDirectory = d.workingDirectory(v) },
 			"shell":             func(_, v *yaml.Node) { s.Shell = d.shell(v) },
-		})
-		if len(d.errs) == before && seen["run"] == nil {
-			d.errAt(c, `step requires "run"`)
+		}
+		if d.inAction {
+			delete(fields, "timeout-minutes")
+		}
+		var with map[string]string
+		if d.expansion != nil {
+			fields["with"] = func(_, v *yaml.Node) { with = d.stringMap(v, "with") }
+			fields["uses"] = func(_, v *yaml.Node) {
+				if u := d.usesValue(v, false); u != nil {
+					s.call = &stepUses{at: v, uses: *u}
+				}
+			}
+		}
+		seen := d.mapping(c, "step", fields)
+		if len(d.errs) == before {
+			d.finishStep(c, &s, seen, with)
 		}
 		out = append(out, s)
 	}
 	return out
+}
+
+func (d *decoder) finishStep(n *yaml.Node, s *Step, seen map[string]*yaml.Node, with map[string]string) {
+	switch {
+	case s.call != nil:
+		for _, k := range []string{"run", "shell", "working-directory"} {
+			if seen[k] != nil {
+				d.errAt(seen[k], "a step with uses takes no %q", k)
+				return
+			}
+		}
+		s.call.with, s.call.withAt = with, seen["with"]
+		d.loadAction(s.call)
+	case seen["with"] != nil:
+		d.errAt(seen["with"], `"with" needs "uses"`)
+	case seen["run"] == nil && d.expansion != nil:
+		d.errAt(n, `step requires "run" or "uses"`)
+	case seen["run"] == nil:
+		d.errAt(n, `step requires "run"`)
+	case d.inAction && s.Shell == "":
+		d.errAt(n, `a step of an action requires "shell"`)
+	case d.inAction:
+		d.expansion.steps++
+	}
 }
 
 func (d *decoder) artifacts(n *yaml.Node) []Artifact {

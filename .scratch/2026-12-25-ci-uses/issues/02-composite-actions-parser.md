@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: stream 04 merged
 
 Spec: [../spec.md](../spec.md) (What `uses:` accepts, Composite actions, Resolving a Run (limits))
@@ -23,11 +23,11 @@ Spec: [../spec.md](../spec.md) (What `uses:` accepts, Composite actions, Resolvi
 
 ## Acceptance criteria
 
-- [ ] Table tests for every accepted and refused form of `uses`, with file and line
-- [ ] `secrets.*`, `github.token`, `matrix`, `needs` and `hashFiles` fail inside an action and in an input's default
-- [ ] Unknown `with` key, missing required input, unknown output of an action: each fails with its line
-- [ ] `using: node24` and `using: docker` name the runtime in the message
-- [ ] Bare name and `./` inside an outside file resolve against that file
-- [ ] A tag in a Job with an `environment` fails with the reference to pin, in a nested action too
-- [ ] Each limit passes at its value and fails one past it, without expanding further
-- [ ] A Workflow without `uses` parses to the same result as before
+- [x] Table tests for every accepted and refused form of `uses`, with file and line
+- [x] `secrets.*`, `github.token`, `matrix`, `needs` and `hashFiles` fail inside an action and in an input's default
+- [x] Unknown `with` key, missing required input, unknown output of an action: each fails with its line
+- [x] `using: node24` and `using: docker` name the runtime in the message
+- [x] Bare name and `./` inside an outside file resolve against that file
+- [x] A tag in a Job with an `environment` fails with the reference to pin, in a nested action too
+- [x] Each limit passes at its value and fails one past it, without expanding further
+- [x] A Workflow without `uses` parses to the same result as before
