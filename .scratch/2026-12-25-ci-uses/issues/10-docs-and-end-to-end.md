@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 09
 
 Spec: [../spec.md](../spec.md) (all)
@@ -25,8 +25,8 @@ Spec: [../spec.md](../spec.md) (all)
 
 ## Acceptance criteria
 
-- [ ] Every example in the docs parses
-- [ ] The docs say plainly that an action can reach whatever its Job is given
-- [ ] Evidence of the Docker run is in the PR
-- [ ] `npm run fmt:check`, lint, unit and integration tests pass
-- [ ] `/code-review` and `/security-review` findings are fixed or answered
+- [x] Every example in the docs parses
+- [x] The docs say plainly that an action can reach whatever its Job is given
+- [x] Evidence of the Docker run is in the PR
+- [x] `npm run fmt:check`, lint, unit and integration tests pass
+- [x] `/code-review` and `/security-review` findings are fixed or answered
