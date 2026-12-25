@@ -99,7 +99,7 @@ func TestAdminMode_NeverForTokens(t *testing.T) {
 	for name, tok := range map[string]string{"pat": "czp_x", "oauth": "oauth_x"} {
 		t.Run(name, func(t *testing.T) {
 			mw := Auth(testSecret, "cz_token", pat, oauth, testUnauthorized, WithAdminMode(adminModeCookie, &stubAdminModes{live: true}))
-			req := httptest.NewRequest(http.MethodGet, "/api/repos/bob/proj", nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/bob/proj", nil)
 			req.Header.Set("Authorization", "Bearer "+tok)
 			req.AddCookie(&http.Cookie{Name: adminModeCookie, Value: "good"})
 			var st *adminmode.State

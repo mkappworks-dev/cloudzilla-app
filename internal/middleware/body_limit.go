@@ -31,13 +31,13 @@ func MaxFormBodySize(maxBytes int64) func(http.Handler) http.Handler {
 	}
 }
 
-var releaseAssetUploadPath = regexp.MustCompile(`^/api/repos/[^/]+/[^/]+/releases/[0-9]+/assets$`)
+var releaseAssetUploadPath = regexp.MustCompile(`^/api/v1/repos/[^/]+/[^/]+/releases/[0-9]+/assets$`)
 
-var genericUploadPath = regexp.MustCompile(`^/api/repos/[^/]+/[^/]+/packages/generic/[^/]+/[^/]+/[^/]+$`)
+var genericUploadPath = regexp.MustCompile(`^/api/v1/repos/[^/]+/[^/]+/packages/generic/[^/]+/[^/]+/[^/]+$`)
 
 // genericAPIPath is the API tree of generic packages, whose callers (curl, CI) authenticate with a Basic PAT.
 func genericAPIPath(path string) bool {
-	rest, ok := strings.CutPrefix(path, "/api/repos/")
+	rest, ok := strings.CutPrefix(path, "/api/v1/repos/")
 	if !ok {
 		return false
 	}

@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (One route table, What matches on a path, What keeps its path)
@@ -20,8 +20,8 @@ Spec: [../spec.md](../spec.md) (One route table, What matches on a path, What ke
 
 ## Acceptance criteria
 
-- [ ] Every route answers the same under both prefixes, for every kind of credential
-- [ ] The runner's routes and `/v2` are where they were, and `/api/v1/runner/*` is `404`
-- [ ] A signed request verifies on the path it was signed for, and on no other
-- [ ] An encoded prefix reaches no route
-- [ ] The access log shows the path as sent
+- [x] Every route answers the same under both prefixes, for every kind of credential
+- [x] The runner's routes and `/v2` are where they were, and `/api/v1/runner/*` is `404`
+- [x] A signed request verifies on the path it was signed for, and on no other
+- [x] An encoded prefix reaches no route
+- [x] The access log shows the path as sent

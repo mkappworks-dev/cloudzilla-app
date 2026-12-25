@@ -621,7 +621,7 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	if n := countRows(t, db, `SELECT COUNT(*) FROM permissions WHERE repo_id = $1`, otherRepo.ID); n != 0 {
 		t.Errorf("%d collaborators added to a repository the token doesn't name", n)
 	}
-	if notice := box.NextTo(t, email); !strings.Contains(notice.Data, base+"/collaborators") {
+	if notice := box.NextTo(t, email); !strings.Contains(notice.Data, strings.Replace(base, "/api/", "/api/v1/", 1)+"/collaborators") {
 		t.Errorf("the admin token's use wasn't mailed to the owner: %.300s", notice.Data)
 	}
 	if rr := post(writer, base+"/collaborators", withPassword(collaborator("admin"), "password1")); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "insufficient_scope") {

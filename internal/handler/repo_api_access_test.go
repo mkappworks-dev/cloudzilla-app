@@ -24,7 +24,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-var repoAPIPrefixes = []string{"/api/repos/{owner}/{repo}", "/fragments/{owner}/{repo}"}
+var repoAPIPrefixes = []string{"/api/v1/repos/{owner}/{repo}", "/fragments/{owner}/{repo}"}
 
 func newAPIRouter(t *testing.T, db *sql.DB) http.Handler {
 	return newAPIRouterAt(t, db, t.TempDir())

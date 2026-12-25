@@ -86,7 +86,7 @@ func TestClassifyRequest(t *testing.T) {
 		{"POST", "/acme/app.git/git-receive-pack", ResourceGit, true},
 		{"GET", "/acme/app/archive/main", ResourceArchive, true},
 		{"GET", "/acme/app/archive/release/v1.0.zip", ResourceArchive, true},
-		{"POST", "/api/repos/acme/app/archive", ResourceCore, true},
+		{"POST", "/api/v1/repos/acme/app/archive", ResourceCore, true},
 		{"GET", "/a%2Fb/app/archive/main", ResourceArchive, true},
 		{"GET", "/acme/app/commit/96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95.patch", ResourceArchive, true},
 		{"GET", "/acme/app/commit/96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95.diff", ResourceArchive, true},
@@ -100,7 +100,7 @@ func TestClassifyRequest(t *testing.T) {
 		{"GET", "/acme/app/blame/main/README.md", ResourceCore, true},
 		{"GET", "/acme/app/tree/main/info/refs", ResourceCore, true},
 		{"GET", "/acme/app/raw/main/x.go", ResourceCore, true},
-		{"GET", "/api/repos/acme/app", ResourceCore, true},
+		{"GET", "/api/v1/repos/acme/app", ResourceCore, true},
 		{"POST", "/login", ResourceCore, true},
 		{"GET", "/", ResourceCore, true},
 		{"GET", "/static/app.css", "", false},
@@ -114,9 +114,11 @@ func TestClassifyRequest(t *testing.T) {
 		{"GET", "/v2/token", ResourceCore, true},
 	} {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
-			resource, counted := classifyRequest(httptest.NewRequest(tc.method, tc.path, nil))
-			if resource != tc.resource || counted != tc.counted {
-				t.Errorf("want %q %v, got %q %v", tc.resource, tc.counted, resource, counted)
+			for _, req := range underBothPrefixes(tc.method, tc.path) {
+				resource, counted := classifyRequest(req)
+				if resource != tc.resource || counted != tc.counted {
+					t.Errorf("%s: want %q %v, got %q %v", sentTarget(req), tc.resource, tc.counted, resource, counted)
+				}
 			}
 		})
 	}
@@ -136,14 +138,14 @@ func TestAPIRateLimit_Subject(t *testing.T) {
 	}{
 		{"anonymous", "/", func(*http.Request) {}, "ip:203.0.113.9", false},
 		{"session cookie", "/", func(r *http.Request) { r.AddCookie(&http.Cookie{Name: "cz_token", Value: session}) }, "user:7:web", true},
-		{"session bearer", "/api/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+session) }, "user:7:web", true},
-		{"PAT bearer", "/api/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer czp_alice") }, "user:7:token", true},
-		{"OAuth bearer", "/api/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer oauth_alice") }, "user:7:token", true},
+		{"session bearer", "/api/v1/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+session) }, "user:7:web", true},
+		{"PAT bearer", "/api/v1/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer czp_alice") }, "user:7:token", true},
+		{"OAuth bearer", "/api/v1/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer oauth_alice") }, "user:7:token", true},
 		{"git Basic PAT", "/acme/app/info/refs", func(r *http.Request) { r.SetBasicAuth("alice", "czp_alice") }, "user:7:token", true},
-		{"Basic PAT off git", "/api/user", func(r *http.Request) { r.SetBasicAuth("alice", "czp_alice") }, "ip:203.0.113.9", false},
-		{"key-bound PAT, whose signature only auth checks", "/api/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer czp_keybound") }, "ip:203.0.113.9", false},
-		{"unknown PAT", "/api/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer czp_nope") }, "ip:203.0.113.9", false},
-		{"unknown OAuth token", "/api/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer garbage") }, "ip:203.0.113.9", false},
+		{"Basic PAT off git", "/api/v1/user", func(r *http.Request) { r.SetBasicAuth("alice", "czp_alice") }, "ip:203.0.113.9", false},
+		{"key-bound PAT, whose signature only auth checks", "/api/v1/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer czp_keybound") }, "ip:203.0.113.9", false},
+		{"unknown PAT", "/api/v1/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer czp_nope") }, "ip:203.0.113.9", false},
+		{"unknown OAuth token", "/api/v1/user", func(r *http.Request) { r.Header.Set("Authorization", "Bearer garbage") }, "ip:203.0.113.9", false},
 		{"expired session", "/", func(r *http.Request) { r.AddCookie(&http.Cookie{Name: "cz_token", Value: makeExpiredJWT(t)}) }, "ip:203.0.113.9", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -229,7 +231,7 @@ func TestAPIRateLimit_ResourcesHaveSeparateBudgets(t *testing.T) {
 		{"GET", "/acme/app/info/refs"},
 		{"GET", "/acme/app/archive/main"},
 		{"GET", "/search"},
-		{"POST", "/api/repos/acme/app/archive"},
+		{"POST", "/api/v1/repos/acme/app/archive"},
 	} {
 		if rr := serve(h, request(tc.method, tc.path, "203.0.113.9")); rr.Code != http.StatusOK {
 			t.Errorf("%s %s: first request of its resource; got %d", tc.method, tc.path, rr.Code)
@@ -248,7 +250,7 @@ func TestAPIRateLimit_SessionAndTokenBucketsAreSeparate(t *testing.T) {
 	h := newTestAPILimiter(map[string]RateBudget{ResourceCore: {Authenticated: 1, Anonymous: 1}}, tokens, &fakeClock{}).
 		middleware(http.HandlerFunc(okHandler))
 	withBearer := func(tok string) *http.Request {
-		req := request(http.MethodGet, "/api/user", "203.0.113.9")
+		req := request(http.MethodGet, "/api/v1/user", "203.0.113.9")
 		req.Header.Set("Authorization", "Bearer "+tok)
 		return req
 	}
@@ -262,7 +264,7 @@ func TestAPIRateLimit_SessionAndTokenBucketsAreSeparate(t *testing.T) {
 	if rr := serve(h, withBearer(makeValidJWT(t, 7, "alice", false))); rr.Code != http.StatusOK {
 		t.Errorf("the session bucket is separate from the token bucket; got %d", rr.Code)
 	}
-	if rr := serve(h, request(http.MethodGet, "/api/user", "203.0.113.9")); rr.Code != http.StatusOK {
+	if rr := serve(h, request(http.MethodGet, "/api/v1/user", "203.0.113.9")); rr.Code != http.StatusOK {
 		t.Errorf("the IP bucket is separate from the user's; got %d", rr.Code)
 	}
 	if rr := serve(h, withBearer("czp_forged")); rr.Code != http.StatusTooManyRequests {
@@ -302,7 +304,7 @@ func TestAPIRateLimit_AuthReusesTheTokenLookup(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tokens.lookups = 0
-			req := request(http.MethodGet, "/api/user", "203.0.113.9")
+			req := request(http.MethodGet, "/api/v1/user", "203.0.113.9")
 			req.Header.Set("Authorization", "Bearer "+tc.bearer)
 			serve(limiter.middleware(tc.mw(http.HandlerFunc(okHandler))), req)
 			if tokens.lookups != tc.lookups {

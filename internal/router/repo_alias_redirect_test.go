@@ -59,8 +59,8 @@ func TestRepoAlias_PagesRedirectKeepingSubPathAndQuery(t *testing.T) {
 		{"encoded slash", "/" + o + "/oldproj/blob/feat%2Fx/a.md", "/" + o + "/proj/blob/feat%2Fx/a.md"},
 		{"repo name case", "/" + o + "/OldProj/issues", "/" + o + "/proj/issues"},
 		{"owner case", "/" + strings.ToUpper(o) + "/oldproj/issues?state=closed&page=2", "/" + o + "/proj/issues?state=closed&page=2"},
-		{"api get", "/api/repos/" + o + "/oldproj/issues?state=all", "/api/repos/" + o + "/proj/issues?state=all"},
-		{"api repo", "/api/repos/" + o + "/oldproj", "/api/repos/" + o + "/proj"},
+		{"api get", "/api/repos/" + o + "/oldproj/issues?state=all", "/api/v1/repos/" + o + "/proj/issues?state=all"},
+		{"api repo", "/api/repos/" + o + "/oldproj", "/api/v1/repos/" + o + "/proj"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -89,7 +89,7 @@ func TestRepoAlias_NonGetGets308AndTheMethodReachesTheRepo(t *testing.T) {
 	rr := e.jsonBody(t, http.MethodPost, old, e.owner.token, `{"title":"via old path"}`)
 	wantStatus(t, rr, http.StatusPermanentRedirect)
 	to := rr.Header().Get("Location")
-	if to != "/api/repos/"+e.owner.name+"/proj/issues" {
+	if to != "/api/v1/repos/"+e.owner.name+"/proj/issues" {
 		t.Fatalf("Location = %q", to)
 	}
 

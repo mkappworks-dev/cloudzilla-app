@@ -39,7 +39,7 @@ func (e metaEnv) bearer(method, target, token, body string) *httptest.ResponseRe
 }
 
 var workflowTokenAPIRoutes = map[string]string{
-	"GET /api/repos/{owner}/{repo}": "",
+	"GET /api/v1/repos/{owner}/{repo}": "",
 
 	"GET /branches":              "contents: read",
 	"GET /branches/*":            "contents: read",
@@ -182,13 +182,13 @@ func withoutPermission(name string) map[string]string {
 
 func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 	e := newMetaEnv(t)
-	repo := "/api/repos/" + e.owner.name + "/" + e.repoName
+	repo := "/api/v1/repos/" + e.owner.name + "/" + e.repoName
 
 	want := map[string]string{}
 	for k, v := range workflowTokenAPIRoutes {
 		method, path, _ := strings.Cut(k, " ")
-		if !strings.HasPrefix(path, "/api/") {
-			path = "/api/repos/{owner}/{repo}" + path
+		if !strings.HasPrefix(path, "/api/v1/") {
+			path = "/api/v1/repos/{owner}/{repo}" + path
 		}
 		want[method+" "+path] = v
 	}
@@ -200,14 +200,14 @@ func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	walkErr := chi.Walk(e.h.(chi.Routes), func(method, pattern string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-		if !strings.HasPrefix(pattern, "/api/") || strings.HasPrefix(pattern, "/api/runner/") {
+		if !strings.HasPrefix(pattern, "/api/v1/") {
 			return nil
 		}
 		if p := strings.TrimSuffix(pattern, "/"); p != "" {
 			pattern = p
 		}
 		key := method + " " + pattern
-		target := strings.Replace(pattern, "/api/repos/{owner}/{repo}", repo, 1)
+		target := strings.Replace(pattern, "/api/v1/repos/{owner}/{repo}", repo, 1)
 		target = workflowRouteParam.ReplaceAllString(target, "1")
 		needs, listed := want[key]
 		seen[key] = true
@@ -216,7 +216,7 @@ func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 		}
 		rr := e.bearer(method, target, none, "{}")
 		if !listed {
-			if !strings.HasPrefix(pattern, "/api/auth/") && (rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "can't use this route")) {
+			if !strings.HasPrefix(pattern, "/api/v1/auth/") && (rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "can't use this route")) {
 				t.Errorf("%s is not listed but answered %d %.100s", key, rr.Code, rr.Body)
 			}
 			return nil

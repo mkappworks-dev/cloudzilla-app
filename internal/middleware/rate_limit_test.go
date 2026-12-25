@@ -131,7 +131,7 @@ func TestRateLimit_RejectionFormatByPath(t *testing.T) {
 		return rr
 	}
 
-	api := over("/api/auth/device/code")
+	api := over("/api/v1/auth/device/code")
 	if api.Code != http.StatusTooManyRequests || api.Header().Get("Content-Type") != "application/json" ||
 		api.Header().Get("Retry-After") != "60" || strings.TrimSpace(api.Body.String()) != `{"error":"rate limit exceeded"}` {
 		t.Errorf("API path = %d %q %q retry %q", api.Code, api.Header().Get("Content-Type"), api.Body, api.Header().Get("Retry-After"))

@@ -177,7 +177,7 @@ func TestAdminMode_LogoutEndsItAndTheActionIsAuditedWithItsRequest(t *testing.T)
 	if err := db.QueryRow(`SELECT metadata::text FROM audit_log WHERE actor_id = $1 AND action = 'admin.mode.action'`, adminID).Scan(&meta); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"method": "POST"`, `"path": "/api/orgs/` + orgName + `/profile"`, `"target": "` + orgName + `"`, `"target_type": "org"`} {
+	for _, want := range []string{`"method": "POST"`, `"path": "/api/v1/orgs/` + orgName + `/profile"`, `"target": "` + orgName + `"`, `"target_type": "org"`} {
 		if !strings.Contains(meta, want) {
 			t.Errorf("audit metadata %s lacks %s", meta, want)
 		}
