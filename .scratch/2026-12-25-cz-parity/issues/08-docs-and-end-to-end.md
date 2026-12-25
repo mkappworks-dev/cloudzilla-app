@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04, 05, 06, 07
 
 Spec: [../spec.md](../spec.md) (Testing Decisions)
@@ -20,6 +20,6 @@ Spec: [../spec.md](../spec.md) (Testing Decisions)
 
 ## Acceptance criteria
 
-- [ ] Every command ran against a real server, with a held deployment and a fork's pull request
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
-- [ ] `/code-review` ran and its findings are settled
+- [x] Every command ran against a real server, with a held deployment and a fork's pull request
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] `/code-review` ran and its findings are settled

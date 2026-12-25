@@ -37,6 +37,15 @@ type app struct {
 	jsonFlag bool
 }
 
+func (a *app) repoClient(flag string) (cli.Credentials, *cli.Client, cli.Repo, error) {
+	creds, c, err := a.login()
+	if err != nil {
+		return creds, nil, cli.Repo{}, err
+	}
+	target, err := a.targetRepo(creds.Host, flag, nil)
+	return creds, c, target, err
+}
+
 func (a *app) jsonOut() bool { return a.jsonFlag || !a.stdoutTTY }
 
 func (a *app) printError(err error) { _, _ = fmt.Fprintln(a.stderr, "cz:", err) }

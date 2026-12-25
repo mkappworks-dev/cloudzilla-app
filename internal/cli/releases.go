@@ -78,7 +78,6 @@ func (c *Client) ReleaseByTag(ctx context.Context, r Repo, tag string) (Release,
 	return Release{}, fmt.Errorf("no release for the tag %q", tag)
 }
 
-// LatestRelease reports false when the repository has none.
 func (c *Client) LatestRelease(ctx context.Context, r Repo) (Release, bool, error) {
 	rel, err := c.releaseCall(ctx, http.MethodGet, releasesPath(r)+"/latest", nil)
 	var e *Error
@@ -101,20 +100,11 @@ func (c *Client) PublishRelease(ctx context.Context, r Repo, id int64) (Release,
 }
 
 func (c *Client) releaseCall(ctx context.Context, method, path string, body any) (Release, error) {
-	var data []byte
-	var header http.Header
-	if body != nil {
-		var err error
-		if data, err = json.Marshal(body); err != nil {
-			return Release{}, err
-		}
-		header = jsonHeader
-	}
-	resp, err := c.Do(ctx, method, path, bytes.NewReader(data), header)
+	raw, err := c.doJSON(ctx, method, path, body)
 	if err != nil {
 		return Release{}, err
 	}
-	return decodeRelease(resp.Body)
+	return decodeRelease(raw)
 }
 
 func decodeRelease(raw []byte) (Release, error) {

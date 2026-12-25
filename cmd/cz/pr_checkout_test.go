@@ -98,7 +98,7 @@ func (e *stackE2E) state() string {
 	e.t.Helper()
 	var b strings.Builder
 	for _, args := range [][]string{
-		{"rev-parse", "HEAD", "--abbrev-ref", "HEAD"}, {"for-each-ref", "refs/heads"}, {"config", "--local", "--list"},
+		{"rev-parse", "HEAD", "--abbrev-ref", "HEAD"}, {"for-each-ref"}, {"config", "--local", "--list"},
 		{"ls-files", "--stage"}, {"status", "--porcelain", "--ignored"},
 	} {
 		b.WriteString(e.git(args...) + "\n")
@@ -421,6 +421,7 @@ func TestPRCheckout_ForksHooksNeverSeeTheToken(t *testing.T) {
 	a.git("commit", "-q", "-m", "Hooks")
 	a.push("topic")
 	e.git("config", "core.hooksPath", "hooks")
+	t.Setenv("CZ_TOKEN", e.env["CZ_TOKEN"])
 
 	e.cz("pr", "checkout", "1")
 	a.commit("topic.txt", "two\n", "More")

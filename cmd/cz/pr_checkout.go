@@ -32,7 +32,7 @@ func prCheckoutCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -180,6 +180,11 @@ func (co *pullCheckout) run(ctx context.Context) (checkoutResult, error) {
 		return res, err
 	}
 	res.Branch, res.SHA = co.branch, to
+	if co.remote == "origin" {
+		if _, err := co.git(ctx, "update-ref", originRef(co.pull.HeadBranch), tip); err != nil {
+			return res, err
+		}
+	}
 	settings := [][2]string{{"remote", co.remote}, {"merge", localRef(co.pull.HeadBranch)}}
 	if to == tip {
 		settings = append(settings, [2]string{pullHeadKey, tip})
@@ -288,16 +293,12 @@ func (co *pullCheckout) requireSameUpstream(ctx context.Context) error {
 	return fmt.Errorf("the branch %s exists and tracks %s of %s; pass another name with --branch", co.branch, strings.TrimPrefix(merge, "refs/heads/"), remote)
 }
 
+// fetch leaves origin/<branch> alone: were it moved before a refusal, a later --force-with-lease would trust it.
 func (co *pullCheckout) fetch(ctx context.Context) (string, error) {
 	ref := localRef(co.pull.HeadBranch)
-	spec := ref
-	if co.remote == "origin" {
-		// A clone of one branch would not store the others by itself.
-		spec = "+" + ref + ":" + originRef(co.pull.HeadBranch)
-	}
 	// The message below is recognized by its text.
 	env := append(slices.Clone(co.env), "LC_ALL=C")
-	_, err := co.exec(ctx, env, append(slices.Clone(co.auth), "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", co.remote, spec))
+	_, err := co.exec(ctx, env, append(slices.Clone(co.auth), "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--refmap=", co.remote, ref))
 	var ge *gitError
 	if errors.As(err, &ge) && strings.Contains(ge.stderr, "couldn't find remote ref") {
 		return "", fmt.Errorf("the branch %s of #%d (%s) is gone from %s", co.pull.HeadBranch, co.pull.Number, prState(co.pull), co.head)
@@ -333,7 +334,7 @@ func (co *pullCheckout) fetchLargeFiles(ctx context.Context, sha string) error {
 		return nil
 	}
 	args := slices.Clone(co.auth)
-	if !co.hasLFSServer(ctx, sha) {
+	if !co.hasLFSServer(ctx) {
 		// Git LFS asks the remote of the branch being left, which need not have the large files of this one.
 		args = append(args, "-c", "lfs.url="+co.host+"/"+co.head.String()+".git/info/lfs")
 	}
@@ -343,12 +344,12 @@ func (co *pullCheckout) fetchLargeFiles(ctx context.Context, sha string) error {
 	return nil
 }
 
-// hasLFSServer reports whether the user or the repository chose where the large files are.
-func (co *pullCheckout) hasLFSServer(ctx context.Context, sha string) bool {
+// Git LFS reads .lfsconfig before the switch, so one that only the pull request has doesn't count.
+func (co *pullCheckout) hasLFSServer(ctx context.Context) bool {
 	if _, err := co.git(ctx, "config", "--get", "lfs.url"); err == nil {
 		return true
 	}
-	_, err := co.git(ctx, "config", "--blob", sha+":.lfsconfig", "--get", "lfs.url")
+	_, err := co.git(ctx, "config", "--blob", "HEAD:.lfsconfig", "--get", "lfs.url")
 	return err == nil
 }
 

@@ -22,16 +22,6 @@ func runCmd(a *app) *cobra.Command {
 	return cmd
 }
 
-// session is what every command on a repository starts with.
-func (a *app) session(flag string) (cli.Credentials, *cli.Client, cli.Repo, error) {
-	creds, c, err := a.login()
-	if err != nil {
-		return creds, nil, cli.Repo{}, err
-	}
-	target, err := a.targetRepo(creds.Host, flag, nil)
-	return creds, c, target, err
-}
-
 func (a *app) now() time.Time {
 	if a.clock != nil {
 		return a.clock.Now()
@@ -79,7 +69,7 @@ func runListCmd(a *app) *cobra.Command {
 			if limit < 1 {
 				return errors.New("--limit must be at least 1")
 			}
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -108,8 +98,14 @@ func runListCmd(a *app) *cobra.Command {
 				return err
 			}
 			for _, r := range runs {
-				if why := runHold(r); why != "" {
-					_, _ = fmt.Fprintf(a.stdout, "\n#%d: %s\nDecide in a browser: %s\n", r.Number, why, runWebURL(creds.Host, target, r.Number))
+				if !r.Finished() && r.WaitingFor != cli.WaitsForForkApproval {
+					// The list leaves out the Jobs, and one can be held while others of its Run go on.
+					if full, err := c.GetRun(cmd.Context(), target, r.Number); err == nil {
+						r = full
+					}
+				}
+				if why := holds(r); len(why) > 0 {
+					_, _ = fmt.Fprintf(a.stdout, "\n#%d: %s\nDecide in a browser: %s\n", r.Number, strings.Join(why, ", "), runWebURL(creds.Host, target, r.Number))
 				}
 			}
 			return nil
@@ -171,7 +167,7 @@ func runViewCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -191,6 +187,9 @@ func runViewCmd(a *app) *cobra.Command {
 				return a.printLogs(cmd, c, target, run)
 			}
 			if a.jsonOut() {
+				if job != "" {
+					return a.printJSON(run.Jobs[0].Raw)
+				}
 				return a.printJSON(run.Raw)
 			}
 			return a.printRun(creds.Host, target, run)
@@ -320,7 +319,7 @@ func runRerunCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -351,7 +350,7 @@ func runCancelCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			_, c, target, err := a.session(flag)
+			_, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}

@@ -28,7 +28,7 @@ func workflowRunCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}

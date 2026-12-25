@@ -40,7 +40,7 @@ func releaseListCmd(a *app) *cobra.Command {
 		Short: "List releases, newest first",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, c, target, err := a.session(flag)
+			_, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -110,7 +110,7 @@ func releaseCreateCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -271,7 +271,7 @@ func releaseUploadCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			_, c, target, err := a.session(flag)
+			_, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -304,7 +304,7 @@ func releasePublishCmd(a *app) *cobra.Command {
 		Short: "Publish a draft release (needs a token with repo:write)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			creds, c, target, err := a.session(flag)
+			creds, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}
@@ -348,7 +348,7 @@ func releaseDownloadCmd(a *app) *cobra.Command {
 					return fmt.Errorf("--pattern %q: %w", p, err)
 				}
 			}
-			_, c, target, err := a.session(flag)
+			_, c, target, err := a.repoClient(flag)
 			if err != nil {
 				return err
 			}

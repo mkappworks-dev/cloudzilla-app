@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,6 +49,8 @@ type Job struct {
 	Environment string     `json:"environment"`
 	StartedAt   *time.Time `json:"started_at"`
 	FinishedAt  *time.Time `json:"finished_at"`
+
+	Raw json.RawMessage `json:"-"`
 }
 
 // Held reports whether the Job waits at an environment, and not for another Job.
@@ -130,20 +131,11 @@ func (c *Client) RerunRun(ctx context.Context, r Repo, number int, failedOnly bo
 }
 
 func (c *Client) runCall(ctx context.Context, method, path string, body any) (Run, error) {
-	var data []byte
-	var header http.Header
-	if body != nil {
-		var err error
-		if data, err = json.Marshal(body); err != nil {
-			return Run{}, err
-		}
-		header = jsonHeader
-	}
-	resp, err := c.Do(ctx, method, path, bytes.NewReader(data), header)
+	raw, err := c.doJSON(ctx, method, path, body)
 	if err != nil {
 		return Run{}, err
 	}
-	return decodeRun(resp.Body)
+	return decodeRun(raw)
 }
 
 func decodeRun(raw []byte) (Run, error) {
@@ -152,10 +144,16 @@ func decodeRun(raw []byte) (Run, error) {
 		return Run{}, errors.New("unexpected run in the response; is this a Cloudzilla host?")
 	}
 	run.Raw = raw
+	var parts struct {
+		Jobs []json.RawMessage `json:"jobs"`
+	}
+	_ = json.Unmarshal(raw, &parts)
+	for i := range run.Jobs {
+		run.Jobs[i].Raw = parts.Jobs[i]
+	}
 	return run, nil
 }
 
-// JobLog calls each for every line the Job has logged so far.
 func (c *Client) JobLog(ctx context.Context, r Repo, number int, jobID int64, each func(line string) error) error {
 	path := runPath(r, number) + "/jobs/" + strconv.FormatInt(jobID, 10) + "/logs?limit=" + strconv.Itoa(maxLogWindow) + "&offset="
 	for offset := 0; ; {

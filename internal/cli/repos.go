@@ -39,6 +39,23 @@ type CreateRepo struct {
 
 var jsonHeader = http.Header{"Content-Type": {"application/json"}}
 
+func (c *Client) doJSON(ctx context.Context, method, path string, body any) ([]byte, error) {
+	var data []byte
+	var header http.Header
+	if body != nil {
+		var err error
+		if data, err = json.Marshal(body); err != nil {
+			return nil, err
+		}
+		header = jsonHeader
+	}
+	resp, err := c.Do(ctx, method, path, bytes.NewReader(data), header)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Body, nil
+}
+
 func repoPath(r Repo) string {
 	return "/api/v1/repos/" + url.PathEscape(r.Owner) + "/" + url.PathEscape(r.Name)
 }

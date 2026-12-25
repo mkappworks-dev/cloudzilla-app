@@ -266,7 +266,8 @@ cz run rerun 128 [--failed]
 cz run cancel 128
 ```
 
-- The number is the one on the [Run](./ci.md)'s page. `--job` takes a Job's name or its id.
+- The number is the one on the [Run](./ci.md)'s page. `--job` takes a Job's name or its id, and its JSON is that Job
+  alone.
 - `--log` prints the whole log, and `--log-failed` only those of the Jobs that failed. Both print **plain text in a pipe
   too**, so `cz run view 128 --log | grep error` works; `--json` gives JSON. Colours and other escape sequences are
   always removed, also in a pipe, because `| less -R` ends on a terminal as well. Of a line that was rewritten, like a

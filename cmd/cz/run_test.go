@@ -61,6 +61,33 @@ func TestRunList_PagesUpToTheLimitAndPassesFilters(t *testing.T) {
 	}
 }
 
+func TestRunList_NamesAHeldJobOfARunningRun(t *testing.T) {
+	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
+		"GET " + runsURL:        reply(200, `{"runs":[`+runJSON(3, "running", "")+`],"has_more":false}`),
+		"GET " + runsURL + "/3": reply(200, runJSON(3, "running", jobsJSON(passedJob, heldJob))),
+	})
+	h.app.stdoutTTY = true
+	if err := h.run("run", "list", "-R", "ada/demo"); err != nil {
+		t.Fatal(err)
+	}
+	if out := h.out.String(); !strings.Contains(out, "#3: deploy: Waiting for review: production\nDecide in a browser: ") {
+		t.Errorf("output:\n%s", out)
+	}
+}
+
+func TestRunView_JobNarrowsTheJSON(t *testing.T) {
+	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
+		"GET " + runsURL + "/3": reply(200, runJSON(3, "running", jobsJSON(passedJob, heldJob))),
+	})
+	if err := h.run("run", "view", "3", "-R", "ada/demo", "--job", "deploy"); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ ID int }
+	if err := json.Unmarshal(h.out.Bytes(), &got); err != nil || got.ID != 13 {
+		t.Errorf("err = %v, output = %s", err, h.out)
+	}
+}
+
 func TestRunList_NamesWhatAWaitingRunWaitsFor(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
 		"GET " + runsURL: reply(200, `{"runs":[`+runJSON(3, "waiting", `,"waiting_for":"environment"`)+`,`+runJSON(2, "waiting", `,"waiting_for":"fork_approval"`)+`,`+runJSON(1, "success", "")+`],"has_more":false}`),

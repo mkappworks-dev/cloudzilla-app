@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream 07 of v0.12.0 ([roadmap page](../../docs/roadmap/streams/07-cz-parity.md)). Docs to read first:
 [cli](../../docs/cli.md), [ci](../../docs/ci.md), [api-reference](../../docs/api-reference.md),
