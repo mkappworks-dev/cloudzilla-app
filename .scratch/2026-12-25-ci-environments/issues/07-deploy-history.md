@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 05
 
 Spec: [../spec.md](../spec.md) (Deploy history)
@@ -22,7 +22,7 @@ Spec: [../spec.md](../spec.md) (Deploy history)
 
 ## Acceptance criteria
 
-- [ ] The live commit is the last deployment that succeeded, also after a later failure
-- [ ] A deleted environment's history can still be opened
-- [ ] A reader sees the history and no rules or secret names; a private repository is `404` to others
-- [ ] Mocks and pages checked in light and dark at 1440, 820 and 390
+- [x] The live commit is the last deployment that succeeded, also after a later failure
+- [x] A deleted environment's history can still be opened
+- [x] A reader sees the history and no rules or secret names; a private repository is `404` to others
+- [x] Mocks and pages checked in light and dark at 1440, 820 and 390

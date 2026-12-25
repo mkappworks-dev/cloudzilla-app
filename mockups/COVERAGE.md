@@ -20,32 +20,33 @@ Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 
 ## Pages covered by a differently named mock
 
-| Mock                                          | Real page                                                                         |
-| --------------------------------------------- | --------------------------------------------------------------------------------- |
-| `actions.html`, `actions_run.html`            | `actions.templ`, `actions_run.templ`                                              |
-| `repo_settings_ci.html`                       | `ci_settings.templ`, `ci_caches.templ`                                            |
-| `repo_settings_environment.html`              | `CIEnvironment` in `ci_environments.templ`                                        |
-| `admin_runners.html`                          | `admin_runners.templ`                                                             |
-| `pr.html`                                     | `pull_detail.templ`                                                               |
-| `project.html`, `project_board.html`          | `projects.templ`, `project_detail.templ`                                          |
-| `profile.html`, `org_profile.html`            | `user.templ`, `org.templ`                                                         |
-| `owner_packages.html`                         | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ`          |
-| `settings.html`, `account_settings.html`      | `repo_settings.templ`, `settings.templ`                                           |
-| `new_repo.html`                               | `repo_new.templ`                                                                  |
-| `my_repositories.html`, `my_pulls.html`       | `account_repos.templ`, `account_pulls.templ`                                      |
-| `my_issues.html`, `attention.html`            | `account_issues.templ`, `account_attention.templ`                                 |
-| `wiki*.html` (nine pages)                     | `wiki_page.templ`, `wiki_shared.templ`, `wiki_history.templ`, `wiki_search.templ` |
-| `discussion_detail_locked.html`               | The locked state of `discussion_detail.templ`                                     |
-| `issues_closed.html`, `*_closed/answered`     | Tab states of the list pages                                                      |
-| `issues_filtered.html`                        | `issues.templ` with filter chips and a menu open                                  |
-| `signup_complete.html`                        | `RegisterComplete` in `signup.templ`                                              |
-| `forgot_password.html`, `reset_password.html` | `ForgotPassword`, `ResetPassword` in `password_reset.templ`                       |
-| `repo_packages.html`                          | `packages.templ`                                                                  |
-| `pull_new.html`                               | `pull_compare.templ`                                                              |
-| `settings.html`                               | The push mirrors card, `push_mirrors.templ`                                       |
-| `admin_user.html`                             | `AdminUser` in `admin_users.templ`                                                |
-| `pr_conflicts.html`                           | `pull_resolve_conflicts.templ`                                                    |
-| `compare.html`                                | `compare.templ`                                                                   |
+| Mock                                                    | Real page                                                                         |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `actions.html`, `actions_run.html`                      | `actions.templ`, `actions_run.templ`                                              |
+| `actions_environments.html`, `actions_environment.html` | `actions_environments.templ`                                                      |
+| `repo_settings_ci.html`                                 | `ci_settings.templ`, `ci_caches.templ`                                            |
+| `repo_settings_environment.html`                        | `CIEnvironment` in `ci_environments.templ`                                        |
+| `admin_runners.html`                                    | `admin_runners.templ`                                                             |
+| `pr.html`                                               | `pull_detail.templ`                                                               |
+| `project.html`, `project_board.html`                    | `projects.templ`, `project_detail.templ`                                          |
+| `profile.html`, `org_profile.html`                      | `user.templ`, `org.templ`                                                         |
+| `owner_packages.html`                                   | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ`          |
+| `settings.html`, `account_settings.html`                | `repo_settings.templ`, `settings.templ`                                           |
+| `new_repo.html`                                         | `repo_new.templ`                                                                  |
+| `my_repositories.html`, `my_pulls.html`                 | `account_repos.templ`, `account_pulls.templ`                                      |
+| `my_issues.html`, `attention.html`                      | `account_issues.templ`, `account_attention.templ`                                 |
+| `wiki*.html` (nine pages)                               | `wiki_page.templ`, `wiki_shared.templ`, `wiki_history.templ`, `wiki_search.templ` |
+| `discussion_detail_locked.html`                         | The locked state of `discussion_detail.templ`                                     |
+| `issues_closed.html`, `*_closed/answered`               | Tab states of the list pages                                                      |
+| `issues_filtered.html`                                  | `issues.templ` with filter chips and a menu open                                  |
+| `signup_complete.html`                                  | `RegisterComplete` in `signup.templ`                                              |
+| `forgot_password.html`, `reset_password.html`           | `ForgotPassword`, `ResetPassword` in `password_reset.templ`                       |
+| `repo_packages.html`                                    | `packages.templ`                                                                  |
+| `pull_new.html`                                         | `pull_compare.templ`                                                              |
+| `settings.html`                                         | The push mirrors card, `push_mirrors.templ`                                       |
+| `admin_user.html`                                       | `AdminUser` in `admin_users.templ`                                                |
+| `pr_conflicts.html`                                     | `pull_resolve_conflicts.templ`                                                    |
+| `compare.html`                                          | `compare.templ`                                                                   |
 
 ## States with no mock
 
@@ -519,10 +520,11 @@ Some controls and forms have no behaviour. In particular:
 - **Project board cards.** Every card opens the card dialog, with the linked issue or PR shown as a link inside it. In
   the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item. Its project
   menu edits, closes and deletes in the page only, and the card dialog's footer never shows "Saving…" or a failed save.
-- **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
-  state" bar (or `?state=` and `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The
-  real pages derive both from the data and the session, and have no such bar. The deployment states of
-  `actions_run.html` fix who may decide: Approve goes to the wait timer state, Reject shows a toast.
+- **CI mocks.** `actions.html`, `actions_run.html`, `actions_environments.html`, `actions_environment.html`,
+  `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock state" bar (or `?state=` and
+  `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The real pages derive both from
+  the data and the session, and have no such bar. The deployment states of `actions_run.html` fix who may decide:
+  Approve goes to the wait timer state, Reject shows a toast.
 - **Log viewer.** `actions_run.html` draws the log bar, per-line times and line ranges over its short sample logs. The
   "Showing lines 1–5,000 of 41,230" window note appears in the Log truncated state only, search counts the marks on the
   page where the real page asks the server for the whole log, and "Copy link" shows a toast instead of using the

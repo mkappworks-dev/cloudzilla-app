@@ -97,6 +97,8 @@ type ActionsData struct {
 	NextURL         string
 	StatusesURL     string
 	StatusAPIURL    string
+	// Empty while the repository has no environments.
+	EnvironmentsURL string
 	// HasRuns is true once the repo has any Run, so an empty page with filters means "no match".
 	HasRuns bool
 	// Legacy is the /checks page of an Instance with CI off: statuses only, no filters or controls.
@@ -234,6 +236,7 @@ type DeploymentGateView struct {
 
 type DeploymentView struct {
 	Environment string
+	HistoryURL  string
 	URL         string
 	Decisions   []DeploymentDecisionView
 }

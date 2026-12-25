@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -61,7 +62,7 @@ func (e *claimEnv) dispatch(t *testing.T) (runURL string) {
 	t.Helper()
 	ctx := context.Background()
 	path := service.WorkflowDir + "/ship.yml"
-	if _, err := e.svcs.Code.CommitFile(ctx, e.r.owner.name, e.r.name, "main", path, []byte(fmt.Sprintf(claimWorkflow, e.label)), raceAuthor, "Add ship"); err != nil {
+	if _, err := e.svcs.Code.CommitFile(ctx, e.r.owner.name, e.r.name, "main", path, []byte(fmt.Sprintf(claimWorkflow, e.label)+"# "+time.Now().String()+"\n"), raceAuthor, "Add ship"); err != nil {
 		t.Fatal(err)
 	}
 	run, err := e.svcs.WorkflowRun.Dispatch(ctx, e.repo(t), e.writer.id, path, "main", nil)

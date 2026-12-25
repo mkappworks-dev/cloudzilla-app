@@ -298,6 +298,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Head("/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.DownloadGenericFile)
 	if cfg.CI.Enabled {
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions", h.PageActions)
+		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments", h.PageActionsEnvironments)
+		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments/{name}", h.PageActionsEnvironment)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}", h.PageActionsRun)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/tail", h.PageActionsJobTail)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-window", h.PageActionsJobLogWindow)

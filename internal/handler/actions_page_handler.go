@@ -294,6 +294,11 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		data.HasRuns = len(facets.Workflows) > 0
 	}
 	h.fillRunRows(ctx, repo, runs, &data)
+	if has, err := h.Services.WorkflowRun.HasEnvironments(ctx, repo.ID); err != nil {
+		slog.Warn("PageActions: environments", "repo_id", repo.ID, "error", err)
+	} else if has {
+		data.EnvironmentsURL = environmentsURL(repo)
+	}
 	if canManage {
 		_, registered := h.onlineRunners(ctx, repo.ID)
 		data.NoRunner = !registered

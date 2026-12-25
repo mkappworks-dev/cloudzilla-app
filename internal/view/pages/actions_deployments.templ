@@ -106,7 +106,7 @@ func gateText(g view.DeploymentGateView) string {
 
 templ deploymentSummary(d view.DeploymentView) {
 	<div class="min-w-0">
-		<span class="block font-medium break-all">{ d.Environment }</span>
+		<a href={ templ.SafeURL(d.HistoryURL) } class="block font-medium break-all hover:underline">{ d.Environment }</a>
 		if d.URL != "" {
 			<a href={ templ.SafeURL(d.URL) } rel="nofollow noopener" target="_blank" class="block break-all text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground">{ d.URL }</a>
 		}

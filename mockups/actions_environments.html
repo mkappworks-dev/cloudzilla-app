@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Environments · Actions · mkappworks/cloudzilla — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>[data-role-hidden]{display:none!important}</style>
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-repo-tab="actions"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <div class="flex flex-col gap-6">
+
+    <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
+      <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
+      <button type="button" data-mock-state="list" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Environments</button>
+      <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No environments</button>
+      <span class="font-mono text-xs uppercase tracking-wider">Role</span>
+      <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
+      <button type="button" data-mock-role="admin" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Admin</button>
+    </div>
+
+    <section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="environments-title">
+      <div class="min-w-0">
+        <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+          <a href="#" class="hover:underline">cloudzilla</a>
+          <span aria-hidden="true">›</span>
+          <a href="actions.html" class="hover:underline">Actions</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">Environments</span>
+        </p>
+        <h1 id="environments-title" class="text-2xl font-semibold tracking-tight">Environments</h1>
+        <p class="mt-1 text-[13px] text-muted-foreground">What is live in each environment, and what is on its way there.</p>
+      </div>
+      <a href="repo_settings_ci.html" data-needs="admin" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Environment settings</a>
+    </section>
+
+    <ul class="grid gap-4 lg:grid-cols-2" data-when="list">
+      <li class="min-w-0 rounded-md border border-border bg-card"><section aria-labelledby="environment-0" class="flex h-full flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
+          <h2 id="environment-0" class="min-w-0 break-all text-[15px] font-semibold"><a href="actions_environment.html" class="hover:underline">preview</a></h2>
+          
+        </div>
+        <dl class="flex flex-1 flex-col divide-y divide-border text-[13px]">
+          <div class="px-4 py-3">
+            <dt class="mb-1.5 text-[12px] text-muted-foreground">Live</dt>
+            <dd><span class="text-muted-foreground">Nothing deployed yet</span></dd>
+          </div>
+        </dl>
+      </section></li>
+      <li class="min-w-0 rounded-md border border-border bg-card"><section aria-labelledby="environment-1" class="flex h-full flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
+          <h2 id="environment-1" class="min-w-0 break-all text-[15px] font-semibold"><a href="actions_environment.html" class="hover:underline">production</a></h2>
+          <a href="#" rel="nofollow noopener" class="relative z-10 min-w-0 break-all text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground">https://cloudzilla.example.com</a>
+        </div>
+        <dl class="flex flex-1 flex-col divide-y divide-border text-[13px]">
+          <div class="px-4 py-3">
+            <dt class="mb-1.5 text-[12px] text-muted-foreground">Live</dt>
+            <dd><div class="flex min-w-0 items-start gap-3"><span class="mt-[3px]" data-status="success"></span>
+              <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><a href="actions_run.html?state=deployed" class="min-w-0 text-[13.5px] font-medium leading-snug wrap-anywhere hover:underline">chore: release v0.4.1</a></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1"><span class="font-medium text-foreground">Deploy</span><span class="font-mono">#19</span><span class="opacity-50" aria-hidden="true">·</span><span class="font-mono break-all">deploy</span><span class="opacity-50" aria-hidden="true">·</span><span>Push by malith</span><span class="opacity-50" aria-hidden="true">·</span><a href="commit.html" class="relative z-10 hover:text-foreground hover:underline font-mono">420b44b</a><span class="opacity-50" aria-hidden="true">·</span><time>yesterday</time></p></div></div></dd>
+          </div>
+          <div class="px-4 py-3">
+            <dt class="mb-1.5 text-[12px] text-muted-foreground">Latest</dt>
+            <dd><div class="flex min-w-0 items-start gap-3"><span class="mt-[3px]" data-status="review"></span>
+              <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><a href="actions_run.html?state=review" class="min-w-0 text-[13.5px] font-medium leading-snug wrap-anywhere hover:underline">chore: release v0.4.2</a><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-warning/15 text-warning border-warning/30">Waiting for review</span></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1"><span class="font-medium text-foreground">Deploy</span><span class="font-mono">#21</span><span class="opacity-50" aria-hidden="true">·</span><span class="font-mono break-all">migrate</span><span class="opacity-50" aria-hidden="true">·</span><span>Push by malith</span><span class="opacity-50" aria-hidden="true">·</span><a href="commit.html" class="relative z-10 hover:text-foreground hover:underline font-mono">51d07be</a><span class="opacity-50" aria-hidden="true">·</span><time>4 minutes ago</time></p></div></div></dd>
+          </div>
+        </dl>
+      </section></li>
+      <li class="min-w-0 rounded-md border border-border bg-card"><section aria-labelledby="environment-2" class="flex h-full flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
+          <h2 id="environment-2" class="min-w-0 break-all text-[15px] font-semibold"><a href="actions_environment.html" class="hover:underline">staging</a></h2>
+          <a href="#" rel="nofollow noopener" class="relative z-10 min-w-0 break-all text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground">https://staging.example.com</a>
+        </div>
+        <dl class="flex flex-1 flex-col divide-y divide-border text-[13px]">
+          <div class="px-4 py-3">
+            <dt class="mb-1.5 text-[12px] text-muted-foreground">Live</dt>
+            <dd><div class="flex min-w-0 items-start gap-3"><span class="mt-[3px]" data-status="success"></span>
+              <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><a href="actions_run.html?state=deployed" class="min-w-0 text-[13.5px] font-medium leading-snug wrap-anywhere hover:underline">docs: rewrite the install guide</a></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1"><span class="font-medium text-foreground">Deploy</span><span class="font-mono">#20</span><span class="opacity-50" aria-hidden="true">·</span><span class="font-mono break-all">deploy</span><span class="opacity-50" aria-hidden="true">·</span><span>Manual run by daisy</span><span class="opacity-50" aria-hidden="true">·</span><a href="commit.html" class="relative z-10 hover:text-foreground hover:underline font-mono">7d1e0a2</a><span class="opacity-50" aria-hidden="true">·</span><time>2 hours ago</time></p></div></div></dd>
+          </div>
+          <div class="px-4 py-3">
+            <dt class="mb-1.5 text-[12px] text-muted-foreground">Latest</dt>
+            <dd><div class="flex min-w-0 items-start gap-3"><span class="mt-[3px]" data-status="failure"></span>
+              <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><a href="actions_run.html?state=failed" class="min-w-0 text-[13.5px] font-medium leading-snug wrap-anywhere hover:underline">feat(ci): cache Go modules between runs</a></div>
+              <p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1"><span class="font-medium text-foreground">Deploy</span><span class="font-mono">#22</span><span class="opacity-50" aria-hidden="true">·</span><span class="font-mono break-all">deploy</span><span class="opacity-50" aria-hidden="true">·</span><span>Push by malith</span><span class="opacity-50" aria-hidden="true">·</span><a href="commit.html" class="relative z-10 hover:text-foreground hover:underline font-mono">9c8e2a4</a><span class="opacity-50" aria-hidden="true">·</span><time>1 hour ago</time></p></div></div></dd>
+          </div>
+        </dl>
+      </section></li>
+    </ul>
+
+    <section data-when="empty" class="bg-card border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="environments-empty-title">
+      <h2 id="environments-empty-title" class="text-base font-semibold">No environments yet</h2>
+      <p class="mt-2 text-sm text-muted-foreground">An environment is a place a job deploys to, with its own secrets and rules. <span data-needs="admin">Create one in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, then name it with <span class="font-mono">environment:</span> on a job.</span></p>
+    </section>
+  </div>
+</main>
+
+<div id="cz-footer"></div>
+<script src="shell.js"></script>
+<script src="actions_status_icons.js"></script>
+<script>
+  (function () {
+    var params = new URLSearchParams(location.search);
+    function pick(kind, value) {
+      document.querySelectorAll(kind === 'state' ? '[data-when]' : '[data-needs]').forEach(function (el) {
+        if (kind === 'state') el.toggleAttribute('hidden', el.dataset.when.split(' ').indexOf(value) < 0);
+        else el.toggleAttribute('data-role-hidden', value !== 'admin');
+      });
+      document.querySelectorAll('[data-mock-' + kind + ']').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-mock-' + kind) === value));
+      });
+    }
+    ['state', 'role'].forEach(function (kind) {
+      document.querySelectorAll('[data-mock-' + kind + ']').forEach(function (b) {
+        b.addEventListener('click', function () { pick(kind, b.getAttribute('data-mock-' + kind)); });
+      });
+      pick(kind, params.get(kind) || (kind === 'state' ? 'list' : 'admin'));
+    });
+  })();
+</script>
+</body>
+</html>

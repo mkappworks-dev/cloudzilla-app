@@ -62,7 +62,7 @@ func (h *Handler) fillDeployments(ctx context.Context, d *view.ActionsRunData, r
 		if !ok {
 			i = len(d.Deployments)
 			at[j.Environment] = i
-			d.Deployments = append(d.Deployments, view.DeploymentView{Environment: j.Environment, Decisions: decisionViews(reviews, j.Attempt, j.Environment)})
+			d.Deployments = append(d.Deployments, view.DeploymentView{Environment: j.Environment, HistoryURL: environmentsURL(repo) + "/" + j.Environment, Decisions: decisionViews(reviews, j.Attempt, j.Environment)})
 		}
 		if j.EnvironmentURL != "" {
 			d.Deployments[i].URL = j.EnvironmentURL

@@ -1,0 +1,228 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+templ ActionsEnvironments(d view.ActionsEnvironmentsData) {
+	@layout.Base(d.BasePage, "Environments · Actions · "+d.Owner+"/"+d.RepoName) {
+		<div class="flex flex-col gap-6">
+			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="environments-title">
+				<div class="min-w-0">
+					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+						<a href={ templ.SafeURL("/" + d.Owner + "/" + d.RepoName) } class="hover:underline">{ d.RepoName }</a>
+						<span aria-hidden="true">›</span>
+						<a href={ templ.SafeURL(d.ActionsURL) } class="hover:underline">Actions</a>
+						<span aria-hidden="true">›</span>
+						<span aria-current="page">Environments</span>
+					</p>
+					<h1 id="environments-title" class="text-2xl font-semibold tracking-tight">Environments</h1>
+					<p class="mt-1 text-[13px] text-muted-foreground">What is live in each environment, and what is on its way there.</p>
+				</div>
+				if d.SettingsURL != "" {
+					<a href={ templ.SafeURL(d.SettingsURL) } class={ runBtnOutline }>Environment settings</a>
+				}
+			</section>
+			if len(d.Environments) == 0 {
+				<section class="bg-card border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="environments-empty-title">
+					<h2 id="environments-empty-title" class="text-base font-semibold">No environments yet</h2>
+					<p class="mt-2 text-sm text-muted-foreground">
+						An environment is a place a job deploys to, with its own secrets and rules.
+						if d.SettingsURL != "" {
+							Create one in <a href={ templ.SafeURL(d.SettingsURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, then name it with <span class="font-mono">environment:</span> on a job.
+						} else {
+							An administrator creates them under Settings, CI/CD.
+						}
+					</p>
+				</section>
+			} else {
+				<ul class="grid gap-4 lg:grid-cols-2">
+					for i, e := range d.Environments {
+						<li class="min-w-0 rounded-md border border-border bg-card">
+							<section aria-labelledby={ "environment-" + strconv.Itoa(i) } class="flex h-full flex-col">
+								<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
+									<h2 id={ "environment-" + strconv.Itoa(i) } class="min-w-0 break-all text-[15px] font-semibold"><a href={ templ.SafeURL(e.URL) } class="hover:underline">{ e.Name }</a></h2>
+									if e.Live != nil && e.Live.Address != "" {
+										@deploymentAddress(e.Live.Address)
+									}
+								</div>
+								<dl class="flex flex-1 flex-col divide-y divide-border text-[13px]">
+									<div class="px-4 py-3">
+										<dt class="mb-1.5 text-[12px] text-muted-foreground">Live</dt>
+										<dd>
+											if e.Live != nil {
+												@environmentDeployment(*e.Live)
+											} else {
+												<span class="text-muted-foreground">Nothing deployed yet</span>
+											}
+										</dd>
+									</div>
+									if e.Latest != nil {
+										<div class="px-4 py-3">
+											<dt class="mb-1.5 text-[12px] text-muted-foreground">Latest</dt>
+											<dd>
+												@environmentDeployment(*e.Latest)
+											</dd>
+										</div>
+									}
+								</dl>
+							</section>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+	}
+}
+
+templ environmentDeployment(r view.DeploymentRow) {
+	<div class="flex min-w-0 items-start gap-3">
+		<span class="mt-[3px]">
+			@components.RunStatusIcon(r.Status)
+		</span>
+		<div class="min-w-0 flex-1">
+			<div class="flex flex-wrap items-center gap-2">
+				<a href={ templ.SafeURL(r.URL) } class="min-w-0 text-[13.5px] font-medium leading-snug wrap-anywhere hover:underline">{ r.Title }</a>
+				@components.RunStatusWord(r.Status)
+				if r.Badge != "" {
+					@components.Badge(components.BadgeWarning) {
+						{ r.Badge }
+					}
+				}
+			</div>
+			@deploymentFacts(r) {
+				<span class="opacity-50" aria-hidden="true">·</span>
+				<time datetime={ timefmt.ISO(r.Started) }>{ timefmt.Relative(r.Started) }</time>
+			}
+		</div>
+	</div>
+}
+
+templ deploymentFacts(r view.DeploymentRow) {
+	<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">
+		<span class="font-medium text-foreground">{ r.WorkflowName }</span>
+		<span class="font-mono">#{ strconv.Itoa(r.Number) }</span>
+		<span class="opacity-50" aria-hidden="true">·</span>
+		<span class="font-mono break-all">{ r.Job }</span>
+		<span class="opacity-50" aria-hidden="true">·</span>
+		if r.PullNumber > 0 {
+			<span>Pull request <a href={ templ.SafeURL(r.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(r.PullNumber) }</a> by { r.PullBy }</span>
+		} else {
+			<span>{ r.Trigger }</span>
+		}
+		<span class="opacity-50" aria-hidden="true">·</span>
+		<a href={ templ.SafeURL(r.SHAURL) } class="relative z-10 hover:text-foreground hover:underline font-mono">{ r.SHA }</a>
+		{ children... }
+	</p>
+}
+
+templ deploymentAddress(address string) {
+	<a href={ templ.SafeURL(address) } rel="nofollow noopener" target="_blank" class="relative z-10 min-w-0 break-all text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground">{ address }</a>
+}
+
+templ ActionsEnvironment(d view.ActionsEnvironmentData) {
+	@layout.Base(d.BasePage, d.Name+" · Environments · "+d.Owner+"/"+d.RepoName) {
+		<div class="flex flex-col gap-6">
+			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="environment-title">
+				<div class="min-w-0">
+					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+						<a href={ templ.SafeURL("/" + d.Owner + "/" + d.RepoName) } class="hover:underline">{ d.RepoName }</a>
+						<span aria-hidden="true">›</span>
+						<a href={ templ.SafeURL(d.ActionsURL) } class="hover:underline">Actions</a>
+						<span aria-hidden="true">›</span>
+						<a href={ templ.SafeURL(d.ListURL) } class="hover:underline">Environments</a>
+					</p>
+					<h1 id="environment-title" class="text-2xl font-semibold tracking-tight break-all">{ d.Name }</h1>
+					<p class="mt-1 text-[13px] text-muted-foreground">
+						if d.Deleted {
+							This environment was deleted. Its deployments stay here.
+						} else {
+							Every deployment to this environment, newest first.
+						}
+					</p>
+				</div>
+				if d.SettingsURL != "" && !d.Deleted {
+					<a href={ templ.SafeURL(d.SettingsURL) } class={ runBtnOutline }>Environment settings</a>
+				}
+			</section>
+			if len(d.Deployments) > 0 {
+				<section class="rounded-md border border-border bg-card overflow-hidden" aria-label="Deployments">
+					@components.ColumnHead(actionsColumns, nil) {
+						<span>Deployment</span>
+						<span>Branch</span>
+						<span class="text-right">Duration</span>
+						<span class="text-right">Started</span>
+					}
+					<ol class="divide-y divide-border">
+						for _, r := range d.Deployments {
+							@deploymentRow(r)
+						}
+					</ol>
+				</section>
+				@components.Pager(d.Page, 0, d.PrevURL, d.NextURL)
+			} else if d.PrevURL != "" {
+				@components.EmptyState("No more deployments.")
+				@components.Pager(d.Page, 0, d.PrevURL, "")
+			} else {
+				@components.EmptyStateWithHint("Nothing deployed yet.", "A job with environment: "+d.Name+" shows here once it reaches the environment.")
+			}
+		</div>
+	}
+}
+
+templ deploymentRow(r view.DeploymentRow) {
+	@components.ColumnRow(actionsColumns, 0, "", components.BulkRowState{}) {
+		<div class="flex min-w-0 items-start gap-3">
+			<span class="mt-[3px]">
+				@components.RunStatusIcon(r.Status)
+			</span>
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ templ.SafeURL(r.URL) } class={ components.RowTitleLink }>{ r.Title }</a>
+					@components.RunStatusWord(r.Status)
+					if r.Live {
+						@components.Badge(components.BadgeSuccess) {
+							Live
+						}
+					}
+					if r.Badge != "" {
+						@components.Badge(components.BadgeWarning) {
+							{ r.Badge }
+						}
+					}
+				</div>
+				@deploymentFacts(r)
+				if r.Note != "" {
+					<p class="mt-1 text-[12px] text-muted-foreground wrap-anywhere">{ r.Note }</p>
+				}
+				for _, v := range r.Decisions {
+					<p class="mt-1 text-[12px] text-muted-foreground" title={ timefmt.DateTime(v.At) }>{ v.Text }</p>
+					if v.Comment != "" {
+						<p class="mt-0.5 max-h-40 overflow-y-auto whitespace-pre-wrap border-l-2 border-border pl-2 text-[12px] wrap-anywhere">{ v.Comment }</p>
+					}
+				}
+				if r.Address != "" {
+					<p class="mt-1">
+						@deploymentAddress(r.Address)
+					</p>
+				}
+			</div>
+		</div>
+		@components.RowFacts() {
+			<span class="flex min-w-0">
+				<a href={ templ.SafeURL(r.URL) } tabindex="-1" class={ actionsBranchPill } title={ r.Ref }><span class="sr-only">Branch </span>{ r.Ref }</a>
+			</span>
+			if r.Duration == "—" {
+				<span class="max-lg:hidden text-right text-[12px] text-muted-foreground" aria-hidden="true">–</span>
+			} else {
+				<span class="font-mono text-[12px] text-muted-foreground lg:text-right"><span class="sr-only">Duration </span>{ r.Duration }</span>
+			}
+			@components.RowDate(templ.SafeURL(r.URL), "sr-only", "Started", r.Started)
+		}
+	}
+}

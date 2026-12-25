@@ -45,6 +45,7 @@
         <h1 id="actions-title" class="text-2xl font-semibold tracking-tight">Actions</h1>
         <p class="mt-1 text-[13px] text-muted-foreground">Runs of the workflow files in <span class="font-mono">.cloudzilla/workflows/</span>, and statuses that external CI reports through the status API.</p>
       </div>
+      <div class="flex flex-wrap items-center gap-2">
       <details class="relative" data-when="runs waiting review no-runner yaml-error no-match dispatch no-runs dispatch-error dispatch-no-env" data-dispatch>
         <summary class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
@@ -116,6 +117,8 @@
           </form>
         </div>
       </details>
+      <a href="actions_environments.html" data-when="runs waiting review no-runner yaml-error no-match dispatch dispatch-error statuses" class="inline-flex items-center justify-center rounded-md border border-input bg-card px-4 h-9 text-sm font-medium transition-colors hover:bg-accent">Environments</a>
+      </div>
     </section>
 
     <form onsubmit="return false" class="flex flex-wrap items-center gap-1.5" aria-label="Filter runs" data-when="runs waiting review no-runner statuses statuses-empty yaml-error no-match dispatch dispatch-error dispatch-no-env">
