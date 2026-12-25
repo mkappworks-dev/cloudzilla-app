@@ -13,7 +13,8 @@ import (
 var (
 	ErrImportLimit = errors.New("too many unfinished imports")
 	// Another worker claimed the job, or it is gone.
-	ErrImportLeaseLost = errors.New("import lease lost")
+	ErrImportLeaseLost    = errors.New("import lease lost")
+	ErrImportNotRetryable = errors.New("import can't be retried")
 )
 
 type ImportStore struct{ db *sql.DB }
@@ -23,7 +24,7 @@ func NewImportStore(db *sql.DB) *ImportStore { return &ImportStore{db: db} }
 const importCols = `i.id, i.user_id, i.repo_id, i.source_url, i.auth_username, i.has_token, i.token_enc, i.owner_id, i.org_id,
 	COALESCE(r.owner_name, i.owner_name), COALESCE(r.name, i.name), i.description, i.private, i.mirror, i.mirror_interval_secs,
 	i.provider, i.with_issues, i.with_pulls, i.with_wiki, i.with_releases, i.source_private, i.public_confirmed, i.number_floor,
-	i.token_account, i.status, i.stage, i.cursor, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.finished_at`
+	i.token_account, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.finished_at`
 
 const importUnfinished = `status IN ('queued', 'running', 'waiting')`
 
@@ -35,7 +36,7 @@ func scanImport(row rowScanner) (*model.Import, error) {
 	if err := row.Scan(&j.ID, zeroIfNull{&j.UserID}, &repoID, &j.SourceURL, &j.AuthUsername, &j.HasToken, &j.TokenEnc,
 		&j.TargetOwnerID, &j.TargetOrgID, &j.Owner, &j.Name, &j.Description, &j.Private, &j.Mirror, &secs,
 		&j.Provider, &j.Issues, &j.Pulls, &j.Wiki, &j.Releases, &j.SourcePrivate, &j.PublicConfirmed, &j.NumberFloor,
-		&j.TokenAccount, &j.Status, &j.Stage, &j.Cursor, &j.Progress, &j.Error, &j.Warning, &resume, &deadline,
+		&j.TokenAccount, &j.Status, &j.Stage, &j.Cursor, &j.Records, &j.Progress, &j.Error, &j.Warning, &resume, &deadline,
 		&j.CreatedAt, &finished); err != nil {
 		return nil, err
 	}
@@ -166,8 +167,8 @@ func (s *ImportStore) SetRepo(ctx context.Context, id, holder string, repoID *in
 	return s.held(ctx, id, holder, `repo_id = $3, stage = $4, cursor = ''`, repoID, stage)
 }
 
-func (s *ImportStore) SetStage(ctx context.Context, id, holder string, stage model.ImportStage, cursor string) error {
-	return s.held(ctx, id, holder, `stage = $3, cursor = $4`, stage, cursor)
+func (s *ImportStore) SetStage(ctx context.Context, id, holder string, stage model.ImportStage, cursor string, records int) error {
+	return s.held(ctx, id, holder, `stage = $3, cursor = $4, records = $5`, stage, cursor, records)
 }
 
 func (s *ImportStore) SetDeadline(ctx context.Context, id, holder string, deadline time.Time) error {
@@ -185,14 +186,55 @@ func (s *ImportStore) Settle(ctx context.Context, id, holder string, status mode
 		 resume_at = NULL, progress = '', cancel_requested = FALSE, finished_at = NOW()`, status, message, warning)
 }
 
+// Retry gives a stopped job to holder, from its first stage. ErrImportNotRetryable covers a job that someone else has
+// started again meanwhile.
+func (s *ImportStore) Retry(ctx context.Context, j model.Import, holder string, lease time.Duration, perUser int) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("import retry: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := lockImportSlot(ctx, tx, j.UserID, perUser); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx,
+		`UPDATE imports i SET user_id = $2, has_token = $3, token_enc = $4, public_confirmed = $5, lease_holder = $6,
+		        lease_until = NOW() + make_interval(secs => $7), status = 'queued', cursor = '', records = 0, error = '', warning = '', token_account = '',
+		        stage = CASE WHEN repo_id IS NULL THEN 'clone' WHEN stage = 'publish' THEN stage ELSE 'retry' END,
+		        resume_at = NULL, deadline = NULL, finished_at = NULL, cancel_requested = FALSE, updated_at = NOW()
+		 WHERE id = $1 AND `+importRetryable, j.ID, j.UserID, j.HasToken, j.TokenEnc, j.PublicConfirmed, holder, lease.Seconds())
+	if err != nil {
+		return fmt.Errorf("import retry: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return fmt.Errorf("import retry: %w", err)
+	} else if n == 0 {
+		return ErrImportNotRetryable
+	}
+	return tx.Commit()
+}
+
+// A paused job that was swept to done keeps its error.
+const importRetryable = `(i.status IN ('paused', 'cancelled') OR (i.status = 'done' AND (i.error <> '' OR EXISTS (
+	SELECT 1 FROM import_items p WHERE p.repo_id = i.repo_id AND p.state = 'problem'))))`
+
+func (s *ImportStore) Retryable(ctx context.Context, id string) (bool, error) {
+	var ok bool
+	err := s.db.QueryRowContext(ctx, `SELECT `+importRetryable+` FROM imports i WHERE i.id = $1`, id).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("import retryable: %w", err)
+	}
+	return ok, nil
+}
+
 // Release hands the job back for the next worker, token included.
 func (s *ImportStore) Release(ctx context.Context, id, holder string) error {
 	return s.held(ctx, id, holder, `lease_holder = '', lease_until = NULL`)
 }
 
 // Cancel asks the worker to stop; a job that no worker holds is cancelled here.
-func (s *ImportStore) Cancel(ctx context.Context, id string) error {
-	_, err := s.db.ExecContext(ctx,
+func (s *ImportStore) Cancel(ctx context.Context, id string) (ended bool, err error) {
+	err = s.db.QueryRowContext(ctx,
 		`UPDATE imports SET updated_at = NOW(),
 		        cancel_requested = (`+importUnfinished+` AND lease_until >= NOW()),
 		        status = CASE WHEN `+importUnfinished+` AND lease_until >= NOW() THEN status ELSE 'cancelled' END,
@@ -200,11 +242,11 @@ func (s *ImportStore) Cancel(ctx context.Context, id string) error {
 		        lease_holder = CASE WHEN `+importUnfinished+` AND lease_until >= NOW() THEN lease_holder ELSE '' END,
 		        error = '',
 		        finished_at = CASE WHEN `+importUnfinished+` AND lease_until >= NOW() THEN finished_at ELSE NOW() END
-		 WHERE id = $1 AND (`+importUnfinished+` OR status = 'paused')`, id)
-	if err != nil {
-		return fmt.Errorf("import cancel: %w", err)
+		 WHERE id = $1 AND (`+importUnfinished+` OR status = 'paused') RETURNING status = 'cancelled'`, id).Scan(&ended)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return false, fmt.Errorf("import cancel: %w", err)
 	}
-	return nil
+	return ended, nil
 }
 
 // Sweep ends jobs left paused for longer than pausedFor, and drops finished jobs that made no repository: those older

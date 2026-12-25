@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"slices"
 	"strconv"
@@ -194,7 +195,7 @@ func (r *recordImporter) talk(ctx context.Context, kind model.ImportKind, number
 		return nil
 	case err == nil:
 		return r.s.items.Done(ctx, r.repo.ID, it)
-	case sourceRefused(err):
+	case sourceRefused(err), errors.Is(err, errSourceTooLarge), errors.Is(err, errSourceUnreadable):
 		return r.problem(ctx, it, "Its comments couldn't be read.")
 	default:
 		return err

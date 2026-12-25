@@ -37,6 +37,10 @@ type recordImporter struct {
 	sourcePath, localPath string
 	// How many problems this run has met.
 	problems int
+	// By record, the images that an earlier run couldn't copy.
+	lostImages map[string]map[string]bool
+	// Set while the record at hand is here already and only its images are of interest.
+	repairing bool
 	// Bytes of images and release files this run has stored.
 	copiedBytes int64
 }
@@ -58,8 +62,12 @@ func (s *ImportService) recordImporter(ctx context.Context, run *importRun) (*re
 	if err != nil {
 		return nil, err
 	}
+	lost, err := s.items.LostImages(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
 	return &recordImporter{
-		s: s, run: run, src: src, repo: repo, origin: origin, sourcePath: "/" + path, localPath: "/" + repo.OwnerName + "/" + repo.Name,
+		s: s, run: run, lostImages: lost, src: src, repo: repo, origin: origin, sourcePath: "/" + path, localPath: "/" + repo.OwnerName + "/" + repo.Name,
 	}, nil
 }
 
@@ -95,22 +103,39 @@ func (r *recordImporter) runStages(ctx context.Context) error {
 				return err
 			}
 		}
-		if err := st.run(r, ctx); err != nil {
+		if err := st.run(r, ctx); errors.Is(err, errRecordLimit) {
+			return r.problem(ctx, model.ImportItem{Kind: model.ImportLimit, Key: importListingKey},
+				fmt.Sprintf("The import stopped after %d records, the most that this server reads (import.max_records). The rest is missing.", r.s.cfg.MaxRecords))
+		} else if err != nil {
 			return err
 		}
 	}
-	return nil
+	return r.s.items.Forget(ctx, r.repo.ID, model.ImportLimit, importListingKey)
+}
+
+var errRecordLimit = errors.New("the source has more records than an import may read")
+
+// read counts what the source listed, whatever became of it, so that a source can't go on for ever with records that
+// are never kept. It answers with how many of them may be handled.
+func (r *recordImporter) read(n int) int {
+	limit := r.s.cfg.MaxRecords
+	if limit > 0 {
+		n = min(n, limit-r.run.job.Records)
+	}
+	n = max(n, 0)
+	r.run.job.Records += n
+	return n
 }
 
 func (r *recordImporter) at(ctx context.Context, stage model.ImportStage, cursor string) error {
-	if err := r.s.imports.SetStage(ctx, r.run.job.ID, r.run.holder, stage, cursor); err != nil {
+	if err := r.s.imports.SetStage(ctx, r.run.job.ID, r.run.holder, stage, cursor, r.run.job.Records); err != nil {
 		return err
 	}
 	r.run.job.Stage, r.run.job.Cursor = stage, cursor
 	return r.reload(ctx)
 }
 
-// reload follows a rename or transfer that happens during the import.
+// reload follows a rename or transfer that happens during the import, and stops for someone who has lost the repository.
 func (r *recordImporter) reload(ctx context.Context) error {
 	repo, err := r.s.repo.GetByID(ctx, r.repo.ID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -118,6 +143,9 @@ func (r *recordImporter) reload(ctx context.Context) error {
 	}
 	if err != nil {
 		return fmt.Errorf("load imported repo: %w", err)
+	}
+	if !r.s.repo.writesOrdinarily(ctx, repo, r.run.job.UserID) {
+		return &importPause{msg: "The person who started the import can't write to this repository any more."}
 	}
 	r.repo, r.localPath = repo, "/"+repo.OwnerName+"/"+repo.Name
 	return nil
@@ -147,6 +175,9 @@ func eachPage[T any](ctx context.Context, r *recordImporter, kind model.ImportKi
 		if err != nil {
 			return r.listing(ctx, kind, err)
 		}
+		if len(page) == 0 && next != "" && r.read(1) == 0 {
+			return errRecordLimit
+		}
 		if err := handle(page); err != nil {
 			return err
 		}
@@ -161,6 +192,9 @@ func eachPage[T any](ctx context.Context, r *recordImporter, kind model.ImportKi
 
 func importAll[T any](ctx context.Context, r *recordImporter, kind model.ImportKind, page []T, item func(T) model.ImportItem,
 	write func(context.Context, model.ImportItem, T) error) error {
+	allowed := r.read(len(page))
+	more := allowed < len(page)
+	page = page[:allowed]
 	keys := make([]string, len(page))
 	for i, t := range page {
 		keys[i] = importItemKey(item(t).Key)
@@ -170,14 +204,24 @@ func importAll[T any](ctx context.Context, r *recordImporter, kind model.ImportK
 		return err
 	}
 	for i, t := range page {
-		if _, ok := settled[keys[i]]; ok {
+		_, here := settled[keys[i]]
+		if here && len(r.lostImages[string(kind)+":"+keys[i]]) == 0 {
 			continue
 		}
 		it := item(t)
 		it.Kind, it.Key, it.SourceURL = kind, keys[i], r.sourceLink(it.SourceURL)
-		if err := r.record(ctx, it, write(ctx, it, t)); err != nil {
+		r.repairing = here
+		err := write(ctx, it, t)
+		r.repairing = false
+		if here && errors.Is(err, errRepaired) {
+			continue
+		}
+		if err := r.record(ctx, it, err); err != nil {
 			return err
 		}
+	}
+	if more {
+		return errRecordLimit
 	}
 	return nil
 }

@@ -270,13 +270,16 @@ func TestDecodeAnswer_StopsAtTooManyItems(t *testing.T) {
 
 func TestImport_APartForMembersOnlyMakesTheSourcePrivate(t *testing.T) {
 	src := fakeProject(t, model.ImportProviderGitLab, false)
-	src.Set("/api/v4/projects/octo%2Frocket", map[string]any{"visibility": "public", "issues_access_level": "private"})
+	src.Set("/api/v4/projects/octo%2Frocket", map[string]any{"visibility": "public", "issues_access_level": "private", "package_registry_access_level": "private"})
 	c, _, ctx := testSourceClient(t, src.URL, model.ImportProviderGitLab)
 	g := &gitlabSource{sourceClient: c, project: "octo/rocket"}
 	for _, issues := range []bool{true, false} {
 		if info, err := g.check(ctx, model.Import{Issues: issues, Pulls: true}); err != nil || info.private != issues {
 			t.Errorf("with issues %v: private %v, %v", issues, info.private, err)
 		}
+	}
+	if info, err := g.check(ctx, model.Import{Releases: true}); err != nil || !info.private {
+		t.Errorf("with a members' package registry: private %v, %v", info.private, err)
 	}
 }
 
@@ -446,7 +449,7 @@ func TestImport_ARefusedCheckCreatesNothing(t *testing.T) {
 	}{
 		"token":              {"wrong", "octo/rocket", "github", "GitHub refused the token.", false, ImportFailed},
 		"unknown repository": {"s3cret", "octo/other", "github", "GitHub has no such repository, or the token can't read it.", false, ImportFailed},
-		"private to public":  {"s3cret", "octo/rocket", "github", "The source is private and the new repository would be public. Confirm that to continue.", true, ImportPaused},
+		"private to public":  {"s3cret", "octo/rocket", "github", "The source is private and the repository here is set to public. Confirm that to continue.", true, ImportPaused},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newImportFixture(t, localImports)

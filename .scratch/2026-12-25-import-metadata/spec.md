@@ -225,8 +225,8 @@ is notified of later replies like any author. A test counts the rows of every si
 
 ### Limits
 
-- `import.max_records` (default `200000`, `0` = no limit) counts issues, pull requests, comments and reviews. Past it
-  the import stops and ends with problems.
+- `import.max_records` (default `200000`, `0` = no limit) counts everything the source lists, whether or not it is kept,
+  so that a source can't go on for ever with records we ignore. Past it the import stops and ends with problems.
 - Imported images and release files count toward the owner's quota as uploaded ones do.
 
 ### Retry and the report
@@ -234,7 +234,11 @@ is notified of later replies like any author. A test counts the rows of every si
 - The report has a count per kind ("412 of 415") and a list of problems, each with its reason and source link. The
   list shows the first 500 problems and the total.
 - **Retry** is offered on `paused`, `cancelled` and `done` with problems. It asks for the token again and fetches only
-  what has no finished `import_items` row. It never overwrites, and never brings back something deleted here.
+  what has no finished `import_items` row. It never overwrites, and never brings back something deleted here. An image
+  that couldn't be copied is tried again, and only its link changes in the text as it is here by then. Images of a wiki
+  are tried once.
+- A retry checks the source again, asks again if the source has become private, and needs write access to the
+  repository. The import stops when the person who started it loses that access.
 
 ### Pages and routes
 

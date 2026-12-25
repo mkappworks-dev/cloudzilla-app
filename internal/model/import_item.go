@@ -17,6 +17,8 @@ const (
 	ImportImage     ImportKind = "image"
 	ImportWikiPage  ImportKind = "wiki"
 	ImportLFS       ImportKind = "lfs"
+	// The problem of an import that import.max_records ended.
+	ImportLimit ImportKind = "limit"
 	// Marks an issue or pull request whose comments and reviews have all been read. Not a record of its own.
 	ImportTalk ImportKind = "talk"
 )
@@ -42,3 +44,23 @@ type ImportItem struct {
 
 // SourcePerson is an account at an import's source. AccountID, unlike Login, never moves to someone else.
 type SourcePerson struct{ Host, AccountID, Login string }
+
+// ImportCount is how a kind of record fared. Problems with a whole listing are not in it.
+type ImportCount struct {
+	Kind                    ImportKind
+	Done, Problems, LeftOut int
+}
+
+type ImportLeftOut struct {
+	Kind   ImportKind
+	Reason string
+	Count  int
+}
+
+type ImportReport struct {
+	Counts []ImportCount
+	// The first of them, oldest first.
+	Problems      []ImportItem
+	TotalProblems int
+	LeftOut       []ImportLeftOut
+}

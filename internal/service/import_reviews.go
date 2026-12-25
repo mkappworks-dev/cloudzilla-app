@@ -30,6 +30,13 @@ func (r *recordImporter) reviews(ctx context.Context) error {
 		if len(talk.threads) == 0 {
 			return nil
 		}
+		for _, t := range talk.threads {
+			for _, c := range t.comments {
+				if err := r.repairImages(ctx, c.lineWords()); err != nil {
+					return err
+				}
+			}
+		}
 		files, err := r.pullFiles(ctx, number)
 		if err != nil {
 			return err
@@ -60,6 +67,10 @@ func (r *recordImporter) addReview(ctx context.Context, it model.ImportItem, num
 		review.Commit = v.commit
 	}
 	return r.s.items.AddReview(ctx, r.repo.ID, it, review)
+}
+
+func (c sourceComment) lineWords() importWords {
+	return importWords{kind: model.ImportComment, key: "line:" + c.key, body: c.body, url: c.url, apiURL: c.apiURL}
 }
 
 // pullFiles is the pull request's diff by path. It is empty when its commits aren't here, which outdates its threads.
@@ -98,7 +109,8 @@ func (r *recordImporter) addThread(ctx context.Context, it model.ImportItem, num
 		}
 	}
 	for _, c := range t.comments {
-		item := model.ImportItem{Kind: model.ImportComment, Key: "line:" + c.key, SourceURL: r.sourceLink(c.url)}
+		words := c.lineWords()
+		item := model.ImportItem{Kind: words.kind, Key: importItemKey(words.key), SourceURL: r.sourceLink(c.url)}
 		if c.created.After(r.run.job.CreatedAt) {
 			continue
 		}
@@ -109,7 +121,7 @@ func (r *recordImporter) addThread(ctx context.Context, it model.ImportItem, num
 			}
 			continue
 		}
-		_, body, err := r.words(ctx, importWords{kind: item.Kind, key: item.Key, body: c.body, url: c.url, apiURL: c.apiURL})
+		_, body, err := r.words(ctx, words)
 		if err != nil {
 			return err
 		}

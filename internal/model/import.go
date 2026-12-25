@@ -20,6 +20,8 @@ type ImportStage string
 
 const (
 	ImportStageClone ImportStage = "clone"
+	// A retry of a job whose repository exists: the source and its new token are checked before anything is read.
+	ImportStageRetry ImportStage = "retry"
 	// The repository row exists, but its content may not be in place yet.
 	ImportStagePublish    ImportStage = "publish"
 	ImportStagePublished  ImportStage = "published"
@@ -68,18 +70,23 @@ type Import struct {
 	Status       ImportStatus
 	Stage        ImportStage
 	Cursor       string
-	Progress     string
-	Error        string
-	Warning      string
-	ResumeAt     *time.Time
-	Deadline     *time.Time
-	CreatedAt    time.Time
-	FinishedAt   *time.Time
+	// How many records have been read since the first stage began, for import.max_records.
+	Records    int
+	Progress   string
+	Error      string
+	Warning    string
+	ResumeAt   *time.Time
+	Deadline   *time.Time
+	CreatedAt  time.Time
+	FinishedAt *time.Time
 }
 
 // Finished is false for a paused job: a retry continues it.
 func (j Import) Finished() bool {
 	return j.Status == ImportDone || j.Status == ImportFailed || j.Status == ImportCancelled
 }
+
+// NeedsToken says whether a retry has to bring one: the job's own was dropped when it stopped.
+func (j Import) NeedsToken() bool { return j.HasMetadata() || j.AuthUsername != "" }
 
 func (j Import) HasMetadata() bool { return j.Issues || j.Pulls || j.Wiki || j.Releases }

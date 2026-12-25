@@ -68,6 +68,144 @@ func (s *ImportItemStore) Forget(ctx context.Context, repoID int64, kind model.I
 	return nil
 }
 
+// LostImages maps each record that has images left at the source to the keys of their problems. A record is named by its
+// kind and key, as the image's key begins.
+func (s *ImportItemStore) LostImages(ctx context.Context, repoID int64) (map[string]map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT source_key FROM import_items WHERE repo_id = $1 AND kind = 'image' AND state = 'problem'`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("import lost images: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]map[string]bool{}
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, fmt.Errorf("import lost images: %w", err)
+		}
+		record := key[:max(strings.LastIndex(key, ":"), 0)]
+		if out[record] == nil {
+			out[record] = map[string]bool{}
+		}
+		out[record][key] = true
+	}
+	return out, rows.Err()
+}
+
+var importTexts = map[model.ImportKind]struct{ table, column string }{
+	model.ImportMilestone: {"milestones", "description"},
+	model.ImportIssue:     {"issues", "body"},
+	model.ImportPull:      {"pull_requests", "body"},
+	model.ImportComment:   {"comments", "body"},
+	model.ImportReview:    {"comments", "body"},
+	model.ImportRelease:   {"releases", "body"},
+}
+
+func importText(it model.ImportItem) (table, column string) {
+	if it.Kind == model.ImportComment && strings.HasPrefix(it.Key, "line:") {
+		return "pull_line_comments", "body"
+	}
+	t := importTexts[it.Kind]
+	return t.table, t.column
+}
+
+// Text reads an imported record's text as it is here now, "" when the record is gone.
+func (s *ImportItemStore) Text(ctx context.Context, repoID int64, it model.ImportItem) (string, error) {
+	table, column := importText(it)
+	if table == "" {
+		return "", nil
+	}
+	var text string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT t.`+column+` FROM import_items i JOIN `+table+` t ON t.id = i.local_id AND t.repo_id = i.repo_id
+		 WHERE i.repo_id = $1 AND i.kind = $2 AND i.source_key = $3 AND i.state = 'done'`, repoID, it.Kind, it.Key).Scan(&text)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("import text: %w", err)
+	}
+	return text, nil
+}
+
+// SetText replaces an imported record's text unless somebody has changed it from old meanwhile.
+func (s *ImportItemStore) SetText(ctx context.Context, repoID int64, it model.ImportItem, old, text string) (bool, error) {
+	table, column := importText(it)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("import set text: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	id, err := scanID(tx.QueryRowContext(ctx,
+		`UPDATE `+table+` t SET `+column+` = $5 FROM import_items i
+		 WHERE t.id = i.local_id AND t.repo_id = i.repo_id AND i.repo_id = $1 AND i.kind = $2 AND i.source_key = $3 AND i.state = 'done' AND t.`+column+` = $4
+		 RETURNING t.id`, repoID, it.Kind, it.Key, old, text))
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("import set text: %w", err)
+	}
+	if it.Kind == model.ImportReview {
+		// A review keeps a copy of its last summary.
+		if _, err := tx.ExecContext(ctx, `UPDATE pull_reviews SET body = $3 WHERE id = (SELECT review_id FROM comments WHERE id = $1) AND body = $2`, id, old, text); err != nil {
+			return false, fmt.Errorf("import set text: %w", err)
+		}
+	}
+	return true, tx.Commit()
+}
+
+func (s *ImportItemStore) Report(ctx context.Context, repoID int64, limit int) (model.ImportReport, error) {
+	var out model.ImportReport
+	// The kinds left out here hold only problems, or marks of the import itself.
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT kind, COUNT(*) FILTER (WHERE state = 'done'), COUNT(*) FILTER (WHERE state = 'problem'), COUNT(*) FILTER (WHERE state = 'left_out')
+		 FROM import_items WHERE repo_id = $1 AND source_key <> '*' AND kind NOT IN ('image', 'lfs', 'limit', 'talk') GROUP BY kind`, repoID)
+	if err != nil {
+		return out, fmt.Errorf("import report: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c model.ImportCount
+		if err := rows.Scan(&c.Kind, &c.Done, &c.Problems, &c.LeftOut); err != nil {
+			return out, fmt.Errorf("import report: %w", err)
+		}
+		out.Counts = append(out.Counts, c)
+	}
+	if err := rows.Err(); err != nil {
+		return out, fmt.Errorf("import report: %w", err)
+	}
+
+	problems, err := s.db.QueryContext(ctx,
+		`SELECT kind, source_key, reason, source_url, created_at, COUNT(*) OVER () FROM import_items
+		 WHERE repo_id = $1 AND state = 'problem' ORDER BY created_at, kind, source_key LIMIT $2`, repoID, limit)
+	if err != nil {
+		return out, fmt.Errorf("import problems: %w", err)
+	}
+	defer problems.Close()
+	for problems.Next() {
+		it := model.ImportItem{State: model.ImportItemProblem}
+		if err := problems.Scan(&it.Kind, &it.Key, &it.Reason, &it.SourceURL, &it.CreatedAt, &out.TotalProblems); err != nil {
+			return out, fmt.Errorf("import problems: %w", err)
+		}
+		out.Problems = append(out.Problems, it)
+	}
+	if err := problems.Err(); err != nil {
+		return out, fmt.Errorf("import problems: %w", err)
+	}
+
+	left, err := s.db.QueryContext(ctx,
+		`SELECT kind, reason, COUNT(*) FROM import_items WHERE repo_id = $1 AND state = 'left_out' GROUP BY kind, reason ORDER BY kind, reason`, repoID)
+	if err != nil {
+		return out, fmt.Errorf("import left out: %w", err)
+	}
+	defer left.Close()
+	for left.Next() {
+		var l model.ImportLeftOut
+		if err := left.Scan(&l.Kind, &l.Reason, &l.Count); err != nil {
+			return out, fmt.Errorf("import left out: %w", err)
+		}
+		out.LeftOut = append(out.LeftOut, l)
+	}
+	return out, left.Err()
+}
+
 // Done marks an item finished that another service has written.
 func (s *ImportItemStore) Done(ctx context.Context, repoID int64, it model.ImportItem) error {
 	return s.add(ctx, repoID, it, func(*sql.Tx) (int64, error) { return it.LocalID, nil })
@@ -357,7 +495,8 @@ type ImportedReview struct {
 	Commit    string
 }
 
-// AddReview keeps one pull_reviews row per outside reviewer, with their last verdict, and adds the summary as a comment.
+// AddReview keeps one pull_reviews row per outside reviewer, with their last verdict, and adds the summary as a comment,
+// whose ID becomes the item's.
 // A pull request's author gets no row, since answering a thread is a review at GitHub.
 func (s *ImportItemStore) AddReview(ctx context.Context, repoID int64, it model.ImportItem, r ImportedReview) error {
 	return s.addTo(ctx, repoID, it, model.ImportPull, r.Number, func(tx *sql.Tx, pull int64) (int64, error) {
@@ -379,13 +518,12 @@ func (s *ImportItemStore) AddReview(ctx context.Context, repoID int64, it model.
 			review.Valid = true
 		}
 		if strings.TrimSpace(r.Body) == "" {
-			return review.Int64, nil
+			return 0, nil
 		}
-		_, err = tx.ExecContext(ctx,
+		return scanID(tx.QueryRowContext(ctx,
 			`INSERT INTO comments (repo_id, pull_id, author_id, author_name, imported_author_id, body, review_id, review_state, created_at, updated_at)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-			repoID, pull, author.userID, author.name, author.rowID, r.Body, review, string(r.State), at)
-		return review.Int64, err
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9) RETURNING id`,
+			repoID, pull, author.userID, author.name, author.rowID, r.Body, review, string(r.State), at))
 	})
 }
 

@@ -157,7 +157,8 @@ type ImportConfig struct {
 	Timeout            time.Duration `mapstructure:"timeout"`
 	// Covers everything after the clone, waits for the source's rate limit included.
 	MetadataTimeout time.Duration `mapstructure:"metadata_timeout"`
-	MaxRecords      int           `mapstructure:"max_records"`
+	// Ends an import from a source that never stops listing. Zero disables it.
+	MaxRecords int `mapstructure:"max_records"`
 }
 
 type WebhookConfig struct {
@@ -530,6 +531,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("import.allow_local_networks", false)
 	v.SetDefault("import.timeout", "30m")
 	v.SetDefault("import.metadata_timeout", "24h")
+	v.SetDefault("import.max_records", 200000)
 	v.SetDefault("import.max_records", 200000)
 	v.SetDefault("storage.backend", "local")
 	v.SetDefault("storage.local.root", "./storage")

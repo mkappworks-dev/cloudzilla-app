@@ -118,6 +118,10 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	default:
 		return importFailure(s.failureMessage(ctx, run.job, guard, err))
 	}
+	if run.job.RepoID != nil {
+		// Numbers above the first floor may be taken here by now.
+		info.floor = run.job.NumberFloor
+	}
 	if info.floor > importMaxFloor {
 		return importFailure(name + " names issue numbers that are too high to continue from.")
 	}
@@ -126,7 +130,7 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	}
 	run.job.SourcePrivate, run.job.NumberFloor, run.job.TokenAccount = info.private, info.floor, info.account
 	if info.private && !run.job.Private && !run.job.PublicConfirmed {
-		return &importPause{msg: "The source is private and the new repository would be public. Confirm that to continue."}
+		return &importPause{msg: "The source is private and the repository here is set to public. Confirm that to continue."}
 	}
 	return nil
 }

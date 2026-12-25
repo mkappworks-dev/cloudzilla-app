@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -50,8 +51,10 @@ func (e importFailure) Error() string { return string(e) }
 const importFailedMessage importFailure = "The import failed."
 
 var (
-	ErrTooManyImports = fmt.Errorf("you already have %d imports in progress; wait for one to finish", importPerUserLimit)
-	ErrImportNotFound = errors.New("import not found")
+	ErrTooManyImports     = fmt.Errorf("you already have %d imports in progress; wait for one to finish", importPerUserLimit)
+	ErrImportNotFound     = errors.New("import not found")
+	ErrImportNotRetryable = errors.New("this import is running or has nothing left to fetch")
+	ErrImportTokenAgain   = errors.New("enter a token: the import's own was deleted when it stopped")
 )
 
 // The causes a running job's context is cancelled with.
@@ -291,8 +294,12 @@ func (s *ImportService) Cancel(ctx context.Context, userID int64, id string) err
 	if job.UserID != userID && !s.canSee(ctx, job, userID) {
 		return ErrImportNotFound
 	}
-	if err := s.imports.Cancel(ctx, id); err != nil {
+	ended, err := s.imports.Cancel(ctx, id)
+	if err != nil {
 		return err
+	}
+	if ended {
+		metrics.Imports.WithLabelValues("cancelled").Inc()
 	}
 	s.mu.Lock()
 	run := s.runs[id]
@@ -301,6 +308,85 @@ func (s *ImportService) Cancel(ctx context.Context, userID int64, id string) err
 		run.cancel(errImportCancelled)
 	}
 	return nil
+}
+
+type RetryRequest struct {
+	AuthToken       string
+	PublicConfirmed bool
+}
+
+// Retry goes on with a stopped job, with a token of whoever asks for it. It reads the source again from the start and
+// writes only what has no finished item.
+func (s *ImportService) Retry(ctx context.Context, userID int64, id string, req RetryRequest) (ImportJob, error) {
+	job, err := s.imports.Get(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ImportJob{}, ErrImportNotFound
+	}
+	if err != nil {
+		return ImportJob{}, err
+	}
+	if !s.canSee(ctx, job, userID) || !s.canRetry(ctx, job, userID) {
+		return ImportJob{}, ErrImportNotFound
+	}
+	if job.NeedsToken() && req.AuthToken == "" {
+		return ImportJob{}, ErrImportTokenAgain
+	}
+	if err := s.refuseInsecureToken(job.SourceURL, req.AuthToken); err != nil {
+		return ImportJob{}, err
+	}
+	token := newImportToken(req.AuthToken)
+	if !job.NeedsToken() {
+		token = newImportToken("")
+	}
+	// What the import brings from now on is this person's doing, and the token's account is theirs.
+	job.UserID, job.HasToken, job.PublicConfirmed = userID, !token.empty(), job.PublicConfirmed || req.PublicConfirmed
+	if job.TokenEnc, err = sealImportToken(s.secrets, token); err != nil {
+		return ImportJob{}, err
+	}
+	holder, err := newImportID()
+	if err != nil {
+		return ImportJob{}, err
+	}
+	switch err := s.imports.Retry(ctx, *job, holder, importLease, importPerUserLimit); {
+	case errors.Is(err, store.ErrImportLimit):
+		return ImportJob{}, ErrTooManyImports
+	case errors.Is(err, store.ErrImportNotRetryable):
+		return ImportJob{}, ErrImportNotRetryable
+	case err != nil:
+		return ImportJob{}, err
+	}
+	if job, err = s.imports.Get(ctx, id); err != nil {
+		return ImportJob{}, err
+	}
+	s.launch(*job, holder, token)
+	return *job, nil
+}
+
+// canRetry leaves admin mode out: the job goes on writing long after the request.
+func (s *ImportService) canRetry(ctx context.Context, job *model.Import, userID int64) bool {
+	if job.RepoID == nil {
+		return job.UserID == userID
+	}
+	repo, err := s.repo.GetByID(ctx, *job.RepoID)
+	return err == nil && s.repo.writesOrdinarily(ctx, repo, userID)
+}
+
+// CanRetry says whether to offer it.
+func (s *ImportService) CanRetry(ctx context.Context, job ImportJob, userID int64) (bool, error) {
+	if !s.canRetry(ctx, &job, userID) {
+		return false, nil
+	}
+	return s.imports.Retryable(ctx, job.ID)
+}
+
+const importMaxListedProblems = 500
+
+// Report is empty for a job without a repository. The caller has the job from Get, which checks who asks.
+func (s *ImportService) Report(ctx context.Context, job ImportJob) (model.ImportReport, error) {
+	if job.RepoID == nil || !job.HasMetadata() {
+		return model.ImportReport{}, nil
+	}
+	return s.items.Report(ctx, *job.RepoID, importMaxListedProblems)
 }
 
 // Before the server accepts jobs, so it can't take a running clone's directory.
@@ -489,7 +575,7 @@ func (s *ImportService) attempt(run *importRun) (err error) {
 			return err
 		}
 	}
-	if run.job.Stage == model.ImportStageClone || run.job.Stage == model.ImportStagePublished {
+	if slices.Contains([]model.ImportStage{model.ImportStageClone, model.ImportStageRetry, model.ImportStagePublished}, run.job.Stage) {
 		if err := s.importCode(run); err != nil {
 			return err
 		}
@@ -525,7 +611,30 @@ func (s *ImportService) importCode(run *importRun) error {
 			return importFailure(s.failureMessage(ctx, run.job, guard, err))
 		}
 	}
+	if run.job.Stage == model.ImportStageRetry {
+		if err := s.checkAgain(ctx, run); err != nil {
+			return s.pauseOnError(run, err)
+		}
+	}
 	return s.pauseOnError(run, s.afterPublish(ctx, run))
+}
+
+// checkAgain looks at the source with a retry's token. Whatever is wrong pauses the job, since the repository is here.
+func (s *ImportService) checkAgain(ctx context.Context, run *importRun) error {
+	repo, err := s.repo.GetByID(ctx, *run.job.RepoID)
+	if err != nil {
+		return fmt.Errorf("load imported repo: %w", err)
+	}
+	// Its visibility may have changed since the import began, and so may the source's.
+	run.job.Private = repo.Private
+	var failure importFailure
+	if err := s.checkSource(ctx, run); errors.As(err, &failure) {
+		return &importPause{msg: string(failure)}
+	} else if err != nil {
+		return err
+	}
+	run.job.Stage = model.ImportStagePublished
+	return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 }
 
 // pauseOnError keeps what arrived: from here on the repository is in use, so nothing ends as failed.
@@ -544,7 +653,7 @@ func (s *ImportService) pauseOnError(run *importRun, err error) error {
 func (s *ImportService) settlePublish(run *importRun) error {
 	if run.job.RepoID == nil {
 		run.job.Stage = model.ImportStageClone
-		return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "")
+		return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 	}
 	repo, err := s.repo.GetByID(run.ctx, *run.job.RepoID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -559,7 +668,7 @@ func (s *ImportService) settlePublish(run *importRun) error {
 	}
 	if _, err := os.Stat(filepath.Join(gitDir, "HEAD")); err == nil {
 		run.job.Stage = model.ImportStagePublished
-		return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "")
+		return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -620,7 +729,7 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 		return err
 	}
 	job.RepoID, job.Stage = &repo.ID, model.ImportStagePublished
-	return s.imports.SetStage(context.WithoutCancel(ctx), job.ID, run.holder, job.Stage, "")
+	return s.imports.SetStage(context.WithoutCancel(ctx), job.ID, run.holder, job.Stage, "", 0)
 }
 
 func (s *ImportService) afterPublish(ctx context.Context, run *importRun) error {
@@ -633,6 +742,18 @@ func (s *ImportService) afterPublish(ctx context.Context, run *importRun) error 
 	}
 	s.queueSecretScan(ctx, repo)
 	run.warning = s.fetchLFS(ctx, run.job, repo, importAuth(run.job.AuthUsername, run.token.reveal()))
+	if run.job.HasMetadata() && run.ctx.Err() == nil {
+		it := model.ImportItem{Kind: model.ImportLFS, Key: "branches", State: model.ImportItemProblem, Reason: run.warning}
+		if run.warning == "" {
+			err = s.items.Forget(run.ctx, repo.ID, it.Kind, it.Key)
+		} else {
+			// In the report, so that a retry fetches them.
+			err, run.warning = s.items.Note(run.ctx, repo.ID, it), ""
+		}
+		if err != nil {
+			return err
+		}
+	}
 	if run.warning != "" && run.job.Mirror {
 		// Recorded on the mirror so its next sync retries. A scheduled sync may hold the lease by now.
 		if err := s.mirrors.mirrors.SetLastError(context.WithoutCancel(ctx), repo.ID, run.warning); err != nil {

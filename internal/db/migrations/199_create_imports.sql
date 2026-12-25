@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS imports (
         CHECK (status IN ('queued', 'running', 'waiting', 'paused', 'done', 'failed', 'cancelled')),
     stage                 TEXT NOT NULL DEFAULT 'clone',
     cursor                TEXT NOT NULL DEFAULT '',
+    records               INTEGER NOT NULL DEFAULT 0,
     progress              TEXT NOT NULL DEFAULT '',
     error                 TEXT NOT NULL DEFAULT '',
     warning               TEXT NOT NULL DEFAULT '',
