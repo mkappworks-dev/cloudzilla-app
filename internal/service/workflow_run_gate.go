@@ -74,11 +74,9 @@ func (s *WorkflowRunService) gate(ctx context.Context, tx *store.WorkflowRunTx, 
 	case now.Before(until):
 		hold = "Waiting until " + untilLabel(until, now)
 	}
-	if hold == "" {
-		return model.CIStatusQueued, "", true, nil
-	}
-	// A re-run of an older Run is somebody's rollback, so only a first attempt gives way to a newer Run.
-	if arrived && run.Attempt == 1 && run.Event != model.RunEventDispatch {
+	// A re-run of an older Run is somebody's rollback, so only a first attempt gives way to a newer Run. A Job that waited
+	// looks again when it is let go: two Runs that arrived at the same moment did not see each other.
+	if (hold != "" || !arrived) && run.Attempt == 1 && run.Event != model.RunEventDispatch {
 		newer, err := tx.NewerRunAtGate(ctx, run, env.ID)
 		if err != nil {
 			return "", "", false, err
@@ -86,6 +84,9 @@ func (s *WorkflowRunService) gate(ctx context.Context, tx *store.WorkflowRunTx, 
 		if newer != 0 {
 			return model.CIStatusCancelled, supersededBy(newer), true, nil
 		}
+	}
+	if hold == "" {
+		return model.CIStatusQueued, "", true, nil
 	}
 	if job.Message == hold {
 		return "", "", false, nil

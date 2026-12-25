@@ -76,10 +76,11 @@ func (t *WorkflowRunTx) InsertDeploymentReview(ctx context.Context, v *model.Dep
 	return nil
 }
 
-// The Runs whose waiting Jobs a newer Run replaces, newest first, which is the order everything locks Runs in.
+// The Runs whose waiting Jobs a newer Run replaces, never a re-run, which is somebody's rollback. Newest first is the
+// order everything locks Runs in.
 func (t *WorkflowRunTx) OlderRunsAtGate(ctx context.Context, run *model.WorkflowRun, envID int64) ([]model.WorkflowRun, error) {
 	return t.queryRuns(ctx,
-		`WHERE repo_id = $1 AND workflow_path = $2 AND ref = $3 AND pull_request_id IS NOT DISTINCT FROM $4 AND number < $5
+		`WHERE repo_id = $1 AND workflow_path = $2 AND ref = $3 AND pull_request_id IS NOT DISTINCT FROM $4 AND number < $5 AND attempt = 1
 		   AND event <> 'workflow_dispatch' AND (event = 'schedule') = $6 AND status NOT IN ('success', 'failure', 'cancelled')
 		   AND EXISTS (SELECT 1 FROM workflow_jobs j WHERE j.run_id = workflow_runs.id AND j.environment_id = $7
 		                 AND j.gate_at IS NOT NULL AND j.status = 'waiting')
@@ -108,7 +109,8 @@ func (q workflowQ) RunsAtGate(ctx context.Context, envID int64) ([]int64, error)
 	                       ORDER BY run_id`, envID)
 }
 
-// Runs with a Job whose timer has run out, whose review nobody gave by expired, or whose environment was deleted.
+// Runs with a Job whose timer has run out, whose review nobody gave by expired or was not asked for yet, or whose
+// environment was deleted.
 func (q workflowQ) RunsDueAtGate(ctx context.Context, now, expired time.Time, limit int) ([]int64, error) {
 	return q.runIDs(ctx,
 		`SELECT DISTINCT j.run_id FROM workflow_jobs j JOIN workflow_runs r ON r.id = j.run_id JOIN repositories p ON p.id = r.repo_id
@@ -117,7 +119,7 @@ func (q workflowQ) RunsDueAtGate(ctx context.Context, now, expired time.Time, li
 		  WHERE j.gate_at IS NOT NULL AND j.status IN ('waiting', 'queued') AND p.deleted_at IS NULL
 		    AND (e.id IS NULL
 		         OR j.status = 'waiting' AND p.ci_enabled AND NOT p.is_archived
-		            AND (v.id IS NULL AND e.require_review AND j.gate_at <= $2
+		            AND (v.id IS NULL AND e.require_review AND (j.gate_at <= $2 OR j.message NOT LIKE '`+model.ReviewMessage+`%')
 		                 OR (v.id IS NOT NULL OR NOT e.require_review) AND j.gate_at + make_interval(mins => e.wait_minutes) <= $1))
 		  ORDER BY j.run_id LIMIT $3`, now, expired, limit)
 }

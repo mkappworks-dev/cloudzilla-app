@@ -133,6 +133,7 @@ templ CIEnvironment(d view.CIEnvironmentData) {
 	{{ repoPath := "/" + d.Repo.OwnerName + "/" + d.Repo.Name }}
 	@layout.Base(d.BasePage, e.Name+" · Environments · "+d.Repo.OwnerName+"/"+d.Repo.Name) {
 		<div class="space-y-6">
+			@ciSecretDialog(d.Secrets.Base)
 			@settingsSubpageHeader([]settingsCrumb{{Label: d.Repo.OwnerName, Href: "/" + d.Repo.OwnerName}, {Label: d.Repo.Name, Href: repoPath}, {Label: "Settings", Href: repoPath + "/settings"}, {Label: "Environments", Href: d.Back}}, e.Name, e.Name, "Deployment environment. A Job uses it with environment: "+e.Name+".")
 			<div class="max-w-3xl flex flex-col gap-8">
 				if e.OpenToWriters() {
@@ -236,7 +237,6 @@ templ CIEnvironment(d view.CIEnvironmentData) {
 					}
 				}
 			</div>
-			@ciSecretDialog(d.Secrets.Base)
 		</div>
 	}
 }

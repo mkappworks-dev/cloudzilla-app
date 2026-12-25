@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream 04 of v0.11.0 in the roadmap as regrouped on `tech/roadmap-regroup` (`streams/04-ci-environments.md`; until that
 branch merges, main still has the page as `09-ci-environments.md`). Docs to read first: [ci](../../docs/ci.md),

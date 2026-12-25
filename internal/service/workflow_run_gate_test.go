@@ -14,6 +14,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 const deployWorkflow = "on: [push, pull_request, workflow_dispatch]\njobs:\n  build:\n    runs-on: linux\n    steps:\n      - run: make\n" +
@@ -376,4 +377,52 @@ func TestRunStarters_FollowTheWorkflowTokenBackToAPerson(t *testing.T) {
 	if got := e.run(run.Number); !got.StartedBy(helper.id) || !got.StartedBy(e.owner.id) {
 		t.Errorf("starters after a re-run = %v", got.Starters)
 	}
+}
+
+func TestGate_ARollbackThatWaitsIsNotSuperseded(t *testing.T) {
+	e := newGateEnv(t)
+	e.environment("production", model.CIEnvironmentRules{})
+	old := e.atGate("main")
+	e.finish(old, "deploy", model.CIStatusSuccess)
+	e.environment("production", review, e.owner.name)
+	if err := e.svcs.WorkflowRun.Rerun(testCtx, e.repo, old.Number, e.owner.id, false); err != nil {
+		t.Fatal(err)
+	}
+	e.finish(old, "build", model.CIStatusSuccess)
+	newer := e.atGate("main")
+	e.want(old, model.CIStatusWaiting, "deploy", model.CIStatusWaiting, "Waiting for review: production")
+	e.want(newer, model.CIStatusWaiting, "deploy", model.CIStatusWaiting, "Waiting for review: production")
+}
+
+func TestGate_RunsThatMissedEachOtherAreSortedOutAtTheApproval(t *testing.T) {
+	e := newGateEnv(t)
+	e.environment("production", review, e.owner.name)
+	older, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, e.workflowOnMain(), "main", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.finish(*older, "build", model.CIStatusSuccess)
+	e.atGate("main")
+	// By hand it was left alone; as a push it is a Run whose arrival the newer one did not see.
+	testutil.Exec(t, e.db, `UPDATE workflow_runs SET event = 'push' WHERE id = $1`, older.ID)
+	if err := e.svcs.WorkflowRun.ReviewDeployment(testCtx, e.repo, older.Number, e.owner.id, service.DeploymentDecisionInput{
+		Environment: "production", Attempt: 1, Decision: model.DeploymentApproved}); err != nil {
+		t.Fatal(err)
+	}
+	e.want(*older, model.CIStatusCancelled, "deploy", model.CIStatusCancelled, "Superseded by run #2")
+}
+
+func (e *gateEnv) workflowOnMain() string {
+	e.t.Helper()
+	e.commit(e.repo, "main", map[string]string{ciPath: deployWorkflow})
+	return ciPath
+}
+
+func TestGate_TheSweepAsksForAReviewThatAChangeMissed(t *testing.T) {
+	e := newGateEnv(t)
+	e.environment("production", model.CIEnvironmentRules{WaitMinutes: 30})
+	run := e.atGate("main")
+	testutil.Exec(t, e.db, `UPDATE ci_environments SET require_review = TRUE WHERE repo_id = $1`, e.repo.ID)
+	e.sweep(15 * time.Second)
+	e.want(run, model.CIStatusWaiting, "deploy", model.CIStatusWaiting, "Waiting for review: production")
 }

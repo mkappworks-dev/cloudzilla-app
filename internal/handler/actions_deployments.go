@@ -2,18 +2,10 @@ package handler
 
 import (
 	"context"
-	"errors"
-	"log/slog"
-	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 
-	"github.com/go-chi/chi/v5"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -96,61 +88,4 @@ func reviewerName(v *model.DeploymentReview) string {
 		return "a deleted user"
 	}
 	return v.Username
-}
-
-var deploymentDecisions = map[string]model.DeploymentDecision{
-	"approve": model.DeploymentApproved, "reject": model.DeploymentRejected, "bypass": model.DeploymentBypassed,
-}
-
-// ReviewDeployment takes a session only: with a personal access token, one that is stored as a secret would let a
-// Workflow approve itself.
-func (h *Handler) ReviewDeployment(w http.ResponseWriter, r *http.Request) {
-	claims, ok := middleware.ClaimsFromContext(r.Context())
-	if !ok || claims.Scoped {
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return
-	}
-	repo, ok := h.readableRepo(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), claims.UserID)
-	if !ok {
-		return
-	}
-	number, err := strconv.Atoi(chi.URLParam(r, "number"))
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number); err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	decision, ok := deploymentDecisions[r.FormValue("decision")]
-	attempt, err := strconv.Atoi(r.FormValue("attempt"))
-	if !ok || err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return
-	}
-	code := ""
-	if err := h.Services.WorkflowRun.ReviewDeployment(r.Context(), repo, number, claims.UserID, service.DeploymentDecisionInput{
-		Environment: r.FormValue("environment"), Attempt: attempt, Decision: decision, Comment: r.FormValue("comment")}); err != nil {
-		if code = reviewCode(err); code == "failed" {
-			slog.Error("deployment review failed", "repo_id", repo.ID, "run", number, "error", err)
-		}
-	}
-	actionsRedirect(w, r, actionsBase(repo)+"/runs/"+strconv.Itoa(number), code)
-}
-
-func reviewCode(err error) string {
-	switch {
-	case errors.Is(err, service.ErrReviewForbidden):
-		return "review_forbidden"
-	case errors.Is(err, service.ErrReviewOwnRun):
-		return "review_own"
-	case errors.Is(err, service.ErrReviewStale):
-		return "review_stale"
-	case errors.Is(err, service.ErrReviewNotWaiting):
-		return "review_done"
-	case errors.Is(err, service.ErrReviewComment):
-		return "review_comment"
-	}
-	return controlCode(err)
 }

@@ -83,6 +83,8 @@ func gateBypassLabel(g view.DeploymentGateView) string {
 func gateText(g view.DeploymentGateView) string {
 	var parts []string
 	switch {
+	case !g.NeedsReview && g.Until == "":
+		return "has waited long enough and starts in a moment."
 	case !g.NeedsReview && g.ApprovedBy != "":
 		return "was approved by " + g.ApprovedBy + " and starts at " + g.Until + "."
 	case !g.NeedsReview:

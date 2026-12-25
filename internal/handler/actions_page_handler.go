@@ -494,11 +494,17 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	d.RerunFailedLabel = rerunFailedLabel(jobs)
 	d.RerunFailed = d.RerunFailedLabel != ""
 	d.On = ""
-	selected := selectJob(jobs, r.URL.Query().Get("job"))
+	selected := h.earlierJob(ctx, run, jobs, r.URL.Query().Get("job"))
+	earlier := selected != nil
+	if !earlier {
+		selected = selectJob(jobs, r.URL.Query().Get("job"))
+	}
 	d.Stages = jobGraph(run, jobs, runURL, selected)
 	if selected != nil {
 		d.Selected, d.Runner = h.jobDetail(ctx, repo, run, selected, jobs, runURL)
-		if d.CanRerun && !d.ParseError {
+		if earlier {
+			d.Selected.Subtitle = "Attempt " + strconv.Itoa(selected.Attempt) + " · " + d.Selected.Subtitle
+		} else if d.CanRerun && !d.ParseError {
 			nameRerunButton(d.Selected, selected.Status, d.RerunFailedLabel)
 		}
 	}
@@ -591,6 +597,19 @@ func (h *Handler) fillParseError(d *view.ActionsRunData, run *model.WorkflowRun)
 		d.File = append(d.File, view.FileLine{No: i + 1, Text: text, Error: byLine[i+1]})
 	}
 	d.FileURL = d.WorkflowURL
+}
+
+// A deployment's history links to the Job of the attempt that deployed, which a re-run takes off the graph.
+func (h *Handler) earlierJob(ctx context.Context, run *model.WorkflowRun, current []model.WorkflowJob, param string) *model.WorkflowJob {
+	id, err := strconv.ParseInt(param, 10, 64)
+	if err != nil || slices.ContainsFunc(current, func(j model.WorkflowJob) bool { return j.ID == id }) {
+		return nil
+	}
+	job, err := h.Services.WorkflowRun.GetJob(ctx, id)
+	if err != nil || job.RunID != run.ID {
+		return nil
+	}
+	return job
 }
 
 func selectJob(jobs []model.WorkflowJob, param string) *model.WorkflowJob {

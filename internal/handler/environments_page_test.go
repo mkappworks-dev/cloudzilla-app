@@ -96,3 +96,17 @@ func TestEnvironmentPages_TwentyToAPage(t *testing.T) {
 	mustContain(t, e.get(t, page+"?page=2", "", http.StatusOK), ">ship<", fmt.Sprintf(`href="%s"`, page+"?page=1"))
 	mustContain(t, e.get(t, page+"?page=3", "", http.StatusOK), "No more deployments.")
 }
+
+func TestEnvironmentPages_AnEarlierAttemptOpensItsOwnJob(t *testing.T) {
+	e := newClaimEnv(t)
+	run := e.dispatch(t)
+	ship := e.claim(t, runnerapi.Protocol)
+	e.finish(t, ship, runnerapi.FinishRequest{Result: "success"})
+	e.finish(t, e.claim(t, runnerapi.Protocol), runnerapi.FinishRequest{Result: "success"})
+	if err := e.svcs.WorkflowRun.Rerun(context.Background(), e.repo(t), ship.RunNumber, e.r.owner.id, false); err != nil {
+		t.Fatal(err)
+	}
+	link := fmt.Sprintf("%s?job=%d", run, ship.JobID)
+	mustContain(t, e.get(t, e.base()+"/environments/production", "", http.StatusOK), link)
+	mustContain(t, e.get(t, link, "", http.StatusOK), "Attempt 1 · Succeeded")
+}
