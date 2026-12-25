@@ -54,8 +54,11 @@ func TestActionsRun_SourceOfAPrivateRepositoryHasNoLink(t *testing.T) {
 	testutil.Exec(t, e.db, `INSERT INTO workflow_run_sources (run_id, parent, written, host, owner, repo, sha, ref, file, content, same_owner, repo_id)
 		SELECT id, '', 'old-name/tools@v1', '', 'secret-owner', 'secret-name', $2, 'v1', 'action.yml', '', TRUE, $3 FROM workflow_runs WHERE repo_id = $1 AND number = 2`,
 		e.r.id, e.sha, hidden)
+	testutil.Exec(t, e.db, `INSERT INTO workflow_run_sources (run_id, parent, written, host, owner, repo, sha, ref, file, content, same_owner)
+		SELECT id, 'secret-owner/secret-name@' || $2, './nested', '', 'secret-owner', 'secret-name', $2, '', 'nested/action.yml', '', TRUE FROM workflow_runs WHERE repo_id = $1 AND number = 2`,
+		e.r.id, e.sha)
 	page := e.get(t, run, e.reader.token, http.StatusOK)
-	mustContain(t, page, "old-name/tools@v1</span>")
+	mustContain(t, page, "old-name/tools@v1</span>", "used by")
 	mustNotContain(t, page, "secret-owner", "secret-name", "renamed-since")
 	mustContain(t, e.get(t, run, e.r.owner.token, http.StatusOK), "old-name/tools@v1</a>")
 }

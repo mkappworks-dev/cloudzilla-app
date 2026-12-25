@@ -21,12 +21,7 @@ templ deploymentGate(d view.ActionsRunData, i int, g view.DeploymentGateView) {
 		<p class="text-sm leading-relaxed"><span class="font-mono break-all">{ g.Jobs }</span> { gateText(g) }</p>
 		if g.MayApprove || g.MayReject {
 			<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before you decide: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2 break-all">{ d.SHA }:{ d.WorkflowPath }</a>. A re-run asks again.</p>
-			if len(g.Sources) > 0 {
-				<div class="mt-3">
-					<p class="text-[13px] font-medium mb-1.5">It also runs</p>
-					@sourceList(g.Sources, "Actions and workflows of the deployment to " + g.Environment)
-				</div>
-			}
+			@approvalSources(g.Sources, false, d.SourcesUnknown)
 			<form method="post" action={ templ.SafeURL(d.ReviewURL) } class="mt-3 flex flex-col gap-3">
 				@components.CSRFField()
 				@gateFields(g)

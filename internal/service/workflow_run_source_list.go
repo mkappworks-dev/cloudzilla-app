@@ -37,7 +37,7 @@ func (s *WorkflowRunService) SourcesFor(ctx context.Context, repo *model.Reposit
 	for _, r := range stored {
 		info := RunSourceInfo{RunSource: r}
 		if r.Owner != "" {
-			written[actionLabel(actionOrigin(model.JobAction{Host: r.Host, Owner: r.Owner, Repo: r.Repo, SHA: r.SHA}))] = r.Written
+			written[originKey(actionOrigin(model.JobAction{Host: r.Host, Owner: r.Owner, Repo: r.Repo, SHA: r.SHA}))] = r.Written
 		}
 		if r.RepoID != 0 {
 			at, err := s.repos.GetByID(ctx, r.RepoID)
