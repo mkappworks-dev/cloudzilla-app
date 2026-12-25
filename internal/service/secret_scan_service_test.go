@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	awsKey      = "AKIAIOSFODNN7EXAMPLE"
+	awsKey      = "AKIA" + "IOSFODNN7EXAMPQR"
 	awsKeyOther = "AKIAJ5ZQ4XW7N3PBDKLM"
 )
 

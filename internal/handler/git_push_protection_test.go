@@ -27,7 +27,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-const awsKey = "AKIAIOSFODNN7EXAMPLE"
+const awsKey = "AKIA" + "IOSFODNN7EXAMPQR"
 
 type pushEnv struct {
 	h     http.Handler
@@ -263,7 +263,7 @@ func TestPushProtection_ManyFindings_SaysHowManyMore(t *testing.T) {
 	e := newPushEnv(t, db, nil)
 	c := testutil.NewPushClient(t, e.r.git)
 	files := keyFile()
-	files["z.env"] = "AWS_ACCESS_KEY_ID=ASIAIOSFODNN7EXAMPLE\n"
+	files["z.env"] = "AWS_ACCESS_KEY_ID=ASIA" + "IOSFODNN7EXAMPQR\n"
 	bad := c.Commit(e.r.mainTip, files, "add keys")
 
 	refs := e.push(t, c, create(topicRef, bad))

@@ -10,6 +10,10 @@ import (
 
 const maxBlob = 1 << 20
 
+const awsKey = "AKIA" + "IOSFODNN7EXAMPQR"
+
+var keyLine = "MIIE" + strings.Repeat("Ab3/", 15)
+
 var czpToken = "czp_" + strings.Repeat("ab12", 16)
 
 func TestScan_Patterns(t *testing.T) {
@@ -20,16 +24,26 @@ func TestScan_Patterns(t *testing.T) {
 		wantLine int
 		wantConf Confidence
 	}{
-		{"aws hit", "id = AKIAIOSFODNN7EXAMPLE\n", "aws_access_key_id", 1, High},
-		{"aws asia hit", "x\nASIAIOSFODNN7EXAMPLE", "aws_access_key_id", 2, High},
-		{"aws near miss, AKIA plus 15", "AKIAIOSFODNN7EXAMPL", "", 0, 0},
-		{"aws false positive, lowercase", "akiaiosfodnn7example", "", 0, 0},
-		{"aws false positive, embedded in word", "XAKIAIOSFODNN7EXAMPLE", "", 0, 0},
+		{"aws hit", "id = " + awsKey + "\n", "aws_access_key_id", 1, High},
+		{"aws asia hit", "x\nASIA" + "IOSFODNN7EXAMPQR", "aws_access_key_id", 2, High},
+		{"aws near miss, AKIA plus 15", "AKIA" + "IOSFODNN7EXAMPQ", "", 0, 0},
+		{"aws false positive, lowercase", "akiaiosfodnn7exampqr", "", 0, 0},
+		{"aws false positive, embedded in word", "X" + awsKey, "", 0, 0},
+		{"aws docs key", "AKIA" + "IOSFODNN7EXAMPLE", "", 0, 0},
 
-		{"rsa key hit", "a\nb\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n", "private_key", 3, High},
-		{"openssh key hit", "-----BEGIN OPENSSH PRIVATE KEY-----", "private_key", 1, High},
-		{"pgp key hit", "-----BEGIN PGP PRIVATE KEY BLOCK-----", "private_key", 1, High},
-		{"plain key hit", "-----BEGIN PRIVATE KEY-----", "private_key", 1, High},
+		{"rsa key hit", "a\nb\n-----BEGIN RSA PRIVATE KEY-----\n" + keyLine + "\n", "private_key", 3, High},
+		{"openssh key hit", "-----BEGIN OPENSSH PRIVATE KEY-----\n" + keyLine, "private_key", 1, High},
+		{"pgp key hit", "-----BEGIN PGP PRIVATE KEY BLOCK-----\nVersion: GnuPG v2\n\n" + keyLine, "private_key", 1, High},
+		{"plain key hit", "-----BEGIN PRIVATE KEY-----\n" + keyLine, "private_key", 1, High},
+		{"crlf key hit", "-----BEGIN PRIVATE KEY-----\r\n" + keyLine, "private_key", 1, High},
+		{"yaml block key hit", "key: |\n    -----BEGIN PRIVATE KEY-----\n    " + keyLine, "private_key", 2, High},
+		{"escaped newline key hit", `KEY="-----BEGIN PRIVATE KEY-----\n` + keyLine + `\n"`, "private_key", 1, High},
+		{"concatenated key hit", `k := "-----BEGIN PRIVATE KEY-----\n" +` + "\n\t\"" + keyLine, "private_key", 1, High},
+		{"encrypted key hit", "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B\n\n" + keyLine, "private_key", 1, High},
+		{"escaped encrypted key hit", `-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B\n\n` + keyLine, "private_key", 1, High},
+		{"key header alone", "-----BEGIN PRIVATE KEY-----", "", 0, 0},
+		{"key header in code", "return \"-----BEGIN PRIVATE KEY-----\"\n}\n// " + keyLine, "", 0, 0},
+		{"key with a dummy body", "-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----\n", "", 0, 0},
 		{"public key near miss", "-----BEGIN PUBLIC KEY-----", "", 0, 0},
 		{"prose false positive", "a private key is secret", "", 0, 0},
 
@@ -41,6 +55,8 @@ func TestScan_Patterns(t *testing.T) {
 		{"jwt lowercase hit", "jwt_secret: 'abcdefghijklmnop'", "jwt_secret", 1, High},
 		{"jwt near miss, short", `JWT_SECRET="short"`, "", 0, 0},
 		{"jwt false positive, env reference", `JWT_SECRET=${JWT_SECRET_FROM_VAULT_LONG}`, "", 0, 0},
+		{"jwt unquoted hit", "JWT_SECRET=9f3kq8zlm2xvb7nrw4yp", "jwt_secret", 1, High},
+		{"jwt placeholder", `JWT_SECRET="your-256-bit-secret"`, "", 0, 0},
 
 		{"generic hit", `api_key = "9fT3kQ8zLm2XvB7nRw4YpC1dHs6J"`, "generic_api_key", 1, Low},
 		{"generic hit, token", `token: "Zx9Qm4Lk2Vb8Nc7Rt5Yp3Hd1Jw6Sf0A"`, "generic_api_key", 1, Low},
@@ -68,13 +84,43 @@ func TestScan_Patterns(t *testing.T) {
 	}
 }
 
+func TestScan_JWTSecretInCode(t *testing.T) {
+	tests := []struct {
+		path, content string
+		want          bool
+	}{
+		{"router.go", "JWTSecret:  cfg.Auth.JWTSecret,", false},
+		{"a_test.go", "config.AuthConfig{JWTSecret: ssoTestJWTSecret, JWTExpiry: time.Hour}", false},
+		{"app.js", "const jwtSecret = process.env.JWT_SECRET;", false},
+		{"app.py", "jwt_secret = secrets.token_urlsafe(32)", false},
+		{"router.go", `JWTSecret: "cfg.Auth.JWTSecret",`, true},
+		{"deploy.sh", "JWT_SECRET=9f3kq8zlm2xvb7nrw4yp", true},
+		{"config/.env.production", "JWT_SECRET=correct.horse.battery", true},
+		{"config.yaml", "jwt_secret: correct.horse.battery", true},
+		{"Dockerfile", "ENV JWT_SECRET=correct.horse.battery", true},
+	}
+	for _, tt := range tests {
+		if got := Scan(tt.path, []byte(tt.content), maxBlob); (len(got) == 1) != tt.want {
+			t.Errorf("%s: %s: %d findings, want a finding = %v", tt.path, tt.content, len(got), tt.want)
+		}
+	}
+}
+
+func TestScanUnfiltered_KeepsWhatScanRejects(t *testing.T) {
+	const docsKey = "AKIA" + "IOSFODNN7EXAMPLE"
+	got := ScanUnfiltered("f", []byte(docsKey), maxBlob)
+	if len(got) != 1 || got[0].Value != docsKey {
+		t.Fatalf("got %+v, want the docs key", got)
+	}
+}
+
 func TestScan_Values(t *testing.T) {
-	got := Scan("f", []byte("AKIAIOSFODNN7EXAMPLE"), maxBlob)
-	if len(got) != 1 || got[0].Value != "AKIAIOSFODNN7EXAMPLE" {
+	got := Scan("f", []byte(awsKey), maxBlob)
+	if len(got) != 1 || got[0].Value != awsKey {
 		t.Fatalf("aws value: %+v", got)
 	}
-	got = Scan("f", []byte("x\n-----BEGIN RSA PRIVATE KEY-----\nabc"), maxBlob)
-	if len(got) != 1 || got[0].Value != "-----BEGIN RSA PRIVATE KEY-----\nabc" {
+	got = Scan("f", []byte("x\n-----BEGIN RSA PRIVATE KEY-----\n"+keyLine), maxBlob)
+	if len(got) != 1 || got[0].Value != "-----BEGIN RSA PRIVATE KEY-----\n"+keyLine {
 		t.Fatalf("a key with no END marker should be valued over what is there: %+v", got)
 	}
 	got = Scan("f", []byte(`JWT_SECRET = "s3cr3t-value-0123456789"`), maxBlob)
@@ -88,7 +134,7 @@ func pemKey(body string) string {
 }
 
 func TestScan_PrivateKeyValueCoversTheKeyMaterial(t *testing.T) {
-	keyA, keyB := pemKey("MIIEowIBAAKCAQEAaaaa"), pemKey("MIIEowIBAAKCAQEAbbbb")
+	keyA, keyB := pemKey(keyLine+"aaaa"), pemKey(keyLine+"bbbb")
 	hash := func(content string) string {
 		got := Scan("f", []byte(content), maxBlob)
 		if len(got) != 1 {
@@ -113,8 +159,8 @@ func TestScan_PrivateKeyValueCoversTheKeyMaterial(t *testing.T) {
 }
 
 func TestScan_TruncatedPrivateKeyIsHashedOverWhatIsThere(t *testing.T) {
-	a := Scan("f", []byte("-----BEGIN RSA PRIVATE KEY-----\nMIIEaaaa\n"), maxBlob)
-	b := Scan("f", []byte("-----BEGIN RSA PRIVATE KEY-----\nMIIEbbbb\n"), maxBlob)
+	a := Scan("f", []byte("-----BEGIN RSA PRIVATE KEY-----\n"+keyLine+"aaaa\n"), maxBlob)
+	b := Scan("f", []byte("-----BEGIN RSA PRIVATE KEY-----\n"+keyLine+"bbbb\n"), maxBlob)
 	if len(a) != 1 || len(b) != 1 || a[0].Value == b[0].Value {
 		t.Fatalf("truncated keys: %+v %+v, want one finding each with different values", a, b)
 	}
@@ -129,23 +175,22 @@ func TestScan_PrivateKeyValueIsCapped(t *testing.T) {
 }
 
 func TestScan_Skips(t *testing.T) {
-	const key = "AKIAIOSFODNN7EXAMPLE"
 
 	t.Run("binary", func(t *testing.T) {
-		c := append([]byte("\x00"), key...)
+		c := append([]byte("\x00"), awsKey...)
 		if got := Scan("f.bin", c, maxBlob); len(got) != 0 {
 			t.Fatalf("binary blob scanned: %d", len(got))
 		}
 	})
 	t.Run("nul after 8 KiB is text", func(t *testing.T) {
 		c := bytes.Repeat([]byte("a\n"), 4097)
-		c = append(c, key+"\n\x00"...)
+		c = append(c, awsKey+"\n\x00"...)
 		if got := Scan("f", c, maxBlob); len(got) != 1 {
 			t.Fatalf("want 1, got %d", len(got))
 		}
 	})
 	t.Run("over size", func(t *testing.T) {
-		c := []byte(key + strings.Repeat(" ", 100))
+		c := []byte(awsKey + strings.Repeat(" ", 100))
 		if got := Scan("f", c, 50); len(got) != 0 {
 			t.Fatalf("over-size blob scanned: %d", len(got))
 		}
@@ -204,10 +249,9 @@ func TestHash(t *testing.T) {
 }
 
 func TestFinding_NeverLogsValue(t *testing.T) {
-	const key = "AKIAIOSFODNN7EXAMPLE"
 	var buf bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&buf, nil))
-	found := Scan("f", []byte("k = "+key), maxBlob)
+	found := Scan("f", []byte("k = "+awsKey), maxBlob)
 	if len(found) != 1 {
 		t.Fatalf("want 1 finding, got %d", len(found))
 	}
@@ -219,7 +263,7 @@ func TestFinding_NeverLogsValue(t *testing.T) {
 	if !strings.Contains(out, "aws_access_key_id") {
 		t.Fatalf("expected type in output: %q", out)
 	}
-	if strings.Contains(out, key) || strings.Contains(out, "IOSFODNN") {
+	if strings.Contains(out, awsKey) || strings.Contains(out, "IOSFODNN") {
 		t.Fatalf("value leaked: %q", out)
 	}
 }
