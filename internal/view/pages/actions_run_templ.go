@@ -1002,7 +1002,7 @@ func ActionsRun(d view.ActionsRunData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-			} else if d.Status == "waiting" {
+			} else if d.AwaitsApproval {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<div role=\"status\" class=\"relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground\"><h5 class=\"mb-1 font-medium leading-none tracking-tight text-warning\">Approval required</h5><p class=\"text-sm leading-relaxed\">This run is from a fork. A writer has to approve it before it runs; it gets no secrets and a read-only token.</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

@@ -76,7 +76,7 @@ environment's secrets. The Actions tab gets an Environments view with each envir
 - At most 50 environments per repository and 100 secrets in each. Secret names, sealing and limits are those of
   repository secrets, and values stay write-only.
 - An environment cannot be renamed, as on GitHub: a Workflow file names it.
-- **Deleting one** cancels its waiting and queued Jobs in the same transaction, deletes its secrets, and keeps the
+- **Deleting one** cancels its waiting and queued Jobs right after, with the gate sweep as a backstop, deletes its secrets, and keeps the
   history under its name.
 
 ### Protection
@@ -119,7 +119,8 @@ author free to approve it.
 - **Expiry.** A Job that waits for a decision for 30 days is cancelled as "nobody reviewed it", as on GitHub. Fork Runs
   keep waiting without a limit, as today.
 - **Older deployments** that still wait give way to newer ones ([decision 5](#decisions-maintainer-2026-12-25)). `cancel-in-progress`
-  also cancels a Run of its group that waits at a gate.
+  also cancels a Run of its group that waits at a gate. An older Run that reaches the gate after a newer one gives way
+  too, unless it is a re-run, which is how somebody rolls back.
 - The Job's commit status stays `pending` and says "Waiting for review: production", or "Waiting until 14:30 UTC".
 
 ### Approvals

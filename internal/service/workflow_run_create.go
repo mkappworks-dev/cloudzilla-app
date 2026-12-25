@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"maps"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 
@@ -47,6 +49,8 @@ type runTrigger struct {
 	source   *model.Repository
 	onlyPath string
 	inputs   map[string]string
+	// Who stands behind userID; only a dispatch sets it.
+	starters []int64
 	// The branch's previous tip on a push; zero for a new branch.
 	oldSHA plumbing.Hash
 	// Set to collect the path-filtered Runs, whose checks the caller then passes, instead of passing them at once.
@@ -159,8 +163,13 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	if err != nil {
 		return nil, err
 	}
+	starters, err := s.startersOf(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	runs, err := s.createRuns(ctx, repo, runTrigger{
 		event: model.RunEventDispatch, ref: full.String(), sha: commit.Hash.String(), userID: userID, source: repo, onlyPath: workflowPath, inputs: inputs,
+		starters: starters,
 	})
 	switch {
 	case err != nil:
@@ -272,6 +281,7 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	run := &model.WorkflowRun{
 		RepoID: repo.ID, WorkflowPath: f.Path, WorkflowName: workflowStem(f.Path), WorkflowContent: string(f.Content),
 		Event: t.event, Ref: t.ref, SHA: t.sha, Attempt: 1, Status: model.CIStatusQueued, NoSecrets: t.fork, Error: parseErr,
+		Starters: t.starters,
 	}
 	if t.pull != nil {
 		run.PullRequestID = &t.pull.ID
@@ -489,7 +499,7 @@ func (s *WorkflowRunService) supersede(ctx context.Context, tx *store.WorkflowRu
 		}
 		older = append(older, q...)
 	}
-	return s.cancelAll(ctx, tx, repo, older, fmt.Sprintf("Superseded by run #%d", run.Number))
+	return s.cancelAll(ctx, tx, repo, older, supersededBy(run.Number))
 }
 
 func (s *WorkflowRunService) trimQueue(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
@@ -507,6 +517,8 @@ func (s *WorkflowRunService) trimQueue(ctx context.Context, tx *store.WorkflowRu
 }
 
 func (s *WorkflowRunService) cancelAll(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, runs []model.WorkflowRun, msg string) error {
+	// Newest first, as supersedeAtGate locks them, so the two never wait for each other.
+	runs = slices.SortedFunc(slices.Values(runs), func(a, b model.WorkflowRun) int { return cmp.Compare(b.ID, a.ID) })
 	done := map[int64]bool{}
 	for _, r := range runs {
 		if done[r.ID] {
@@ -534,6 +546,10 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 	if err := s.requireEligible(ctx, repo); err != nil {
 		return err
 	}
+	starters, err := s.startersOf(ctx, userID)
+	if err != nil {
+		return err
+	}
 	return s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.NoSecrets && jobgrant.For(ctx, userID) != nil {
 			return ErrWorkflowForbidden
@@ -554,6 +570,10 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 			return ErrNothingToRerun
 		}
 		if run.Attempt, err = tx.BumpAttempt(ctx, run.ID); err != nil {
+			return err
+		}
+		run.Starters = addStarters(run.Starters, starters)
+		if err := tx.SetStarters(ctx, run.ID, run.Starters); err != nil {
 			return err
 		}
 		if err := s.insertJobs(ctx, tx, repo, run, wf, redo); err != nil {

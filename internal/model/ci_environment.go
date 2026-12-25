@@ -26,3 +26,26 @@ type CIEnvironmentRules struct {
 
 // A wait timer alone doesn't count: it delays a writer's Workflow, which then still reads the secrets.
 func (r CIEnvironmentRules) OpenToWriters() bool { return !r.RequireReview && !r.RestrictRefs }
+
+type DeploymentDecision string
+
+const (
+	DeploymentApproved DeploymentDecision = "approved"
+	DeploymentRejected DeploymentDecision = "rejected"
+	// A repository administrator deployed without a review and without the wait.
+	DeploymentBypassed DeploymentDecision = "bypassed"
+)
+
+type DeploymentReview struct {
+	ID            int64
+	RunID         int64
+	Attempt       int
+	EnvironmentID *int64
+	Environment   string
+	UserID        *int64
+	// Empty once the account is deleted.
+	Username  string
+	Decision  DeploymentDecision
+	Comment   string
+	CreatedAt time.Time
+}

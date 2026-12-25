@@ -201,12 +201,17 @@ func (s *WorkflowRunService) cancelStaleJob(ctx context.Context, jobID int64) (b
 }
 
 func (s *WorkflowRunService) Run(ctx context.Context) {
-	t := time.NewTicker(time.Hour)
+	t, gates := time.NewTicker(time.Hour), time.NewTicker(gateSweepEvery)
 	defer t.Stop()
+	defer gates.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-gates.C:
+			if err := s.SweepGates(ctx); err != nil {
+				slog.Error("environment gate sweep failed", "error", err)
+			}
 		case <-t.C:
 			if n, err := s.SweepUnclaimed(ctx, time.Now()); err != nil {
 				slog.Error("workflow run sweep failed", "error", err)
@@ -255,7 +260,12 @@ func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, c model.JobClaim, 
 				return err
 			}
 		}
-		return s.advance(ctx, tx, run, repo)
+		// Not advance: the Run is not locked here, and letting another Job past its gate twice would queue it twice.
+		jobs, err := tx.CurrentJobs(ctx, run.ID)
+		if err != nil {
+			return err
+		}
+		return s.syncRunStatus(ctx, tx, run, jobs)
 	})
 	if err != nil {
 		return nil, err

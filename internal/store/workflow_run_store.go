@@ -264,7 +264,8 @@ func (q workflowQ) ListRunsByIDs(ctx context.Context, repoID int64, ids []int64)
 
 func (q workflowQ) OpenRunsInGroup(ctx context.Context, repoID int64, group string, except int64) ([]model.WorkflowRun, error) {
 	return q.queryRuns(ctx,
-		`WHERE repo_id = $1 AND concurrency_group = $2 AND id <> $3 AND status IN ('queued', 'running') ORDER BY id`,
+		`WHERE repo_id = $1 AND concurrency_group = $2 AND id <> $3
+		   AND (status IN ('queued', 'running') OR status = 'waiting' AND NOT no_secrets) ORDER BY id`,
 		repoID, group, except)
 }
 
@@ -341,7 +342,7 @@ func (q workflowQ) BumpAttempt(ctx context.Context, id int64) (int, error) {
 }
 
 func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
-	res, err := q.q.ExecContext(ctx, `UPDATE workflow_runs SET status = 'queued' WHERE id = $1 AND status = 'waiting'`, id)
+	res, err := q.q.ExecContext(ctx, `UPDATE workflow_runs SET status = 'queued' WHERE id = $1 AND status = 'waiting' AND no_secrets`, id)
 	if err != nil {
 		return false, fmt.Errorf("approve workflow run: %w", err)
 	}

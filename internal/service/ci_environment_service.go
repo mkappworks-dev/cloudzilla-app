@@ -38,12 +38,18 @@ type CIEnvironmentService struct {
 	secrets *CISecretService
 	repoSvc *RepoService
 	audit   *AuditService
+	runs    *WorkflowRunService
 }
 
 func NewCIEnvironmentService(
 	envs *store.CIEnvironmentStore, users *store.UserStore, teams *store.TeamStore, secrets *CISecretService, repoSvc *RepoService, audit *AuditService,
 ) *CIEnvironmentService {
 	return &CIEnvironmentService{envs: envs, users: users, teams: teams, secrets: secrets, repoSvc: repoSvc, audit: audit}
+}
+
+func (s *CIEnvironmentService) WithRuns(runs *WorkflowRunService) *CIEnvironmentService {
+	s.runs = runs
+	return s
 }
 
 func (s *CIEnvironmentService) List(ctx context.Context, repoID int64) ([]model.CIEnvironment, error) {
@@ -126,6 +132,11 @@ func (s *CIEnvironmentService) Update(ctx context.Context, repo *model.Repositor
 		"allow_admin_bypass": r.AllowAdminBypass, "wait_minutes": r.WaitMinutes, "restrict_refs": r.RestrictRefs,
 		"branches": r.BranchPatterns, "tags": r.TagPatterns,
 	})
+	held, err := s.runs.runs.RunsAtGate(ctx, e.ID)
+	if err != nil {
+		slog.Error("runs at an environment's gate", "environment_id", e.ID, "error", err)
+	}
+	s.runs.afterEnvironmentChange(ctx, held)
 	return nil
 }
 
@@ -153,9 +164,14 @@ func (s *CIEnvironmentService) Delete(ctx context.Context, repo *model.Repositor
 	if err != nil {
 		return err
 	}
+	held, err := s.runs.runs.RunsAtGate(ctx, e.ID)
+	if err != nil {
+		return err
+	}
 	if err := s.envs.Delete(ctx, e.ID); err != nil {
 		return err
 	}
+	s.runs.afterEnvironmentChange(ctx, held)
 	s.record(ctx, repo, userID, model.AuditActionCIEnvironmentDelete, map[string]any{"environment": e.Name})
 	return nil
 }

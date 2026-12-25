@@ -114,7 +114,11 @@ func TestRerun_AWorkflowTokenCannotStartAForkRun(t *testing.T) {
 	e := newForkCIEnv(t)
 	run := e.waitForRuns(1)[0]
 	bot := e.actionsBot()
-	ctx := jobgrant.With(testCtx, jobgrant.Grant{RepoID: e.repo.ID, BotID: bot, RepoReadable: true, Permissions: jobgrant.All(jobgrant.Write)}, jobgrant.AccessWrite)
+	jobs, err := e.svcs.WorkflowRun.ListJobs(testCtx, run.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := jobgrant.With(testCtx, jobgrant.Grant{RepoID: e.repo.ID, JobID: jobs[0].ID, BotID: bot, RepoReadable: true, Permissions: jobgrant.All(jobgrant.Write)}, jobgrant.AccessWrite)
 	if err := e.svcs.WorkflowRun.Cancel(ctx, e.repo, run.Number, bot); err != nil {
 		t.Fatal(err)
 	}

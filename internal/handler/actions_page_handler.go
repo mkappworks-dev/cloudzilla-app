@@ -152,10 +152,20 @@ func isSubset(want, have []string) bool {
 	return true
 }
 
+func runStatusLabel(run *model.WorkflowRun) string {
+	switch {
+	case run.AwaitsApproval():
+		return "Approval required"
+	case run.AwaitsDeployment():
+		return "Waiting to deploy"
+	}
+	return statusLabel(run.Status)
+}
+
 func statusLabel(s model.CIStatus) string {
 	switch s {
 	case model.CIStatusWaiting:
-		return "Approval required"
+		return "Waiting"
 	case model.CIStatusQueued:
 		return "Queued"
 	case model.CIStatusRunning:
@@ -344,7 +354,7 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 			Number: run.Number, URL: actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number), Title: subjects[run.SHA],
 			WorkflowName: run.WorkflowName, Status: string(run.Status), Ref: runRefName(run.Ref), SHA: shortSHA(run.SHA),
 			SHAURL: codeurl.Path(repo.OwnerName, repo.Name, "commit", run.SHA, ""), Duration: runDuration(run),
-			CanApprove: data.CanWrite && run.Status == model.CIStatusWaiting,
+			CanApprove: data.CanWrite && run.AwaitsApproval(),
 		}
 		if row.Title == "" {
 			row.Title = run.WorkflowName
@@ -358,11 +368,14 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 			row.Badge = "Invalid workflow"
 			row.Duration = "—"
 		case run.Status == model.CIStatusWaiting:
-			row.Badge, row.BadgeWarning = "Approval required", true
+			row.Badge, row.BadgeWarning = runStatusLabel(run), true
 		}
 		switch run.Status {
 		case model.CIStatusWaiting:
 			row.When = "Waiting for approval"
+			if run.AwaitsDeployment() {
+				row.When = "Waiting to deploy"
+			}
 		case model.CIStatusRunning:
 			row.When = "Running"
 		case model.CIStatusQueued:
@@ -419,7 +432,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	d := view.ActionsRunData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "actions", canManage),
 		Owner:    repo.OwnerName, RepoName: repo.Name, Number: run.Number, Title: subjects[run.SHA], WorkflowName: run.WorkflowName,
-		WorkflowPath: run.WorkflowPath, Status: string(run.Status), StatusLabel: statusLabel(run.Status), Attempt: run.Attempt,
+		WorkflowPath: run.WorkflowPath, Status: string(run.Status), StatusLabel: runStatusLabel(run), Attempt: run.Attempt,
 		Ref: runRefName(run.Ref), SHA: shortSHA(run.SHA), SHAURL: codeurl.Path(repo.OwnerName, repo.Name, "commit", run.SHA, ""),
 		CanWrite: canWrite, ListURL: base, ParseError: run.Error != "", Flash: actionsErrorText(r),
 		WorkflowURL: codeurl.Path(repo.OwnerName, repo.Name, "blob", run.SHA, run.WorkflowPath),
@@ -436,7 +449,8 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		d.PullURL = "/" + repo.OwnerName + "/" + repo.Name + "/pulls/" + strconv.Itoa(d.PullNumber)
 	}
 	d.CanCancel = canWrite && !run.Status.Finished()
-	d.CanApprove = canWrite && run.Status == model.CIStatusWaiting
+	d.CanApprove = canWrite && run.AwaitsApproval()
+	d.AwaitsApproval = run.AwaitsApproval()
 	d.CanRerun = canWrite && run.Status.Finished()
 	d.Timing = runTiming(run)
 	if run.Status == model.CIStatusCancelled {
@@ -493,6 +507,9 @@ func humanSize(n int64) string {
 func runTiming(run *model.WorkflowRun) string {
 	switch run.Status {
 	case model.CIStatusWaiting:
+		if run.AwaitsDeployment() {
+			return "waiting to deploy, started " + timefmt.Relative(run.CreatedAt)
+		}
 		return "waiting for approval since " + timefmt.Relative(run.CreatedAt)
 	case model.CIStatusQueued:
 		return "queued " + timefmt.Relative(run.CreatedAt)
@@ -633,8 +650,17 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 	}
 	switch job.Status {
 	case model.CIStatusWaiting:
-		jd.Subtitle = "Waiting for approval of the run"
-		jd.Placeholder, jd.PlaceholderDetail = "Nothing has run.", "A writer has to approve this fork pull request first."
+		switch {
+		case run.AwaitsApproval():
+			jd.Subtitle = "Waiting for approval of the run"
+			jd.Placeholder, jd.PlaceholderDetail = "Nothing has run.", "A writer has to approve this fork pull request first."
+		case job.AtGate():
+			jd.Subtitle = job.Message
+			jd.Placeholder, jd.PlaceholderDetail = "This job hasn't started.", "It deploys to "+job.Environment+", which has protection rules."
+		default:
+			jd.Subtitle = "Waiting for the jobs it needs"
+			jd.Placeholder, jd.PlaceholderDetail = "This job hasn't started.", needsText(job.Needs)
+		}
 	case model.CIStatusQueued:
 		online, _ := h.onlineRunners(ctx, repo.ID)
 		jd.SettingsURL = "/" + repo.OwnerName + "/" + repo.Name + "/settings#runners"
@@ -678,7 +704,6 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		jd.FailureLine = h.failureLineNo(ctx, job.ID, steps)
 	}
 	_ = all
-	_ = run
 	return jd, runner
 }
 

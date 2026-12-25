@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 
 Spec: [../spec.md](../spec.md) (Protection, Waiting; decisions 1, 4, 5, 7)
@@ -25,9 +25,9 @@ Spec: [../spec.md](../spec.md) (Protection, Waiting; decisions 1, 4, 5, 7)
 
 ## Acceptance criteria
 
-- [ ] Each rule holds or refuses the Job alone and together, with its message on the Job and its commit status
-- [ ] A tag named like an allowed branch is refused, and so is a pull request's Run under a branch rule
-- [ ] A waiting Run frees its slot, and passing the gate resumes it
-- [ ] The fork **Approve** route cannot pass a gate, and a fork Run never reaches one
-- [ ] A rule tightened while a Job waits applies to it
-- [ ] Two instances advance one expired timer once
+- [x] Each rule holds or refuses the Job alone and together, with its message on the Job and its commit status
+- [x] A tag named like an allowed branch is refused, and so is a pull request's Run under a branch rule
+- [x] A waiting Run frees its slot, and passing the gate resumes it
+- [x] The fork **Approve** route cannot pass a gate, and a fork Run never reaches one
+- [x] A rule tightened while a Job waits applies to it
+- [x] Two instances advance one expired timer once

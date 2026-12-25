@@ -67,8 +67,8 @@ func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.Wo
 		Title:      run.WorkflowName + " #" + strconv.Itoa(run.Number),
 		Status:     string(run.Status),
 		URL:        url,
-		Waiting:    run.Status == model.CIStatusWaiting,
-		CanApprove: canWrite && run.Status == model.CIStatusWaiting,
+		Waiting:    run.AwaitsApproval(),
+		CanApprove: canWrite && run.AwaitsApproval(),
 	}
 	started := 0
 	for _, j := range jobs {
@@ -77,7 +77,7 @@ func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.Wo
 			started++
 		}
 		card.Jobs = append(card.Jobs, components.CheckRow{
-			Context: j.StatusContext, State: string(j.Status), Description: jobSummary(j, run.Status == model.CIStatusWaiting), URL: url,
+			Context: j.StatusContext, State: string(j.Status), Description: jobSummary(j, run.AwaitsApproval()), URL: url,
 		})
 	}
 	meta := []string{"Workflow " + run.WorkflowName}
@@ -144,6 +144,9 @@ func jobSummary(j model.WorkflowJob, runWaiting bool) string {
 	case model.CIStatusQueued:
 		s = "Queued"
 	default:
+		if j.AtGate() {
+			return j.Message
+		}
 		s = "Waiting for " + strings.Join(j.Needs, ", ")
 		if runWaiting || len(j.Needs) == 0 {
 			s = "Not started"

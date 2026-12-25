@@ -198,6 +198,7 @@ type ActionsRunData struct {
 	CanCancel        bool
 	CanRerun         bool
 	CanApprove       bool
+	AwaitsApproval   bool
 
 	CancelledNote string
 	ParseError    bool

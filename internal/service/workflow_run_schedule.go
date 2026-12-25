@@ -16,7 +16,7 @@ import (
 )
 
 func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository) error {
-	if run.Status == model.CIStatusWaiting {
+	if run.AwaitsApproval() {
 		return nil
 	}
 	jobs, err := tx.CurrentJobs(ctx, run.ID)
@@ -36,6 +36,11 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 			status, msg, ready, err := s.release(ctx, run, repo, &jobs[i], in)
 			if err != nil {
 				return err
+			}
+			if ready && status == model.CIStatusQueued && jobs[i].EnvironmentExpr != "" {
+				if status, msg, ready, err = s.gate(ctx, tx, run, repo, &jobs[i], in); err != nil {
+					return err
+				}
 			}
 			if !ready {
 				continue
@@ -98,15 +103,9 @@ func (in releaseInput) load(ctx context.Context, needs []string) error {
 }
 
 func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, in releaseInput) (status model.CIStatus, msg string, ready bool, err error) {
-	needs := map[string]string{}
-	overall := "success"
-	for _, key := range job.Needs {
-		res, done := needResult(key, in.jobs)
-		if !done {
-			return "", "", false, nil
-		}
-		needs[key] = res
-		overall = worseNeed(overall, res)
+	exprs, done := s.jobContext(ctx, run, repo, job, in)
+	if !done {
+		return "", "", false, nil
 	}
 	var cond *workflow.Expr
 	if job.IfExpr != "" {
@@ -126,17 +125,30 @@ func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun
 			return "", "", false, err
 		}
 	}
-	ok, err := cond.Bool(workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs,
-		NeedsOutputs: in.outputs, Inputs: run.Inputs, Status: overall, CompareBudget: in.compares})
+	ok, err := cond.Bool(exprs)
 	switch {
 	case err != nil:
 		return model.CIStatusFailure, "if: " + err.Error(), true, nil
-	case ok && job.EnvironmentExpr != "":
-		return model.CIStatusFailure, "environment is not supported yet", true, nil
 	case ok:
 		return model.CIStatusQueued, "", true, nil
 	}
 	return model.CIStatusSkipped, "", true, nil
+}
+
+// NeedsOutputs holds what in.load has read, now or later.
+func (s *WorkflowRunService) jobContext(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, in releaseInput) (exprs workflow.Context, needsDone bool) {
+	needs := map[string]string{}
+	overall := "success"
+	for _, key := range job.Needs {
+		res, done := needResult(key, in.jobs)
+		if !done {
+			return workflow.Context{}, false
+		}
+		needs[key] = res
+		overall = worseNeed(overall, res)
+	}
+	return workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs,
+		NeedsOutputs: in.outputs, Inputs: run.Inputs, Status: overall, CompareBudget: in.compares}, true
 }
 
 // Several Jobs share a key when it is a matrix.
@@ -250,7 +262,7 @@ func runStatusOf(jobs []model.WorkflowJob) model.CIStatus {
 	if len(jobs) == 0 {
 		return ""
 	}
-	var failed, cancelled, started, open bool
+	var failed, cancelled, started, open, queued, held bool
 	for _, j := range jobs {
 		switch j.Status {
 		case model.CIStatusFailure:
@@ -261,11 +273,15 @@ func runStatusOf(jobs []model.WorkflowJob) model.CIStatus {
 			started = true
 		case model.CIStatusRunning:
 			return model.CIStatusRunning
-		case model.CIStatusWaiting, model.CIStatusQueued:
-			open = true
+		case model.CIStatusQueued:
+			open, queued = true, true
+		case model.CIStatusWaiting:
+			open, held = true, held || j.AtGate()
 		}
 	}
 	switch {
+	case held && !queued:
+		return model.CIStatusWaiting
 	case open && started:
 		return model.CIStatusRunning
 	case open:
@@ -300,8 +316,11 @@ func (s *WorkflowRunService) upsertJobStatus(ctx context.Context, tx *store.Work
 	if err != nil {
 		return err
 	}
-	state, desc := commitStateOf(job.Status, run.Status == model.CIStatusWaiting)
-	if job.Message != "" {
+	state, desc := commitStateOf(job.Status, run.AwaitsApproval())
+	switch {
+	case job.AtGate():
+		desc = job.Message
+	case job.Message != "":
 		desc += ": " + job.Message
 	}
 	runID := run.ID
