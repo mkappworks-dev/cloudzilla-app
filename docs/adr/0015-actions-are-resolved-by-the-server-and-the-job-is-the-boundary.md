@@ -27,6 +27,8 @@ the environment of the next. So nothing inside a Job can be kept from an action 
 - **Pinning follows ownership.** A repository of the same owner as the Run's may be named by branch, tag or commit. Any
   other takes a full commit SHA that a branch or tag of the named repository reaches, at every level of nesting. The Run
   stores what it resolved, and a re-run uses it again after checking access again.
+- **A Job with an environment takes commits only.** An environment's branch rule checks the ref of the Run, so a tag in
+  a sibling repository would be a way round it. There even the same owner's actions and Workflows need a full SHA.
 - **Private stays with the owner.** A private repository's actions and Workflows work only in private repositories of
   the same owner, after an admin of the source turns that on.
 - **Nothing raises access.** The calling Job's `permissions` are the ceiling of a called Workflow. One from another

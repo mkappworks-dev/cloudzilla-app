@@ -28,4 +28,7 @@ Spec: [../spec.md](../spec.md) (Secrets in a called Workflow, Permissions, cache
 - [ ] The server masks an unmapped repository secret in a called Job's log
 - [ ] Asking for more permissions fails before any Job starts, and not on a fork Run
 - [ ] A called Workflow of another owner neither restores nor overwrites the caller's key, whatever the runner sends
-- [ ] It cannot name an environment; one of the same owner waits for the environment's approval
+- [ ] It cannot name an environment, nor can a Workflow it calls; one of the same owner waits for the environment's
+  approval
+- [ ] A tag anywhere in the chain to a Job with an environment fails the Run
+- [ ] Environment secrets reach a called Job without a mapping, and an unmapped repository secret of any name does not

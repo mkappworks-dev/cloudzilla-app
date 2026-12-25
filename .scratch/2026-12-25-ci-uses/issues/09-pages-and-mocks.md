@@ -14,6 +14,7 @@ Spec: [../spec.md](../spec.md) (Pages, Fork Runs)
 - The **Actions and workflows** card, and the states fetching, fetch failed and access withdrawn.
 - The approval box with every source, its SHA and a mark on those the pull request changes, on the Run page and the
   Checks tab.
+- The sources of the held Jobs in the **Review deployment** notice.
 - The mocks of both pages, with COVERAGE.
 
 ## Files

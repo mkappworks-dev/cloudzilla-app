@@ -96,6 +96,11 @@ A called Workflow gets Jobs of its own, so its limits are real: the server decid
 
 - "Owner" is always compared with the **Run's** repository, at every level. An action of another owner that itself
   names a tag therefore fails, and so a pin cannot be undone one level down.
+- **In a Job with an `environment`, everything is fixed to a commit**: `./` or a full SHA for its actions at every level
+  and for every Workflow in the chain that leads to it, the Run's own repository included. Otherwise the Run fails and
+  names the reference to pin. The environment's branch rule checks the Run's ref and not where called code came from,
+  so whoever can move a tag in a sibling repository could read the environment's secrets. It covers environments
+  without rules too, since rules are read later.
 - A SHA must be reachable from a branch or tag of the repository it names. A host, this one included, can also serve
   the commits of forks and pull requests under the parent's name.
 - When a branch and a tag share a name, the branch wins, as in a dispatch: both use `ResolveBranchOrTag`. A ref of 40
@@ -251,6 +256,9 @@ jobs:
 - `secrets: inherit` passes all of them, and only to a Workflow of the Run's owner. Otherwise the Run fails.
 - A called file that reads a name it neither declares nor inherits fails the Run. `secrets.GITHUB_TOKEN` is the Workflow
   token unless the caller mapped or inherited a stored secret of that name.
+- **Environment secrets** can't be mapped, as the calling Job has no environment. A called Job that passed the gate gets
+  them directly, and they beat a mapped one of the same name. In such a Job a name that is neither declared nor in the
+  environment is empty instead of failing the Run, and never falls back to a repository secret that was not passed.
 - A fork Run gets none, as today.
 
 ### Permissions, caches and environments of a called Workflow
@@ -316,6 +324,7 @@ its own keys need.
 - **Run page**: called Jobs are grouped under their calling Job, inner Steps carry their action's name, and an
   **Actions and workflows** card lists the sources with SHAs. States: fetching, fetch failed, access withdrawn.
 - **Approval box**: the list described under Fork Runs.
+- **Review deployment** notice: the sources of the held Jobs with their SHAs, beside the link to the workflow file.
 - **Settings, CI/CD**: the switch for other private repositories, shown on a private repository only.
 
 ## Decisions (maintainer, 2026-12-25)
@@ -336,6 +345,8 @@ its own keys need.
 14. A re-run keeps its commits and checks access again.
 15. A called Workflow of another owner has caches of its own.
 16. It cannot use an environment.
+17. A Job with an environment takes `./` or full SHAs only, along its whole chain (after stream 04 merged).
+18. A called Job of the same owner gets the secrets of its environment without a mapping (after stream 04 merged).
 
 ## Accepted costs
 
@@ -356,6 +367,8 @@ its own keys need.
 - **Fetch** against a local TLS git server through a test-only address exemption: allowlist, private address, redirect,
   size, time, hostile tree names, and a second Run that fetches nothing.
 - **Secrets**: the claim of a called Job holds exactly the mapped values, at two levels, and none on a fork Run.
+- **Environments**: a tag at each place of the chain fails the Run; another owner's Workflow anywhere in the chain does
+  too; environment secrets reach a called Job after the gate only, and an unmapped repository secret never does.
 - **Permissions**: a called file that asks for more fails; the ceiling holds at two levels.
 - **Access withdrawn** between creation and claim, between claim and download, and before a re-run.
 - **Fork Runs**: no request leaves the server before approval; a changed action file defeats the path-filter shortcut.
