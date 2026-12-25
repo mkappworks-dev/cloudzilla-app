@@ -246,7 +246,7 @@ func TestImport_WhatTheTokenMayNotReadIsAProblem(t *testing.T) {
 func importedState(t *testing.T, f *importFixture, repo int64) []string {
 	t.Helper()
 	var out []string
-	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, itemRows} {
+	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, discussionRows, replyRows, itemRows} {
 		out = append(out, rows(t, f.db, q, repo)...)
 	}
 	return out
@@ -261,18 +261,23 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 		}
 	}
 	for name, things := range map[string]func(*testing.T) *testutil.FakeSource{
-		"github": githubThings, "gitlab": gitlabThings, "github pulls": pulls("github"), "gitlab pulls": pulls("gitlab"),
+		"github": func(t *testing.T) *testutil.FakeSource { return newDiscussionProject(t).FakeSource }, "gitlab": gitlabThings, "github pulls": pulls("github"), "gitlab pulls": pulls("gitlab"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			provider, _, long := strings.Cut(name, " ")
 			every := int64(3)
 			if long {
 				every = 11
+			} else if provider == model.ImportProviderGitHub {
+				// One discussion takes four requests, and a stop within it starts it again.
+				every = 7
 			}
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 			src := things(t)
 			serveWiki(t, src, provider, map[string]string{"Home.md": "[[Set up!]]", "Set-up!.md": "x"})
-			options := func(r *ImportRequest) { r.Pulls, r.Releases, r.Wiki = true, true, true }
+			options := func(r *ImportRequest) {
+				r.Pulls, r.Releases, r.Wiki, r.Discussions = true, true, true, provider == model.ImportProviderGitHub
+			}
 			want := importedState(t, f, f.importAll(t, src, provider, options))
 
 			var requests, wikiStops atomic.Int64
@@ -343,12 +348,12 @@ func (f *importFixture) stopWhenIdle(t *testing.T) {
 var importTables = []string{
 	"imports", "import_items", "imported_authors", "repositories", "repo_secret_scans", "labels", "milestones", "issues", "issue_labels", "issue_events", "comments",
 	"pull_requests", "pull_labels", "pull_events", "pull_reviews", "pull_review_threads", "pull_line_comments",
-	"releases", "release_assets",
+	"releases", "release_assets", "discussions", "discussion_replies", "discussion_labels",
 }
 
 func TestImport_HasNoSideEffects(t *testing.T) {
 	f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), config.ImportConfig{AllowLocalNetworks: true, Timeout: time.Minute, MetadataTimeout: time.Hour})
-	src := githubThings(t)
+	src := newDiscussionProject(t).FakeSource
 	counts := func() []string {
 		var out []string
 		for _, table := range rows(t, f.db, `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`) {
@@ -368,9 +373,12 @@ func TestImport_HasNoSideEffects(t *testing.T) {
 		}
 		return false
 	})
-	repo := f.importAll(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls, r.Releases = true, true })
-	if n := len(rows(t, f.db, issueRows, repo)); n != 3 {
+	repo := f.importAll(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls, r.Releases, r.Discussions = true, true, true })
+	if n := len(rows(t, f.db, issueRows, repo)); n != 4 {
 		t.Fatalf("%d issues", n)
+	}
+	if n := len(rows(t, f.db, discussionRows, repo)); n != 5 {
+		t.Fatalf("%d discussions", n)
 	}
 	wantRows(t, "other tables", counts(), before...)
 }

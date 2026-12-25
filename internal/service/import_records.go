@@ -25,6 +25,9 @@ func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportReques
 	if err != nil {
 		return err
 	}
+	if job.Discussions && provider != model.ImportProviderGitHub {
+		return ErrImportDiscussions
+	}
 	if _, err := sourceRepoPath(job.SourceURL, provider); err != nil {
 		return err
 	}

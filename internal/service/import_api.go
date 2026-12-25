@@ -31,9 +31,10 @@ const (
 
 var (
 	ErrImportProviderUnknown  = errors.New("choose whether the source is GitHub or GitLab")
-	ErrImportTokenRequired    = errors.New("enter a token: issues, pull requests, wikis and releases are read with it")
+	ErrImportTokenRequired    = errors.New("enter a token: issues, pull requests, wikis, releases and discussions are read with it")
 	ErrImportInsecureToken    = errors.New("a token can't be sent over http://; use the source's https:// address")
-	ErrImportMirrorMetadata   = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis or releases")
+	ErrImportMirrorMetadata   = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis, releases or discussions")
+	ErrImportDiscussions      = errors.New("discussions can be imported only from GitHub")
 	ErrImportSourcePath       = errors.New("enter the address of a repository, such as https://github.com/owner/name")
 	errSourceGone             = errors.New("the source no longer has it")
 	errSourceTooLarge         = errors.New("the source's answer is too large")
