@@ -100,9 +100,9 @@ func (s *RepoStore) CreateWithOwnerName(ctx context.Context, r *model.Repository
 		`WITH dropped AS (
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
 		 )
-		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, created_at, updated_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, now, now,
+		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, created_at, updated_at, number_floor)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, now, now, r.NumberFloor,
 	).Scan(&r.ID)
 	if err != nil {
 		return repoWriteErr("repo create with owner name", err)

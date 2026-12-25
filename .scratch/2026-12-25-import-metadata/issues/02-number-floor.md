@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Numbers)
@@ -20,6 +20,6 @@ Spec: [../spec.md](../spec.md) (Numbers)
 
 ## Acceptance criteria
 
-- [ ] With a floor of 57 the first issue is 58 and the first pull request is 58
-- [ ] With a floor of 0 numbering is unchanged
-- [ ] A fork or a template copy of the repository starts from 0
+- [x] With a floor of 57 the first issue is 58 and the first pull request is 58
+- [x] With a floor of 0 numbering is unchanged
+- [x] A fork or a template copy of the repository starts from 0

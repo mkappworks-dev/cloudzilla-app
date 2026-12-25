@@ -535,7 +535,7 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 		return err
 	}
 	target := RepoTarget{ActorID: job.UserID, OwnerName: job.Owner, OwnerID: job.TargetOwnerID, OrgID: job.TargetOrgID}
-	repo, err := s.repo.createFromImport(ctx, target, job.Name, job.Description, job.Private, branch, dir,
+	repo, err := s.repo.createFromImport(ctx, target, job.Name, job.Description, job.Private, branch, dir, job.NumberFloor,
 		func(ctx context.Context, r *model.Repository) error {
 			if mirror != nil {
 				if err := s.mirrors.create(ctx, r, *mirror); err != nil {

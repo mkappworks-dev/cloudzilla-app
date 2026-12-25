@@ -32,6 +32,9 @@ type Repository struct {
 	DeletedBy        *int64     `db:"deleted_by"        json:"deleted_by,omitempty"`
 	CreatedBy        int64      `db:"created_by"        json:"created_by,omitempty"` // attribution only, never access; set by single-repo lookups
 	PrimaryLanguage  *string    `db:"primary_language"  json:"primary_language,omitempty"`
+
+	// New issues and pull requests are numbered above it. It is only written: no read loads it.
+	NumberFloor int `db:"number_floor" json:"-"`
 }
 
 func (r Repository) ContentReadOnly() bool {

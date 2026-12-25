@@ -25,12 +25,12 @@ func (s *RepoService) CheckImportName(ctx context.Context, ownerName, name strin
 
 // srcDir is a bare repo an import cloned. It is left in place on failure; the caller removes it.
 func (s *RepoService) CreateFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string) (*model.Repository, error) {
-	return s.createFromImport(ctx, t, name, description, private, defaultBranch, srcDir, nil)
+	return s.createFromImport(ctx, t, name, description, private, defaultBranch, srcDir, 0, nil)
 }
 
 // createFromImport runs then once the repo's row exists; its failure undoes
 // the whole import, so a mirror never appears without its mirror row.
-func (s *RepoService) createFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string,
+func (s *RepoService) createFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string, numberFloor int,
 	then func(context.Context, *model.Repository) error) (*model.Repository, error) {
 	if err := ValidateRepoName(name); err != nil {
 		return nil, fmt.Errorf("invalid repository name: %w", err)
@@ -60,6 +60,7 @@ func (s *RepoService) createFromImport(ctx context.Context, t RepoTarget, name, 
 		Description:   description,
 		Private:       private,
 		DefaultBranch: defaultBranch,
+		NumberFloor:   numberFloor,
 	}
 	if err := s.repos.CreateWithOwnerName(ctx, r); err != nil {
 		abandonNewRepo(ctx, s.repos, 0, gitDir)
