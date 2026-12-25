@@ -13,6 +13,15 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-repo-tab="settings"></div>
+<div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
+  <button type="button" data-json-state="closed" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Page</button>
+  <button type="button" data-json-state="branches-choose" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import rules: choose</button>
+  <button type="button" data-json-state="branches-preview" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import rules: preview</button>
+  <button type="button" data-json-state="branches-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import rules: bad file</button>
+  <button type="button" data-json-state="repo-choose" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import settings: choose</button>
+  <button type="button" data-json-state="repo-preview" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import settings: preview</button>
+  <button type="button" data-json-state="repo-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import settings: bad file</button>
+</div>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
@@ -130,6 +139,19 @@
       <dl id="repo-name-paths" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 py-1 text-[12px]"><dt class="text-muted-foreground">Now</dt><dd id="rename-now" class="min-w-0 wrap-anywhere font-mono text-foreground">/mkappworks/cloudzilla</dd><dt class="text-muted-foreground">New</dt><dd class="min-w-0"><span id="rename-hint" class="text-muted-foreground">Change the name to enable Rename.</span><span id="rename-new" hidden class="wrap-anywhere font-mono text-foreground"></span></dd></dl>
       <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
     </form>
+  </div>
+</div>
+<div id="settings-file" class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="p-5 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+    <div class="min-w-0">
+      <h2 class="text-base font-semibold tracking-tight">Settings file</h2>
+      <p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch rules and environment rules between repositories as one JSON file.</p>
+      <p class="mt-1 text-[12px] text-muted-foreground">Secrets, deploy keys, webhooks, runners and collaborators are never in the file.</p>
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      <button type="button" data-json-export="repo" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Export settings</button>
+      <button type="button" data-json-import="repo" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Import settings</button>
+    </div>
   </div>
 </div>
       </section>
@@ -426,7 +448,11 @@
         <h2 class="text-base font-semibold tracking-tight">Branch protection</h2>
         <p class="text-[12px] text-muted-foreground">Protect branches by requiring reviews, status checks, or blocking force pushes.</p>
       </div>
-      <button type="button" onclick="document.getElementById('protection-rule-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add rule</button>
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <button type="button" data-json-export="branches" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Export</button>
+        <button type="button" data-json-import="branches" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Import</button>
+        <button type="button" onclick="document.getElementById('protection-rule-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add rule</button>
+      </div>
     </div>
   </div>
   <div class="p-5">
@@ -1408,6 +1434,7 @@
 </script>
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
+<script src="settings-json.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
 <script>
 document.addEventListener('input', function (e) {

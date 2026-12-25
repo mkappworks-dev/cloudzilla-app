@@ -373,6 +373,9 @@ Some controls and forms have no behaviour. In particular:
   mirror: up to date, failing with an error, and succeeded with a "2 refs diverged" note. The Add dialog and each row's
   Edit dialog open, but saving does nothing. The card's disabled state (`mirror.enabled` off: a notice, no Add or Sync
   now) and the 10-mirror cap line have no mock.
+- **Mock-only state:** `settings.html?json=branches-choose` opens the import dialog of Branch protection, and
+  `?json=repo-choose` the one of the Settings file card. `-preview` and `-error` in place of `-choose` draw the list of
+  changes and a refused file. Any file you pick shows the same sample preview. Export downloads a sample file.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
 - **List rows.** `pulls.html`, `issues.html`, `discussions.html`, `actions.html`, `milestones.html` and `project.html`
