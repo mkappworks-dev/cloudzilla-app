@@ -78,6 +78,10 @@ func wikiPageName(file string) (string, bool) {
 const (
 	maxWikiFiles = 10_000
 	maxWikiDepth = 8
+	// Of one version. The history of an imported wiki can hold anything.
+	maxWikiPageBytes = 10 << 20
+	// How many files the versions of a wiki may have together before its history is cut off there.
+	maxWikiHistoryFiles = 5_000_000
 )
 
 var errWikiTooLarge = errors.New("wiki: too many files or folders")
@@ -85,14 +89,14 @@ var errWikiTooLarge = errors.New("wiki: too many files or folders")
 // wikiFiles lists a commit's regular files by path. Only an imported wiki's past has folders, and a tree that names one
 // subtree many times over could unfold without end.
 func wikiFiles(repo *gogit.Repository, c *object.Commit) (map[string]plumbing.Hash, error) {
-	files := map[string]plumbing.Hash{}
+	files, seen := map[string]plumbing.Hash{}, 0
 	var add func(tree plumbing.Hash, dir string, depth int) error
 	add = func(hash plumbing.Hash, dir string, depth int) error {
 		tree, err := repo.TreeObject(hash)
 		if err != nil {
 			return err
 		}
-		if len(files)+len(tree.Entries) > maxWikiFiles || depth > maxWikiDepth {
+		if seen += len(tree.Entries); seen > maxWikiFiles || depth > maxWikiDepth {
 			return errWikiTooLarge
 		}
 		for _, e := range tree.Entries {
@@ -136,6 +140,7 @@ func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entrie
 	if err != nil {
 		return err
 	}
+	seen := 0
 	for {
 		var parent *object.Commit
 		var parentEntries map[string]plumbing.Hash
@@ -144,7 +149,7 @@ func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entrie
 				return err
 			}
 			parentEntries, err = wikiFiles(repo, parent)
-			if errors.Is(err, errWikiTooLarge) {
+			if seen += len(parentEntries); errors.Is(err, errWikiTooLarge) || seen > maxWikiHistoryFiles {
 				parent, parentEntries = nil, nil
 			} else if err != nil {
 				return err
@@ -325,6 +330,11 @@ func (s *CodeService) WikiPageRevision(ctx context.Context, owner, repoName, slu
 }
 
 func readWikiBlob(repo *gogit.Repository, hash plumbing.Hash) (string, error) {
+	if size, err := repo.Storer.EncodedObjectSize(hash); err != nil {
+		return "", err
+	} else if size > maxWikiPageBytes {
+		return "This version is too large to show.", nil
+	}
 	blob, err := repo.BlobObject(hash)
 	if err != nil {
 		return "", err

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"image"
 	"image/png"
 	"net/http"
@@ -270,5 +271,42 @@ func TestImport_TheWikiCountsTowardTheQuota(t *testing.T) {
 	wantRows(t, "report", rows(t, f.db, itemRows, second), "wiki | * | problem | The owner's storage quota is used up.")
 	if _, err := os.Stat(filepath.Join(f.git.ReposRoot, f.user, "again.wiki.git")); err == nil {
 		t.Error("the wiki arrived all the same")
+	}
+}
+
+func TestImport_AWikiThatUnfoldsWithoutEnd(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	src := fakeProject(t, model.ImportProviderGitHub, false)
+	repo := serveWiki(t, src, model.ImportProviderGitHub, map[string]string{"Home.md": "hi"})
+	tree := putObject(t, repo.Storer, &object.Tree{})
+	for range maxWikiDepth {
+		var entries []object.TreeEntry
+		for i := range 100 {
+			entries = append(entries, object.TreeEntry{Name: fmt.Sprintf("d%02d", i), Mode: filemode.Dir, Hash: tree})
+		}
+		tree = putObject(t, repo.Storer, &object.Tree{Entries: entries})
+	}
+	setRef(t, repo.Storer, "refs/heads/master", putObject(t, repo.Storer, &object.Commit{Message: "bomb", TreeHash: tree}))
+	id := f.importAll(t, src, model.ImportProviderGitHub, wikiOnly)
+	wantRows(t, "report", rows(t, f.db, itemRows, id), "wiki | * | problem | It has more files or folders than a wiki can have here.")
+}
+
+func TestImport_AHugeWikiPageStaysOut(t *testing.T) {
+	ctx := context.Background()
+	f := newImportFixture(t, localImports)
+	src := fakeProject(t, model.ImportProviderGitHub, false)
+	serveWiki(t, src, model.ImportProviderGitHub, map[string]string{"Home.md": strings.Repeat("a", maxWikiPageBytes+1), "Big.md": strings.Repeat("a", importMaxBodyBytes+1)}, map[string]string{"Home.md": "small"})
+	id := f.importAll(t, src, model.ImportProviderGitHub, wikiOnly)
+	wantRows(t, "report", rows(t, f.db, itemRows, id), "wiki | Big.md | left_out | The page is larger than 1 MB.")
+	code := NewCodeService(f.git)
+	if slugs, err := code.WikiPageList(ctx, f.user, "rocket"); err != nil || !slices.Equal(slugs, []string{"Home"}) {
+		t.Errorf("pages %v, %v", slugs, err)
+	}
+	list, err := code.WikiPageRevisions(ctx, f.user, "rocket", "Home", 1, 30)
+	if err != nil || len(list.Revisions) != 2 {
+		t.Fatalf("%d revisions, %v", len(list.Revisions), err)
+	}
+	if old, err := code.WikiPageRevision(ctx, f.user, "rocket", "Home", list.Revisions[1].SHA); err != nil || old.Content != "This version is too large to show." {
+		t.Errorf("first revision: %d bytes, %v", len(old.Content), err)
 	}
 }

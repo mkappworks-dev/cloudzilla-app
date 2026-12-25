@@ -98,12 +98,14 @@ func (g *gitlabSource) check(ctx context.Context, job model.Import) (sourceInfo,
 		Pulls    string `json:"merge_requests_access_level"`
 		Wiki     string `json:"wiki_access_level"`
 		Releases string `json:"releases_access_level"`
+		// Release files may live there.
+		Packages string `json:"package_registry_access_level"`
 	}
 	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &project); err != nil {
 		return sourceInfo{}, err
 	}
 	info := sourceInfo{private: project.Visibility != "public" || project.Code == "private" || job.Issues && project.Issues == "private" ||
-		job.Pulls && project.Pulls == "private" || job.Wiki && project.Wiki == "private" || job.Releases && project.Releases == "private"}
+		job.Pulls && project.Pulls == "private" || job.Wiki && project.Wiki == "private" || job.Releases && (project.Releases == "private" || project.Packages == "private")}
 	for _, list := range []string{"/issues", "/merge_requests"} {
 		var newest []struct {
 			IID int `json:"iid"`

@@ -16,11 +16,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-git/go-billy/v5/osfs"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/transport"
+	"github.com/go-git/go-git/v5/storage/filesystem"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -182,7 +185,8 @@ type importedWiki struct {
 }
 
 func (r *recordImporter) openImportedWiki(dir string) (*importedWiki, error) {
-	repo, err := gogit.PlainOpen(dir)
+	// Above the threshold go-git reads a blob from the pack instead of holding it in memory.
+	repo, err := gogit.Open(filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRUDefault(), filesystem.Options{LargeObjectThreshold: importMaxBodyBytes}), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -192,6 +196,14 @@ func (r *recordImporter) openImportedWiki(dir string) (*importedWiki, error) {
 	}
 	if w.files, err = wikiFiles(repo, w.tip); err != nil {
 		return nil, err
+	}
+	for file, hash := range w.files {
+		if size, err := repo.Storer.EncodedObjectSize(hash); err != nil {
+			return nil, err
+		} else if _, page := wikiPageName(file); (page || file == ".order") && size > importMaxBodyBytes {
+			delete(w.files, file)
+			w.leaveOut(file, "The page is larger than 1 MB.")
+		}
 	}
 	w.slugs = importedWikiSlugs(w.files)
 	for _, file := range w.pages() {
@@ -204,6 +216,10 @@ func (r *recordImporter) openImportedWiki(dir string) (*importedWiki, error) {
 		}
 	}
 	return w, nil
+}
+
+func (w *importedWiki) leaveOut(file, reason string) {
+	w.items = append(w.items, model.ImportItem{Kind: model.ImportWikiPage, Key: importItemKey(file), State: model.ImportItemLeftOut, Reason: reason, SourceURL: w.pageURL(file)})
 }
 
 func (w *importedWiki) pages() []string {
@@ -303,8 +319,7 @@ func (w *importedWiki) adapt(ctx context.Context) (plumbing.Hash, error) {
 	}
 	for _, file := range slices.Sorted(maps.Keys(w.files)) {
 		if w.slugs[file] == "" && file != ".order" && !w.usedImages[file] {
-			w.items = append(w.items, model.ImportItem{Kind: model.ImportWikiPage, Key: importItemKey(file), State: model.ImportItemLeftOut,
-				Reason: "Only Markdown pages are shown here. The file is in the wiki's history."})
+			w.leaveOut(file, "Only Markdown pages are shown here. The file is in the wiki's history.")
 		}
 	}
 	return tip, w.repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName("main"), tip))
@@ -329,9 +344,6 @@ func (w *importedWiki) adaptText(ctx context.Context, file string) (plumbing.Has
 	blob, err := w.repo.BlobObject(hash)
 	if err != nil {
 		return hash, err
-	}
-	if blob.Size > importMaxBodyBytes {
-		return hash, nil
 	}
 	text, err := readBlobString(blob)
 	if err != nil {
