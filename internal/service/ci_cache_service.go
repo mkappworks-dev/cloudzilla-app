@@ -111,6 +111,14 @@ func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []s
 			restore = append(restore, sc)
 		}
 	}
+	// Otherwise a Workflow of another owner, in a Job without secrets, could save what a Job with secrets restores.
+	if tok.CacheNamespace != "" {
+		prefix := model.CacheNamespacePrefix + tok.CacheNamespace + ":"
+		save = prefix + save
+		for i := range restore {
+			restore[i] = prefix + restore[i]
+		}
+	}
 	return save, restore, nil
 }
 

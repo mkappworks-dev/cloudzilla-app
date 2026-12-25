@@ -240,7 +240,7 @@
               <p class="text-muted-foreground mt-1">Jobs run without a cache, because <code class="font-mono text-foreground">ci.max_cache_bytes_per_repo</code> is 0.</p>
             </div>
             <div data-not-when="no-caches caching-off" class="flex flex-col gap-1.5">
-              <p class="text-[13px]"><span class="font-medium">1.5 GiB</span> <span class="text-muted-foreground">of 5 GiB used. At the limit, the least recently used are deleted first.</span></p>
+              <p class="text-[13px]"><span class="font-medium">1.6 GiB</span> <span class="text-muted-foreground">of 5 GiB used. At the limit, the least recently used are deleted first.</span></p>
               <div class="w-full bg-foreground/10 rounded-full h-1.5" role="presentation"><div class="bg-success h-1.5 rounded-full" style="width: 29%"></div></div>
             </div>
             <div data-when="no-caches" hidden class="flex flex-col gap-1.5">
@@ -295,10 +295,17 @@
                     <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">6 days ago</td>
                     <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete release-tools-v3?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
                   </tr>
+                  <tr>
+                    <th scope="row" class="py-3 pr-4 text-left min-w-[220px] max-w-[420px] font-mono text-[13px] font-medium text-foreground break-all">scan-db-2026-12</th>
+                    <td class="py-3 pr-4 text-[13px] text-muted-foreground"><span class="font-mono break-all">main</span><span class="mt-0.5 block text-[12px]">Workflow of <span class="font-mono break-all">git.acme.dev/security/workflows</span></span></td>
+                    <td class="py-3 pr-4 text-right font-mono text-[12px] whitespace-nowrap">74.2 MiB</td>
+                    <td class="py-3 pr-4 text-muted-foreground text-xs whitespace-nowrap">6 days ago</td>
+                    <td class="py-3 text-right whitespace-nowrap"><button type="button" data-confirm-open data-title="Delete scan-db-2026-12?" data-msg="The next Job that asks for it starts without a cache and saves a new one." data-label="Delete" data-toast="Cache deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Delete</button></td>
+                  </tr>
                 </tbody>
               </table>
             </div>
-            <p class="text-[12px] text-muted-foreground">A branch reads its own caches and the default branch's. A pull request also reads its base branch's, and one from a fork reads and saves none.</p>
+            <p class="text-[12px] text-muted-foreground">A branch reads its own caches and the default branch's. A pull request also reads its base branch's, and one from a fork reads and saves none. A Workflow of another owner has caches of its own.</p>
           </div>
         </div>
       </section>

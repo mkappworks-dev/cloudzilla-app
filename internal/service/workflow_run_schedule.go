@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -23,13 +24,21 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 	if err != nil {
 		return err
 	}
-	if err := s.failFast(ctx, tx, run, repo, jobs); err != nil {
-		return err
-	}
 	in := releaseInput{jobs: jobs, reader: tx, outputs: map[string]map[string]string{}, compares: workflow.NewCompareBudget()}
 	for moved := true; moved; {
 		moved = false
+		if err := s.failFast(ctx, tx, run, repo, jobs); err != nil {
+			return err
+		}
 		for i := range jobs {
+			if jobs[i].Call != nil && jobs[i].Status == model.CIStatusRunning {
+				ended, err := s.endCall(ctx, tx, run, repo, &jobs[i], in)
+				if err != nil {
+					return err
+				}
+				moved = moved || ended
+				continue
+			}
 			if jobs[i].Status != model.CIStatusWaiting {
 				continue
 			}
@@ -45,7 +54,12 @@ func (s *WorkflowRunService) advance(ctx context.Context, tx *store.WorkflowRunT
 			if !ready {
 				continue
 			}
-			if err := s.setJobStatus(ctx, tx, run, repo, &jobs[i], status, msg); err != nil {
+			if jobs[i].Call != nil {
+				err = s.releaseCall(ctx, tx, run, repo, &jobs[i], in, status, msg)
+			} else {
+				err = s.setJobStatus(ctx, tx, run, repo, &jobs[i], status, msg)
+			}
+			if err != nil {
 				return err
 			}
 			moved = true
@@ -70,11 +84,7 @@ func (s *WorkflowRunService) failFast(ctx context.Context, tx *store.WorkflowRun
 		if !ok || j.Status.Finished() || len(j.Matrix) == 0 {
 			continue
 		}
-		status := model.CIStatusSkipped
-		if j.Status == model.CIStatusRunning {
-			status = model.CIStatusCancelled
-		}
-		if err := s.setJobStatus(ctx, tx, run, repo, j, status, failFastPrefix+name+" failed"); err != nil {
+		if err := s.stopJob(ctx, tx, run, repo, jobs, j, stoppedStatus(j.Status), failFastPrefix+name+" failed"); err != nil {
 			return err
 		}
 	}
@@ -102,7 +112,39 @@ func (in releaseInput) load(ctx context.Context, needs []string) error {
 	return nil
 }
 
+func (in releaseInput) caller(job *model.WorkflowJob) *model.WorkflowJob {
+	return callerOf(job, in.jobs)
+}
+
+func callerOf(job *model.WorkflowJob, all []model.WorkflowJob) *model.WorkflowJob {
+	if job.Parent == "" {
+		return nil
+	}
+	for i := range all {
+		if all[i].Name == job.Parent {
+			return &all[i]
+		}
+	}
+	return nil
+}
+
+func (in releaseInput) outputsFor(job *model.WorkflowJob) map[string]map[string]string {
+	if job.Parent == "" {
+		return in.outputs
+	}
+	out := map[string]map[string]string{}
+	for _, key := range job.Needs {
+		if v, ok := in.outputs[key]; ok {
+			out[job.ShortKey(key)] = v
+		}
+	}
+	return out
+}
+
 func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, in releaseInput) (status model.CIStatus, msg string, ready bool, err error) {
+	if p := in.caller(job); p != nil && p.Status != model.CIStatusRunning {
+		return "", "", false, nil
+	}
 	exprs, done := s.jobContext(ctx, run, repo, job, in)
 	if !done {
 		return "", "", false, nil
@@ -124,6 +166,7 @@ func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun
 		if err := in.load(ctx, job.Needs); err != nil {
 			return "", "", false, err
 		}
+		exprs.NeedsOutputs = in.outputsFor(job)
 	}
 	ok, err := cond.Bool(exprs)
 	switch {
@@ -135,7 +178,7 @@ func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun
 	return model.CIStatusSkipped, "", true, nil
 }
 
-// NeedsOutputs holds what in.load has read, now or later.
+// NeedsOutputs holds what in.load has read so far.
 func (s *WorkflowRunService) jobContext(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob, in releaseInput) (exprs workflow.Context, needsDone bool) {
 	needs := map[string]string{}
 	overall := "success"
@@ -144,11 +187,15 @@ func (s *WorkflowRunService) jobContext(ctx context.Context, run *model.Workflow
 		if !done {
 			return workflow.Context{}, false
 		}
-		needs[key] = res
+		needs[job.ShortKey(key)] = res
 		overall = worseNeed(overall, res)
 	}
+	inputs := run.Inputs
+	if p := in.caller(job); p != nil {
+		inputs = p.CallInputs
+	}
 	return workflow.Context{GitHub: s.githubContext(ctx, run, repo), Env: job.Env, Matrix: job.Matrix, Needs: needs,
-		NeedsOutputs: in.outputs, Inputs: run.Inputs, Status: overall, CompareBudget: in.compares}, true
+		NeedsOutputs: in.outputsFor(job), Inputs: inputs, Status: overall, CompareBudget: in.compares}, true
 }
 
 // Several Jobs share a key when it is a matrix.
@@ -264,6 +311,9 @@ func runStatusOf(jobs []model.WorkflowJob) model.CIStatus {
 	}
 	var failed, cancelled, started, open, queued, held bool
 	for _, j := range jobs {
+		if j.Call != nil {
+			continue
+		}
 		switch j.Status {
 		case model.CIStatusFailure:
 			failed, started = true, true
@@ -300,6 +350,8 @@ func (s *WorkflowRunService) setJobStatus(ctx context.Context, tx *store.Workflo
 	}
 	job.Status, job.Message = status, msg
 	if status.Finished() {
+		now := time.Now()
+		job.FinishedAt = &now
 		stepStatus := model.CIStatusSkipped
 		if status == model.CIStatusCancelled {
 			stepStatus = model.CIStatusCancelled
@@ -312,6 +364,10 @@ func (s *WorkflowRunService) setJobStatus(ctx context.Context, tx *store.Workflo
 }
 
 func (s *WorkflowRunService) upsertJobStatus(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob) error {
+	// Its called Jobs have a status each.
+	if job.Call != nil {
+		return nil
+	}
 	creator, err := s.statusCreator(run, repo)
 	if err != nil {
 		return err

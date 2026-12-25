@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06
 
 Spec: [../spec.md](../spec.md) (Reusable Workflows)
@@ -23,10 +23,10 @@ Spec: [../spec.md](../spec.md) (Reusable Workflows)
 
 ## Acceptance criteria
 
-- [ ] A calling Job is never claimed, and its result follows its Jobs
-- [ ] A called Job waits for the calling Job's `needs`, and a later Job reads its outputs
-- [ ] A wrong input type, a missing required input and an unknown one each fail with a message
-- [ ] A skipped calling Job posts `success` for each called Job, and a path-filtered Workflow does too
-- [ ] A failed-only re-run runs the failed called Job and what needs it
-- [ ] Job names stay unique across two calls of one Workflow
-- [ ] 4 levels pass and 5 fail; 50 Jobs are counted after expansion
+- [x] A calling Job is never claimed, and its result follows its Jobs
+- [x] A called Job waits for the calling Job's `needs`, and a later Job reads its outputs
+- [x] A wrong input type, a missing required input and an unknown one each fail with a message
+- [x] A skipped calling Job posts `success` for each called Job, and a path-filtered Workflow does too
+- [x] A failed-only re-run runs the failed called Job and what needs it
+- [x] Job names stay unique across two calls of one Workflow
+- [x] 4 levels pass and 5 fail; 50 Jobs are counted after expansion

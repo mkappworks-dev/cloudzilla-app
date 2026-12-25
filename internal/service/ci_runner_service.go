@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -49,7 +50,9 @@ type JobToken struct {
 	// that holds the commit.
 	CloneRepoID   int64
 	EnvironmentID *int64
-	NoSecrets     bool
+	// Keeps the caches of a Workflow of another owner apart.
+	CacheNamespace string
+	NoSecrets      bool
 }
 
 type CIRunnerService struct {
@@ -225,7 +228,7 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req
 	var refused *model.WorkflowJob
 	prepare := func(job *model.WorkflowJob) (err error) {
 		refused = job
-		if spec, err = s.jobSpec(ctx, job, raw); err == nil && workflowToken != "" {
+		if spec, err = s.jobSpec(ctx, job, raw, workflowToken); err == nil && workflowToken != "" {
 			spec.WorkflowToken, spec.Permissions = workflowToken, jobPermissions(job)
 		}
 		return err
@@ -247,7 +250,7 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req
 	}
 }
 
-func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, token string) (*runnerapi.JobSpec, error) {
+func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, token, workflowToken string) (*runnerapi.JobSpec, error) {
 	run, err := s.runs.GetRunByID(ctx, job.RunID)
 	if err != nil {
 		return nil, err
@@ -256,7 +259,7 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 	if err != nil {
 		return nil, err
 	}
-	if err := s.runs.checkSources(ctx, run, repo, job.Actions); err != nil {
+	if err := s.runs.checkSources(ctx, run, repo, slices.Concat(job.Workflows, job.Actions)); err != nil {
 		return nil, err
 	}
 	steps, err := s.runs.ListSteps(ctx, job.ID)
@@ -270,12 +273,20 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 	needs := map[string]string{}
 	for _, n := range job.Needs {
 		if res, _ := needResult(n, siblings); res != "" {
-			needs[n] = res
+			needs[job.ShortKey(n)] = res
 		}
 	}
 	outputs, err := needsOutputs(ctx, s.runs.runs, job.Needs, siblings)
 	if err != nil {
 		return nil, err
+	}
+	short := map[string]map[string]string{}
+	for key, v := range outputs {
+		short[job.ShortKey(key)] = v
+	}
+	inputs := run.Inputs
+	if p := callerOf(job, siblings); p != nil {
+		inputs = p.CallInputs
 	}
 	src := repo
 	if head := s.forkHeadRepo(ctx, run); head != nil {
@@ -285,11 +296,11 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		JobID: job.ID, RunID: run.ID, RunNumber: run.Number, Name: job.Name,
 		Repository: repo.OwnerName + "/" + repo.Name, CloneURL: s.baseURL + "/" + src.OwnerName + "/" + src.Name + ".git",
 		SHA: run.SHA, Ref: run.Ref, RunsOn: job.RunsOn, Container: job.Container, TimeoutMinutes: job.TimeoutMins,
-		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Token: token,
-		Services: job.Services, NeedsOutputs: outputs, Outputs: job.Outputs, Caches: job.Caches, EnvironmentURL: job.EnvironmentURLExpr,
+		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: inputs, Token: token,
+		Services: job.Services, NeedsOutputs: short, Outputs: job.Outputs, Caches: job.Caches, EnvironmentURL: job.EnvironmentURLExpr,
 	}
 	if s.secrets != nil && !run.NoSecrets {
-		if spec.Secrets, err = s.secrets.Values(ctx, run.RepoID, job.EnvironmentID); err != nil {
+		if spec.Secrets, err = s.jobSecrets(ctx, run.RepoID, job, workflowToken); err != nil {
 			return nil, err
 		}
 	}
@@ -305,6 +316,33 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		spec.Artifacts = append(spec.Artifacts, runnerapi.ArtifactSpec{Name: a.Name, Path: a.Path})
 	}
 	return spec, nil
+}
+
+// jobSecrets hands a called Job only what its caller passed on, and the secrets of an environment it was let into.
+func (s *CIRunnerService) jobSecrets(ctx context.Context, repoID int64, job *model.WorkflowJob, workflowToken string) (map[string]string, error) {
+	if job.SecretNames == nil {
+		return s.secrets.Values(ctx, repoID, job.EnvironmentID)
+	}
+	stored, err := s.secrets.Values(ctx, repoID, nil)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for name, from := range job.SecretNames {
+		if v, ok := stored[from]; ok {
+			out[name] = v
+		} else if from == "" || from == workflow.TokenSecret {
+			out[name] = workflowToken
+		}
+	}
+	if job.EnvironmentID != nil {
+		own, err := s.secrets.EnvironmentValues(ctx, *job.EnvironmentID)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(out, own)
+	}
+	return out, nil
 }
 
 func (s *CIRunnerService) held(ctx context.Context, runner *model.CIRunner, jobID int64) (*model.WorkflowJob, error) {
@@ -427,7 +465,7 @@ func (s *CIRunnerService) VerifyJobToken(ctx context.Context, raw string) (*JobT
 	if head := s.forkHeadRepo(ctx, run); head != nil {
 		cloneID = head.ID
 	}
-	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, EnvironmentID: job.EnvironmentID, NoSecrets: run.NoSecrets}, nil
+	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, EnvironmentID: job.EnvironmentID, CacheNamespace: job.CacheNamespace, NoSecrets: run.NoSecrets}, nil
 }
 
 func (s *CIRunnerService) Run(ctx context.Context) {

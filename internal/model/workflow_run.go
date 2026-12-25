@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 // A Run is never skipped, a Step is never waiting.
@@ -137,7 +138,30 @@ type WorkflowJob struct {
 	EnvironmentURL string     `db:"environment_url"`
 	EnvironmentID  *int64     `db:"environment_id"`
 	GateAt         *time.Time `db:"gate_at"`
+
+	// Set on a Job that calls a Workflow. No runner claims it: it runs while its called Jobs do.
+	Call *workflow.Call `db:"call"`
+	// Of a calling Job, once it was released.
+	CallInputs map[string]any `db:"call_inputs"`
+	// The name of the calling Job. The Job's own key, name and needs start with it.
+	Parent string `db:"parent"`
+	// Names in the called file to those of the repository's secrets, where an empty one is the Workflow token. Nil means
+	// that the Job may read them all.
+	SecretNames    map[string]string `db:"secret_names"`
+	CacheNamespace string            `db:"cache_namespace"`
+	// The repositories of the Workflows it was reached through.
+	Workflows []JobAction `db:"workflows"`
 }
+
+func (j *WorkflowJob) keyPrefix() string {
+	if j.Parent == "" {
+		return ""
+	}
+	return j.Parent + workflow.CallSeparator
+}
+
+// ShortKey is how the Job's own file writes the key of a Job it needs.
+func (j *WorkflowJob) ShortKey(key string) string { return strings.TrimPrefix(key, j.keyPrefix()) }
 
 // JobAction is a repository whose files the Job's runner downloads.
 type JobAction struct {
@@ -147,6 +171,11 @@ type JobAction struct {
 	Owner  string `json:"owner"`
 	Repo   string `json:"repo"`
 	SHA    string `json:"sha"`
+}
+
+// RunnableJobs leaves out the Jobs that only call a Workflow.
+func RunnableJobs(jobs []WorkflowJob) []WorkflowJob {
+	return slices.DeleteFunc(slices.Clone(jobs), func(j WorkflowJob) bool { return j.Call != nil })
 }
 
 func (j *WorkflowJob) AtGate() bool { return j.Status == CIStatusWaiting && j.GateAt != nil }

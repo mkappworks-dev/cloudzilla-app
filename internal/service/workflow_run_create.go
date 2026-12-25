@@ -363,6 +363,9 @@ func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.
 	}
 	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
 		for _, j := range wf.Jobs {
+			if j.Call != nil {
+				continue
+			}
 			if err := tx.InsertStatusIfAbsent(ctx, &model.CommitStatus{
 				RepoID: repo.ID, SHA: run.SHA, Context: statusContext(j), State: model.CommitStatusSuccess,
 				Description: "Skipped: no matching paths", CreatorID: creator,
@@ -471,6 +474,9 @@ func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowR
 		}
 		row := jobRow(run, res.wf, j)
 		row.Frames, row.Actions = jobFrames(j, res.repoID)
+		for _, o := range j.Workflows {
+			row.Workflows = append(row.Workflows, model.JobAction{RepoID: res.repoID(o), Host: o.Host, Owner: o.Owner, Repo: o.Repo, SHA: o.SHA})
+		}
 		var err error
 		if row.RunnerProtocol, err = s.runnerProtocol(ctx, run, j); err != nil {
 			return err
@@ -491,9 +497,9 @@ func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowR
 }
 
 func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *model.WorkflowJob {
-	env := maps.Clone(wf.Env)
-	if env == nil {
-		env = map[string]string{}
+	env := map[string]string{}
+	if j.Parent == "" {
+		maps.Copy(env, wf.Env)
 	}
 	maps.Copy(env, j.Env)
 	row := &model.WorkflowJob{
@@ -502,6 +508,7 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 		Status: model.CIStatusWaiting, FailFast: j.FailFast, Permissions: effectivePermissions(run, j),
 		Services: j.Services, Outputs: j.Outputs, Caches: j.Caches,
 		EnvironmentExpr: j.Environment, EnvironmentURLExpr: j.EnvironmentURL,
+		Call: j.Call, Parent: j.Parent, SecretNames: j.Secrets, CacheNamespace: j.CacheNamespace,
 	}
 	if j.If != nil {
 		row.IfExpr = j.If.String()
@@ -512,15 +519,7 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 	return row
 }
 
-func statusContext(j *workflow.Job) string {
-	if len(j.Matrix) == 0 {
-		return "ci/" + j.ID
-	}
-	if i := strings.LastIndex(j.Name, " ("); i >= 0 {
-		return "ci/" + j.ID + j.Name[i:]
-	}
-	return "ci/" + j.Name
-}
+func statusContext(j *workflow.Job) string { return "ci/" + j.Check }
 
 func stepRow(jobID int64, pos int, st workflow.Step) *model.WorkflowStep {
 	name := st.Name
@@ -693,25 +692,33 @@ func skippedByFailFast(j model.WorkflowJob) bool {
 }
 
 // failedOnly adds, transitively, every Job that needs a failed one, since those were skipped or never ran on the broken
-// result.
+// result. A calling Job is redone with any of its Jobs, and with all of them when what it needs is redone.
 func rerunSet(current []model.WorkflowJob, failedOnly bool) map[string]bool {
-	redo := map[string]bool{}
-	keys := map[string]bool{}
-	for _, j := range current {
-		if !failedOnly || j.Status == model.CIStatusFailure || j.Status == model.CIStatusCancelled || skippedByFailFast(j) {
-			redo[j.Name], keys[j.JobKey] = true, true
+	redo, keys, whole := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	grew := false
+	add := func(j model.WorkflowJob) {
+		if !redo[j.Name] {
+			redo[j.Name], keys[j.JobKey], grew = true, true, true
 		}
 	}
-	for grew := failedOnly && len(redo) > 0; grew; {
+	for _, j := range current {
+		if !failedOnly || j.Call == nil && (j.Status == model.CIStatusFailure || j.Status == model.CIStatusCancelled || skippedByFailFast(j)) {
+			add(j)
+		}
+	}
+	for grew && failedOnly {
 		grew = false
 		for _, j := range current {
-			if redo[j.Name] {
-				continue
+			needed := whole[j.Parent] || slices.ContainsFunc(j.Needs, func(n string) bool { return keys[n] })
+			if needed {
+				if j.Call != nil && !whole[j.Name] {
+					whole[j.Name], grew = true, true
+				}
+				add(j)
 			}
-			for _, n := range j.Needs {
-				if keys[n] {
-					redo[j.Name], keys[j.JobKey], grew = true, true, true
-					break
+			if redo[j.Name] && j.Parent != "" {
+				if i := slices.IndexFunc(current, func(c model.WorkflowJob) bool { return c.Name == j.Parent }); i >= 0 {
+					add(current[i])
 				}
 			}
 		}

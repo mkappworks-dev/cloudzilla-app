@@ -63,6 +63,7 @@ func checkRowOf(s model.CommitStatus) components.CheckRow {
 }
 
 func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.WorkflowJob, canWrite bool) view.CheckRun {
+	jobs = model.RunnableJobs(jobs)
 	url := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
 	card := view.CheckRun{
 		Title:      run.WorkflowName + " #" + strconv.Itoa(run.Number),

@@ -20,6 +20,8 @@ type Context struct {
 	// Job id to result: success, failure, cancelled or skipped.
 	Needs               map[string]string
 	NeedsOutputs, Steps map[string]map[string]string
+	// Only for the outputs of workflow_call.
+	Jobs map[string]map[string]string
 	// What success(), failure() and cancelled() report on; empty means success.
 	Status        string
 	HashFiles     func(patterns []string) (string, error)
@@ -308,6 +310,10 @@ func validateRef(path []string) error {
 		if (len(path) != 3 || path[2] != "result") && !readsOutput(path) {
 			return fmt.Errorf("unknown context %q: use needs.<job id>.result or needs.<job id>.outputs.<name>", strings.Join(path, "."))
 		}
+	case "jobs":
+		if !readsOutput(path) {
+			return fmt.Errorf("unknown context %q: use jobs.<job id>.outputs.<name>", strings.Join(path, "."))
+		}
 	case "steps":
 		if !readsOutput(path) {
 			return fmt.Errorf("unknown context %q: use steps.<step id>.outputs.<name>", strings.Join(path, "."))
@@ -468,6 +474,8 @@ func evalRef(path []string, ctx Context) (any, error) {
 		return ctx.Env[path[1]], nil
 	case "matrix":
 		return ctx.Matrix[path[1]], nil
+	case "jobs":
+		return ctx.Jobs[path[1]][path[3]], nil
 	case "inputs":
 		return ctx.Inputs[path[1]], nil
 	case "needs":

@@ -92,7 +92,8 @@ func (d *decoder) needsRefs(r *rawJob, byID map[string]*rawJob) {
 			continue
 		}
 		dep := byID[id]
-		if dep == nil {
+		// A called file that could not be read has its own error.
+		if dep == nil || dep.call != nil && dep.called == nil {
 			continue
 		}
 		if _, ok := dep.job.Outputs[name]; !ok {

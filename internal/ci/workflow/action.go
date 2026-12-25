@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 )
 
 const (
@@ -79,8 +81,9 @@ type expansion struct {
 	resolver Resolver
 	files    map[string]resolved
 	// Loading stops at the limit: a few small files that call each other can stand for billions of Steps.
-	steps, calls int
-	full         bool
+	steps, calls, workflows int
+	full                    bool
+	docs                    map[string]*yaml.Node
 }
 
 type resolved struct {
@@ -90,6 +93,8 @@ type resolved struct {
 
 // ErrPending is a Resolver's answer for a source that has to be fetched before the file can be parsed.
 var ErrPending = errors.New("not fetched yet")
+
+func isPending(err error) bool { return errors.Is(err, ErrPending) }
 
 func (x *expansion) resolve(u Uses, wantWorkflow bool) (*Source, error) {
 	key := fmt.Sprintf("%v %s@%s %t", u.Origin, u.Path, u.Ref, wantWorkflow)
@@ -126,6 +131,16 @@ type chain struct {
 	pinned     bool
 	sameOwner  bool
 	unpinnedBy string
+
+	// The rest is about the called Workflow the file is, or is used by.
+	called bool
+	// Names in the file to names of the repository's secrets; nil for all of them, and an empty one is the Workflow token.
+	secrets map[string]string
+	// What the calling Job asked for, nil for the default, and what that comes to.
+	grant, ceiling jobgrant.Permissions
+	workflows      []Origin
+	// The first repository of another owner on the way here.
+	foreign string
 }
 
 func (c chain) into(s *Source, u Uses, action bool) (chain, error) {
@@ -192,11 +207,7 @@ func (d *decoder) loadAction(call *stepUses) {
 	}
 	src, err := d.expansion.resolve(call.uses, false)
 	if err != nil {
-		n := len(d.errs)
-		d.errAt(call.at, "%v", err)
-		if len(d.errs) > n {
-			d.errs[n].Pending = errors.Is(err, ErrPending)
-		}
+		d.lookupError(call.at, err)
 		return
 	}
 	next, err := d.chain.into(src, call.uses, true)

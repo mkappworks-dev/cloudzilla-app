@@ -211,6 +211,31 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 		seen[name] = true
 		return true
 	}
+	jobs := 0
+	add := func(r *rawJob, j Job) {
+		j.Check = checkOf(&j)
+		caller := jobPtr(j)
+		out = append(out, caller)
+		if r.call == nil {
+			jobs++
+			steps += len(j.Steps)
+			return
+		}
+		if r.called == nil {
+			return
+		}
+		for _, c := range r.called.Jobs {
+			c = c.under(caller)
+			if !unique(r, c.Name) {
+				continue
+			}
+			out = append(out, c)
+			if c.Call == nil {
+				jobs++
+				steps += len(c.Steps)
+			}
+		}
+	}
 	for _, r := range raws {
 		base := r.job.Name
 		if base == "" {
@@ -221,8 +246,7 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 			if !unique(r, base) {
 				continue
 			}
-			out = append(out, jobPtr(r.job))
-			steps += len(r.job.Steps)
+			add(r, r.job)
 			continue
 		}
 		cs, ok := r.matrix.combos(d.lim.MaxJobs*20+1000, d.lim.MaxJobs)
@@ -234,7 +258,7 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 			d.errAt(r.key, "job %q: matrix has no combinations left after exclude", r.id)
 			continue
 		}
-		if total := len(out) + len(cs); total > d.lim.MaxJobs {
+		if total := jobs + len(cs)*r.size(); total > d.lim.MaxJobs {
 			d.errAt(r.key, "job limit exceeded: %d jobs after matrix expansion (job %q), the limit is %d per run", total, r.id, d.lim.MaxJobs)
 			return nil
 		}
@@ -252,17 +276,30 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 			if !unique(r, j.Name) {
 				continue
 			}
-			out = append(out, jobPtr(j))
-			steps += len(j.Steps)
+			add(r, j)
 		}
 	}
-	if len(out) > d.lim.MaxJobs {
-		d.errAt(jobsNode, "job limit exceeded: %d jobs, the limit is %d per run", len(out), d.lim.MaxJobs)
+	if jobs > d.lim.MaxJobs {
+		d.errAt(jobsNode, "%s", jobLimit(jobs, d.lim.MaxJobs))
 	}
 	if steps > d.lim.MaxSteps {
 		d.errAt(jobsNode, "step limit exceeded: %d steps after matrix expansion, the limit is %d per run", steps, d.lim.MaxSteps)
 	}
 	return out
+}
+
+// size counts the Jobs that run, which a calling one does not.
+func (r *rawJob) size() int {
+	if r.called == nil {
+		return 1
+	}
+	n := 0
+	for _, j := range r.called.Jobs {
+		if j.Call == nil {
+			n++
+		}
+	}
+	return n
 }
 
 func jobPtr(j Job) *Job { return &j }

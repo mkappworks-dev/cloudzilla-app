@@ -118,7 +118,7 @@ templ CICachesCard(d view.CICaches) {
 							<p class="text-[12px] text-muted-foreground">Showing the { strconv.Itoa(len(d.Recent)) } most recently used of { strconv.Itoa(d.Use.Count) }.</p>
 						}
 					}
-					<p class="text-[12px] text-muted-foreground">A branch reads its own caches and the default branch's. A pull request also reads its base branch's, and one from a fork reads and saves none.</p>
+					<p class="text-[12px] text-muted-foreground">A branch reads its own caches and the default branch's. A pull request also reads its base branch's, and one from a fork reads and saves none. A Workflow of another owner has caches of its own.</p>
 				</div>
 			}
 		}
@@ -126,12 +126,20 @@ templ CICachesCard(d view.CICaches) {
 }
 
 templ cacheScope(repoPath string, c model.CICache) {
-	if n, ok := strings.CutPrefix(c.Scope, "refs/pull/"); ok {
+	{{ ref, source := c.SavedBy() }}
+	@cacheRef(repoPath, ref)
+	if source != "" {
+		<span class="mt-0.5 block text-[12px]">Workflow of <span class="font-mono break-all">{ source }</span></span>
+	}
+}
+
+templ cacheRef(repoPath, ref string) {
+	if n, ok := strings.CutPrefix(ref, "refs/pull/"); ok {
 		<a href={ templ.SafeURL(repoPath + "/pulls/" + strings.TrimSuffix(n, "/head")) } class="whitespace-nowrap underline underline-offset-2 hover:text-foreground">Pull request #{ strings.TrimSuffix(n, "/head") }</a>
-	} else if tag, ok := strings.CutPrefix(c.Scope, "refs/tags/"); ok {
+	} else if tag, ok := strings.CutPrefix(ref, "refs/tags/"); ok {
 		<span class="break-all">Tag <span class="font-mono">{ tag }</span></span>
 	} else {
-		<span class="font-mono break-all">{ strings.TrimPrefix(c.Scope, "refs/heads/") }</span>
+		<span class="font-mono break-all">{ strings.TrimPrefix(ref, "refs/heads/") }</span>
 	}
 }
 

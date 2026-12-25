@@ -56,7 +56,7 @@ func (h *Handler) apiRunOf(repo *model.Repository, run *model.WorkflowRun, jobs 
 		HTMLURL:   h.Cfg.Server.BaseURL + actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number),
 		CreatedAt: run.CreatedAt, StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 	}
-	for _, j := range jobs {
+	for _, j := range model.RunnableJobs(jobs) {
 		out.Jobs = append(out.Jobs, apiJob{ID: j.ID, Name: j.Name, Context: j.StatusContext, Status: string(j.Status), Message: j.Message,
 			StartedAt: j.StartedAt, FinishedAt: j.FinishedAt})
 	}

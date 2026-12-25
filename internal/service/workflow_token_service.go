@@ -95,6 +95,14 @@ func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.Work
 		slices.ContainsFunc(j.Steps, isNew) {
 		return 1, nil
 	}
+	for _, from := range j.Secrets {
+		if from == "" || from == workflow.TokenSecret {
+			return 1, nil
+		}
+	}
+	if j.Secrets != nil && j.ReadsTokenSecret {
+		return 1, nil
+	}
 	if !j.ReadsTokenSecret {
 		return 0, nil
 	}
