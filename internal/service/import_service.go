@@ -270,6 +270,15 @@ func (s *ImportService) Get(ctx context.Context, userID int64, id string) (Impor
 	return *job, nil
 }
 
+// Unfinished answers nil unless issues, pull requests, a wiki or releases are still on their way into the repository.
+func (s *ImportService) Unfinished(ctx context.Context, repoID int64) (*ImportJob, error) {
+	job, err := s.imports.Unfinished(ctx, repoID)
+	if err != nil || job == nil || !job.HasMetadata() {
+		return nil, err
+	}
+	return job, nil
+}
+
 func (s *ImportService) canSee(ctx context.Context, job *model.Import, userID int64) bool {
 	if job.RepoID == nil {
 		return job.UserID == userID

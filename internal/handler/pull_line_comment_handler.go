@@ -603,7 +603,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 			return
 		}
 		cards[0].ConversationCardState = view.ConversationCardState{Open: opts.expanded, Reopened: opts.reopened}
-		h.render(w, h.withAvatars(r, lineCommentAuthors(inThread)...), fragments.ThreadConversation(cards[0]))
+		h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(inThread)...), fragments.ThreadConversation(cards[0]))
 		return
 	}
 	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
@@ -618,7 +618,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	if opts.pendingChanged {
 		out = templ.Join(out, h.reviewControlsOOB(r, repo, owner, repoName, number, userID))
 	}
-	h.render(w, h.withAvatars(r, lineCommentAuthors(inThread)...), out)
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(inThread)...), out)
 }
 
 // Thread IDs are global, so without the pull request check access to one repo would reach threads in any other; without the

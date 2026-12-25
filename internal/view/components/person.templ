@@ -17,9 +17,15 @@ templ Author(name, imported, class string) {
 		@PersonLink(name, class)
 	} else if login, host, _ := model.SplitImportedName(imported); name == imported {
 		<span class={ class }>{ login }</span>
+		{ " " }
 		@importedTag("imported from " + host)
+		if offeredToViewer(ctx, imported) {
+			{ " " }
+			<a href="/settings#imported" class="whitespace-nowrap text-xs font-normal text-foreground underline underline-offset-2">This may be you</a>
+		}
 	} else {
 		@PersonLink(name, class)
+		{ " " }
 		@importedTag("imported from " + host + " · " + login)
 	}
 }

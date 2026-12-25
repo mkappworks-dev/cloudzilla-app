@@ -206,7 +206,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, tab)
 
-	r = h.withAvatars(r, slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
+	r = h.withAvatars(h.withOfferedNames(r, repo.ID), slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	data := view.PullDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
 			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),

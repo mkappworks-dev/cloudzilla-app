@@ -1128,7 +1128,7 @@ func IssueBodyCard(data view.IssueBodyCardData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "><header class=\"px-4 py-2.5 border-b border-border flex items-center gap-2 text-[12.5px]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "><header class=\"px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

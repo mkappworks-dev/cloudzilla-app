@@ -42,7 +42,7 @@
         <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Locked</span></span>
         <span id="issue-private-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>
         <p class="text-[13px] text-muted-foreground">
-          <a href="profile.html" class="font-medium text-foreground hover:underline">yumi</a>
+          <a href="profile.html" data-imported-author="font-medium text-foreground" class="font-medium text-foreground hover:underline">yumi</a>
           opened this issue
           <time>May 12, 2026</time>
           <span>· 2 comments</span>
@@ -55,9 +55,9 @@
       <div class="min-w-0 lg:col-start-1 lg:row-start-1">
 
         <section id="issue-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issue description">
-          <header class="px-4 py-2.5 border-b border-border flex items-center gap-2 text-[12.5px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
-            <strong class="text-foreground">yumi</strong>
+          <header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true" data-imported-initial>Y</span>
+            <strong data-imported-author="font-bold text-foreground" class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
             <time class="text-muted-foreground ml-auto text-xs">May 12, 2026</time>
           </header>
@@ -405,7 +405,7 @@ Two things would help:
 
         <ol id="comments" class="space-y-4" aria-label="Issue activity">
           <li class="rounded-md border border-border bg-card overflow-hidden">
-            <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px]">
+            <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
               <strong class="text-foreground">malith</strong>
               <span class="text-muted-foreground">commented</span>
@@ -417,7 +417,7 @@ Two things would help:
             </div>
           </li>
           <li class="rounded-md border border-border bg-card overflow-hidden">
-            <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px]">
+            <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span>
               <strong class="text-foreground">daisy</strong>
               <span class="text-muted-foreground">commented</span>
@@ -676,6 +676,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   if (reopen) reopen.addEventListener('click', function () { location.href = 'issue_detail.html'; });
 })();
 </script>
+<script src="imported-author.js"></script>
 <script src="saved-replies.js"></script>
 </body>
 </html>

@@ -44,6 +44,7 @@
             <a href="#tokens" data-label="Access tokens" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
             <a href="#oauth-apps" data-label="OAuth apps" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
             <a href="#packages" data-label="Packages" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
+            <a href="#imported" data-label="Imported contributions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Imported contributions</a>
             <p class="mt-2 mb-0.5 px-2.5 pt-2 border-t border-border font-mono text-xs uppercase tracking-wider text-destructive">Danger zone</p>
             <a href="#delete" data-label="Delete account" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete account</a>
           </div>
@@ -63,6 +64,7 @@
         <a href="#tokens" data-label="Access tokens" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
         <a href="#oauth-apps" data-label="OAuth apps" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
         <a href="#packages" data-label="Packages" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
+        <a href="#imported" data-label="Imported contributions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Imported contributions</a>
         <p class="-mx-1.5 mt-1 border-t border-border px-4 pt-2 pb-1 text-[12px] font-medium text-destructive">Danger zone</p>
         <a href="#delete" data-label="Delete account" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Delete account</a>
       </nav>
@@ -697,6 +699,43 @@
           <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
         </p>
         <a href="/mkappworks?tab=packages" class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
+      </section>
+
+      <section id="imported" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <h2 class="text-base font-semibold tracking-tight mb-1">Imported contributions</h2>
+        <p class="text-[12.5px] text-muted-foreground mb-4">These people wrote in repositories that were imported here, and may be you. Claim a name to have its contributions shown as yours. Nobody else sees an offer.</p>
+        <ul class="divide-y divide-border">
+          <li class="py-4 first:pt-0 last:pb-0">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium wrap-anywhere">octo-bob <span class="font-normal text-muted-foreground">on github.com</span></p>
+                <p class="mt-0.5 text-[12.5px] text-muted-foreground">In <a href="repo.html" class="text-foreground hover:underline">mkappworks/cloudzilla</a>: 12 issues, 3 pull requests, 41 comments, 8 reviews</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="czToast('Contributions claimed')" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-xs bg-primary text-primary-foreground hover:bg-primary/90">Claim</button>
+                <button type="button" onclick="czToast('Offer dismissed')" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-xs border border-input bg-card hover:bg-accent hover:text-accent-foreground">Not me</button>
+              </div>
+            </div>
+            <ul class="mt-2 space-y-1 text-[12.5px]">
+              <li class="flex gap-2 min-w-0"><span class="shrink-0 text-muted-foreground">Issue #217</span><a href="issue_detail.html?author=offered" class="truncate text-primary hover:underline">Document SSH host key rotation</a></li>
+              <li class="flex gap-2 min-w-0"><span class="shrink-0 text-muted-foreground">Pull request #42</span><a href="pr.html?author=offered" class="truncate text-primary hover:underline">Scope OAuth tokens</a></li>
+            </ul>
+          </li>
+          <li class="py-4 first:pt-0 last:pb-0">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium wrap-anywhere">bob <span class="font-normal text-muted-foreground">on gitlab.com</span> <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-success/15 text-success border-success/30">Claimed</span></p>
+                <p class="mt-0.5 text-[12.5px] text-muted-foreground">In <a href="repo.html" class="text-foreground hover:underline">acme-corp/launchpad</a>: 2 issues, 1 comment</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="czToast('Name given back')" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-xs border border-input bg-card hover:bg-accent hover:text-accent-foreground">Undo</button>
+              </div>
+            </div>
+            <ul class="mt-2 space-y-1 text-[12.5px]">
+              <li class="flex gap-2 min-w-0"><span class="shrink-0 text-muted-foreground">Issue #8</span><a href="issue_detail.html?author=claimed" class="truncate text-primary hover:underline">Launch window is off by one</a></li>
+            </ul>
+          </li>
+        </ul>
       </section>
 
       <section id="danger" class="border border-destructive/40 rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">

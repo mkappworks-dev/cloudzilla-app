@@ -32,6 +32,10 @@ templ Repo(data view.RepoData) {
 				</div>
 			}
 
+			if data.Importing != nil {
+				@importBanner(*data.Importing)
+			}
+
 			if data.Mirror != nil {
 				@mirrorBanner(*data.Mirror)
 			}
@@ -599,6 +603,23 @@ func contributorPeople(contribs []service.ContributorStat) []components.SidebarP
 
 templ mirrorSyncIcon(class string) {
 	<svg class={ class } width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path><path d="M3 21v-5h5"></path><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path><path d="M21 3v5h-5"></path></svg>
+}
+
+templ importBanner(b view.ImportBanner) {
+	<div role="status" class="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md border border-border bg-muted px-4 py-2.5 text-sm">
+		<svg class="shrink-0 text-muted-foreground" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+		<p class="flex-1 min-w-0">
+			if b.Paused {
+				The import from <span class="font-mono text-[12.5px]">{ b.Host }</span> is paused.
+			} else {
+				Still importing from <span class="font-mono text-[12.5px]">{ b.Host }</span>.
+			}
+			<span class="text-muted-foreground">Some { b.Missing } may be missing.</span>
+		</p>
+		if b.StatusURL != "" {
+			<a href={ templ.SafeURL(b.StatusURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">View import</a>
+		}
+	</div>
 }
 
 templ mirrorBanner(m view.MirrorBanner) {

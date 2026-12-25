@@ -126,6 +126,9 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 	if data.Export, err = h.Services.Export.Latest(ctx, claims.UserID); err != nil {
 		slog.Error("load latest export", "user_id", claims.UserID, "error", err)
 	}
+	if data.Imported, err = h.Services.ImportedAuthor.Contributions(ctx, claims.UserID); err != nil {
+		slog.Error("list imported contributions", "user_id", claims.UserID, "error", err)
+	}
 	data.ExportEmails = h.Services.Email.Enabled()
 	if !enabled && secret.Valid && secret.String != "" {
 		data.TOTPPendingSecret = secret.String

@@ -91,4 +91,10 @@ func (j Import) Finished() bool {
 // NeedsToken says whether a retry has to bring one: the job's own was dropped when it stopped.
 func (j Import) NeedsToken() bool { return j.HasMetadata() || j.AuthUsername != "" }
 
+// AsksPublic says whether a retry has to confirm that a private source is copied into a public repository.
+func (j Import) AsksPublic() bool { return j.SourcePrivate && !j.Private && !j.PublicConfirmed }
+
+// Stopped is true for a paused job too.
+func (j Import) Stopped() bool { return j.Finished() || j.Status == ImportPaused }
+
 func (j Import) HasMetadata() bool { return j.Issues || j.Pulls || j.Wiki || j.Releases }

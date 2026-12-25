@@ -29,6 +29,7 @@ type RepoData struct {
 	Topics        []model.Topic
 	IsArchived    bool
 	Mirror        *MirrorBanner
+	Importing     *ImportBanner
 	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
@@ -571,12 +572,20 @@ type RepoTopicsFragData struct {
 type RepoImportData struct {
 	BasePage
 	OwnedOrgs       []model.Organization
-	DefaultOwner    string
-	DefaultPrivate  bool
-	DefaultURL      string
-	DefaultName     string
+	Form            ImportForm
 	MirrorIntervals []IntervalOption
+	// Why the form sent without JavaScript was refused.
+	Error string
 }
+
+// ImportForm has no token: a refused form comes back without it.
+type ImportForm struct {
+	URL, AuthUsername, Owner, Name, Description, Provider, MirrorInterval string
+	Private, Mirror, PublicConfirmed                                      bool
+	Issues, Pulls, Wiki, Releases                                         bool
+}
+
+func (f ImportForm) HasMetadata() bool { return f.Issues || f.Pulls || f.Wiki || f.Releases }
 
 type IntervalOption struct {
 	Value, Label string
@@ -586,4 +595,13 @@ type IntervalOption struct {
 type RepoImportStatusData struct {
 	BasePage
 	Job service.ImportJob
+	// Empty when the job copies only the code.
+	Kinds    []ImportKindRow
+	Problems []ImportProblem
+	LeftOut  []model.ImportLeftOut
+	// All of them, where Problems holds only the first.
+	TotalProblems int
+	CanRetry      bool
+	// Why a retry sent without JavaScript was refused.
+	RetryError string
 }

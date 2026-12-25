@@ -3,7 +3,7 @@
 Created: 2026-12-25
 Category: enhancement
 Status: ready-for-agent
-Blocked by: 11, 12, stream 05 merged
+Blocked by: stream 05 merged
 
 Spec: [../spec.md](../spec.md) (Pages and routes)
 
@@ -21,9 +21,16 @@ Spec: [../spec.md](../spec.md) (Pages and routes)
 
 ## Acceptance criteria
 
-- [ ] Every route refuses access tokens and OAuth-app tokens
-- [ ] The status page is 404 to anyone but the importer and the repository's admins
-- [ ] A private source and a public repository need a confirmation
-- [ ] The options and the mirror switch exclude each other, on the form and on the server
-- [ ] The form works without JavaScript
-- [ ] Mocks and pages match in light and dark at 1440, 820 and 390
+- [x] Every route refuses access tokens and OAuth-app tokens
+- [x] The status page is 404 to anyone but the importer and the repository's admins
+- [x] A private source and a public repository need a confirmation
+- [x] The options and the mirror switch exclude each other, on the form and on the server
+- [x] The form works without JavaScript
+- [x] Mocks and pages match in light and dark at 1440, 820 and 390
+- [ ] The `/api/v1` JSON routes exist
+
+## Progress
+
+Everything but the JSON routes is done. Left, once stream 05 is on main: merge main, re-check the migration number, and
+put `POST /imports` (with `provider` and `include`), `GET /imports/{id}` (with counts, problems and waiting time),
+`POST /imports/{id}/cancel` and `POST /imports/{id}/retry` under `/api/v1`. They refuse tokens like the form routes.

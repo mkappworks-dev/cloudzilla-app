@@ -92,7 +92,7 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 
 	view.ExpandRecentReleases(releaseViews)
 
-	h.render(w, r, pages.Releases(view.ReleasesData{
+	h.render(w, h.withOfferedNames(r, repo.ID), pages.Releases(view.ReleasesData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),
 		Repo:     *repo,
 		Owner:    owner,
@@ -213,7 +213,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.render(w, h.withAvatars(r, release.AuthorName), pages.ReleaseDetail(view.ReleaseDetailData{
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), release.AuthorName), pages.ReleaseDetail(view.ReleaseDetailData{
 		BasePage:  h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),
 		Repo:      *repo,
 		Owner:     owner,

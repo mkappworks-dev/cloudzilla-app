@@ -53,7 +53,7 @@ git checkout <span data-branch>daisy/oauth-scopes</span></pre><div class="absolu
         <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
         <span data-when="pr=closed" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
         <p data-when="pr=open,draft,closed" class="text-[13px] text-muted-foreground">
-          <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
+          <a href="profile.html" data-imported-author="font-medium text-foreground" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
           <span data-when="pr=open,draft">wants to merge</span><span data-when="pr=closed">wanted to merge</span>
           <strong data-pull-commits class="text-foreground font-medium">3 commits</strong>
           into
@@ -113,9 +113,9 @@ git checkout <span data-branch>daisy/oauth-scopes</span></pre><div class="absolu
       <div data-when="tab=overview" class="min-w-0 lg:col-start-1 lg:row-start-1">
         <article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
           <header class="px-4 py-2.5 border-b border-border flex items-center gap-2">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy" data-imported-initial>D</span>
             <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
-              <a href="profile.html" class="text-[13px] font-medium hover:underline wrap-anywhere">@daisy</a>
+              <a href="profile.html" data-imported-author="text-[13px] font-medium wrap-anywhere" class="text-[13px] font-medium hover:underline wrap-anywhere">@daisy</a>
               <span class="text-[12px] text-muted-foreground">
                 opened
                 <span class="max-sm:hidden">this pull request</span>
@@ -2737,6 +2737,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   }, 50);
 })();
 </script>
+<script src="imported-author.js"></script>
 <script src="saved-replies.js"></script>
 </body>
 </html>

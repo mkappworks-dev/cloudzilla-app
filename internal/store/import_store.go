@@ -98,6 +98,20 @@ func (s *ImportStore) Get(ctx context.Context, id string) (*model.Import, error)
 	return j, nil
 }
 
+// Unfinished answers nil when nothing is being imported into the repository, a paused job included.
+func (s *ImportStore) Unfinished(ctx context.Context, repoID int64) (*model.Import, error) {
+	j, err := scanImport(s.db.QueryRowContext(ctx,
+		`SELECT `+importCols+` FROM imports i LEFT JOIN repositories r ON r.id = i.repo_id
+		 WHERE i.repo_id = $1 AND (`+importUnfinished+` OR i.status = 'paused') ORDER BY i.created_at DESC LIMIT 1`, repoID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("import unfinished: %w", err)
+	}
+	return j, nil
+}
+
 // ClaimAbandoned takes the jobs whose worker stopped renewing its lease.
 func (s *ImportStore) ClaimAbandoned(ctx context.Context, holder string, lease time.Duration, limit int) ([]model.Import, error) {
 	rows, err := s.db.QueryContext(ctx,

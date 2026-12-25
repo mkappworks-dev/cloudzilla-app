@@ -494,9 +494,13 @@ Some controls and forms have no behaviour. In particular:
   container package, one in a private repository, a generic package, the Delete tag dialog, a package after a transfer,
   the Re-link dialog, and the quota-reached notice. `repo_packages.html?state=list|publish|empty` shows the list, the
   open publish panel, and no packages.
-- **Mock-only state:** `repo_import.html?id=1&state=warning` shows an import whose LFS fetch failed. `release_new.html`
-  and `release_detail.html` switch their Assets card with `?state=`: `queued|uploading|partial` on the new release,
-  `empty|uploading|error` on a saved one.
+- **Mock-only state:** `repo_import.html?id=1&state=` shows the status page as
+  `queued|copying|running|waiting|paused|private|cancelled|done|report|failed|warning`; without `state` it plays an
+  import of the code alone. `repo_import.html?more=1` opens the form with every option ticked and a private host.
+  `repo.html?import=running|paused|reader` shows the "Still importing" banner, the last one without its link.
+  `issue_detail.html?author=offered|claimed` and `pr.html?author=` show an outside author before and after a claim.
+- **Mock-only state:** `release_new.html` and `release_detail.html` switch their Assets card with `?state=`:
+  `queued|uploading|partial` on the new release, `empty|uploading|error` on a saved one.
 - **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the
   page only. The Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists
   only for an organization repository.

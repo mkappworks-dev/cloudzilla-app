@@ -346,7 +346,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/files")
 	chromeCounts.FilesCount = len(whole.Files)
 
-	h.render(w, h.withAvatars(r, lineCommentAuthors(rawLineComments)...), pages.PullFiles(view.PullFilesData{
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(rawLineComments)...), pages.PullFiles(view.PullFilesData{
 		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
 		OwnerName:        owner,
 		Repo:             repo,

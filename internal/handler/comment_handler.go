@@ -397,7 +397,7 @@ func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request,
 	}
 	conversation := view.PullConversations(rendered, conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
 	conversation.ConversationCardState = state
-	h.render(w, h.withAvatars(r, commentAuthors(rendered)...), fragments.Conversation(conversation))
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), commentAuthors(rendered)...), fragments.Conversation(conversation))
 }
 
 func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
@@ -595,5 +595,5 @@ func (h *Handler) IssueCommentsFragment(w http.ResponseWriter, r *http.Request) 
 	for i, c := range comments {
 		renderedComments[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
-	h.render(w, h.withAvatars(r, commentAuthors(renderedComments)...), fragments.Comments(view.CommentsFragData{Comments: renderedComments}))
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), commentAuthors(renderedComments)...), fragments.Comments(view.CommentsFragData{Comments: renderedComments}))
 }

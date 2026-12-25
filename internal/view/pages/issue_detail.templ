@@ -317,7 +317,7 @@ templ lockIcon() {
 
 templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 	<li id={ "comment-" + strconv.FormatInt(c.ID, 10) } class="rounded-md border border-border bg-card overflow-hidden">
-		<header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px]">
+		<header class="px-4 py-2.5 border-b border-border bg-muted/40 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, c.AuthorName)
 			@components.Author(c.AuthorName, c.ImportedAuthor, "font-bold text-foreground")
 			<span class="text-muted-foreground">commented</span>
