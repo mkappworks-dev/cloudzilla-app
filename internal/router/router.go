@@ -306,6 +306,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/cancel", h.CancelRun)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/rerun", h.RerunRun)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/approve", h.ApproveRun)
+		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/review", h.ReviewDeployment)
 		r.With(authMW).Post("/{owner}/{repo}/settings/environments", h.CreateCIEnvironment)
 		r.With(authMW).Get("/{owner}/{repo}/settings/environments/{env}", h.PageCIEnvironment)
 		r.With(authMW).Post("/{owner}/{repo}/settings/environments/{env}", h.UpdateCIEnvironment)

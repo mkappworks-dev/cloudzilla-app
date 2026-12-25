@@ -20,18 +20,23 @@ import (
 
 // The ?err= code, not free text, travels in the URL so a crafted link cannot put words on the page.
 var actionsErrors = map[string]string{
-	"not_waiting":   "That run is not waiting for approval.",
-	"finished":      "That run has already finished.",
-	"not_finished":  "That run is still going. Cancel it first, or wait for it to end.",
-	"nothing":       "No job in that run failed, so there is nothing to re-run.",
-	"unparseable":   "The workflow file of that run can't be parsed, so it can't run again.",
-	"no_workflow":   "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
-	"bad_ref":       "That branch or tag does not exist.",
-	"not_a_ref":     "Only a branch or a tag can be run by hand, not a commit or a pull request's head.",
-	"ci_off":        "CI is off for this repository.",
-	"failed":        "That did not work. Try again.",
-	"bad_dispatch":  "Choose a workflow and a branch or tag.",
-	"bad_rerun_mix": "Choose which jobs to re-run.",
+	"not_waiting":      "That run is not waiting for approval.",
+	"finished":         "That run has already finished.",
+	"not_finished":     "That run is still going. Cancel it first, or wait for it to end.",
+	"nothing":          "No job in that run failed, so there is nothing to re-run.",
+	"unparseable":      "The workflow file of that run can't be parsed, so it can't run again.",
+	"no_workflow":      "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
+	"bad_ref":          "That branch or tag does not exist.",
+	"not_a_ref":        "Only a branch or a tag can be run by hand, not a commit or a pull request's head.",
+	"ci_off":           "CI is off for this repository.",
+	"failed":           "That did not work. Try again.",
+	"bad_dispatch":     "Choose a workflow and a branch or tag.",
+	"review_forbidden": "You can't decide about that environment.",
+	"review_own":       "You started this run, so somebody else has to approve it.",
+	"review_stale":     "The run was started again while this page was open. Look at the new attempt before you decide.",
+	"review_done":      "Nothing waits for that decision any more.",
+	"review_comment":   "A comment is at most 1,000 characters.",
+	"bad_rerun_mix":    "Choose which jobs to re-run.",
 }
 
 func actionsErrorText(r *http.Request) string { return actionsErrors[r.URL.Query().Get("err")] }

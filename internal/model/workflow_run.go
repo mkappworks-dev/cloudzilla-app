@@ -2,6 +2,7 @@ package model
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
@@ -121,6 +122,13 @@ type WorkflowJob struct {
 }
 
 func (j *WorkflowJob) AtGate() bool { return j.Status == CIStatusWaiting && j.GateAt != nil }
+
+// ReviewMessage starts the message of a Job that waits for a decision and not only for a timer.
+const ReviewMessage = "Waiting for review: "
+
+func (j *WorkflowJob) AwaitsReview() bool {
+	return j.AtGate() && strings.HasPrefix(j.Message, ReviewMessage)
+}
 
 type JobClaim struct {
 	Labels        []string

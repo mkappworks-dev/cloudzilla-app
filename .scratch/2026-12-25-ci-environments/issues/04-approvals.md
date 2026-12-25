@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Approvals; decisions 2, 3, 4)
@@ -25,8 +25,8 @@ Spec: [../spec.md](../spec.md) (Approvals; decisions 2, 3, 4)
 
 ## Acceptance criteria
 
-- [ ] Every case under "Who may decide" in the spec has a test
-- [ ] A decision on an earlier attempt is refused, and a re-run asks again
-- [ ] One approval releases every Job of the attempt that names the environment, now or later
-- [ ] Reviewers get one notification per environment and attempt; nobody without read access does
-- [ ] Mocks and pages checked in light and dark at 1440, 820 and 390
+- [x] Every case under "Who may decide" in the spec has a test
+- [x] A decision on an earlier attempt is refused, and a re-run asks again
+- [x] One approval releases every Job of the attempt that names the environment, now or later
+- [x] Reviewers get one notification per environment and attempt; nobody without read access does
+- [x] Mocks and pages checked in light and dark at 1440, 820 and 390

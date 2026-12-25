@@ -183,7 +183,9 @@ type CheckRun struct {
 	Meta       string
 	Waiting    bool
 	CanApprove bool
-	Jobs       []components.CheckRow
+	// What a Job of the Run waits for a review of; empty when none does.
+	Held string
+	Jobs []components.CheckRow
 }
 
 type PullChecksData struct {

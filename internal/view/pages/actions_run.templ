@@ -19,7 +19,7 @@ const (
 
 func runBadgeVariant(status string) components.BadgeVariant {
 	switch status {
-	case "waiting", "running":
+	case "approval", "review", "timer", "waiting", "running":
 		return components.BadgeWarning
 	case "failure":
 		return components.BadgeDestructive
@@ -98,6 +98,16 @@ templ ActionsRun(d view.ActionsRunData) {
 								</dd>
 							</div>
 						}
+						if len(d.Deployments) > 0 {
+							<div class={ components.SidebarSectionClass }>
+								<dt class={ components.SidebarHeadingClass, "mb-1" }>Deploys to</dt>
+								<dd class="flex flex-col gap-2">
+									for _, dep := range d.Deployments {
+										@deploymentSummary(dep)
+									}
+								</dd>
+							</div>
+						}
 						<div class={ components.SidebarSectionClass }>
 							<dt class={ components.SidebarHeadingClass, "mb-1" }>Reported as</dt>
 							if d.Selected != nil && d.Selected.StatusContext != "" {
@@ -129,6 +139,9 @@ templ ActionsRun(d view.ActionsRunData) {
 							<p class="text-sm leading-relaxed">This run is from a fork. A writer has to approve it before it runs; it gets no secrets and a read-only token.</p>
 						</div>
 					}
+					for i, g := range d.Gates {
+						@deploymentGate(d, i, g)
+					}
 					if d.CancelledNote != "" {
 						<div role="alert" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
 							<h5 class="mb-1 font-medium leading-none tracking-tight">{ d.CancelledNote }</h5>
@@ -150,6 +163,9 @@ templ ActionsRun(d view.ActionsRunData) {
 													@components.RunStatusIcon(j.Status)
 													<span class="font-mono min-w-0 break-all sm:truncate" title={ j.Name }>{ j.Name }</span>
 													@components.RunStatusWord(j.Status)
+													if j.Environment != "" {
+														<span class="shrink-0 max-w-32 truncate rounded-sm border border-border bg-muted px-1.5 text-xs font-normal text-muted-foreground" title={ "Deploys to " + j.Environment }><span class="sr-only">Deploys to </span>{ j.Environment }</span>
+													}
 													if j.Duration != "" {
 														<span class="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
 													}

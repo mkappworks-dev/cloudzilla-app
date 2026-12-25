@@ -44,13 +44,6 @@ func (s *NotificationService) NotifyRunFailed(ctx context.Context, repo model.Re
 			}
 		}
 	}
-	name := run.WorkflowName
-	if name == "" {
-		name = run.WorkflowPath
-	}
-	if ref := strings.TrimPrefix(strings.TrimPrefix(run.Ref, "refs/heads/"), "refs/tags/"); ref != "" {
-		name += " on " + ref
-	}
 	n := model.Notification{
 		Type:         model.NotifRunFailed,
 		RepoID:       repo.ID,
@@ -58,7 +51,31 @@ func (s *NotificationService) NotifyRunFailed(ctx context.Context, repo model.Re
 		OwnerName:    repo.OwnerName,
 		SubjectID:    int64(run.Number),
 		SubjectURL:   fmt.Sprintf("/%s/%s/actions/runs/%d", repo.OwnerName, repo.Name, run.Number),
-		SubjectTitle: name,
+		SubjectTitle: runTitle(run),
 	}
 	s.notifySystem(ctx, &repo, n, recipients, 0)
+}
+
+func (s *NotificationService) NotifyDeploymentReview(ctx context.Context, repo model.Repository, run model.WorkflowRun, environment string, reviewers []int64) {
+	n := model.Notification{
+		Type:         model.NotifDeploymentReview,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(run.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/actions/runs/%d", repo.OwnerName, repo.Name, run.Number),
+		SubjectTitle: environment + " · " + runTitle(run),
+	}
+	s.notifySystem(ctx, &repo, n, reviewers, 0)
+}
+
+func runTitle(run model.WorkflowRun) string {
+	name := run.WorkflowName
+	if name == "" {
+		name = run.WorkflowPath
+	}
+	if ref := strings.TrimPrefix(strings.TrimPrefix(run.Ref, "refs/heads/"), "refs/tags/"); ref != "" {
+		name += " on " + ref
+	}
+	return name
 }

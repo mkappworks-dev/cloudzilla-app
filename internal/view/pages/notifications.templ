@@ -124,6 +124,8 @@ func notifTitle(n model.Notification) string {
 		return "@" + n.ActorName + " assigned you to issue #" + strconv.FormatInt(n.SubjectID, 10)
 	case model.NotifRunFailed:
 		return "Run #" + strconv.FormatInt(n.SubjectID, 10) + " failed"
+	case model.NotifDeploymentReview:
+		return "Run #" + strconv.FormatInt(n.SubjectID, 10) + " waits for your review before it deploys"
 	case model.NotifMirrorFailed:
 		return "Mirror sync is failing"
 	case model.NotifAutoMergeDisabled:
@@ -166,6 +168,8 @@ templ notifTypeIcon(n model.Notification) {
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
 		case model.NotifRunFailed:
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+		case model.NotifDeploymentReview:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
 		case model.NotifMirrorFailed:
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 11a8 8 0 00-14.9-4M4 5v4h4M4 13a8 8 0 0014.9 4M20 19v-4h-4"/></svg>
 		default:
@@ -186,7 +190,7 @@ templ notifIconClass(n model.Notification, read bool) {
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
 				@notifTypeIcon(n)
 			</span>
-		case model.NotifMention, model.NotifAutoMergeDisabled:
+		case model.NotifMention, model.NotifAutoMergeDisabled, model.NotifDeploymentReview:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-warning">
 				@notifTypeIcon(n)
 			</span>

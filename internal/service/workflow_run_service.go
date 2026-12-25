@@ -46,6 +46,9 @@ type WorkflowRunService struct {
 	onCompleted func(model.WorkflowRun)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
 	pushDone func()
+	envs     *CIEnvironmentService
+	// Called after the commit with the users to ask.
+	onReviewNeeded func(model.Repository, model.WorkflowRun, model.CIEnvironment, []int64)
 }
 
 func (s *WorkflowRunService) WithCompleted(fn func(model.WorkflowRun)) *WorkflowRunService {

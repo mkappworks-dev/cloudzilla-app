@@ -627,7 +627,7 @@ func actionsFilters(data view.ActionsData) templ.Component {
 }
 
 var statusOptions = [][2]string{
-	{"waiting", "Approval required"}, {"queued", "Queued"}, {"running", "Running"},
+	{"waiting", "Waiting"}, {"queued", "Queued"}, {"running", "Running"},
 	{"success", "Succeeded"}, {"failure", "Failed"}, {"cancelled", "Cancelled"},
 }
 

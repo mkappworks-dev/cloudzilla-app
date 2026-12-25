@@ -90,7 +90,7 @@
     var frame = function (inner, theme) {
       return '<div class="' + (theme === 'light' ? 'frame-light' : 'dark') + ' rounded-md border border-border bg-background text-foreground overflow-hidden" data-frame="' + theme + '"><div class="bg-card">' + inner + '</div></div>';
     };
-    document.getElementById('set').innerHTML = ['queued', 'waiting', 'running', 'success', 'failure', 'cancelled', 'skipped'].map(function (s) {
+    document.getElementById('set').innerHTML = ['queued', 'waiting', 'approval', 'review', 'timer', 'running', 'success', 'failure', 'cancelled', 'skipped'].map(function (s) {
       return '<li class="inline-flex items-center gap-2"><span data-status="' + s + '"></span>' + window.czStatusLabel(s) + '</li>';
     }).join('');
     document.getElementById('sheet').innerHTML = PLACES.map(function (p) {

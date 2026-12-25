@@ -1,0 +1,118 @@
+package pages
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+templ deploymentGate(d view.ActionsRunData, i int, g view.DeploymentGateView) {
+	<section aria-labelledby={ "gate-" + strconv.Itoa(i) } class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
+		<h2 id={ "gate-" + strconv.Itoa(i) } class="mb-1 font-medium leading-tight tracking-tight text-warning">
+			if g.NeedsReview {
+				Review the deployment to { g.Environment }
+			} else {
+				The deployment to { g.Environment } waits for its timer
+			}
+		</h2>
+		<p class="text-sm leading-relaxed"><span class="font-mono break-all">{ g.Jobs }</span> { gateText(g) }</p>
+		if g.MayApprove || g.MayReject {
+			<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before you decide: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2 break-all">{ d.SHA }:{ d.WorkflowPath }</a>. A re-run asks again.</p>
+			<form method="post" action={ templ.SafeURL(d.ReviewURL) } class="mt-3 flex flex-col gap-3">
+				@components.CSRFField()
+				@gateFields(g)
+				<div>
+					<label for={ "gate-comment-" + strconv.Itoa(i) } class="mb-1.5 block text-[13px] font-medium">Comment <span class="font-normal text-muted-foreground">(optional)</span></label>
+					@components.Textarea(templ.Attributes{"id": "gate-comment-" + strconv.Itoa(i), "name": "comment", "rows": "2", "maxlength": "1000", "class": "min-h-[60px]"})
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					if g.MayApprove {
+						<button type="submit" name="decision" value="approve" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve and deploy</button>
+					}
+					<button type="submit" name="decision" value="reject" class={ runBtnDanger }>Reject</button>
+					if g.MayPass {
+						<span class="sm:ml-auto">
+							@gateBypassButton(i, g)
+						</span>
+					}
+				</div>
+			</form>
+		} else if g.MayPass {
+			<div class="mt-3">
+				@gateBypassButton(i, g)
+			</div>
+		}
+	</section>
+	if g.MayPass {
+		<dialog id={ "bypass-dialog-" + strconv.Itoa(i) } aria-labelledby={ "bypass-title-" + strconv.Itoa(i) } class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[440px] max-w-[calc(100vw-2rem)] mt-[24vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+			<form method="post" action={ templ.SafeURL(d.ReviewURL) } class="p-5">
+				@components.CSRFField()
+				@gateFields(g)
+				<h2 id={ "bypass-title-" + strconv.Itoa(i) } class="text-base font-semibold tracking-tight mb-1">{ gateBypassLabel(g) }?</h2>
+				<p class="text-[13px] text-muted-foreground leading-relaxed mb-4"><span class="font-mono break-all">{ g.Jobs }</span> starts at once and gets the secrets of { g.Environment }. The environment's history and the audit log say that you did this.</p>
+				<label for={ "bypass-comment-" + strconv.Itoa(i) } class="mb-1.5 block text-[13px] font-medium">Reason <span class="font-normal text-muted-foreground">(optional)</span></label>
+				@components.Textarea(templ.Attributes{"id": "bypass-comment-" + strconv.Itoa(i), "name": "comment", "rows": "2", "maxlength": "1000", "class": "min-h-[60px]"})
+				<div class="mt-5 flex justify-end gap-2">
+					<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Keep waiting</button>
+					<button type="submit" name="decision" value="bypass" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Deploy now</button>
+				</div>
+			</form>
+		</dialog>
+	}
+}
+
+templ gateFields(g view.DeploymentGateView) {
+	<input type="hidden" name="environment" value={ g.Environment }/>
+	<input type="hidden" name="attempt" value={ strconv.Itoa(g.Attempt) }/>
+}
+
+templ gateBypassButton(i int, g view.DeploymentGateView) {
+	<button type="button" data-dialog={ "bypass-dialog-" + strconv.Itoa(i) } onclick="document.getElementById(this.dataset.dialog).showModal()" class={ runBtnOutline }>{ gateBypassLabel(g) }</button>
+}
+
+func gateBypassLabel(g view.DeploymentGateView) string {
+	if g.NeedsReview {
+		return "Deploy without review"
+	}
+	return "Deploy without waiting"
+}
+
+func gateText(g view.DeploymentGateView) string {
+	var parts []string
+	switch {
+	case !g.NeedsReview && g.ApprovedBy != "":
+		return "was approved by " + g.ApprovedBy + " and starts at " + g.Until + "."
+	case !g.NeedsReview:
+		return "starts at " + g.Until + "."
+	case g.OwnRun:
+		parts = append(parts, "waits for a decision. You started this run, so somebody else has to approve it.")
+	case g.MayApprove:
+		parts = append(parts, "waits for your decision. It counts for every job of this run that deploys to "+g.Environment+".")
+	case len(g.Reviewers) == 0:
+		parts = append(parts, "waits for a decision, but the environment has no reviewer left. An administrator can add one in the settings.")
+	default:
+		parts = append(parts, "waits for a decision by "+strings.Join(g.Reviewers, ", ")+".")
+	}
+	if g.Until != "" {
+		parts = append(parts, "The wait timer runs until "+g.Until+" either way.")
+	}
+	return strings.Join(parts, " ")
+}
+
+templ deploymentSummary(d view.DeploymentView) {
+	<div class="min-w-0">
+		<span class="block font-medium break-all">{ d.Environment }</span>
+		if d.URL != "" {
+			<a href={ templ.SafeURL(d.URL) } rel="nofollow noopener" target="_blank" class="block break-all text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground">{ d.URL }</a>
+		}
+		for _, v := range d.Decisions {
+			<p class="mt-0.5 text-[12px] text-muted-foreground" title={ timefmt.DateTime(v.At) }>{ v.Text }</p>
+			if v.Comment != "" {
+				<p class="mt-0.5 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-[12px]">{ v.Comment }</p>
+			}
+		}
+	</div>
+}

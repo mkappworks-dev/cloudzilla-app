@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -65,20 +66,27 @@ func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.Wo
 	url := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
 	card := view.CheckRun{
 		Title:      run.WorkflowName + " #" + strconv.Itoa(run.Number),
-		Status:     string(run.Status),
+		Status:     runDisplay(&run, jobs),
 		URL:        url,
 		Waiting:    run.AwaitsApproval(),
 		CanApprove: canWrite && run.AwaitsApproval(),
 	}
+	var reviewed []string
 	started := 0
 	for _, j := range jobs {
+		if j.AwaitsReview() && !slices.Contains(reviewed, j.Environment) {
+			reviewed = append(reviewed, j.Environment)
+		}
 		switch j.Status {
 		case model.CIStatusSuccess, model.CIStatusSkipped, model.CIStatusFailure, model.CIStatusCancelled, model.CIStatusRunning:
 			started++
 		}
 		card.Jobs = append(card.Jobs, components.CheckRow{
-			Context: j.StatusContext, State: string(j.Status), Description: jobSummary(j, run.AwaitsApproval()), URL: url,
+			Context: j.StatusContext, State: jobDisplay(&run, &j), Description: jobSummary(j, run.AwaitsApproval()), URL: url,
 		})
+	}
+	if len(reviewed) > 0 {
+		card.Held = "nobody has decided about deploying to " + strings.Join(reviewed, ", ") + " yet"
 	}
 	meta := []string{"Workflow " + run.WorkflowName}
 	switch {

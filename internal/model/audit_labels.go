@@ -54,6 +54,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionCIEnvironmentDelete, "Deleted an environment"},
 	{AuditActionCIEnvironmentSecretSet, "Set an environment secret"},
 	{AuditActionCIEnvironmentSecretDelete, "Deleted an environment secret"},
+	{AuditActionCIEnvironmentBypass, "Deployed without review"},
 	{AuditActionSecretScanClose, "Closed a secret alert"},
 	{AuditActionSecretScanReopen, "Reopened a secret alert"},
 	{AuditActionSecretScanAllow, "Allowed a detected secret"},

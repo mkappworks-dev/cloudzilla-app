@@ -521,7 +521,8 @@ Some controls and forms have no behaviour. In particular:
   menu edits, closes and deletes in the page only, and the card dialog's footer never shows "Saving…" or a failed save.
 - **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
   state" bar (or `?state=` and `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The
-  real pages derive both from the data and the session, and have no such bar.
+  real pages derive both from the data and the session, and have no such bar. The deployment states of
+  `actions_run.html` fix who may decide: Approve goes to the wait timer state, Reject shows a toast.
 - **Log viewer.** `actions_run.html` draws the log bar, per-line times and line ranges over its short sample logs. The
   "Showing lines 1–5,000 of 41,230" window note appears in the Log truncated state only, search counts the marks on the
   page where the real page asks the server for the whole log, and "Copy link" shows a toast instead of using the

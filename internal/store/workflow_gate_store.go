@@ -66,6 +66,16 @@ func (q workflowQ) DeploymentReviews(ctx context.Context, runIDs []int64) ([]mod
 	return out, rows.Err()
 }
 
+func (t *WorkflowRunTx) InsertDeploymentReview(ctx context.Context, v *model.DeploymentReview) error {
+	if _, err := t.q.ExecContext(ctx,
+		`INSERT INTO workflow_deployment_reviews (run_id, attempt, environment_id, environment, user_id, decision, comment, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		v.RunID, v.Attempt, v.EnvironmentID, v.Environment, v.UserID, v.Decision, v.Comment, v.CreatedAt); err != nil {
+		return fmt.Errorf("insert deployment review: %w", err)
+	}
+	return nil
+}
+
 // The Runs whose waiting Jobs a newer Run replaces, newest first, which is the order everything locks Runs in.
 func (t *WorkflowRunTx) OlderRunsAtGate(ctx context.Context, run *model.WorkflowRun, envID int64) ([]model.WorkflowRun, error) {
 	return t.queryRuns(ctx,

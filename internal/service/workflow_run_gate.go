@@ -70,7 +70,7 @@ func (s *WorkflowRunService) gate(ctx context.Context, tx *store.WorkflowRunTx, 
 	case review == nil && env.RequireReview && now.Sub(*job.GateAt) >= reviewExpiry:
 		return model.CIStatusCancelled, "nobody reviewed it", true, nil
 	case review == nil && env.RequireReview:
-		hold = "Waiting for review: " + env.Name
+		hold = model.ReviewMessage + env.Name
 	case now.Before(until):
 		hold = "Waiting until " + untilLabel(until, now)
 	}
@@ -89,6 +89,9 @@ func (s *WorkflowRunService) gate(ctx context.Context, tx *store.WorkflowRunTx, 
 	}
 	if job.Message == hold {
 		return "", "", false, nil
+	}
+	if review == nil && env.RequireReview {
+		s.askForReview(tx, run, repo, env, in.jobs)
 	}
 	if err := tx.SetJobMessage(ctx, job.ID, hold); err != nil {
 		return "", "", false, err

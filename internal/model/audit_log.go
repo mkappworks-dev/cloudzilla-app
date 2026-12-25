@@ -120,6 +120,7 @@ const (
 	AuditActionCIEnvironmentDelete       = "ci_environment.delete"
 	AuditActionCIEnvironmentSecretSet    = "ci_environment.secret_set"
 	AuditActionCIEnvironmentSecretDelete = "ci_environment.secret_delete"
+	AuditActionCIEnvironmentBypass       = "ci_environment.bypass"
 )
 
 const (

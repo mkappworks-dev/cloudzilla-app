@@ -119,13 +119,15 @@ func (d ActionsData) NothingToFilter() bool {
 func (d ActionsData) NoWorkflows() bool { return d.NothingToFilter() && !d.HasWorkflowFiles }
 
 type JobView struct {
-	ID       int64
-	Name     string
-	Status   string
-	Duration string
-	URL      string
-	Selected bool
-	Stage    int
+	ID     int64
+	Name   string
+	Status string
+	// The environment the Job deploys to; empty until it reaches the gate.
+	Environment string
+	Duration    string
+	URL         string
+	Selected    bool
+	Stage       int
 }
 
 const (
@@ -199,6 +201,9 @@ type ActionsRunData struct {
 	CanRerun         bool
 	CanApprove       bool
 	AwaitsApproval   bool
+	ReviewURL        string
+	Gates            []DeploymentGateView
+	Deployments      []DeploymentView
 
 	CancelledNote string
 	ParseError    bool
@@ -210,6 +215,32 @@ type ActionsRunData struct {
 	Selected  *JobDetail
 	Runner    string
 	Artifacts []ArtifactRow
+}
+
+// DeploymentGateView is one environment that Jobs of the Run wait for.
+type DeploymentGateView struct {
+	Environment string
+	Attempt     int
+	Jobs        string
+	NeedsReview bool
+	// When the timer ends, "" when none runs.
+	Until                          string
+	ApprovedBy                     string
+	Reviewers                      []string
+	MayApprove, MayReject, MayPass bool
+	OwnRun                         bool
+}
+
+type DeploymentView struct {
+	Environment string
+	URL         string
+	Decisions   []DeploymentDecisionView
+}
+
+type DeploymentDecisionView struct {
+	Text    string
+	Comment string
+	At      time.Time
 }
 
 type JobDetail struct {
